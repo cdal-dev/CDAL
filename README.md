@@ -2,7 +2,7 @@
 
 CDAL gives Crimson Desert mods a permanent number, an **ID**, for every place in `CrimsonDesert.exe` they need: functions, hook sites, globals, vtables and struct offsets. A mod asks for `WorldSystem::sInstance` and gets the right address for whatever game build is running, so mods keep working across game updates from one shared database update. On top of CDAL sit **BSX**, a plugin loader with game events, and **BSX Lua**, which runs Lua scripts as mods.
 
-> **Status: 0.8.0 is the current release (CDAL 0.8.0 & CDAL Studio 0.8.0 Public Beta, BSX & BSX Lua 0.4.0 Public Alpha, Experimental default-off BSX Overlay).** Browse the [CDAL & BSX Hub](https://cdal-dev.github.io/status/) for guides, Lua API docs, examples, game builds and enrolled mods, or join the [CDAL Discord](https://discord.gg/Ucyp39ayUX).
+> **Status: 0.8.1 is the current release (CDAL 0.8.1 & CDAL Studio 0.8.1 Public Beta, BSX & BSX Lua 0.4.0 Public Alpha, Experimental default-off BSX Overlay).** Browse the [CDAL & BSX Hub](https://cdal-dev.github.io/status/) for guides, Lua API docs, examples, game builds and enrolled mods, or join the [CDAL Discord](https://discord.gg/Ucyp39ayUX).
 >
 > **Development: CDAL 0.8.1 and BSX 0.4.0 on `main`.** Release history is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -12,14 +12,14 @@ Browse the [docs index](docs/README.md), browse every ID in [docs/reference/ids.
 
 | Piece | What it is | State |
 |---|---|---|
-| **CDAL** | Address library: header-only C++17 API, C ABI, and `cdal.dll` shared runtime (`db/` database + signature fallback). | Public Beta (0.8.0) |
+| **CDAL** | Address library: header-only C++17 API, C ABI, and `cdal.dll` shared runtime (`db/` database + signature fallback). | Public Beta (0.8.1) |
 | **Hook manager** | Part of `cdal.dll`. Function hooks stack in priority chains; mid hooks and byte patches report conflicts ([interop](docs/guides/INTEROP.md)). | Public Beta (hooks API 2) |
 | **Database** | `db/`: IDs, signatures and per-build values ([builds list](docs/reference/ids.md#builds)). | Updated after each game patch |
 | **Tools** | `cdal_tools` (Python) and `tools/` scripts for patch day, ID requests, site packs, bug reports and updates ([reference](docs/maintainers/MAINTAINING.md#command-and-script-reference)). | Released |
 | **[BSX](bsx/README.md)** | BlackSpace Extender (`BSX.asi`): loads `BSX/plugins/*.dll`, checks required IDs first and delivers game events. | Public Alpha (0.4.0, plugin API 3) |
 | **[BSX Lua](bsx/lua/README.md)** | BSX plugin (`BSX.Lua.dll`) running sandboxed Lua scripts, zero-code `tweaks.json` v5 packs and Visual Flow mods (`game.vfx` v2 is Experimental Test). | Public Alpha (0.4.0, Lua API 1-8) |
 | **[BSX Overlay](bsx/overlay/README.md)** | Optional in-game F10 status window, Lua console and 2D/3D draw layer. Shipped in the BSX zip, off by default. | Experimental, off by default |
-| **[CDAL Studio](docs/guides/STUDIO.md)** | Desktop app and `cdal-studio` CLI to port `.asi` mods, build BSX/Lua/Visual Flow mods, inspect live tables or enroll mods. | Public Beta (0.8.0) |
+| **[CDAL Studio](docs/guides/STUDIO.md)** | Desktop app and `cdal-studio` CLI to port `.asi` mods, build BSX/Lua/Visual Flow mods, inspect live tables or enroll mods. | Public Beta (0.8.1) |
 
 ## Guides
 

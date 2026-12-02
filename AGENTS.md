@@ -38,7 +38,7 @@ The SDK zip (`CDAL-SDK-<version>.zip` on the releases page) contains all of thes
 
 CDAL and BSX use [LICENSE](LICENSE), a custom source-available licence. SDK integration, adapted examples and embedded unmodified official databases are permitted in mods without requiring their source to be published. Include the applicable licence and third-party notices with copied or compiled CDAL/BSX material. Private builds and contribution forks are allowed; distributing modified or repackaged CDAL/BSX versions requires written permission except for the explicit contribution permissions. Do not describe new versions as MIT.
 
-The current releases are CDAL `0.8.0` (Public Beta, including CDAL Studio `0.8.0`) and BSX & BSX Lua `0.4.0` (Public Alpha, with Experimental default-off BSX Overlay `0.4.0` and Experimental Test `game.vfx` v2; tag `v0.8.0`). Versions from before this repository started are not published here; [LICENSE](LICENSE), section 6, covers them.
+The current releases are CDAL `0.8.1` (Public Beta, including CDAL Studio `0.8.1`) and BSX & BSX Lua `0.4.0` (Public Alpha, with Experimental default-off BSX Overlay `0.4.0` and Experimental Test `game.vfx` v2; tag `v0.8.1`; BSX is unchanged since `v0.8.0`). Versions from before this repository started are not published here; [LICENSE](LICENSE), section 6, covers them.
 
 ## The rules
 

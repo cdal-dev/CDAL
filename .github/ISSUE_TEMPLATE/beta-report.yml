@@ -13,7 +13,7 @@ body:
     id: cdal
     attributes:
       label: CDAL release
-      description: The zip you installed, e.g. CDAL-v0.8.0.zip, plus any CDAL-data-<build>.zip.
+      description: The zip you installed, e.g. CDAL-v0.8.1.zip, plus any CDAL-data-<build>.zip.
     validations:
       required: true
   - type: textarea

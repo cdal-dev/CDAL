@@ -189,7 +189,7 @@ Every struct has `struct_size` as its first field; set it to `sizeof` the struct
 
 ```c
 uint32_t    cdal_api_version(void);             /* 8 on CDAL 0.8 (5=0.7, 6=0.7.6, 7=build_flags, 8=crash_context) */
-const char* cdal_library_version(void);         /* e.g. "0.8.0" */
+const char* cdal_library_version(void);         /* e.g. "0.8.1" */
 cdal_result cdal_init(void);                    /* idempotent */
 cdal_result cdal_init_ex(const cdal_init_options*);
 cdal_result cdal_reinit(const cdal_init_options*); /* replaces the previous initialization */
@@ -277,7 +277,7 @@ See [names and limits](../../bsx/EVENTS.md#key-events-and-hotkeys-api-3).
 
 ### Existing event contracts
 
-The header defines `BSX_API_VERSION 3u`, released with BSX 0.3.0 (CDAL `v0.7.0`); the `v0.6.0` BSX has API 2; current BSX 0.4.0 (CDAL v0.8.0) keeps API 3. API 3 appends opt-in STAT_CHANGE (16) and after-call events 17-24 with separate payload structs and no changes to `bsx_interface`, `bsx_plugin_info` or events 1-15. Require `min_api_version = 3` (or zero with `api_version = 3`): an API-2 loader disables that plugin before load and logs the version mismatch. An API-2 plugin loads unchanged on API 3. An API-3 plugin intentionally targeting minimum 2 must test the runtime version before using optional after events; API-2 `subscribe` returns `BSX_E_UNKNOWN_EVENT` for these new numbers.
+The header defines `BSX_API_VERSION 3u`, released with BSX 0.3.0 (CDAL `v0.7.0`); the `v0.6.0` BSX has API 2; current BSX 0.4.0 (CDAL v0.8.0 and v0.8.1) keeps API 3. API 3 appends opt-in STAT_CHANGE (16) and after-call events 17-24 with separate payload structs and no changes to `bsx_interface`, `bsx_plugin_info` or events 1-15. Require `min_api_version = 3` (or zero with `api_version = 3`): an API-2 loader disables that plugin before load and logs the version mismatch. An API-2 plugin loads unchanged on API 3. An API-3 plugin intentionally targeting minimum 2 must test the runtime version before using optional after events; API-2 `subscribe` returns `BSX_E_UNKNOWN_EVENT` for these new numbers.
 
 | After event (API 3) | Payload | Required IDs / observation |
 |---|---|---|

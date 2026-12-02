@@ -242,7 +242,7 @@ The Python PE reader maps sections using these headers, for both disk executable
 ```json
 {
   "cdal_session": 1,
-  "cdal": "0.8.0", "c_api": 8, "hooks_api": 2,
+  "cdal": "0.8.1", "c_api": 8, "hooks_api": 2,
   "build": "1.0.0.1000", "build_matched": true,
   "pid": 4242, "started": "2026-01-01 14:03:09", "updated": "2026-01-01 14:05:12",
   "state": "running",
@@ -288,7 +288,7 @@ At each game start, before `session.json` becomes `session-prev.json` and before
 
 ```json
 {"cdal_binaries": 1, "hashed": "2026-01-01 14:10:00", "run_started": "2026-01-01 14:03:09",
- "files": [{"file": "cdal.dll", "role": "cdal", "size": 843776, "sha256": "58bb...", "version": "0.8.0.0",
+ "files": [{"file": "cdal.dll", "role": "cdal", "size": 843776, "sha256": "58bb...", "version": "0.8.1.0",
             "modified": "2026-01-01 09:12:40", "changed_since_run": false},
            {"file": "x.asi", "role": "module", "found": false}]}
 ```
@@ -302,7 +302,7 @@ At each game start, before `session.json` becomes `session-prev.json` and before
 ## In-game report (`CDAL.Resolver.asi`)
 
 ```json
-{"cdal_report": 1, "library": "0.8.0", "pe_timestamp": "0x...", "size_of_image": "0x...",
+{"cdal_report": 1, "library": "0.8.1", "pe_timestamp": "0x...", "size_of_image": "0x...",
  "database_build": "1.0.0.0900", "exact_match": false,
  "entries": [{"id": 1, "name": "WorldSystem::sInstance", "kind": "data", "ok": true, "status": "scanned", "rva": "0x5CC0000", "matches": 1},
              {"id": 9, "name": "...", "kind": "code", "ok": false, "error": "pattern not found", "matches": 0}]}
