@@ -11,49 +11,49 @@
    "build": "1.0.0.3392",
    "pe_timestamp": "0x6AE2C6A6",
    "size_of_image": "0x1435A000",
-   "values": 1020
+   "values": 1023
   },
   {
    "build": "1.0.0.3424",
    "pe_timestamp": "0x6AE387F2",
    "size_of_image": "0x145B9000",
-   "values": 1021
+   "values": 1024
   },
   {
    "build": "1.0.0.3446",
    "pe_timestamp": "0x6AE46DD0",
    "size_of_image": "0x14268000",
-   "values": 1022
+   "values": 1025
   },
   {
    "build": "1.0.0.3460",
    "pe_timestamp": "0x6AE58024",
    "size_of_image": "0x13EE0000",
-   "values": 1023
+   "values": 1026
   },
   {
    "build": "1.0.0.3462",
    "pe_timestamp": "0x6AE5F627",
    "size_of_image": "0x13E7F000",
-   "values": 1023
+   "values": 1026
   },
   {
    "build": "1.0.0.3479",
    "pe_timestamp": "0x6AE6E3E8",
    "size_of_image": "0x14073000",
-   "values": 2000
+   "values": 2003
   },
   {
    "build": "1.0.0.3527",
    "pe_timestamp": "0x6AEA07A6",
    "size_of_image": "0x13EB2000",
-   "values": 1999
+   "values": 2002
   },
   {
    "build": "1.0.0.3576",
    "pe_timestamp": "0x6AED2E85",
    "size_of_image": "0x13CC4000",
-   "values": 3852
+   "values": 3855
   },
   {
    "build": "1.0.0.3663",
@@ -77,7 +77,7 @@
    "build": "1.0.0.3850",
    "pe_timestamp": "0x6B0D18E9",
    "size_of_image": "0x142F3000",
-   "values": 4796
+   "values": 4799
   }
  ],
  "ids": [
@@ -376398,6 +376398,228 @@
     "1.0.0.3840": null,
     "1.0.0.3850": {
      "value": "0x2B810E0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6167,
+   "name": "pa::ResourceLoadWorker_Package::ReadSync",
+   "cpp": "cdal::ids::pa::ResourceLoadWorker_Package::ReadSync",
+   "c": "CDAL_ID_pa_ResourceLoadWorker_Package_ReadSync",
+   "kind": "function",
+   "area": "system_depth",
+   "retired": false,
+   "description": "Synchronous package read and decode entry on pa::ResourceLoadWorker_Package (primary vtable slot 6 on 1.0.0.3850, slot 5 on 1.0.0.3424 through 1.0.0.3576). Win64 ABI: bool fn(void* worker RCX, void* file_obj RDX, uint8_t* out_data R8, uint32_t out_size R9D, uint32_t read_size [RSP+0x28], uint32_t read_offset [RSP+0x30]). file_obj+0x28 holds the StringRecord pointer and file_obj+0x30 holds the 20-byte ReadDesc (compression flag byte at +0x0C). Dispatched from ResourceLoader::LoadAndDispatch (ID 1061) via worker vtable call for synchronous package reads; bypassed if another worker (such as a loose-file worker) handles the path. Checked offline by disassembly on 1.0.0.3392 through 1.0.0.3850 (2026-12-02).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Slot 6 (+0x30) of pa::ResourceLoadWorker_Package primary vtable on 1.0.0.3850 (slot 5 on 1.0.0.3576); called by ResourceLoader::LoadAndDispatch (ID 1061) to synchronously read and LZ4-decode package entries.",
+    "checked_builds": [
+     "1.0.0.3576",
+     "1.0.0.3850"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "capstone",
+     "cdal resolve"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 48 89 6C 24 18 56 57 41 56 48 83 EC 60 41 8B F1 49 8B E8",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": {
+     "value": "0x1583CC0",
+     "status": "resolved"
+    },
+    "1.0.0.3424": {
+     "value": "0x1584DF0",
+     "status": "resolved"
+    },
+    "1.0.0.3446": {
+     "value": "0x15859A0",
+     "status": "resolved"
+    },
+    "1.0.0.3460": {
+     "value": "0x1588AB0",
+     "status": "resolved"
+    },
+    "1.0.0.3462": {
+     "value": "0x1588AB0",
+     "status": "resolved"
+    },
+    "1.0.0.3479": {
+     "value": "0x1588A60",
+     "status": "resolved"
+    },
+    "1.0.0.3527": {
+     "value": "0x1589F70",
+     "status": "resolved"
+    },
+    "1.0.0.3576": {
+     "value": "0x158A790",
+     "status": "resolved"
+    },
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": {
+     "value": "0x1654A90",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6168,
+   "name": "pa::ResourceLoadWorker_Package::AsyncDecode",
+   "cpp": "cdal::ids::pa::ResourceLoadWorker_Package::AsyncDecode",
+   "c": "CDAL_ID_pa_ResourceLoadWorker_Package_AsyncDecode",
+   "kind": "function",
+   "area": "system_depth",
+   "retired": false,
+   "description": "Asynchronous package buffer decode helper called by pa::ResourceLoadWorker_Package::OnReadComplete (ID 6169) after raw async read completion and before signalling the caller. Win64 ABI: bool fn(void** raw_buf_ptr RCX, const void* read_desc RDX, uint8_t* out_data R8, uint32_t out_size R9D). read_desc+0x0C holds the compression flags byte and read_desc+0x20 (wrapper+0x78) holds the caller's ByteBuf pointer when invoked from OnReadComplete. Checked offline by disassembly on 1.0.0.3392 through 1.0.0.3850 (2026-12-02).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Direct call target inside pa::ResourceLoadWorker_Package::OnReadComplete (ID 6169); inspects read_desc+0x0C compression flags and writes decoded bytes into out_data before completion status is published.",
+    "checked_builds": [
+     "1.0.0.3576",
+     "1.0.0.3850"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "capstone",
+     "cdal resolve"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 44 89 4C 24 20 57 48 83 EC 40 48 8B DA 48 8B F9 0F B6 42 0C",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": {
+     "value": "0x15845A0",
+     "status": "resolved"
+    },
+    "1.0.0.3424": {
+     "value": "0x15856D0",
+     "status": "resolved"
+    },
+    "1.0.0.3446": {
+     "value": "0x1586280",
+     "status": "resolved"
+    },
+    "1.0.0.3460": {
+     "value": "0x1589390",
+     "status": "resolved"
+    },
+    "1.0.0.3462": {
+     "value": "0x1589390",
+     "status": "resolved"
+    },
+    "1.0.0.3479": {
+     "value": "0x1589340",
+     "status": "resolved"
+    },
+    "1.0.0.3527": {
+     "value": "0x158A850",
+     "status": "resolved"
+    },
+    "1.0.0.3576": {
+     "value": "0x158B070",
+     "status": "resolved"
+    },
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": {
+     "value": "0x1655370",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6169,
+   "name": "pa::ResourceLoadWorker_Package::OnReadComplete",
+   "cpp": "cdal::ids::pa::ResourceLoadWorker_Package::OnReadComplete",
+   "c": "CDAL_ID_pa_ResourceLoadWorker_Package_OnReadComplete",
+   "kind": "function",
+   "area": "system_depth",
+   "retired": false,
+   "description": "Completion callback on the async package read wrapper allocated by pa::ResourceLoadWorker_Package::Slot12 (ID 5259). Reads ByteBuf pointer from [wrapper+0x78], passes ReadDesc at wrapper+0x58 to AsyncDecode (ID 6168), then publishes completion status. Checked offline by disassembly on 1.0.0.3392 through 1.0.0.3850 (2026-12-02).",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Loads out_buf from [rcx+0x78] and desc at rcx+0x58, then calls pa::ResourceLoadWorker_Package::AsyncDecode (ID 6168) at +0x23 before updating wrapper completion state.",
+    "checked_builds": [
+     "1.0.0.3576",
+     "1.0.0.3850"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "capstone",
+     "cdal resolve"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 57 48 83 EC 30 4C 8B 41 78 48 8D 51 58 49 8B F9 48 8B D9 48 83 C1 70 45 8B 48 0C 4D 8B 00 E8",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": {
+     "value": "0x1582AD0",
+     "status": "resolved"
+    },
+    "1.0.0.3424": {
+     "value": "0x1583C00",
+     "status": "resolved"
+    },
+    "1.0.0.3446": {
+     "value": "0x15847B0",
+     "status": "resolved"
+    },
+    "1.0.0.3460": {
+     "value": "0x15878C0",
+     "status": "resolved"
+    },
+    "1.0.0.3462": {
+     "value": "0x15878C0",
+     "status": "resolved"
+    },
+    "1.0.0.3479": {
+     "value": "0x1587870",
+     "status": "resolved"
+    },
+    "1.0.0.3527": {
+     "value": "0x1588D80",
+     "status": "resolved"
+    },
+    "1.0.0.3576": {
+     "value": "0x15895A0",
+     "status": "resolved"
+    },
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": {
+     "value": "0x1653850",
      "status": "resolved"
     }
    }

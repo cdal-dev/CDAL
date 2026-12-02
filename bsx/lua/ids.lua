@@ -4398,6 +4398,9 @@
 ---| '"pa::ReflectMetaObjectBind_SkinnedMeshComponent::Instance"'
 ---| '"pa::ReflectObjectPropertyBind::Slot63_Call"'
 ---| '"pa::ReserveSlotInfoManager::vftable"'
+---| '"pa::ResourceLoadWorker_Package::AsyncDecode"'
+---| '"pa::ResourceLoadWorker_Package::OnReadComplete"'
+---| '"pa::ResourceLoadWorker_Package::ReadSync"'
 ---| '"pa::ResourceLoadWorker_Package::Slot12"'
 ---| '"pa::ResourceLoadWorker_Package::Slot4"'
 ---| '"pa::ResourceReferencePath::DeletingDestructor_NativeBody"'
@@ -9383,6 +9386,9 @@ local ids = {
     ["pa::ReflectMetaObjectBind_SkinnedMeshComponent::Instance"] = "pa::ReflectMetaObjectBind_SkinnedMeshComponent::Instance",
     ["pa::ReflectObjectPropertyBind::Slot63_Call"] = "pa::ReflectObjectPropertyBind::Slot63_Call",
     ["pa::ReserveSlotInfoManager::vftable"] = "pa::ReserveSlotInfoManager::vftable",
+    ["pa::ResourceLoadWorker_Package::AsyncDecode"] = "pa::ResourceLoadWorker_Package::AsyncDecode",
+    ["pa::ResourceLoadWorker_Package::OnReadComplete"] = "pa::ResourceLoadWorker_Package::OnReadComplete",
+    ["pa::ResourceLoadWorker_Package::ReadSync"] = "pa::ResourceLoadWorker_Package::ReadSync",
     ["pa::ResourceLoadWorker_Package::Slot12"] = "pa::ResourceLoadWorker_Package::Slot12",
     ["pa::ResourceLoadWorker_Package::Slot4"] = "pa::ResourceLoadWorker_Package::Slot4",
     ["pa::ResourceReferencePath::DeletingDestructor_NativeBody"] = "pa::ResourceReferencePath::DeletingDestructor_NativeBody",

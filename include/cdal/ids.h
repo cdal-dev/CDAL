@@ -5031,5 +5031,8 @@
 #define CDAL_ID_Inventory_PlanAndInsertItems 6164u /* function */
 #define CDAL_ID_InventoryTransfer_PrepareInsertRecords 6165u /* function */
 #define CDAL_ID_InventoryTransfer_DispatchStorageItemMove 6166u /* function */
+#define CDAL_ID_pa_ResourceLoadWorker_Package_ReadSync 6167u /* function */
+#define CDAL_ID_pa_ResourceLoadWorker_Package_AsyncDecode 6168u /* function */
+#define CDAL_ID_pa_ResourceLoadWorker_Package_OnReadComplete 6169u /* function */
 
 #endif /* CDAL_IDS_H */

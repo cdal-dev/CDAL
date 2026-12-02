@@ -20116,6 +20116,18 @@
     "6166": {
       "name": "InventoryTransfer::DispatchStorageItemMove",
       "kind": "function"
+    },
+    "6167": {
+      "name": "pa::ResourceLoadWorker_Package::ReadSync",
+      "kind": "function"
+    },
+    "6168": {
+      "name": "pa::ResourceLoadWorker_Package::AsyncDecode",
+      "kind": "function"
+    },
+    "6169": {
+      "name": "pa::ResourceLoadWorker_Package::OnReadComplete",
+      "kind": "function"
     }
   }
 }

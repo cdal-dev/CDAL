@@ -2438,6 +2438,90 @@
           "cdal disasm"
         ]
       }
+    },
+    {
+      "id": 6167,
+      "name": "pa::ResourceLoadWorker_Package::ReadSync",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Synchronous package read and decode entry on pa::ResourceLoadWorker_Package (primary vtable slot 6 on 1.0.0.3850, slot 5 on 1.0.0.3424 through 1.0.0.3576). Win64 ABI: bool fn(void* worker RCX, void* file_obj RDX, uint8_t* out_data R8, uint32_t out_size R9D, uint32_t read_size [RSP+0x28], uint32_t read_offset [RSP+0x30]). file_obj+0x28 holds the StringRecord pointer and file_obj+0x30 holds the 20-byte ReadDesc (compression flag byte at +0x0C). Dispatched from ResourceLoader::LoadAndDispatch (ID 1061) via worker vtable call for synchronous package reads; bypassed if another worker (such as a loose-file worker) handles the path. Checked offline by disassembly on 1.0.0.3392 through 1.0.0.3850 (2026-12-02).",
+      "seen_in": "1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 6C 24 18 56 57 41 56 48 83 EC 60 41 8B F1 49 8B E8",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576 and 1.0.0.3850 (synchronous read-and-decode path on pa::ResourceLoadWorker_Package)."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Slot 6 (+0x30) of pa::ResourceLoadWorker_Package primary vtable on 1.0.0.3850 (slot 5 on 1.0.0.3576); called by ResourceLoader::LoadAndDispatch (ID 1061) to synchronously read and LZ4-decode package entries.",
+        "checked_builds": [
+          "1.0.0.3576",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6168,
+      "name": "pa::ResourceLoadWorker_Package::AsyncDecode",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Asynchronous package buffer decode helper called by pa::ResourceLoadWorker_Package::OnReadComplete (ID 6169) after raw async read completion and before signalling the caller. Win64 ABI: bool fn(void** raw_buf_ptr RCX, const void* read_desc RDX, uint8_t* out_data R8, uint32_t out_size R9D). read_desc+0x0C holds the compression flags byte and read_desc+0x20 (wrapper+0x78) holds the caller's ByteBuf pointer when invoked from OnReadComplete. Checked offline by disassembly on 1.0.0.3392 through 1.0.0.3850 (2026-12-02).",
+      "seen_in": "1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 44 89 4C 24 20 57 48 83 EC 40 48 8B DA 48 8B F9 0F B6 42 0C",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576 and 1.0.0.3850 (sole direct callee of pa::ResourceLoadWorker_Package::OnReadComplete)."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Direct call target inside pa::ResourceLoadWorker_Package::OnReadComplete (ID 6169); inspects read_desc+0x0C compression flags and writes decoded bytes into out_data before completion status is published.",
+        "checked_builds": [
+          "1.0.0.3576",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6169,
+      "name": "pa::ResourceLoadWorker_Package::OnReadComplete",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Completion callback on the async package read wrapper allocated by pa::ResourceLoadWorker_Package::Slot12 (ID 5259). Reads ByteBuf pointer from [wrapper+0x78], passes ReadDesc at wrapper+0x58 to AsyncDecode (ID 6168), then publishes completion status. Checked offline by disassembly on 1.0.0.3392 through 1.0.0.3850 (2026-12-02).",
+      "seen_in": "1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 57 48 83 EC 30 4C 8B 41 78 48 8D 51 58 49 8B F9 48 8B D9 48 83 C1 70 45 8B 48 0C 4D 8B 00 E8",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3576 and 1.0.0.3850 (async wrapper completion handler calling AsyncDecode)."
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Loads out_buf from [rcx+0x78] and desc at rcx+0x58, then calls pa::ResourceLoadWorker_Package::AsyncDecode (ID 6168) at +0x23 before updating wrapper completion state.",
+        "checked_builds": [
+          "1.0.0.3576",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
     }
   ]
 }
