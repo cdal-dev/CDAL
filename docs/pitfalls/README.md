@@ -119,6 +119,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-089](#pf-089-weathercompose-overwrote-atmosphereconst2-cloud-overrides-and-dps-meter-hid-hostile-soldiers) | Weather::Compose overwrote AtmosphereConst2 cloud overrides and DPS Meter hid hostile soldiers | contract | fixed |
 | [PF-090](#pf-090-port-scanner-false-positives-and-empty-known-limits-blocked-clean-studio-ports) | Port scanner false positives and empty Known limits blocked clean Studio ports | tool | fixed |
 | [PF-091](#pf-091-ghidra-imports-ignored-the-heap-setting-and-were-killed-by-a-small-wsl-limit) | Ghidra imports ignored the heap setting and were killed by a small WSL limit | tool | fixed |
+| [PF-092](#pf-092-an-offset-string-signature-pinned-the-old-byte-so-a-stale-fallback-kept-the-old-offset) | An offset string signature pinned the old byte, so a stale fallback kept the old offset | value | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -1334,3 +1335,16 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **Fix or workaround:** The script now passes `GHIDRA_HEADLESS_MAXMEM` for imports, queries and Version Tracking, and `ghidra-common.ps1` forwards the `CDAL_GHIDRA_*` tuning variables through `WSLENV`. On the laptop WSL was raised to `memory=16GB` and `1.0.0.3840` re-imported with `CDAL_GHIDRA_MAXMEM=12G`.
 - **Check that catches it now:** `setup-ghidra.ps1 -Check` shows a project as not finished, and `~/rea-logs/import-<build>.time` records `rc=137`; `ps` inside WSL shows the `-Xmx` value Ghidra actually got.
 - **Lessons:** Check that a memory setting reaches the program (the `-Xmx` on the running Java process), and size WSL's `memory=` for the heap plus about 4 GB for the native decompiler before a multi-hour import.
+
+### PF-092: An offset string signature pinned the old byte, so a stale fallback kept the old offset
+
+- **Status:** fixed
+- **Kind:** value
+- **Reported:** 2026-12-02, by a contributor on GitHub issue #6 cross-checking offset IDs against struct layouts on `1.0.0.3840` and `1.0.0.3850`.
+- **Builds:** 1.0.0.3840, 1.0.0.3850 (worked on 1.0.0.3576 to 1.0.0.3732)
+- **IDs:** 4036, 4037
+- **What broke:** `CharacterAppearanceIndexInfo::CharacterScale` (4036) stored `0x18` (`resolved`) on `1.0.0.3840` and `1.0.0.3850`, while `CharacterAppearanceIndexInfo::ReadDefinition` (4037) reads the 4-byte `_characterScale` field into `rdi+0x14` just before loading the `_characterScale` failure string (`+0x18` is now the next field, `_characterInfo`). `BSX.Lua` (`read_character_scale` and `write_character_scale`) reads and writes using ID 4036.
+- **Root cause:** When definition rows dropped `_stringKey` and added `_staticInfoIndex` in 2.06 ([PF-074](#pf-074-game-build-1003840-changed-the-definition-table-and-row-layout)), `CharacterAppearanceIndexInfo` fields after `_key` shifted down by 4 bytes (`_characterScale` moved from `+0x18` to `+0x14`). ID 4036's string signature (`sig[1]`) pinned the old offset inside its instruction check (`expect 48 8D 57 18` before `read u8 3`), so `sig[1]` failed on `1.0.0.3840` and `1.0.0.3850`. Resolution then fell back to `sig[0]` (a generic byte pattern ending at `_characterInfo`), which had stopped matching `CharacterAppearanceIndexInfo::ReadDefinition` and matched `MaterialMatchInfo::ReadDefinition` instead (`_physicsMaterialName` at `+0x1C`, reading `_soundArmorKeyHash` at `+0x18`). Because `sig[0]` resolved to `0x18`, it masked the failure of `sig[1]` and produced no value change for the audit to flag.
+- **Fix or workaround:** Removed the stale `MaterialMatchInfo`-colliding byte pattern (`sig[0]`) from ID 4036, widened the string signature's `expect` to wildcard the displacement byte (`expect 48 8D 57 ?? 48 8B 03 41 B8 04 00 00 00` before `read u8 3`), updated `db/builds/1.0.0.3840.json` and `db/builds/1.0.0.3850.json` to `0x14`, and documented the `1.0.0.3840`/`1.0.0.3850` row layout on ID 4037. Audited all 240 offset IDs on `1.0.0.3840` and `1.0.0.3850`: none of the other string-anchored offsets showed the same silent fallback drift.
+- **Check that catches it now:** `python/tests/test_signature_guards.py::test_no_new_pinned_reads` forbids new signatures whose `expect` fixes every byte extracted by `read`.
+- **Lessons:** Never hardcode the displacement byte inside an offset signature's `expect` (`48 8D 57 ??`, not `48 8D 57 18`): pinning the old value turns a layout shift into a signature failure that can fall back to an unrelated copy of the same instruction sequence in another struct's reader.

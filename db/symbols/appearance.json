@@ -5,37 +5,27 @@
       "name": "CharacterAppearanceIndexInfo::CharacterScale",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Four-byte serialized _characterScale member at CharacterAppearanceIndexInfo row+0x18. Not established: numeric interpretation was not independently followed to an arithmetic consumer; valid range and application timing remain unproved. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "Four-byte serialized _characterScale member at CharacterAppearanceIndexInfo row+0x18 on 1.0.0.3576 through 1.0.0.3732, and row+0x14 on 1.0.0.3840 and 1.0.0.3850 (after rows dropped _stringKey and added _staticInfoIndex, PF-074). Not established: numeric interpretation was not independently followed to an arithmetic consumer; valid range and application timing remain unproved. Read on 1.0.0.3576 and 1.0.0.3663, and rechecked offline on 1.0.0.3840 and 1.0.0.3850 (not confirmed in game). Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values across all checked builds. Removed the stale byte-pattern fallback that falsely matched MaterialMatchInfo::ReadDefinition on 1.0.0.3840 and 1.0.0.3850, and wildcarded the displacement byte in the string signature's expect (PF-092).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
-        {
-          "pattern": "EB ?? 48 8D 57 1C 48 8B CB E8 ?? ?? ?? ?? 84 C0 75 ?? 48 8D 0D ?? ?? ?? ?? 48 89 4C 24 ??",
-          "ops": [
-            "add -224",
-            "add 0xC2",
-            "expect 48 8D 57 ??",
-            "read u8 3"
-          ],
-          "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
-        },
         {
           "pattern": "str CharacterAppearanceIndexInfo의 _characterScale를 읽어들이는데 실패했다.",
           "ops": [
             "add -0x17",
-            "expect 48 8D 57 18",
+            "expect 48 8D 57 ?? 48 8B 03 41 B8 04 00 00 00",
             "read u8 3"
           ],
-          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); widened expect to wildcard the displacement and checked on 1.0.0.3576, 1.0.0.3663, 1.0.0.3732, 1.0.0.3840 and 1.0.0.3850 (2026-12-02)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Error string for CharacterAppearanceIndexInfo._characterScale follows a 4-byte read into row+0x18 (lea rdx,[rdi+0x18], r8d=4) in the ReadDefinition function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663; rechecked offline on 1.0.0.3840 and 1.0.0.3850): Error string for CharacterAppearanceIndexInfo._characterScale follows a 4-byte read into row+0x18 on 1.0.0.3576 to 1.0.0.3732 (lea rdx,[rdi+0x18], r8d=4) and row+0x14 on 1.0.0.3840 and 1.0.0.3850 (lea rdx,[rdi+0x14], r8d=4) in the ReadDefinition function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732", "1.0.0.3840", "1.0.0.3850"], "agreed_runs": 2}
     },
     {
       "id": 4037,
       "name": "CharacterAppearanceIndexInfo::ReadDefinition",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX = reader; RDX = initialized row; AL = success. Reads _stringKey +0, eight-byte _key +8, _isBlocked byte +0x10, _characterEditName +0x12, _appearanceName +0x14, four-byte _characterScale +0x18 and resolved _characterInfo storage +0x1C. Not established: key-to-row conversion, lifetime, valid scale bounds and safe external loading. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): signature 0 (add -224) landed inside an instruction on 1.0.0.3840 and was dropped; the str signature finds it; a byte fallback for cdal.dll before 0.9 was added.",
+      "description": "RCX = reader; RDX = initialized row; AL = success. Reads _stringKey +0, eight-byte _key +8, _isBlocked byte +0x10, _characterEditName +0x12, _appearanceName +0x14, four-byte _characterScale +0x18 and resolved _characterInfo storage +0x1C. Not established: key-to-row conversion, lifetime, valid scale bounds and safe external loading. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): signature 0 (add -224) landed inside an instruction on 1.0.0.3840 and was dropped; the str signature finds it; a byte fallback for cdal.dll before 0.9 was added. On 1.0.0.3840 and 1.0.0.3850 (checked offline 2026-12-02), after rows dropped _stringKey and added _staticInfoIndex (PF-074), the reader reads eight-byte _key +0, four-byte _staticInfoIndex +8, _isBlocked byte +0xC, _characterEditName +0xE, _appearanceName +0x10, four-byte _characterScale +0x14, and resolved _characterInfo storage +0x18.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -50,7 +40,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The function reads _stringKey+0,+8,+0x10,+0x12,+0x14,+0x18,+0x1C in order; its error strings name CharacterAppearanceIndexInfo fields.", "checked_builds": ["1.0.0.3663", "1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The function reads _stringKey+0,+8,+0x10,+0x12,+0x14,+0x18,+0x1C in order; its error strings name CharacterAppearanceIndexInfo fields.", "checked_builds": ["1.0.0.3663", "1.0.0.3732", "1.0.0.3840", "1.0.0.3850"], "agreed_runs": 2}
     },
     {
       "id": 4038,

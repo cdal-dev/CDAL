@@ -16,7 +16,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 MOVES = ("add", "ptr", "rip", "call", "func_start")
+PINNED_MOVES = (*MOVES, "find_in_func")
 CHECKS = ("expect", "find_in_func")
+READ_SIZES = {"u8": 1, "i8": 1, "u16": 2, "i16": 2, "u32": 4, "i32": 4}
 
 # (id, signature index) of the unguarded reads written before PF-075; shrink only.
 KNOWN = {
@@ -26,6 +28,15 @@ KNOWN = {
     (3536, 1), (3537, 1), (3559, 1), (3560, 1), (3561, 1), (3567, 1), (3568, 1), (3719, 1), (3721, 1),
     (3722, 1), (3724, 1), (3725, 1), (3726, 1), (3762, 1), (3764, 1), (3765, 1), (3825, 1), (3826, 1), (3870, 1),
     (3872, 1), (3873, 1), (3874, 1),
+}
+
+# (id, signature index) whose `expect` pins every byte extracted by `read` (written before PF-092); shrink only.
+KNOWN_PINNED = {
+    (450, 0), (450, 1), (452, 3), (457, 1), (457, 2), (541, 0), (593, 0), (593, 1),
+    (673, 2), (674, 2), (675, 0), (675, 1), (675, 2), (700, 0), (722, 0), (723, 0),
+    (1563, 2), (3700, 2), (3701, 2), (3702, 2), (3703, 2), (3704, 1), (3705, 2),
+    (3706, 1), (3854, 0), (3967, 0), (3980, 0), (4028, 1), (4029, 1), (4030, 1),
+    (4040, 1), (4042, 1),
 }
 
 
@@ -47,6 +58,35 @@ def unguarded_reads() -> set[tuple[int, int]]:
     return out
 
 
+def pinned_reads() -> set[tuple[int, int]]:
+    """Signatures whose `expect` at the read cursor fixes every byte extracted by `read` (PF-092)."""
+    out = set()
+    for f in sorted((REPO / "db" / "symbols").glob("*.json")):
+        for s in json.loads(f.read_text(encoding="utf-8"))["symbols"]:
+            for n, g in enumerate(s.get("signatures", [])):
+                ops = [str(o).strip() for o in g.get("ops", [])]
+                reads = [i for i, o in enumerate(ops) if o.startswith("read ")]
+                if not reads:
+                    continue
+                rk = reads[0]
+                parts = ops[rk].split()
+                kind = parts[1]
+                if kind not in READ_SIZES:
+                    continue
+                size = READ_SIZES[kind]
+                off = int(parts[2], 0) if len(parts) > 2 else 0
+                before = ops[:rk]
+                moves = [i for i, o in enumerate(before) if o.split()[0] in PINNED_MOVES]
+                start = moves[-1] + 1 if moves else 0
+                for op in before[start:]:
+                    if op.startswith("expect "):
+                        toks = op.split()[1:]
+                        if off + size <= len(toks) and all(toks[off + j] != "??" for j in range(size)):
+                            out.add((s["id"], n))
+                            break
+    return out
+
+
 def test_no_new_unguarded_reads():
     new = sorted(unguarded_reads() - KNOWN)
     assert not new, (f"signatures that read at a byte distance without checking the instruction (PF-075): {new}; "
@@ -56,3 +96,14 @@ def test_no_new_unguarded_reads():
 def test_known_list_only_shrinks():
     gone = sorted(KNOWN - unguarded_reads())
     assert not gone, f"these are guarded now or no longer exist; take them off KNOWN: {gone}"
+
+
+def test_no_new_pinned_reads():
+    new = sorted(pinned_reads() - KNOWN_PINNED)
+    assert not new, (f"signatures whose `expect` pins every byte extracted by `read` (PF-092): {new}; "
+                     "wildcard (`??`) or stop `expect` before the bytes `read` extracts")
+
+
+def test_known_pinned_only_shrinks():
+    gone = sorted(KNOWN_PINNED - pinned_reads())
+    assert not gone, f"these no longer pin the read bytes or no longer exist; take them off KNOWN_PINNED: {gone}"

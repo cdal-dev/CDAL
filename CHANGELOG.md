@@ -4,6 +4,10 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- **Fix `CharacterAppearanceIndexInfo::CharacterScale` (ID `4036`) on `1.0.0.3840` and `1.0.0.3850` (`db/symbols/appearance.json`, `db/builds/1.0.0.3840.json`, `db/builds/1.0.0.3850.json`, [PF-092](docs/pitfalls/README.md#pf-092-an-offset-string-signature-pinned-the-old-byte-so-a-stale-fallback-kept-the-old-offset)):**
+  - Updated stored `1.0.0.3840` and `1.0.0.3850` values from `0x18` to `0x14`, removed the stale byte-pattern fallback that collided with `MaterialMatchInfo::ReadDefinition`, wildcarded the displacement byte in the string signature's `expect`, and documented the `1.0.0.3840` / `1.0.0.3850` layout in `CharacterAppearanceIndexInfo::ReadDefinition` (`4037`).
+  - Added `test_no_new_pinned_reads` and `test_known_pinned_only_shrinks` in `python/tests/test_signature_guards.py` and documented the rule in [ID_FINDING.md](docs/agents/ID_FINDING.md#from-a-candidate-to-an-id) and [FORMAT.md](docs/reference/FORMAT.md#string-signatures).
+
 ## 0.8.1
 
 CDAL 0.8.1 updates **CDAL Studio 0.8.1** (`CDAL-Studio-v0.8.1-setup.exe`), the **SDK** (`CDAL-SDK-v0.8.1.zip`), and the Python tooling with port-scanner and handover fixes (`PF-090`), gradual MinHook migration docs, and external-contributor validation updates. Players already on CDAL 0.8.0 and BSX 0.4.0 do not need to update: `cdal.dll`, C API 8, hooks API 2, and BSX / BSX Lua / BSX Overlay 0.4.0 are unchanged.
