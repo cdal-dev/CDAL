@@ -21516,9 +21516,9 @@
     },
     {
       "id": 3131,
-      "name": "Unclassified::CampHappensEnhancedSiteB",
+      "name": "InventoryLocation::Decode",
       "kind": "code",
-      "description": "An instruction. Used by Camp Happens Enhanced 0.9.10 (byte pattern; name generated from the surrounding code, not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. old signature had a rel32 fixed",
+      "description": "Leaf function entry decoding a wire/storage location kind (DX, 0..0x1A) and sub-kind (R8W) into a uint16 inventory_type written to *RCX (saved in R9 and returned in RAX; writes 0xFFFF when DX > 0x1A). Inverse companion to InventoryLocation::Encode (6157). Selects StatDefinitions::ClientRoot (252) or StatDefinitions::ServerRoot (253) via TLS and reads the corresponding word slot from [[root]+8]+0x220. Safe standalone calling outside native inventory paths and thread requirements are not established; observe or hook on native invocation only. Checked offline by disassembly on 1.0.0.3850; no in-game validation. Used by Camp Happens Enhanced 0.9.10 (byte pattern; old signature had a rel32 fixed).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
@@ -23026,9 +23026,9 @@
     },
     {
       "id": 4875,
-      "name": "Unclassified::TwoReasonsSiteA",
+      "name": "CharacterScene::UpdateScene_CalleeCall",
       "kind": "code",
-      "description": "An instruction at +0x1A2 in a function with no CDAL ID: call 0x30ce9f0. Used by Two Reasons - Ultimate Full-body Physics (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.",
+      "description": "The 5-byte direct call instruction to ID 6089 (Unclassified::CharacterSceneEventHandlerB_UpdateScene_Callee) at +0x1A2 inside the CharacterSceneManager_UpdateScene event handler (0x322C6E0 on 1.0.0.3850; same containing function as ID 5868 at +0xF6). At this instruction RCX = [RBX+0x1D8]+0x68 (handle slot pointer), XMM1 = XMM6 (float delta time), and R8 = RBX (scene/character object). Thread and standalone invocation contracts are not established; hook on native invocation only. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850; no in-game validation. Used by Two Reasons - Ultimate Full-body Physics (in-game hook seen by the lab collector on 1.0.0.3663).",
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
@@ -23042,9 +23042,9 @@
     },
     {
       "id": 4876,
-      "name": "Unclassified::TwoReasonsSiteB",
+      "name": "SceneResolveQueues::CopyBlocksCall",
       "kind": "code",
-      "description": "An instruction at +0x3E1 in a function with no CDAL ID: call 0x30f9cd0. Used by Two Reasons - Ultimate Full-body Physics (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. On 1.0.0.3840 the loop's call is at 0x324F8D1 in the function at 0x324F5D0; the base register is rdi and the end pointer rsi instead of rsi/rdi.",
+      "description": "The 5-byte direct call instruction to ID 1906 (Unclassified::Copy64ByteBlocks) inside the scene-queue flush loop (+0x301 in 0x324F500 on 1.0.0.3850, +0x301 in 0x324F5D0 on 1.0.0.3840, +0x3E1 on 1.0.0.3663; same containing function as ID 5869). At this instruction RCX = manager (RDI on 1.0.0.3840 and 1.0.0.3850; RSI on 1.0.0.3663), RDX = [RBX] (owner entry whose [RDX+0x18]->+8 is non-null and byte [+0x15] == 0), and the loop advances RBX by 8 until the end pointer (RSI on 1.0.0.3840 and 1.0.0.3850; RDI on 1.0.0.3663). Thread and standalone invocation contracts are not established; hook on native invocation only. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850; no in-game validation. Used by Two Reasons - Ultimate Full-body Physics (in-game hook seen by the lab collector on 1.0.0.3663).",
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
@@ -23066,9 +23066,9 @@
     },
     {
       "id": 4877,
-      "name": "Unclassified::TwoReasonsFunctionA",
+      "name": "ShaderCache::LoadPasc",
       "kind": "function",
-      "description": "A function with no other CDAL ID. Used by Two Reasons - Ultimate Full-body Physics (in-game vtable slot hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.",
+      "description": "Win64 function entry for the PASC shader-container loader, referenced through two non-RTTI code pointer tables (0x627D1D0 slot 24 and 0x62A1890 slot 3 on 1.0.0.3850). Takes target object RCX (saved in R15), RDX, R8 (saved in RBX), stream descriptor pointer R9 (saved in RDI, size dword at [R9+8]), and stack argument [RSP+0x28] (key/name copied into [RCX+0x80]). Sets byte [RCX+0x78] = 2 and reads/validates the 4-byte ASCII header magic 'PASC' (0x43534150) and version dword 8 from the stream before loading payload data. Complete return contract, thread safety, and standalone call permission are not established; observe or hook on native invocation only. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850; no in-game validation. Used by Two Reasons - Ultimate Full-body Physics (in-game hook seen by the lab collector on 1.0.0.3663; code-table slot).",
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
@@ -39517,9 +39517,9 @@
     },
     {
       "id": 5620,
-      "name": "Unclassified::CrimsonMeditationFunctionC",
+      "name": "DeferredByteQueue::Push",
       "kind": "function",
-      "description": "A function with no other CDAL ID. Used by CrimsonMeditation (in-game hook seen by the lab collector: 0X8845650 on 1.0.0.2976). Two independent research runs followed it to 1.0.0.3663 from the game's code (callers, strings, RTTI) and agreed on the address; the name comes from their reading and is not reviewed site by site. Address-only: no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.2976, 1.0.0.3576, 1.0.0.3663. No in-game validation.",
+      "description": "Relocated Win64 function body (reached via entry jump 0x3FE910 on 1.0.0.3840 and 1.0.0.3850) that appends a byte flag/command to a deferred queue object. Takes queue/channel object RCX (saved in RDI) and uint8 value DL (zero-extended into R15D). When byte [RCX+0x1A] is nonzero it forwards (&value) to a helper on RCX+0x40; otherwise it locks a global synchronization object (vtable slot +8 / +0x10), grows the byte buffer at [RCX+0x20] (count +0x28, capacity +0x2C), appends DL, and if byte [RCX+0x18] == 0 notifies the dispatcher at [RCX+0x10]. Called from 43 sites on 1.0.0.3850, including (*WorldSystem+0x80)+0x958 with DL = 0. Complete thread and standalone call contracts are not established; observe or hook on native invocation only. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850; no in-game validation. Used by CrimsonMeditation (in-game hook seen by the lab collector: 0X8845650 on 1.0.0.2976).",
       "seen_in": "1.0.0.2976, 1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -45079,7 +45079,7 @@
       "id": 5868,
       "name": "Unclassified::CharacterSceneEventHandlerB_UpdateSceneCall",
       "kind": "code",
-      "description": "In function 0x30DA8B0 (3663 0x30D6380; reached through the jmp stub 0x30E1580, whose address is loaded at 0x30D76A0+0x845), a second scene-event handler (RCX = this, R8 = event id pointer) that, like 0x302EBA0, compares the event id with the interned ids of \"CharacterSceneManager_UpdateScene\" (0x71DD418) and \"..._PostPhysicsUpdateScene\" (0x71DD478). In the UpdateScene branch the place is `call 0x30d15b0` (RCX = [[this+0x1D8]+0x200], XMM1 = time, R8 = actor [[this+0x38]+8]-0x28), +0xF6 into the function, followed by the test of [this+0xCC]&0x10. Same function as ID 4875 (TwoReasonsSiteA, +0x1A2). Not established: class, what 0x30D15B0 does. Used by Bullet-time or Slow-motion mod (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "In function 0x30DA8B0 (3663 0x30D6380; reached through the jmp stub 0x30E1580, whose address is loaded at 0x30D76A0+0x845), a second scene-event handler (RCX = this, R8 = event id pointer) that, like 0x302EBA0, compares the event id with the interned ids of \"CharacterSceneManager_UpdateScene\" (0x71DD418) and \"..._PostPhysicsUpdateScene\" (0x71DD478). In the UpdateScene branch the place is `call 0x30d15b0` (RCX = [[this+0x1D8]+0x200], XMM1 = time, R8 = actor [[this+0x38]+8]-0x28), +0xF6 into the function, followed by the test of [this+0xCC]&0x10. Same function as ID 4875 (CharacterScene::UpdateScene_CalleeCall, +0x1A2). Not established: class, what 0x30D15B0 does. Used by Bullet-time or Slow-motion mod (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
@@ -45109,7 +45109,7 @@
       "id": 5869,
       "name": "Unclassified::SceneResolveQueues_FinalizeLoopCall",
       "kind": "code",
-      "description": "In function 0x30FD710 (3663 0x30F91E0; one caller 0x3036520+0x2B), which runs only when int [RCX+0x640] != 0: loop A over 16-byte pairs at [RCX+0x698] calls 0x143954040/0x143953CE0; loop B over pairs at [RCX+0x6A8]: for each pair it fetches actor data (0x140545910), adjusts a counter via 0x14399BB80, calls 0x143954FC0 for each element, then calls 0x3954490(*RCX, record, byte) = the place (RCX = [RSI], RDX = R13, R8 = byte [RSP+0x60]). It also stores two floats to [*RCX + index*0xB68 + 0x3BC/0x3C0]. Same function as ID 4876 (TwoReasonsSiteB, +0x641). Not established: class, meaning of the queues. Used by Bullet-time or Slow-motion mod (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 the function is at 0x324F1C0 and the call at 0x324F3B3 (target 0x3AB18A0). The byte argument is now read from [rbp+0x90] instead of [rsp+0x60], and the loop compares against [rbp+0xA0].",
+      "description": "In function 0x30FD710 (3663 0x30F91E0; one caller 0x3036520+0x2B), which runs only when int [RCX+0x640] != 0: loop A over 16-byte pairs at [RCX+0x698] calls 0x143954040/0x143953CE0; loop B over pairs at [RCX+0x6A8]: for each pair it fetches actor data (0x140545910), adjusts a counter via 0x14399BB80, calls 0x143954FC0 for each element, then calls 0x3954490(*RCX, record, byte) = the place (RCX = [RSI], RDX = R13, R8 = byte [RSP+0x60]). It also stores two floats to [*RCX + index*0xB68 + 0x3BC/0x3C0]. Same function as ID 4876 (SceneResolveQueues::CopyBlocksCall, +0x641). Not established: class, meaning of the queues. Used by Bullet-time or Slow-motion mod (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 the function is at 0x324F1C0 and the call at 0x324F3B3 (target 0x3AB18A0). The byte argument is now read from [rbp+0x90] instead of [rsp+0x60], and the loop compares against [rbp+0xA0].",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {

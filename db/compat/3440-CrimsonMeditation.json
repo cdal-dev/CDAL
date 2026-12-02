@@ -84,7 +84,7 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::CrimsonMeditationFunctionC",
+   "name": "DeferredByteQueue::Push",
    "kind": "function"
   },
   {
@@ -168,7 +168,7 @@
    },
    {
     "ids": [
-     "Unclassified::CrimsonMeditationFunctionC"
+     "DeferredByteQueue::Push"
     ],
     "n": 1
    },
@@ -331,7 +331,7 @@
     "Unclassified::WeatherComposeCaller",
     "ClientAutoSpawnManager::PendingLevelWorkHelper",
     "Unclassified::CrimsonMeditationSiteA",
-    "Unclassified::CrimsonMeditationFunctionC",
+    "DeferredByteQueue::Push",
     "UiPhase::QueryA",
     "Unclassified::MeditationSiteB"
    ],
@@ -705,7 +705,7 @@
     "Unclassified::WeatherComposeCaller",
     "ClientAutoSpawnManager::PendingLevelWorkHelper",
     "Unclassified::CrimsonMeditationSiteA",
-    "Unclassified::CrimsonMeditationFunctionC",
+    "DeferredByteQueue::Push",
     "UiPhase::QueryA",
     "Unclassified::MeditationSiteB"
    ],

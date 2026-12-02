@@ -8230,7 +8230,7 @@
       "kind": "function"
     },
     "3131": {
-      "name": "Unclassified::CampHappensEnhancedSiteB",
+      "name": "InventoryLocation::Decode",
       "kind": "code"
     },
     "3132": {
@@ -14950,15 +14950,15 @@
       "kind": "code"
     },
     "4875": {
-      "name": "Unclassified::TwoReasonsSiteA",
+      "name": "CharacterScene::UpdateScene_CalleeCall",
       "kind": "code"
     },
     "4876": {
-      "name": "Unclassified::TwoReasonsSiteB",
+      "name": "SceneResolveQueues::CopyBlocksCall",
       "kind": "code"
     },
     "4877": {
-      "name": "Unclassified::TwoReasonsFunctionA",
+      "name": "ShaderCache::LoadPasc",
       "kind": "function"
     },
     "4878": {
@@ -17930,7 +17930,7 @@
       "kind": "function"
     },
     "5620": {
-      "name": "Unclassified::CrimsonMeditationFunctionC",
+      "name": "DeferredByteQueue::Push",
       "kind": "function"
     },
     "5621": {
@@ -20051,6 +20051,34 @@
     },
     "6150": {
       "name": "Inventory::ExchangeTradeItem",
+      "kind": "function"
+    },
+    "6151": {
+      "name": "FrameTimer::FixedStepOverrideDelta",
+      "kind": "data"
+    },
+    "6152": {
+      "name": "ActorGarbageCollection::Run",
+      "kind": "function"
+    },
+    "6153": {
+      "name": "ActorGarbageCollection::Run_ActorExclusionTest",
+      "kind": "code"
+    },
+    "6154": {
+      "name": "ServerStatusActorComponent::IsGarbageCollectionEligible",
+      "kind": "function"
+    },
+    "6155": {
+      "name": "ActorGarbageCollection::DeadBodyMinAgeMs",
+      "kind": "data"
+    },
+    "6156": {
+      "name": "ActorGarbageCollection::MaxDeadBodyCount",
+      "kind": "data"
+    },
+    "6157": {
+      "name": "InventoryLocation::Encode",
       "kind": "function"
     }
   }

@@ -240,7 +240,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::CampHappensEnhancedSiteB",
+   "name": "InventoryLocation::Decode",
    "kind": "code"
   },
   {
@@ -800,7 +800,7 @@
    },
    {
     "ids": [
-     "Unclassified::CampHappensEnhancedSiteB"
+     "InventoryLocation::Decode"
     ],
     "n": 1
    },

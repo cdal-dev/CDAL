@@ -16,7 +16,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::TwoReasonsFunctionA",
+   "name": "ShaderCache::LoadPasc",
    "kind": "function"
   },
   {
@@ -48,7 +48,7 @@
    },
    {
     "ids": [
-     "Unclassified::TwoReasonsFunctionA"
+     "ShaderCache::LoadPasc"
     ],
     "n": 1
    }
@@ -208,9 +208,9 @@
     }
    ],
    "ids": [
-    "Unclassified::TwoReasonsSiteA",
-    "Unclassified::TwoReasonsSiteB",
-    "Unclassified::TwoReasonsFunctionA"
+    "CharacterScene::UpdateScene_CalleeCall",
+    "SceneResolveQueues::CopyBlocksCall",
+    "ShaderCache::LoadPasc"
    ],
    "other_hooks": 0,
    "counts": false
@@ -248,9 +248,9 @@
     }
    ],
    "ids": [
-    "Unclassified::TwoReasonsSiteA",
-    "Unclassified::TwoReasonsSiteB",
-    "Unclassified::TwoReasonsFunctionA"
+    "CharacterScene::UpdateScene_CalleeCall",
+    "SceneResolveQueues::CopyBlocksCall",
+    "ShaderCache::LoadPasc"
    ],
    "other_hooks": 0,
    "counts": true
@@ -310,9 +310,9 @@
     }
    ],
    "ids": [
-    "Unclassified::TwoReasonsSiteA",
-    "Unclassified::TwoReasonsSiteB",
-    "Unclassified::TwoReasonsFunctionA"
+    "CharacterScene::UpdateScene_CalleeCall",
+    "SceneResolveQueues::CopyBlocksCall",
+    "ShaderCache::LoadPasc"
    ],
    "other_hooks": 0,
    "counts": true
@@ -372,9 +372,9 @@
     }
    ],
    "ids": [
-    "Unclassified::TwoReasonsSiteA",
-    "Unclassified::TwoReasonsSiteB",
-    "Unclassified::TwoReasonsFunctionA"
+    "CharacterScene::UpdateScene_CalleeCall",
+    "SceneResolveQueues::CopyBlocksCall",
+    "ShaderCache::LoadPasc"
    ],
    "other_hooks": 0,
    "counts": true

@@ -151,6 +151,10 @@
 ---| '"ActorEquipment::RequestEquipItem_Site"'
 ---| '"ActorEquipment::RequestEquipItem_Site2"'
 ---| '"ActorEquipment::RequestUnequipItem"'
+---| '"ActorGarbageCollection::DeadBodyMinAgeMs"'
+---| '"ActorGarbageCollection::MaxDeadBodyCount"'
+---| '"ActorGarbageCollection::Run"'
+---| '"ActorGarbageCollection::Run_ActorExclusionTest"'
 ---| '"ActorHierarchy::IsChildVisible"'
 ---| '"ActorPossessionData::ReadBinary"'
 ---| '"ActorProperty::RollScaledValue"'
@@ -423,6 +427,7 @@
 ---| '"CharacterProxyInfo::SwimEndHeightRatio"'
 ---| '"CharacterProxyInfo::SwimStartHeightRatio"'
 ---| '"CharacterRelation::IsFriend"'
+---| '"CharacterScene::UpdateScene_CalleeCall"'
 ---| '"CharacterSceneAsyncLoadingData::ConfigureSelectedEaseTarget"'
 ---| '"CharacterSceneAsyncLoadingData::CreateMemberBlock"'
 ---| '"CharacterSceneAsyncLoadingData::CreateMemberBlock_Call"'
@@ -1367,6 +1372,7 @@
 ---| '"DataDefinedStaticStatData::ReadBinary"'
 ---| '"DataTable::Get"'
 ---| '"DeadBodyDrop::Process_ItemCopy"'
+---| '"DeferredByteQueue::Push"'
 ---| '"DeferredResourceWork::Build"'
 ---| '"DeferredResourceWork::DeletingDestructor"'
 ---| '"DeferredResourceWork::DispatchThunk"'
@@ -1610,6 +1616,7 @@
 ---| '"FrameTimer::AdvanceScaleCurve"'
 ---| '"FrameTimer::ApplyMenuTimeScale"'
 ---| '"FrameTimer::BeforeMenuTimeScaleSamples"'
+---| '"FrameTimer::FixedStepOverrideDelta"'
 ---| '"FrameTimer::FixedStepOverrideEnabled"'
 ---| '"FrameTimer::GameDelta"'
 ---| '"FrameTimer::MenuTimeScaleSample"'
@@ -1923,6 +1930,8 @@
 ---| '"InventoryItem::ItemNo"'
 ---| '"InventoryItem::Row"'
 ---| '"InventoryItem::Stride"'
+---| '"InventoryLocation::Decode"'
+---| '"InventoryLocation::Encode"'
 ---| '"InventoryMoveData::ReadBinary"'
 ---| '"InventoryOperation::PrepareAndRunEntries"'
 ---| '"InventoryOperation::PrepareItemForNpcStore"'
@@ -2539,6 +2548,7 @@
 ---| '"SceneObjectActor::CreateInner"'
 ---| '"SceneObjectManager::CreateObjectFrom"'
 ---| '"SceneObjectServer::ReflectionCreate"'
+---| '"SceneResolveQueues::CopyBlocksCall"'
 ---| '"ScheduleCompleteConditionData::VisitSerializedFields"'
 ---| '"ScreenProjection::UnprojectRay"'
 ---| '"SequencerEndInputActionType::Parse"'
@@ -2600,6 +2610,7 @@
 ---| '"ServerRequest::ExecuteQueuedEvent"'
 ---| '"ServerSkillActorComponent::RemoveBuff"'
 ---| '"ServerSkillActorComponent::RestoreSavedBuff"'
+---| '"ServerStatusActorComponent::IsGarbageCollectionEligible"'
 ---| '"ServerStatusActorComponent::NotifyAttributedDeath"'
 ---| '"ServerStatusActorComponent::NotifyDead"'
 ---| '"ServerStatusActorComponent::Revive"'
@@ -2609,6 +2620,7 @@
 ---| '"ServerTransformSyncActorComponent::TeleportWithDescriptor"'
 ---| '"ServerUserActor::ClearDependentEntries"'
 ---| '"ServerUserActor::ReleaseCleanup"'
+---| '"ShaderCache::LoadPasc"'
 ---| '"SharedValue::ApplyTypedUpdate"'
 ---| '"SheetMusicInfoManager::sInstance"'
 ---| '"ShipStationData::ReadBinary"'
@@ -3205,7 +3217,6 @@
 ---| '"Unclassified::CampHappensEnhancedFunctionB"'
 ---| '"Unclassified::CampHappensEnhancedFunctionF"'
 ---| '"Unclassified::CampHappensEnhancedSiteA"'
----| '"Unclassified::CampHappensEnhancedSiteB"'
 ---| '"Unclassified::CampHappensEnhancedSiteC"'
 ---| '"Unclassified::CampHappensEnhancedSiteD"'
 ---| '"Unclassified::ChangeEquipItemEnduranceBySlot"'
@@ -3251,7 +3262,6 @@
 ---| '"Unclassified::CrimsonLoaderFunctionA"'
 ---| '"Unclassified::CrimsonMeditationFunctionA"'
 ---| '"Unclassified::CrimsonMeditationFunctionB"'
----| '"Unclassified::CrimsonMeditationFunctionC"'
 ---| '"Unclassified::CrimsonMeditationSiteA"'
 ---| '"Unclassified::CrimsonMeditationSiteB"'
 ---| '"Unclassified::CrimsonSpokenFunctionA"'
@@ -3871,9 +3881,6 @@
 ---| '"Unclassified::TrinityForkFunctionA"'
 ---| '"Unclassified::TrinityForkSiteA"'
 ---| '"Unclassified::TrinitySite_Store"'
----| '"Unclassified::TwoReasonsFunctionA"'
----| '"Unclassified::TwoReasonsSiteA"'
----| '"Unclassified::TwoReasonsSiteB"'
 ---| '"Unclassified::U16KeyedRegistry_6F53390"'
 ---| '"Unclassified::UIScriptSetFloatProperty"'
 ---| '"Unclassified::UiCommonStringTableInit_Month1Lookup"'
@@ -5120,6 +5127,10 @@ local ids = {
     ["ActorEquipment::RequestEquipItem_Site"] = "ActorEquipment::RequestEquipItem_Site",
     ["ActorEquipment::RequestEquipItem_Site2"] = "ActorEquipment::RequestEquipItem_Site2",
     ["ActorEquipment::RequestUnequipItem"] = "ActorEquipment::RequestUnequipItem",
+    ["ActorGarbageCollection::DeadBodyMinAgeMs"] = "ActorGarbageCollection::DeadBodyMinAgeMs",
+    ["ActorGarbageCollection::MaxDeadBodyCount"] = "ActorGarbageCollection::MaxDeadBodyCount",
+    ["ActorGarbageCollection::Run"] = "ActorGarbageCollection::Run",
+    ["ActorGarbageCollection::Run_ActorExclusionTest"] = "ActorGarbageCollection::Run_ActorExclusionTest",
     ["ActorHierarchy::IsChildVisible"] = "ActorHierarchy::IsChildVisible",
     ["ActorPossessionData::ReadBinary"] = "ActorPossessionData::ReadBinary",
     ["ActorProperty::RollScaledValue"] = "ActorProperty::RollScaledValue",
@@ -5392,6 +5403,7 @@ local ids = {
     ["CharacterProxyInfo::SwimEndHeightRatio"] = "CharacterProxyInfo::SwimEndHeightRatio",
     ["CharacterProxyInfo::SwimStartHeightRatio"] = "CharacterProxyInfo::SwimStartHeightRatio",
     ["CharacterRelation::IsFriend"] = "CharacterRelation::IsFriend",
+    ["CharacterScene::UpdateScene_CalleeCall"] = "CharacterScene::UpdateScene_CalleeCall",
     ["CharacterSceneAsyncLoadingData::ConfigureSelectedEaseTarget"] = "CharacterSceneAsyncLoadingData::ConfigureSelectedEaseTarget",
     ["CharacterSceneAsyncLoadingData::CreateMemberBlock"] = "CharacterSceneAsyncLoadingData::CreateMemberBlock",
     ["CharacterSceneAsyncLoadingData::CreateMemberBlock_Call"] = "CharacterSceneAsyncLoadingData::CreateMemberBlock_Call",
@@ -6336,6 +6348,7 @@ local ids = {
     ["DataDefinedStaticStatData::ReadBinary"] = "DataDefinedStaticStatData::ReadBinary",
     ["DataTable::Get"] = "DataTable::Get",
     ["DeadBodyDrop::Process_ItemCopy"] = "DeadBodyDrop::Process_ItemCopy",
+    ["DeferredByteQueue::Push"] = "DeferredByteQueue::Push",
     ["DeferredResourceWork::Build"] = "DeferredResourceWork::Build",
     ["DeferredResourceWork::DeletingDestructor"] = "DeferredResourceWork::DeletingDestructor",
     ["DeferredResourceWork::DispatchThunk"] = "DeferredResourceWork::DispatchThunk",
@@ -6579,6 +6592,7 @@ local ids = {
     ["FrameTimer::AdvanceScaleCurve"] = "FrameTimer::AdvanceScaleCurve",
     ["FrameTimer::ApplyMenuTimeScale"] = "FrameTimer::ApplyMenuTimeScale",
     ["FrameTimer::BeforeMenuTimeScaleSamples"] = "FrameTimer::BeforeMenuTimeScaleSamples",
+    ["FrameTimer::FixedStepOverrideDelta"] = "FrameTimer::FixedStepOverrideDelta",
     ["FrameTimer::FixedStepOverrideEnabled"] = "FrameTimer::FixedStepOverrideEnabled",
     ["FrameTimer::GameDelta"] = "FrameTimer::GameDelta",
     ["FrameTimer::MenuTimeScaleSample"] = "FrameTimer::MenuTimeScaleSample",
@@ -6892,6 +6906,8 @@ local ids = {
     ["InventoryItem::ItemNo"] = "InventoryItem::ItemNo",
     ["InventoryItem::Row"] = "InventoryItem::Row",
     ["InventoryItem::Stride"] = "InventoryItem::Stride",
+    ["InventoryLocation::Decode"] = "InventoryLocation::Decode",
+    ["InventoryLocation::Encode"] = "InventoryLocation::Encode",
     ["InventoryMoveData::ReadBinary"] = "InventoryMoveData::ReadBinary",
     ["InventoryOperation::PrepareAndRunEntries"] = "InventoryOperation::PrepareAndRunEntries",
     ["InventoryOperation::PrepareItemForNpcStore"] = "InventoryOperation::PrepareItemForNpcStore",
@@ -7508,6 +7524,7 @@ local ids = {
     ["SceneObjectActor::CreateInner"] = "SceneObjectActor::CreateInner",
     ["SceneObjectManager::CreateObjectFrom"] = "SceneObjectManager::CreateObjectFrom",
     ["SceneObjectServer::ReflectionCreate"] = "SceneObjectServer::ReflectionCreate",
+    ["SceneResolveQueues::CopyBlocksCall"] = "SceneResolveQueues::CopyBlocksCall",
     ["ScheduleCompleteConditionData::VisitSerializedFields"] = "ScheduleCompleteConditionData::VisitSerializedFields",
     ["ScreenProjection::UnprojectRay"] = "ScreenProjection::UnprojectRay",
     ["SequencerEndInputActionType::Parse"] = "SequencerEndInputActionType::Parse",
@@ -7569,6 +7586,7 @@ local ids = {
     ["ServerRequest::ExecuteQueuedEvent"] = "ServerRequest::ExecuteQueuedEvent",
     ["ServerSkillActorComponent::RemoveBuff"] = "ServerSkillActorComponent::RemoveBuff",
     ["ServerSkillActorComponent::RestoreSavedBuff"] = "ServerSkillActorComponent::RestoreSavedBuff",
+    ["ServerStatusActorComponent::IsGarbageCollectionEligible"] = "ServerStatusActorComponent::IsGarbageCollectionEligible",
     ["ServerStatusActorComponent::NotifyAttributedDeath"] = "ServerStatusActorComponent::NotifyAttributedDeath",
     ["ServerStatusActorComponent::NotifyDead"] = "ServerStatusActorComponent::NotifyDead",
     ["ServerStatusActorComponent::Revive"] = "ServerStatusActorComponent::Revive",
@@ -7578,6 +7596,7 @@ local ids = {
     ["ServerTransformSyncActorComponent::TeleportWithDescriptor"] = "ServerTransformSyncActorComponent::TeleportWithDescriptor",
     ["ServerUserActor::ClearDependentEntries"] = "ServerUserActor::ClearDependentEntries",
     ["ServerUserActor::ReleaseCleanup"] = "ServerUserActor::ReleaseCleanup",
+    ["ShaderCache::LoadPasc"] = "ShaderCache::LoadPasc",
     ["SharedValue::ApplyTypedUpdate"] = "SharedValue::ApplyTypedUpdate",
     ["SheetMusicInfoManager::sInstance"] = "SheetMusicInfoManager::sInstance",
     ["ShipStationData::ReadBinary"] = "ShipStationData::ReadBinary",
@@ -8174,7 +8193,6 @@ local ids = {
     ["Unclassified::CampHappensEnhancedFunctionB"] = "Unclassified::CampHappensEnhancedFunctionB",
     ["Unclassified::CampHappensEnhancedFunctionF"] = "Unclassified::CampHappensEnhancedFunctionF",
     ["Unclassified::CampHappensEnhancedSiteA"] = "Unclassified::CampHappensEnhancedSiteA",
-    ["Unclassified::CampHappensEnhancedSiteB"] = "Unclassified::CampHappensEnhancedSiteB",
     ["Unclassified::CampHappensEnhancedSiteC"] = "Unclassified::CampHappensEnhancedSiteC",
     ["Unclassified::CampHappensEnhancedSiteD"] = "Unclassified::CampHappensEnhancedSiteD",
     ["Unclassified::ChangeEquipItemEnduranceBySlot"] = "Unclassified::ChangeEquipItemEnduranceBySlot",
@@ -8220,7 +8238,6 @@ local ids = {
     ["Unclassified::CrimsonLoaderFunctionA"] = "Unclassified::CrimsonLoaderFunctionA",
     ["Unclassified::CrimsonMeditationFunctionA"] = "Unclassified::CrimsonMeditationFunctionA",
     ["Unclassified::CrimsonMeditationFunctionB"] = "Unclassified::CrimsonMeditationFunctionB",
-    ["Unclassified::CrimsonMeditationFunctionC"] = "Unclassified::CrimsonMeditationFunctionC",
     ["Unclassified::CrimsonMeditationSiteA"] = "Unclassified::CrimsonMeditationSiteA",
     ["Unclassified::CrimsonMeditationSiteB"] = "Unclassified::CrimsonMeditationSiteB",
     ["Unclassified::CrimsonSpokenFunctionA"] = "Unclassified::CrimsonSpokenFunctionA",
@@ -8840,9 +8857,6 @@ local ids = {
     ["Unclassified::TrinityForkFunctionA"] = "Unclassified::TrinityForkFunctionA",
     ["Unclassified::TrinityForkSiteA"] = "Unclassified::TrinityForkSiteA",
     ["Unclassified::TrinitySite_Store"] = "Unclassified::TrinitySite_Store",
-    ["Unclassified::TwoReasonsFunctionA"] = "Unclassified::TwoReasonsFunctionA",
-    ["Unclassified::TwoReasonsSiteA"] = "Unclassified::TwoReasonsSiteA",
-    ["Unclassified::TwoReasonsSiteB"] = "Unclassified::TwoReasonsSiteB",
     ["Unclassified::U16KeyedRegistry_6F53390"] = "Unclassified::U16KeyedRegistry_6F53390",
     ["Unclassified::UIScriptSetFloatProperty"] = "Unclassified::UIScriptSetFloatProperty",
     ["Unclassified::UiCommonStringTableInit_Month1Lookup"] = "Unclassified::UiCommonStringTableInit_Month1Lookup",

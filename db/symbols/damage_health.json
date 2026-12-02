@@ -160,6 +160,186 @@
         }
       ],
       "game_code": {"signature": 1, "how": "ClientGimmickActorComponent vtable slot 114 calls the routine with the destination map in RCX, the override descriptor in RDX and the insertion context in R8. Its descriptor +0x90 bit 0x20 branch reads float +0x54 and passes it through the map insertion helper for both the literal ParticleLifeTime and ParticleLifeTimeMax keys.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+    },
+    {
+      "id": 6152,
+      "name": "ActorGarbageCollection::Run",
+      "kind": "function",
+      "description": "Win64 function entry for the server actor and dead-body garbage-collection pass. Sole callee of the rate-limited wrapper jumped to by pa::TrocTrActorGarbageCollectionRepeatTimer vtable slot 2 (+0x10). Collects actors from ServerActorManager::CharacterManagerRoot (338), tests each actor via virtual slot [vtable+0x178] (ActorGarbageCollection::Run_ActorExclusionTest, 6153) and ServerStatusActorComponent::IsGarbageCollectionEligible (6154), compares dead-body age from GameClock::GetMilliseconds (333) plus client clock bias minus [status+0x500] against ActorGarbageCollection::DeadBodyMinAgeMs (6155), and marks dead bodies at or above ActorGarbageCollection::MaxDeadBodyCount (6156) for removal by setting byte [status+0x462] = 1 under the actor's lock scope. Large stack frame (0x11258 bytes via __chkstk on 1.0.0.3840 and 1.0.0.3850). No complete prototype, calling thread, or standalone call permission is supplied; observe or hook through CDAL on native invocation only. Checked offline by disassembly on 1.0.0.2976 through 1.0.0.3850 (two independent blind runs agreed on 1.0.0.3840 and 1.0.0.3850); not hooked in game yet. Used by Crimson Carnage - Ultimate Blood System 1.6 (byte pattern; checked against alexowl98/Crimson-Carnage@602de57).",
+      "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 8B 77 08 48 8B 06 48 8B CE FF 90 78 01 00 00 84 C0 0F 85 ?? ?? ?? ?? 48 8B 47 08 48 8B ?? 68",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.2976 through 1.0.0.3850 (2026-12-02): .pdata function start from the actor virtual exclusion call [rax+0x178] inside the callee of pa::TrocTrActorGarbageCollectionRepeatTimer slot 2"
+        },
+        {
+          "pattern": "4C 89 44 24 18 48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? FE FF B8 ?? ?? 01 00 E8 ?? ?? ?? ?? 48 2B E0 C5 F8 29 B4 24 ?? ?? 01 00 C5 F8 29 BC 24 ?? ?? 01 00 C5 78 29 84 24 ?? ?? 01 00 C5 78 29 8C 24 ?? ?? 01 00 C5 78 29 94 24 ?? ?? 01 00 C5 78 29 9C 24 ?? ?? 01 00 C5 78 29 A4 24 ?? ?? 01 00 C5 78 29 AC 24 ?? ?? 01 00 45 33 ?? ?? 8B ?? 44 89 ?? 24 30 48 8D 85 ?? 10 00 00 48 89 85 ?? 10 00 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.2976 through 1.0.0.3850 (2026-12-02): direct prologue fallback without func_start for the callee of pa::TrocTrActorGarbageCollectionRepeatTimer slot 2"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "RTTI class pa::TrocTrActorGarbageCollectionRepeatTimer (registered with string \"eTrActorGarbageCollectionRepeatTimer\") vtable slot 2 (+0x10) jumps to a rate-limiting wrapper whose sole call target is this function; func_start from its unique [rax+0x178] actor exclusion loop resolves the entry on all 13 builds.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal rtti",
+          "cdal strings",
+          "cdal xrefs"
+        ]
+      }
+    },
+    {
+      "id": 6153,
+      "name": "ActorGarbageCollection::Run_ActorExclusionTest",
+      "kind": "code",
+      "description": "The 2-byte `test al, al` (84 C0, followed by `jne <skip>` 0F 85 rel32) inside ActorGarbageCollection::Run (6152) immediately after `call qword ptr [rax + 0x178]` on each server actor in the GC scan loop (+0x170 from function start on 1.0.0.3663 through 1.0.0.3850; +0x160 on 1.0.0.2976 through 1.0.0.3576). At this instruction AL holds the actor's virtual exclusion result (nonzero skips GC for this actor, 0 continues to CharacterInfo and ServerStatusActorComponent::IsGarbageCollectionEligible, 6154), RSI holds the ServerActor pointer, and RDI points to the current list entry where [RDI+8] is the same ServerActor pointer. Suitable for a cdal::hooks::MidHook to inspect AL or set ctx.rax = 1 to keep an actor out of GC without patching the virtual call. Checked offline by disassembly on 1.0.0.2976 through 1.0.0.3850 (two independent blind runs agreed on 1.0.0.3840 and 1.0.0.3850); not hooked in game yet. Used by Crimson Carnage - Ultimate Blood System 1.6 (byte pattern; checked against alexowl98/Crimson-Carnage@602de57).",
+      "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 8B 77 08 48 8B 06 48 8B CE FF 90 78 01 00 00 84 C0 0F 85 ?? ?? ?? ?? 48 8B 47 08 48 8B ?? 68",
+          "ops": [
+            "add 16",
+            "expect 84 C0 0F 85"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.2976 through 1.0.0.3850 (2026-12-02): test al, al immediately after call qword ptr [rax+0x178] inside ActorGarbageCollection::Run (6152)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside ActorGarbageCollection::Run (ID 6152), the actor loop loads RSI = [RDI+8], calls virtual slot [vtable+0x178], and executes `test al, al; jne` at this exact instruction to skip excluded actors.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal rtti",
+          "cdal xrefs"
+        ]
+      }
+    },
+    {
+      "id": 6154,
+      "name": "ServerStatusActorComponent::IsGarbageCollectionEligible",
+      "kind": "function",
+      "description": "Win64 function entry testing whether a server actor's status component is eligible for actor garbage collection. Sole caller in the image is ActorGarbageCollection::Run (6152) at +0x26A (passing RCX = [[RSI+0x68]+0x20], pa::ServerStatusActorComponent*). Returns bool in AL (1 = eligible for GC, 0 = keep actor). Switches on owner actor type byte [[owner+0x88]+1] (owner at [RCX+8]), checks status component bytes +0x293 and +0x290 (+0x273 on 1.0.0.2976), acquires ReadLockScope::Acquire (319) to verify [[components+0x170]+0x18] == 0 and [[components+0x1C0]+0x18] == 0, and checks CharacterInfo byte +0x44 == 0. Safe standalone calling outside ActorGarbageCollection::Run and thread requirements are not established; hook on native invocation only. Checked offline by disassembly on 1.0.0.2976 through 1.0.0.3850 (two independent blind runs agreed on 1.0.0.3840 and 1.0.0.3850); not hooked in game yet. Used by Crimson Carnage - Ultimate Blood System 1.6 (byte pattern; checked against alexowl98/Crimson-Carnage@602de57).",
+      "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, 1.0.0.3850",
+      "prototype": {
+        "calling_convention": "win64",
+        "return_type": "bool",
+        "arguments": [
+          {
+            "name": "status_component",
+            "type": "ptr"
+          }
+        ],
+        "stack_argument_count": 0,
+        "return_register": "AL",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ]
+      },
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 18 48 89 74 24 20 57 48 83 EC 40 48 8B F9 33 F6 89 74 24 20 48 8B 59 08 48 8B 83 88 00 00 00 0F B6 50 01 8D 42 FD 83 F8 06 77 16 48 98 4C 8D 05 ?? ?? ?? ?? 41 8B 8C 80 ?? ?? ?? ?? 49 03 C8 FF E1 80 FA 01",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.2976 through 1.0.0.3850 (2026-12-02): unique entry prologue and actor-type switch table of the sole callee at ActorGarbageCollection::Run +0x26A"
+        },
+        {
+          "pattern": "48 8B 4E 68 48 8B 49 20 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 8B 85 ?? 08 00 00 3B 85 ?? 08 00 00",
+          "ops": [
+            "add 8",
+            "call"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 through 1.0.0.3850 (2026-12-02): direct call site inside ActorGarbageCollection::Run (6152)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Sole callee of ActorGarbageCollection::Run (ID 6152) at +0x26A, invoked with RCX = [[RSI+0x68]+0x20] (ServerStatusActorComponent*); switches on owner actor type byte [[owner+0x88]+1], calls ReadLockScope::Acquire (ID 319), and returns bool in AL.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal xrefs"
+        ]
+      }
+    },
+    {
+      "id": 6155,
+      "name": "ActorGarbageCollection::DeadBodyMinAgeMs",
+      "kind": "data",
+      "description": "Address of the writable int32_t value field (+0x38) of the static pa::GlobalVariableInt (vtable 6060) registered with 32-bit hash 0x36DDC04F and initialized to 10000 (0x2710 ms) in the ActorGarbageCollection translation unit. Read or write the int32_t directly with no pointer dereference. Exactly two references in the image: its static initializer and ActorGarbageCollection::Run (6152, +0x2759 on 1.0.0.3840 and 1.0.0.3850), which compares (now_ms - [status+0x500]) against this value to decide whether a dead body is old enough to queue for removal. Distinct from the adjacent 10000-ms global (hash 0xF81E4077) read earlier in ActorGarbageCollection::Run. Thread safety of unsynchronized external writes is unestablished. Checked offline by disassembly on 1.0.0.2976 through 1.0.0.3850 (two independent blind runs agreed on 1.0.0.3840 and 1.0.0.3850); not checked in game. Used by Crimson Carnage - Ultimate Blood System 1.6 (byte pattern; checked against alexowl98/Crimson-Carnage@602de57).",
+      "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "41 B8 4F C0 DD 36 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? C7 05 ?? ?? ?? ?? 10 27 00 00",
+          "ops": [
+            "add 33",
+            "rip 2 10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.2976 through 1.0.0.3850 (2026-12-02): static pa::GlobalVariableInt initializer for hash 0x36DDC04F storing default 10000 (0x2710)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Static initializer in the eTrActorGarbageCollectionRepeatTimer translation unit registers pa::GlobalVariableInt (vtable ID 6060) with hash 0x36DDC04F and writes default 10000 (0x2710) to this int32_t value field; its sole runtime reader is the dead-body age comparison inside ActorGarbageCollection::Run (ID 6152, +0x2759).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal strings",
+          "cdal xrefs"
+        ]
+      }
+    },
+    {
+      "id": 6156,
+      "name": "ActorGarbageCollection::MaxDeadBodyCount",
+      "kind": "data",
+      "description": "Address of the writable int32_t value field (+0x38) of the static pa::GlobalVariableInt (vtable 6060) registered with 32-bit hash 0x18FE8817 and initialized to 30 (0x1E) in the ActorGarbageCollection translation unit. Read or write the int32_t directly with no pointer dereference. Exactly two references in the image: its static initializer and ActorGarbageCollection::Run (6152, +0x2A56 on 1.0.0.3840 and 1.0.0.3850), which reads this threshold into ESI and marks excess sorted dead bodies at index >= threshold for removal ([status+0x462] = 1). Thread safety of unsynchronized external writes is unestablished. Checked offline by disassembly on 1.0.0.2976 through 1.0.0.3850 (two independent blind runs agreed on 1.0.0.3840 and 1.0.0.3850); not checked in game. Used by Crimson Carnage - Ultimate Blood System 1.6 (byte pattern; checked against alexowl98/Crimson-Carnage@602de57).",
+      "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "41 B8 17 88 FE 18 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? C7 05 ?? ?? ?? ?? 1E 00 00 00",
+          "ops": [
+            "add 33",
+            "rip 2 10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.2976 through 1.0.0.3850 (2026-12-02): static pa::GlobalVariableInt initializer for hash 0x18FE8817 storing default 30 (0x1E)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Static initializer in the eTrActorGarbageCollectionRepeatTimer translation unit registers pa::GlobalVariableInt (vtable ID 6060) with hash 0x18FE8817 and writes default 30 (0x1E) to this int32_t value field; its sole runtime reader is the dead-body count threshold check inside ActorGarbageCollection::Run (ID 6152, +0x2A56).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal strings",
+          "cdal xrefs"
+        ]
+      }
     }
   ]
 }

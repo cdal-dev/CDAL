@@ -2059,7 +2059,7 @@
 #define CDAL_ID_Unclassified_OutfitManagerFunctionBE 3128u /* function */
 #define CDAL_ID_Unclassified_OutfitManagerSiteBF 3129u /* code */
 #define CDAL_ID_Unclassified_CampHappensEnhancedFunctionA 3130u /* function */
-#define CDAL_ID_Unclassified_CampHappensEnhancedSiteB 3131u /* code */
+#define CDAL_ID_InventoryLocation_Decode 3131u /* code */
 #define CDAL_ID_Unclassified_CampHappensEnhancedSiteC 3132u /* code */
 #define CDAL_ID_Unclassified_Function3133 3133u /* function */
 #define CDAL_ID_Unclassified_TailwindSiteA 3134u /* code */
@@ -3739,9 +3739,9 @@
 #define CDAL_ID_Unclassified_CrimsonDesertEnhancedSiteB 4872u /* code */
 #define CDAL_ID_WorldMap_UpdateView_Site2 4873u /* code */
 #define CDAL_ID_WorldMap_UpdateView_Site3 4874u /* code */
-#define CDAL_ID_Unclassified_TwoReasonsSiteA 4875u /* code */
-#define CDAL_ID_Unclassified_TwoReasonsSiteB 4876u /* code */
-#define CDAL_ID_Unclassified_TwoReasonsFunctionA 4877u /* function */
+#define CDAL_ID_CharacterScene_UpdateScene_CalleeCall 4875u /* code */
+#define CDAL_ID_SceneResolveQueues_CopyBlocksCall 4876u /* code */
+#define CDAL_ID_ShaderCache_LoadPasc 4877u /* function */
 #define CDAL_ID_UiStage_RequestClose_Site 4878u /* code */
 #define CDAL_ID_ItemDye_ApplyDyeListByEquipSlot_Check 4879u /* code */
 #define CDAL_ID_WarehouseUi_HandleEvent_Site 4880u /* code */
@@ -4484,7 +4484,7 @@
 #define CDAL_ID_Unclassified_RandomBossEncountersFunctionA 5617u /* function */
 #define CDAL_ID_Unclassified_CrimsonDesertMultiplayerFunctionB 5618u /* function */
 #define CDAL_ID_Unclassified_CrimsonMeditationFunctionB 5619u /* function */
-#define CDAL_ID_Unclassified_CrimsonMeditationFunctionC 5620u /* function */
+#define CDAL_ID_DeferredByteQueue_Push 5620u /* function */
 #define CDAL_ID_ClientTargeting_DispatchDeadEyeTarget 5621u /* function */
 #define CDAL_ID_TrocTrRemoveActorAck_Slot2 5622u /* function */
 #define CDAL_ID_Unclassified_HideArmorWeaponsAndToolsWithCharacterSwaSiteI 5623u /* code */
@@ -5015,5 +5015,12 @@
 #define CDAL_ID_ServerContentsMiscActorComponent_HandleGameEvent 6148u /* function */
 #define CDAL_ID_RoyalSupply_Deliver 6149u /* function */
 #define CDAL_ID_Inventory_ExchangeTradeItem 6150u /* function */
+#define CDAL_ID_FrameTimer_FixedStepOverrideDelta 6151u /* data */
+#define CDAL_ID_ActorGarbageCollection_Run 6152u /* function */
+#define CDAL_ID_ActorGarbageCollection_Run_ActorExclusionTest 6153u /* code */
+#define CDAL_ID_ServerStatusActorComponent_IsGarbageCollectionEligible 6154u /* function */
+#define CDAL_ID_ActorGarbageCollection_DeadBodyMinAgeMs 6155u /* data */
+#define CDAL_ID_ActorGarbageCollection_MaxDeadBodyCount 6156u /* data */
+#define CDAL_ID_InventoryLocation_Encode 6157u /* function */
 
 #endif /* CDAL_IDS_H */

@@ -229,6 +229,44 @@
         }
       ],
       "game_code": {"signature": 0, "how": "Inside the game snapshot getter, the 28-byte sequence loads unsigned speed from [RSP+0x36], subtracts the R10 snapshot stamp from the R9 clock, stores that clock at [RSP+0x38], and adds the speed-scaled elapsed value to encoded progress in RAX. The next call receives the computed progress in RDX for calendar decoding.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+    },
+    {
+      "id": 6151,
+      "name": "FrameTimer::FixedStepOverrideDelta",
+      "kind": "data",
+      "description": "Address of the read-only float constant 0.0166666675f (1/60 s, IEEE 754 0x3C888889) read by FrameTimer::Update (140) when FrameTimer::FixedStepOverrideEnabled (1255) equals 1. Read the float directly with no pointer dereference. Stored in a read-only image section, so external writes require page-protection changes or hooking FrameTimer::Update (140) instead. Sole code reference in the image (FrameTimer::Update +0x6C3 on 1.0.0.3840 and 1.0.0.3850). Before 1.0.0.3840 FrameTimer::Update copied this constant directly into FrameTimer::GameDelta (328); since 1.0.0.3840 it multiplies this constant by XMM9 (1.0 or the active timer scale) before storing to [RCX+0x6C]. Checked offline by disassembly on 1.0.0.2976 through 1.0.0.3850 (two independent blind runs agreed on 1.0.0.3840 and 1.0.0.3850); not checked in game. Used by Instant Surgery - Ultimate Body Editor (byte pattern; checked against alexowl98/Instant-Surgery@8e48d0c).",
+      "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "C5 7A 11 0D ?? ?? ?? ?? C5 B2 59 0D ?? ?? ?? ?? C5 FA 11 49 6C C6 05 ?? ?? ?? ?? 00",
+          "ops": [
+            "add 8",
+            "rip 4 8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850 (2026-12-02): vmulss xmm1, xmm9, dword ptr [rip+disp32] inside FrameTimer::Update (140) fixed-step branch"
+        },
+        {
+          "pattern": "80 3D ?? ?? ?? ?? 01 75 ?? C5 FA 10 05 ?? ?? ?? ?? C5 FA 11 41 ?? C6 05 ?? ?? ?? ?? 00",
+          "ops": [
+            "add 9",
+            "rip 4 8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.2976 through 1.0.0.3732 (2026-12-02): vmovss xmm0, dword ptr [rip+disp32] inside FrameTimer::Update (140) fixed-step branch before 1.0.0.3840"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside FrameTimer::Update (ID 140), in the branch guarded by FrameTimer::FixedStepOverrideEnabled (ID 1255) == 1, vmulss xmm1, xmm9, dword ptr [rip+disp32] reads this sole-reference 0.0166666675f (0x3C888889) float constant and stores the result into FrameTimer::GameDelta ([RCX+0x6C]).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "cdal xrefs"
+        ]
+      }
     }
   ]
 }

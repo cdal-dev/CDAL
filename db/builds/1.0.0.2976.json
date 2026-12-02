@@ -4530,6 +4530,34 @@
     "5696": {
       "value": "0x1517039",
       "status": "resolved"
+    },
+    "6151": {
+      "value": "0x5571640",
+      "status": "resolved"
+    },
+    "6152": {
+      "value": "0x2C37340",
+      "status": "resolved"
+    },
+    "6153": {
+      "value": "0x2C374A0",
+      "status": "resolved"
+    },
+    "6154": {
+      "value": "0x2945EE0",
+      "status": "resolved"
+    },
+    "6155": {
+      "value": "0x6D09578",
+      "status": "resolved"
+    },
+    "6156": {
+      "value": "0x6D095C8",
+      "status": "resolved"
+    },
+    "6157": {
+      "value": "0x240CF90",
+      "status": "resolved"
     }
   },
   "checked_ids": [
