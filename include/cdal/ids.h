@@ -5011,5 +5011,9 @@
 #define CDAL_ID_ClientSkillActorComponent_ApplyBuffAck 6144u /* function */
 #define CDAL_ID_ClientSkillActorComponent_UnapplyBuffAck 6145u /* function */
 #define CDAL_ID_ClientPhysicsActorComponent_EnqueueImpulse 6146u /* function */
+#define CDAL_ID_RoyalSupply_RefreshOrders 6147u /* function */
+#define CDAL_ID_ServerContentsMiscActorComponent_HandleGameEvent 6148u /* function */
+#define CDAL_ID_RoyalSupply_Deliver 6149u /* function */
+#define CDAL_ID_Inventory_ExchangeTradeItem 6150u /* function */
 
 #endif /* CDAL_IDS_H */

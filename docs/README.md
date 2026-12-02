@@ -88,6 +88,7 @@ Some areas of the game are mapped as a whole: which IDs belong together, how the
 | Camera zoom and free camera | [research/CAMERA.md](research/CAMERA.md) |
 | Menu pause | [research/MENU_PAUSE.md](research/MENU_PAUSE.md) |
 | Storage UI | [research/STORAGE_UI.md](research/STORAGE_UI.md) |
+| Royal supply orders, deliveries and the trade exchange | [research/ROYAL_SUPPLY.md](research/ROYAL_SUPPLY.md) |
 | Helmet and gear visibility | [research/APPEARANCE.md](research/APPEARANCE.md) |
 | Character customization (barber) and appearance data | [research/CHARACTER_APPEARANCE.md](research/CHARACTER_APPEARANCE.md) |
 | Theft, bounty and detection | [research/THEFT_DETECTION.md](research/THEFT_DETECTION.md) |

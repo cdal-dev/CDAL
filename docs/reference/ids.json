@@ -71,13 +71,13 @@
    "build": "1.0.0.3840",
    "pe_timestamp": "0x6B07E5E9",
    "size_of_image": "0x13D05000",
-   "values": 4776
+   "values": 4780
   },
   {
    "build": "1.0.0.3850",
    "pe_timestamp": "0x6B0D18E9",
    "size_of_image": "0x142F3000",
-   "values": 4776
+   "values": 4780
   }
  ],
  "ids": [
@@ -374834,6 +374834,314 @@
     },
     "1.0.0.3850": {
      "value": "0x8F08C00",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6147,
+   "name": "RoyalSupply::RefreshOrders",
+   "cpp": "cdal::ids::RoyalSupply::RefreshOrders",
+   "c": "CDAL_ID_RoyalSupply_RefreshOrders",
+   "kind": "function",
+   "area": "store_prices",
+   "retired": false,
+   "description": "Win64 function entry. Rewrites the royal supply orders in place: one element per post, none added or removed. RCX is the royal supply object, the qword at [[actor+0x68]+0x168] (the object RoyalSupply::CheckCanSupply, ID 3241, also takes; by the registration of ServerContentsMiscActorComponent::HandleGameEvent, ID 6148, it is the server's pa::ServerContentsMiscActorComponent); the actor is at RCX+8; a field attach scope is taken at entry; the actor's lock is held only while the map is swapped out and back, and the elements are changed in the local copy under another lock. The element map at RCX+0x18 is swapped into a local while the function works and swapped back at the end. RDX points to two list pointers at +0 and +8; only one list is searched, the one at +0 when it is non-null, else the one at +8. A list holds u16 post handles at +0 and a u32 count at +8. R8B is a flag: when set, an element whose post is in the list but has neither an active mission entry nor a quest in progress is left unchanged. For each element: a post not in the list with an amount above 0 gets item 0xFFFF, quest -1 and amount 0 (its mission field is kept); a post in the list takes its item (u16 at +6) and amount (+8) from the first of three entries that applies: the first active mission entry in its post record's list at +0x30, which skips the quest search, so the quest field is written as -1 (0xFFFFFFFF) and the mission field as the entry's u16 at +4; else an entry of a quest in progress from the record's list at +0x10, which sets the quest field to that quest (the entry's u32 at +0) and the mission field to 0xFFFF; else a random entry of the record's 16-byte list at +0x50 (u32 count +0x58), with quest -1 and mission 0xFFFF. The changes are queued and, when there is at least one, sent to the client in one message, id 0x0B6E (TrocTrRoyalSupplyDataListAck). RAX holds no result. Two direct callers on 1.0.0.3850: ServerContentsMiscActorComponent::HandleGameEvent (ID 6148) with R8B = 1, and the global game event's start in the protected code section with the event's own post list and R8B = 0 (the weekly pick). Its effects were seen in saves from play on 1.0.0.3840 and 1.0.0.3850, with and without data-table changes: the weekly pick opened a post at the computed time, and quest events cleared posts outside the first event's list. Not established: the thread, the exact mission-state checks (state 5 read as done, 2 to 4 as in progress) and whether a mod may call it outside those paths. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the four royal IDs (6147-6150) has been hooked in a running game.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "RTTI pa::ServerContentsMiscActorComponent slot 19 (+0x98) registers the game-event callback ServerContentsMiscActorComponent::HandleGameEvent (ID 6148) through a jump stub (lea r14,[rip+X]; X is a jmp); the callback's only call with R8B = 1 (mov r8b,1; lea rdx,[rsp+..]; mov rcx,r14; call) is this function.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "capstone (contributor's own scripts)",
+     "cdal resolve"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "rtti .?AVServerContentsMiscActorComponent@pa@@",
+     "ops": [
+      "ptr 0x98",
+      "find_in_func 4C 8D 35 ?? ?? ?? ?? 4C 89 75",
+      "rip 3 7",
+      "expect E9",
+      "call",
+      "find_in_func 41 B0 01 48 8D 54 24 ?? 49 8B CE E8",
+      "add 11",
+      "call"
+     ]
+    },
+    {
+     "pattern": "rtti .?AVServerContentsMiscActorComponent@pa@@",
+     "ops": [
+      "ptr 0x98",
+      "add 0x43C",
+      "expect 4C 8D 35 ?? ?? ?? ?? 4C 89 75",
+      "rip 3 7",
+      "expect E9",
+      "call",
+      "add 0x258",
+      "expect 41 B0 01 48 8D 54 24 ?? 49 8B CE E8",
+      "add 11",
+      "call"
+     ]
+    },
+    {
+     "pattern": "41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4C 8B F2 48 8B D9 33 FF 4C 8B 79 08",
+     "ops": [
+      "add -0x12",
+      "expect 44 88 44 24 ?? 48 89 54 24 ?? 55 53 56 57 41 54"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x2CD25A0",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x2CD24B0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6148,
+   "name": "ServerContentsMiscActorComponent::HandleGameEvent",
+   "cpp": "cdal::ids::ServerContentsMiscActorComponent::HandleGameEvent",
+   "c": "CDAL_ID_ServerContentsMiscActorComponent_HandleGameEvent",
+   "kind": "function",
+   "area": "store_prices",
+   "retired": false,
+   "description": "Win64 function entry: the game-event callback of the server's pa::ServerContentsMiscActorComponent. Slot 19 (+0x98) of that class registers it, with the component as its object, through a one-instruction jump stub; it has no other caller. RCX is the component (the royal supply object of IDs 6147 and 6149, actor at RCX+8); RDX is the event, with its type byte at RDX+8. Slot 19 registers it for event types 0x0C, 0x0D, 0x0F, 0x32 and 0x57. For types 0x0C, 0x0D and 0x0F it rebuilds the royal \"open list\": when the u16 event-group handle the game keeps for royal supply (at +0x70 of an object the global event manager holds) is valid, it looks up that group's first event (the first u16 of the group's event list at +0x50) and reads the event's execute data, the qword at event+0x48. When the execute data's type byte at +8 is 1 (OpenRoyalSupply), it copies the post list the execute data holds (u16 entries at execute data+0x50, u32 count at execute data+0x58); the type byte is read without a null check of the execute data. It then calls RoyalSupply::RefreshOrders (ID 6147) with that list and R8B = 1, with an empty list when the type is not 1 or the count is 0. Because only the group's first event is read, a post opened by any other royal event is cleared at the next such game event; this effect was seen in saves from play on 1.0.0.3840 (quest and mission events cleared open posts without data-table changes, and kept them with them). Every type except 0x7A, the royal ones included, then continues into a common part that was not read (for 0x57 it is gated by a further check); type 0x7A returns at once. RAX holds no result. Not established: which game events the types 0x0C, 0x0D and 0x0F are (quest and mission state changes, by inference), the other paths and the thread. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the four royal IDs (6147-6150) has been hooked in a running game.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "RTTI pa::ServerContentsMiscActorComponent slot 19 (+0x98) loads the callback it registers with lea r14,[rip+X], stored with the component into the delegate; X is a single jmp to this function.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "capstone (contributor's own scripts)",
+     "cdal resolve"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "rtti .?AVServerContentsMiscActorComponent@pa@@",
+     "ops": [
+      "ptr 0x98",
+      "find_in_func 4C 8D 35 ?? ?? ?? ?? 4C 89 75",
+      "rip 3 7",
+      "expect E9",
+      "call"
+     ]
+    },
+    {
+     "pattern": "rtti .?AVServerContentsMiscActorComponent@pa@@",
+     "ops": [
+      "ptr 0x98",
+      "add 0x43C",
+      "expect 4C 8D 35 ?? ?? ?? ?? 4C 89 75",
+      "rip 3 7",
+      "expect E9",
+      "call"
+     ]
+    },
+    {
+     "pattern": "48 81 EC ?? ?? ?? ?? C5 F8 29 B4 24 ?? ?? ?? ?? 4C 8B FA 4C 8B F1 48 8B 41 08",
+     "ops": [
+      "add -0x15",
+      "expect 40 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x2CB7640",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x2CB7550",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6149,
+   "name": "RoyalSupply::Deliver",
+   "cpp": "cdal::ids::RoyalSupply::Deliver",
+   "c": "CDAL_ID_RoyalSupply_Deliver",
+   "kind": "function",
+   "area": "store_prices",
+   "retired": false,
+   "description": "Win64 function entry: a royal supply delivery. RCX is the royal supply object, the qword at [[actor+0x68]+0x168] (the object RoyalSupply::CheckCanSupply, ID 3241, also takes; by the registration of ServerContentsMiscActorComponent::HandleGameEvent, ID 6148, it is the server's pa::ServerContentsMiscActorComponent); the actor's (RCX+8) lock is held for the element lookup and the subtraction, not for the send. RDX points to a u32 status and RAX returns RDX; it is 0 on success and a game error number otherwise (the numbers' meanings are not established). R8W is the post handle (a row of the royal supply table); 0xFFFF fails at once. R9W is the item handle. [RSP+0x28] at entry is the amount, an i64. The post's element is found in the map at RCX+0x18 by the post's u16 key; it fails when there is none, when the element's item (map node +0x12) is not R9W, or when the element's remaining amount (node +0x18) is below the amount. Otherwise it subtracts the amount and sends one 24-byte record (royal supply key, item key, remaining amount, quest key, mission key) to the client in message 0x0B6E. The amount is compared signed, and a zero or negative amount is not refused. Its only direct caller is Inventory::ExchangeTradeItem (ID 6150), after the payment. Its effects were seen in saves from play on 1.0.0.3840 and 1.0.0.3850, with data-table changes: a delivery reduced the post by the delivered amount, and the last one left it at 0 with its item kept. Not established: the thread, and whether a mod may call it outside the exchange. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the four royal IDs (6147-6150) has been hooked in a running game.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "RTTI pa::ServerSequencerStage_StageChartProcessor slot 79 (+0x278), the stage-chart command that runs set_exchangeTradeItem, calls Inventory::ExchangeTradeItem (ID 6150); that function's only call of this one passes the royal post handle (movzx r8d,r14w), the status (lea rdx,[rsp+..]) and the royal supply object (mov rcx,[rcx+..]), after the payment.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "capstone (contributor's own scripts)",
+     "cdal resolve"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "rtti .?AVServerSequencerStage_StageChartProcessor@pa@@",
+     "ops": [
+      "ptr 0x278",
+      "find_in_func E8 ?? ?? ?? ?? 8B 45 ?? 85 C0",
+      "call",
+      "find_in_func 45 0F B7 C6 48 8D 94 24 ?? ?? ?? ?? 48 8B 89 ?? ?? ?? ?? E8",
+      "add 19",
+      "call"
+     ]
+    },
+    {
+     "pattern": "rtti .?AVServerSequencerStage_StageChartProcessor@pa@@",
+     "ops": [
+      "ptr 0x278",
+      "add 0x47C",
+      "expect E8 ?? ?? ?? ?? 8B 45 ?? 85 C0",
+      "call",
+      "add 0x1BAD",
+      "expect 45 0F B7 C6 48 8D 94 24 ?? ?? ?? ?? 48 8B 89 ?? ?? ?? ?? E8",
+      "add 19",
+      "call"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 55 57 41 54 41 56 41 57 48 8B EC 48 83 EC ?? 41 0F B7 D9",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x2CD22F0",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x2CD2200",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6150,
+   "name": "Inventory::ExchangeTradeItem",
+   "cpp": "cdal::ids::Inventory::ExchangeTradeItem",
+   "c": "CDAL_ID_Inventory_ExchangeTradeItem",
+   "kind": "function",
+   "area": "store_prices",
+   "retired": false,
+   "description": "Win64 function entry: the game's \"exchange trade item\" action, the one the stage-chart command set_exchangeTradeItem runs. It takes goods from one actor's inventory slots and pays their price in another item (camp funds, for example), either through a store NPC or from the goods' own price list, and optionally as a royal supply delivery. RCX is an inventory holder as returned by Inventory::GetHolder (ID 45); the qword at RCX+8 is an actor, used for the field attach scope taken at entry (the actor's lock is taken later, around the inventory work) and for the royal supply object at [[actor+0x68]+0x168]. RDX points to a u32 status and RAX returns RDX; failures store one of several game error numbers read from globals (their meanings are not established; 0 as success is inferred). R8 is the actor whose items are traded: its holder (ID 45) and R8 itself go to IndexedEntries::GroupByKey (ID 1054) in the step that takes the goods; one path tests R8 for null before reading R8+8. R9W is the u16 InventoryType (storage selector) of the goods' slots, passed with each slot to Inventory::GetItem (ID 46). Stack arguments at entry: [RSP+0x28] u16, the item handle of the price currency, compared with the u16 item handles at +0 of the traded item's price-list entries; [RSP+0x30] a store NPC actor or null: null selects the store-less branch, which finds the currency in the traded item's own price list (24-byte entries, list at item row +0x198, u32 count at +0x1A0) and multiplies by the integer engine variable with name hash 0x2EC7DE7A, while nonzero selects the store branch, which takes the NPC's region from its component at [[npc+0x68]+0x1A0] (the transform component) and runs the merchant check on the trading actor's Store component at [[actor+0x68]+0xD0]; [RSP+0x38] u16 royal supply post handle, 0xFFFF for none, otherwise the post is read before the trade and RoyalSupply::Deliver (ID 6149) runs with it after the payment; [RSP+0x40] a pointer to a list {entries at +0, u32 count at +8} of 16-byte entries {i16 slot at +0, i64 amount at +8}. Two direct callers on 1.0.0.3850: slot 79 (+0x278) of pa::ServerSequencerStage_StageChartProcessor (the stage-chart command) and the worker that slot 2 of pa::TrocTrExchangeTradeItemReq (the client's trade request) calls. Its royal pricing was seen in saves from play on 1.0.0.3840 and 1.0.0.3850, with data-table changes: royal deliveries paid exactly the camp-funds price list entry times 8 per unit (the variable's default) and ignored price events; the store branch is from code reading only. The names payer, currency and store are inferred from how each value is used. Not established: the error numbers, the thread, and whether a mod may call it outside the game's own paths. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the four royal IDs (6147-6150) has been hooked in a running game.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "RTTI pa::ServerSequencerStage_StageChartProcessor slot 79 (+0x278), the stage-chart command that runs set_exchangeTradeItem, calls this function with the result of Inventory::GetHolder (ID 45) as RCX; the call is the one followed by a read and test of the status it wrote (call; mov eax,[rbp+..]; test eax,eax).",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "capstone (contributor's own scripts)",
+     "cdal resolve"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "rtti .?AVServerSequencerStage_StageChartProcessor@pa@@",
+     "ops": [
+      "ptr 0x278",
+      "find_in_func E8 ?? ?? ?? ?? 8B 45 ?? 85 C0",
+      "call"
+     ]
+    },
+    {
+     "pattern": "rtti .?AVServerSequencerStage_StageChartProcessor@pa@@",
+     "ops": [
+      "ptr 0x278",
+      "add 0x47C",
+      "expect E8 ?? ?? ?? ?? 8B 45 ?? 85 C0",
+      "call"
+     ]
+    },
+    {
+     "pattern": "4C 89 44 24 ?? 48 89 54 24 ?? 53 56 57 41 54 41 55 41 56 41 57 48 81 EC ?? ?? ?? ?? 45 0F B7 F9",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x2F914C0",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x2F913D0",
      "status": "resolved"
     }
    }

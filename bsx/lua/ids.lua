@@ -1848,6 +1848,7 @@
 ---| '"Inventory::CollectBucketUsableItems_Call_ArgSetup"'
 ---| '"Inventory::CommitTransaction"'
 ---| '"Inventory::CountConditionItem"'
+---| '"Inventory::ExchangeTradeItem"'
 ---| '"Inventory::FindEntriesByItemKey"'
 ---| '"Inventory::FreePlacements"'
 ---| '"Inventory::FreePlannedItems"'
@@ -2484,6 +2485,8 @@
 ---| '"RootTitle::sMode"'
 ---| '"RootTitle::vftable"'
 ---| '"RoyalSupply::CheckCanSupply"'
+---| '"RoyalSupply::Deliver"'
+---| '"RoyalSupply::RefreshOrders"'
 ---| '"RoyalSupplyInfoManager::sInstance"'
 ---| '"RoyalSupplyRandomData::ReadBinary"'
 ---| '"SaveCatalogue::AutoSaveCooldownAdd"'
@@ -2570,6 +2573,7 @@
 ---| '"ServerAiActorComponent::Slot66"'
 ---| '"ServerAttackActorComponent::PostProcessTargets"'
 ---| '"ServerChangeEquipItemEnduranceBuffProcessor::ApplyChange"'
+---| '"ServerContentsMiscActorComponent::HandleGameEvent"'
 ---| '"ServerEquipSlotActorComponent::ProcessItemSnapshot"'
 ---| '"ServerEquipSlotActorComponent::ProcessItemSnapshot_ItemLoop"'
 ---| '"ServerEquipSlotActorComponent::ProcessUnequipThrowItem"'
@@ -6813,6 +6817,7 @@ local ids = {
     ["Inventory::CollectBucketUsableItems_Call_ArgSetup"] = "Inventory::CollectBucketUsableItems_Call_ArgSetup",
     ["Inventory::CommitTransaction"] = "Inventory::CommitTransaction",
     ["Inventory::CountConditionItem"] = "Inventory::CountConditionItem",
+    ["Inventory::ExchangeTradeItem"] = "Inventory::ExchangeTradeItem",
     ["Inventory::FindEntriesByItemKey"] = "Inventory::FindEntriesByItemKey",
     ["Inventory::FreePlacements"] = "Inventory::FreePlacements",
     ["Inventory::FreePlannedItems"] = "Inventory::FreePlannedItems",
@@ -7449,6 +7454,8 @@ local ids = {
     ["RootTitle::sMode"] = "RootTitle::sMode",
     ["RootTitle::vftable"] = "RootTitle::vftable",
     ["RoyalSupply::CheckCanSupply"] = "RoyalSupply::CheckCanSupply",
+    ["RoyalSupply::Deliver"] = "RoyalSupply::Deliver",
+    ["RoyalSupply::RefreshOrders"] = "RoyalSupply::RefreshOrders",
     ["RoyalSupplyInfoManager::sInstance"] = "RoyalSupplyInfoManager::sInstance",
     ["RoyalSupplyRandomData::ReadBinary"] = "RoyalSupplyRandomData::ReadBinary",
     ["SaveCatalogue::AutoSaveCooldownAdd"] = "SaveCatalogue::AutoSaveCooldownAdd",
@@ -7535,6 +7542,7 @@ local ids = {
     ["ServerAiActorComponent::Slot66"] = "ServerAiActorComponent::Slot66",
     ["ServerAttackActorComponent::PostProcessTargets"] = "ServerAttackActorComponent::PostProcessTargets",
     ["ServerChangeEquipItemEnduranceBuffProcessor::ApplyChange"] = "ServerChangeEquipItemEnduranceBuffProcessor::ApplyChange",
+    ["ServerContentsMiscActorComponent::HandleGameEvent"] = "ServerContentsMiscActorComponent::HandleGameEvent",
     ["ServerEquipSlotActorComponent::ProcessItemSnapshot"] = "ServerEquipSlotActorComponent::ProcessItemSnapshot",
     ["ServerEquipSlotActorComponent::ProcessItemSnapshot_ItemLoop"] = "ServerEquipSlotActorComponent::ProcessItemSnapshot_ItemLoop",
     ["ServerEquipSlotActorComponent::ProcessUnequipThrowItem"] = "ServerEquipSlotActorComponent::ProcessUnequipThrowItem",

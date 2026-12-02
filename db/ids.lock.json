@@ -20036,6 +20036,22 @@
     "6146": {
       "name": "ClientPhysicsActorComponent::EnqueueImpulse",
       "kind": "function"
+    },
+    "6147": {
+      "name": "RoyalSupply::RefreshOrders",
+      "kind": "function"
+    },
+    "6148": {
+      "name": "ServerContentsMiscActorComponent::HandleGameEvent",
+      "kind": "function"
+    },
+    "6149": {
+      "name": "RoyalSupply::Deliver",
+      "kind": "function"
+    },
+    "6150": {
+      "name": "Inventory::ExchangeTradeItem",
+      "kind": "function"
     }
   }
 }
