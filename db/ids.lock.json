@@ -20080,6 +20080,42 @@
     "6157": {
       "name": "InventoryLocation::Encode",
       "kind": "function"
+    },
+    "6158": {
+      "name": "TrocTrRideOffByServerAck::Receive",
+      "kind": "function"
+    },
+    "6159": {
+      "name": "TrocTrAttachLinkVehicleAck::Receive",
+      "kind": "function"
+    },
+    "6160": {
+      "name": "MiniMap::PushIconScratch",
+      "kind": "function"
+    },
+    "6161": {
+      "name": "UiControl::SetTextWithMode",
+      "kind": "function"
+    },
+    "6162": {
+      "name": "UiStatusGauge::SyncStatValue",
+      "kind": "function"
+    },
+    "6163": {
+      "name": "ServerStatusActorComponent::UpdateBoundaryTransitionSkills",
+      "kind": "function"
+    },
+    "6164": {
+      "name": "Inventory::PlanAndInsertItems",
+      "kind": "function"
+    },
+    "6165": {
+      "name": "InventoryTransfer::PrepareInsertRecords",
+      "kind": "function"
+    },
+    "6166": {
+      "name": "InventoryTransfer::DispatchStorageItemMove",
+      "kind": "function"
     }
   }
 }

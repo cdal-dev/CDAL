@@ -3343,6 +3343,43 @@
           "cdal xrefs"
         ]
       }
+    },
+    {
+      "id": 6164,
+      "name": "Inventory::PlanAndInsertItems",
+      "kind": "function",
+      "description": "Win64 function entry: resolves item rows, groups input items by destination bucket and generates insertion records into matching sub-holders. RCX is Inventory* this ([RCX+8] Actor*, [RCX+0x18] InventoryHolder* span), RDX is int32_t* outResult (returned in RAX; 0 on success), R8 is UsableItemSpan* (0xC8-byte elements), R9 is output insert-record list, [RSP+0x28] is u8 modeFlag, [RSP+0x30] is unused scratch overwritten locally, [RSP+0x38] is bool flag, and [RSP+0x40] is u16 targetBucket. Looks up item rows via ItemInfoManager::sInstance (ID 92) and sEmptyRow (ID 94), routes buckets with Inventory::GetBucketForItemRow (ID 459) and calls Inventory::InsertIntoHolder (ID 146). Called by Inventory::ScanMatchingItems (ID 1048), ConditionData_CheckTargetSealable::Evaluate (ID 4789), InventoryTransfer::PrepareInsertRecords (ID 6165) and 6 other callers. Not established: safety of calling without holding the actor/inventory lock. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#3).",
+      "seen_in": "1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVConditionData_CheckTargetSealable@pa@@",
+          "ops": [
+            "ptr 0xA8",
+            "find_in_func 4C 8D 45 ?? 48 8D 95 ?? ?? 00 00 49 8B CE E8 ?? ?? ?? ?? 90 48 8B 8D ?? ?? 00 00 B2 01",
+            "add 14",
+            "call",
+            "expect 48 89 5C 24 ?? 4C 89 4C 24 ?? 48 89 54 24 ?? 48 89 4C 24 ??"
+          ],
+          "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 4C 89 4C 24 ?? 48 89 54 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 49 8B F8 48 8B F2 4C 8B F1 0F B7 9D ?? ?? ?? ?? 45 33 FF",
+          "ops": [],
+          "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Called by ConditionData_CheckTargetSealable::Evaluate (ID 4789, RTTI slot 21 at +0xA8), Inventory::ScanMatchingItems (ID 1048) and InventoryTransfer::PrepareInsertRecords (ID 6165); resolves item rows via ItemInfoManager::sInstance (ID 92), groups by Inventory::GetBucketForItemRow (ID 459) and inserts via Inventory::InsertIntoHolder (ID 146).",
+        "checked_builds": [
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "rea",
+          "cdal disasm"
+        ]
+      }
     }
   ]
 }

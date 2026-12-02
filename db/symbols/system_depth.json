@@ -2307,6 +2307,137 @@
         {"pattern": "4C 8D 05 ?? ?? ?? ?? 33 D2 84 DB 74 ?? 49 8B 0E 48 8B 09 E8 ?? ?? ?? ?? EB ?? 41 8B 4E 0C E8", "ops": ["add 0x1E", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
       ],
       "game_code": {"signature": 1, "how": "The PE export ?UnloadBank@SoundEngine@AK@@YA?AW4AKRESULT@@IPEBXP6AXI0W43@PEAX@Z2I@Z identifies the numeric callback overload. The audio gate passes the dword bank ID from owner+0xC in ECX, the callback in R8, and the owner in R9.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+    },
+    {
+      "id": 6158,
+      "name": "TrocTrRideOffByServerAck::Receive",
+      "kind": "function",
+      "description": "Win64 function entry (vtable slot 2 at +0x10 of pa::TrocTrRideOffByServerAck): handles server ride-off acknowledgement packets. RCX is pa::TrocTrRideOffByServerAck* this, RDX is int32_t* outResult (returned in RAX; 0 on success), and R8 is PacketContext* ([R8+0x10] u16 total length, [R8+0x18] payload pointer, [R8+0x38] u8 bypass-cap flag). Validates packet framing and [RCX+0x21] skip flag, deserializes the actor key, 4-byte ride/vehicle key and flags via the stack stream reader, resolves the actor and clears mount/link state under a read-lock scope. Not established: thread affinity and direct-call safety outside packet dispatch. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by KC - UI EDITION (byte pattern; requested in cdal-dev/CDAL#1).",
+      "seen_in": "1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVTrocTrRideOffByServerAck@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+          ],
+          "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 49 8B D8 48 8B FA 48 8B F1 45 33 FF 44 89 7D ?? 4D 8B 70 18",
+          "ops": [],
+          "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Vtable slot 2 (+0x10) of RTTI class .?AVTrocTrRideOffByServerAck@pa@@; deserializes ride-off ack payload and resets actor mount/link state.",
+        "checked_builds": [
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "rea",
+          "cdal disasm"
+        ]
+      }
+    },
+    {
+      "id": 6159,
+      "name": "TrocTrAttachLinkVehicleAck::Receive",
+      "kind": "function",
+      "description": "Win64 function entry (vtable slot 2 at +0x10 of pa::TrocTrAttachLinkVehicleAck): handles server attach-link-vehicle acknowledgement packets. RCX is pa::TrocTrAttachLinkVehicleAck* this, RDX is int32_t* outResult (returned in RAX; 0 on success), and R8 is PacketContext* ([R8+0x10] u16 total length, [R8+0x18] payload pointer, [R8+0x38] u8 bypass-cap flag). Validates packet framing and [RCX+0x21], deserializes the actor key, u32 vehicle key and u8 link flag, resolves actor and vehicle, attaches the linked vehicle, and commits on zero status or logs \"TrocTrAttachLinkVehicleAck Fail[%d]\" on failure. Not established: thread affinity and direct-call safety outside packet dispatch. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by KC - UI EDITION (byte pattern; requested in cdal-dev/CDAL#1).",
+      "seen_in": "1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVTrocTrAttachLinkVehicleAck@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+          ],
+          "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        },
+        {
+          "pattern": "str TrocTrAttachLinkVehicleAck Fail[%d]",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+          ],
+          "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Vtable slot 2 (+0x10) of RTTI class .?AVTrocTrAttachLinkVehicleAck@pa@@; also logs \"TrocTrAttachLinkVehicleAck Fail[%d]\" on nonzero attach status.",
+        "checked_builds": [
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "rea",
+          "cdal disasm"
+        ]
+      }
+    },
+    {
+      "id": 6165,
+      "name": "InventoryTransfer::PrepareInsertRecords",
+      "kind": "function",
+      "description": "Win64 function entry: prepares destination inventory insert records for an inventory transfer. RCX is the transfer insert sub-state ([RCX+0x10] destination actor, [RCX+0x48]/[RCX+0x50] 0x18-byte bucket-item span array, [RCX+0x58] output insert-record list, [RCX+0x68] u16 operation type, [RCX+0x7A] u8 flag), and RDX is int32_t* outResult (returned in RAX; 0 on success). Returns 0 immediately when [RCX+0x50] is 0; otherwise looks up the destination holder via Inventory::GetHolder (ID 45), loops each bucket span into Inventory::PlanAndInsertItems (ID 6164), and triggers the post-prepare helper when [RCX+0x60] is nonzero. Called by InventoryTransfer::ApplyNonType2Branch (ID 1960), InventoryTransfer::DispatchStorageItemMove (ID 6166) and 13 other transfer paths; records are later committed by InventoryTransfer::ApplyInsertRecords (ID 1962). Not established: safety of calling without holding the destination actor lock. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by Player Status Modifier (Updated) (in-game hook; requested in cdal-dev/CDAL#3).",
+      "seen_in": "1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 B9 81 00 00 01 00 00 00 20 48 0F A3 C1",
+          "ops": [
+            "func_start",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 56 57 41 54 41 56 41 57"
+          ],
+          "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 56 57 41 54 41 56 41 57 48 83 EC ?? 83 79 50 00 48 8B F2 48 8B F9 0F 84 ?? ?? ?? ?? 48 8B 49 10 E8",
+          "ops": [],
+          "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Contains the unique operation-type bitmask test (mov rcx, 0x2000000001000081; bt rcx, rax) after Inventory::GetHolder (ID 45); called by InventoryTransfer::ApplyNonType2Branch (ID 1960) and InventoryTransfer::DispatchStorageItemMove (ID 6166) and calls Inventory::PlanAndInsertItems (ID 6164).",
+        "checked_builds": [
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "rea",
+          "cdal disasm"
+        ]
+      }
+    },
+    {
+      "id": 6166,
+      "name": "InventoryTransfer::DispatchStorageItemMove",
+      "kind": "function",
+      "description": "Win64 function entry: orchestrates storage item moves between source and destination actors. RCX is the storage move context ([RCX+0x30] removal sub-object, [RCX+0x98] insertion sub-object), RDX is int32_t* outResult (returned in RAX; 0 on success), R8 is source Actor*, R9 is destination Actor*, [RSP+0x28] is u16 targetBucket, [RSP+0x30] is entry span ({ptr, u32 count}, 0x28-byte stride), [RSP+0x38] is u8 flag, and [RSP+0x40] is u64 timestamp/context. Rejects moves where any entry already matches targetBucket, stages removals via ItemOperation::AppendCheckedEntries (ID 1055) under ReferencedLockScope::AcquireMode0 (ID 1173), checks stacking via Inventory::CanStackForActor (ID 1032), locks the destination actor and prepares destination inserts via InventoryTransfer::PrepareInsertRecords (ID 6165). Called by InventoryTransfer::ApplyNonType2Branch (ID 1960) and one commit wrapper. Not established: safety of calling directly or while already holding actor locks. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by Player Status Modifier (Updated) (in-game hook; requested in cdal-dev/CDAL#3).",
+      "seen_in": "1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 4C 89 4C 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC ?? ?? ?? ?? 49 8B F8 4C 8B FA 4C 8B E1 48 8B 55 ?? 4C 8B 1A 8B 42 08",
+          "ops": [],
+          "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Called by InventoryTransfer::ApplyNonType2Branch (ID 1960) to dispatch storage item moves; validates target bucket mismatch, calls ItemOperation::AppendCheckedEntries (ID 1055), ReferencedLockScope::AcquireMode0 (ID 1173), Inventory::CanStackForActor (ID 1032) and InventoryTransfer::PrepareInsertRecords (ID 6165).",
+        "checked_builds": [
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "rea",
+          "cdal disasm"
+        ]
+      }
     }
   ]
 }

@@ -394,6 +394,43 @@
           "cdal disasm"
         ]
       }
+    },
+    {
+      "id": 6160,
+      "name": "MiniMap::PushIconScratch",
+      "kind": "function",
+      "description": "Win64 function entry: appends one icon pointer to the global MiniMap::IconScratchList (ID 5712). RCX is unused (LTCG folded the singleton address into RIP-relative accesses); RDX is void* const* itemPtr pointing to the 8-byte icon pointer to append. Returns void. When capacity <= count, grows capacity by 1.5x via the game allocator (raising exception 0xA0000002 on allocation failure), copies existing entries, frees the old buffer, stores *RDX and increments count. Called only by MiniMap::UpdateView (ID 1135) and one minimap icon helper; unsynchronized global state, not safe to call concurrently with MiniMap::UpdateView. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by KC - UI EDITION (byte pattern; requested in cdal-dev/CDAL#1).",
+      "seen_in": "1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVUIGamePlayControlRootMiniMap@uiCommonScript@pa@@",
+          "ops": [
+            "ptr 0x120",
+            "find_in_func 48 8B 40 18 48 89 45 ?? 48 8D 55 ?? E8 ?? ?? ?? ?? FF C3 41 3B DE 73 ??",
+            "add 12",
+            "call",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 41 56"
+          ],
+          "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 41 56 48 83 EC ?? 8B 0D ?? ?? ?? ?? 4C 8B F2 8B 05 ?? ?? ?? ?? 3B C8 0F 87 ?? ?? ?? ?? BF 01 00 00 00",
+          "ops": [],
+          "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Called by MiniMap::UpdateView (ID 1135, pa::uiCommonScript::UIGamePlayControlRootMiniMap slot 36 at +0x120) to append icon pointers into MiniMap::IconScratchList (ID 5712) and grow capacity 1.5x when full.",
+        "checked_builds": [
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "rea",
+          "cdal disasm"
+        ]
+      }
     }
   ]
 }

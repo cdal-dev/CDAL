@@ -1163,6 +1163,43 @@
         }
       ],
       "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0xed2c420 on 1.0.0.3663, 0xe5a8bb0 on 1.0.0.3732); the stored entry is a single jmp to it (PF-045). CDAL's signature `rtti .?AVTrocTrUpdateRegenerateServerStatRepeatTimer@pa@@` with `ptr 0x10` finds the entry.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+    },
+    {
+      "id": 6163,
+      "name": "ServerStatusActorComponent::UpdateBoundaryTransitionSkills",
+      "kind": "function",
+      "description": "Win64 function entry: applies or removes min/max boundary transition skills when a server-side actor stat crosses its minimum or maximum threshold. RCX is ServerStatusActorComponent* this, DX is u16 statusKey (no-op on 0xFFFF), R8 is int64_t newValue, R9 is int64_t minThreshold, and [RSP+0x28] is int64_t maxThreshold. Returns void. Looks up StatusInfo::sTable (ID 291), tracks per-stat min/max transition flags at [RCX+0x438], and dispatches or removes transition skills from StatusInfo +0x80/+0x90 looked up in SkillInfo::sTable (ID 1572). Sole caller is pa::ServerStatusActorComponent vtable slot 102 (+0x330). Not established: safety of calling outside server status mutation and actor locking. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#3).",
+      "seen_in": "1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVServerStatusActorComponent@pa@@",
+          "ops": [
+            "ptr 0x330",
+            "find_in_func 48 89 5C 24 ?? 4C 8B C7 0F B7 D6 49 8B CF E8",
+            "add 14",
+            "call",
+            "expect 48 8B C4 53 55 56 57 48 83 EC ?? 0F B7 F2"
+          ],
+          "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        },
+        {
+          "pattern": "48 8B C4 53 55 56 57 48 83 EC ?? 0F B7 F2 49 8B D9 49 8B F8 48 8B E9 81 FE FF FF 00 00 0F 84 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 8B D6 4C 89 60 08",
+          "ops": [],
+          "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Sole caller is pa::ServerStatusActorComponent vtable slot 102 (+0x330); reads StatusInfo::sTable (ID 291) and dispatches or removes min/max boundary transition skills via SkillInfo::sTable (ID 1572).",
+        "checked_builds": [
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "rea",
+          "cdal disasm"
+        ]
+      }
     }
   ]
 }

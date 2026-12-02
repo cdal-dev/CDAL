@@ -2346,6 +2346,37 @@
         {"pattern": "rtti .?AVLocalizationStringBase@pa@@", "ops": ["ptr 0x8", "expect 8B 41 18 48 8B 0D ?? ?? ?? ?? 3B 41 60", "add 0x3", "rip 3 7"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
       ],
       "game_code": {"signature": 2, "how": "Primary pa::LocalizationStringBase slot 1 loads this global pointer once. It bounds the provider's u32 at +0x18 by the manager's u32 at +0x60, adds valid offsets to the +0x58 pool pointer, and returns the empty-string address otherwise.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+    },
+    {
+      "id": 6161,
+      "name": "UiControl::SetTextWithMode",
+      "kind": "function",
+      "description": "Win64 function entry: four-argument successor to UiControl::SetText (ID 177, which changed meaning when the 4th byte parameter was added). RCX is UiControl* this, RDX is const char* text (returns at once when null), R8B is a boolean flag controlling property notification when [RCX+0x8A] != -1, and R9B is a u8 mode/style byte (value 6 selects the style-key path instead of the default text property path). Returns void. Reads current text via UiControl::SetText_Callee (ID 2510), skips unchanged text, normalizes \"<br>\" tags to newlines, updates control text/style, and contains existing sites 2509, 2511 and 2512 (over 900 call sites across the UI). Not established: thread safety outside the UI update thread. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by KC - UI EDITION (byte pattern; requested in cdal-dev/CDAL#1).",
+      "seen_in": "1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 85 D2 0F 84 ?? ?? ?? ?? 44 88 4C 24 ?? 44 88 44 24 ?? 48 89 54 24 ?? 48 89 4C 24 ?? 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? B8 D8 10 00 00 E8 ?? ?? ?? ?? 48 2B E0 41 0F B6 F9 45 0F B6 E8",
+          "ops": [],
+          "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        },
+        {
+          "pattern": "48 85 D2 0F 84 ?? ?? ?? ?? 44 88 4C 24 ?? 44 88 44 24 ?? 48 89 54 24 ?? 48 89 4C 24 ?? 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24",
+          "ops": [],
+          "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Four-argument successor to UiControl::SetText (ID 177): contains existing sites 2509, 2511 and 2512, calls UiControl::SetText_Callee (ID 2510), allocates its 0x10D8-byte frame, and saves r8b (notify flag) and r9b (u8 mode/style byte compared against 6).",
+        "checked_builds": [
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "rea",
+          "cdal disasm"
+        ]
+      }
     }
   ]
 }

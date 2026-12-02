@@ -1882,6 +1882,7 @@
 ---| '"Inventory::HasGimmickKey"'
 ---| '"Inventory::HolderSelection"'
 ---| '"Inventory::InsertIntoHolder"'
+---| '"Inventory::PlanAndInsertItems"'
 ---| '"Inventory::RemoveAtSlot"'
 ---| '"Inventory::RemoveAtSlotBody"'
 ---| '"Inventory::RemoveAtSlotBody_CountSubtract"'
@@ -1965,6 +1966,8 @@
 ---| '"InventoryTransfer::ApplyType2Branch_Site"'
 ---| '"InventoryTransfer::ApplyType2Branch_Site2"'
 ---| '"InventoryTransfer::ApplyType2Branch_Site3"'
+---| '"InventoryTransfer::DispatchStorageItemMove"'
+---| '"InventoryTransfer::PrepareInsertRecords"'
 ---| '"InventoryUi::PrepareItemDialog"'
 ---| '"InventoryUi::PrepareItemDialog_Read"'
 ---| '"InventoryUi::PrepareItemDialog_Read_Ptr"'
@@ -2204,6 +2207,7 @@
 ---| '"MiniMap::IconScaleF_1_3"'
 ---| '"MiniMap::IconScaleG_0_28"'
 ---| '"MiniMap::IconScratchList"'
+---| '"MiniMap::PushIconScratch"'
 ---| '"MiniMap::UpdateIcon_ActorYawLookup"'
 ---| '"MiniMap::UpdateView"'
 ---| '"MiniMap::UpdateViewMarker"'
@@ -2614,6 +2618,7 @@
 ---| '"ServerStatusActorComponent::NotifyAttributedDeath"'
 ---| '"ServerStatusActorComponent::NotifyDead"'
 ---| '"ServerStatusActorComponent::Revive"'
+---| '"ServerStatusActorComponent::UpdateBoundaryTransitionSkills"'
 ---| '"ServerSubLevelActorComponent::ProcessExperienceDelta"'
 ---| '"ServerTargetActorComponent::SendCurrentTargetChangedAck"'
 ---| '"ServerTransformSyncActorComponent::MoveWithDescriptor"'
@@ -2872,6 +2877,7 @@
 ---| '"TrocRequest::SharedHandlerHelper"'
 ---| '"TrocTrAddDonationItemCountToCampListAck::Slot2"'
 ---| '"TrocTrAddVisualEquipItemAck::Receive"'
+---| '"TrocTrAttachLinkVehicleAck::Receive"'
 ---| '"TrocTrCallVehicleMercenaryAck::Receive"'
 ---| '"TrocTrCurrentTargetChangedAck::Receive"'
 ---| '"TrocTrDeleteStageOceanLevelCandidatePostionReq::Slot2"'
@@ -2925,6 +2931,7 @@
 ---| '"TrocTrRequestDelayedEquipmentInOutAck::Receive"'
 ---| '"TrocTrResetSkillsIfPossibleReq::Execute"'
 ---| '"TrocTrRetrievalAbyssArtifactOnceTimer::Dispatch"'
+---| '"TrocTrRideOffByServerAck::Receive"'
 ---| '"TrocTrRotateActorReq::Handle"'
 ---| '"TrocTrSaveAutoReq::Dispatch"'
 ---| '"TrocTrSaveGameDataAutoTimer::Dispatch"'
@@ -2998,6 +3005,7 @@
 ---| '"UiControl::PrepareTextEditModal_Site"'
 ---| '"UiControl::RemoveFromParent"'
 ---| '"UiControl::SetText"'
+---| '"UiControl::SetTextWithMode"'
 ---| '"UiControl::SetText_Call"'
 ---| '"UiControl::SetText_Callee"'
 ---| '"UiControl::SetText_Read"'
@@ -3028,6 +3036,7 @@
 ---| '"UiStage::PostControlCommand"'
 ---| '"UiStage::RequestClose"'
 ---| '"UiStage::RequestClose_Site"'
+---| '"UiStatusGauge::SyncStatValue"'
 ---| '"UiStoreSell::CheckSellableToStore"'
 ---| '"Unclassified::AbyssGearCheckA"'
 ---| '"Unclassified::AbyssGearCheckB"'
@@ -6858,6 +6867,7 @@ local ids = {
     ["Inventory::HasGimmickKey"] = "Inventory::HasGimmickKey",
     ["Inventory::HolderSelection"] = "Inventory::HolderSelection",
     ["Inventory::InsertIntoHolder"] = "Inventory::InsertIntoHolder",
+    ["Inventory::PlanAndInsertItems"] = "Inventory::PlanAndInsertItems",
     ["Inventory::RemoveAtSlot"] = "Inventory::RemoveAtSlot",
     ["Inventory::RemoveAtSlotBody"] = "Inventory::RemoveAtSlotBody",
     ["Inventory::RemoveAtSlotBody_CountSubtract"] = "Inventory::RemoveAtSlotBody_CountSubtract",
@@ -6941,6 +6951,8 @@ local ids = {
     ["InventoryTransfer::ApplyType2Branch_Site"] = "InventoryTransfer::ApplyType2Branch_Site",
     ["InventoryTransfer::ApplyType2Branch_Site2"] = "InventoryTransfer::ApplyType2Branch_Site2",
     ["InventoryTransfer::ApplyType2Branch_Site3"] = "InventoryTransfer::ApplyType2Branch_Site3",
+    ["InventoryTransfer::DispatchStorageItemMove"] = "InventoryTransfer::DispatchStorageItemMove",
+    ["InventoryTransfer::PrepareInsertRecords"] = "InventoryTransfer::PrepareInsertRecords",
     ["InventoryUi::PrepareItemDialog"] = "InventoryUi::PrepareItemDialog",
     ["InventoryUi::PrepareItemDialog_Read"] = "InventoryUi::PrepareItemDialog_Read",
     ["InventoryUi::PrepareItemDialog_Read_Ptr"] = "InventoryUi::PrepareItemDialog_Read_Ptr",
@@ -7180,6 +7192,7 @@ local ids = {
     ["MiniMap::IconScaleF_1_3"] = "MiniMap::IconScaleF_1_3",
     ["MiniMap::IconScaleG_0_28"] = "MiniMap::IconScaleG_0_28",
     ["MiniMap::IconScratchList"] = "MiniMap::IconScratchList",
+    ["MiniMap::PushIconScratch"] = "MiniMap::PushIconScratch",
     ["MiniMap::UpdateIcon_ActorYawLookup"] = "MiniMap::UpdateIcon_ActorYawLookup",
     ["MiniMap::UpdateView"] = "MiniMap::UpdateView",
     ["MiniMap::UpdateViewMarker"] = "MiniMap::UpdateViewMarker",
@@ -7590,6 +7603,7 @@ local ids = {
     ["ServerStatusActorComponent::NotifyAttributedDeath"] = "ServerStatusActorComponent::NotifyAttributedDeath",
     ["ServerStatusActorComponent::NotifyDead"] = "ServerStatusActorComponent::NotifyDead",
     ["ServerStatusActorComponent::Revive"] = "ServerStatusActorComponent::Revive",
+    ["ServerStatusActorComponent::UpdateBoundaryTransitionSkills"] = "ServerStatusActorComponent::UpdateBoundaryTransitionSkills",
     ["ServerSubLevelActorComponent::ProcessExperienceDelta"] = "ServerSubLevelActorComponent::ProcessExperienceDelta",
     ["ServerTargetActorComponent::SendCurrentTargetChangedAck"] = "ServerTargetActorComponent::SendCurrentTargetChangedAck",
     ["ServerTransformSyncActorComponent::MoveWithDescriptor"] = "ServerTransformSyncActorComponent::MoveWithDescriptor",
@@ -7848,6 +7862,7 @@ local ids = {
     ["TrocRequest::SharedHandlerHelper"] = "TrocRequest::SharedHandlerHelper",
     ["TrocTrAddDonationItemCountToCampListAck::Slot2"] = "TrocTrAddDonationItemCountToCampListAck::Slot2",
     ["TrocTrAddVisualEquipItemAck::Receive"] = "TrocTrAddVisualEquipItemAck::Receive",
+    ["TrocTrAttachLinkVehicleAck::Receive"] = "TrocTrAttachLinkVehicleAck::Receive",
     ["TrocTrCallVehicleMercenaryAck::Receive"] = "TrocTrCallVehicleMercenaryAck::Receive",
     ["TrocTrCurrentTargetChangedAck::Receive"] = "TrocTrCurrentTargetChangedAck::Receive",
     ["TrocTrDeleteStageOceanLevelCandidatePostionReq::Slot2"] = "TrocTrDeleteStageOceanLevelCandidatePostionReq::Slot2",
@@ -7901,6 +7916,7 @@ local ids = {
     ["TrocTrRequestDelayedEquipmentInOutAck::Receive"] = "TrocTrRequestDelayedEquipmentInOutAck::Receive",
     ["TrocTrResetSkillsIfPossibleReq::Execute"] = "TrocTrResetSkillsIfPossibleReq::Execute",
     ["TrocTrRetrievalAbyssArtifactOnceTimer::Dispatch"] = "TrocTrRetrievalAbyssArtifactOnceTimer::Dispatch",
+    ["TrocTrRideOffByServerAck::Receive"] = "TrocTrRideOffByServerAck::Receive",
     ["TrocTrRotateActorReq::Handle"] = "TrocTrRotateActorReq::Handle",
     ["TrocTrSaveAutoReq::Dispatch"] = "TrocTrSaveAutoReq::Dispatch",
     ["TrocTrSaveGameDataAutoTimer::Dispatch"] = "TrocTrSaveGameDataAutoTimer::Dispatch",
@@ -7974,6 +7990,7 @@ local ids = {
     ["UiControl::PrepareTextEditModal_Site"] = "UiControl::PrepareTextEditModal_Site",
     ["UiControl::RemoveFromParent"] = "UiControl::RemoveFromParent",
     ["UiControl::SetText"] = "UiControl::SetText",
+    ["UiControl::SetTextWithMode"] = "UiControl::SetTextWithMode",
     ["UiControl::SetText_Call"] = "UiControl::SetText_Call",
     ["UiControl::SetText_Callee"] = "UiControl::SetText_Callee",
     ["UiControl::SetText_Read"] = "UiControl::SetText_Read",
@@ -8004,6 +8021,7 @@ local ids = {
     ["UiStage::PostControlCommand"] = "UiStage::PostControlCommand",
     ["UiStage::RequestClose"] = "UiStage::RequestClose",
     ["UiStage::RequestClose_Site"] = "UiStage::RequestClose_Site",
+    ["UiStatusGauge::SyncStatValue"] = "UiStatusGauge::SyncStatValue",
     ["UiStoreSell::CheckSellableToStore"] = "UiStoreSell::CheckSellableToStore",
     ["Unclassified::AbyssGearCheckA"] = "Unclassified::AbyssGearCheckA",
     ["Unclassified::AbyssGearCheckB"] = "Unclassified::AbyssGearCheckB",

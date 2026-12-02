@@ -5022,5 +5022,14 @@
 #define CDAL_ID_ActorGarbageCollection_DeadBodyMinAgeMs 6155u /* data */
 #define CDAL_ID_ActorGarbageCollection_MaxDeadBodyCount 6156u /* data */
 #define CDAL_ID_InventoryLocation_Encode 6157u /* function */
+#define CDAL_ID_TrocTrRideOffByServerAck_Receive 6158u /* function */
+#define CDAL_ID_TrocTrAttachLinkVehicleAck_Receive 6159u /* function */
+#define CDAL_ID_MiniMap_PushIconScratch 6160u /* function */
+#define CDAL_ID_UiControl_SetTextWithMode 6161u /* function */
+#define CDAL_ID_UiStatusGauge_SyncStatValue 6162u /* function */
+#define CDAL_ID_ServerStatusActorComponent_UpdateBoundaryTransitionSkills 6163u /* function */
+#define CDAL_ID_Inventory_PlanAndInsertItems 6164u /* function */
+#define CDAL_ID_InventoryTransfer_PrepareInsertRecords 6165u /* function */
+#define CDAL_ID_InventoryTransfer_DispatchStorageItemMove 6166u /* function */
 
 #endif /* CDAL_IDS_H */

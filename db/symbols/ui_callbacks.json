@@ -63,6 +63,43 @@
         }
       ],
       "game_code": {"signature": 1, "how": "Primary vtable slot 146 of pa::uiCommonScript::UIGamePlayControlRootCooking2 points to this function entry on both builds. It tests byte [R9] for tag 0x12, traverses 0x18-byte records, compares the record text with CraftTool, and can call UiControl::SetText on [this+0x248] and release the acquired actor scope.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+    },
+    {
+      "id": 6162,
+      "name": "UiStatusGauge::SyncStatValue",
+      "kind": "function",
+      "description": "Win64 function entry: syncs a child status-gauge widget's cached current and maximum stat values from an actor. RCX is UiStatusGauge* this (reads u16 stat key at [RCX+0xE2], caches truncated values at [RCX+0xE8] and [RCX+0xF0]), and RDX is Actor* actor. Returns AL (bool: 1 if actor is non-null and stat key != 0xFFFF, else 0). Acquires an actor read lock on [RDX+8], queries StatusComponent::GetValueByKey (ID 283) and base/max value, truncates both to multiples of 1000, and updates gauge segments when either changes. Called by pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36 (ID 5502) and one sibling root-gauge update path on child widget [root+0x1B0] (including the Breath gauge). Not established: safety of calling off the UI thread. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#3).",
+      "seen_in": "1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVUIGamePlayControlRootStatusGauge@uiCommonScript@pa@@",
+          "ops": [
+            "ptr 0x120",
+            "find_in_func C5 F8 2F 40 0C 76 ?? 48 8B D3 49 8B C8 E8",
+            "add 13",
+            "call",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 56 57 41 56"
+          ],
+          "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 56 57 41 56 48 83 EC ?? 4C 8B F2 48 8B E9 48 85 D2 0F 84 ?? ?? ?? ?? B8 FF FF 00 00 66 39 81 E2 00 00 00",
+          "ops": [],
+          "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Called by pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36 (ID 5502, vtable slot 36 at +0x120) on child gauge widget [this+0x1B0]; reads u16 stat key at [rcx+0xE2] and syncs current/max stat values via StatusComponent::GetValueByKey (ID 283).",
+        "checked_builds": [
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "rea",
+          "cdal disasm"
+        ]
+      }
     }
   ]
 }
