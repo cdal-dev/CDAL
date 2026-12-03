@@ -867,7 +867,7 @@ std::string after_operand_check(const Operand& o, bool at_entry, std::size_t siz
 }
 
 void apply(Rule& r, Context& c) noexcept {
-    if (!r.enabled.load(std::memory_order_acquire)) return;
+    if (!r.enabled.load(std::memory_order_acquire) || r.host_paused.load(std::memory_order_acquire)) return;
     TableScope tables;
     std::uint64_t temps[temp_count]{};  // %0..%7: this call only
     const Store cells{r.cells.get(), temps};
@@ -951,7 +951,7 @@ extern "C" void BSX_RULES_MSABI bsx_rules_after_entry(Rule* rule, AfterFrame* f,
     // filtered out: unmarked, it hides the script's older calls from rules
     // that run inside it.
     if (rule->context) link_call(rule->cells.get(), f);
-    if (!rule->enabled.load(std::memory_order_acquire)) return;
+    if (!rule->enabled.load(std::memory_order_acquire) || rule->host_paused.load(std::memory_order_acquire)) return;
     Context c{};
     c.rcx = f->rcx; c.rdx = f->rdx; c.r8 = f->r8; c.r9 = f->r9;
     c.xmm[0] = f->xmm0; c.xmm[1] = f->xmm1; c.xmm[2] = f->xmm2; c.xmm[3] = f->xmm3;

@@ -225,7 +225,7 @@ std::atomic_flag g_lock = ATOMIC_FLAG_INIT;
 char g_json[192 * 1024];
 
 // The feature table, under the same lock. Never cleared: a feature stays listed after it changes.
-constexpr std::uint32_t kFeatures = 128;
+constexpr std::uint32_t kFeatures = 256;
 CdalFeatureRow g_features[kFeatures];
 std::uint32_t g_nfeatures = 0;
 std::atomic<std::uint32_t> g_unnamed_off{0};  // unnamed rows that are off

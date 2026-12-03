@@ -170,6 +170,34 @@ int main(int argc, char** argv) {
         const auto failure = log.find("[memory] Test: disabled until reload; off: memory cap reached");
         CHECK(failure != std::string::npos && log.find("[memory] Test: disabled until reload; off: memory cap reached", failure + 1) == std::string::npos);
         CHECK(summary().find("3 off, 1 on") != std::string::npos);
+
+        // Real cdal.dll feature table attribution for BSX.Lua and its Lua scripts.
+        auto has_cdal_feature = [&](const char* owner, const char* feature, uint32_t state, const char* reason_sub) -> bool {
+            const uint32_t n = cdal_feature_count();
+            for (uint32_t i = 0; i < n; ++i) {
+                cdal_feature_info info{};
+                info.struct_size = sizeof info;
+                if (cdal_feature_at(i, &info) == CDAL_OK &&
+                    std::strcmp(info.owner, owner) == 0 &&
+                    std::strcmp(info.feature, feature) == 0 &&
+                    info.state == state &&
+                    (!reason_sub || std::strstr(info.reason, reason_sub) != nullptr)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        CHECK(has_cdal_feature("BSX.Lua", "plugin", CDAL_FEATURE_ON, nullptr));
+        CHECK(has_cdal_feature("Test", "script:good", CDAL_FEATURE_ON, nullptr));
+        CHECK(has_cdal_feature("Test", "script:missing", CDAL_FEATURE_OFF, "needs Unknown::ID"));
+        CHECK(has_cdal_feature("Test", "script:memory", CDAL_FEATURE_OFF, "memory cap reached"));
+        CHECK(has_cdal_feature("Test", "script:budget", CDAL_FEATURE_OFF, "callback time limit exceeded"));
+        for (uint32_t i = 0; i < cdal_feature_count(); ++i) {
+            cdal_feature_info info{};
+            info.struct_size = sizeof info;
+            CHECK(cdal_feature_at(i, &info) == CDAL_OK);
+            CHECK(info.feature[0] != '\0');
+        }
         std::cout << "PASS real BSX loader + Lua DLL: names/packs, settings, services, defer, key/hotkey/combat FRAME delivery, conflicts, unsubscribe/reload\n";
         return 0;
     } catch (const std::exception& e) {

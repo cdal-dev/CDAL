@@ -470,6 +470,14 @@ Every example script, its default hotkey and what it shows is listed in [Example
    diagnostic explicitly says `main.lua:0 (location unavailable)` and traceback
    unavailable; 0 is not a source-line claim. Normal interactive Lua errors
    fail the chunk and leave the console on; budget/native failures leave it off.
+5. `BSX.Lua` sets phase-qualified `cdal_set_crash_context` labels around both
+   host phases (`BSX.Lua:host (<phase>)`) and script callbacks
+   (`BSX.Lua:<folder> (<phase>)`), and reports both internal host features and
+   per-script states (`<ScriptName>` / `script:<folder>`) via
+   `cdal_report_feature`. Pausing a script (`:pause <folder>`) suppresses its
+   native `cdal.rule` hooks without altering per-rule `enabled` flags and
+   excludes it from `bsx.bus.emit` subscriber delivery counts; host native calls,
+   `require` module reads and WIC image decodes run under `Watchdog::HostPause`.
 
 `BSX.Status/1` appends script rows (`file="scripts/<folder>"`); `status` contains
 `errors=N; last error: ...` and `reason` contains the current state or approval

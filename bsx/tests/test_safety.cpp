@@ -1,8 +1,12 @@
 // Real fixture faults and process-death recovery, without game files or game hooks.
 #include "../src/loader.hpp"
+#include <cdal/cdal.h>
+#include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <iterator>
+#include <vector>
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -51,6 +55,11 @@ int main(int argc, char** argv) {
     bsx::Config config;
     config.plugin_dir = plugins;
     config.log_path = scratch / "bsx.log";
+    static std::vector<std::string> crash_contexts;
+    crash_contexts.clear();
+    config.crash_context_sink = [](const char* ctx) noexcept {
+        crash_contexts.emplace_back(ctx ? ctx : "<null>");
+    };
     int hooks = 0;
     config.enable_event = [&](std::uint32_t) { ++hooks; return std::string(); };
     if (crash) { bsx::Loader loader(config); loader.run(); return 98; }
@@ -83,6 +92,34 @@ int main(int argc, char** argv) {
         bsx::Loader loader(config); loader.run(); loader.send(BSX_EVENT_FRAME, nullptr);
         CHECK(!loader.get_service("Healthy"));
         CHECK(read(config.log_path).find("[Healthy] a deferred call") != std::string::npos);
+    }
+    {
+        auto has_ctx = [&](const std::string& needle) {
+            return std::any_of(crash_contexts.begin(), crash_contexts.end(),
+                               [&](const std::string& s) { return s.find(needle) != std::string::npos; });
+        };
+        CHECK(has_ctx("BSX plugin: Faulty (FRAME)"));
+        CHECK(has_ctx("BSX plugin: Healthy (deferred)"));
+        CHECK(!crash_contexts.empty() && crash_contexts.back() == "<null>");
+        auto find_feature = [&](const char* owner, cdal_feature_info& out) -> bool {
+            const uint32_t n = cdal_feature_count();
+            for (uint32_t i = 0; i < n; ++i) {
+                cdal_feature_info info{};
+                info.struct_size = sizeof info;
+                if (cdal_feature_at(i, &info) == CDAL_OK &&
+                    std::strcmp(info.owner, owner) == 0 &&
+                    std::strcmp(info.feature, "plugin") == 0) {
+                    out = info;
+                    return true;
+                }
+            }
+            return false;
+        };
+        cdal_feature_info info{};
+        CHECK(find_feature("Faulty", info) && info.state == CDAL_FEATURE_OFF &&
+              std::strstr(info.reason, "event 2") != nullptr);
+        CHECK(find_feature("Healthy", info) && info.state == CDAL_FEATURE_OFF &&
+              std::strstr(info.reason, "deferred call") != nullptr);
     }
     std::filesystem::remove(deferred_ini);
     { std::ofstream f(ini); f << "[BSX]\nSafeMode=1\n"; }

@@ -443,11 +443,20 @@ bool Directory::remove(std::string_view relative) const {
         if (!(attrs & FILE_ATTRIBUTE_DIRECTORY)) return false;
         parents.push_back(directory(cur));
     }
-    Handle h(CreateFileW((impl_->root / rel).c_str(), DELETE | FILE_READ_ATTRIBUTES, 0,
-        nullptr, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, nullptr));
+    HANDLE raw_h = INVALID_HANDLE_VALUE;
+    DWORD last_err = 0;
+    for (int attempt = 0; attempt < 20; ++attempt) {
+        raw_h = CreateFileW((impl_->root / rel).c_str(), DELETE | FILE_READ_ATTRIBUTES, 0,
+            nullptr, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+        if (raw_h != INVALID_HANDLE_VALUE) break;
+        last_err = GetLastError();
+        if (last_err == ERROR_FILE_NOT_FOUND || last_err == ERROR_PATH_NOT_FOUND) return false;
+        if (last_err != ERROR_ACCESS_DENIED && last_err != ERROR_SHARING_VIOLATION && last_err != ERROR_LOCK_VIOLATION) break;
+        Sleep(attempt < 5 ? 5 : attempt < 15 ? 25 : 50);
+    }
+    Handle h(raw_h);
     if (h.value == INVALID_HANDLE_VALUE) {
-        const DWORD err = GetLastError();
-        if (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND) return false;
+        if (last_err == ERROR_FILE_NOT_FOUND || last_err == ERROR_PATH_NOT_FOUND) return false;
         denied("cannot open file for delete");
     }
     (void)info(h.value);

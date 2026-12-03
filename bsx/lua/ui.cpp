@@ -2373,15 +2373,18 @@ __declspec(noinline) bool draw_image_locked(Script& s, const char* rel_ptr, std:
     }
     if (!tex_id) {
         std::string file_bytes;
-        try {
-            file_bytes = s.data->read(key, 2u * 1024u * 1024u, false);
-        } catch (const std::exception& e) {
-            error = e.what();
-            return false;
-        }
         uint32_t iw = 0, ih = 0;
         std::vector<uint8_t> rgba;
-        if (!decode_wic_rgba8(file_bytes, iw, ih, rgba, error)) return false;
+        {
+            Watchdog::HostPause pause(s.owner.watchdog);
+            try {
+                file_bytes = s.data->read(key, 2u * 1024u * 1024u, false);
+            } catch (const std::exception& e) {
+                error = e.what();
+                return false;
+            }
+            if (!decode_wic_rgba8(file_bytes, iw, ih, rgba, error)) return false;
+        }
         std::lock_guard<std::mutex> lock(s.owner.ui_mutex);
         for (const auto& t : s.owner.ui_textures) {
             if (t.script == &s && t.generation == s.generation && t.key == key) {

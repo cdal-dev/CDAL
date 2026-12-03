@@ -420,7 +420,12 @@ int stats_add(lua_State* L) {
     if (!s.owner.requirements.queue_stat_add)
         return failure(L, "stat request semantics and FRAME calling context are not verified");
     std::string reason;
-    if (!s.owner.requirements.queue_stat_add(s.owner.requirements.user, stat_id, static_cast<int64_t>(delta), reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.queue_stat_add(s.owner.requirements.user, stat_id, static_cast<int64_t>(delta), reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed to queue server stat command" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -441,8 +446,13 @@ int stats_add_actor(lua_State* L) {
     if (!s.owner.requirements.queue_actor_stat_add)
         return failure(L, "actor stat command queue unavailable");
     std::string reason;
-    if (!s.owner.requirements.queue_actor_stat_add(
-            s.owner.requirements.user, static_cast<uint32_t>(raw_key), stat_id, static_cast<int64_t>(delta), reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.queue_actor_stat_add(
+            s.owner.requirements.user, static_cast<uint32_t>(raw_key), stat_id, static_cast<int64_t>(delta), reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed to queue actor stat command" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -467,8 +477,13 @@ int equipment_equip(lua_State* L) {
     if (!s.owner.requirements.queue_equip)
         return failure(L, "equipment queue unavailable");
     std::string reason;
-    if (!s.owner.requirements.queue_equip(
-            s.owner.requirements.user, static_cast<uint16_t>(bucket), static_cast<uint16_t>(idx), slot_tag, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.queue_equip(
+            s.owner.requirements.user, static_cast<uint16_t>(bucket), static_cast<uint16_t>(idx), slot_tag, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed to queue equip action" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -483,7 +498,12 @@ int equipment_unequip(lua_State* L) {
     if (!s.owner.requirements.queue_unequip)
         return failure(L, "equipment queue unavailable");
     std::string reason;
-    if (!s.owner.requirements.queue_unequip(s.owner.requirements.user, static_cast<uint16_t>(slot_tag), reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.queue_unequip(s.owner.requirements.user, static_cast<uint16_t>(slot_tag), reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed to queue unequip action" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -502,8 +522,13 @@ int inventory_add(lua_State* L) {
     if (!s.owner.requirements.queue_inventory_add)
         return failure(L, "server inventory queue unavailable");
     std::string reason;
-    if (!s.owner.requirements.queue_inventory_add(
-            s.owner.requirements.user, static_cast<uint16_t>(row), static_cast<int64_t>(count), reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.queue_inventory_add(
+            s.owner.requirements.user, static_cast<uint16_t>(row), static_cast<int64_t>(count), reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed to queue server inventory add" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -524,9 +549,14 @@ int inventory_remove(lua_State* L) {
     if (!s.owner.requirements.queue_inventory_remove)
         return failure(L, "server inventory queue unavailable");
     std::string reason;
-    if (!s.owner.requirements.queue_inventory_remove(
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.queue_inventory_remove(
             s.owner.requirements.user, static_cast<uint16_t>(bucket),
-            static_cast<int16_t>(slot), static_cast<int64_t>(count), reason))
+            static_cast<int16_t>(slot), static_cast<int64_t>(count), reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed to queue server inventory remove" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -550,9 +580,14 @@ int world_set_time(lua_State* L) {
     if (!s.owner.requirements.queue_set_time)
         return failure(L, "server time command unavailable");
     std::string reason;
-    if (!s.owner.requirements.queue_set_time(
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.queue_set_time(
             s.owner.requirements.user, static_cast<uint8_t>(hour),
-            static_cast<uint8_t>(minute), static_cast<uint8_t>(second), same_day, reason))
+            static_cast<uint8_t>(minute), static_cast<uint8_t>(second), same_day, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed to queue time change" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -662,9 +697,14 @@ int world_teleport(lua_State* L) {
     if (!s.owner.requirements.queue_teleport)
         return failure(L, "server teleport command unavailable");
     std::string reason;
-    if (!s.owner.requirements.queue_teleport(
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.queue_teleport(
             s.owner.requirements.user, static_cast<float>(x), static_cast<float>(y),
-            static_cast<float>(z), has_yaw, yaw_deg, snap_ground, reason))
+            static_cast<float>(z), has_yaw, yaw_deg, snap_ground, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed to queue server teleport" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -772,7 +812,12 @@ int world_map_marker(lua_State* L) {
     if (!s.owner.requirements.read_map_marker)
         return failure(L, "map marker observer unavailable");
     MapMarkerSnapshot marker;
-    if (!s.owner.requirements.read_map_marker(s.owner.requirements.user, marker, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.read_map_marker(s.owner.requirements.user, marker, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "map marker observer unavailable" : reason.c_str());
     if (!marker.valid) return failure(L, "no map marker set yet");
     lua_createtable(L, 0, 5);
@@ -1138,7 +1183,12 @@ int camera_pose(lua_State* L) {
         return failure(L, "camera pose observer unavailable");
     CameraPoseSnapshot pose;
     std::string reason;
-    if (!s.owner.requirements.get_camera_pose(s.owner.requirements.user, pose, reason) || !pose.valid)
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.get_camera_pose(s.owner.requirements.user, pose, reason);
+    }
+    if (!ok || !pose.valid)
         return failure(L, reason.empty() ? "camera pose unavailable" : reason.c_str());
     lua_createtable(L, 0, 17);
     lua_pushboolean(L, 1); lua_setfield(L, -2, "valid");
@@ -1197,8 +1247,13 @@ int camera_set_free_cam_pos(lua_State* L) {
     if (!s.owner.requirements.set_free_cam_pos)
         return failure(L, "free cam position control unavailable");
     std::string reason;
-    if (!s.owner.requirements.set_free_cam_pos(
-            s.owner.requirements.user, static_cast<float>(x), static_cast<float>(y), static_cast<float>(z), reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.set_free_cam_pos(
+            s.owner.requirements.user, static_cast<float>(x), static_cast<float>(y), static_cast<float>(z), reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed to set free cam position" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -1232,7 +1287,12 @@ int camera_set_dof(lua_State* L) {
         return failure(L, "camera DOF control unavailable");
     if (lua_isnoneornil(L, 1)) {
         std::string reason;
-        if (!apply_dof_tweak(s, false, false, 5.0f, 35.0f, 2.8f, 4.0f, reason))
+        bool ok = false;
+        {
+            Watchdog::HostPause pause(s.owner.watchdog);
+            ok = apply_dof_tweak(s, false, false, 5.0f, 35.0f, 2.8f, 4.0f, reason);
+        }
+        if (!ok)
             return failure(L, reason.empty() ? "failed to reset DOF override" : reason.c_str());
         lua_pushboolean(L, 1);
         return 1;
@@ -1262,7 +1322,12 @@ int camera_set_dof(lua_State* L) {
     if (const char* err = read_opt_num("aperture", 2.8, 0.5, 64.0, aperture)) return failure(L, err);
     if (const char* err = read_opt_num("bokeh_size", 4.0, 0.0, 32.0, bokeh_size)) return failure(L, err);
     std::string reason;
-    if (!apply_dof_tweak(s, true, enabled, focus_dist, focal_len, aperture, bokeh_size, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = apply_dof_tweak(s, true, enabled, focus_dist, focal_len, aperture, bokeh_size, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed to set camera DOF" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -1303,8 +1368,13 @@ int world_ground_height(lua_State* L) {
         return failure(L, "ground height query unavailable");
     float out_y = 0.0f;
     std::string reason;
-    if (!s.owner.requirements.query_ground_height(
-            s.owner.requirements.user, static_cast<float>(x), static_cast<float>(z), out_y, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.query_ground_height(
+            s.owner.requirements.user, static_cast<float>(x), static_cast<float>(z), out_y, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "ground height unavailable" : reason.c_str());
     lua_pushnumber(L, static_cast<double>(out_y));
     return 1;
@@ -1610,7 +1680,12 @@ int skills_max_level(lua_State* L) {
         return failure(L, "sublevel max_level reader unavailable");
     int32_t cap = 0;
     std::string reason;
-    if (!s.owner.requirements.read_sublevel_max_level(s.owner.requirements.user, static_cast<uint16_t>(ordinal), cap, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.read_sublevel_max_level(s.owner.requirements.user, static_cast<uint16_t>(ordinal), cap, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed reading sublevel max_level" : reason.c_str());
     lua_pushinteger(L, cap);
     return 1;
@@ -1644,7 +1719,12 @@ int minigames_ban_duration_days(lua_State* L) {
         return failure(L, "minigame ban duration reader unavailable");
     uint32_t days = 0;
     std::string reason;
-    if (!s.owner.requirements.read_minigame_ban_days(s.owner.requirements.user, days, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.read_minigame_ban_days(s.owner.requirements.user, days, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed reading minigame ban duration" : reason.c_str());
     lua_pushinteger(L, static_cast<lua_Integer>(days));
     return 1;
@@ -1735,7 +1815,12 @@ int appearance_parts(lua_State* L) {
         return failure(L, "appearance parts observer unavailable");
     std::vector<AppearancePartEntry> list;
     std::string reason;
-    if (!s.owner.requirements.get_appearance_parts(s.owner.requirements.user, list, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.get_appearance_parts(s.owner.requirements.user, list, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "appearance parts unavailable" : reason.c_str());
     lua_createtable(L, static_cast<int>(list.size()), 0);
     for (size_t i = 0; i < list.size(); ++i) {
@@ -1788,7 +1873,12 @@ int appearance_customization(lua_State* L) {
         return failure(L, "customization observer unavailable");
     CustomizationRecord rec;
     std::string reason;
-    if (!s.owner.requirements.get_customization_state(s.owner.requirements.user, rec, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.get_customization_state(s.owner.requirements.user, rec, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "customization observer unavailable" : reason.c_str());
     lua_createtable(L, 0, 3);
     lua_pushboolean(L, rec.valid ? 1 : 0); lua_setfield(L, -2, "valid");
@@ -1823,7 +1913,12 @@ int ui_open_panel(lua_State* L) {
     if (!s.owner.requirements.queue_open_ui_panel)
         return failure(L, "UI panel open action unavailable");
     std::string reason;
-    if (!s.owner.requirements.queue_open_ui_panel(s.owner.requirements.user, std::string_view(raw, len), reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.queue_open_ui_panel(s.owner.requirements.user, std::string_view(raw, len), reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed to queue UI panel open" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -1859,7 +1954,12 @@ int ui_close_panel(lua_State* L) {
     if (!s.owner.requirements.queue_close_ui_panel)
         return failure(L, "UI panel close action unavailable");
     std::string reason;
-    if (!s.owner.requirements.queue_close_ui_panel(s.owner.requirements.user, panel_sv, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.queue_close_ui_panel(s.owner.requirements.user, panel_sv, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed to close UI panel" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -1871,7 +1971,12 @@ int ui_state(lua_State* L) {
         return failure(L, "UI state observer unavailable");
     UiStateSnapshot st{};
     std::string reason;
-    if (!s.owner.requirements.read_ui_state(s.owner.requirements.user, st, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.read_ui_state(s.owner.requirements.user, st, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "UI state observer unavailable" : reason.c_str());
     lua_createtable(L, 0, 6);
     lua_pushboolean(L, st.available ? 1 : 0); lua_setfield(L, -2, "available");
@@ -1890,7 +1995,12 @@ int appearance_character_scale(lua_State* L) {
         return failure(L, "character_scale reader unavailable");
     float scale = 1.0f;
     std::string reason;
-    if (!s.owner.requirements.read_character_scale(s.owner.requirements.user, static_cast<uint16_t>(row), scale, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.read_character_scale(s.owner.requirements.user, static_cast<uint16_t>(row), scale, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed reading character_scale" : reason.c_str());
     lua_pushnumber(L, static_cast<double>(scale));
     return 1;
@@ -1926,7 +2036,12 @@ int appearance_dye_palettes(lua_State* L) {
     std::vector<DyeColorGroupEntry> groups;
     std::vector<DyeTexturePaletteEntry> palettes;
     std::string reason;
-    if (!s.owner.requirements.read_dye_palettes(s.owner.requirements.user, limit, groups, palettes, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.read_dye_palettes(s.owner.requirements.user, limit, groups, palettes, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed reading dye palettes" : reason.c_str());
     lua_createtable(L, 0, 2);
     lua_createtable(L, static_cast<int>(groups.size()), 0);
@@ -1987,7 +2102,12 @@ int pets_observed(lua_State* L) {
         return failure(L, "pet observer unavailable");
     std::vector<ObservedPetEntry> list;
     std::string reason;
-    if (!s.owner.requirements.get_observed_pets(s.owner.requirements.user, list, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.get_observed_pets(s.owner.requirements.user, list, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed reading observed pets" : reason.c_str());
     lua_createtable(L, static_cast<int>(list.size()), 0);
     for (std::size_t i = 0; i < list.size(); ++i) {
@@ -2011,7 +2131,12 @@ int pets_action(lua_State* L, bool (*fn)(void*, uint64_t, std::string&), const c
         return failure(L, "mercenary_no must be a non-zero integer or decimal string");
     if (!fn) return failure(L, unavail_msg);
     std::string reason;
-    if (!fn(s.owner.requirements.user, merc_no, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = fn(s.owner.requirements.user, merc_no, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? unavail_msg : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -2049,8 +2174,13 @@ int appearance_set_decoration(lua_State* L) {
     if (!s.owner.requirements.appearance_set_decoration)
         return failure(L, "appearance set_decoration unavailable");
     std::string reason;
-    if (!s.owner.requirements.appearance_set_decoration(
-            s.owner.requirements.user, static_cast<uint32_t>(idx), static_cast<uint8_t>(val), flag, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.appearance_set_decoration(
+            s.owner.requirements.user, static_cast<uint32_t>(idx), static_cast<uint8_t>(val), flag, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed setting decoration" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -2063,7 +2193,12 @@ int appearance_rebuild(lua_State* L) {
     if (!s.owner.requirements.appearance_rebuild)
         return failure(L, "appearance rebuild unavailable");
     std::string reason;
-    if (!s.owner.requirements.appearance_rebuild(s.owner.requirements.user, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.appearance_rebuild(s.owner.requirements.user, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "appearance rebuild failed" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -2095,7 +2230,12 @@ int skills_learn(lua_State* L) {
     if (!s.owner.requirements.skill_learn)
         return failure(L, "skill learn action unavailable");
     std::string reason;
-    if (!s.owner.requirements.skill_learn(s.owner.requirements.user, static_cast<uint32_t>(sk), level, reason_code, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.skill_learn(s.owner.requirements.user, static_cast<uint32_t>(sk), level, reason_code, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "skill learn unavailable" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -2115,7 +2255,12 @@ int skills_reset(lua_State* L) {
     if (!s.owner.requirements.skill_reset)
         return failure(L, "skill reset action unavailable");
     std::string reason;
-    if (!s.owner.requirements.skill_reset(s.owner.requirements.user, cat, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.skill_reset(s.owner.requirements.user, cat, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "skill reset unavailable" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -2128,7 +2273,12 @@ int interaction_auto_pickup(lua_State* L) {
     if (!s.owner.requirements.interaction_auto_pickup)
         return failure(L, "interaction auto_pickup unavailable");
     std::string reason;
-    if (!s.owner.requirements.interaction_auto_pickup(s.owner.requirements.user, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.interaction_auto_pickup(s.owner.requirements.user, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "interaction auto_pickup unavailable" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -2169,7 +2319,12 @@ int input_block_flags(lua_State* L) {
         return failure(L, "input block observer unavailable");
     InputBlockFlags flags;
     std::string reason;
-    if (!s.owner.requirements.read_input_block_flags(s.owner.requirements.user, flags, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.read_input_block_flags(s.owner.requirements.user, flags, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "input block observer unavailable" : reason.c_str());
     lua_createtable(L, 0, 8);
     lua_pushboolean(L, flags.valid ? 1 : 0); lua_setfield(L, -2, "valid");
@@ -2212,7 +2367,12 @@ int input_set_capture(lua_State* L) {
     s.capture_mouse = mouse;
     s.capture_camera = cam;
     std::string reason;
-    if (!sync_input_capture(s.owner, reason)) {
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = sync_input_capture(s.owner, reason);
+    }
+    if (!ok) {
         s.capture_kb = prev_kb; s.capture_mouse = prev_mouse; s.capture_camera = prev_cam;
         return failure(L, reason.empty() ? "failed applying input capture" : reason.c_str());
     }
@@ -2226,47 +2386,51 @@ int appearance_export_preset(lua_State* L) {
         return failure(L, "world is not ready");
     if (!s.owner.requirements.get_appearance_parts && !s.owner.requirements.get_customization_state)
         return failure(L, "appearance preset observer unavailable");
+    std::vector<AppearancePartEntry> parts_list;
+    bool got_parts = false;
+    CustomizationRecord custom_rec;
+    bool got_custom = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        std::string reason;
+        if (s.owner.requirements.get_appearance_parts)
+            got_parts = s.owner.requirements.get_appearance_parts(s.owner.requirements.user, parts_list, reason);
+        if (s.owner.requirements.get_customization_state)
+            got_custom = s.owner.requirements.get_customization_state(s.owner.requirements.user, custom_rec, reason);
+    }
     lua_createtable(L, 0, 3);
     number_field(L, "version", 1.0);
     lua_newtable(L);
-    if (s.owner.requirements.get_appearance_parts) {
-        std::vector<AppearancePartEntry> list;
-        std::string reason;
-        if (s.owner.requirements.get_appearance_parts(s.owner.requirements.user, list, reason)) {
-            for (const auto& e : list) {
-                if (e.override_mode == 0 || e.override_mode == 1) {
-                    lua_pushnumber(L, static_cast<lua_Number>(e.key));
-                    lua_pushinteger(L, static_cast<lua_Integer>(e.override_mode));
-                    lua_rawset(L, -3);
-                }
+    if (got_parts) {
+        for (const auto& e : parts_list) {
+            if (e.override_mode == 0 || e.override_mode == 1) {
+                lua_pushnumber(L, static_cast<lua_Number>(e.key));
+                lua_pushinteger(L, static_cast<lua_Integer>(e.override_mode));
+                lua_rawset(L, -3);
             }
         }
     }
     lua_setfield(L, -2, "parts");
-    if (s.owner.requirements.get_customization_state) {
-        CustomizationRecord rec;
-        std::string reason;
-        if (s.owner.requirements.get_customization_state(s.owner.requirements.user, rec, reason)) {
-            lua_createtable(L, 0, 3);
-            lua_pushboolean(L, rec.valid ? 1 : 0); lua_setfield(L, -2, "valid");
-            lua_createtable(L, static_cast<int>(rec.mesh_parts.size()), 0);
-            for (size_t i = 0; i < rec.mesh_parts.size(); ++i) {
-                lua_createtable(L, 0, 2);
-                number_field(L, "part", static_cast<double>(rec.mesh_parts[i].first));
-                number_field(L, "value", static_cast<double>(rec.mesh_parts[i].second));
-                lua_rawseti(L, -2, static_cast<int>(i + 1));
-            }
-            lua_setfield(L, -2, "mesh_parts");
-            lua_createtable(L, static_cast<int>(rec.decorations.size()), 0);
-            for (size_t i = 0; i < rec.decorations.size(); ++i) {
-                lua_createtable(L, 0, 2);
-                number_field(L, "index", static_cast<double>(rec.decorations[i].first));
-                number_field(L, "value", static_cast<double>(rec.decorations[i].second));
-                lua_rawseti(L, -2, static_cast<int>(i + 1));
-            }
-            lua_setfield(L, -2, "decorations");
-            lua_setfield(L, -2, "customization");
+    if (got_custom) {
+        lua_createtable(L, 0, 3);
+        lua_pushboolean(L, custom_rec.valid ? 1 : 0); lua_setfield(L, -2, "valid");
+        lua_createtable(L, static_cast<int>(custom_rec.mesh_parts.size()), 0);
+        for (size_t i = 0; i < custom_rec.mesh_parts.size(); ++i) {
+            lua_createtable(L, 0, 2);
+            number_field(L, "part", static_cast<double>(custom_rec.mesh_parts[i].first));
+            number_field(L, "value", static_cast<double>(custom_rec.mesh_parts[i].second));
+            lua_rawseti(L, -2, static_cast<int>(i + 1));
         }
+        lua_setfield(L, -2, "mesh_parts");
+        lua_createtable(L, static_cast<int>(custom_rec.decorations.size()), 0);
+        for (size_t i = 0; i < custom_rec.decorations.size(); ++i) {
+            lua_createtable(L, 0, 2);
+            number_field(L, "index", static_cast<double>(custom_rec.decorations[i].first));
+            number_field(L, "value", static_cast<double>(custom_rec.decorations[i].second));
+            lua_rawseti(L, -2, static_cast<int>(i + 1));
+        }
+        lua_setfield(L, -2, "decorations");
+        lua_setfield(L, -2, "customization");
     }
     return 1;
 }
@@ -2308,9 +2472,12 @@ int appearance_apply_preset(lua_State* L) {
     }
     lua_pop(L, 1);
     std::string reason;
-    for (const auto& [k, mode] : ops) {
-        if (!apply_part_vis_tweak(s, k, mode, reason))
-            return failure(L, reason.empty() ? "failed applying preset part visibility" : reason.c_str());
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        for (const auto& [k, mode] : ops) {
+            if (!apply_part_vis_tweak(s, k, mode, reason))
+                return failure(L, reason.empty() ? "failed applying preset part visibility" : reason.c_str());
+        }
     }
     lua_pushboolean(L, 1);
     return 1;
@@ -2323,7 +2490,12 @@ int game_item_is_dyeable(lua_State* L) {
         return failure(L, "item dyeability lookup unavailable");
     bool dyeable = false;
     std::string reason;
-    if (!s.owner.requirements.read_item_dyeable(s.owner.requirements.user, static_cast<uint16_t>(row), dyeable, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.read_item_dyeable(s.owner.requirements.user, static_cast<uint16_t>(row), dyeable, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "item row unavailable" : reason.c_str());
     lua_pushboolean(L, dyeable ? 1 : 0);
     return 1;
@@ -2477,6 +2649,7 @@ int patch(lua_State* L) {
     if (!s.owner.requirements.patch) return failure(L, "CDAL patch adapter unavailable (hooks required)");
     bool ok = false;
     try {
+        Watchdog::HostPause pause(s.owner.watchdog);
         s.error.clear();
         auto handle = s.owner.requirements.patch(s.owner.requirements.user, name, {bytes, size}, s.manifest.name, s.error);
         if (handle) { s.patches.push_back(std::move(handle)); ok = true; }
@@ -3683,7 +3856,12 @@ int data_table_info(lua_State* L) {
     if (!row_argument(L, 1, row)) return failure(L, "row/id must be an integer from 0 through 65534");
     TableRowHit hit{};
     std::string err;
-    if (!s.owner.requirements.read_table_row(s.owner.requirements.user, K, row, hit, err))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.read_table_row(s.owner.requirements.user, K, row, hit, err);
+    }
+    if (!ok)
         return failure(L, err.empty() ? "definition table row unavailable" : err.c_str());
     push_table_row_hit(L, hit);
     return 1;
@@ -3863,7 +4041,12 @@ int quests_status(lua_State* L) {
         return failure(L, "quest status reader unavailable");
     QuestStatusEntry entry{};
     std::string err;
-    if (!s.owner.requirements.read_quest_status(s.owner.requirements.user, static_cast<uint32_t>(raw), entry, err))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.read_quest_status(s.owner.requirements.user, static_cast<uint32_t>(raw), entry, err);
+    }
+    if (!ok)
         return failure(L, err.empty() ? "failed reading quest status" : err.c_str());
     push_quest_entry(L, entry);
     return 1;
@@ -3885,7 +4068,12 @@ int quests_active(lua_State* L) {
         return failure(L, "active quests reader unavailable");
     std::vector<QuestStatusEntry> list;
     std::string err;
-    if (!s.owner.requirements.read_active_quests(s.owner.requirements.user, list, err))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.read_active_quests(s.owner.requirements.user, list, err);
+    }
+    if (!ok)
         return failure(L, err.empty() ? "failed reading active quests" : err.c_str());
     int pushed = 0;
     lua_createtable(L, static_cast<int>(list.size()), 0);
@@ -3931,7 +4119,12 @@ int skills_sublevels(lua_State* L) {
         return failure(L, "sublevel reader unavailable");
     std::vector<SubLevelEntry> list;
     std::string err;
-    if (!s.owner.requirements.read_sublevels(s.owner.requirements.user, list, err))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.read_sublevels(s.owner.requirements.user, list, err);
+    }
+    if (!ok)
         return failure(L, err.empty() ? "failed reading skill sublevels" : err.c_str());
     lua_createtable(L, static_cast<int>(list.size()), 0);
     for (std::size_t i = 0; i < list.size(); ++i) {
@@ -3953,7 +4146,12 @@ int skills_sublevel(lua_State* L) {
         return failure(L, "sublevel reader unavailable");
     std::vector<SubLevelEntry> list;
     std::string err;
-    if (!s.owner.requirements.read_sublevels(s.owner.requirements.user, list, err))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.read_sublevels(s.owner.requirements.user, list, err);
+    }
+    if (!ok)
         return failure(L, err.empty() ? "failed reading skill sublevels" : err.c_str());
     const uint32_t want = static_cast<uint32_t>(rk);
     for (const auto& e : list) {
@@ -3975,7 +4173,12 @@ int appearance_equipped_dyes(lua_State* L) {
         return failure(L, "equipped dyes reader unavailable");
     std::vector<EquippedItemDyes> list;
     std::string err;
-    if (!s.owner.requirements.read_equipped_dyes(s.owner.requirements.user, list, err))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.read_equipped_dyes(s.owner.requirements.user, list, err);
+    }
+    if (!ok)
         return failure(L, err.empty() ? "failed reading equipped dyes" : err.c_str());
     lua_createtable(L, static_cast<int>(list.size()), 0);
     for (std::size_t i = 0; i < list.size(); ++i) {
@@ -4013,7 +4216,12 @@ int appearance_visual_items(lua_State* L) {
         return failure(L, "visual equip items reader unavailable");
     std::vector<VisualEquipSlotEntry> list;
     std::string err;
-    if (!s.owner.requirements.read_visual_equip_items(s.owner.requirements.user, list, err))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.read_visual_equip_items(s.owner.requirements.user, list, err);
+    }
+    if (!ok)
         return failure(L, err.empty() ? "failed reading visual equip items" : err.c_str());
     lua_createtable(L, static_cast<int>(list.size()), 0);
     for (std::size_t i = 0; i < list.size(); ++i) {
@@ -5314,6 +5522,7 @@ bool resolve_stat_id_arg(lua_State* L, Script& s, int idx, uint32_t& out_id, std
             err = "stat name lookup unavailable";
             return false;
         }
+        Watchdog::HostPause pause(s.owner.watchdog);
         return s.owner.requirements.find_stat_by_name(s.owner.requirements.user, std::string_view(raw, n), out_id, out_name, err);
     }
     err = "expected stat_id integer or stat name string";
@@ -5332,7 +5541,12 @@ int stats_find_by_name(lua_State* L) {
         return failure(L, "stat lookup unavailable");
     uint32_t out_id = 0;
     std::string out_name, reason;
-    if (!s.owner.requirements.find_stat_by_name(s.owner.requirements.user, std::string_view(raw, n), out_id, out_name, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.find_stat_by_name(s.owner.requirements.user, std::string_view(raw, n), out_id, out_name, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "stat not found" : reason.c_str());
     lua_pushinteger(L, static_cast<lua_Integer>(out_id));
     lua_pushlstring(L, out_name.data(), out_name.size());
@@ -5394,7 +5608,12 @@ int combat_hitstop(lua_State* L) {
     if (!s.owner.requirements.trigger_hitstop)
         return failure(L, "hitstop control unavailable");
     std::string reason;
-    if (!s.owner.requirements.trigger_hitstop(s.owner.requirements.user, static_cast<uint32_t>(dur), static_cast<float>(scale), reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.trigger_hitstop(s.owner.requirements.user, static_cast<uint32_t>(dur), static_cast<float>(scale), reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "hitstop failed" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -5443,22 +5662,26 @@ int combat_set_stat_bonus(lua_State* L) {
         tweaks.erase(std::remove_if(tweaks.begin(), tweaks.end(), [&](const auto& ov) {
             return ov.script == &s && ov.generation == gen && ov.stat_id == stat_id;
         }), tweaks.end());
-        const bool ok = tweaks.size() != prev
-            ? reconcile_stat_bonus(s.owner, stat_id, reason)
-            : s.owner.requirements.set_stat_bonus(s.owner.requirements.user, stat_id, 0, reason);
+        bool ok = false;
+        {
+            Watchdog::HostPause pause(s.owner.watchdog);
+            ok = tweaks.size() != prev
+                ? reconcile_stat_bonus(s.owner, stat_id, reason)
+                : s.owner.requirements.set_stat_bonus(s.owner.requirements.user, stat_id, 0, reason);
+        }
         if (!ok) return failure(L, reason.empty() ? "failed setting stat bonus" : reason.c_str());
     } else {
-        if (!s.owner.requirements.set_stat_bonus(s.owner.requirements.user, stat_id, delta, reason))
-            return failure(L, reason.empty() ? "failed setting stat bonus" : reason.c_str());
-        bool updated = false;
-        for (auto& ov : tweaks) {
-            if (ov.script == &s && ov.generation == gen && ov.stat_id == stat_id) {
-                ov.delta = delta;
-                updated = true;
-                break;
-            }
+        bool ok = false;
+        {
+            Watchdog::HostPause pause(s.owner.watchdog);
+            ok = s.owner.requirements.set_stat_bonus(s.owner.requirements.user, stat_id, delta, reason);
         }
-        if (!updated) tweaks.push_back({&s, gen, stat_id, delta});
+        if (!ok) return failure(L, reason.empty() ? "failed setting stat bonus" : reason.c_str());
+        // Erase any older entry for this script/stat so push_back keeps last-writer-wins order.
+        tweaks.erase(std::remove_if(tweaks.begin(), tweaks.end(), [&](const auto& ov) {
+            return ov.script == &s && ov.generation == gen && ov.stat_id == stat_id;
+        }), tweaks.end());
+        tweaks.push_back({&s, gen, stat_id, delta});
     }
     lua_pushboolean(L, 1);
     return 1;
@@ -5470,10 +5693,32 @@ int combat_clear_stat_bonuses(lua_State* L) {
         return failure(L, why);
     if (!s.owner.requirements.clear_stat_bonuses)
         return failure(L, "stat bonus control unavailable");
+    auto& tweaks = s.owner.stat_bonus_tweaks;
+    std::vector<uint32_t> affected;
+    for (const auto& ov : tweaks) {
+        if (ov.script == &s && std::find(affected.begin(), affected.end(), ov.stat_id) == affected.end())
+            affected.push_back(ov.stat_id);
+    }
+    tweaks.erase(std::remove_if(tweaks.begin(), tweaks.end(), [&](const auto& ov) {
+        return ov.script == &s;
+    }), tweaks.end());
     std::string reason;
-    if (!s.owner.requirements.clear_stat_bonuses(s.owner.requirements.user, reason))
+    bool ok = true;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        if (tweaks.empty()) {
+            ok = s.owner.requirements.clear_stat_bonuses(s.owner.requirements.user, reason);
+        } else {
+            for (uint32_t sid : affected) {
+                if (!reconcile_stat_bonus(s.owner, sid, reason)) {
+                    ok = false;
+                    break;
+                }
+            }
+        }
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed clearing stat bonuses" : reason.c_str());
-    s.owner.stat_bonus_tweaks.clear();
     lua_pushboolean(L, 1);
     return 1;
 }
@@ -5482,6 +5727,7 @@ int combat_stat_bonuses(lua_State* L) {
     auto& s = script(L);
     std::vector<StatBonusEntry> list;
     if (s.owner.requirements.get_stat_bonuses) {
+        Watchdog::HostPause pause(s.owner.watchdog);
         (void)s.owner.requirements.get_stat_bonuses(s.owner.requirements.user, list);
     }
     lua_createtable(L, static_cast<int>(list.size()), 0);
@@ -5518,7 +5764,12 @@ bool resolve_buff_row_arg(lua_State* L, Script& s, int idx, uint16_t& out_row, s
         std::vector<TableRowHit> hits;
         uint32_t next_c = 0;
         const std::string_view q(raw, n);
-        if (!s.owner.requirements.search_table(s.owner.requirements.user, DataTableKind::Buffs, q, 25, 0, hits, next_c, err))
+        bool ok = false;
+        {
+            Watchdog::HostPause pause(s.owner.watchdog);
+            ok = s.owner.requirements.search_table(s.owner.requirements.user, DataTableKind::Buffs, q, 25, 0, hits, next_c, err);
+        }
+        if (!ok)
             return false;
         if (hits.empty()) { err = "buff not found: " + std::string(q); return false; }
         for (const auto& h : hits) {
@@ -5558,7 +5809,12 @@ int buffs_has(lua_State* L) {
         return failure(L, "expected buff_row integer or buff name string");
     }
     std::vector<ActiveBuffEntry> list;
-    if (!s.owner.requirements.read_active_buffs(s.owner.requirements.user, actor_key, list, err))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.read_active_buffs(s.owner.requirements.user, actor_key, list, err);
+    }
+    if (!ok)
         return failure(L, err.empty() ? "failed reading active buffs" : err.c_str());
     for (const auto& b : list) {
         const bool match = !qname.empty() ? (b.name == qname) : (b.buff_row == target_row || b.skill_row == target_row);
@@ -5629,8 +5885,13 @@ int buffs_apply(lua_State* L) {
     }
     if (!s.owner.requirements.queue_apply_buff)
         return failure(L, "buff apply action unavailable");
-    if (!s.owner.requirements.queue_apply_buff(s.owner.requirements.user, actor_key, buff_row, duration_ms,
-                                               skill_row, skill_level, buff_index, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.queue_apply_buff(s.owner.requirements.user, actor_key, buff_row, duration_ms,
+                                                   skill_row, skill_level, buff_index, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed queuing apply buff" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -5653,7 +5914,12 @@ int buffs_remove(lua_State* L) {
     if (!s.owner.requirements.queue_remove_buff)
         return failure(L, "buff remove action unavailable");
     std::string reason;
-    if (!s.owner.requirements.queue_remove_buff(s.owner.requirements.user, actor_key, static_cast<uint32_t>(raw), reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.queue_remove_buff(s.owner.requirements.user, actor_key, static_cast<uint32_t>(raw), reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed queuing remove buff" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -5672,7 +5938,12 @@ int buffs_clear(lua_State* L) {
         return failure(L, "buff clear action unavailable");
     uint32_t out_cnt = 0;
     std::string reason;
-    if (!s.owner.requirements.queue_clear_buffs(s.owner.requirements.user, actor_key, out_cnt, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.queue_clear_buffs(s.owner.requirements.user, actor_key, out_cnt, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed queuing clear buffs" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -5691,7 +5962,12 @@ int actors_is_groggy(lua_State* L) {
         return failure(L, "actor groggy query unavailable");
     bool groggy = false;
     std::string reason;
-    if (!s.owner.requirements.actor_is_groggy(s.owner.requirements.user, actor_key, groggy, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.actor_is_groggy(s.owner.requirements.user, actor_key, groggy, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed checking groggy state" : reason.c_str());
     lua_pushboolean(L, groggy ? 1 : 0);
     return 1;
@@ -5727,7 +6003,12 @@ int actors_add_groggy(lua_State* L) {
     if (!s.owner.requirements.queue_add_groggy)
         return failure(L, "actor groggy action unavailable");
     std::string reason;
-    if (!s.owner.requirements.queue_add_groggy(s.owner.requirements.user, actor_key, static_cast<int32_t>(raw), selector, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.queue_add_groggy(s.owner.requirements.user, actor_key, static_cast<int32_t>(raw), selector, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed queuing add_groggy" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -5781,10 +6062,15 @@ int actors_apply_impulse(lua_State* L) {
     if (!s.owner.requirements.queue_apply_impulse)
         return failure(L, "actor impulse action unavailable");
     std::string reason;
-    if (!s.owner.requirements.queue_apply_impulse(
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.queue_apply_impulse(
             s.owner.requirements.user, actor_key,
             static_cast<float>(dx), static_cast<float>(dy), static_cast<float>(dz),
-            static_cast<float>(scalar), itype, reason))
+            static_cast<float>(scalar), itype, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed queuing impulse" : reason.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -5827,7 +6113,12 @@ int actors_stat(lua_State* L) {
         return failure(L, reason.c_str());
     if (!explicit_actor) {
         WorldSnapshot snap;
-        if (!s.owner.requirements.snapshot_world(s.owner.requirements.user, actor_key ? 256 : 1, snap, reason))
+        bool ok = false;
+        {
+            Watchdog::HostPause pause(s.owner.watchdog);
+            ok = s.owner.requirements.snapshot_world(s.owner.requirements.user, actor_key ? 256 : 1, snap, reason);
+        }
+        if (!ok)
             return failure(L, reason.empty() ? "world snapshot unavailable" : reason.c_str());
         if (actor_key == 0) {
             explicit_actor = snap.controlled;
@@ -5839,7 +6130,12 @@ int actors_stat(lua_State* L) {
         if (!explicit_actor) return failure(L, "actor not found in current snapshot");
     }
     StatSnapshot stat;
-    if (!s.owner.requirements.snapshot_stat(s.owner.requirements.user, explicit_actor, static_cast<uint16_t>(stat_id), stat, reason))
+    bool stat_ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        stat_ok = s.owner.requirements.snapshot_stat(s.owner.requirements.user, explicit_actor, static_cast<uint16_t>(stat_id), stat, reason);
+    }
+    if (!stat_ok)
         return failure(L, reason.empty() ? "failed reading actor stat" : reason.c_str());
     lua_createtable(L, 0, stat_name_out.empty() ? 7 : 8);
     number_field(L, "stat_id", static_cast<double>(stat.stat_id));

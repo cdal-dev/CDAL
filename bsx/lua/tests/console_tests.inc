@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 void pause_reverts_all_game_state(const fs::path& root);
+void hardening_and_diagnostics_test(const fs::path& root);
 void console_test(const fs::path& root) {
     script(root, "other", "secret = 'other state'; bsx.on('frame', function() assert(x == nil) end)");
     Fake fake; Limits limits; limits.memory_bytes = 1024 * 1024; limits.callback_time = std::chrono::milliseconds(20);
@@ -224,6 +225,7 @@ void console_test(const fs::path& root) {
         }
     }
     pause_reverts_all_game_state(root);
+    hardening_and_diagnostics_test(root);
 }
 
 void dev_bridge_test(const fs::path& root) {
@@ -714,4 +716,177 @@ void pause_reverts_all_game_state(const fs::path& root) {
     CHECK(std::fabs(st.move_speed - 2.0f) < 1e-4f);
     CHECK(st.item42_stack == 999);
     CHECK(st.stat_bonus_10 == 5000);
+}
+
+void hardening_and_diagnostics_test(const fs::path& root) {
+    const auto dir = root / "hardening_diag";
+    fs::create_directories(dir / "mod_a");
+    fs::create_directories(dir / "mod_b");
+    fs::create_directories(dir / "mod_missing");
+
+    auto write_txt = [](const fs::path& p, const std::string& s) {
+        std::ofstream out(p, std::ios::binary | std::ios::trunc);
+        out.write(s.data(), static_cast<std::streamsize>(s.size()));
+    };
+    write_txt(dir / "mod_a" / "script.json",
+              R"({"name":"ModA","version":"1","lua_api":8,"changes":true,"uses":["combat","server_commands"]})");
+    write_txt(dir / "mod_b" / "script.json",
+              R"({"name":"ModB","version":"1","lua_api":8,"changes":true,"uses":["combat","server_commands"]})");
+    write_txt(dir / "mod_missing" / "script.json",
+              R"({"name":"ModMissing","version":"1","lua_api":8,"needs_ids":["Unknown::ID"]})");
+
+    write_txt(dir / "mod_a" / "main.lua", R"lua(
+        bsx.bus.on("ping", function() end)
+        bsx.on("world_ready", function()
+            assert(game.combat.set_stat_bonus(10, 500))
+            assert(game.combat.set_stat_bonus(20, 100))
+            bsx.log("A_READY")
+        end)
+        bsx.on("frame", function(ev)
+            if ev.frame == 3 then
+                assert(game.combat.clear_stat_bonuses())
+                bsx.log("A_CLEARED")
+            end
+        end)
+    )lua");
+    write_txt(dir / "mod_b" / "main.lua", R"lua(
+        bsx.on("world_ready", function()
+            assert(game.combat.set_stat_bonus(10, 700))
+            assert(game.combat.set_stat_bonus(30, 300))
+            assert(bsx.bus.emit("ping", 1) == 1)
+            bsx.log("B_READY")
+        end)
+        bsx.on("frame", function(ev)
+            if ev.frame == 4 then
+                assert(bsx.bus.emit("ping", 2) == 0)
+                bsx.log("B_PAUSED_COUNT_OK")
+            elseif ev.frame == 5 then
+                assert(bsx.bus.emit("ping", 3) == 1)
+                assert(game.combat.clear_stat_bonuses())
+                bsx.log("B_CLEARED")
+            end
+        end)
+    )lua");
+    write_txt(dir / "mod_missing" / "main.lua", "error('should not run')");
+
+    struct DiagState {
+        std::map<uint32_t, int64_t> bonuses;
+        unsigned clear_all_calls = 0;
+        std::vector<std::string> crash_contexts;
+        struct FeatureCall {
+            std::string owner, feature, reason;
+            bool on = false;
+            std::vector<std::string> ids;
+        };
+        std::vector<FeatureCall> features;
+    };
+    static DiagState* s_diag = nullptr;
+    DiagState diag;
+    s_diag = &diag;
+
+    Fake fake;
+    fake.settings["HotReload"] = 0;
+    fake.settings["ServerCommands"] = 1;
+    fake.settings["Changes/mod_a"] = 1;
+    fake.settings["Changes/mod_b"] = 1;
+    fake.strings["Changes.SHA256/mod_a"] = changes_fingerprint(Directory(dir / "mod_a").changes_snapshot());
+    fake.strings["Changes.SHA256/mod_b"] = changes_fingerprint(Directory(dir / "mod_b").changes_snapshot());
+
+    Requirements req{};
+    req.user = &diag;
+    req.require_ids = [](void*, const std::vector<std::string>& names) -> std::string {
+        for (const auto& n : names) if (n == "Unknown::ID") return n;
+        return {};
+    };
+    req.exact_build = [](void*) -> uint32_t { return 3850u; };
+    req.install_server_queue = [](void*, std::string&) { return true; };
+    req.set_stat_bonus = [](void* p, uint32_t sid, int64_t delta, std::string&) {
+        auto* d = static_cast<DiagState*>(p);
+        if (delta == 0) d->bonuses.erase(sid);
+        else d->bonuses[sid] = delta;
+        return true;
+    };
+    req.clear_stat_bonuses = [](void* p, std::string&) {
+        auto* d = static_cast<DiagState*>(p);
+        ++d->clear_all_calls;
+        d->bonuses.clear();
+        return true;
+    };
+    req.set_crash_context = [](const char* ctx) noexcept {
+        if (s_diag) s_diag->crash_contexts.emplace_back(ctx ? ctx : "<null>");
+    };
+    req.report_feature = [](void* p, const char* owner, const char* feature, bool on,
+                              const char* reason, const std::vector<std::string>* ids) noexcept {
+        auto* d = static_cast<DiagState*>(p);
+        DiagState::FeatureCall call;
+        call.owner = owner ? owner : "";
+        call.feature = feature ? feature : "";
+        call.on = on;
+        call.reason = reason ? reason : "";
+        if (ids) call.ids = *ids;
+        d->features.push_back(std::move(call));
+    };
+
+    Host host(fake.api, dir, req, configured_limits(fake.api));
+    CHECK(host.start());
+    const auto* con = host.console_service();
+    CHECK(con != nullptr);
+
+    fake.frame(1);
+    bsx_world_ready_event wr{sizeof wr, 1, reinterpret_cast<void*>(0x100000ULL), 1, 0};
+    fake.send(BSX_EVENT_WORLD_READY, &wr);
+    fake.frame(2);
+    CHECK(fake.logged("A_READY") && fake.logged("B_READY"));
+    CHECK(diag.bonuses[10] == 700 && diag.bonuses[20] == 100 && diag.bonuses[30] == 300);
+
+    // Frame 3: mod_a clears only its own bonuses; mod_b's 10->700 and 30->300 must survive.
+    fake.frame(3);
+    CHECK(fake.logged("A_CLEARED"));
+    CHECK(diag.clear_all_calls == 0);
+    CHECK(diag.bonuses[10] == 700 && diag.bonuses.count(20) == 0 && diag.bonuses[30] == 300);
+
+    // Pause mod_a -> bus.emit in frame 4 sees 0 subscribers; resume mod_a -> frame 5 sees 1 and clears mod_b cleanly.
+    CHECK(con->submit(con->context, ":pause mod_a", 12) == 1);
+    fake.frame(4);
+    CHECK(fake.logged("B_PAUSED_COUNT_OK"));
+
+    CHECK(con->submit(con->context, ":resume mod_a", 13) == 1);
+    fake.frame(5);
+    CHECK(fake.logged("B_CLEARED"));
+    CHECK(diag.clear_all_calls == 1 && diag.bonuses.empty());
+
+    // Console chunk must never emit a feature report.
+    CHECK(con->submit(con->context, "return 1 + 1", 12) == 1);
+    fake.frame(6);
+
+    auto has_ctx = [&](const std::string& needle) {
+        return std::any_of(diag.crash_contexts.begin(), diag.crash_contexts.end(),
+                           [&](const std::string& s) { return s == needle; });
+    };
+    CHECK(has_ctx("BSX.Lua:mod_a (load)"));
+    CHECK(has_ctx("BSX.Lua:host (frame)"));
+    CHECK(has_ctx("BSX.Lua:mod_a (frame)"));
+    CHECK(has_ctx("BSX.Lua:mod_b (frame)"));
+    CHECK(!diag.crash_contexts.empty() && diag.crash_contexts.back() == "<null>");
+
+    auto count_feat = [&](const std::string& owner, const std::string& feat, bool on, const std::string& reason_sub) {
+        int c = 0;
+        for (const auto& f : diag.features) {
+            if (f.owner == owner && f.feature == feat && f.on == on &&
+                (reason_sub.empty() || f.reason.find(reason_sub) != std::string::npos)) {
+                ++c;
+            }
+        }
+        return c;
+    };
+    CHECK(count_feat("ModA", "script:mod_a", true, "") >= 2);
+    CHECK(count_feat("ModA", "script:mod_a", false, "paused") == 1);
+    CHECK(count_feat("ModB", "script:mod_b", true, "") == 1);
+    CHECK(count_feat("ModMissing", "script:mod_missing", false, "needs Unknown::ID") == 1);
+    for (const auto& f : diag.features) {
+        CHECK(f.owner != "<console>" && f.feature.find("<console>") == std::string::npos);
+        CHECK(f.feature.find("__studio_preview__") == std::string::npos);
+        if (f.owner == "ModMissing") CHECK(f.ids == std::vector<std::string>({"Unknown::ID"}));
+    }
+    s_diag = nullptr;
 }

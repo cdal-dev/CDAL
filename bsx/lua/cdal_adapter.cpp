@@ -35,6 +35,29 @@ namespace bsx::lua {
 namespace {
 namespace ui_state_observer { void reset() noexcept; }
 namespace audio_api { void reset() noexcept; }
+void report_cdal_feature_ids(const char* owner, const char* feature, bool on, const char* reason,
+                             const uint32_t* ids, uint32_t id_count) noexcept {
+    if (!owner || !*owner || !feature || !*feature) return;
+    using ReportFn = cdal_result (*)(const cdal_feature_report*);
+    static std::atomic<ReportFn> cached{nullptr};
+    ReportFn fn = cached.load(std::memory_order_acquire);
+    if (!fn) {
+        if (const HMODULE m = ::GetModuleHandleW(L"cdal.dll")) {
+            fn = reinterpret_cast<ReportFn>(reinterpret_cast<void (*)()>(::GetProcAddress(m, "cdal_report_feature")));
+            if (fn) cached.store(fn, std::memory_order_release);
+        }
+    }
+    if (!fn) return;
+    cdal_feature_report r{};
+    r.struct_size = sizeof(r);
+    r.owner = owner;
+    r.feature = feature;
+    r.state = on ? CDAL_FEATURE_ON : CDAL_FEATURE_OFF;
+    r.reason = on ? nullptr : (reason && *reason ? reason : "unavailable");
+    r.ids = ids;
+    r.id_count = id_count;
+    (void)fn(&r);
+}
 std::string require_ids(void*, const std::vector<std::string>& names) {
     std::vector<uint32_t> ids;
     for (const auto& name : names) {
@@ -303,16 +326,22 @@ bool install_policy(void*, PolicyId id, const std::shared_ptr<Policies>& values,
         WorldSystem::sInstance, WorldSystem::RenderManager, RenderManager::WeatherState};
     char missing[1024]{};
     if (cdal_require(ids, 5, missing, sizeof missing) != CDAL_OK) {
-        error = std::string(cdal_build_name()) + ": " + missing; return false;
+        error = std::string(cdal_build_name()) + ": " + missing;
+        report_cdal_feature_ids("BSX.Lua", "Policy:precipitation", false, error.c_str(), ids, 5);
+        return false;
     }
     for (auto req_id : ids) if (!cdal_build_supports(req_id, 0)) {
-        error = "precipitation requires an exact checked game build"; return false;
+        error = "precipitation requires an exact checked game build";
+        report_cdal_feature_ids("BSX.Lua", "Policy:precipitation", false, error.c_str(), ids, 5);
+        return false;
     }
     std::uint64_t manager_offset = 0, weather_offset = 0;
     if (cdal_value(WorldSystem::RenderManager, &manager_offset) != CDAL_OK ||
         cdal_value(RenderManager::WeatherState, &weather_offset) != CDAL_OK ||
         manager_offset > 0x10000 || weather_offset > 0x10000) {
-        error = "precipitation context layout differs from the checked build"; return false;
+        error = "precipitation context layout differs from the checked build";
+        report_cdal_feature_ids("BSX.Lua", "Policy:precipitation", false, error.c_str(), ids, 5);
+        return false;
     }
     // This bounded retained object is shared with Runtime. No script/Lua state is
     // retained. Keep disabled partial installs forwarding; never unhook in flight.
@@ -335,12 +364,17 @@ bool install_policy(void*, PolicyId id, const std::shared_ptr<Policies>& values,
     // survive the numeric adapter. CDAL publishes each slot before activation.
     if (!retained->rain && cdal_hook_function_id(Weather::GetRainIntensity,
             reinterpret_cast<void*>(bsx_lua_rain_detour), &bsx_lua_rain_next, &options, &retained->rain) != CDAL_OK) {
-        error = std::string("rain policy hook: ") + cdal_last_error(); return false;
+        error = std::string("rain policy hook: ") + cdal_last_error();
+        report_cdal_feature_ids("BSX.Lua", "Policy:precipitation", false, error.c_str(), ids, 5);
+        return false;
     }
     if (!retained->snow && cdal_hook_function_id(Weather::GetSnowIntensity,
             reinterpret_cast<void*>(bsx_lua_snow_detour), &bsx_lua_snow_next, &options, &retained->snow) != CDAL_OK) {
-        error = std::string("snow policy hook: ") + cdal_last_error(); return false;
+        error = std::string("snow policy hook: ") + cdal_last_error();
+        report_cdal_feature_ids("BSX.Lua", "Policy:precipitation", false, error.c_str(), ids, 5);
+        return false;
     }
+    report_cdal_feature_ids("BSX.Lua", "Policy:precipitation", true, nullptr, ids, 5);
     return true;
 }
 static_assert(sizeof(rules::Context) == sizeof(cdal_context), "rule context layout");
@@ -1567,6 +1601,8 @@ bool install_snapshot(void*, std::string& error) {
     char missing[1024]{};
     if (cdal_require(req.data(), static_cast<uint32_t>(req.size()), missing, sizeof missing) != CDAL_OK) {
         error = missing[0] ? missing : cdal_last_error();
+        report_cdal_feature_ids("BSX.Lua", "SnapshotProvider", false, error.c_str(),
+                                req.data(), static_cast<uint32_t>(req.size()));
         return false;
     }
     for (uint32_t id : req) {
@@ -1574,6 +1610,8 @@ bool install_snapshot(void*, std::string& error) {
             cdal_entry_info info{}; info.struct_size = sizeof info;
             cdal_lookup(id, &info);
             error = std::string(info.name ? info.name : "snapshot ID") + ": not supported by build database";
+            report_cdal_feature_ids("BSX.Lua", "SnapshotProvider", false, error.c_str(),
+                                    req.data(), static_cast<uint32_t>(req.size()));
             return false;
         }
     }
@@ -1734,6 +1772,8 @@ bool install_snapshot(void*, std::string& error) {
         }
         wave16_api::ensure_quest_observer();
         state.initialized = true;
+        report_cdal_feature_ids("BSX.Lua", "SnapshotProvider", true, nullptr,
+                                req.data(), static_cast<uint32_t>(req.size()));
         return true;
     }
 
@@ -6777,6 +6817,8 @@ bool install_server_queue(void*, std::string& error) {
     char missing[1024]{};
     if (cdal_require(req, static_cast<uint32_t>(std::size(req)), missing, sizeof missing) != CDAL_OK) {
         error = missing[0] ? missing : cdal_last_error();
+        report_cdal_feature_ids("BSX.Lua", "ServerCommands", false, error.c_str(),
+                                req, static_cast<uint32_t>(std::size(req)));
         return false;
     }
     for (uint32_t id : req) {
@@ -6784,6 +6826,8 @@ bool install_server_queue(void*, std::string& error) {
             cdal_entry_info info{}; info.struct_size = sizeof info;
             cdal_lookup(id, &info);
             error = std::string(info.name ? info.name : "server queue ID") + ": not supported by build database";
+            report_cdal_feature_ids("BSX.Lua", "ServerCommands", false, error.c_str(),
+                                    req, static_cast<uint32_t>(std::size(req)));
             return false;
         }
     }
@@ -8471,6 +8515,8 @@ bool install_server_queue(void*, std::string& error) {
     state.weather_climate_ready = state.time_hook != nullptr && have_weather_climate;
     state.weather_ready = state.weather_ctrl_ready || state.weather_climate_ready;
     state.initialized = true;
+    report_cdal_feature_ids("BSX.Lua", "ServerCommands", true, nullptr,
+                            req, static_cast<uint32_t>(std::size(req)));
     return true;
 }
 
@@ -16796,11 +16842,14 @@ Requirements cdal_requirements() {
     Requirements out{nullptr, require_ids, address, load_pack, value};
     out.set_crash_context = [](const char* ctx) noexcept {
         using Fn = void (*)(const char*);
-        static const Fn fn = []() -> Fn {
-            const HMODULE m = ::GetModuleHandleW(L"cdal.dll");
-            return m ? reinterpret_cast<Fn>(reinterpret_cast<void (*)()>(::GetProcAddress(m, "cdal_set_crash_context")))
-                     : nullptr;
-        }();
+        static std::atomic<Fn> cached{nullptr};
+        Fn fn = cached.load(std::memory_order_acquire);
+        if (!fn) {
+            if (const HMODULE m = ::GetModuleHandleW(L"cdal.dll")) {
+                fn = reinterpret_cast<Fn>(reinterpret_cast<void (*)()>(::GetProcAddress(m, "cdal_set_crash_context")));
+                if (fn) cached.store(fn, std::memory_order_release);
+            }
+        }
         if (fn) fn(ctx);
     };
     out.exact_build = [](void*) -> uint32_t {
@@ -17056,6 +17105,22 @@ Requirements cdal_requirements() {
         audio_api::reset();
     };
 #endif
+    out.report_feature = [](void*, const char* owner, const char* feature, bool on,
+                            const char* reason, const std::vector<std::string>* id_names) noexcept {
+        std::vector<uint32_t> ids;
+        if (id_names && !id_names->empty()) {
+            try {
+                ids.reserve(id_names->size());
+                for (const auto& name : *id_names) {
+                    const auto id = cdal_id_by_name(name.c_str());
+                    if (id) ids.push_back(id);
+                }
+            } catch (...) {}
+        }
+        report_cdal_feature_ids(owner, feature, on, reason,
+                                ids.empty() ? nullptr : ids.data(),
+                                static_cast<uint32_t>(ids.size()));
+    };
     return out;
 }
 }

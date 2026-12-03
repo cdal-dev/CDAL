@@ -90,6 +90,11 @@ int main(int argc, char** argv) {
     config.plugin_dir = plugins;
     config.log_path = scratch / "bsx.log";
     config.cdal_ready = true;
+    static std::vector<std::string> crash_contexts;
+    crash_contexts.clear();
+    config.crash_context_sink = [](const char* ctx) noexcept {
+        crash_contexts.emplace_back(ctx ? ctx : "<null>");
+    };
     std::vector<std::uint32_t> enabled;
     bsx::Loader* running = nullptr;
     config.enable_event = [&](std::uint32_t event) {
@@ -227,6 +232,51 @@ int main(int argc, char** argv) {
     CHECK(log3.find("second frame callback") == std::string::npos);
     CHECK(log3.find("[Core] frame 8") != std::string::npos);
     CHECK(log.find("[Core] event") < log.find("[Late] event"));  // subscription order
+
+    // Per-plugin crash context transitions and cleanup.
+    {
+        auto has_ctx = [&](const std::string& needle) {
+            return std::any_of(crash_contexts.begin(), crash_contexts.end(),
+                               [&](const std::string& s) { return s.find(needle) != std::string::npos; });
+        };
+        CHECK(has_ctx("BSX plugin query: a_core."));
+        CHECK(has_ctx("BSX plugin load: Core"));
+        CHECK(has_ctx("BSX plugin: Core (PLUGINS_LOADED)"));
+        CHECK(has_ctx("BSX plugin: Core (FRAME)"));
+        CHECK(!crash_contexts.empty() && crash_contexts.back() == "<null>");
+    }
+
+    // Per-plugin CDAL feature attribution: loaded plugins ON, missing-ID plugin OFF with claimed require row,
+    // throwing plugin transitioned OFF after callback failure.
+    {
+        auto find_feature = [&](const char* owner, const char* feature, cdal_feature_info& out) -> bool {
+            const uint32_t n = cdal_feature_count();
+            for (uint32_t i = 0; i < n; ++i) {
+                cdal_feature_info info{};
+                info.struct_size = sizeof info;
+                if (cdal_feature_at(i, &info) == CDAL_OK &&
+                    std::strcmp(info.owner, owner) == 0 &&
+                    std::strcmp(info.feature, feature) == 0) {
+                    out = info;
+                    return true;
+                }
+            }
+            return false;
+        };
+        cdal_feature_info info{};
+        CHECK(find_feature("Core", "plugin", info) && info.state == CDAL_FEATURE_ON);
+        CHECK(find_feature("Early", "plugin", info) && info.state == CDAL_FEATURE_ON);
+        CHECK(find_feature("NeedsMissing", "plugin", info) && info.state == CDAL_FEATURE_OFF &&
+              std::strstr(info.reason, "needs Test::Missing") != nullptr);
+        CHECK(find_feature("Throws", "plugin", info) && info.state == CDAL_FEATURE_OFF &&
+              std::strstr(info.reason, "threw a C++ exception") != nullptr);
+        for (uint32_t i = 0; i < cdal_feature_count(); ++i) {
+            cdal_feature_info row{};
+            row.struct_size = sizeof row;
+            CHECK(cdal_feature_at(i, &row) == CDAL_OK);
+            CHECK(row.feature[0] != '\0');
+        }
+    }
 
     // Without CDAL, plugins that list ids stay disabled and the rest load.
     bsx::Config no_cdal = config;

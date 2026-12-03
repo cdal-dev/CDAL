@@ -368,6 +368,9 @@ void* Script::allocate(void* ud, void* ptr, std::size_t old_size, std::size_t ne
     s.peak = (std::max)(s.peak, s.memory);
     return result;
 }
+namespace {
+void report_script_feature(const Script& s, bool on, const std::string& reason) noexcept;
+} // namespace
 Script::~Script() { stop(false); }
 void Script::stop(bool unload) {
     if (stopping) return;
@@ -442,6 +445,7 @@ void Script::stop(bool unload) {
     native_allowed = false;
     directory.reset(); data.reset(); packs.clear(); config.clear(); config_dirty.clear();
     has_tweaks_json_snapshot = false; tweaks_json_snapshot.clear();
+    last_required_ids.clear();
     paused.store(false, std::memory_order_relaxed);
     stopping = false;
 }
@@ -450,6 +454,7 @@ void Script::off(std::string why) {
     if (why.find("native tier not approved") == std::string::npos)
         record_error(why, "disabled until reload");
     else owner.log(BSX_LOG_WARN, "[" + folder + "] " + state);
+    report_script_feature(*this, false, why);
     stop(false);
 }
 void Script::record_error(const std::string& why, const char* outcome) {
@@ -608,17 +613,20 @@ bool Script::cancel_handle(HandleRef::Kind kind, uint64_t id) {
 }
 namespace {
 struct ThreadCrashStack {
-    char frames[16][96]{};
+    char frames[16][192]{};
     std::size_t depth = 0;
 };
 thread_local ThreadCrashStack g_lua_crash_stack{};
 struct CrashGuard {
     void (*fn)(const char*) noexcept;
     bool pushed = false;
-    explicit CrashGuard(void (*f)(const char*) noexcept, const std::string& folder) noexcept : fn(f) {
+    CrashGuard(void (*f)(const char*) noexcept, const char* subject, const char* phase = nullptr) noexcept : fn(f) {
         if (fn && g_lua_crash_stack.depth < std::size(g_lua_crash_stack.frames)) {
             char* dst = g_lua_crash_stack.frames[g_lua_crash_stack.depth++];
-            std::snprintf(dst, 96, "BSX.Lua:%s", folder.c_str());
+            if (phase && *phase)
+                std::snprintf(dst, 192, "BSX.Lua:%s (%s)", subject ? subject : "", phase);
+            else
+                std::snprintf(dst, 192, "BSX.Lua:%s", subject ? subject : "");
             pushed = true;
             fn(dst);
         }
@@ -629,11 +637,65 @@ struct CrashGuard {
             fn(g_lua_crash_stack.depth > 0 ? g_lua_crash_stack.frames[g_lua_crash_stack.depth - 1] : nullptr);
         }
     }
+    CrashGuard(const CrashGuard&) = delete;
+    CrashGuard& operator=(const CrashGuard&) = delete;
 };
+const char* lua_event_phase(uint32_t type) noexcept {
+    switch (type) {
+    case BSX_EVENT_PLUGINS_LOADED: return "plugins_loaded";
+    case BSX_EVENT_FRAME: return "frame";
+    case BSX_EVENT_SAVE_LOAD: return "save_load";
+    case BSX_EVENT_EQUIP: return "equip";
+    case BSX_EVENT_UNEQUIP: return "unequip";
+    case BSX_EVENT_SAVE_LOADED: return "save_loaded";
+    case BSX_EVENT_EQUIP_APPLIED: return "equip_applied";
+    case BSX_EVENT_UNEQUIP_APPLIED: return "unequip_applied";
+    case BSX_EVENT_WORLD_READY: return "world_ready";
+    case BSX_EVENT_TITLE_SCREEN: return "title_screen";
+    case BSX_EVENT_LOAD_REQUEST: return "load_request";
+    case BSX_EVENT_WEAPON_SWAP: return "weapon_swap";
+    case BSX_EVENT_QUICK_SLOT_USE: return "quick_slot_use";
+    case BSX_EVENT_MOVIE: return "movie";
+    case BSX_EVENT_BATTLE_STATE: return "battle_state";
+    case BSX_EVENT_STAT_CHANGE: return "stat_change";
+    case BSX_EVENT_KEY: return "key";
+    case BSX_EVENT_HIT: return "hit";
+    case BSX_EVENT_DEATH: return "death";
+    case BSX_EVENT_REVIVE: return "revive";
+    case BSX_EVENT_ZONE_CHANGED: return "zone_changed";
+    case BSX_EVENT_WEATHER_CHANGED: return "weather_changed";
+    case BSX_EVENT_WEAPON_DRAW: return "weapon_draw";
+    case BSX_EVENT_COMBAT_DAMAGE: return "combat_damage";
+    case BSX_EVENT_ATTACK_HIT: return "attack_hit";
+    case BSX_EVENT_KILL: return "kill";
+    case BSX_EVENT_JUST_ACTION: return "just_action";
+    case BSX_EVENT_GROGGY_CHANGED: return "groggy_changed";
+    case BSX_EVENT_BUFF_APPLIED: return "buff_applied";
+    case BSX_EVENT_BUFF_REMOVED: return "buff_removed";
+    default: return "event";
+    }
+}
+void report_script_feature(const Script& s, bool on, const std::string& reason) noexcept {
+    if (!s.owner.requirements.report_feature || s.console || s.folder == "__studio_preview__") return;
+    try {
+        const std::string owner = s.manifest.name.empty() ? s.folder : s.manifest.name;
+        const std::string feature = "script:" + s.folder;
+        const std::vector<std::string>* ids = !s.last_required_ids.empty()
+            ? &s.last_required_ids
+            : (!s.manifest.ids.empty() ? &s.manifest.ids : nullptr);
+        s.owner.requirements.report_feature(
+            s.owner.requirements.user, owner.c_str(), feature.c_str(),
+            on, on ? nullptr : reason.c_str(), ids);
+    } catch (...) {}
+}
 } // namespace
 bool Script::call(int ref, const Event* event, bool keep_ref) {
     traceback[0] = 0;
-    CrashGuard crash_guard(owner.requirements.set_crash_context, folder);
+    const char* phase = event ? lua_event_phase(event->type)
+                              : (ref == LUA_REFNIL ? "on_unload"
+                                 : (ref == LUA_NOREF ? "load"
+                                    : (console && ref == console_chunk_ref ? "console" : "callback")));
+    CrashGuard crash_guard(owner.requirements.set_crash_context, folder.c_str(), phase);
     struct ActiveGuard { bool& f; bool prev; ActiveGuard(bool& v) : f(v), prev(v) { f = true; } ~ActiveGuard() { f = prev; } } active_guard(call_active);
     struct ElapsedGuard {
         std::chrono::nanoseconds& cur;
@@ -694,7 +756,7 @@ bool Script::call(int ref, const Event* event, bool keep_ref) {
 }
 bool Script::run_protected(lua_CFunction body, void* user, std::string* error_out) {
     traceback[0] = 0;
-    CrashGuard crash_guard(owner.requirements.set_crash_context, folder);
+    CrashGuard crash_guard(owner.requirements.set_crash_context, folder.c_str(), "protected");
     struct ActiveGuard { bool& f; bool prev; ActiveGuard(bool& v) : f(v), prev(v) { f = true; } ~ActiveGuard() { f = prev; } } active_guard(call_active);
     struct ElapsedGuard {
         std::chrono::nanoseconds& cur;
@@ -1220,6 +1282,7 @@ auto receivers(std::index_sequence<Slots...>) {
 const auto script_receivers = receivers(std::make_index_sequence<64>{});
 }
 void Runtime::discover() {
+    CrashGuard host_ctx(requirements.set_crash_context, "host", "discover");
     discovered = true;
     if (!std::filesystem::exists(root)) return;
     Directory checked_root(root);
@@ -1305,6 +1368,7 @@ void Runtime::discover() {
     }
 }
 void Runtime::load(Script& s) {
+    CrashGuard host_ctx(requirements.set_crash_context, s.folder.c_str(), "load");
     try {
         if (s.L || !s.callbacks.empty() || !s.timers.empty()) s.stop(false);
         const auto folder = root / std::filesystem::u8path(s.folder);
@@ -1316,6 +1380,7 @@ void Runtime::load(Script& s) {
         s.tweaks_json_attempted = false;
         s.has_tweaks_json_snapshot = false;
         s.tweaks_json_snapshot.clear();
+        s.last_required_ids.clear();
         s.approval_lines.clear(); s.traceback[0] = 0;
         if (!safe_relative_path(s.folder)) throw std::runtime_error("unsafe script folder name");
         s.directory = std::make_unique<Directory>(folder);
@@ -1436,6 +1501,7 @@ void Runtime::load(Script& s) {
                     *row_name = "DefinitionEntry::InternalName";
                 }
             }
+            s.last_required_ids = needed;
             auto missing = requirements.require_ids ? requirements.require_ids(requirements.user, needed) : needed.front();
             if (!missing.empty()) throw std::runtime_error("needs " + missing);
         }
@@ -1511,6 +1577,15 @@ void Runtime::load(Script& s) {
                     has_pat("game.interaction.auto_pickup") ||
                     has_pat("game.appearance.rebuild") ||
                     has_pat("game.minigames.set_") ||
+                    has_pat("game.combat.set_") || has_pat("game.combat.hitstop") ||
+                    has_pat("game.combat.clear_stat_bonuses") ||
+                    has_pat("game.buffs.apply") || has_pat("game.buffs.remove") ||
+                    has_pat("game.buffs.clear") ||
+                    has_pat("game.actors.add_groggy") || has_pat("game.actors.apply_impulse") ||
+                    has_pat("game.render.set_") ||
+                    has_pat("game.audio.post") || has_pat("game.audio.stop") ||
+                    has_pat("game.audio.set_") ||
+                    has_pat("game.vfx.spawn") ||
                     !file_bytes("tweaks.json", true).empty()) {
                     req_mask |= BSX_LUA_CAP_SERVER_COMMANDS;
                 }
@@ -1579,6 +1654,7 @@ void Runtime::load(Script& s) {
         if (s.call(LUA_NOREF)) { s.set_state("on"); register_save(s); }
         s.source.clear();
         if (s.state == "on") {
+            report_script_feature(s, true, "");
             std::string extra;
             if (limits.dev_mode) {
                 char buf[48];
@@ -1607,6 +1683,7 @@ void Runtime::emit(Script& s, const Event& event) {
 }
 void Runtime::reload_changes() {
     if (!limits.hot_reload) return;
+    CrashGuard host_ctx(requirements.set_crash_context, "host", "reload");
     const auto now = Clock::now();
     const auto debounce = std::chrono::milliseconds(limits.dev_mode ? 50 : 300);
     if (!watcher && std::filesystem::exists(root)) {
@@ -1672,6 +1749,7 @@ void Runtime::reload_changes() {
         if (change == changed.end() || now - change->second < debounce ||
             std::filesystem::is_directory(root / std::filesystem::u8path(s->folder))) continue;
         changed.erase(change);
+        report_script_feature(*s, false, "folder removed");
         s->stop(true); s->set_state("off: folder removed");
         log(BSX_LOG_INFO, "[" + s->folder + "] " + s->state);
     }
@@ -1824,6 +1902,7 @@ void Runtime::rebase_clock() {
         log(BSX_LOG_WARN, "clock rate rebase failed: " + why);
 }
 void Runtime::frame(const Event& event) {
+    CrashGuard host_ctx(requirements.set_crash_context, "host", "frame");
     struct FrameDrawPublishGuard {
         Runtime& r;
         explicit FrameDrawPublishGuard(Runtime& rt) noexcept : r(rt) {
@@ -5038,6 +5117,9 @@ void cleanup_part_vis_tweaks(Script& s) {
 void Runtime::set_script_paused(Script& s, bool pause) {
     const bool prev = s.paused.exchange(pause, std::memory_order_acq_rel);
     if (prev == pause) return;
+    for (auto& slot : s.rules) {
+        if (slot.rule) slot.rule->host_paused.store(pause, std::memory_order_release);
+    }
     std::string ignored;
     if (pause) {
         policies->suspend(&s);
@@ -5146,6 +5228,9 @@ void Runtime::set_script_paused(Script& s, bool pause) {
 
     if (!pause && world_ready.load(std::memory_order_acquire) && s.state == "on" && !s.tweaks_json_attempted) {
         apply_autoload_tweaks(s);
+    }
+    if (s.state == "on") {
+        report_script_feature(s, !pause, pause ? "paused" : "");
     }
 }
 

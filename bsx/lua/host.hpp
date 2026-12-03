@@ -892,6 +892,8 @@ struct Requirements {
     bool (*queue_set_weather_ex)(void*, float precip, float humidity, float cloud,
                                  float wind_dir, float wind_speed, float rain, float snow,
                                  const WeatherAtmosphereOpts& ex, std::string& error) = nullptr;
+    void (*report_feature)(void*, const char* owner, const char* feature, bool on,
+                           const char* reason, const std::vector<std::string>* id_names) noexcept = nullptr;
 };
 
 Limits configured_limits(const bsx_interface&);

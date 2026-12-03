@@ -213,7 +213,10 @@ int bus_emit(lua_State* L) {
         return 2;
     }
     const auto subscribers = std::count_if(s.owner.bus_subs.begin(), s.owner.bus_subs.end(),
-        [&](const auto& sub) { return sub.topic == topic && sub.script->state == "on" && sub.script->generation == sub.generation; });
+        [&](const auto& sub) {
+            return sub.topic == topic && sub.script->state == "on" && sub.script->generation == sub.generation &&
+                   !sub.script->paused.load(std::memory_order_relaxed);
+        });
     s.owner.bus_queue.push_back({topic, std::move(payload), &s, s.generation});
     lua_pushnumber(L, static_cast<double>(subscribers));
     return 1;

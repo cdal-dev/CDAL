@@ -74,6 +74,7 @@ struct Config {
     bool gamepad = false; // [BSX] Gamepad; XInput buttons as KEY events, polled only while keys are requested
     bool observe_window = false; // Windows ASI only; fake hosts inject scalar messages
     std::shared_ptr<const settings::Document> settings;
+    void (*crash_context_sink)(const char* context) noexcept = nullptr; // tests only; null uses cdal_set_crash_context
 };
 
 // One per process: the interface functions plugins call find it through a global.

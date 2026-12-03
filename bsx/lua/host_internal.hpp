@@ -188,6 +188,7 @@ struct Script {
     std::shared_ptr<rules::Cells> cells;  // $0..$15 shared by the script's rules; new on each load
     std::vector<int> finalizers;
     std::set<uint64_t> vfx_handles;
+    std::vector<std::string> last_required_ids;
     std::map<std::string, PackResults, std::less<>> packs;
     std::map<std::pair<std::string, std::string>, std::string> config;
     std::set<std::pair<std::string, std::string>> config_dirty;

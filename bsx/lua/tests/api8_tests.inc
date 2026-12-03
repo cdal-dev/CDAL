@@ -1376,4 +1376,76 @@ void api8_tests(const fs::path& root) {
         CHECK(gmhost.status()[0].error_count == 0);
         s_gm_ptr = nullptr;
     }
+
+    // HostPause coverage for buffs/quests/require and API 8 ServerCommands capability detection.
+    {
+        const auto hp_dir = root / "api8_hostpause_caps";
+        fs::create_directories(hp_dir / "slow_reader");
+        fs::create_directories(hp_dir / "api8_implicit_cap");
+        auto write_f = [](const fs::path& p, const std::string& s) {
+            std::ofstream out(p, std::ios::binary | std::ios::trunc);
+            out.write(s.data(), static_cast<std::streamsize>(s.size()));
+        };
+        write_f(hp_dir / "slow_reader" / "script.json",
+                R"({"name":"SlowReader","version":"1","lua_api":8})");
+        write_f(hp_dir / "slow_reader" / "helper.lua", "return 42");
+        write_f(hp_dir / "slow_reader" / "main.lua", R"lua(
+            local v = require("helper")
+            assert(v == 42)
+            bsx.on("world_ready", function()
+                assert(game.buffs.has(10) == false)
+                local q = game.quests.active()
+                assert(#q == 0)
+                bsx.log("SLOW_READER_OK")
+            end)
+        )lua");
+        write_f(hp_dir / "api8_implicit_cap" / "script.json",
+                R"({"name":"Api8Implicit","version":"1","lua_api":8,"changes":true})");
+        write_f(hp_dir / "api8_implicit_cap" / "main.lua", R"lua(
+            bsx.on("world_ready", function()
+                game.combat.set_attack_speed_scale(1.25)
+            end)
+        )lua");
+
+        Fake hpfake;
+        hpfake.settings["HotReload"] = 0;
+        hpfake.settings["TimeBudgetMs"] = 15;
+        hpfake.settings["ServerCommands"] = 0;
+        Requirements hpreq{};
+        hpreq.read_active_buffs = [](void*, uint32_t, std::vector<ActiveBuffEntry>&, std::string&) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            return true;
+        };
+        hpreq.read_active_quests = [](void*, std::vector<QuestStatusEntry>&, std::string&) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            return true;
+        };
+
+        Host hphost(hpfake.api, hp_dir, hpreq, configured_limits(hpfake.api));
+        CHECK(hphost.start());
+        hpfake.frame(1);
+        bsx_world_ready_event hpwr{sizeof hpwr, 1, reinterpret_cast<void*>(0x100000ULL), 1, 0};
+        hpfake.send(BSX_EVENT_WORLD_READY, &hpwr);
+        hpfake.frame(2);
+        CHECK(hpfake.logged("SLOW_READER_OK"));
+        bool slow_ok = false;
+        for (const auto& st_row : hphost.status()) {
+            if (st_row.folder == "slow_reader") {
+                slow_ok = (st_row.state == "on" && st_row.error_count == 0);
+            }
+        }
+        CHECK(slow_ok);
+
+        const auto* app2 = hphost.approval_v2_service();
+        CHECK(app2 != nullptr);
+        std::vector<bsx_lua_pending_approval_v2> pending(8);
+        const size_t n_pend = app2->list_pending(app2->context, pending.data(), pending.size());
+        bool saw_implicit_srv = false;
+        for (size_t i = 0; i < n_pend && i < pending.size(); ++i) {
+            if (std::string_view(pending[i].folder) == "api8_implicit_cap") {
+                saw_implicit_srv = (pending[i].missing_caps_mask & BSX_LUA_CAP_SERVER_COMMANDS) != 0;
+            }
+        }
+        CHECK(saw_implicit_srv);
+    }
 }

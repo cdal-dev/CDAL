@@ -1161,11 +1161,42 @@ void native_rules(const fs::path& root) {
         }
         f.frame();
         CHECK(f.logged("cell seen"));
+
+        // Pausing the native script suspends its enabled rules without losing per-rule `enabled` state.
+        const auto* con = h.console_service();
+        CHECK(con != nullptr);
+        CHECK(con->submit(con->context, ":pause native", 13) == 1);
+        f.frame();
+        CHECK(hold.host_paused.load() && hold.enabled.load());
+        CHECK(installed[2].rule->host_paused.load() && !installed[2].rule->enabled.load());
+        {
+            rules::Context pc{}; pc.rdx = 4; pc.rcx = reinterpret_cast<std::uintptr_t>(object);
+            pc.xmm[0].f32[0] = 4; pc.rax = 7;
+            rules::apply(hold, pc);
+            CHECK(pc.xmm[0].f32[0] == 4 && pc.rax == 7 && hold.hits == 1);
+            std::uint8_t game[0x20]{}; game[0x10] = 42;
+            rules::AfterFrame af{}; af.rcx = reinterpret_cast<std::uintptr_t>(game); af.rdx = 3; af.r8 = 1;
+            rules::bsx_rules_after_entry(&installed[5].rule.operator*(), &af, 0);
+            CHECK(af.matched == 0 && game[0x10] == 42);
+        }
+        CHECK(con->submit(con->context, ":resume native", 14) == 1);
+        f.frame();
+        CHECK(!hold.host_paused.load() && hold.enabled.load());
+        CHECK(!installed[2].rule->host_paused.load() && !installed[2].rule->enabled.load());
+        {
+            rules::Context p{}; p.rax = 1;
+            rules::apply(*installed[2].rule, p);
+            CHECK(p.rax == 1 && installed[2].rule->hits == 0);
+            rules::Context rc{}; rc.rdx = 4; rc.rcx = reinterpret_cast<std::uintptr_t>(object);
+            rc.xmm[0].f32[0] = 4; rc.rax = 7;
+            rules::apply(hold, rc);
+            CHECK(rc.xmm[0].f32[0] == 3 && rc.rax == 4000000000ull && hold.hits == 2);
+        }
     }
     // Host teardown releases every remaining hook; the blocks stay valid for in-flight calls.
     CHECK(released == 32);  // limit includes the operand-copy rule
-    CHECK(clock_rates == std::vector<double>({2.0, 1.0}));  // the owner's stop returns the clocks to real rate
-    CHECK(installed[0].rule->hits == 1);
+    CHECK(clock_rates == std::vector<double>({2.0, 1.0, 2.0, 1.0}));  // pause sets 1.0, resume restores 2.0, stop restores 1.0
+    CHECK(installed[0].rule->hits == 2);
     // Safe and changes scripts never see cdal.rule.
     script(root / "safe", "plain", "assert(cdal.rule == nil and cdal.patch == nil); bsx.log('no rules')");
     Fake g; Host h(g.api, root / "safe", r); CHECK(h.start()); g.frame(); CHECK(g.logged("no rules"));

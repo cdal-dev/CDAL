@@ -177,6 +177,7 @@ struct Rule {
     std::uintptr_t jump_target = 0;    // set by the installer
     std::shared_ptr<Cells> cells;      // the script's cells; may be null when no operand uses them
     std::atomic<bool> enabled{true};
+    std::atomic<bool> host_paused{false};
     std::atomic<std::uint64_t> hits{0};
     // `expect`: the game's original bytes at the hook address, checked by the
     // installer before hooking. A zero mask byte is a `??` wildcard.

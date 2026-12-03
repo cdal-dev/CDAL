@@ -635,8 +635,11 @@ int load_module(lua_State* L, int loaded) {
             while (lua_next(L, loaded)) { ++count; lua_pop(L, 1); }
             too_many = count >= module_limit;
             if (!too_many && s.directory) {
-                try { source = s.directory->read(path, string_limit, true); found = !source.empty(); }
-                catch (const std::exception&) { found = false; }
+                try {
+                    Watchdog::HostPause pause(s.owner.watchdog);
+                    source = s.directory->read(path, string_limit, true);
+                    found = !source.empty();
+                } catch (const std::exception&) { found = false; }
             }
         }
         too_big = found && source.size() > string_limit;

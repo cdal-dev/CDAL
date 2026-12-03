@@ -50,6 +50,86 @@ std::string event_label(std::uint32_t event) {
     if (event < sizeof names / sizeof *names && names[event]) out += std::string(" (") + names[event] + ")";
     return out;
 }
+const char* event_short_name(std::uint32_t event) noexcept {
+    static const char* const names[] = {nullptr, "PLUGINS_LOADED", "FRAME", "SAVE_LOAD", "EQUIP", "UNEQUIP",
+        "SAVE_LOADED", "EQUIP_APPLIED", "UNEQUIP_APPLIED", "WORLD_READY", "TITLE_SCREEN", "LOAD_REQUEST",
+        "WEAPON_SWAP", "QUICK_SLOT_USE", "MOVIE", "BATTLE_STATE", "STAT_CHANGE", "SAVE_LOAD_AFTER",
+        "EQUIP_AFTER", "UNEQUIP_AFTER", "LOAD_REQUEST_AFTER", "WEAPON_SWAP_AFTER", "QUICK_SLOT_USE_AFTER",
+        "MOVIE_AFTER", "BATTLE_STATE_AFTER", "KEY", "HIT", "DEATH", "REVIVE"};
+    if (event < sizeof names / sizeof *names && names[event]) return names[event];
+    return "UNKNOWN";
+}
+void report_cdal_feature(const char* owner, const char* feature, bool on, const char* reason,
+                         const std::vector<std::uint32_t>& ids) noexcept {
+    if (!owner || !*owner || !feature || !*feature) return;
+#if defined(_WIN32)
+    // Resolve dynamically so BSX.asi keeps zero new delay-load imports from cdal.dll.
+    using ReportFn = cdal_result (*)(const cdal_feature_report*);
+    static std::atomic<ReportFn> cached{nullptr};
+    ReportFn fn = cached.load(std::memory_order_acquire);
+    if (!fn) {
+        if (const HMODULE m = ::GetModuleHandleW(L"cdal.dll")) {
+            fn = reinterpret_cast<ReportFn>(reinterpret_cast<void (*)()>(::GetProcAddress(m, "cdal_report_feature")));
+            if (fn) cached.store(fn, std::memory_order_release);
+        }
+    }
+    if (!fn) return;
+#else
+    auto fn = &cdal_report_feature;
+#endif
+    cdal_feature_report r{};
+    r.struct_size = sizeof(r);
+    r.owner = owner;
+    r.feature = feature;
+    r.state = on ? CDAL_FEATURE_ON : CDAL_FEATURE_OFF;
+    r.reason = on ? nullptr : (reason && *reason ? reason : "unavailable");
+    r.ids = ids.empty() ? nullptr : ids.data();
+    r.id_count = static_cast<std::uint32_t>(ids.size());
+    (void)fn(&r);
+}
+void set_cdal_crash_context(void (*sink)(const char*) noexcept, const char* ctx) noexcept {
+    if (sink) {
+        sink(ctx);
+        return;
+    }
+#if defined(_WIN32)
+    using SetCtxFn = void (*)(const char*);
+    static std::atomic<SetCtxFn> cached{nullptr};
+    SetCtxFn fn = cached.load(std::memory_order_acquire);
+    if (!fn) {
+        if (const HMODULE m = ::GetModuleHandleW(L"cdal.dll")) {
+            fn = reinterpret_cast<SetCtxFn>(reinterpret_cast<void (*)()>(::GetProcAddress(m, "cdal_set_crash_context")));
+            if (fn) cached.store(fn, std::memory_order_release);
+        }
+    }
+    if (fn) fn(ctx);
+#else
+    cdal_set_crash_context(ctx);
+#endif
+}
+struct CrashContextScope {
+    static thread_local CrashContextScope* current;
+    void (*sink_)(const char*) noexcept;
+    CrashContextScope* previous_;
+    char text_[192]{};
+    CrashContextScope(void (*sink)(const char*) noexcept, const char* prefix, const char* name,
+                      const char* detail = nullptr) noexcept
+        : sink_(sink), previous_(current) {
+        if (detail && *detail)
+            std::snprintf(text_, sizeof text_, "%s%s (%s)", prefix ? prefix : "", name ? name : "", detail);
+        else
+            std::snprintf(text_, sizeof text_, "%s%s", prefix ? prefix : "", name ? name : "");
+        current = this;
+        set_cdal_crash_context(sink_, text_);
+    }
+    ~CrashContextScope() {
+        current = previous_;
+        set_cdal_crash_context(sink_, previous_ ? previous_->text_ : nullptr);
+    }
+    CrashContextScope(const CrashContextScope&) = delete;
+    CrashContextScope& operator=(const CrashContextScope&) = delete;
+};
+thread_local CrashContextScope* CrashContextScope::current = nullptr;
 bool known_event(std::uint32_t event) {
     return event >= BSX_EVENT_PLUGINS_LOADED && event <= BSX_EVENT_REVIVE;
 }
@@ -410,6 +490,7 @@ void Loader::discover() {
 void Loader::query(bsx_plugin& p) {
     LoadMarker marker(config_.log_path.parent_path() / "loading-plugin.txt", p.file + " (DLL/query)", this);
     if (!marker.written) return decide(p, BSX_PLUGIN_DISABLED, "cannot write plugin-load recovery marker");
+    CrashContextScope crash_ctx(config_.crash_context_sink, "BSX plugin query: ", p.file.c_str());
     std::string err;
     p.module = open_module(p.path, err);
     if (!p.module) return decide(p, BSX_PLUGIN_DISABLED, "can't load the file: " + err);
@@ -525,6 +606,7 @@ void Loader::load(bsx_plugin& p) {
     int loaded = 0;
     std::string failure = "bsx_plugin_load returned 0";
     try {
+        CrashContextScope crash_ctx(config_.crash_context_sink, "BSX plugin load: ", p.name.c_str());
         loaded = p.load(&i);
     } catch (...) {
         failure = "bsx_plugin_load threw a C++ exception";
@@ -571,6 +653,7 @@ void Loader::decide(bsx_plugin& p, bsx_plugin_state state, std::string reason) {
         log(nullptr, state == BSX_PLUGIN_FAILED ? BSX_LOG_ERROR : BSX_LOG_WARN,
             (state == BSX_PLUGIN_FAILED ? "failed " : "disabled ") + p.name +
                 (p.name == p.file ? "" : " (" + p.file + ")") + ": " + p.reason);
+    report_cdal_feature(p.name.c_str(), "plugin", state == BSX_PLUGIN_LOADED, p.reason.c_str(), p.cdal_ids);
 }
 
 bsx_plugin* Loader::find(const std::string& name) {
@@ -894,6 +977,7 @@ void Loader::callback_failed(bsx_plugin& plugin, const std::string& reason) {
     log_dropped(plugin, dropped);
     // Host fault diagnostics bypass plugin rate limiting and flush all preceding lines.
     if (log_) log_->write(plugin.name, BSX_LOG_ERROR, reason, true);
+    report_cdal_feature(plugin.name.c_str(), "plugin", false, reason.c_str(), plugin.cdal_ids);
 }
 
 void Loader::drain_deferred() {
@@ -931,6 +1015,8 @@ void Loader::drain_deferred() {
                 replay_save(*work->replay);
             } else if (!work->plugin->callbacks_off.load()) {
                 try {
+                    CrashContextScope crash_ctx(config_.crash_context_sink, "BSX plugin: ", work->plugin->name.c_str(),
+                                                "deferred");
                     const auto fault = call_deferred(work->fn, work->user);
                     if (fault.code) callback_failed(*work->plugin, "a deferred call: " + fault_message(fault));
                 } catch (...) {
@@ -986,6 +1072,8 @@ void Loader::send(std::uint32_t event, const void* data) {
 
 void Loader::call_subscription(Subscription& s, std::uint32_t event, const void* data, const char* what) {
     try {
+        CrashContextScope crash_ctx(config_.crash_context_sink, "BSX plugin: ", s.plugin->name.c_str(),
+                                    event_short_name(event));
         const auto fault = call_event(s.fn, event, data, s.user);
         if (fault.code) callback_failed(*s.plugin, what + std::to_string(event) + ": " + fault_message(fault));
     } catch (...) {
@@ -1127,6 +1215,7 @@ bool Loader::call_cosave(bsx_plugin* p, void (*fn)(void*), void* user) {
     CallbackScope executing(*p);
     if (!p->ready.load() || p->callbacks_off.load()) return false;
     try {
+        CrashContextScope crash_ctx(config_.crash_context_sink, "BSX plugin: ", p->name.c_str(), "cosave");
         const auto fault = call_deferred(fn, user);
         if (!fault.code) return !p->callbacks_off.load();
         callback_failed(*p, "co-save callback: " + fault_message(fault));
