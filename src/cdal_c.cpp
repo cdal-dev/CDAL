@@ -6,6 +6,7 @@
 #include "runtime.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <mutex>
 #include <new>
@@ -234,7 +235,9 @@ void record_failed_require(std::uintptr_t caller, const uint32_t* ids, uint32_t 
     copy_to(row.reason, sizeof row.reason, "missing on " + build + where + ": " + missing);
     row.state = CDAL_FEATURE_OFF;
     row.ids = ids_hash(ids, count, pack);
-    if (cdal_session_feature(row)) cdal_session_log(dir, module + ": require failed on " + build + where + ": " + missing);
+    row.error_code = CDAL_FEATURE_ERR_MISSING_ID;
+    if (cdal_session_feature(row) == CdalFeatureUpdate::Updated)
+        cdal_session_log(dir, module + ": require failed on " + build + where + ": " + missing);
 }
 
 // A successful require after a failed one of the same IDs: that row goes back on. Cheap when no
@@ -564,6 +567,12 @@ CDAL_API cdal_result cdal_report_feature(const cdal_feature_report* report) {
     if (report->state != CDAL_FEATURE_ON && report->state != CDAL_FEATURE_OFF)
         return set_error(CDAL_E_ARGS, "cdal_feature_report.state must be CDAL_FEATURE_ON or CDAL_FEATURE_OFF");
     const bool has_ids = report->struct_size >= offsetof(cdal_feature_report, id_count) + sizeof(report->id_count);
+    if (has_ids && !report->ids && report->id_count > 0)
+        return set_error(CDAL_E_ARGS, "cdal_feature_report.ids is NULL with nonzero id_count");
+    const bool has_error_code =
+        report->struct_size >= offsetof(cdal_feature_report, error_code) + sizeof(report->error_code);
+    if (has_error_code && report->error_code > CDAL_FEATURE_ERR_OTHER)
+        return set_error(CDAL_E_ARGS, "cdal_feature_report.error_code is invalid");
     CdalFeatureRow row{};
     const std::string module = caller_module(caller);
     copy_to(row.module, sizeof row.module, module);
@@ -572,7 +581,10 @@ CDAL_API cdal_result cdal_report_feature(const cdal_feature_report* report) {
     copy_to(row.reason, sizeof row.reason, report->state == CDAL_FEATURE_OFF && report->reason ? report->reason : "");
     row.state = report->state;
     row.ids = has_ids ? ids_hash(report->ids, report->id_count) : 0;
-    if (!cdal_session_feature(row)) return CDAL_OK;  // nothing new
+    row.error_code =
+        (report->state == CDAL_FEATURE_OFF && has_error_code) ? report->error_code : CDAL_FEATURE_ERR_NONE;
+    const CdalFeatureUpdate upd = cdal_session_feature(row);
+    if (upd == CdalFeatureUpdate::Unchanged) return CDAL_OK;  // nothing new
     const std::string why = t_error;
     std::filesystem::path dir;
     {
@@ -580,9 +592,19 @@ CDAL_API cdal_result cdal_report_feature(const cdal_feature_report* report) {
         if (ready(lock) == CDAL_OK) dir = rt().lib.directory();
     }
     t_error = why;
+    if (upd == CdalFeatureUpdate::Full) {
+        static std::atomic<bool> full_logged{false};
+        if (!full_logged.exchange(true))
+            cdal_session_log(dir, "warning: feature table is full (256 rows); further new features are not recorded");
+        return set_error(CDAL_E_FULL, "feature table is full (256 rows)");
+    }
     std::string line = std::string(row.state == CDAL_FEATURE_ON ? "feature on: " : "feature off: ") + row.owner + " / " +
                        row.feature + " (" + module + ")";
-    if (row.state == CDAL_FEATURE_OFF) line += std::string(": ") + (*row.reason ? row.reason : "no reason given");
+    if (row.state == CDAL_FEATURE_OFF) {
+        line += std::string(": ") + (*row.reason ? row.reason : "no reason given");
+        const char* ec = cdal_feature_error_name(row.error_code);
+        if (*ec) line += std::string(" [") + ec + "]";
+    }
     cdal_session_log(dir, line);
     return CDAL_OK;
 }
@@ -601,6 +623,7 @@ CDAL_API cdal_result cdal_feature_at(uint32_t index, cdal_feature_info* out) {
     info.module = intern(row.module);
     info.state = row.state;
     info.reason = intern(row.reason);
+    info.error_code = row.error_code;
     std::memcpy(out, &info, size < sizeof info ? size : sizeof info);
     return CDAL_OK;
 }

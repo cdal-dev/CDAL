@@ -12,7 +12,15 @@
           "ops": [],
           "source": "CDAL d7-helmetmap; five-build native disassembly and caller witnesses in docs/research/APPEARANCE.md"
         },
-        {"pattern": "44 0F B6 CE 4C 8B 45 ?? 48 8B D7 48 8B 4D ?? E8 ?? ?? ?? ?? C5 F0 57 C9 C5 F8 2F C1 72 ??", "ops": ["add 0xF", "expect E8 ?? ?? ?? ??", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "44 0F B6 CE 4C 8B 45 ?? 48 8B D7 48 8B 4D ?? E8 ?? ?? ?? ?? C5 F0 57 C9 C5 F8 2F C1 72 ??",
+          "ops": [
+            "add 0xF",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -45,7 +53,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "The leaf reads the visibility byte from R8+0x20, compares the u32 key at RDX against the 16-byte context list at +0x78/+0x80, and uses R9B to choose among -1, 0 and 1 in XMM0. The PartInOut consumer calls it at 0xB9D674 on 3732 and 0xB9CC24 on 3663, and publishes the result only when it is non-negative.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The leaf reads the visibility byte from R8+0x20, compares the u32 key at RDX against the 16-byte context list at +0x78/+0x80, and uses R9B to choose among -1, 0 and 1 in XMM0. The PartInOut consumer calls it at 0xB9D674 on 3732 and 0xB9CC24 on 3663, and publishes the result only when it is non-negative.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 601,
@@ -63,9 +79,25 @@
           ],
           "source": "CDAL d7-helmetmap; five-build native disassembly and caller witnesses in docs/research/APPEARANCE.md"
         },
-        {"pattern": "4C 8D 4D ?? 4C 8D 45 ?? 49 8B D4 48 8B CF E8 ?? ?? ?? ?? 84 C0 75 ?? 45 32 FF EB ?? 8B 06", "ops": ["add 0xE", "expect E8 ?? ?? ?? ??", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "4C 8D 4D ?? 4C 8D 45 ?? 49 8B D4 48 8B CF E8 ?? ?? ?? ?? 84 C0 75 ?? 45 32 FF EB ?? 8B 06",
+          "ops": [
+            "add 0xE",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "At 0xABB3DD on 3732 and 0xABAB2D on 3663, the equipment transition caller provides RCX as the visibility context, RDX as the part key, and stack storage through R8 and R9. The callee copies the selected descriptor bytes at +0x20 and +0x21 into the R8 record, checks equipment-dependent alternatives, and returns AL to gate the caller’s transition path.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "At 0xABB3DD on 3732 and 0xABAB2D on 3663, the equipment transition caller provides RCX as the visibility context, RDX as the part key, and stack storage through R8 and R9. The callee copies the selected descriptor bytes at +0x20 and +0x21 into the R8 record, checks equipment-dependent alternatives, and returns AL to gate the caller’s transition path.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 602,
@@ -83,9 +115,23 @@
           ],
           "source": "CDAL d7-helmetmap; five-build native disassembly and caller witnesses in docs/research/APPEARANCE.md"
         },
-        {"pattern": "45 0F B6 58 ?? 48 8B D9 41 80 FB 03 0F 84 ?? ?? ?? ?? 48 8B 41 78 44 8B 91 80 00 00 00", "ops": ["read u8 4"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "45 0F B6 58 ?? 48 8B D9 41 80 FB 03 0F 84 ?? ?? ?? ?? 48 8B 41 78 44 8B 91 80 00 00 00",
+          "ops": [
+            "read u8 4"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The evaluator’s entry reads a byte with MOVZX from R8+0x20 and sends value 3 to the -1.0 return path. The paired builder copies the same field into the caller’s PartInOut storage.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The evaluator’s entry reads a byte with MOVZX from R8+0x20 and sends value 3 to the -1.0 return path. The paired builder copies the same field into the caller’s PartInOut storage.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 603,
@@ -104,9 +150,23 @@
           ],
           "source": "CDAL d7-helmetmap; five-build native disassembly and caller witnesses in docs/research/APPEARANCE.md"
         },
-        {"pattern": "41 80 78 03 00 48 8B 83 ?? ?? ?? ?? 48 8B 88 30 01 00 00 48 8B 01 48 8B 48 08 74 ?? 48 85 C9", "ops": ["read u32 8"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "41 80 78 03 00 48 8B 83 ?? ?? ?? ?? 48 8B 88 30 01 00 00 48 8B 01 48 8B 48 08 74 ?? 48 85 C9",
+          "ops": [
+            "read u32 8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The evaluator reads the qword at context+0x88 before following component+0x130. The constructor for pa::ClientCharacterControlActorComponent passes itself to the context constructor as RDX, which the context constructor stores at +0x88.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The evaluator reads the qword at context+0x88 before following component+0x130. The constructor for pa::ClientCharacterControlActorComponent passes itself to the context constructor as RDX, which the context constructor stores at +0x88.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 604,
@@ -125,9 +185,23 @@
           ],
           "source": "CDAL d7-helmetmap; five-build native disassembly and caller witnesses in docs/research/APPEARANCE.md"
         },
-        {"pattern": "48 8B 47 08 48 8B 48 68 48 8B 41 ?? 48 8B B8 E8 00 00 00 66 C7 45 ?? 00 00 C6 45 ?? 00 33 C0", "ops": ["read u8 11"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 47 08 48 8B 48 68 48 8B 41 ?? 48 8B B8 E8 00 00 00 66 C7 45 ?? 00 00 C6 45 ?? 00 33 C0",
+          "ops": [
+            "read u8 11"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The native transition caller loads the actor’s component table at +0x68, takes its +0x40 member, then loads that object’s +0xE8 pointer and passes it to both transition routines. The RTTI-identified pa::ClientCharacterControlActorComponent constructor stores that visibility context at +0xE8, and the context constructor records the inverse link.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The native transition caller loads the actor’s component table at +0x68, takes its +0x40 member, then loads that object’s +0xE8 pointer and passes it to both transition routines. The RTTI-identified pa::ClientCharacterControlActorComponent constructor stores that visibility context at +0xE8, and the context constructor records the inverse link.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 605,
@@ -146,9 +220,23 @@
           ],
           "source": "CDAL d7-helmetmap; five-build native disassembly and caller witnesses in docs/research/APPEARANCE.md"
         },
-        {"pattern": "48 8B 47 08 48 8B 48 68 48 8B 41 40 48 8B B8 ?? ?? ?? ?? 66 C7 45 ?? 00 00 C6 45 ?? 00 33 C0", "ops": ["read u32 15"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 47 08 48 8B 48 68 48 8B 41 40 48 8B B8 ?? ?? ?? ?? 66 C7 45 ?? 00 00 C6 45 ?? 00 33 C0",
+          "ops": [
+            "read u32 15"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The RTTI-identified pa::ClientCharacterControlActorComponent constructor allocates the visibility context, passes the component as its owner, and stores the result in component+0xE8. The destructor tears down that same member, and the transition caller loads it into RCX for the builder and consumer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The RTTI-identified pa::ClientCharacterControlActorComponent constructor allocates the visibility context, passes the component as its owner, and stores the result in component+0xE8. The destructor tears down that same member, and the transition caller loads it into RCX for the builder and consumer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 606,
@@ -162,9 +250,25 @@
           "ops": [],
           "source": "CDAL d7-helmetmap; five-build native disassembly and caller witnesses in docs/research/APPEARANCE.md"
         },
-        {"pattern": "48 89 4F 18 48 8D 0D ?? ?? ?? ?? 48 89 0F 48 89 47 20 48 89 47 28 48 89 7D ?? 48 8B 07", "ops": ["add 4", "rip 3 7", "ptr 0x20"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 89 4F 18 48 8D 0D ?? ?? ?? ?? 48 89 0F 48 89 47 20 48 89 47 28 48 89 7D ?? 48 8B 07",
+          "ops": [
+            "add 4",
+            "rip 3 7",
+            "ptr 0x20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The native PostfixCondition parser uses a dispatch table whose slot 4 points to this function, with table references at 0x2FAE29F on 3732 and 0x2FA9D4F on 3663. It matches rule+0x18 against parts from the 16-byte assembly entries at RDX+0x58/+0x60, then folds the selected parts’ +0x70 priorities using BSR and the paired active bit.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The native PostfixCondition parser uses a dispatch table whose slot 4 points to this function, with table references at 0x2FAE29F on 3732 and 0x2FA9D4F on 3663. It matches rule+0x18 against parts from the 16-byte assembly entries at RDX+0x58/+0x60, then folds the selected parts’ +0x70 priorities using BSR and the paired active bit.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 607,
@@ -202,7 +306,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The priority setter reads and writes the dword at rendered part+0x70, setting a presence bit at priority+16 and setting or clearing the paired active bit. The PostfixCondition evaluator independently reads that same dword and uses BSR to choose the effective priority.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The priority setter reads and writes the dword at rendered part+0x70, setting a presence bit at priority+16 and setting or clearing the paired active bit. The PostfixCondition evaluator independently reads that same dword and uses BSR to choose the effective priority.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 608,
@@ -234,7 +346,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The propagation helper reached by pa::ClientFrameEventTransformShowPart slot 1 passes the part in RCX, the resource-state flag in DL, the active flag in R8B and the priority in R9B. The callee updates the +0x70 dword, recomputes the effective state with BSR, and reports the change in AL.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The propagation helper reached by pa::ClientFrameEventTransformShowPart slot 1 passes the part in RCX, the resource-state flag in DL, the active flag in R8B and the priority in R9B. The callee updates the +0x70 dword, recomputes the effective state with BSR, and reports the change in AL.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1047,
@@ -260,13 +380,21 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The entry branches on RCX+0xF8, and the live-actor path enters a native read scope before passing a stack PartInOut record to the transition builder. A subsequent path clears the same flag, while earlier exits bypass the store.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The entry branches on RCX+0xF8, and the live-actor path enters a native read scope before passing a stack PartInOut record to the transition builder. A subsequent path clears the same flag, while earlier exits bypass the store.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1053,
       "name": "Appearance::BuildEquipmentParts",
       "kind": "function",
-      "description": "Offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. Appearance::VisualEquipChange (ID 138) and Appearance::ApplyEquipmentBatch (ID 179) call this function on all seven builds. RCX is the appearance context, RDX writable status storage, R8 a list wrapper, R9B an option and entry [RSP+0x28] an additional pointer. It walks 0xE0-byte records and calls Appearance::BuildPartDescriptor (ID 218), returning the status pointer in RAX. The equipment association follows the checked callers; stack and output ownership, complete behavior and visible outcome remain unproven. On 1.0.0.3663 the arguments and the 0xE0-byte records are unchanged; one inner branch that read record +0x22 and +0x28 is gone. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. Same function; recompiled on 1.0.0.3840 with different registers or addresses.",
+      "description": "Offline disassembly on 1.0.0.2976..1.0.0.3479 and verified on 1.0.0.3663, 1.0.0.3840, and 1.0.0.3850 (0xB00B40); no in-game validation. Appearance::VisualEquipChange (ID 138) and Appearance::ApplyEquipmentBatch (ID 179) call this function. RCX appearance context, RDX writable status, R8 list wrapper, R9B option, [RSP+0x28] ptr. Walks 0xE0-byte records and calls Appearance::BuildPartDescriptor (ID 218), returning RDX in RAX. On 1.0.0.3663 through 1.0.0.3850 the arguments and 0xE0 record stride are unchanged (inner branch checking +0x22/+0x28 was removed in 2.05, and CharacterInfo lookup passes u16 in EDX on 1.0.0.3850).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "prototype": {
         "calling_convention": "win64",
@@ -325,7 +453,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The equipment-slot wrapper calls this entry at 0xACB62C on 3732 and 0xACAD7C on 3663, passing a status pointer in RDX, the list wrapper in R8, the option in R9B and a fifth pointer in the outgoing stack slot. The callee walks 0xE0-byte records, passes their slot and item data to the part-descriptor builder, and returns the status pointer in RAX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The equipment-slot wrapper calls this entry at 0xACB62C on 3732 and 0xACAD7C on 3663, passing a status pointer in RDX, the list wrapper in R8, the option in R9B and a fifth pointer in the outgoing stack slot. The callee walks 0xE0-byte records, passes their slot and item data to the part-descriptor builder, and returns the status pointer in RAX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1140,
@@ -344,7 +480,15 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 3, b3w4)"
         },
-        {"pattern": "48 8B 40 68 48 8B 48 38 48 85 C9 74 ?? 48 8D 55 ?? E8 ?? ?? ?? ?? 44 89 3B", "ops": ["add 0x11", "expect E8 ?? ?? ?? ??", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 40 68 48 8B 48 38 48 85 C9 74 ?? 48 8D 55 ?? E8 ?? ?? ?? ?? 44 89 3B",
+          "ops": [
+            "add 0x11",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -371,13 +515,21 @@
           "1.0.0.3479"
         ]
       },
-      "game_code": {"signature": 2, "how": "The wrapper takes the actor reference from RCX+8, tests equipment-slot definitions, and searches the item list at RCX+0xA0 in 0xD0-byte steps for each selected slot. It constructs and copies a temporary item, calls the equipment-parts builder inside the slot loop, and returns the writable RDX status pointer in RAX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The wrapper takes the actor reference from RCX+8, tests equipment-slot definitions, and searches the item list at RCX+0xA0 in 0xD0-byte steps for each selected slot. It constructs and copies a temporary item, calls the equipment-parts builder inside the slot loop, and returns the writable RDX status pointer in RAX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1155,
       "name": "Appearance::SetPartVisibilityForKeys",
       "kind": "function",
-      "description": "Publishes a visibility-priority selection for a list of appearance-part keys. RCX is an appearance assembly context; RDX points to a wrapper with a u32-key array at +0 and count at +8. R8B is the active/visible value and R9B the priority. It searches the context's sorted 16-byte key/part records at +0x58/+0x60, and through a part-propagation helper invokes AppearancePart::SetVisibilityPriority (608). One 3479 native caller is the RTTI-identified ClientFrameEventTransformShowPart; the part-list publisher was previously mapped in docs/research/APPEARANCE.md. This is a descriptive name, not a recovered method. Additional flags, result, resource lifetime and safe thread are unresolved; it is not a complete reversible visibility API. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. That helper updates the selected part and iterates its child list; deeper recursion is not established. On 1.0.0.3663 the key/part records are still at context +0x58/+0x60. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation.",
+      "description": "Publishes a visibility-priority selection for a list of appearance-part keys. RCX appearance context, RDX u32-key wrapper (+0 data, +8 count), R8B visible, R9B priority (stack options follow). Binary-searches sorted 16-byte key/part records at context +0x58 with count at +0x60 and calls helper 0x30E87E0 toward AppearancePart::SetVisibilityPriority (608). Verified on 1.0.0.3663 and 1.0.0.3850 (0x30DAEE0): the +0x58 array and +0x60 count offsets of 16-byte key/part records remain unchanged.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -403,7 +555,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "Slot 1 of pa::ClientFrameEventTransformShowPart passes the key wrapper, active flag and priority to this entry. The routine reads the wrapper’s u32 array and +8 count, binary-searches the assembly’s +0x58/+0x60 records, and passes the matched part and flags through the propagation helper to the priority setter.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Slot 1 of pa::ClientFrameEventTransformShowPart passes the key wrapper, active flag and priority to this entry. The routine reads the wrapper’s u32 array and +8 count, binary-searches the assembly’s +0x58/+0x60 records, and passes the matched part and flags through the propagation helper to the priority setter.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1156,
@@ -421,9 +581,23 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w3)"
         },
-        {"pattern": "45 8B 4E 60 41 83 E9 01 49 8B 7E 58 41 B8 00 00 00 00 0F 88 ?? ?? ?? ??", "ops": ["add -0xE1"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "45 8B 4E 60 41 83 E9 01 49 8B 7E 58 41 B8 00 00 00 00 0F 88 ?? ?? ?? ??",
+          "ops": [
+            "add -0xE1"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The entry reads the u32-key array and count from RDX and searches the assembly’s 16-byte records at +0x58/+0x60. Its helper passes the priority from entry R8B to the mutator that clears bit priority+16 in the selected part’s +0x70 dword and can repeat for child parts.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The entry reads the u32-key array and count from RDX and searches the assembly’s 16-byte records at +0x58/+0x60. Its helper passes the priority from entry R8B to the mutator that clears bit priority+16 in the selected part’s +0x70 dword and can repeat for child parts.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1288,
@@ -435,7 +609,8 @@
         {
           "pattern": "rtti .?AVClientFrameEventModelAttachmentSocket@pa@@",
           "ops": [
-            "ptr 8"
+            "ptr 8",
+            "expect 48 8B C4 48 89 58 08 4C 89 40 18 48"
           ],
           "source": "Codex static review of Nexus mods' gaps (laptop DLC-scan follow-up, dlc1)"
         },
@@ -444,9 +619,24 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop DLC-scan follow-up, dlc1)"
         },
-        {"pattern": "rtti .?AVClientFrameEventModelAttachmentSocket@pa@@", "ops": ["ptr 0x8"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVClientFrameEventModelAttachmentSocket@pa@@",
+          "ops": [
+            "ptr 0x8",
+            "expect 48 8B C4 48 89 58 08 4C 89 40 18 48"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "Primary vtable slot 1 for RTTI class pa::ClientFrameEventModelAttachmentSocket points to this entry. It reads the event record through R8+8, follows the fifth argument to an actor and its +0x68 components, and takes read scopes and resolves a slot before conditionally calling the same attachment routine as the PartInOut consumer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Primary vtable slot 1 for RTTI class pa::ClientFrameEventModelAttachmentSocket points to this entry. It reads the event record through R8+8, follows the fifth argument to an actor and its +0x68 components, and takes read scopes and resolves a slot before conditionally calling the same attachment routine as the PartInOut consumer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1289,
@@ -460,9 +650,25 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop DLC-scan follow-up, dlc1)"
         },
-        {"pattern": "45 0F B6 CF 4C 8D 45 ?? 49 8B D4 48 8B CF E8 ?? ?? ?? ?? 44 0F B6 F8 8B 5D ?? 44 8B 75 ??", "ops": ["add 0xE", "expect E8 ?? ?? ?? ??", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "45 0F B6 CF 4C 8D 45 ?? 49 8B D4 48 8B CF E8 ?? ?? ?? ?? 44 0F B6 F8 8B 5D ?? 44 8B 75 ??",
+          "ops": [
+            "add 0xE",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The transition caller passes the same stack PartInOut storage it just built through R8, along with the context, part key and R9B selector. The consumer uses the game’s PartInOut string at 0xB9D2E2 on 3732 and 0xB9C892 on 3663, conditionally reaches the shared attachment routine, and branches on the evaluator’s XMM0 result.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The transition caller passes the same stack PartInOut storage it just built through R8, along with the context, part key and R9B selector. The consumer uses the game’s PartInOut string at 0xB9D2E2 on 3732 and 0xB9C892 on 3663, conditionally reaches the shared attachment routine, and branches on the evaluator’s XMM0 result.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

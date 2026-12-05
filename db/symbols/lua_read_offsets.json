@@ -374,11 +374,10 @@
           "pattern": "rtti .?AVItemInfoManager@pa@@",
           "ops": [
             "ptr 0x50",
-            "add 0x80",
-            "expect 48 8D 0C 7F 48 03 C9 48 8B 46 ?? 48 8D 14 C8 48 83 7A ?? 00",
+            "find_in_func 48 8D 0C 7F 48 03 C9 48 8B 46 ?? 48 8D 14 C8 48 83 7A ?? 00",
             "read u8 10"
           ],
-          "source": "CDAL, from the game's code alone on 1.0.0.3840 (PF-074 fix, 2026-11-28): ItemInfoManager slot 10 (+0x50) entry-array load in the 2.06 0x30-byte entry sweep"
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 (PF-074 fix, 2026-11-28): ItemInfoManager slot 10 (+0x50) entry-array load in the 2.06 0x30-byte entry sweep; moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
       "game_code": {"signature": 0, "how": "ItemInfo::GetByRow (95), reached from its caller that builds the item text (95's first signature): on 2.05 it bounds the u16 ordinal by the u32 at manager+0x28, loads the entry array from manager+0x20, scales the ordinal by 3 and 8 (0x18-byte entries) and tests the row pointer at entry+0x08. The same inlined shape reads the other 120 definition tables on 1.0.0.3732, StatusInfo (291) included.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -404,11 +403,10 @@
           "pattern": "rtti .?AVItemInfoManager@pa@@",
           "ops": [
             "ptr 0x50",
-            "add 0x80",
-            "expect 48 8D 0C 7F 48 03 C9 48 8B 46 ?? 48 8D 14 C8 48 83 7A ?? 00",
+            "find_in_func 48 8D 0C 7F 48 03 C9 48 8B 46 ?? 48 8D 14 C8 48 83 7A ?? 00",
             "read u8 18"
           ],
-          "source": "CDAL, from the game's code alone on 1.0.0.3840 (PF-074 fix, 2026-11-28): ItemInfoManager slot 10 (+0x50) row-pointer test in the 2.06 0x30-byte entry sweep"
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 (PF-074 fix, 2026-11-28): ItemInfoManager slot 10 (+0x50) row-pointer test in the 2.06 0x30-byte entry sweep; moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
       "game_code": {"signature": 0, "how": "ItemInfo::GetByRow (95), reached from its caller that builds the item text (95's first signature): on 2.05 it bounds the u16 ordinal by the u32 at manager+0x28, loads the entry array from manager+0x20, scales the ordinal by 3 and 8 (0x18-byte entries) and tests the row pointer at entry+0x08. The same inlined shape reads the other 120 definition tables on 1.0.0.3732, StatusInfo (291) included.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

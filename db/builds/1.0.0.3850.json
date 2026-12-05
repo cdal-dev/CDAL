@@ -179,6 +179,10 @@
       "value": "0x73F20F8",
       "status": "resolved"
     },
+    "53": {
+      "value": "0x3E5590",
+      "status": "resolved"
+    },
     "54": {
       "value": "0x375E890",
       "status": "resolved"
@@ -8561,6 +8565,18 @@
     },
     "3386": {
       "value": "0xE630100",
+      "status": "resolved"
+    },
+    "3389": {
+      "value": "0x3E5320",
+      "status": "resolved"
+    },
+    "3391": {
+      "value": "0x5619C0",
+      "status": "resolved"
+    },
+    "3394": {
+      "value": "0x5AA2D0",
       "status": "resolved"
     },
     "3414": {
@@ -19206,6 +19222,10 @@
     "6169": {
       "value": "0x1653850",
       "status": "resolved"
+    },
+    "6170": {
+      "value": "0x43C9320",
+      "status": "resolved"
     }
   },
   "unavailable": {
@@ -19284,6 +19304,7 @@
     "3387": "changed-meaning",
     "3388": "changed-meaning",
     "3390": "changed-meaning",
+    "3392": "changed-meaning",
     "3393": "changed-meaning",
     "3395": "changed-meaning",
     "3396": "changed-meaning",
@@ -19380,6 +19401,7 @@
     "5677": "changed-meaning",
     "5682": "changed-meaning",
     "5683": "changed-meaning",
+    "5684": "changed-meaning",
     "5721": "changed-meaning",
     "5723": "changed-meaning",
     "5731": "changed-meaning",
@@ -19390,14 +19412,6 @@
     "5952": "changed-meaning",
     "5977": "changed-meaning",
     "6107": "changed-meaning"
-  },
-  "quarantined": {
-    "53": "held: the info-table lookups took the adapter/worker shape on 1.0.0.3840 (PF-006, as 3389, 3391, 3392, 3394 and 5684); CharacterInfo's worker and any adapter were not identified, and no old signature matches",
-    "3389": "held: on 1.0.0.3840 the lookup is a by-value worker at 0x3EB3B0 (RCX = manager, EDX = row, returns null when missing; PF-006 shape); the only const u16* adapter is 0x8AA0E00, reached through a jmp thunk at 0x3E5320; a maintainer must pick which shape this ID keeps",
-    "3391": "held: on 1.0.0.3840 the lookup is a by-value worker at 0x563760 (RCX = manager, EDX = row, returns null when missing; PF-006 shape) and the const u16* adapter at 0x5619C0 has 1 caller; a maintainer must pick which shape this ID keeps",
-    "3392": "held: on 1.0.0.3840 the lookup is a by-value worker at 0x567BE0 (RCX = manager, EDX = row, returns null when missing; PF-006 shape) and every caller inlines the const u16* load, no adapter found; a maintainer must pick which shape this ID keeps",
-    "3394": "held: on 1.0.0.3840 the lookup is a by-value worker at 0x5B1C00 (RCX = manager, EDX = row, returns null when missing; PF-006 shape) and the const u16* adapter at 0x5AA2D0 has 5 callers; a maintainer must pick which shape this ID keeps",
-    "5684": "held: on 1.0.0.3840 the body is a by-value worker at 0x3EABD0 (RCX = manager, EDX = row, returns null when missing; PF-006 shape) and the const u16* adapter at 0x3E5270 has only 12 callers; a maintainer must pick which shape this ID keeps"
   },
   "checked_ids": [
     34,

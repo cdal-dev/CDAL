@@ -41,9 +41,22 @@
             "call"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B 41 68 48 8B 58 30 48 8B 43 08 48 8D 50 08 33",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by the evaluate of ConditionData_IsRootGimmickLocked (after the kind==7 check); body reads [[a+0x68]+0x30], dword +0x2B4, compares to [owner+0x60] and resolves other actor through a manager.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by the evaluate of ConditionData_IsRootGimmickLocked (after the kind==7 check); body reads [[a+0x68]+0x30], dword +0x2B4, compares to [owner+0x60] and resolves other actor through a manager.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4013,
@@ -68,9 +81,22 @@
             "expect 40 53 48 83 EC 20 49 8B 00 48 8B DA 4D 8B 40 18"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 83 EC ?? 49 8B 00 48 8B DA 4D 8B 40 18 48 8D 54 24 ?? 41 B1 01",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI slot 2 of TrocTrRetrievalAbyssArtifactOnceTimer: calls op with RCX=[[[R8]+0x68]+0x150], R8D=[payload+7], R9B=1, then writes 0 to [RDX] and returns RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI slot 2 of TrocTrRetrievalAbyssArtifactOnceTimer: calls op with RCX=[[[R8]+0x68]+0x150], R8D=[payload+7], R9B=1, then writes 0 to [RDX] and returns RDX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

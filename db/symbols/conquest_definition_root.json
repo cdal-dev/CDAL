@@ -4,7 +4,7 @@
       "id": 1894,
       "name": "QuestGaugeInfo::sInstance",
       "kind": "data",
-      "description": "Dereference once to obtain the manager; its +0x08 is the checked entry bound and +0x58 points to a qword array of cached definition pointers on all seven builds. The helper may load a missing definition and can return a fallback, so a cached entry, its ownership and its lifetime are not guaranteed by this ID. On 2976 the helper receives a pointer to the u16 key; on later checked builds it uses EDX as the key. Other callers on each game image read a u16 list at the returned row's +0x68 with count +0x70, and 1545 checks its byte at +0x84; see offset ID 1895. These observations do not establish row lifetime or permit a native call or forced gauge. See bsx/lua/recipes/r3-stacks.md. On 1.0.0.3663 the manager layout changed, as for ItemInfoManager (92) and CharacterInfoManager (52): the u32 row count is at +0x28 and the rows are 0x18-byte entries at +0x20, with the row pointer at entry +0x08 (null until the native lookup loads the row). The +0x08 count and +0x58 row-pointer array above are for 1.0.0.3576 and earlier. Whether the helper takes the key by pointer on 1.0.0.3663, and the row offsets +0x68/+0x70/+0x84, are not re-checked. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. On 1.0.0.3840 the lookup helper is a manager method (rcx = this, edx = key; count at +0x20), called with mov rcx,[global]; value moved to 0x73F7920.",
+      "description": "Dereference once to obtain the QuestGaugeInfo manager. See bsx/lua/recipes/r3-stacks.md. Before 1.0.0.3663: count at +0x08, row array at +0x58, row u16 list at +0x68 with count +0x70 and byte +0x84 (helper took u16* on 2976, EDX later). On 1.0.0.3663: count at +0x28, 0x18-byte entries at +0x20 (row ptr entry +0x08). On 1.0.0.3840 and 1.0.0.3850 (verified via lookup 0x6F5750, ProgressGauge::ReadRatio 1545, and 0x1D46470 on 1.0.0.3850): manager count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr at entry +0x20), keyed hash fields at +0x48/+0x4C/+0x58/+0x60; lookup 0x6F5750 takes (manager*, u16 key in EDX) by value, and the row holds the u16 list at +0x60 (ID 1895) with count at +0x68, duration at +0x78, and mode byte at +0x7C.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -70,7 +70,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 5, "how": "On both builds, RTTI identifies the pa::QuestGaugeInfoManager vtable, whose slot 4 passes the game string \"questgaugeinfo\" to its loader and whose slot 2 stores RCX in this global. The lookup (0x6BC660 on 3663, 0x6BC9D0 on 3732) takes a pointer to a u16 key in RCX, loads the manager once from the global, checks its u32 bound at +0x28 and indexes the array at +0x20 at 0x18-byte stride, using entry +0x08 for the cached row with a load path and fallback.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 5,
+        "how": "On both builds, RTTI identifies the pa::QuestGaugeInfoManager vtable, whose slot 4 passes the game string \"questgaugeinfo\" to its loader and whose slot 2 stores RCX in this global. The lookup (0x6BC660 on 3663, 0x6BC9D0 on 3732) takes a pointer to a u16 key in RCX, loads the manager once from the global, checks its u32 bound at +0x28 and indexes the array at +0x20 at 0x18-byte stride, using entry +0x08 for the cached row with a load path and fallback.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1895,
@@ -128,7 +136,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 5, "how": "The questgaugeinfo lookup returns the row in RAX to the calls at 0x6AFD6B on 3663 and 0x6B00DB on 3732. Each caller reads the qword at [RAX+0x68] into R9, then compares a u16 key against word entries at [R9+RDX*2].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 5,
+        "how": "The questgaugeinfo lookup returns the row in RAX to the calls at 0x6AFD6B on 3663 and 0x6B00DB on 3732. Each caller reads the qword at [RAX+0x68] into R9, then compares a u16 key against word entries at [R9+RDX*2].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3156,
@@ -167,7 +183,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 3, "how": "The questgaugeinfo lookup returns the row in RAX to the calls at 0x6AFD6B on 3663 and 0x6B00DB on 3732. Each caller loads [RAX+0x70] into R8D, skips the u16 loop if the count is zero and uses an unsigned JB comparison of the incremented index against R8D to bound the loop.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "The questgaugeinfo lookup returns the row in RAX to the calls at 0x6AFD6B on 3663 and 0x6B00DB on 3732. Each caller loads [RAX+0x70] into R8D, skips the u16 loop if the count is zero and uses an unsigned JB comparison of the incremented index against R8D to bound the loop.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

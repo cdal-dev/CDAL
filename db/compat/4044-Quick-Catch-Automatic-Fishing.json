@@ -12,11 +12,11 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::FishingScopeHandlerA",
+   "name": "FishingScript::FISHING_CATCH_ING",
    "kind": "function"
   },
   {
-   "name": "Unclassified::FishingScopeHandlerB",
+   "name": "FishingScript::FISHING_CANCEL",
    "kind": "function"
   }
  ],
@@ -26,13 +26,13 @@
   "groups": [
    {
     "ids": [
-     "Unclassified::FishingScopeHandlerA"
+     "FishingScript::FISHING_CATCH_ING"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::FishingScopeHandlerB"
+     "FishingScript::FISHING_CANCEL"
     ],
     "n": 1
    },
@@ -99,8 +99,8 @@
    ],
    "ids": [
     "Unclassified::KeyedWorldLookup",
-    "Unclassified::FishingScopeHandlerA",
-    "Unclassified::FishingScopeHandlerB"
+    "FishingScript::FISHING_CATCH_ING",
+    "FishingScript::FISHING_CANCEL"
    ],
    "other_hooks": 6,
    "counts": true

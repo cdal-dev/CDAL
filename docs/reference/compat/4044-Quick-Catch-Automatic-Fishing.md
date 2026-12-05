@@ -8,7 +8,7 @@ By **VeydrDev** on [Nexus Mods](https://www.nexusmods.com/crimsondesert/mods/404
 
 Checked against 1.0.0.3732: it uses 9 places in the game, 3 of them with a CDAL ID and 6 without.
 
-CDAL IDs its code matches: `Unclassified::KeyedWorldLookup`, `Unclassified::FishingScopeHandlerA`, `Unclassified::FishingScopeHandlerB`.
+CDAL IDs its code matches: `Unclassified::KeyedWorldLookup`, `FishingScript::FISHING_CATCH_ING`, `FishingScript::FISHING_CANCEL`.
 
 ## Other mods on the same functions
 
@@ -16,8 +16,8 @@ Without CDAL, two mods that hook the same function with their own hook libraries
 
 | CDAL ID | Other mods |
 |---|---|
-| `Unclassified::FishingScopeHandlerA` | [Auto Fishing](3589-Auto-Fishing.md), [Demi's Easy Fishing](4142-Demi-s-Easy-Fishing.md) |
-| `Unclassified::FishingScopeHandlerB` | [Auto Fishing](3589-Auto-Fishing.md), [Demi's Easy Fishing](4142-Demi-s-Easy-Fishing.md) |
+| `FishingScript::FISHING_CANCEL` | [Auto Fishing](3589-Auto-Fishing.md), [Demi's Easy Fishing](4142-Demi-s-Easy-Fishing.md) |
+| `FishingScript::FISHING_CATCH_ING` | [Auto Fishing](3589-Auto-Fishing.md), [Demi's Easy Fishing](4142-Demi-s-Easy-Fishing.md) |
 | `Unclassified::KeyedWorldLookup` | [Auto Fishing](3589-Auto-Fishing.md), [Combat Evolved](3668-Combat-Evolved.md), [Demi's Easy Fishing](4142-Demi-s-Easy-Fishing.md), [Female Kliff Longsword Animation Fix](3477-Female-Kliff-Longsword-Animation-Fix.md) |
 
 ## In game
@@ -26,7 +26,7 @@ Each run starts the game through Steam with this mod, alone or with the mods und
 
 | Build | Date | With | Reached | Result | CDAL IDs it hooked | Other hooks and patches |
 |---|---|---|---|---|---|---|
-| 1.0.0.3576 | 2026-11-07 | Boss Gems, Character lock Bypass, Super Jump (Updated), Locked Items Only in the Radial Menu, Private Storage Anywhere Continued, Crimson Desert Mod Loader, KC - Live Character Editor (Chromatic Edition), Fast Smooth Flight - No Invisible Barriers - No Stuttering, Companion Intimacy, Dynamic Hidden Lantern, Sov3ryn Mod Hub - Female Kliff Fixes for Heroine of Pywel, Sailing Tweaks - No Wind and Double Ship Speed, Easy Dodge and Parry, Reset Without Regret - Unlimited Respec, Withdraw Camp Funds - Camp Funds to Silver, Sell and Donate All Vendor Option, No Thanks Yann - Horse Trading Mod, Instant Menu Pause, Ship Steering Fix, Crimson FastLoad (installed, cfdf17ec0ab6) | the world | kept running: 30 s in the world (save loaded) | `Unclassified::KeyedWorldLookup`, `Unclassified::FishingScopeHandlerA`, `Unclassified::FishingScopeHandlerB` | 6 |
+| 1.0.0.3576 | 2026-11-07 | Boss Gems, Character lock Bypass, Super Jump (Updated), Locked Items Only in the Radial Menu, Private Storage Anywhere Continued, Crimson Desert Mod Loader, KC - Live Character Editor (Chromatic Edition), Fast Smooth Flight - No Invisible Barriers - No Stuttering, Companion Intimacy, Dynamic Hidden Lantern, Sov3ryn Mod Hub - Female Kliff Fixes for Heroine of Pywel, Sailing Tweaks - No Wind and Double Ship Speed, Easy Dodge and Parry, Reset Without Regret - Unlimited Respec, Withdraw Camp Funds - Camp Funds to Silver, Sell and Donate All Vendor Option, No Thanks Yann - Horse Trading Mod, Instant Menu Pause, Ship Steering Fix, Crimson FastLoad (installed, cfdf17ec0ab6) | the world | kept running: 30 s in the world (save loaded) | `Unclassified::KeyedWorldLookup`, `FishingScript::FISHING_CATCH_ING`, `FishingScript::FISHING_CANCEL` | 6 |
 | | | | | Fast Smooth Flight - No Invisible Barriers - No Stuttering: menu on `PAUSE` not judged (another window was in front) | | |
 | | | | | Sov3ryn Mod Hub - Female Kliff Fixes for Heroine of Pywel: menu on `DELETE` not judged (another window was in front) | | |
 | | | | | Sailing Tweaks - No Wind and Double Ship Speed: menu on `F8` not shown | | |

@@ -84,7 +84,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::CampHappensEnhancedSiteC",
+   "name": "UIElement::RemoveClassAndRefresh",
    "kind": "code"
   },
   {
@@ -186,7 +186,7 @@
    },
    {
     "ids": [
-     "Unclassified::CampHappensEnhancedSiteC"
+     "UIElement::RemoveClassAndRefresh"
     ],
     "n": 1
    },

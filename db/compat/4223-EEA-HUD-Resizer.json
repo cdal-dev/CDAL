@@ -24,7 +24,7 @@
       "kind": "function"
     },
     {
-      "name": "Unclassified::OutfitManagerSiteBD",
+      "name": "UIClassList::Remove_EntrySite",
       "kind": "code"
     },
     {
@@ -65,7 +65,7 @@
       {
         "ids": [
           "UIClassList::Remove",
-          "Unclassified::OutfitManagerSiteBD"
+          "UIClassList::Remove_EntrySite"
         ],
         "n": 1
       },

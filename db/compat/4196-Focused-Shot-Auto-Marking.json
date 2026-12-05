@@ -8,7 +8,7 @@
   "scan_build": "1.0.0.3732",
   "ids": [
     {
-      "name": "Unclassified::IntrusiveRefReleaseAndFree",
+      "name": "IntrusiveRef::ReleaseAndFree",
       "kind": "function"
     },
     {
@@ -67,7 +67,7 @@
           "Memory::Free",
           "Memory::FreeClientHeap",
           "Memory::GetAllocatorInstance",
-          "Unclassified::IntrusiveRefReleaseAndFree"
+          "IntrusiveRef::ReleaseAndFree"
         ],
         "n": 1
       },

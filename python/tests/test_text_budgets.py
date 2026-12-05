@@ -20,7 +20,7 @@ LIMITS = {
     "REQUEST_IDS.md": 1750,
     "QUICKSTART.md": 2900,
     "PACKS.md": 4000,
-    "STUDIO.md": 5900,  # raised from 5760 (+140) for Tweak Pack editor, Visual Flow Builder, and Live Game Inspector
+    "STUDIO.md": 6000,  # raised from 5900 (+100) for Last game run view and cdal-studio last-run
     "MOD_AUTHORS.md": 5500,  # raised from 5200 (+300) for gradual MinHook migration, rollback, and read_original guidance
 }
 
@@ -62,6 +62,7 @@ STUDIO_PAGES = {
     "Setup": 275,       # Raised from 200 for BSX settings tooltips, Gamepad/Delay options, and plugin/build hints.
     "Settings": 310,    # Raised from 280 for the MCP server config card.
     "Ids": 125,
+    "LastRun": 230,
     "LiveLog": 160,
     "Inspector": 400,   # Raised from 370 for UI State panel, Wwise/Observed Audio tables, and 1-click INI enables.
     "Scripter": 545,    # Raised from 510 for API 8 recipes, tweaks schema v5, tier pills, and Event Spy -> Flow triggers.

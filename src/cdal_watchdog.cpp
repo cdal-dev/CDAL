@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #define CDAL_BUILDING_DLL
 #include "cdal/cdal.h"
+#include "cdal/ids.hpp"
 #ifdef CDAL_HAS_HOOKS
 #include "cdal/hooks.h"
 #endif
@@ -35,6 +36,7 @@ namespace {
 // late is better than one on every start. hang-notes.off still switches the notes off.
 constexpr std::uint64_t kWindowsHungMs = 5000;
 constexpr std::uint64_t kTripMsDefault = 55000;
+constexpr std::uint64_t kFrameTripMsDefault = 60000;
 constexpr std::uint64_t kTickMs = 1000;
 constexpr std::uint64_t kSecondSampleMs = 250;
 constexpr std::uint64_t kModuleRefreshMs = 10000;
@@ -43,6 +45,10 @@ constexpr std::size_t kKeepNotes = 5;
 constexpr int kTimelineInNote = 30;
 
 std::uint64_t g_trip_ms = kTripMsDefault;
+std::uint64_t g_frame_trip_ms = kFrameTripMsDefault;
+std::atomic<std::uint64_t> g_frame_count{0};
+std::atomic<DWORD> g_frame_tid{0};
+bool g_frame_signal_on = false;
 HANDLE g_tick = nullptr;  // never set: the watchdog waits on it instead of Sleep(), which mods hook
 
 // ---------------------------------------------------------------------------
@@ -360,7 +366,8 @@ wchar_t g_note_path[MAX_PATH + 64];
 char g_note_name[64];
 int g_notes = 0;
 
-bool write_note(std::uint64_t stuck_ms, DWORD tid, bool waiting, bool second_sample) {
+bool write_note(std::uint64_t stuck_ms, DWORD tid, bool waiting, bool second_sample, bool frame_hang,
+                std::uint64_t frame_num, bool same_as_window_tid) {
     const wchar_t* dir = cdal_session_dir();
     if (!*dir) return false;
     SYSTEMTIME t;
@@ -382,12 +389,22 @@ bool write_note(std::uint64_t stuck_ms, DWORD tid, bool waiting, bool second_sam
            t.wMinute, t.wSecond, CDAL_VERSION_STRING, cdal_session_build());
     f.line("It lists what CDAL knows: it can point at suspects, not prove who caused the hang. Attach it to bug reports.");
     f.line("");
-    f.line("Hang: the game's window has not answered Windows for about %llu s.",
-           static_cast<unsigned long long>((stuck_ms + kWindowsHungMs) / 1000));
-    f.line("  stuck thread %lu (the window's thread), %s", tid,
-           !second_sample ? "sampled once"
-           : waiting      ? "waiting: at the same place 250 ms later (a deadlock or a call that never returns)"
-                          : "spinning: somewhere else 250 ms later (an endless loop)");
+    if (frame_hang) {
+        f.line("Hang: Game::Update has not run for about %llu s while the game's window still answered Windows (frame %llu).",
+               static_cast<unsigned long long>(stuck_ms / 1000), static_cast<unsigned long long>(frame_num));
+        f.line("  stuck thread %lu (%s), %s", tid,
+               same_as_window_tid ? "the window and Game::Update thread" : "the Game::Update thread",
+               !second_sample ? "sampled once"
+               : waiting      ? "waiting: at the same place 250 ms later (a deadlock or a call that never returns)"
+                              : "spinning: somewhere else 250 ms later (an endless loop)");
+    } else {
+        f.line("Hang: the game's window has not answered Windows for about %llu s.",
+               static_cast<unsigned long long>((stuck_ms + kWindowsHungMs) / 1000));
+        f.line("  stuck thread %lu (the window's thread), %s", tid,
+               !second_sample ? "sampled once"
+               : waiting      ? "waiting: at the same place 250 ms later (a deadlock or a call that never returns)"
+                              : "spinning: somewhere else 250 ms later (an endless loop)");
+    }
     f.line("  at %s", at);
     f.line("  in: %s", !rip_mod             ? "memory outside every module (often a hook trampoline or JIT code)"
                        : is_game(rip_mod)   ? "the game"
@@ -470,19 +487,29 @@ bool write_note(std::uint64_t stuck_ms, DWORD tid, bool waiting, bool second_sam
     return true;
 }
 
-void note_recovered(std::uint64_t seconds) {
+void note_recovered(std::uint64_t seconds, bool frame_hang) {
     HANDLE h = ::CreateFileW(g_note_path, FILE_APPEND_DATA, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL,
                              nullptr);
     if (h != INVALID_HANDLE_VALUE) {
         Note f(h);
         f.line("");
-        f.line("recovered after %llu s: the window answers again, so this was a long stall, not a freeze.",
-               static_cast<unsigned long long>(seconds));
+        if (frame_hang) {
+            f.line("recovered after %llu s: Game::Update is running again, so this was a long stall, not a freeze.",
+                   static_cast<unsigned long long>(seconds));
+        } else {
+            f.line("recovered after %llu s: the window answers again, so this was a long stall, not a freeze.",
+                   static_cast<unsigned long long>(seconds));
+        }
         ::CloseHandle(h);
     }
     char line[160];
-    _snprintf_s(line, _countof(line), _TRUNCATE, "hang: the game answers again after %llu s (%s)",
-                static_cast<unsigned long long>(seconds), g_note_name);
+    if (frame_hang) {
+        _snprintf_s(line, _countof(line), _TRUNCATE, "hang: Game::Update runs again after %llu s (%s)",
+                    static_cast<unsigned long long>(seconds), g_note_name);
+    } else {
+        _snprintf_s(line, _countof(line), _TRUNCATE, "hang: the game answers again after %llu s (%s)",
+                    static_cast<unsigned long long>(seconds), g_note_name);
+    }
     cdal_session_log_heap_free(line);
     cdal_session_set_state("running");
 }
@@ -510,6 +537,61 @@ void count_stack_hits() {
     }
 }
 
+#ifdef CDAL_HAS_HOOKS
+// Lock-free, heap-free frame counter updated by CDAL's internal Game::Update mid hook.
+void frame_update_cb(cdal_context*, void*) {
+    g_frame_count.fetch_add(1, std::memory_order_relaxed);
+    const DWORD tid = ::GetCurrentThreadId();
+    if (g_frame_tid.load(std::memory_order_relaxed) != tid) g_frame_tid.store(tid, std::memory_order_relaxed);
+}
+
+void install_frame_signal(const std::filesystem::path& dir) {
+    std::error_code ec;
+    if (std::filesystem::exists(dir / L"frame-signal.off", ec)) {
+        cdal_session_log(dir, "hang notes: frame signal off (frame-signal.off)");
+        return;
+    }
+    wchar_t buf[64];
+    const bool any_process =
+        ::GetEnvironmentVariableW(L"CDAL_SESSION_ANY_PROCESS", buf, _countof(buf)) && buf[0] == L'1';
+    if (any_process && ::GetEnvironmentVariableW(L"CDAL_FRAME_TRIP_MS", buf, _countof(buf)))
+        g_frame_trip_ms = _wcstoui64(buf, nullptr, 10);  // tests only
+    std::uintptr_t target = 0;
+    std::uint32_t id = 0;
+    if (any_process && ::GetEnvironmentVariableW(L"CDAL_FRAME_TARGET_ADDR", buf, _countof(buf))) {
+        const auto addr = static_cast<std::uintptr_t>(_wcstoui64(buf, nullptr, 0));
+        if (addr >= g_game_lo && addr < g_game_hi) target = addr;
+    } else {
+        // Release RuntimeLibrary before calling cdal_runtime_hook_mid_internal (lock order rule).
+        if (const auto lib = cdal_runtime_library()) {
+            if (lib->build_supports(cdal::ids::Game::Update, false)) {
+                const auto rec = lib->lookup(cdal::ids::Game::Update);
+                if (rec.ok && rec.kind == cdal::Kind::Function && rec.name == "Game::Update") {
+                    const auto cand = reinterpret_cast<std::uintptr_t>(lib->image().base()) +
+                                      static_cast<std::uintptr_t>(rec.value);
+                    if (cand >= g_game_lo && cand < g_game_hi) {
+                        target = cand;
+                        id = cdal::ids::Game::Update;
+                    }
+                }
+            }
+        }
+    }
+    if (!target) {
+        cdal_session_log(dir, "hang notes: frame signal off (Game::Update has no stored address for this build)");
+        return;
+    }
+    if (!cdal_runtime_hook_mid_internal(target, id, "Game::Update", &frame_update_cb, nullptr)) {
+        cdal_session_log(dir, "hang notes: frame signal off (could not hook Game::Update)");
+        return;
+    }
+    g_frame_signal_on = true;
+    cdal_session_log(dir, "hang notes: frame signal on (Game::Update, " +
+                              std::to_string(g_frame_trip_ms / 1000) +
+                              " s; create frame-signal.off here to switch off)");
+}
+#endif
+
 DWORD WINAPI watchdog(void*) {
     HWND window = nullptr;
     DWORD window_tid = 0;
@@ -519,6 +601,9 @@ DWORD WINAPI watchdog(void*) {
     bool noted = false;
     bool said_no_window = false;
     int window_tries = 0;
+    std::uint64_t last_frames = 0;
+    std::uint64_t frame_stalled_since = 0;
+    bool frame_noted = false;
     for (;;) {
         ::WaitForSingleObject(g_tick, static_cast<DWORD>(kTickMs));
         const std::uint64_t now = ::GetTickCount64();
@@ -540,15 +625,15 @@ DWORD WINAPI watchdog(void*) {
                 said_no_window = true;
                 cdal_session_log_heap_free("hang notes: no window of the game's own after 2 minutes; still looking");
             }
-            if (!window) continue;
+            if (!window && !g_frame_signal_on) continue;
         }
-        const bool hung = ::IsHungAppWindow(window) != FALSE && !::IsDebuggerPresent();
+        const bool hung = window && ::IsHungAppWindow(window) != FALSE && !::IsDebuggerPresent();
         if (!hung || gap) {
             if (hung_since && !hung) {
                 const std::uint64_t seconds = (now - hung_since + kWindowsHungMs) / 1000;
                 cdal_session_window_stall(static_cast<std::uint32_t>(seconds));
                 if (noted) {
-                    note_recovered(seconds);
+                    note_recovered(seconds, false);
                 } else if (!gap) {
                     char line[160];
                     _snprintf_s(line, _countof(line), _TRUNCATE,
@@ -560,14 +645,72 @@ DWORD WINAPI watchdog(void*) {
             }
             hung_since = 0;
             noted = false;
-            if (now - modules_at >= kModuleRefreshMs) {
+
+            if (g_frame_signal_on && !::IsDebuggerPresent()) {
+                const std::uint64_t frames = g_frame_count.load(std::memory_order_acquire);
+                if (frames > 0) {
+                    if (last_frames == 0) {
+                        last_frames = frames;
+                        frame_stalled_since = 0;
+                        frame_noted = false;
+                    } else if (frames != last_frames) {
+                        if (frame_stalled_since) {
+                            const std::uint64_t seconds = (now - frame_stalled_since) / 1000;
+                            cdal_session_frame_stall(static_cast<std::uint32_t>(seconds));
+                            if (frame_noted) {
+                                note_recovered(seconds, true);
+                            } else if (!gap && seconds >= 5) {
+                                char line[200];
+                                _snprintf_s(line, _countof(line), _TRUNCATE,
+                                            "hang: Game::Update stopped for about %llu s while the window still answered, then resumed (no note under %llu s)",
+                                            static_cast<unsigned long long>(seconds),
+                                            static_cast<unsigned long long>(g_frame_trip_ms / 1000));
+                                cdal_session_log_heap_free(line);
+                            }
+                        }
+                        last_frames = frames;
+                        frame_stalled_since = 0;
+                        frame_noted = false;
+                    } else if (gap) {
+                        frame_stalled_since = 0;
+                        frame_noted = false;
+                    } else {
+                        if (!frame_stalled_since) frame_stalled_since = now;
+                        if (!frame_noted && g_notes < kMaxNotes && now - frame_stalled_since >= g_frame_trip_ms) {
+                            DWORD target_tid = g_frame_tid.load(std::memory_order_acquire);
+                            if (!target_tid) target_tid = window_tid;
+                            if (target_tid && sample(target_tid, g_ctx_a, true)) {
+                                count_stack_hits();
+                                ::WaitForSingleObject(g_tick, static_cast<DWORD>(kSecondSampleMs));
+                                const bool second = sample(target_tid, g_ctx_b, false);
+                                const bool waiting = second && g_ctx_b.Rip == g_ctx_a.Rip && g_ctx_b.Rsp == g_ctx_a.Rsp &&
+                                                     g_ctx_b.Rax == g_ctx_a.Rax && g_ctx_b.Rcx == g_ctx_a.Rcx &&
+                                                     g_ctx_b.Rdx == g_ctx_a.Rdx && g_ctx_b.Rbx == g_ctx_a.Rbx &&
+                                                     g_ctx_b.Rsi == g_ctx_a.Rsi && g_ctx_b.Rdi == g_ctx_a.Rdi &&
+                                                     g_ctx_b.R8 == g_ctx_a.R8 && g_ctx_b.R9 == g_ctx_a.R9 &&
+                                                     g_ctx_b.R10 == g_ctx_a.R10 && g_ctx_b.R11 == g_ctx_a.R11 &&
+                                                     g_ctx_b.R12 == g_ctx_a.R12 && g_ctx_b.R13 == g_ctx_a.R13 &&
+                                                     g_ctx_b.R14 == g_ctx_a.R14 && g_ctx_b.R15 == g_ctx_a.R15;
+                                if (write_note(now - frame_stalled_since, target_tid, waiting, second, true, frames,
+                                               target_tid == window_tid)) {
+                                    frame_noted = true;
+                                    ++g_notes;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!frame_stalled_since && now - modules_at >= kModuleRefreshMs) {
                 refresh_modules();
                 modules_at = now;
             }
             continue;
         }
+        frame_stalled_since = 0;
         if (!hung_since) hung_since = now;
-        if (noted || g_notes >= kMaxNotes || now - hung_since < g_trip_ms) continue;
+        if (noted || frame_noted || g_notes >= kMaxNotes || now - hung_since < g_trip_ms) continue;
         if (!sample(window_tid, g_ctx_a, true)) continue;  // busy: the next tick tries again
         count_stack_hits();
         ::WaitForSingleObject(g_tick, static_cast<DWORD>(kSecondSampleMs));
@@ -579,7 +722,7 @@ DWORD WINAPI watchdog(void*) {
                              g_ctx_b.R8 == g_ctx_a.R8 && g_ctx_b.R9 == g_ctx_a.R9 && g_ctx_b.R10 == g_ctx_a.R10 &&
                              g_ctx_b.R11 == g_ctx_a.R11 && g_ctx_b.R12 == g_ctx_a.R12 && g_ctx_b.R13 == g_ctx_a.R13 &&
                              g_ctx_b.R14 == g_ctx_a.R14 && g_ctx_b.R15 == g_ctx_a.R15;
-        if (write_note(now - hung_since, window_tid, waiting, second)) {
+        if (write_note(now - hung_since, window_tid, waiting, second, false, 0, true)) {
             noted = true;
             ++g_notes;
         }
@@ -622,6 +765,9 @@ void cdal_watchdog_start(const std::filesystem::path& dir) {
     }
     refresh_modules();
     prune_notes(dir);
+#ifdef CDAL_HAS_HOOKS
+    install_frame_signal(dir);
+#endif
     g_tick = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
     if (!g_tick) return;
     if (HANDLE t = ::CreateThread(nullptr, 0, &watchdog, nullptr, 0, nullptr)) ::CloseHandle(t);

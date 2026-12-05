@@ -8,7 +8,7 @@ By **iEatBananasXD** on [Nexus Mods](https://www.nexusmods.com/crimsondesert/mod
 
 Checked against 1.0.0.3732: it uses 3 places in the game, 3 of them with a CDAL ID.
 
-CDAL IDs its code matches: `ContactState::CheckPolicy_InBattleBranch`, `Unclassified::OutfitManagerSiteAZ`, `Actor::IsInBattle`, `CharacterSwitchValidation::VirtualCheck230_Result`.
+CDAL IDs its code matches: `ContactState::CheckPolicy_InBattleBranch`, `Actor::IsInBattle_EntrySite`, `Actor::IsInBattle`, `CharacterSwitchValidation::VirtualCheck230_Result`.
 
 ## Other mods on the same functions
 
@@ -17,7 +17,7 @@ Without CDAL, two mods that hook the same function with their own hook libraries
 | CDAL ID | Other mods |
 |---|---|
 | `Actor::IsInBattle` | [Gear Hide Wheel](4183-Gear-Hide-Wheel.md), [Outfit Manager](4029-Outfit-Manager.md), [Pack Leader](3676-Pack-Leader.md), [Pets and Mounts Looks Live](3705-Pets-and-Mounts-Looks-Live.md), [Super SSJ Transformation](4358-Super-SSJ-Transformation.md) |
-| `Unclassified::OutfitManagerSiteAZ` | [Gear Hide Wheel](4183-Gear-Hide-Wheel.md), [Outfit Manager](4029-Outfit-Manager.md), [Super SSJ Transformation](4358-Super-SSJ-Transformation.md) |
+| `Actor::IsInBattle_EntrySite` | [Gear Hide Wheel](4183-Gear-Hide-Wheel.md), [Outfit Manager](4029-Outfit-Manager.md), [Super SSJ Transformation](4358-Super-SSJ-Transformation.md) |
 
 ## In game
 

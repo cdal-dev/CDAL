@@ -45,7 +45,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 4, "how": "Primary GimmickInfoManager slot 2 publishes RCX to this qword. The 16-bit-key lookup loads the same qword into RCX, and its lazy-load path reaches the constructor that writes the primary GimmickInfo vptr.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "Primary GimmickInfoManager slot 2 publishes RCX to this qword. The 16-bit-key lookup loads the same qword into RCX, and its lazy-load path reaches the constructor that writes the primary GimmickInfo vptr.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1901,
@@ -90,7 +98,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 4, "how": "The UI phase transition reads the old byte at [RBX+0x32] as the R8 screen selector in dispatch that references title, characterselect, and photomode. It then stores the new selector in the same field and reloads it for the follow-up notification.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "The UI phase transition reads the old byte at [RBX+0x32] as the R8 screen selector in dispatch that references title, characterselect, and photomode. It then stores the new selector in the same field and reloads it for the follow-up notification.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1902,
@@ -106,9 +122,23 @@
           ],
           "source": "Codex mapping review 2026-11-03 (overnight 03:013, focused B04), re-resolved on eight builds"
         },
-        {"pattern": "48 69 C8 D0 00 00 00 48 03 CA 48 3B D1 74 ?? 0F B7 83 ?? ?? ?? ?? 66 39 82 C8 00 00 00 74 ??", "ops": ["read u32 0x12"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 69 C8 D0 00 00 00 48 03 CA 48 3B D1 74 ?? 0F B7 83 ?? ?? ?? ?? 66 39 82 C8 00 00 00 74 ??",
+          "ops": [
+            "read u32 0x12"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The outer-entry walk reads a word from [RBX+0xD8] and matches it with [RDX+0xC8] while advancing the inner pointer by 0xD0. RBX is advanced by the outer stride of 0xF0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The outer-entry walk reads a word from [RBX+0xD8] and matches it with [RDX+0xC8] while advancing the inner pointer by 0xD0. RBX is advanced by the outer stride of 0xF0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1903,
@@ -124,9 +154,23 @@
           ],
           "source": "Codex mapping review 2026-11-03 (port/focused B04), re-resolved on eight builds"
         },
-        {"pattern": "48 69 F8 ?? ?? ?? ?? 48 03 39 48 8B 19 41 BD FF FF 00 00 48 3B DF 0F 84 ?? ?? ?? ?? 48 8B 86", "ops": ["read u32 3"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 69 F8 ?? ?? ?? ?? 48 03 39 48 8B 19 41 BD FF FF 00 00 48 3B DF 0F 84 ?? ?? ?? ?? 48 8B 86",
+          "ops": [
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The same walk forms the outer end pointer with IMUL RDI,RAX,0xF0 plus the outer array base. It advances RBX by 0xF0 and matches each outer +0xD8 word with the inner +0xC8 word in a 0xD0-stride walk.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The same walk forms the outer end pointer with IMUL RDI,RAX,0xF0 plus the outer array base. It advances RBX by 0xF0 and matches each outer +0xD8 word with the inner +0xC8 word in a 0xD0-stride walk.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1904,
@@ -140,7 +184,15 @@
           "source": "Codex mapping review 2026-11-03 (overnight 10:132), re-resolved on eight builds"
         }
       ],
-      "game_code": {"signature": 0, "how": "The MSVC locator with subobject offset zero names pa::uiCommonScript::UIGamePlayControlRootMiniMap and points back to its own RVA. The returned address starts the primary table at slot 0, with slot 36 an executable method.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The MSVC locator with subobject offset zero names pa::uiCommonScript::UIGamePlayControlRootMiniMap and points back to its own RVA. The returned address starts the primary table at slot 0, with slot 36 an executable method.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1905,
@@ -153,9 +205,24 @@
           "pattern": "48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 48 EC FF FF",
           "source": "Codex mapping review 2026-11-03 (overnight 09:000), re-resolved on eight builds"
         },
-        {"pattern": "0F 84 ?? ?? ?? ?? 66 0F 1F 44 00 00 49 8B D7 48 8D 4C 24 ?? C5 F8 77 E8 ?? ?? ?? ?? 84 C0", "ops": ["add 0x17", "call"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "0F 84 ?? ?? ?? ?? 66 0F 1F 44 00 00 49 8B D7 48 8D 4C 24 ?? C5 F8 77 E8 ?? ?? ?? ?? 84 C0",
+          "ops": [
+            "add 0x17",
+            "call"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The XML dispatcher handling CharacterPivotHeight calls this entry with the node wrapper in RCX. The callee parses CharacterKey and HeightRatio and reports a missing CharacterKey for a PivotHeight node.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The XML dispatcher handling CharacterPivotHeight calls this entry with the node wrapper in RCX. The callee parses CharacterKey and HeightRatio and reports a missing CharacterKey for a PivotHeight node.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1906,
@@ -178,7 +245,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Anchored from the stored address (bytes): Disassembly confirms a function whose inner loop (0x30F9DC1..DEA) copies 64 bytes per iteration with two ymm vmovups load/store pairs (shl rdx,6; +0x40 dest stride), over a list at [rdx+0x70] count [rdx+0x78]. Single caller (call at +0x3E1 of 0x30F9440 / 0x30FD970), which is itself only reachable through a callback table without RTTI and has no string, so no better anchor was found; signature is the 36-byte prologue (no rel32 in it), unique on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Anchored from the stored address (bytes): Disassembly confirms a function whose inner loop (0x30F9DC1..DEA) copies 64 bytes per iteration with two ymm vmovups load/store pairs (shl rdx,6; +0x40 dest stride), over a list at [rdx+0x70] count [rdx+0x78]. Single caller (call at +0x3E1 of 0x30F9440 / 0x30FD970), which is itself only reachable through a callback table without RTTI and has no string, so no better anchor was found; signature is the 36-byte prologue (no rel32 in it), unique on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1907,
@@ -206,11 +281,19 @@
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732 (2026-11-24)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Function with 'mov rax,rsp' frame saving rcx/r8b/r9, loading 12 args from the stack ([rbp+0x90],[rbp+0x98],[rbp+0xa8]) and a call to vtable +0x310 on rcx; a 93-byte wildcarded prologue matches uniquely at the function entry on both builds, with three direct callers on each (3732: 0x20DF440, 0x25923C0, 0x2D757A0; 3663: 0x20DD820, 0x258FF30, 0x2D70D10).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Function with 'mov rax,rsp' frame saving rcx/r8b/r9, loading 12 args from the stack ([rbp+0x90],[rbp+0x98],[rbp+0xa8]) and a call to vtable +0x310 on rcx; a 93-byte wildcarded prologue matches uniquely at the function entry on both builds, with three direct callers on each (3732: 0x20DF440, 0x25923C0, 0x2D757A0; 3663: 0x20DD820, 0x258FF30, 0x2D70D10).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1908,
-      "name": "Unclassified::ClientMoveItem",
+      "name": "InventoryTransfer::ClientMoveItem",
       "kind": "function",
       "description": "Client inventory-move request function used by Private Storage Master, which passes the same actor key in both actor positions and treats error zero as sent, not as a completed move. 2976 has its own entry signature with eight callers; later builds have eleven. Eligibility, warehouse/player ownership and completion are unresolved; game.request.open_storage stays unavailable. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation. Used by Private Storage Master (byte pattern; from CDAL's research records, commit 27037c21). moved to 0xB4A520 on 1.0.0.3840; layout of the function otherwise as before",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527",
@@ -247,7 +330,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 4, "how": "MoveItem and Warehouse2 call this entry from primary slot 118, passing a result address in RDX and inventory selectors in R8D and R9D. The callee resolves both inventory contexts through the same lookup and has eleven direct callers in each build.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "MoveItem and Warehouse2 call this entry from primary slot 118, passing a result address in RDX and inventory selectors in R8D and R9D. The callee resolves both inventory contexts through the same lookup and has eleven direct callers in each build.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1909,
@@ -263,9 +354,26 @@
           ],
           "source": "Codex mapping review 2026-11-03 (online rank 3), re-resolved on eight builds"
         },
-        {"pattern": "48 8D 05 ?? ?? ?? ?? 48 89 44 24 58 C7 44 24 50 01 00 00 00 8B 05 ?? ?? ?? ?? 89 44 24 48 48 89 74 24 40 C7 44 24 38 00 00 00 00 48 89 74 24 30 48 89 74 24 28 48 89 74 24 20 4C 8B CE 33 C9 E8 ?? ?? ?? ?? C6 87 10 01 00 00 01", "ops": ["add 0x4E", "rip 1 5", "add 0x353", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a string anchor for the stored address, checked by a second review (2026-11-21)"}
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 44 24 58 C7 44 24 50 01 00 00 00 8B 05 ?? ?? ?? ?? 89 44 24 48 48 89 74 24 40 C7 44 24 38 00 00 00 00 48 89 74 24 30 48 89 74 24 28 48 89 74 24 20 4C 8B CE 33 C9 E8 ?? ?? ?? ?? C6 87 10 01 00 00 01",
+          "ops": [
+            "add 0x4E",
+            "rip 1 5",
+            "add 0x353",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a string anchor for the stored address, checked by a second review (2026-11-21)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Anchored from the stored address (string): Anchor is the only reference to the string 'RunThread[%u] begin.' (0x597BEB8) in thread-proc 0x3A8950: lea of the string, rip to the call of the receive loop 0x3A8AC0 (+0x4E, rip 1 5), then the call at +0x353 inside it is the packet handler (rip 1 5). The target takes (this, session, ?, packet*) , reads a u16 packet id from [r15], range-checks id-3 <= 0x7fd7, calls virtual slots of a handler at [session+0x98], looks up the packet-id descriptor and dispatches; it has 4 callers all inside the receive loop and its helpers (plus one protector jmp stub). Pack", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Anchored from the stored address (string): Anchor is the only reference to the string 'RunThread[%u] begin.' (0x597BEB8) in thread-proc 0x3A8950: lea of the string, rip to the call of the receive loop 0x3A8AC0 (+0x4E, rip 1 5), then the call at +0x353 inside it is the packet handler (rip 1 5). The target takes (this, session, ?, packet*) , reads a u16 packet id from [r15], range-checks id-3 <= 0x7fd7, calls virtual slots of a handler at [session+0x98], looks up the packet-id descriptor and dispatches; it has 4 callers all inside the receive loop and its helpers (plus one protector jmp stub). Pack",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1910,
@@ -277,7 +385,8 @@
         {
           "pattern": "rtti .?AVTrocTrNak@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ?? 49 8B"
           ],
           "source": "Codex mapping review 2026-11-03 (online rank 4), re-resolved on eight builds"
         },
@@ -296,7 +405,15 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {"signature": 1, "how": "Primary TrocTrNak slot 2 reads the payload at [R8+0x18], switches on the word at payload +7, and passes the manager from owner +0x40 with DL=4 on the conditional call. It clears the output dword from RDX and returns the output pointer in RAX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary TrocTrNak slot 2 reads the payload at [R8+0x18], switches on the word at payload +7, and passes the manager from owner +0x40 with DL=4 on the conditional call. It clears the output dword from RDX and returns the output pointer in RAX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1911,
@@ -310,7 +427,15 @@
           "source": "Codex mapping review 2026-11-03 (port review:global-float:rtti), re-resolved on eight builds"
         }
       ],
-      "game_code": {"signature": 0, "how": "The offset-zero MSVC locator ties slot 0 of this primary vtable directly to the pa::GlobalVariableFloat type descriptor.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The offset-zero MSVC locator ties slot 0 of this primary vtable directly to the pa::GlobalVariableFloat type descriptor.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1912,
@@ -324,7 +449,15 @@
           "source": "Codex mapping review 2026-11-03 (port review:pirate:search-near-vtable), re-resolved on eight builds"
         }
       ],
-      "game_code": {"signature": 0, "how": "The offset-zero MSVC locator ties slot 0 of this primary vtable directly to the pa::GimmickEventHandlerData_SearchNearLevelGimmick type descriptor.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The offset-zero MSVC locator ties slot 0 of this primary vtable directly to the pa::GimmickEventHandlerData_SearchNearLevelGimmick type descriptor.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1913,
@@ -356,7 +489,15 @@
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732, starting from the stored 1.0.0.3732 address (anchor run 2026-11-23)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): The E8 call to 0xbff150 inside function 0xbff8b0 (3663: 0xbfee60), preceded by lea r9,[r14+0x104]; lea r8,[rbp-0x50]; mov rcx,rdi. The other caller (0xbfe720) sets up its arguments differently, so this pattern picks only this site. On 3663 the call targets the matching 0xbfe700.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): The E8 call to 0xbff150 inside function 0xbff8b0 (3663: 0xbfee60), preceded by lea r9,[r14+0x104]; lea r8,[rbp-0x50]; mov rcx,rdi. The other caller (0xbfe720) sets up its arguments differently, so this pattern picks only this site. On 3663 the call targets the matching 0xbfe700.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1914,
@@ -381,7 +522,15 @@
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732, starting from the stored 1.0.0.3732 address (anchor run 2026-11-23)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): A function with exactly two direct callers on each build: 3732 0xbfe720 (in 0xbfe570) and 0xbffaee (in 0xbff8b0); 3663 0xbfdcd0 and 0xbff09e. Its prologue saves xmm6-15 and calls 0x9b44d0 on [[rcx+0x18]+0xc8]. Prologue and opening are unique on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): A function with exactly two direct callers on each build: 3732 0xbfe720 (in 0xbfe570) and 0xbffaee (in 0xbff8b0); 3663 0xbfdcd0 and 0xbff09e. Its prologue saves xmm6-15 and calls 0x9b44d0 on [[rcx+0x18]+0xc8]. Prologue and opening are unique on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1915,
@@ -414,7 +563,16 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Re-anchored on 1.0.0.3840 to signature 2 after the old game-code signature stopped finding it there: on 1.0.0.3840 the registration uses lea rcx,[rsi+0xA48] right after the \"StageChartUIControl\" string; signatures 2 and 3 read 0xA30 and 0xA38 there, both wrong, and were dropped", "checked_builds": ["1.0.0.3663", "1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Re-anchored on 1.0.0.3840 to signature 2 after the old game-code signature stopped finding it there: on 1.0.0.3840 the registration uses lea rcx,[rsi+0xA48] right after the \"StageChartUIControl\" string; signatures 2 and 3 read 0xA30 and 0xA38 there, both wrong, and were dropped",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1916,
@@ -431,9 +589,25 @@
           ],
           "source": "Codex mapping review 2026-11-03 (focused A03), re-resolved on eight builds"
         },
-        {"pattern": "74 ?? 48 8B 0D ?? ?? ?? ?? 48 B8 ?? ?? ?? ?? ?? ?? ?? ?? 48 F7 E1 48 2B CA 48 D1 E9 48 8D", "ops": ["add -0xa", "expect 4C 8B 05 ?? ?? ?? ?? 4D 85 C0", "rip 3 7"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "74 ?? 48 8B 0D ?? ?? ?? ?? 48 B8 ?? ?? ?? ?? ?? ?? ?? ?? 48 F7 E1 48 2B CA 48 D1 E9 48 8D",
+          "ops": [
+            "add -0xa",
+            "expect 4C 8B 05 ?? ?? ?? ?? 4D 85 C0",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The field-time method calls the client millisecond getter, which reads this qword into R8. Its frame-clock branch adds R8 to the other clock qword divided by 1,000.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The field-time method calls the client millisecond getter, which reads this qword into R8. Its frame-clock branch adds R8 to the other clock qword divided by 1,000.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1917,
@@ -450,9 +624,24 @@
           ],
           "source": "Codex mapping review 2026-11-03 (focused A03), re-resolved on eight builds"
         },
-        {"pattern": "74 ?? 48 8B 0D ?? ?? ?? ?? 48 B8 ?? ?? ?? ?? ?? ?? ?? ?? 48 F7 E1 48 2B CA 48 D1 E9 48 8D", "ops": ["add 2", "rip 3 7"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "74 ?? 48 8B 0D ?? ?? ?? ?? 48 B8 ?? ?? ?? ?? ?? ?? ?? ?? 48 F7 E1 48 2B CA 48 D1 E9 48 8D",
+          "ops": [
+            "add 2",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The millisecond getter reads this qword into RCX and divides it by 1,000 with a multiply-high and shifts before adding the base. The getter and its inlined copy both show a separation of +0x8 in 3663 and +0x10 in 3732.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The millisecond getter reads this qword into RCX and divides it by 1,000 with a multiply-high and shifts before adding the base. The getter and its inlined copy both show a separation of +0x8 in 3663 and +0x10 in 3732.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1918,
@@ -484,7 +673,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The native callback registered as getCurrentFieldTime reads this qword into RBX before calling the client millisecond getter. It conditionally zeroes the bias and adds it to the returned clock value in LEA R9,[RAX+RBX].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The native callback registered as getCurrentFieldTime reads this qword into RBX before calling the client millisecond getter. It conditionally zeroes the bias and adds it to the returned clock value in LEA R9,[RAX+RBX].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1919,
@@ -508,9 +705,23 @@
           ],
           "source": "Written from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (2026-11-19); three independent runs agree on the address; unique on both builds"
         },
-        {"pattern": "48 8D 05 ?? ?? ?? ?? 48 89 44 24 ?? E8 ?? ?? ?? ?? 48 8B 8D ?? ?? ?? ?? 45 33 C9 4C 8B C7", "ops": ["add -0x8a"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 44 24 ?? E8 ?? ?? ?? ?? 48 8B 8D ?? ?? ?? ?? 45 33 C9 4C 8B C7",
+          "ops": [
+            "add -0x8a"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The function emits the TtWorldCastRay begin/end label pair and forwards the ray arguments from RDX and R8 to the world query vtable at +0xC0. The adjacent TtWorldCastShape wrapper uses the separate +0xC8 dispatch.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The function emits the TtWorldCastRay begin/end label pair and forwards the ray arguments from RDX and R8 to the world query vtable at +0xC0. The adjacent TtWorldCastShape wrapper uses the separate +0xC8 dispatch.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1920,
@@ -528,9 +739,24 @@
           ],
           "source": "Codex mapping review 2026-11-03 (focused A04), re-resolved on eight builds"
         },
-        {"pattern": "49 8B D6 4C 89 54 24 ?? 41 8B CF 48 89 44 24 ?? E8 ?? ?? ?? ?? 8B F0 85 C0 75 ?? 39 84", "ops": ["add 0x10", "call"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "49 8B D6 4C 89 54 24 ?? 41 8B CF 48 89 44 24 ?? E8 ?? ?? ?? ?? 8B F0 85 C0 75 ?? 39 84",
+          "ops": [
+            "add 0x10",
+            "call"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The PE exports name the numeric-ID, narrow-name and wide-name AK::SoundEngine::PostEvent overloads, and all three call this entry with the event ID in ECX. The name overloads compute that ID before the call.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The PE exports name the numeric-ID, narrow-name and wide-name AK::SoundEngine::PostEvent overloads, and all three call this entry with the event ID in ECX. The name overloads compute that ID before the call.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1921,
@@ -544,7 +770,15 @@
           "source": "Codex mapping review 2026-11-03 (focused A06), re-resolved on eight builds"
         }
       ],
-      "game_code": {"signature": 0, "how": "The offset-zero MSVC locator names pa::ConditionData_GetDifficultyOption. The adjacent executable pointers form its primary vtable, whose slot 1 implements the difficulty comparison.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The offset-zero MSVC locator names pa::ConditionData_GetDifficultyOption. The adjacent executable pointers form its primary vtable, whose slot 1 implements the difficulty comparison.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1922,
@@ -561,9 +795,29 @@
           ],
           "source": "Codex mapping review 2026-11-03 (focused A06 (slot 1)), re-resolved on eight builds"
         },
-        {"pattern": "rtti .?AVConditionData_GetDifficultyOption@pa@@", "ops": ["ptr 8", "expect BA 02 00 00 00 4C 8B C1 39 15 ?? ?? ?? ?? 0F 4C 15 ?? ?? ?? ??"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVConditionData_GetDifficultyOption@pa@@",
+          "ops": [
+            "ptr 8",
+            "expect BA 02 00 00 00 4C 8B C1 39 15 ?? ?? ?? ?? 0F 4C 15 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "BA ?? ?? ?? ?? 4C 8B C1 39 15 ?? ?? ?? ?? 0F 4C 15 ?? ?? ?? ?? 33 C0 85 D2 0F 48 D0 0F B6 41 14",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Primary ConditionData_GetDifficultyOption slot 1 loads EDX with 2 and uses CMP and CMOVL with the same RIP-relative dword before evaluating the comparison operation encoded on the condition object.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary ConditionData_GetDifficultyOption slot 1 loads EDX with 2 and uses CMP and CMOVL with the same RIP-relative dword before evaluating the comparison operation encoded on the condition object.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1923,
@@ -582,9 +836,26 @@
           ],
           "source": "Codex mapping review 2026-11-03 (focused A06), re-resolved on eight builds"
         },
-        {"pattern": "rtti .?AVConditionData_GetDifficultyOption@pa@@", "ops": ["ptr 8", "expect BA 02 00 00 00 4C 8B C1 39 15 ?? ?? ?? ?? 0F 4C 15 ?? ?? ?? ??", "add 8", "rip 2 6"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVConditionData_GetDifficultyOption@pa@@",
+          "ops": [
+            "ptr 8",
+            "expect BA 02 00 00 00 4C 8B C1 39 15 ?? ?? ?? ?? 0F 4C 15 ?? ?? ?? ??",
+            "add 8",
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Both CMP and CMOVL in primary ConditionData_GetDifficultyOption slot 1 reference this same four-byte storage. EDX is initialized to 2 immediately before the comparison.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Both CMP and CMOVL in primary ConditionData_GetDifficultyOption slot 1 reference this same four-byte storage. EDX is initialized to 2 immediately before the comparison.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1924,
@@ -600,9 +871,23 @@
           ],
           "source": "Codex mapping review 2026-11-03 (focused A02), re-resolved on eight builds"
         },
-        {"pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 49 8B 46 20 48 89 87 B8 02 00 00", "ops": ["rip 3 7"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"}
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 49 8B 46 20 48 89 87 B8 02 00 00",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Anchored from the stored address (bytes): Table at 0x6169B58 is stored with lea rax,[rip+disp]; mov [rdi],rax at +0x4A of constructor 0x3EA36D0 (rdi = this/rcx, then stores [rdi+0x2b8]=[r14+0x20]) and by its sibling destructor 0x3EA57F0. Table has no RTTI locator (slot -1 holds 1). Slots at table+8 are 0x3C48340 then 0x3EB1120, two code pointers as the contract states. Signature is the constructor's lea/store sequence with rip 3 7; this constructor has no string, only one caller.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Anchored from the stored address (bytes): Table at 0x6169B58 is stored with lea rax,[rip+disp]; mov [rdi],rax at +0x4A of constructor 0x3EA36D0 (rdi = this/rcx, then stores [rdi+0x2b8]=[r14+0x20]) and by its sibling destructor 0x3EA57F0. Table has no RTTI locator (slot -1 holds 1). Slots at table+8 are 0x3C48340 then 0x3EB1120, two code pointers as the contract states. Signature is the constructor's lea/store sequence with rip 3 7; this constructor has no string, only one caller.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1925,
@@ -618,9 +903,24 @@
           ],
           "source": "Codex mapping review 2026-11-03 (focused B03), re-resolved on eight builds"
         },
-        {"pattern": "48 89 41 38 48 89 51 40 4C 89 41 48 48 89 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 49 8B 8E F0 00 00", "ops": ["add 0xc", "rip 3 7"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 89 41 38 48 89 51 40 4C 89 41 48 48 89 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 49 8B 8E F0 00 00",
+          "ops": [
+            "add 0xc",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The caller stores the owner pointer from RCX in this RIP-relative qword, then immediately passes that same RCX into the initializer containing the StageChartUIControl registration.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The caller stores the owner pointer from RCX in this RIP-relative qword, then immediately passes that same RCX into the initializer containing the StageChartUIControl registration.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1926,
@@ -655,7 +955,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): a caller that loads the manager global before the table lookup"
         }
       ],
-      "game_code": {"signature": 1, "how": "Primary QuestInfoManager slot 2 is the leaf MOV [RIP+disp32],RCX followed by RET. The signature returns the address named by the store.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary QuestInfoManager slot 2 is the leaf MOV [RIP+disp32],RCX followed by RET. The signature returns the address named by the store.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1927,
@@ -667,29 +975,47 @@
         {
           "pattern": "rtti .?AVTrocTrUpdateQuestGaugeAck@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
           ],
           "source": "Codex mapping review 2026-11-03 (system pro02), re-resolved on eight builds"
         }
       ],
-      "game_code": {"signature": 0, "how": "Primary TrocTrUpdateQuestGaugeAck slot 2 checks the size at R8+0x10 minus five against the word at payload +3. It acquires actor context, reaches a downstream handler, and releases the scoped references.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Primary TrocTrUpdateQuestGaugeAck slot 2 checks the size at R8+0x10 minus five against the word at payload +3. It acquires actor context, reaches a downstream handler, and releases the scoped references.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1928,
       "name": "TrocTrMoveItemInventoryToOtherInventoryReq::Slot2",
       "kind": "function",
-      "description": "Slot 2 of the request vtable that ID 153 names. It decodes the request, tests a native status and has an error/report path. Distinct from Unclassified::ClientMoveItem and from the placement IDs 146, 260, 261, 815 and 816. Transfer validation, rollback and completion are incomplete; no request synthesis follows. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation.",
+      "description": "Slot 2 of the request vtable that ID 153 names. It decodes the request, tests a native status and has an error/report path. Distinct from InventoryTransfer::ClientMoveItem and from the placement IDs 146, 260, 261, 815 and 816. Transfer validation, rollback and completion are incomplete; no request synthesis follows. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527",
       "signatures": [
         {
           "pattern": "rtti .?AVTrocTrMoveItemInventoryToOtherInventoryReq@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
           ],
           "source": "Codex mapping review 2026-11-03 (system pro03), re-resolved on eight builds"
         }
       ],
-      "game_code": {"signature": 0, "how": "The RTTI primary table for TrocTrMoveItemInventoryToOtherInventoryReq directly points here in slot 2. The entry reads the packet pointer from [R8+0x18] and compares the packet length before dispatching.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The RTTI primary table for TrocTrMoveItemInventoryToOtherInventoryReq directly points here in slot 2. The entry reads the packet pointer from [R8+0x18] and compares the packet length before dispatching.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1929,
@@ -701,12 +1027,21 @@
         {
           "pattern": "rtti .?AVTrocTrRefreshSkillPointAck@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
           ],
           "source": "Codex mapping review 2026-11-03 (system pro04), re-resolved on eight builds"
         }
       ],
-      "game_code": {"signature": 0, "how": "The MSVC primary vtable for TrocTrRefreshSkillPointAck directly points here in slot 2. The entry loads its payload from [R8+0x18] and rejects a framing-length mismatch.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The MSVC primary vtable for TrocTrRefreshSkillPointAck directly points here in slot 2. The entry loads its payload from [R8+0x18] and rejects a framing-length mismatch.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1930,
@@ -718,13 +1053,34 @@
         {
           "pattern": "rtti .?AVClientFrameEventEaseAnimationSpeed@pa@@",
           "ops": [
-            "ptr 0x8"
+            "ptr 0x8",
+            "expect 4D 8B 48 08 41 B8 ?? ?? ?? ?? 48 8B 44 24 ?? C4"
           ],
           "source": "Codex mapping review 2026-11-03 (system anim), re-resolved on eight builds"
         },
-        {"pattern": "rtti .?AVClientFrameEventEaseAnimationSpeed@pa@@", "ops": ["ptr 8", "expect 4D 8B 48 08 41 B8 78 00 00 00"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVClientFrameEventEaseAnimationSpeed@pa@@",
+          "ops": [
+            "ptr 8",
+            "expect 4D 8B 48 08 41 B8 ?? ?? ?? ?? 48 8B 44 24 ?? C4"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "4D 8B 48 08 41 B8 ?? ?? ?? ?? 48 8B 44 24 ?? C4 C1 7A 10 41 18 48 8B 08",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Primary ClientFrameEventEaseAnimationSpeed slot 1 reads four floats at +0xC, +0x10, +0x14, and +0x18 from the frame-event data reached through [R8+8].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary ClientFrameEventEaseAnimationSpeed slot 1 reads four floats at +0xC, +0x10, +0x14, and +0x18 from the frame-event data reached through [R8+8].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1931,
@@ -741,9 +1097,23 @@
           "pattern": "48 8B C4 4C 89 48 20 4C 89 40 18 89 50 10 48 89 48 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 A8 FD FF FF 48 81 EC 18 03 00 00 C5 F8 29 70 A8 4D 8B F1 4D 8B E0 44 8B FA 48 8B D9",
           "source": "Codex mapping review 2026-11-03 (system audio), re-resolved on eight builds"
         },
-        {"pattern": "4C 8D 0D ?? ?? ?? ?? 45 8B C4 44 8B 75 ?? 41 8B CE E8 ?? ?? ?? ?? 89 44 24 ?? 41 BC", "ops": ["add -0x5ae"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "4C 8D 0D ?? ?? ?? ?? 45 8B C4 44 8B 75 ?? 41 8B CE E8 ?? ?? ?? ?? 89 44 24 ?? 41 BC",
+          "ops": [
+            "add -0x5ae"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "Both native call sites to the exported numeric-ID AK::SoundEngine::PostEvent are in this game-side function. It formats a .wem path, prepares the event ID and callback arguments, and passes them to that export.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Both native call sites to the exported numeric-ID AK::SoundEngine::PostEvent are in this game-side function. It formats a .wem path, prepares the event ID and callback arguments, and passes them to that export.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

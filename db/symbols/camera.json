@@ -25,7 +25,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched the photo setter switch and control 0 vmovss [r8+offset], xmm2 instruction, reading the u32 struct offset at +0x20. Resolves to 0xA4 on both 1.0.0.3732 and 1.0.0.3663.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched the photo setter switch and control 0 vmovss [r8+offset], xmm2 instruction, reading the u32 struct offset at +0x20. Resolves to 0xA4 on both 1.0.0.3732 and 1.0.0.3663.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3968,
@@ -47,12 +55,20 @@
           "pattern": "rtti .?AVPhotoCamera@pa@@",
           "ops": [
             "ptr 0x310",
-            "expect 40 53 48 83 ec 70"
+            "expect 40 53 48 83 EC ?? 48 8B DA 48 8D 54 24 ?? E8"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 98 (+0x310), confirmed by its constant (1,0,0) axis load and FreeCamCamera sharing the same ICamera base slot. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 98 (+0x310), confirmed by its constant (1,0,0) axis load and FreeCamCamera sharing the same ICamera base slot. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3969,
@@ -74,12 +90,20 @@
           "pattern": "rtti .?AVPhotoCamera@pa@@",
           "ops": [
             "ptr 0x318",
-            "expect 40 53 48 83 ec 70"
+            "expect 40 53 48 83 EC ?? 48 8B DA 48 8D 54 24 ?? E8"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 99 (+0x318), confirmed by its constant (0,1,0) axis load and FreeCamCamera sharing the same ICamera base slot. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 99 (+0x318), confirmed by its constant (0,1,0) axis load and FreeCamCamera sharing the same ICamera base slot. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3970,
@@ -101,12 +125,20 @@
           "pattern": "rtti .?AVPhotoCamera@pa@@",
           "ops": [
             "ptr 0x308",
-            "expect 40 53 48 83 ec 70"
+            "expect 40 53 48 83 EC ?? 48 8B DA 48 8D 54 24 ?? E8"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 97 (+0x308), confirmed by its constant (0,0,1) axis load and FreeCamCamera sharing the same ICamera base slot. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 97 (+0x308), confirmed by its constant (0,0,1) axis load and FreeCamCamera sharing the same ICamera base slot. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3971,
@@ -128,12 +160,25 @@
           "pattern": "rtti .?AVPhotoCamera@pa@@",
           "ops": [
             "ptr 0x2b8",
-            "expect 40 53 48 83 ec 50"
+            "expect 40 53 48 83 EC ?? 48 8B DA 48 8D 54 24 ?? E8 ?? ?? ?? ?? C5 F8 57 C0 0F"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 83 EC ?? 48 8B DA 48 8D 54 24 ?? E8 ?? ?? ?? ?? C5 F8 57 C0 0F",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 87 (+0x2B8), calling GetTransform and combining remainders with int16 cells (+0x28/+0x2A)*1000. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 87 (+0x2B8), calling GetTransform and combining remainders with int16 cells (+0x28/+0x2A)*1000. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3972,
@@ -155,12 +200,25 @@
           "pattern": "rtti .?AVPhotoCamera@pa@@",
           "ops": [
             "ptr 0x2b0",
-            "expect 8b 41 74"
+            "expect 8B 41 74 C5 FB 10 41 6C C5 FB 11 02"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "8B 41 74 C5 FB 10 41 6C C5 FB 11 02 89 42 08 0F B7 41 78 66 89 42 0C 0F",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 86 (+0x2B0), copying camera +0x6C/+0x70/+0x74 floats and +0x78/+0x7A int16 cells to RDX and returning RDX. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 86 (+0x2B0), copying camera +0x6C/+0x70/+0x74 floats and +0x78/+0x7A int16 cells to RDX and returning RDX. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3973,
@@ -182,12 +240,20 @@
           "pattern": "rtti .?AVPhotoCamera@pa@@",
           "ops": [
             "ptr 0x2a8",
-            "expect c5 f8 10 41 5c"
+            "expect C5 F8 10 41 5C C5 F8 11 02 48 8B C2"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 85 (+0x2A8), copying the 16-byte rotation at camera +0x5C..+0x6B to RDX and returning RDX. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 85 (+0x2A8), copying the 16-byte rotation at camera +0x5C..+0x6B to RDX and returning RDX. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3974,
@@ -209,12 +275,25 @@
           "pattern": "rtti .?AVPhotoCamera@pa@@",
           "ops": [
             "ptr 0x2f8",
-            "expect 48 83 ec 38 c5 fb 10 12"
+            "expect 48 83 EC ?? C5 FB 10 12 C5 FA 10 62"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "48 83 EC ?? C5 FB 10 12 C5 FA 10 62 08 C5 FA 10 2D ?? ?? ?? ?? C5 FB 11",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 95 (+0x2F8), splitting input X/Z around 1000.0f into the +0x50 transform cells and remainders. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 95 (+0x2F8), splitting input X/Z around 1000.0f into the +0x50 transform cells and remainders. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3975,
@@ -236,12 +315,20 @@
           "pattern": "rtti .?AVPhotoCamera@pa@@",
           "ops": [
             "ptr 0x300",
-            "expect c5 f8 10 02 c5 f8 11 41 5c"
+            "expect C5 F8 10 02 C5 F8 11 41 5C C3"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 96 (+0x300), storing the 16-byte rotation from RDX directly to camera +0x5C. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 96 (+0x300), storing the 16-byte rotation from RDX directly to camera +0x5C. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3976,
@@ -272,7 +359,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched photo setter selector 4 vmovss [r8+offset], xmm2 between selector 3 (+0xA8) and selector 5 (+0xB0), reading the u32 struct offset at +0x0F. Resolves to 0xAC on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched photo setter selector 4 vmovss [r8+offset], xmm2 between selector 3 (+0xA8) and selector 5 (+0xB0), reading the u32 struct offset at +0x0F. Resolves to 0xAC on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3977,
@@ -303,7 +398,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched photo setter selector 5 vmovss [r8+offset], xmm2 after selector 4 (+0xAC), reading the u32 struct offset at +0x0F. Resolves to 0xB0 on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched photo setter selector 5 vmovss [r8+offset], xmm2 after selector 4 (+0xAC), reading the u32 struct offset at +0x0F. Resolves to 0xB0 on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3978,
@@ -334,7 +437,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched photo setter selector 3 vmovss [r8+offset], xmm2 between control 2 (+0x138) and selector 4 (+0xAC), reading the u32 struct offset at +0x0F. Resolves to 0xA8 on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched photo setter selector 3 vmovss [r8+offset], xmm2 between control 2 (+0x138) and selector 4 (+0xAC), reading the u32 struct offset at +0x0F. Resolves to 0xA8 on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3979,
@@ -365,7 +476,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched photo setter selector 1 vmovss [r8+offset], xmm2 after control 0 (+0xA4), reading the u32 struct offset at +0x0F. Resolves to 0x9C on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched photo setter selector 1 vmovss [r8+offset], xmm2 after control 0 (+0xA4), reading the u32 struct offset at +0x0F. Resolves to 0x9C on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3980,
@@ -392,7 +511,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched photo setter control 2 radian conversion vsubss + vmovss [r8+offset], xmm0 before selector 3 (+0xA8), reading the u32 struct offset at +0x0D. Resolves to 0x138 on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched photo setter control 2 radian conversion vsubss + vmovss [r8+offset], xmm0 before selector 3 (+0xA8), reading the u32 struct offset at +0x0D. Resolves to 0x138 on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3981,
@@ -423,7 +550,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In the photo control setter, selector 6 does vcomiss xmm2 vs 0, seta al, mov [r8+0xA0], al; r8 is the camera object (UI labels the control DepthOfField).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In the photo control setter, selector 6 does vcomiss xmm2 vs 0, seta al, mov [r8+0xA0], al; r8 is the camera object (UI labels the control DepthOfField).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3982,
@@ -446,7 +581,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Loads global, +0x50, +0x10 camera; returns if null or DL>6; jump table writes floats at +0x9C/0xA4/0xA8/0xAC/0xB0/0x138 and the seta byte at +0xA0; roll = x*k*k-k.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Loads global, +0x50, +0x10 camera; returns if null or DL>6; jump table writes floats at +0x9C/0xA4/0xA8/0xAC/0xB0/0x138 and the seta byte at +0xA0; roll = x*k*k-k.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3983,
@@ -462,7 +605,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVFreeCamCamera@pa@@ (offset-zero table).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVFreeCamCamera@pa@@ (offset-zero table).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3984,
@@ -478,7 +629,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVPhotoCamera@pa@@ (constructor at 0xBEF520 stores it).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVPhotoCamera@pa@@ (constructor at 0xBEF520 stores it).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

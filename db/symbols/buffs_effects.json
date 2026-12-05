@@ -34,7 +34,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the _maxLevel read before BuffInfo's failure message, on 1.0.0.3732 and 1.0.0.3840"
         }
       ],
-      "game_code": {"signature": 2, "how": "The BuffInfo reader passes the row field to the reader (lea rdx, [reg+N]) just before the failure message that names _maxLevel; the signature starts from that message's one use.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The BuffInfo reader passes the row field to the reader (lea rdx, [reg+N]) just before the failure message that names _maxLevel; the signature starts from that message's one use.",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4029,
@@ -72,7 +80,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the _minLevel read before BuffInfo's failure message, on 1.0.0.3732 and 1.0.0.3840"
         }
       ],
-      "game_code": {"signature": 2, "how": "The BuffInfo reader passes the row field to the reader (lea rdx, [reg+N]) just before the failure message that names _minLevel; the signature starts from that message's one use.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The BuffInfo reader passes the row field to the reader (lea rdx, [reg+N]) just before the failure message that names _minLevel; the signature starts from that message's one use.",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4030,
@@ -110,7 +126,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the _useCountingByGlobalTimer read before BuffInfo's failure message, on 1.0.0.3732 and 1.0.0.3840"
         }
       ],
-      "game_code": {"signature": 2, "how": "The BuffInfo reader passes the row field to the reader (lea rdx, [reg+N]) just before the failure message that names _useCountingByGlobalTimer; the signature starts from that message's one use.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The BuffInfo reader passes the row field to the reader (lea rdx, [reg+N]) just before the failure message that names _useCountingByGlobalTimer; the signature starts from that message's one use.",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4031,
@@ -138,7 +162,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched CheckBuffTag prologue and its imul rsi, rax, imm32 instruction computing the record array end pointer, reading the u32 stride at +0x23. Resolves to 0x150 on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched CheckBuffTag prologue and its imul rsi, rax, imm32 instruction computing the record array end pointer, reading the u32 stride at +0x23. Resolves to 0x150 on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4032,
@@ -166,7 +198,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched CheckBuffTag prologue loading and zero-extending the dword element count into EAX before multiplying by 0x150, reading the u8 struct offset at +0x1D. Resolves to 0x60 on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched CheckBuffTag prologue loading and zero-extending the dword element count into EAX before multiplying by 0x150, reading the u8 struct offset at +0x1D. Resolves to 0x60 on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4033,
@@ -194,7 +234,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched CheckBuffTag prologue loading the buff-record array pointer before multiplying the count at +0x60 by 0x150, reading the u8 struct offset at +0x17. Resolves to 0x58 on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched CheckBuffTag prologue loading the buff-record array pointer before multiplying the count at +0x60 by 0x150, reading the u8 struct offset at +0x17. Resolves to 0x58 on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4034,
@@ -219,9 +267,22 @@
             "expect 40 55 56 57 41 56 48 83 EC 38 49 8B F1 49 8B F8"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "40 55 56 57 41 56 48 83 EC ?? 49 8B F1 49 8B F8 4C 8B F2 4D 85 C9 74",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI slot 2 of CommonVaryStatMaxValueBuffProcessor: checks definition type byte==6, reads +0x98 descriptor, subtracts, selects by byte +0x90, byte +0xB8 as flag.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI slot 2 of CommonVaryStatMaxValueBuffProcessor: checks definition type byte==6, reads +0x98 descriptor, subtracts, selects by byte +0x90, byte +0xB8 as flag.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4035,
@@ -242,7 +303,8 @@
         {
           "pattern": "rtti .?AVItemUseData_InventoryBuff@pa@@",
           "ops": [
-            "ptr 0x20"
+            "ptr 0x20",
+            "expect ?? 89 ?? 24 ?? ?? 48 83 EC"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
@@ -255,7 +317,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI slot 4 of ItemUseData_InventoryBuff: base check call, then cmp word [item+0x4A],0xFFFF and cmp qword [item+0x10],1.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI slot 4 of ItemUseData_InventoryBuff: base check call, then cmp word [item+0x4A],0xFFFF and cmp qword [item+0x10],1.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

@@ -8,7 +8,7 @@
  "scan_build": "1.0.0.3732",
  "ids": [
   {
-   "name": "Unclassified::CallsAcquireFromOutfitManager_Call",
+   "name": "Actor::IsNotInBattle_IsInBattleCall",
    "kind": "code"
   },
   {
@@ -16,7 +16,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::CallsAcquireFromOutfitManager_Call2",
+   "name": "Actor::BattleCheck_IsInBattleCall",
    "kind": "code"
   },
   {
@@ -32,11 +32,11 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::CallsReleaseFromOutfitManager_Call",
+   "name": "Actor::BattleZoneCheck_ReleaseStringCall",
    "kind": "code"
   },
   {
-   "name": "Unclassified::CallsReleaseFromOutfitManager_Call2",
+   "name": "Actor::BattleZoneCheck_IsInBattleCall",
    "kind": "code"
   },
   {
@@ -104,11 +104,11 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerFunctionBE",
+   "name": "pa::ReflectObjectElement::InitBinding",
    "kind": "function"
   },
   {
-   "name": "Unclassified::EffectObjectVtable_615C7D0",
+   "name": "EffectParameters::UInt32ParamBlockVtable",
    "kind": "vtable"
   },
   {
@@ -160,11 +160,11 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSiteP",
+   "name": "pa::GameSkinnedDecalElement::Slot0_ParamRead",
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSiteQ",
+   "name": "pa::GameSkinnedDecalElement::Slot0_ApplyCall",
    "kind": "code"
   },
   {
@@ -172,11 +172,11 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::OutfitManagerSiteR",
+   "name": "EffectParameters::ApplyToObject_SaveThis",
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSiteU",
+   "name": "EffectParameters::ApplyToObject_LeaUIntBlock",
    "kind": "code"
   },
   {
@@ -184,7 +184,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::OutfitManagerSiteW",
+   "name": "EffectParameters::ApplyToObject_SubFloat",
    "kind": "code"
   },
   {
@@ -196,7 +196,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::OutfitManagerSiteX",
+   "name": "EffectParameters::ApplyMeshParameter_CollectByTagsCall",
    "kind": "code"
   },
   {
@@ -204,7 +204,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::OutfitManagerSiteY",
+   "name": "EffectParameters::ApplyMeshParameter_CollectInstancesCall",
    "kind": "code"
   },
   {
@@ -212,7 +212,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::OutfitManagerSiteZ",
+   "name": "EffectParameters::ApplyMeshParameter_ApplyToObjectCall",
    "kind": "code"
   },
   {
@@ -224,11 +224,11 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSiteAD",
+   "name": "ClientFrameEventIllusionEffect::Apply_CollectEffectsCall",
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSiteAE",
+   "name": "ClientFrameEventIllusionEffect::Apply_ApplyParametersCall",
    "kind": "code"
   },
   {
@@ -236,23 +236,23 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::OutfitManagerFunctionAN",
+   "name": "PAFrameBatchMaterialChange::ApplyFloatParameter",
    "kind": "function"
   },
   {
-   "name": "Unclassified::OutfitManagerSiteAP",
+   "name": "PAFrameBatchMaterialChange::ApplyFloatParameter_Site",
    "kind": "code"
   },
   {
-   "name": "Unclassified::EffectParameterBlockVtable_615D3D0",
+   "name": "EffectParameters::FloatParamBlockVtable",
    "kind": "vtable"
   },
   {
-   "name": "Unclassified::OutfitManagerSiteAQ",
+   "name": "PAFrameBatchMaterialChange::ApplyFloatParameter_Site2",
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSiteAR",
+   "name": "PAFrameBatchMaterialChange::ApplyFloatParameter_Site3",
    "kind": "code"
   },
   {
@@ -412,7 +412,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::OutfitManagerSiteAX",
+   "name": "PAFrameBatchMaterialChange::ApplyFloatParameter_Call",
    "kind": "code"
   },
   {
@@ -452,7 +452,7 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::UsesHelm",
+   "name": "ClientEquipSlotActorComponent::SetHelmVisibility",
    "kind": "function"
   },
   {
@@ -464,11 +464,11 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::UsesHelm_Read",
+   "name": "ClientEquipSlotActorComponent::SetHelmVisibility_Read",
    "kind": "code"
   },
   {
-   "name": "Unclassified::UsesHelm_Site",
+   "name": "ClientEquipSlotActorComponent::SetHelmVisibility_Site",
    "kind": "code"
   },
   {
@@ -524,7 +524,7 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSite_Read",
+   "name": "pa::UIBaseScriptObject::Ctor_VtableStore",
    "kind": "code"
   },
   {
@@ -568,7 +568,7 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSite_Call12",
+   "name": "pa::UIBaseScriptObject::Slot5_CalleeCall",
    "kind": "code"
   },
   {
@@ -588,7 +588,7 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::CallsConstructFromOutfitManager_Read",
+   "name": "pa::UIGamePlayControlCommonInfoDescription::Ctor_VtableStore",
    "kind": "code"
   },
   {
@@ -764,7 +764,7 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::ClientMoveItem",
+   "name": "InventoryTransfer::ClientMoveItem",
    "kind": "function"
   },
   {
@@ -836,7 +836,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::OutfitManagerSite_Read3",
+   "name": "pa::uiCommonScript::UIGamePlayControlCommonModal::Dtor_VtableStore",
    "kind": "code"
   },
   {
@@ -912,7 +912,7 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::UsesGameDataSaveModalMessage_Call",
+   "name": "GameDataLoadUi::SaveModal_PrepareTextEditCall",
    "kind": "code"
   },
   {
@@ -1012,31 +1012,31 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSite_Read4",
+   "name": "pa::uiCommonScript::UIGamePlayControlRootHudOver::AllocAndConstruct_VtableStore",
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSite_Read5",
+   "name": "pa::uiCommonScript::UIGamePlayControlTextEditModal::Alloc0x160_VtableStore",
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSite_Read6",
+   "name": "pa::uiCommonScript::UIGamePlayControlTextEditModal::Alloc0x178_VtableStore",
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSite_Read7",
+   "name": "pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot::AllocAndConstruct_VtableStore",
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSite_Read8",
+   "name": "pa::uiCommonScript::UIGamePlayControlCommon_ItemSelector::AllocAndConstruct_VtableStore",
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSite_Read9",
+   "name": "pa::uiCommonScript::UIGamePlayControlCommon_RadialPageList::AllocAndConstruct_VtableStore",
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSite_Read10",
+   "name": "pa::uiCommonScript::UIGamePlayControlCommon_RadialCursor::AllocAndConstruct_VtableStore",
    "kind": "code"
   },
   {
@@ -1360,11 +1360,11 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSite_Call16",
+   "name": "UIGamePlayControlRootQuickSlot::DispatchInput_GetSelectedControlCall",
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSite_Call17",
+   "name": "UIGamePlayControlRootQuickSlot::DispatchInput_Slot123Call",
    "kind": "code"
   },
   {
@@ -1400,7 +1400,7 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSite_Call18",
+   "name": "ItemDetailModalMessage::Prepare_SubCall",
    "kind": "code"
   },
   {
@@ -1460,7 +1460,7 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSiteAZ",
+   "name": "Actor::IsInBattle_EntrySite",
    "kind": "code"
   },
   {
@@ -1520,7 +1520,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::OutfitManagerSiteBD",
+   "name": "UIClassList::Remove_EntrySite",
    "kind": "code"
   },
   {
@@ -1528,15 +1528,15 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::OutfitManagerSite_Call19",
+   "name": "UiControl::PrepareTextEditModal_ResetCall",
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSite_Call20",
+   "name": "UiControl::PrepareTextEditModal_SentinelResetCall",
    "kind": "code"
   },
   {
-   "name": "Unclassified::OutfitManagerSiteBF",
+   "name": "pa::ReflectObjectElement::InitBinding_FlagsMask",
    "kind": "code"
   },
   {
@@ -1683,28 +1683,28 @@
    {
     "ids": [
      "Actor::IsInBattle",
-     "Unclassified::CallsAcquireFromOutfitManager_Call"
+     "Actor::IsNotInBattle_IsInBattleCall"
     ],
     "n": 1
    },
    {
     "ids": [
      "Actor::IsInBattle",
-     "Unclassified::CallsAcquireFromOutfitManager_Call2"
+     "Actor::BattleCheck_IsInBattleCall"
     ],
     "n": 1
    },
    {
     "ids": [
      "Actor::IsInBattle",
-     "Unclassified::CallsReleaseFromOutfitManager_Call2"
+     "Actor::BattleZoneCheck_IsInBattleCall"
     ],
     "n": 1
    },
    {
     "ids": [
      "Actor::IsInBattle",
-     "Unclassified::OutfitManagerSiteAZ"
+     "Actor::IsInBattle_EntrySite"
     ],
     "n": 1
    },
@@ -1861,7 +1861,7 @@
    {
     "ids": [
      "ClientActorScope::Release",
-     "Unclassified::OutfitManagerFunctionAN"
+     "PAFrameBatchMaterialChange::ApplyFloatParameter"
     ],
     "n": 1
    },
@@ -1950,7 +1950,7 @@
    {
     "ids": [
      "ClientFrameEventModelAttachmentSocket::Process_Callee",
-     "Unclassified::UsesHelm_Site"
+     "ClientEquipSlotActorComponent::SetHelmVisibility_Site"
     ],
     "n": 1
    },
@@ -2002,14 +2002,14 @@
    {
     "ids": [
      "EffectParameters::ApplyToObject",
-     "Unclassified::OutfitManagerSiteAE"
+     "ClientFrameEventIllusionEffect::Apply_ApplyParametersCall"
     ],
     "n": 1
    },
    {
     "ids": [
      "EffectParameters::ApplyToObject",
-     "Unclassified::OutfitManagerSiteZ"
+     "EffectParameters::ApplyMeshParameter_ApplyToObjectCall"
     ],
     "n": 1
    },
@@ -2073,7 +2073,7 @@
    {
     "ids": [
      "ItemDetailModalMessage::Prepare_Callee",
-     "Unclassified::OutfitManagerSite_Call18"
+     "ItemDetailModalMessage::Prepare_SubCall"
     ],
     "n": 1
    },
@@ -2136,7 +2136,7 @@
    {
     "ids": [
      "ReflectObjectDispatch::ApplyWithLock",
-     "Unclassified::OutfitManagerSiteAQ"
+     "PAFrameBatchMaterialChange::ApplyFloatParameter_Site2"
     ],
     "n": 1
    },
@@ -2201,7 +2201,7 @@
     "ids": [
      "StringStorage::Release",
      "UiControl::PrepareTextEditModal_Callee",
-     "Unclassified::UsesGameDataSaveModalMessage_Call"
+     "GameDataLoadUi::SaveModal_PrepareTextEditCall"
     ],
     "n": 1
    },
@@ -2230,7 +2230,7 @@
    {
     "ids": [
      "StringStorage::Release",
-     "Unclassified::CallsReleaseFromOutfitManager_Call"
+     "Actor::BattleZoneCheck_ReleaseStringCall"
     ],
     "n": 1
    },
@@ -2244,7 +2244,7 @@
    {
     "ids": [
      "StringStorage::Release",
-     "Unclassified::OutfitManagerSite_Read3"
+     "pa::uiCommonScript::UIGamePlayControlCommonModal::Dtor_VtableStore"
     ],
     "n": 1
    },
@@ -2265,7 +2265,7 @@
    {
     "ids": [
      "StringStorage::sEmptyString",
-     "Unclassified::OutfitManagerSite_Read8"
+     "pa::uiCommonScript::UIGamePlayControlCommon_ItemSelector::AllocAndConstruct_VtableStore"
     ],
     "n": 1
    },
@@ -2474,7 +2474,7 @@
    {
     "ids": [
      "UIClassList::Remove",
-     "Unclassified::OutfitManagerSiteBD"
+     "UIClassList::Remove_EntrySite"
     ],
     "n": 1
    },
@@ -2563,7 +2563,7 @@
    {
     "ids": [
      "UIGamePlayControlRootQuickSlot::GetSelectedControl",
-     "Unclassified::OutfitManagerSite_Call16"
+     "UIGamePlayControlRootQuickSlot::DispatchInput_GetSelectedControlCall"
     ],
     "n": 1
    },
@@ -2610,14 +2610,14 @@
    {
     "ids": [
      "UiControl::PrepareTextEditModal_Callee",
-     "Unclassified::OutfitManagerSite_Call19"
+     "UiControl::PrepareTextEditModal_ResetCall"
     ],
     "n": 1
    },
    {
     "ids": [
      "UiControl::PrepareTextEditModal_Callee",
-     "Unclassified::OutfitManagerSite_Call20"
+     "UiControl::PrepareTextEditModal_SentinelResetCall"
     ],
     "n": 1
    },
@@ -2820,7 +2820,7 @@
    },
    {
     "ids": [
-     "Unclassified::CallsConstructFromOutfitManager_Read"
+     "pa::UIGamePlayControlCommonInfoDescription::Ctor_VtableStore"
     ],
     "n": 1
    },
@@ -2854,52 +2854,52 @@
    },
    {
     "ids": [
-     "Unclassified::ClientMoveItem"
+     "InventoryTransfer::ClientMoveItem"
     ],
     "n": 2
    },
    {
     "ids": [
-     "Unclassified::EffectObjectVtable_615C7D0",
-     "Unclassified::OutfitManagerFunctionBE",
+     "EffectParameters::UInt32ParamBlockVtable",
+     "pa::ReflectObjectElement::InitBinding",
      "Unclassified::OutfitManagerSiteAS"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::EffectObjectVtable_615C7D0",
-     "Unclassified::OutfitManagerFunctionBE",
+     "EffectParameters::UInt32ParamBlockVtable",
+     "pa::ReflectObjectElement::InitBinding",
      "Unclassified::OutfitManagerSiteG"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::EffectObjectVtable_615C7D0",
-     "Unclassified::OutfitManagerFunctionBE",
-     "Unclassified::OutfitManagerSiteU"
+     "EffectParameters::UInt32ParamBlockVtable",
+     "pa::ReflectObjectElement::InitBinding",
+     "EffectParameters::ApplyToObject_LeaUIntBlock"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::EffectObjectVtable_615C7D0",
+     "EffectParameters::UInt32ParamBlockVtable",
      "Unclassified::OutfitManagerSiteH"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::EffectParameterBlockVtable_615D3D0"
+     "EffectParameters::FloatParamBlockVtable"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::EffectParameterBlockVtable_615D3D0",
-     "Unclassified::OutfitManagerFunctionBE",
-     "Unclassified::OutfitManagerSiteAP"
+     "EffectParameters::FloatParamBlockVtable",
+     "pa::ReflectObjectElement::InitBinding",
+     "PAFrameBatchMaterialChange::ApplyFloatParameter_Site"
     ],
     "n": 1
    },
@@ -2917,14 +2917,14 @@
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerFunctionAN"
+     "PAFrameBatchMaterialChange::ApplyFloatParameter"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerFunctionAN",
-     "Unclassified::OutfitManagerSiteAX"
+     "PAFrameBatchMaterialChange::ApplyFloatParameter",
+     "PAFrameBatchMaterialChange::ApplyFloatParameter_Call"
     ],
     "n": 1
    },
@@ -2937,7 +2937,7 @@
    {
     "ids": [
      "Unclassified::OutfitManagerFunctionBB",
-     "Unclassified::OutfitManagerSiteX"
+     "EffectParameters::ApplyMeshParameter_CollectByTagsCall"
     ],
     "n": 1
    },
@@ -2957,27 +2957,27 @@
    {
     "ids": [
      "Unclassified::OutfitManagerFunctionBC",
-     "Unclassified::OutfitManagerSiteAD"
+     "ClientFrameEventIllusionEffect::Apply_CollectEffectsCall"
     ],
     "n": 1
    },
    {
     "ids": [
      "Unclassified::OutfitManagerFunctionBC",
-     "Unclassified::OutfitManagerSiteY"
+     "EffectParameters::ApplyMeshParameter_CollectInstancesCall"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerFunctionBE"
+     "pa::ReflectObjectElement::InitBinding"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerFunctionBE",
-     "Unclassified::OutfitManagerSiteR"
+     "pa::ReflectObjectElement::InitBinding",
+     "EffectParameters::ApplyToObject_SaveThis"
     ],
     "n": 1
    },
@@ -3049,7 +3049,7 @@
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerSiteAR",
+     "PAFrameBatchMaterialChange::ApplyFloatParameter_Site3",
      "pa::ScopeAttacherBase::vftable"
     ],
     "n": 1
@@ -3068,7 +3068,7 @@
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerSiteBF"
+     "pa::ReflectObjectElement::InitBinding_FlagsMask"
     ],
     "n": 1
    },
@@ -3080,19 +3080,19 @@
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerSiteP"
+     "pa::GameSkinnedDecalElement::Slot0_ParamRead"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerSiteQ"
+     "pa::GameSkinnedDecalElement::Slot0_ApplyCall"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerSiteW"
+     "EffectParameters::ApplyToObject_SubFloat"
     ],
     "n": 1
    },
@@ -3112,14 +3112,14 @@
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerSite_Call12",
+     "pa::UIBaseScriptObject::Slot5_CalleeCall",
      "pa::UIBaseScriptObject::Slot5_Callee"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerSite_Call17",
+     "UIGamePlayControlRootQuickSlot::DispatchInput_Slot123Call",
      "pa::uiCommonScript::UIGamePlayControlRootQuickSlot::Slot123"
     ],
     "n": 1
@@ -3182,13 +3182,13 @@
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerSite_Read"
+     "pa::UIBaseScriptObject::Ctor_VtableStore"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerSite_Read10"
+     "pa::uiCommonScript::UIGamePlayControlCommon_RadialCursor::AllocAndConstruct_VtableStore"
     ],
     "n": 1
    },
@@ -3212,31 +3212,31 @@
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerSite_Read4"
+     "pa::uiCommonScript::UIGamePlayControlRootHudOver::AllocAndConstruct_VtableStore"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerSite_Read5"
+     "pa::uiCommonScript::UIGamePlayControlTextEditModal::Alloc0x160_VtableStore"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerSite_Read6"
+     "pa::uiCommonScript::UIGamePlayControlTextEditModal::Alloc0x178_VtableStore"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerSite_Read7"
+     "pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot::AllocAndConstruct_VtableStore"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::OutfitManagerSite_Read9"
+     "pa::uiCommonScript::UIGamePlayControlCommon_RadialPageList::AllocAndConstruct_VtableStore"
     ],
     "n": 1
    },
@@ -3353,20 +3353,20 @@
    },
    {
     "ids": [
-     "Unclassified::UsesHelm"
+     "ClientEquipSlotActorComponent::SetHelmVisibility"
     ],
     "n": 2
    },
    {
     "ids": [
-     "Unclassified::UsesHelm",
+     "ClientEquipSlotActorComponent::SetHelmVisibility",
      "pa::ClientEquipSlotActorComponent::Slot45_Callee_Call"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::UsesHelm_Read"
+     "ClientEquipSlotActorComponent::SetHelmVisibility_Read"
     ],
     "n": 1
    },
@@ -4447,7 +4447,7 @@
     "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot47",
     "pa::ClientEquipSlotActorComponent::Slot45_Callee",
     "CharacterInfo::GetByRow",
-    "Unclassified::UsesHelm",
+    "ClientEquipSlotActorComponent::SetHelmVisibility",
     "pa::ClientEquipSlotActorComponent::Slot45",
     "Appearance::BuildPartDescriptor",
     "Appearance::EvaluatePartVisibility",
@@ -4496,7 +4496,7 @@
     "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot47",
     "pa::ClientEquipSlotActorComponent::Slot45_Callee",
     "CharacterInfo::GetByRow",
-    "Unclassified::UsesHelm",
+    "ClientEquipSlotActorComponent::SetHelmVisibility",
     "pa::ClientEquipSlotActorComponent::Slot45",
     "Appearance::BuildPartDescriptor",
     "Appearance::EvaluatePartVisibility",
@@ -4578,7 +4578,7 @@
     "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot47",
     "pa::ClientEquipSlotActorComponent::Slot45_Callee",
     "CharacterInfo::GetByRow",
-    "Unclassified::UsesHelm",
+    "ClientEquipSlotActorComponent::SetHelmVisibility",
     "pa::ClientEquipSlotActorComponent::Slot45",
     "Appearance::BuildPartDescriptor",
     "Appearance::EvaluatePartVisibility",
@@ -4670,7 +4670,7 @@
     "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot47",
     "pa::ClientEquipSlotActorComponent::Slot45_Callee",
     "CharacterInfo::GetByRow",
-    "Unclassified::UsesHelm",
+    "ClientEquipSlotActorComponent::SetHelmVisibility",
     "pa::ClientEquipSlotActorComponent::Slot45",
     "Appearance::BuildPartDescriptor",
     "Appearance::EvaluatePartVisibility",

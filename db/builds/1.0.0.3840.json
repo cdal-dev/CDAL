@@ -178,6 +178,10 @@
       "value": "0x73F2178",
       "status": "resolved"
     },
+    "53": {
+      "value": "0x3E5590",
+      "status": "resolved"
+    },
     "54": {
       "value": "0x375E990",
       "status": "resolved"
@@ -8560,6 +8564,18 @@
     },
     "3386": {
       "value": "0xDE2DE50",
+      "status": "resolved"
+    },
+    "3389": {
+      "value": "0x3E5320",
+      "status": "resolved"
+    },
+    "3391": {
+      "value": "0x5619C0",
+      "status": "resolved"
+    },
+    "3394": {
+      "value": "0x5AA2D0",
       "status": "resolved"
     },
     "3414": {
@@ -19157,6 +19173,10 @@
     "6157": {
       "value": "0x275F510",
       "status": "resolved"
+    },
+    "6170": {
+      "value": "0x43C9410",
+      "status": "resolved"
     }
   },
   "unavailable": {
@@ -19217,7 +19237,6 @@
     "3413": "changed-meaning"
   },
   "quarantined": {
-    "53": "held: the info-table lookups took the adapter/worker shape on 1.0.0.3840 (PF-006, as 3389, 3391, 3392, 3394 and 5684); CharacterInfo's worker and any adapter were not identified, and no old signature matches",
     "95": "changed meaning on 1.0.0.3840: the u16* adapter is gone; callers pass ItemInfoManager in RCX and the ordinal by value in EDX to the table lookup at 0x3EA540, which returns null instead of the empty row, so BSX's GetByRow call would pass the wrong arguments (PF-074)",
     "109": "changed meaning on 1.0.0.3840: the row lookup no longer takes a pointer to a u16 key in rcx and loads the global table itself",
     "115": "changed meaning on 1.0.0.3840: the condition lookup takes the manager in rcx and the row by value in edx; no global load inside",
@@ -19251,12 +19270,9 @@
     "3043": "changed meaning on 1.0.0.3840: the by-pointer row lookup became a by-value one (PF-006, PF-074): callers load the manager into RCX, pass the key by value in EDX, and pick a fallback record with cmovne after the call, so a hook or call written for 1.0.0.3732 sees another contract here",
     "3387": "changed meaning on 1.0.0.3840: the ItemGroupInfo::GetByRow(const u16* row) adapter is gone; callers now load the manager global into RCX and call the by-value worker 0x3EAA80 (RCX=manager, EDX=ordinal), with a cmovne fallback to an empty-row global",
     "3388": "changed meaning on 1.0.0.3840: the SkillInfo::GetByRow(const u16* row) adapter is gone; callers now load the manager global into RCX and call the by-value worker 0x3EAE70 (RCX=manager, EDX=ordinal), with a cmovne fallback to an empty-row global",
-    "3389": "held: on 1.0.0.3840 the lookup is a by-value worker at 0x3EB3B0 (RCX = manager, EDX = row, returns null when missing; PF-006 shape); the only const u16* adapter is 0x8AA0E00, reached through a jmp thunk at 0x3E5320; a maintainer must pick which shape this ID keeps",
     "3390": "changed meaning on 1.0.0.3840: the FactionNodeInfo::GetByRow(const u16* row) adapter is gone; callers now load the manager global into RCX and call the by-value worker 0x535D20 (RCX=manager, EDX=ordinal), with a cmovne fallback to an empty-row global",
-    "3391": "held: on 1.0.0.3840 the lookup is a by-value worker at 0x563760 (RCX = manager, EDX = row, returns null when missing; PF-006 shape) and the const u16* adapter at 0x5619C0 has 1 caller; a maintainer must pick which shape this ID keeps",
-    "3392": "held: on 1.0.0.3840 the lookup is a by-value worker at 0x567BE0 (RCX = manager, EDX = row, returns null when missing; PF-006 shape) and every caller inlines the const u16* load, no adapter found; a maintainer must pick which shape this ID keeps",
+    "3392": "changed meaning on 1.0.0.3840: the lookup is a by-value worker at 0x567BE0 (RCX = EquipGroupInfoManager::sInstance, EDX = u16 row, 245 callers) and no const u16* adapter exists (PF-006, PF-074)",
     "3393": "changed meaning on 1.0.0.3840: the FieldInfo::GetByRow(const u16* row) adapter is gone; callers now load the manager global into RCX and call the by-value worker 0x5B1960 (RCX=manager, EDX=ordinal), with a cmovne fallback to an empty-row global",
-    "3394": "held: on 1.0.0.3840 the lookup is a by-value worker at 0x5B1C00 (RCX = manager, EDX = row, returns null when missing; PF-006 shape) and the const u16* adapter at 0x5AA2D0 has 5 callers; a maintainer must pick which shape this ID keeps",
     "3395": "changed meaning on 1.0.0.3840: the QuestGaugeInfo::GetByRow(const u16* row) adapter is gone; callers now load the manager global into RCX and call the by-value worker 0x6F5750 (RCX=manager, EDX=ordinal), with a cmovne fallback to an empty-row global",
     "3396": "changed meaning on 1.0.0.3840: the StatusGroupInfo::GetByRow(const u16* row) adapter is gone; callers now load the manager global into RCX and call the by-value worker 0x75F980 (RCX=manager, EDX=ordinal), with a cmovne fallback to an empty-row global",
     "3397": "changed meaning on 1.0.0.3840: the u16* row adapter is gone; callers pass the manager in RCX and the ordinal by value in EDX to the table lookup (0x7A6A20), which returns null instead of the empty row (PF-074)",
@@ -19338,7 +19354,7 @@
     "5677": "changed meaning on 1.0.0.3840: the row key is passed by value in edx again (as on 1.0.0.3576), not as a pointer [rbp+0x77] in rcx",
     "5682": "changed meaning on 1.0.0.3840: the site no longer passes the outer object; rcx is the sub-object [[obj+0x68]+0x110] again as on 3576",
     "5683": "changed meaning on 1.0.0.3840: the by-pointer row lookup became a by-value one (PF-006, PF-074): callers load the manager into RCX, pass the key by value in EDX, and pick a fallback record with cmovne after the call, so a hook or call written for 1.0.0.3732 sees another contract here",
-    "5684": "held: on 1.0.0.3840 the body is a by-value worker at 0x3EABD0 (RCX = manager, EDX = row, returns null when missing; PF-006 shape) and the const u16* adapter at 0x3E5270 has only 12 callers; a maintainer must pick which shape this ID keeps",
+    "5684": "changed meaning on 1.0.0.3840: the direct body at 0x3EABD0 (663 callers) now takes (RCX = StringInfoManager::sInstance, EDX = u16 row) by value and returns null; use StringInfo::GetByRow (112) for the const u16* wrapper",
     "5721": "changed meaning on 1.0.0.3840: the CharacterInfo::GetByRow call (ID 53) is gone; the row is now looked up with call 0x3EA690 using rcx=global 0x73F2178 and edx=u16 key, with a fallback record from global 0x736CF90, and the character type is read at +0x23, not +0x27",
     "5723": "changed meaning on 1.0.0.3840: the CharacterInfo::GetByRow call (ID 53) is gone; the row is now looked up with call to a table lookup using rcx=global 0x73F2178 and edx=u16 key",
     "5731": "changed meaning on 1.0.0.3840: the by-pointer row lookup became a by-value one (PF-006, PF-074): callers load the manager into RCX, pass the key by value in EDX, and pick a fallback record with cmovne after the call, so a hook or call written for 1.0.0.3732 sees another contract here",

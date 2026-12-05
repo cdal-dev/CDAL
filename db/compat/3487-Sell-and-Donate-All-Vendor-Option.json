@@ -56,7 +56,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::ClientMoveItem",
+   "name": "InventoryTransfer::ClientMoveItem",
    "kind": "function"
   },
   {
@@ -124,7 +124,7 @@
    },
    {
     "ids": [
-     "Unclassified::ClientMoveItem"
+     "InventoryTransfer::ClientMoveItem"
     ],
     "n": 1
    },
@@ -777,7 +777,7 @@
    ],
    "ids": [
     "Unclassified::SellAndDonateAllVendorOptionFunctionA",
-    "Unclassified::ClientMoveItem",
+    "InventoryTransfer::ClientMoveItem",
     "InventoryOperation::PrepareItemForNpcStore",
     "DonationRecord::ApplyReceivedList",
     "TrocTrAddDonationItemCountToCampListAck::Slot2",
@@ -843,7 +843,7 @@
    ],
    "ids": [
     "Unclassified::SellAndDonateAllVendorOptionFunctionA",
-    "Unclassified::ClientMoveItem",
+    "InventoryTransfer::ClientMoveItem",
     "InventoryOperation::PrepareItemForNpcStore",
     "DonationRecord::ApplyReceivedList",
     "TrocTrAddDonationItemCountToCampListAck::Slot2",
@@ -895,7 +895,7 @@
    ],
    "ids": [
     "Unclassified::SellAndDonateAllVendorOptionFunctionA",
-    "Unclassified::ClientMoveItem",
+    "InventoryTransfer::ClientMoveItem",
     "InventoryOperation::PrepareItemForNpcStore",
     "DonationRecord::ApplyReceivedList",
     "TrocTrAddDonationItemCountToCampListAck::Slot2",
@@ -937,7 +937,7 @@
    "cdal": "0.7.6 e31226fff666",
    "ids": [
     "Unclassified::SellAndDonateAllVendorOptionFunctionA",
-    "Unclassified::ClientMoveItem",
+    "InventoryTransfer::ClientMoveItem",
     "InventoryOperation::PrepareItemForNpcStore",
     "DonationRecord::ApplyReceivedList",
     "TrocTrAddDonationItemCountToCampListAck::Slot2",
@@ -965,7 +965,7 @@
    "cdal": "0.7.6 e31226fff666",
    "ids": [
     "Unclassified::SellAndDonateAllVendorOptionFunctionA",
-    "Unclassified::ClientMoveItem",
+    "InventoryTransfer::ClientMoveItem",
     "InventoryOperation::PrepareItemForNpcStore",
     "DonationRecord::ApplyReceivedList",
     "TrocTrAddDonationItemCountToCampListAck::Slot2",
@@ -1101,7 +1101,7 @@
    "cdal": "0.7.8 9a5716644169",
    "ids": [
     "Unclassified::SellAndDonateAllVendorOptionFunctionA",
-    "Unclassified::ClientMoveItem",
+    "InventoryTransfer::ClientMoveItem",
     "InventoryOperation::PrepareItemForNpcStore",
     "DonationRecord::ApplyReceivedList",
     "TrocTrAddDonationItemCountToCampListAck::Slot2",

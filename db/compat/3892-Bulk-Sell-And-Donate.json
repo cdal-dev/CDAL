@@ -28,7 +28,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::ClientMoveItem",
+   "name": "InventoryTransfer::ClientMoveItem",
    "kind": "function"
   },
   {
@@ -40,7 +40,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::ClientMoveItem_Site",
+   "name": "InventoryTransfer::ClientMoveItem_Site",
    "kind": "code"
   },
   {
@@ -442,13 +442,13 @@
    },
    {
     "ids": [
-     "Unclassified::ClientMoveItem"
+     "InventoryTransfer::ClientMoveItem"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::ClientMoveItem_Site"
+     "InventoryTransfer::ClientMoveItem_Site"
     ],
     "n": 1
    },

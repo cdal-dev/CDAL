@@ -473,8 +473,12 @@ typedef struct bsx_lua_approval_service_v2 {
 } bsx_lua_approval_service_v2;
 
 /* get_service("BSX.Overlay.State/1") and get_service("BSX.ExternalMenu.State/1").
- * Exposed by BSX.Overlay (and optionally by an external mod-menu bridge) so BSX.Lua
- * can auto-release script input capture while any menu is open. */
+ * BSX.Overlay.State/1 is provided by BSX.Overlay. BSX.ExternalMenu.State/1 is
+ * provided by an external mod-menu bridge plugin in BSX/plugins via
+ * bsx_interface.register_service (BSX.asi's bsx_get_service is read-only lookup).
+ * BSX.Lua queries BSX.ExternalMenu.State/1 dynamically so game.input.set_capture
+ * auto-releases and bsx.ui.mouse().external_menu_open reports when an external
+ * menu is open. */
 #define BSX_OVERLAY_STATE_SERVICE_V1 "BSX.Overlay.State/1"
 #define BSX_EXTERNAL_MENU_STATE_SERVICE_V1 "BSX.ExternalMenu.State/1"
 #define BSX_OVERLAY_STATE_VERSION 1u

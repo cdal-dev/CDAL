@@ -10,6 +10,7 @@
 //! - [`scaffold`]: new projects that already follow the rules (C++ plugin, BSX plugin, BSX Lua script).
 //! - [`doctor`]: finds the game, names its build and checks the CDAL, BSX and ASI loader install.
 //! - [`hookslog`]: reads CDAL/hooks.log.
+//! - [`lastrun`]: reads local run diagnostics (session.json, notes, kept runs, and logs).
 //! - [`i18n`]: the translations of the texts the app shows (English for the command line).
 //! - [`pe`]: PE fingerprint, file version and imports.
 //! - [`fetch`]: downloads a mod's source from GitHub, for porting a mod you only had the .asi of.
@@ -30,6 +31,7 @@ pub mod hookslog;
 pub mod i18n;
 pub mod ids_update;
 pub mod inspect;
+pub mod lastrun;
 pub mod mcp;
 pub mod pe;
 pub mod plan;

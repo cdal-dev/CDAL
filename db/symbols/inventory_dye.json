@@ -66,7 +66,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 3, "how": "The reader for PartPrefabDyeSlotInfo calls this with reader RCX and the _meshFileName slot at output+0x20 in RDX, and its failure branch names that field. It reads a four-byte length through reader slot +0x28, reads the bytes, terminates them on the short path, and assigns the string through a helper that releases the previous +0x10 reference count.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "The reader for PartPrefabDyeSlotInfo calls this with reader RCX and the _meshFileName slot at output+0x20 in RDX, and its failure branch names that field. It reads a four-byte length through reader slot +0x28, reads the bytes, terminates them on the short path, and assigns the string through a helper that releases the previous +0x10 reference count.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 5694,
@@ -122,7 +130,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The same function uses the Korean InventoryInfo._key, _defaultSlotCount and _maxSlotCount failure messages. The virtual reads use RCX as the reader and place the key and slot counts into RDX’s row at +0x08, +0x10 and +0x14.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The same function uses the Korean InventoryInfo._key, _defaultSlotCount and _maxSlotCount failure messages. The virtual reads use RCX as the reader and place the key and slot counts into RDX’s row at +0x08, +0x10 and +0x14.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 815,
@@ -191,7 +207,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 4, "how": "The bucket writer calls this with the InventoryInfo row in RCX and the incoming item’s u16 row in RDX, and refuses the write if AL is zero. After the key checks gated by row+0x0C, the function rejects matches in the four-byte-entry list at +0x28, then accepts through the list at +0x18 when it is empty or matches.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "The bucket writer calls this with the InventoryInfo row in RCX and the incoming item’s u16 row in RDX, and refuses the write if AL is zero. After the key checks gated by row+0x0C, the function rejects matches in the four-byte-entry list at +0x28, then accepts through the list at +0x18 when it is empty or matches.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 816,
@@ -284,7 +308,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 4, "how": "ServerInventoryActorComponent slot 13 passes a planned record and its signed slot to the placement helper, which calls a jump stub with the bucket in RCX and status in RDX. The body at the stub’s target checks eligibility, indexes 0xC8-byte values, copies or merges the input and updates the used count at bucket+0x12.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "ServerInventoryActorComponent slot 13 passes a planned record and its signed slot to the placement helper, which calls a jump stub with the bucket in RCX and status in RDX. The body at the stub’s target checks eligibility, indexes 0xC8-byte values, copies or merges the input and updates the used count at bucket+0x12.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 817,
@@ -318,7 +350,8 @@
         {
           "pattern": "rtti .?AVServerInventoryActorComponent@pa@@",
           "ops": [
-            "ptr 0x68"
+            "ptr 0x68",
+            "expect 48 89 54 24 ?? 48 89 4C 24 ?? 55 53"
           ],
           "source": "CDAL dlc-ids2 (RTTI slot 13)"
         },
@@ -387,7 +420,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The loader initializes a 0x28-byte row before passing it to this reader in RDX. The reader uses the Korean PartPrefabDyeSlotInfo._stringKey, _key, _subMeshList and _meshFileName failure messages and returns an AL status.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The loader initializes a 0x28-byte row before passing it to this reader in RDX. The reader uses the Korean PartPrefabDyeSlotInfo._stringKey, _key, _subMeshList and _meshFileName failure messages and returns an AL status.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 820,
@@ -483,7 +524,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 4, "how": "The PartPrefabDyeSlotInfo reader passes its output+0x10 as RDX to this call and uses the _subMeshList error on failure. The callee reads a u32 count through slot +0x28, then grows and appends to the 0x38-byte-record vector.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "The PartPrefabDyeSlotInfo reader passes its output+0x10 as RDX to this call and uses the _subMeshList error on failure. The callee reads a u32 count through slot +0x28, then grows and appends to the 0x38-byte-record vector.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 821,
@@ -776,7 +825,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The function sign-extends R8W, resolves the InventoryInfo row from the bucket’s +0x10 key, and bounds the change using definition+0x10 and +0x14. It adds the signed input to bucket+0x16, updates +0x14 and +0x18, writes zero to the supplied result and returns it in RAX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The function sign-extends R8W, resolves the InventoryInfo row from the bucket’s +0x10 key, and bounds the change using definition+0x10 and +0x14. It adds the signed input to bucket+0x16, updates +0x14 and +0x18, writes zero to the supplied result and returns it in RAX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1102,
@@ -980,7 +1037,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Inside the InventoryInfo reader, this eight-byte movzx loads the successful two-byte virtual read from [RSP+0x88]. The next instruction writes AX to [RDI+0x08], and the failed read branches to the InventoryInfo._key diagnostic.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Inside the InventoryInfo reader, this eight-byte movzx loads the successful two-byte virtual read from [RSP+0x88]. The next instruction writes AX to [RDI+0x08], and the failed read branches to the InventoryInfo._key diagnostic.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1222,
@@ -1009,7 +1074,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 3, "how": "In the protected bucket writer, movzx EBX,[RBP+0x08] loads the row of the R8 item input saved in RBP. The code copies that row to a stack word and passes it to the eligibility function, whose false result stores a refusal status through R15.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "In the protected bucket writer, movzx EBX,[RBP+0x08] loads the row of the R8 item input saved in RBP. The code copies that row to a stack word and passes it to the eligibility function, whose false result stores a refusal status through R15.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1223,
@@ -1036,7 +1109,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "After reading the current acknowledgement tag into R8W and rejecting 0xFFFF, this eight-byte mov loads [R12+0xA0] into RCX. The ensuing loop scans the component’s 0xD0-byte equipped-item records for the tag at +0xC8.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "After reading the current acknowledgement tag into R8W and rejecting 0xFFFF, this eight-byte mov loads [R12+0xA0] into RCX. The ensuing loop scans the component’s 0xD0-byte equipped-item records for the tag at +0xC8.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1238,
@@ -1082,7 +1163,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {"signature": 4, "how": "In ServerInventoryActorComponent slot 13, this movzx takes the planned slot from [RDI+0xD8] into R9D on both images. The next instructions pass RDI in R8, local status storage in RDX and R15 in RCX to the placement helper, then advance the 0xE0-byte record.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "In ServerInventoryActorComponent slot 13, this movzx takes the planned slot from [RDI+0xD8] into R9D on both images. The next instructions pass RDI in R8, local status storage in RDX and R15 in RCX to the placement helper, then advance the 0xE0-byte record.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1235,
@@ -1135,7 +1224,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 3, "how": "After the _subMeshList capacity check, mov EAX,[RBX+8] loads the vector count and the next code multiplies it by 0x38. The reader adds the backing pointer, copies the temporary [RBP-0x40] record there and increments the count.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "After the _subMeshList capacity check, mov EAX,[RBX+8] loads the vector count and the next code multiplies it by 0x38. The reader adds the backing pointer, copies the temporary [RBP-0x40] record there and increments the count.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1264,
@@ -1192,11 +1289,21 @@
         },
         {
           "pattern": "66 39 06 0F 85 ?? ?? ?? ?? 83 7E 20 00 75 ?? 83 7E 30 00 0F 84",
-          "ops": ["add 9"],
+          "ops": [
+            "add 9"
+          ],
           "source": "written from the game's code on 1.0.0.3850: same AcceptsItem site (cmp dword ptr [rsi+0x20],0 after the key-check jne; the zero-count branch tests [rsi+0x30] with a plain cmp again); unique on 3850, fails cleanly on 3840"
         }
       ],
-      "game_code": {"signature": 5, "how": "After the InventoryInfo key gate, cmp dword ptr [RSI+0x20],0 tests the first count checked by the function. Its zero path explicitly tests the second count at +0x30 before the category-list logic.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 5,
+        "how": "After the InventoryInfo key gate, cmp dword ptr [RSI+0x20],0 tests the first count checked by the function. Its zero path explicitly tests the second count at +0x30 before the category-list logic.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1277,
@@ -1223,7 +1330,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The visual equipment setter takes the list address with lea RSI,[R13+0x208]. The following code reads its count and backing pointer and searches 0x18-byte entries by the first word against R15W.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The visual equipment setter takes the list address with lea RSI,[R13+0x208]. The following code reads its count and backing pointer and searches 0x18-byte entries by the first word against R15W.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1279,
@@ -1256,7 +1371,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "The equipped-row lookup reads the record count, then this imul computes count times 0xD0 in R10 and the next add forms the end pointer from RBX. The loop compares the requested R8W tag with each record’s +0xC8 word.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The equipped-row lookup reads the record count, then this imul computes count times 0xD0 in R10 and the next add forms the end pointer from RBX. The loop compares the requested R8W tag with each record’s +0xC8 word.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1375,
@@ -1285,7 +1408,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 3, "how": "The bucket writer reaches this mov RDX,RBP when the destination is the sentinel, has row 0xFFFF or has a nonpositive amount. RCX still holds the selected item value, the next call copies the incoming value from RBP, and the path continues to used-count bookkeeping.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "The bucket writer reaches this mov RDX,RBP when the destination is the sentinel, has row 0xFFFF or has a nonpositive amount. RCX still holds the selected item value, the next call copies the incoming value from RBP, and the path continues to used-count bookkeeping.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1387,
@@ -1316,7 +1447,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 3, "how": "The InventoryInfo reader uses this lea to set RDX to RDI+0x10, then calls reader vtable slot +0x28 with RCX=RBX and size 2 in R8D. The immediate failure path uses the Korean InventoryInfo._defaultSlotCount diagnostic.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "The InventoryInfo reader uses this lea to set RDX to RDI+0x10, then calls reader vtable slot +0x28 with RCX=RBX and size 2 in R8D. The immediate failure path uses the Korean InventoryInfo._defaultSlotCount diagnostic.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

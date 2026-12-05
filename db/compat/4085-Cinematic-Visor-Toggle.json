@@ -12,7 +12,7 @@
       "kind": "function"
     },
     {
-      "name": "Unclassified::CinematicVisorToggleFunctionA",
+      "name": "Actor::DispatchComponent0xA0Slot41",
       "kind": "function"
     },
     {
@@ -30,7 +30,7 @@
     "groups": [
       {
         "ids": [
-          "Unclassified::CinematicVisorToggleFunctionA"
+          "Actor::DispatchComponent0xA0Slot41"
         ],
         "n": 1
       },
@@ -271,7 +271,7 @@
       ],
       "ids": [
         "pa::CameraManager::Slot1",
-        "Unclassified::CinematicVisorToggleFunctionA",
+        "Actor::DispatchComponent0xA0Slot41",
         "Unclassified::CinematicVisorToggleSiteA",
         "Unclassified::CinematicVisorToggleFunctionB"
       ],
@@ -364,7 +364,7 @@
       ],
       "ids": [
         "pa::CameraManager::Slot1",
-        "Unclassified::CinematicVisorToggleFunctionA",
+        "Actor::DispatchComponent0xA0Slot41",
         "Unclassified::CinematicVisorToggleSiteA",
         "Unclassified::CinematicVisorToggleFunctionB"
       ],
@@ -482,7 +482,7 @@
       ],
       "ids": [
         "pa::CameraManager::Slot1",
-        "Unclassified::CinematicVisorToggleFunctionA",
+        "Actor::DispatchComponent0xA0Slot41",
         "Unclassified::CinematicVisorToggleSiteA",
         "Unclassified::CinematicVisorToggleFunctionB"
       ],

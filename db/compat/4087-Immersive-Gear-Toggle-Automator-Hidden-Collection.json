@@ -36,7 +36,7 @@
       "kind": "data"
     },
     {
-      "name": "Unclassified::ShipBedsUsableFunctionC",
+      "name": "pa::CommonGimmickActorComponent::SetState",
       "kind": "function"
     },
     {
@@ -48,7 +48,7 @@
       "kind": "function"
     },
     {
-      "name": "Unclassified::UsesHelm",
+      "name": "ClientEquipSlotActorComponent::SetHelmVisibility",
       "kind": "function"
     },
     {
@@ -64,7 +64,7 @@
       "kind": "function"
     },
     {
-      "name": "Unclassified::CinematicVisorToggleFunctionA",
+      "name": "Actor::DispatchComponent0xA0Slot41",
       "kind": "function"
     },
     {
@@ -125,7 +125,7 @@
       {
         "ids": [
           "ReferencedLockScope::AcquireMode0",
-          "Unclassified::ShipBedsUsableFunctionC"
+          "pa::CommonGimmickActorComponent::SetState"
         ],
         "n": 1
       },
@@ -137,7 +137,7 @@
       },
       {
         "ids": [
-          "Unclassified::CinematicVisorToggleFunctionA"
+          "Actor::DispatchComponent0xA0Slot41"
         ],
         "n": 1
       },
@@ -173,7 +173,7 @@
       },
       {
         "ids": [
-          "Unclassified::UsesHelm"
+          "ClientEquipSlotActorComponent::SetHelmVisibility"
         ],
         "n": 1
       },
@@ -276,7 +276,7 @@
       "ids": [
         "Unclassified::DynamicHiddenLanternSite",
         "Unclassified::VacuumSiteC",
-        "Unclassified::UsesHelm",
+        "ClientEquipSlotActorComponent::SetHelmVisibility",
         "Appearance::EvaluatePartVisibility",
         "MiniMap::UpdateView",
         "ReferencedLockScope::AcquireMode0",
@@ -397,14 +397,14 @@
       "ids": [
         "Unclassified::DynamicHiddenLanternSite",
         "Unclassified::VacuumSiteC",
-        "Unclassified::UsesHelm",
+        "ClientEquipSlotActorComponent::SetHelmVisibility",
         "Appearance::EvaluatePartVisibility",
         "pa::CameraManager::Slot1",
         "Unclassified::ImmersiveGearToggleAutomatorFunctionA",
         "MiniMap::UpdateView",
-        "Unclassified::CinematicVisorToggleFunctionA",
+        "Actor::DispatchComponent0xA0Slot41",
         "ReferencedLockScope::AcquireMode0",
-        "Unclassified::ShipBedsUsableFunctionC",
+        "pa::CommonGimmickActorComponent::SetState",
         "Unclassified::CinematicVisorToggleSiteA",
         "Appearance::NaturalPipeline",
         "Unclassified::ImmersiveGearToggleAutomatorFunctionB",
@@ -520,14 +520,14 @@
       "ids": [
         "Unclassified::DynamicHiddenLanternSite",
         "Unclassified::VacuumSiteC",
-        "Unclassified::UsesHelm",
+        "ClientEquipSlotActorComponent::SetHelmVisibility",
         "Appearance::EvaluatePartVisibility",
         "pa::CameraManager::Slot1",
         "Unclassified::ImmersiveGearToggleAutomatorFunctionA",
         "MiniMap::UpdateView",
-        "Unclassified::CinematicVisorToggleFunctionA",
+        "Actor::DispatchComponent0xA0Slot41",
         "ReferencedLockScope::AcquireMode0",
-        "Unclassified::ShipBedsUsableFunctionC",
+        "pa::CommonGimmickActorComponent::SetState",
         "Unclassified::CinematicVisorToggleSiteA",
         "Appearance::NaturalPipeline",
         "Unclassified::ImmersiveGearToggleAutomatorFunctionB",
@@ -638,13 +638,13 @@
       "ids": [
         "Unclassified::DynamicHiddenLanternSite",
         "Unclassified::VacuumSiteC",
-        "Unclassified::UsesHelm",
+        "ClientEquipSlotActorComponent::SetHelmVisibility",
         "Appearance::EvaluatePartVisibility",
         "pa::CameraManager::Slot1",
         "Unclassified::ImmersiveGearToggleAutomatorFunctionA",
         "MiniMap::UpdateView",
-        "Unclassified::CinematicVisorToggleFunctionA",
-        "Unclassified::ShipBedsUsableFunctionC",
+        "Actor::DispatchComponent0xA0Slot41",
+        "pa::CommonGimmickActorComponent::SetState",
         "ReferencedLockScope::AcquireMode0",
         "Unclassified::CinematicVisorToggleSiteA",
         "Appearance::NaturalPipeline",

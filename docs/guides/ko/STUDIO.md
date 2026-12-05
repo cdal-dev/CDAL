@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 0e0a0c22 -->
+<!-- translated from STUDIO.md @ 9cb16cf1 -->
 # CDAL Studio: 창 하나에서 모드 포팅하거나 시작하기
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../STUDIO.md)이 기준이에요. 오류는 CDAL Discord의 #porting-help에 알려 주세요. 링크된 페이지는 한국어라고 적힌 것 외에는 영어예요.
@@ -57,6 +57,7 @@ Studio는 **기본 모드**로 열려요. 대부분의 작성자에게 필요한
 3. **검사**는 내가 손봐야 할 줄만 보여 줘요. 통과한 줄은 **보기**가 달린 한 줄로 접혀요. 그 아래의 **빌드**와 **게임에 넣기**가 포팅한 모드를 빌드해서 `bin64`에 복사해요([빌드해서 게임에 넣기](#빌드해서-게임에-넣기)).
 4. **등록**은 소스의 `require()` 호출에서 기능을 읽고(`cdal::Feature`가 있으면 그 이름으로, 포팅 전이면 포팅의 계획에서), 내 게임 빌드에서의 상태와 **등록 코드 복사하고 Discord 열기**를 보여 줘요: 한 줄짜리 코드가 클립보드에 들어가고 #mod-status에 붙여 넣으면 돼요. 다른 방법은 **GitHub 양식 사용**이에요([모드 등록하기](ENROLL.md), 한국어). 선택 사항인 Discord 사용자 ID는 **옵션 더 보기** 아래에 있어요. 마우스를 올리면 내 ID를 찾는 방법이 나와요.
 5. **Lua 스크립터**(도구 아래)는 기본 모드에서도 BSX Lua 편집기, Visual Flow 빌더, 트윅 팩 편집기를 엽니다.
+6. **마지막 게임 실행**(도구 아래)은 기본 모드로도 `bin64` 폴더로 최신 또는 보관한 CDAL 세션, 크래시/응답 중단 노트, 꺼진 기능, 중복 ASI, 외부 훅, 로그 끝부분을 로컬로 확인합니다.
 
 **고급 모드**에서는 아래의 모든 것이 보여요: 다섯 단계 전부, ID 브라우저, 실시간 로그, 인스펙터, 스캔 개수, **ID 추가**가 있는 기능 카드, 계획, 기능별 C++, 스캔 보고서, **계획을 모드 폴더에 저장**, 등록 JSON, 모든 게임 빌드에서의 상태. 사이드바 아래나 설정의 **고급 모드**로 켜세요. Studio가 선택을 기억해요. 두 모드는 똑같이 스캔해요.
 
@@ -216,6 +217,7 @@ Lua 스크립트는 `script.json`, 동기화된 `uses`/`needs_ids` 번들, 누�
   - 맨 아래에 있는 동안에는 목록이 새 줄을 따라가요. 읽으려면 위로 스크롤하고, **최신 줄로 이동**으로 돌아오세요.
 - **Lua 스크립터.** **시작 템플릿**(코드 없는 **트윅 팩**, **Visual Flow**, Lua), **실행 예제**(cookbook), **사용자 지정 기능**(모듈 팩 + **Helper Kit**) 또는 **AI Assist**로 모드를 만들고, CodeMirror 6에서 `BSX/scripts/`를 편집하며(모든 모드에서 `Ctrl+S` 저장, 강조, 자동 완성, 호버, 진단), 검증 배지(**인게임 확인**, **미리 보기**, **알려진 문제**)가 붙은 **전체 API**·**레시피**·**가이드**를 보고, `tweaks.json` v5(**트윅** + **실시간 미리보기**)나 `flow.json`(**Visual Flow**, 2D HUD 캔버스, 실시간 선택기 -> `main.lua`, API 8)을 사용하며, 스크립트 관리(**.zip 가져오기**, **활성화**/**비활성화**, **승인**/**취소**, **게임 실행**), **핫 리로드**, **게임 콘솔**(`[Lua] DevMode=1`), **VS Code**, 오프라인 테스트(`bsx-lua-run --mock-world`), **.zip 내보내기**(`bin64/BSX/scripts/…`, `INSTALL.txt`, Nexus 문구)를 지원합니다.
 - **인스펙터.** `[Lua] DevMode=1`이 활성화된 상태에서(여기서 원클릭 활성화 가능, `[Lua] SnapshotProvider=1`은 기본 활성화이며 MCP `inspect_game` / `search_items`로도 읽기 전용 제공) 실시간 플레이어/월드 상태, **UI 상태**(`world_map_open`, `main_menu_open`, `menu_open`), XYZ 좌표, 주변 액터(`SnapshotProvider=1`), 실시간 **이벤트 감시**, 모든 실시간 **테이블** 페이지 검색(`items`, `recipes`, **Wwise 오디오**, **관찰된 오디오** 등, `-> 트윅` / `-> 플로우`), 공유 `game.hooks` 재정의(`BSX/lua_overrides.ini`), C++ `.asi` 중첩(`CDAL/hooks.log`)을 확인합니다.
+- **마지막 게임 실행.** `CDAL\session.json`, `CDAL\runs\*` 보관 기록, 크래시/응답 중단/종료 노트(복사 가능한 `Signature:` 줄과 의심 목록 포함), 꺼진 기능(`error_code` 배지 포함), 훅 모듈, 중복 ASI, 외부 훅, 보관 바이너리, `hooks.log` / `bsx.log` 끝부분을 `bin64` 폴더로 로컬로 읽고 일반 텍스트 요약을 복사합니다.
 - **설정.** 고급 모드, 언어([TRANSLATING.md](../../maintainers/TRANSLATING.md)), 게임 및 SDK 폴더, 작성자 이름, ID 카탈로그, 테마, **앱 크기**(`75%–125%`), **스크립트 글꼴 크기**, **MCP 설정 복사**, Studio 로그가 있어요.
 
 ### 키보드
@@ -276,6 +278,7 @@ cdal-studio enroll [--source] <mod source> --name "My Mod" --author me -o my-mod
 cdal-studio inspect MyMod.asi              빌드된 모드: 패턴과 그 ID, hook 라이브러리, 소스 링크
 cdal-studio fetch <GitHub link> --dir <folder>   모드 소스를 내려받고 포팅할 폴더를 출력
 cdal-studio hooks --owner "My Mod"         CDAL\hooks.log를 읽고 거부마다 할 일을 보여 줌
+cdal-studio last-run [--game <bin64>] [--run <id>]   최신 또는 보관한 CDAL 세션, 노트, 꺼진 기능, 로그 읽기
 cdal-studio bsx-config --set Lua.DevMode=1             BSX, BSX Lua, Overlay INI 스위치 읽기 또는 업데이트
 cdal-studio mcp [--game <bin64>] [--sdk <folder>] [--allow-deploy]   Model Context Protocol stdio 서버
 ```

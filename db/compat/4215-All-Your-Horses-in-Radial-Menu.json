@@ -44,7 +44,7 @@
       "kind": "function"
     },
     {
-      "name": "Unclassified::AllYourSpecialMountsFunctionJ",
+      "name": "pa::ServerMercenaryClanActorComponent::Slot13",
       "kind": "function"
     },
     {
@@ -116,7 +116,7 @@
       },
       {
         "ids": [
-          "Unclassified::AllYourSpecialMountsFunctionJ"
+          "pa::ServerMercenaryClanActorComponent::Slot13"
         ],
         "n": 2
       },
@@ -247,7 +247,7 @@
         "Unclassified::AllYourHorsesInRadialMenuSiteA",
         "Unclassified::AllYourHorsesInRadialMenuSiteB",
         "Unclassified::AllYourSpecialMountsFunctionI",
-        "Unclassified::AllYourSpecialMountsFunctionJ"
+        "pa::ServerMercenaryClanActorComponent::Slot13"
       ],
       "other_hooks": 0,
       "counts": true
@@ -359,7 +359,7 @@
         "Unclassified::AllYourHorsesInRadialMenuSiteA",
         "Unclassified::AllYourHorsesInRadialMenuSiteB",
         "Unclassified::AllYourSpecialMountsFunctionI",
-        "Unclassified::AllYourSpecialMountsFunctionJ"
+        "pa::ServerMercenaryClanActorComponent::Slot13"
       ],
       "other_hooks": 0,
       "counts": true
@@ -488,7 +488,7 @@
       "ids": [
         "Unclassified::AllYourHorsesInRadialMenuSiteA",
         "Unclassified::AllYourSpecialMountsFunctionI",
-        "Unclassified::AllYourSpecialMountsFunctionJ"
+        "pa::ServerMercenaryClanActorComponent::Slot13"
       ],
       "other_hooks": 0,
       "counts": true

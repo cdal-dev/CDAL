@@ -72,7 +72,7 @@
       "kind": "function"
     },
     {
-      "name": "Unclassified::WacatacTheTrojanHorseFunctionB",
+      "name": "ServerActorManager::FindUserActorScope",
       "kind": "function"
     }
   ],
@@ -150,7 +150,7 @@
       },
       {
         "ids": [
-          "Unclassified::WacatacTheTrojanHorseFunctionB"
+          "ServerActorManager::FindUserActorScope"
         ],
         "n": 2
       },
@@ -302,7 +302,7 @@
         "pa::ServerActorManager::Slot5",
         "pa::ServerActorManager::Slot6",
         "ServerActorManager::FindCharacterScope",
-        "Unclassified::WacatacTheTrojanHorseFunctionB",
+        "ServerActorManager::FindUserActorScope",
         "ServerMercenaryClan::ProcessHireTarget"
       ],
       "other_hooks": 0,
@@ -348,7 +348,7 @@
         "pa::ServerActorManager::Slot5",
         "pa::ServerActorManager::Slot6",
         "ServerActorManager::FindCharacterScope",
-        "Unclassified::WacatacTheTrojanHorseFunctionB",
+        "ServerActorManager::FindUserActorScope",
         "ServerMercenaryClan::ProcessHireTarget"
       ],
       "other_hooks": 0,
@@ -395,7 +395,7 @@
         "pa::ServerActorManager::Slot5",
         "pa::ServerActorManager::Slot6",
         "ServerActorManager::FindCharacterScope",
-        "Unclassified::WacatacTheTrojanHorseFunctionB",
+        "ServerActorManager::FindUserActorScope",
         "ServerMercenaryClan::ProcessHireTarget"
       ],
       "other_hooks": 0,

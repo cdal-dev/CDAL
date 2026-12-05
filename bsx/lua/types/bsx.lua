@@ -1185,6 +1185,7 @@ function ui.hud(title, opts) end
 ---@field viewport_w number # Current overlay viewport width in pixels.
 ---@field viewport_h number # Current overlay viewport height in pixels.
 ---@field overlay_open boolean # Whether BSX Overlay is open (`BSX.Overlay.State/2` or `BSX.Overlay.State/1`).
+---@field external_menu_open boolean # Whether an external menu bridge reports open (`BSX.ExternalMenu.State/1`).
 ---@field ui_hovered boolean # Whether an overlay window/widget currently hovers or captures the pointer.
 ---@field focused boolean # Whether the game window is currently focused in the foreground.
 
@@ -1193,7 +1194,7 @@ function ui.hud(title, opts) end
 ---@param opts? BsxToastOptions
 function ui.toast(message, opts) end
 
----Read overlay-aware cursor coordinates, mouse buttons, modifier keys, and hover state. Safe, Lua API 4+.
+---Read overlay-aware cursor coordinates, mouse buttons, modifier keys, hover, and external menu state. Safe, Lua API 4+.
 ---@return BsxUiMouseState state
 function ui.mouse() end
 

@@ -2050,6 +2050,7 @@ int ui_mouse(lua_State* L) {
     uint8_t buttons = 0;
     bool have_overlay_mouse = false;
     bool overlay_open = false;
+    bool external_menu_open = false;
     bool ui_hovered = false;
 
     if (s.owner.api.get_service) {
@@ -2072,6 +2073,12 @@ int ui_mouse(lua_State* L) {
                 srv1->api_version >= BSX_OVERLAY_STATE_VERSION && srv1->is_open) {
                 overlay_open = (srv1->is_open(srv1->context) != 0);
             }
+        }
+        const auto* ext = static_cast<const bsx_overlay_state_service_v1*>(
+            s.owner.api.get_service(BSX_EXTERNAL_MENU_STATE_SERVICE_V1));
+        if (ext && ext->struct_size >= sizeof(bsx_overlay_state_service_v1) &&
+            ext->api_version >= BSX_OVERLAY_STATE_VERSION && ext->is_open) {
+            external_menu_open = (ext->is_open(ext->context) != 0);
         }
     }
 
@@ -2099,7 +2106,7 @@ int ui_mouse(lua_State* L) {
     const double vw = static_cast<double>(s.owner.viewport_w.load(std::memory_order_acquire));
     const double vh = static_cast<double>(s.owner.viewport_h.load(std::memory_order_acquire));
 
-    lua_createtable(L, 0, 13);
+    lua_createtable(L, 0, 14);
     lua_pushnumber(L, std::isfinite(mx) ? static_cast<double>(mx) : 0.0); lua_setfield(L, -2, "x");
     lua_pushnumber(L, std::isfinite(my) ? static_cast<double>(my) : 0.0); lua_setfield(L, -2, "y");
     lua_pushboolean(L, (buttons & 1u) != 0 ? 1 : 0); lua_setfield(L, -2, "left");
@@ -2111,6 +2118,7 @@ int ui_mouse(lua_State* L) {
     lua_pushnumber(L, vw); lua_setfield(L, -2, "viewport_w");
     lua_pushnumber(L, vh); lua_setfield(L, -2, "viewport_h");
     lua_pushboolean(L, overlay_open ? 1 : 0); lua_setfield(L, -2, "overlay_open");
+    lua_pushboolean(L, external_menu_open ? 1 : 0); lua_setfield(L, -2, "external_menu_open");
     lua_pushboolean(L, ui_hovered ? 1 : 0); lua_setfield(L, -2, "ui_hovered");
     lua_pushboolean(L, focused ? 1 : 0); lua_setfield(L, -2, "focused");
     return 1;

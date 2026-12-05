@@ -23,7 +23,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Callee of the trap-selection function: returns [rcx+0x328] if nonnull else a static fallback record after a guarded one-time init.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Callee of the trap-selection function: returns [rcx+0x328] if nonnull else a static fallback record after a guarded one-time init.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3834,
@@ -57,7 +65,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the _isFarmAnimal read before CharacterInfo's failure message, on 1.0.0.3732 and 1.0.0.3840"
         }
       ],
-      "game_code": {"signature": 2, "how": "The CharacterInfo reader passes the row field to the reader (lea rdx, [reg+N]) just before the failure message that names _isFarmAnimal; the signature starts from that message's one use.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The CharacterInfo reader passes the row field to the reader (lea rdx, [reg+N]) just before the failure message that names _isFarmAnimal; the signature starts from that message's one use.",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3835,
@@ -82,9 +98,23 @@
             "expect 48 8B C4 4C 89 40 18 48 89 50 10 55 53 56 57 41 54 41 55"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
+        },
+        {
+          "pattern": "48 8B C4 4C 89 40 18 48 89 50 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? C5 F8 29 70 A8 C5 F8 29 78 98 C5 78 29 40 88 C5 78 29 88 ?? ?? ?? ?? C5 78 29 90 ?? ?? ?? ?? C5 78 29 98 ?? ?? ?? ?? C5 78 29 A0 ?? ?? ?? ?? ?? 8B ?? 4C 8B ?? 08 48 8D 55",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Re-anchored on 1.0.0.3840 to signature 1 after the old game-code signature stopped finding it there: on 1.0.0.3840 it moved from slot 135 to slot 137 (+0x448); the bare prologue signature matched 0x9780B0 and was dropped", "checked_builds": ["1.0.0.3663", "1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Re-anchored on 1.0.0.3840 to signature 1 after the old game-code signature stopped finding it there: on 1.0.0.3840 it moved from slot 135 to slot 137 (+0x448); the bare prologue signature matched 0x9780B0 and was dropped",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3836,
@@ -112,7 +142,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): cmp rsi, rax before the jl of the trap chance"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): cmp rdi,rax (48 3B F8) directly after the LCG draw reduced mod 1000000 then inc rax; followed by jl skipping the candidate. rdi = default rate [food+0x10] plus preferred-food bonus [food+0x18].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): cmp rdi,rax (48 3B F8) directly after the LCG draw reduced mod 1000000 then inc rax; followed by jl skipping the candidate. rdi = default rate [food+0x10] plus preferred-food bonus [food+0x18].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3837,
@@ -133,7 +171,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Found through the script-condition registration table (function pointer loaded just before each ScriptCondition_<name> string in one registrar; same layout on both builds). Body: key at [[actor+0x68]+0x70]+0x38, target category [+0x88]+1==7, state accessor ==2.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Found through the script-condition registration table (function pointer loaded just before each ScriptCondition_<name> string in one registrar; same layout on both builds). Body: key at [[actor+0x68]+0x70]+0x38, target category [+0x88]+1==7, state accessor ==2.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3838,
@@ -154,7 +200,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Found through the script-condition registration table (function pointer loaded just before each ScriptCondition_<name> string in one registrar; same layout on both builds). Body: evaluator, reasons 1->Success, 2-5->Cancel, else None; compares symbol with [[desc+0x20]].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Found through the script-condition registration table (function pointer loaded just before each ScriptCondition_<name> string in one registrar; same layout on both builds). Body: evaluator, reasons 1->Success, 2-5->Cancel, else None; compares symbol with [[desc+0x20]].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3839,
@@ -175,7 +229,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Found through the script-condition registration table (function pointer loaded just before each ScriptCondition_<name> string in one registrar; same layout on both builds). Body: evaluator; reason 6 -> false; compares symbol table entry to [[desc+0x20]].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Found through the script-condition registration table (function pointer loaded just before each ScriptCondition_<name> string in one registrar; same layout on both builds). Body: evaluator; reason 6 -> false; compares symbol table entry to [[desc+0x20]].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3840,
@@ -198,7 +260,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Found through the script-condition registration table (function pointer loaded just before each ScriptCondition_<name> string in one registrar; same layout on both builds). Body: read-lock scope, u32 at [[actor+0x68]+0x70]+0x38, returns nonzero.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Found through the script-condition registration table (function pointer loaded just before each ScriptCondition_<name> string in one registrar; same layout on both builds). Body: read-lock scope, u32 at [[actor+0x68]+0x70]+0x38, returns nonzero.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3841,
@@ -219,7 +289,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Found through the script-condition registration table (function pointer loaded just before each ScriptCondition_<name> string in one registrar; same layout on both builds). Body: [rdx+0x30] ctx, byte +0x98 and dword +0xA8 nonzero -> writes +0x90=3, returns 1.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Found through the script-condition registration table (function pointer loaded just before each ScriptCondition_<name> string in one registrar; same layout on both builds). Body: [rdx+0x30] ctx, byte +0x98 and dword +0xA8 nonzero -> writes +0x90=3, returns 1.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3842,
@@ -240,7 +318,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Found through the script-condition registration table (function pointer loaded just before each ScriptCondition_<name> string in one registrar; same layout on both builds). Body: reads cached reason [ctx+0x90], 6->false, else compares symbol table[reason] to [[desc+0x20]].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Found through the script-condition registration table (function pointer loaded just before each ScriptCondition_<name> string in one registrar; same layout on both builds). Body: reads cached reason [ctx+0x90], 6->false, else compares symbol table[reason] to [[desc+0x20]].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3843,
@@ -265,7 +351,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): TrapFoodData [rax+0x10] loaded into rdi (the default threshold), later compared with the 1..1000000 draw.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): TrapFoodData [rax+0x10] loaded into rdi (the default threshold), later compared with the 1..1000000 draw.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3844,
@@ -297,7 +391,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): add rdi,[TrapFoodData+0x18] after a preferred-food list match.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): add rdi,[TrapFoodData+0x18] after a preferred-food list match.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3845,
@@ -311,12 +413,20 @@
           "pattern": "rtti .?AVTrocTrKillExceededFishInPondRepeatTimer@pa@@",
           "ops": [
             "ptr 0x10",
-            "expect 40 53 48 83 EC 20 8B 05"
+            "expect 40 53 48 83 EC ?? 8B 05 ?? ?? ?? ?? 48 8B DA 85"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrKillExceededFishInPondRepeatTimer vtable: if global counter >0, decrement and write status 0; else set counter 10, call worker, copy status, reset counter to 0; returns rdx.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrKillExceededFishInPondRepeatTimer vtable: if global counter >0, decrement and write status 0; else set counter 10, call worker, copy status, reset counter to 0; returns rdx.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3895,
@@ -329,7 +439,8 @@
         {
           "pattern": "rtti .?AVAIOperatorValue_FishingReelPowerLevelFromEvent@pa@@",
           "ops": [
-            "ptr 0x30"
+            "ptr 0x30",
+            "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
@@ -342,7 +453,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 6 of AIOperatorValue_FishingReelPowerLevelFromEvent is a jmp thunk to a body doing movzx eax,byte [r8+0x1CD]; mov [r9],eax; mov byte [r9+8],1; al=1.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 6 of AIOperatorValue_FishingReelPowerLevelFromEvent is a jmp thunk to a body doing movzx eax,byte [r8+0x1CD]; mov [r9],eax; mov byte [r9+8],1; al=1.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3896,
@@ -371,7 +490,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): mov rax,[rbx+0x328]; test; cmove to fallback in the TrapFoodData accessor. Also the CharacterInfo reader stores _trapFoodData at [rsi+0x328] (its failure string follows).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): mov rax,[rbx+0x328]; test; cmove to fallback in the TrapFoodData accessor. Also the CharacterInfo reader stores _trapFoodData at [rsi+0x328] (its failure string follows).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3897,
@@ -395,7 +522,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Body: rax=[rcx+0x68]; rdx=[rax+0x40]; rax=[rdx+0x128]; rcx=[rax+0x50]; null -> xor al,al; else rdx=original actor, tail jmp [vtable+0x48].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Body: rax=[rcx+0x68]; rdx=[rax+0x40]; rax=[rdx+0x128]; rcx=[rax+0x50]; null -> xor al,al; else rdx=original actor, tail jmp [vtable+0x48].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3898,
@@ -418,7 +553,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Found through the ScriptCondition_CheckHookFail registration (function pointer loaded just before the string, same layout on both builds); body zero-inits three floats, walks [actor+0x68]+0x40 equipment chain and computes a distance.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Found through the ScriptCondition_CheckHookFail registration (function pointer loaded just before the string, same layout on both builds); body zero-inits three floats, walks [actor+0x68]+0x40 equipment chain and computes a distance.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3899,
@@ -445,7 +588,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Table referenced by lea r8 in CheckFishingResultReason and indexed by reason byte *4 (reason 6 excluded); dword symbol array.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Table referenced by lea r8 in CheckFishingResultReason and indexed by reason byte *4 (reason 6 excluded); dword symbol array.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3900,
@@ -469,7 +620,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The function that loads the error global registered with the message about an abnormal trough/straw feeding time ('여물통 먹이 주기의 시간이 비정상입니다.'); it takes r9w, r8 actor, rdx status; dispatches on actor kind byte, calls the NPC-record finder (0x20E21C0) and rejects when a timestamp at record+0x68 is in the future.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The function that loads the error global registered with the message about an abnormal trough/straw feeding time ('여물통 먹이 주기의 시간이 비정상입니다.'); it takes r9w, r8 actor, rdx status; dispatches on actor kind byte, calls the NPC-record finder (0x20E21C0) and rejects when a timestamp at record+0x68 is in the future.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3901,
@@ -496,7 +655,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 of GimmickEventHandlerData_SelectTrapTarget vtable: loads r9+0x68, [+0x30], calls virtual +0x438 with r8=rcx, returns rdx.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 of GimmickEventHandlerData_SelectTrapTarget vtable: loads r9+0x68, [+0x30], calls virtual +0x438 with r8=rcx, returns rdx.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3902,
@@ -519,7 +686,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The function loading the Korean failure strings for TrapFoodData _defaultChanceRate/_likeFoodAppendRate/_likeFoodInfoList: reads presence byte, allocates 0x20 zeroed object when absent, reads rates.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The function loading the Korean failure strings for TrapFoodData _defaultChanceRate/_likeFoodAppendRate/_likeFoodInfoList: reads presence byte, allocates 0x20 zeroed object when absent, reads rates.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3903,
@@ -544,7 +719,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Float global (10.0 on both builds) loaded for both the query radius and the squared cutoff (vmulss x,x) in the trap target function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Float global (10.0 on both builds) loaded for both the query radius and the squared cutoff (vmulss x,x) in the trap target function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

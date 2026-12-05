@@ -326,6 +326,35 @@ export interface AsiHookOverlapsReport {
 }
 export interface HookEntry { time: string; kind: string; text: string; owner?: string | null; at?: string | null; chain: string[]; advice?: string | null; id?: number | null }
 export interface HooksChunk { path: string; exists: boolean; entries?: HookEntry[]; end?: number; head?: number; restarted?: boolean; skipped?: number }
+export interface RunSummary {
+  id: string; current: boolean; started: string; updated: string; pid?: number | null;
+  build: string; build_matched: boolean; cdal: string; state: string; ended: string;
+  failed: boolean; hooks: number; refused: number; features_off: number; notes_count: number;
+}
+export interface SessionModule { file: string; owners: string[]; hooks: number; refused: number }
+export interface SessionFeature { module: string; owner: string; feature: string; state: string; reason: string; error_code?: string | null }
+export interface DuplicateModule { file: string; locations: string[] }
+export interface RunBinary {
+  file: string; role: string; found: boolean; size?: number | null; version?: string | null;
+  sha256?: string | null; modified?: string | null; changed_since_run: boolean;
+}
+export interface NoteSummary {
+  file: string; path: string; kind: string; headline: string; signature?: string | null;
+  crash_context?: string | null; suspects: string[]; recovered?: string | null; text: string;
+}
+export interface RunDetail {
+  id: string; folder: string; current: boolean; cdal: string; c_api?: number | null; hooks_api?: number | null;
+  build: string; build_matched: boolean; pid?: number | null; started: string; updated: string;
+  state: string; ended: string; failed: boolean; hooks: number; refused: number;
+  longest_window_stall_s: number; longest_frame_stall_s: number;
+  modules: SessionModule[]; foreign_hooks: string[]; features: SessionFeature[];
+  duplicates: DuplicateModule[]; notes: NoteSummary[]; notes_missing: string[];
+  binaries: RunBinary[]; hooks_tail: HookEntry[]; has_bsx_log: boolean; bsx_tail: string[];
+}
+export interface LastRunReport {
+  bin64: string; cdal_dir: string; exists: boolean; disabled_switches: string[];
+  init_failures: string[]; runs: RunSummary[]; selected?: RunDetail | null; parse_warning?: string | null;
+}
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -437,6 +466,7 @@ export const api = {
   enrollFromSource: (folder: string, name: string, author: string) => call<Enrollment>("enroll_from_source", { folder, name, author }),
   enrollRender: (mod: Mod) => call<Enrollment>("enroll_render", { mod }),
   hooksRead: (bin64: string, from: number, head: number) => call<HooksChunk>("hooks_read", { bin64, from, head }),
+  lastRunRead: (bin64: string, run?: string | null) => call<LastRunReport>("last_run_read", { bin64, run: run ?? null }),
   sourceStamp: (folder: string) => call<string>("source_stamp", { folder }),
   tail: (path: string, max = 200) => call<string[]>("tail_file", { path, max }),
   portSetup: (folder: string, plan: Plan) => call<PortSetup>("port_setup", { folder, plan }),

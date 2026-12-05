@@ -42,14 +42,22 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 3, "how": "The entry reads a u16 ordinal through RCX, checks it against the StatusInfo manager count at +0x28, and returns the pointer at +8 of a 0x18-byte entry from the array at +0x20. An empty entry calls the loader that references \"statusinfo\", and a missing row returns the shared default pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "The entry reads a u16 ordinal through RCX, checks it against the StatusInfo manager count at +0x28, and returns the pointer at +8 of a 0x18-byte entry from the array at +0x20. An empty entry calls the loader that references \"statusinfo\", and a missing row returns the shared default pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 291,
       "name": "StatusInfo::sTable",
       "kind": "data",
       "found_by": "cdal",
-      "description": "Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. Address of the qword pointer to the lazy StatusInfo table: dereference once. Table +0x08 is u32 compact-row capacity, +0x58 a pointer to a qword row-pointer cache indexed by compact ordinal, independently of the serialized u32 row key. Empty slots require native lazy loading, not pointer arithmetic on serialized data. The table and cached rows are borrowed and may be uninitialized or replaced. Row key/name offsets: 2976 +0/+8, later +8/+0. Read with bounds, guarded pointers and stable root/row/key/string checks; do not require the serialized key to equal the ordinal. This is not the runtime known-name object whose +0xA0 selects HP. On 1.0.0.3663 the manager layout changed, as for ItemInfoManager (92) and CharacterInfoManager (52): the u32 row count is at +0x28 and the rows are 0x18-byte entries at +0x20, with the row pointer at entry +0x08 (null until the native lookup loads the row). The +0x08 count and +0x58 row-pointer array above are for 1.0.0.3576 and earlier. Its keyed hash lookup moved too: the fields at +0x68/+0x6C/+0x78 on 1.0.0.3576 are at +0x50/+0x54/+0x60 on 1.0.0.3663. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3840 the StatusInfoManager vtable has 13 slots instead of 14 (PF-074); slot 2 still stores the table into this global. The table layout changed: the u32 row count is at +0x20, the entry array at +0x18 with 0x30-byte entries and the row pointer at entry +0x20; the keyed hash fields are at +0x48/+0x4C/+0x58. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. Address of the qword pointer to the lazy StatusInfo table: dereference once. Before 1.0.0.3663: table +0x08 u32 capacity, +0x58 qword row-pointer cache indexed by compact ordinal, row key/name offsets 2976 +0/+8, later +8/+0; empty slots require native lazy loading. This is not the runtime known-name object whose +0xA0 selects HP. On 1.0.0.3663: u32 row count at +0x28, 0x18-byte entries at +0x20 (row ptr entry +0x08), keyed hash at +0x50/+0x54/+0x60. On 1.0.0.3840 and 1.0.0.3850 (verified against 1.0.0.3850 lookup 0x3EA930): StatusInfoManager vtable has 13 slots instead of 14 (PF-074); slot 2 still stores the table into this global; count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr at entry +0x20), and keyed hash fields at +0x48/+0x4C/+0x58/+0x60. Read with bounds, guarded pointers and stable checks; prefer the native lookup over raw array reads.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
@@ -109,7 +117,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the StatusInfo keyed hash lookup loads the table global"
         }
       ],
-      "game_code": {"signature": 4, "how": "pa::StatusInfoManager vtable slot 2 stores RCX into this global and slot 3 clears it (1.0.0.3732 and 1.0.0.3840); the keyed hash lookup loads the same global.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "pa::StatusInfoManager vtable slot 2 stores RCX into this global and slot 3 clears it (1.0.0.3732 and 1.0.0.3840); the keyed hash lookup loads the same global.",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 292,
@@ -158,7 +174,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "The StatusInfo reader names its byte at +0x1A in the Korean \"_regenerateType\" error. The function looks up the ordinal in DX, rejects zero for this byte or an empty actor stat group, and returns SETNE in AL after testing the mapped index against -1.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The StatusInfo reader names its byte at +0x1A in the Korean \"_regenerateType\" error. The function looks up the ordinal in DX, rejects zero for this byte or an empty actor stat group, and returns SETNE in AL after testing the mapped index against -1.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 293,
@@ -173,7 +197,13 @@
           "ops": [],
           "source": "CDAL d5-map-stats offline disassembly, 2026-10-31; docs/research/STAT_SYSTEM.md"
         },
-        {"pattern": "48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4D 89 CF 4C 89 C7 48 89 CE 48 8B 01 4C 8B 70 08 45 31 E4", "ops": ["add -0x17"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4D 89 CF 4C 89 C7 48 89 CE 48 8B 01 4C 8B 70 08 45 31 E4",
+          "ops": [
+            "add -0x17"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -210,7 +240,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "The entry saves R9 as a pointer and adds its qword to the mapped StatEntry at +0x70 under an actor scope. The call that rebuilds the bounds and current value receives the entry-stack flag from RSP+0x28 and the saved R8 time, and the outer function dispatches the owner callback.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The entry saves R9 as a pointer and adds its qword to the mapped StatEntry at +0x70 under an actor scope. The call that rebuilds the bounds and current value receives the entry-stack flag from RSP+0x28 and the saved R8 time, and the outer function dispatches the owner callback.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 294,
@@ -273,7 +311,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "The type-0x61 processor calls this body with the signed R9 difference between its resolved records. Under the actor scope the body adds R9 to StatEntry+0x78, replaces totals at or below -1000000 with -990000, and uses the stack flag when rebuilding the bounds and current value.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The type-0x61 processor calls this body with the signed R9 difference between its resolved records. Under the actor scope the body adds R9 to StatEntry+0x78, replaces totals at or below -1000000 with -990000, and uses the stack flag when rebuilding the bounds and current value.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 295,
@@ -288,7 +334,13 @@
           "ops": [],
           "source": "CDAL d5-map-stats offline disassembly, 2026-10-31; docs/research/STAT_SYSTEM.md"
         },
-        {"pattern": "49 8B F9 49 8B D8 48 8B F1 48 8B 01 4C 8B 70 08 45 33 FF 44 89 7D ?? 4C 89 7D ?? C5 F9 EF C0", "ops": ["add -0x1D"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "49 8B F9 49 8B D8 48 8B F1 48 8B 01 4C 8B 70 08 45 33 FF 44 89 7D ?? 4C 89 7D ?? C5 F9 EF C0",
+          "ops": [
+            "add -0x1D"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -321,7 +373,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "After acquiring the actor scope and mapping DX to a StatEntry, the function dereferences the saved R9 pointer and adds the qword to entry+0x68. It passes the saved R8 time to the floor rebuild and then uses the owner notification path.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "After acquiring the actor scope and mapping DX to a StatEntry, the function dereferences the saved R9 pointer and adds the qword to entry+0x68. It passes the saved R8 time to the floor rebuild and then uses the owner notification path.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 296,
@@ -336,7 +396,13 @@
           "ops": [],
           "source": "CDAL d5-map-stats offline disassembly, 2026-10-31; docs/research/STAT_SYSTEM.md"
         },
-        {"pattern": "4C 8B 06 4C 3B 40 20 0F 8E ?? ?? ?? ?? 4C 89 40 20", "ops": ["add -0x70"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "4C 8B 06 4C 3B 40 20 0F 8E ?? ?? ?? ?? 4C 89 40 20",
+          "ops": [
+            "add -0x70"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -369,7 +435,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "The function dereferences R9 and updates the mapped entry at +0x20 only when the proposal exceeds the existing qword. It forms the effective cap from entry+0x18 and the new +0x20, feeds the bounded current update via the native setter, and runs the owner callback path.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The function dereferences R9 and updates the mapped entry at +0x20 only when the proposal exceeds the existing qword. It forms the effective cap from entry+0x18 and the new +0x20, feeds the bounded current update via the native setter, and runs the owner callback path.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 297,
@@ -384,7 +458,13 @@
           "ops": [],
           "source": "CDAL d5-map-stats offline disassembly, 2026-10-31; docs/research/STAT_SYSTEM.md"
         },
-        {"pattern": "48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 41 0F B7 D8 44 0F B6 E2 49 89 CF 48 8B 09 48 83 C1 30", "ops": ["add -0x10"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 41 0F B7 D8 44 0F B6 E2 49 89 CF 48 8B 09 48 83 C1 30",
+          "ops": [
+            "add -0x10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -413,7 +493,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "The entry saves DL as the acquire flag and R8W as the compact key, then obtains its time from the game clock and TLS. Under the actor scope it materializes the entry as needed, increments or subtracts one from byte +0x53 according to the flag, and updates the owner from a snapshot.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The entry saves DL as the acquire flag and R8W as the compact key, then obtains its time from the game clock and TLS. Under the actor scope it materializes the entry as needed, increments or subtracts one from byte +0x53 according to the flag, and updates the owner from a snapshot.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 298,
@@ -463,7 +551,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "The reported JMP entry targets the two-argument body that reads the definition field named \"_blockRegenOnMinStatTick\" by the StatusInfo reader. The body combines that field at definition+0x48 with the entry floor, current, rate and RDX time to update entry+0x40, including clear and leave-unchanged paths.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The reported JMP entry targets the two-argument body that reads the definition field named \"_blockRegenOnMinStatTick\" by the StatusInfo reader. The body combines that field at definition+0x48 with the entry floor, current, rate and RDX time to update entry+0x40, including clear and leave-unchanged paths.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 299,
@@ -480,9 +576,23 @@
           ],
           "source": "CDAL d5-map-stats offline disassembly, 2026-10-31; docs/research/STAT_SYSTEM.md"
         },
-        {"pattern": "C4 E1 FB 2A 05 ?? ?? ?? ?? C5 FB 5E CB C5 EB 5E D1 C5 EB 59 DB C4 61 FB 2C DB", "ops": ["rip 5 9"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "C4 E1 FB 2A 05 ?? ?? ?? ?? C5 FB 5E CB C5 EB 5E D1 C5 EB 59 DB C4 61 FB 2C DB",
+          "ops": [
+            "rip 5 9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The GetValueAt body converts the RIP-relative qword directly to floating point with signed VCVTSI2SD. It uses that number as the divisor in the rate coefficient and then uses the coefficient in the elapsed-time and remainder arithmetic.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The GetValueAt body converts the RIP-relative qword directly to floating point with signed VCVTSI2SD. It uses that number as the divisor in the rate coefficient and then uses the coefficient in the elapsed-time and remainder arithmetic.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1001,
@@ -501,9 +611,21 @@
           "ops": [],
           "source": "XeTrinityz/Trinity@70c9a00 (MIT) src/game/offsets.h:135 kSig_StatCommit; old literal: matches none of 1.0.0.2976-1.0.0.3479, kept so mod scans recognise it"
         },
-        {"pattern": "66 44 89 4C 24 ?? 48 89 54 24 ?? 53 55 56 57 41 56 48 83 EC ?? 4C 8D 71 18 48 89 CF", "ops": [], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "66 44 89 4C 24 ?? 48 89 54 24 ?? 53 55 56 57 41 56 48 83 EC ?? 4C 8D 71 18 48 89 CF",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The native SetCurrent jump entry and direct callers reach this body with RCX as the entry, RDX as time, R8 as the signed value and R9W as the remainder. After the clamp and threshold checks it stores current at +0x08, time at +0x38 and remainder at +0x50.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The native SetCurrent jump entry and direct callers reach this body with RCX as the entry, RDX as time, R8 as the signed value and R9W as the remainder. After the clamp and threshold checks it stores current at +0x08, time at +0x38 and remainder at +0x50.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1002,
@@ -569,7 +691,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {"signature": 1, "how": "The entry saves DX as the compact ordinal and keeps R8 as time and R9 as the signed delta. It resolves the StatusInfo definition, updates the mapped static accumulator or calls the regen path, then forwards the nullable fifth argument to an owner callback on the success path and returns the change result in AL.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The entry saves DX as the compact ordinal and keeps R8 as time and R9 as the signed delta. It resolves the StatusInfo definition, updates the mapped static accumulator or calls the regen path, then forwards the nullable fifth argument to an owner callback on the success path and returns the change result in AL.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1040,
@@ -583,9 +713,25 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 2, worker 3)"
         },
-        {"pattern": "rtti .?AVCommonVaryStatMaxValueRateBuffProcessor@pa@@", "ops": ["ptr 0x10", "expect E9", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor written by a review of a doubt about this ID (2026-11-21)"}
+        {
+          "pattern": "rtti .?AVCommonVaryStatMaxValueRateBuffProcessor@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "expect E9",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor written by a review of a doubt about this ID (2026-11-21)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Settled by a review of a doubt about this ID (rtti anchor): Stored 0xCD1D240 (3663) / 0xC774330 (3732) is the relocated body: calls 1150 for R9 then R8, cmp byte [rax+8],0x61, r14=[R9e+0x98], r15=[R8e+0x98], sub r14,r15 passed in R9 to 294, mov dword [r12],0, returns RDX. Slot 2 (+0x10) of the pa::CommonVaryStatMaxValueRateBuffProcessor vtable points to a lone 'jmp body' entry thunk (0x22D22E0 on 3663, 0x22D3F00 on 3732). The description never says which of the two the ID names.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Settled by a review of a doubt about this ID (rtti anchor): Stored 0xCD1D240 (3663) / 0xC774330 (3732) is the relocated body: calls 1150 for R9 then R8, cmp byte [rax+8],0x61, r14=[R9e+0x98], r15=[R8e+0x98], sub r14,r15 passed in R9 to 294, mov dword [r12],0, returns RDX. Slot 2 (+0x10) of the pa::CommonVaryStatMaxValueRateBuffProcessor vtable points to a lone 'jmp body' entry thunk (0x22D22E0 on 3663, 0x22D3F00 on 3732). The description never says which of the two the ID names.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1041,
@@ -609,7 +755,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Slot 2 of pa::CommonVaryStaticStatRateBuffProcessor resolves optional R8 and R9 inputs and tests type 7 before reading the word at +0x90 and qword at +0xA0. It scales the two paths by -1000 and +1000 respectively and returns the address of the result written through RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Slot 2 of pa::CommonVaryStaticStatRateBuffProcessor resolves optional R8 and R9 inputs and tests type 7 before reading the word at +0x90 and qword at +0xA0. It scales the two paths by -1000 and +1000 respectively and returns the address of the result written through RDX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1052,
@@ -665,7 +819,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Slot 21 of pa::ConditionData_CheckKnowledge calls the function at slot-body offset +0x160. Inside a native read scope, it loads the u16 at RDX, indexes the array from RCX+0x18 with a 0x18-byte stride, compares the signed dword against R8D and returns the SETGE result in AL after releasing the scope.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Slot 21 of pa::ConditionData_CheckKnowledge calls the function at slot-body offset +0x160. Inside a native read scope, it loads the u16 at RDX, indexes the array from RCX+0x18 with a 0x18-byte stride, compares the signed dword against R8D and returns the SETGE result in AL after releasing the scope.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1149,
@@ -686,7 +848,8 @@
         {
           "pattern": "rtti .?AVDamageBuffData@pa@@",
           "ops": [
-            "ptr 0x50"
+            "ptr 0x50",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ?? 48 8B DA 48 8B F9"
           ],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 3, b3w5)"
         },
@@ -705,13 +868,21 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {"signature": 2, "how": "Slot 10 of pa::DamageBuffData calls the reader virtual slot +0x28 for a byte at destination+0x90, then calls the same three-qword-and-dword reader at +0x98, +0xB8 and +0xD8. It checks each read through the last scalar at +0x121 and returns success or failure in AL.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Slot 10 of pa::DamageBuffData calls the reader virtual slot +0x28 for a byte at destination+0x90, then calls the same three-qword-and-dword reader at +0x98, +0xB8 and +0xD8. It checks each read through the last scalar at +0x121 and returns success or failure in AL.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1150,
       "name": "BuffRecord::ResolveDataEntry",
       "kind": "function",
-      "description": "Resolves a data entry for a buff-related record; BuffRecord is an analysis label inferred from its callers, not recovered RTTI. RCX points to a record with selectors at +0xE8 and +0xEA, an index at +0x134 and a level-like signed value at +0x144. If +0xEA is not 0xFFFF it calls a lookup and indexes a table; otherwise it checks +0xE8, calls a second lookup and indexes a level-dependent table after bounds checks. It returns the selected pointer or null on the second path. Table layout differs on 2976 and later builds. CommonVaryStaticStatRateBuffProcessor::Apply (1041) and StatusRates::ApplyType61Difference (1040) call it and examine the returned entry; its native type, pointer lifetime, thread and complete selector meanings remain unknown. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. On 1.0.0.3663 the selectors at +0xE8/+0xEA are unchanged, and the first lookup takes a pointer to +0xEA (`add rcx,0xea` before the call) instead of the value; +0x134 and +0x144 are not re-checked. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3840 the selectors are still +0xE8/+0xEA, the lookups pass them by value, and the second table's array and count are at +0x30/+0x20 (were +0x38/+0x24). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "Resolves a data entry for a buff-related record; BuffRecord is an analysis label inferred from its callers, not recovered RTTI. RCX points to a record with selectors at +0xE8 and +0xEA, an index at +0x134 and a signed level at +0x144. CommonVaryStaticStatRateBuffProcessor::Apply (1041) and StatusRates::ApplyType61Difference (1040) call it. On 1.0.0.3663 the first lookup passed a pointer (`add rcx, 0xEA`). On 1.0.0.3840 and 1.0.0.3850 (verified on 0x250B4E0 on 1.0.0.3850): selectors +0xE8/+0xEA, index +0x134, and level +0x144 are unchanged; both lookups take selectors by value in EDX, and the second level table's array and count are at +0x30 and +0x20 (moved from +0x38/+0x24).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479 and 1.0.0.3663",
       "signatures": [
         {
@@ -768,7 +939,14 @@
           "1.0.0.3479"
         ]
       },
-      "game_code": {"signature": 4, "how": "The record's selectors at +0xEA and +0xE8 pick a table lookup and the entry inside it.", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "The record's selectors at +0xEA and +0xE8 pick a table lookup and the entry inside it.",
+        "checked_builds": [
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1263,
@@ -811,7 +989,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 4, "how": "Within the slot-2 body of pa::CommonVaryStatMaxValueRateBuffProcessor, RDI holds the original R9 input and RAX holds its resolved entry. This four-byte type-0x61 comparison feeds CMOVNE and the following loads at +0x98, +0x90 and +0xA0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "Within the slot-2 body of pa::CommonVaryStatMaxValueRateBuffProcessor, RDI holds the original R9 input and RAX holds its resolved entry. This four-byte type-0x61 comparison feeds CMOVNE and the following loads at +0x98, +0x90 and +0xA0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1262,
@@ -850,7 +1036,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 4, "how": "In pa::CommonVaryStaticStatRateBuffProcessor slot 2, the non-null R9 record is resolved into RSI and checked for type 7. This seven-byte instruction loads the word at RSI+0x90 into EDX before the same branch scales the qword at +0xA0 by +1000 and calls the status helper.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "In pa::CommonVaryStaticStatRateBuffProcessor slot 2, the non-null R9 record is resolved into RSI and checked for type 7. This seven-byte instruction loads the word at RSI+0x90 into EDX before the same branch scales the qword at +0xA0 by +1000 and calls the status helper.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1352,
@@ -866,9 +1060,21 @@
           ],
           "source": "Codex static review of Nexus mods' shared mid-function sites (laptop batch 5, b5w6)"
         },
-        {"pattern": "49 8B 46 38 48 01 3C F0 48 8D 04 39 49 8B 3F 48 85 C0 75 ??", "ops": [], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "49 8B 46 38 48 01 3C F0 48 8D 04 39 49 8B 3F 48 85 C0 75 ??",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "In the static-stat branch of ApplyKeyedDelta, RSI is the mapped index, R14 is the container and R15 addresses the selected 0x20-byte entry. This four-byte MOV loads the accumulator base from R14+0x38 immediately before ADD applies the original R9 delta, held in RDI, to [RAX+RSI*8].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "In the static-stat branch of ApplyKeyedDelta, RSI is the mapped index, R14 is the container and R15 addresses the selected 0x20-byte entry. This four-byte MOV loads the accumulator base from R14+0x38 immediately before ADD applies the original R9 delta, held in RDI, to [RAX+RSI*8].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

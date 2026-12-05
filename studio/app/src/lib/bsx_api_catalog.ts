@@ -4558,7 +4558,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "bsx.ui.mouse",
       "category": "bsx.ui",
       "detail": "() -> BsxUiMouseState",
-      "doc": "Read overlay-aware cursor coordinates, mouse buttons, modifier keys, and hover state. Safe, Lua API 4+.",
+      "doc": "Read overlay-aware cursor coordinates, mouse buttons, modifier keys, hover, and external menu state. Safe, Lua API 4+.",
       "insert": "bsx.ui.mouse()",
       "tier": "safe",
       "luaApi": "Lua API 4+",
@@ -19394,6 +19394,11 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "overlay_open",
           "type": "boolean",
           "doc": "Whether BSX Overlay is open (`BSX.Overlay.State/2` or `BSX.Overlay.State/1`)."
+        },
+        {
+          "name": "external_menu_open",
+          "type": "boolean",
+          "doc": "Whether an external menu bridge reports open (`BSX.ExternalMenu.State/1`)."
         },
         {
           "name": "ui_hovered",

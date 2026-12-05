@@ -16,6 +16,7 @@
   import Inspector from "./pages/Inspector.svelte";
   import Ids from "./pages/Ids.svelte";
   import LiveLog from "./pages/LiveLog.svelte";
+  import LastRun from "./pages/LastRun.svelte";
   import SettingsPage from "./pages/Settings.svelte";
 
   type Step = { page: Page; label: string; icon: string; hint: string };
@@ -39,8 +40,9 @@
     { page: "inspector", label: t("Inspector"), icon: "activity" },
     { page: "ids", label: t("ID browser"), icon: "ids", shortcut: "Ctrl+K" },
     { page: "log", label: t("Live log"), icon: "log", shortcut: "Ctrl+L" },
+    { page: "lastrun", label: t("Last game run"), icon: "history" },
   ]);
-  const visibleTools = $derived(store.advanced ? tools : tools.filter((x) => x.page === "scripter"));
+  const visibleTools = $derived(store.advanced ? tools : tools.filter((x) => x.page === "scripter" || x.page === "lastrun"));
 
   let setupState = $derived.by(() => {
     const c = store.doctor?.checks ?? [];
@@ -224,6 +226,7 @@
       {:else if store.page === "ship"}<Ship />
       {:else if store.page === "ids"}<Ids />
       {:else if store.page === "log"}<LiveLog />
+      {:else if store.page === "lastrun"}<LastRun />
       {:else if store.page === "settings"}<SettingsPage />
       {/if}
     </section>

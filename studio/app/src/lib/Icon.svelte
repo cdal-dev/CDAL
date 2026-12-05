@@ -9,6 +9,7 @@
     ship: "M4 15l8 5 8-5M12 4v12M8 8l4-4 4 4",
     ids: "M4 6h16M4 12h16M4 18h10",
     log: "M5 5h14v14H5zM8 9h8M8 13h8M8 17h5",
+    history: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2",
     settings: "M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4",
     search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4",
     folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",

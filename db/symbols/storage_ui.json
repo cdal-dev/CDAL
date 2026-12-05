@@ -39,9 +39,26 @@
           "ops": [],
           "source": "d8-storagemap: Private Storage Master 3521 RequestPhase lead, unique match and complete body plus native callers checked on five authorized images; docs/research/STORAGE_UI.md."
         },
-        {"pattern": "rtti .?AVMiniGamePhaseData_HorseRace_Start@gameClientScript@pa@@", "ops": ["ptr 0x8", "expect 48 8B 0D ?? ?? ?? ?? 41 B0 01 B2 08 48 8B 49 ?? E9", "add 0x10", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVMiniGamePhaseData_HorseRace_Start@gameClientScript@pa@@",
+          "ops": [
+            "ptr 0x8",
+            "expect 48 8B 0D ?? ?? ?? ?? 41 B0 01 B2 08 48 8B 49 ?? E9",
+            "add 0x10",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "HorseRace_Start primary slot 1 tail-jumps here with RCX from the owner’s +0x20 member, DL=8 and R8B=1. The callee queues DL and R8B as bytes and, for nonzero R8B, locks the object at manager+0x10 and writes 1 to its +0xA0 byte.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "HorseRace_Start primary slot 1 tail-jumps here with RCX from the owner’s +0x20 member, DL=8 and R8B=1. The callee queues DL and R8B as bytes and, for nonzero R8B, locks the object at manager+0x10 and writes 1 to its +0xA0 byte.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 621,
@@ -57,9 +74,24 @@
           ],
           "source": "d8-storagemap: 3521 ModeSwitch lead; unique body match, preceding entry verified against PE exception data on all five images; docs/research/STORAGE_UI.md."
         },
-        {"pattern": "48 8B 8E E0 11 00 00 E8 ?? ?? ?? ?? 45 33 C9 C5 F8 28 D6 C5 F8 28 CF 48 8B 8E E0 12 00 00", "ops": ["add 0x7", "call"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 8E E0 11 00 00 E8 ?? ?? ?? ?? 45 33 C9 C5 F8 28 D6 C5 F8 28 CF 48 8B 8E E0 12 00 00",
+          "ops": [
+            "add 0x7",
+            "call"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The native update caller passes its +0x11E0 phase manager in RCX. The callee consumes the queue at manager+0x78 and writes the next phase and screen to manager+0x30 and +0x32 before sending both downstream.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The native update caller passes its +0x11E0 phase manager in RCX. The callee consumes the queue at manager+0x78 and writes the next phase and screen to manager+0x30 and +0x32 before sending both downstream.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 622,
@@ -88,7 +120,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Warehouse primary slot 146 compares the event name to the exact string \"SetInventory\" and calls this entry with the warehouse control in RCX and the binding text in RDX. The callee scans the NUL-terminated text and its \"RegionInventory\" branch acquires a client-user scope and actor read lock.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Warehouse primary slot 146 compares the event name to the exact string \"SetInventory\" and calls this entry with the warehouse control in RCX and the binding text in RDX. The callee scans the NUL-terminated text and its \"RegionInventory\" branch acquires a client-user scope and actor read lock.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 623,
@@ -119,13 +159,29 @@
         {
           "pattern": "rtti .?AVUIGamePlayControlRootWarehouse2@uiCommonScript@pa@@",
           "ops": [
-            "ptr 0x30"
+            "ptr 0x30",
+            "expect E9"
           ],
           "source": "d8-storagemap: unique primary warehouse vtable and slot-6 entry/body checked on all five images; old AOB is a different method on later builds; docs/research/STORAGE_UI.md."
         },
-        {"pattern": "rtti .?AVUIGamePlayControlRootWarehouse2@uiCommonScript@pa@@", "ops": ["ptr 0x30", "expect E9 ?? ?? ?? ??"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVUIGamePlayControlRootWarehouse2@uiCommonScript@pa@@",
+          "ops": [
+            "ptr 0x30",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Warehouse primary slot 6 points at the entry jump. The destination validates the dependency reached through control+8 and its +0x8A index and +0x58 link, then returns control+0x130 in AL or clears AL on failure.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Warehouse primary slot 6 points at the entry jump. The destination validates the dependency reached through control+8 and its +0x8A index and +0x58 link, then returns control+0x130 in AL or clears AL on failure.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 624,
@@ -150,13 +206,21 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "MoveItem primary slot 115 calls this routine with a stage reference in RDX, a UI value in R8 and the exact string \"Close\" in R9. The callee resolves the UI value’s string, acquires the actor scope through world+0x30 and the manager’s +0x50, resolves the stage and dispatches command 0x0A with two native string arguments before cleanup.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "MoveItem primary slot 115 calls this routine with a stage reference in RDX, a UI value in R8 and the exact string \"Close\" in R9. The callee resolves the UI value’s string, acquires the actor scope through world+0x30 and the manager’s +0x50, resolves the stage and dispatches command 0x0A with two native string arguments before cleanup.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 625,
       "name": "UiInputContext::SetStageBlock",
       "kind": "function",
-      "description": "Checked offline on 1.0.0.2976/3392/3424/3446/3460. InputBlockSet lead from Private Storage Master; the class/name is an analysis label. RCX context, RDX pointer to an eight-byte stage key, R8B requested level. Under its native scope, zero removes the matching key; nonzero inserts or updates a 16-byte key/level record. Recomputes the maximum level and calls native refresh when it changes. Vector is context+0x210 and effective byte +0x230 on 2976, +0x238/+0x258 later. The mod pairs level 2 while opening with level 0 on its cleanup path. This is owned UI input state, not storage eligibility, movement-only suppression or a universal capture primitive. Do not call with a fabricated stage ID, clear another owner's record, or substitute a byte write. Complete stage lifetime, thread and recovery contract remains unproven, so no prototype metadata or Lua permission is supplied; docs/research/STORAGE_UI.md. On 1.0.0.3663 the vector is at context+0x240 and the effective byte at +0x260, 8 later than on 1.0.0.3576. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. Used by Private Storage Master (byte pattern; from CDAL's research records, commit 5f775433).",
+      "description": "Checked offline on 1.0.0.2976..1.0.0.3460 and verified on 1.0.0.3663 and 1.0.0.3850. InputBlockSet lead from Private Storage Master; the class/name is an analysis label. RCX context, RDX pointer to an eight-byte stage key, R8B requested level. Under its native lock scope, zero removes the matching key; nonzero inserts or updates a 16-byte key/level record, recomputes the max level, and calls native refresh on change. Vector/effective-byte offsets: +0x210/+0x230 on 2976, +0x238/+0x258 through 3576, and +0x240/+0x260 from 1.0.0.3663 through 1.0.0.3850 (0xC27B90). Used by Private Storage Master (byte pattern; from CDAL's research records, commit 5f775433).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
@@ -175,7 +239,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "StageChartProcessor primary slot 5 forwards a stage key by reference in RDX and its level in R8B. The callee removes the keyed 16-byte record for level zero or inserts or updates it at context+0x240, then recomputes the maximum and refreshes native state when the byte at +0x260 changes.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "StageChartProcessor primary slot 5 forwards a stage key by reference in RDX and its level in R8B. The callee removes the keyed 16-byte record for level zero or inserts or updates it at context+0x240, then recomputes the maximum and refreshes native state when the byte at +0x260 changes.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 626,
@@ -193,9 +265,25 @@
           ],
           "source": "d8-storagemap: unique ordinary menu-action caller, RIP slot and subsequent CALL 620 checked on all five images; docs/research/STORAGE_UI.md."
         },
-        {"pattern": "rtti .?AVMiniGamePhaseData_HorseRace_Start@gameClientScript@pa@@", "ops": ["ptr 0x8", "expect 48 8B 0D ?? ?? ?? ?? 41 B0 01 B2 08 48 8B 49 ?? E9", "rip 3 7"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVMiniGamePhaseData_HorseRace_Start@gameClientScript@pa@@",
+          "ops": [
+            "ptr 0x8",
+            "expect 48 8B 0D ?? ?? ?? ?? 41 B0 01 B2 08 48 8B 49 ?? E9",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "HorseRace_Start primary slot 1 performs a RIP-relative qword load from this global, then reads the pointee’s +0x20 member for the receiver of the tail call with screen 8 and enable 1. The signature resolves the global slot itself, which the caller dereferences once before the member read.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "HorseRace_Start primary slot 1 performs a RIP-relative qword load from this global, then reads the pointee’s +0x20 member for the receiver of the tail call with screen 8 and enable 1. The signature resolves the global slot itself, which the caller dereferences once before the member read.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 627,
@@ -212,9 +300,26 @@
           ],
           "source": "d8-storagemap: unique native menu-action receiver member, instruction and following CALL 620 checked on all five images; docs/research/STORAGE_UI.md."
         },
-        {"pattern": "rtti .?AVMiniGamePhaseData_HorseRace_Start@gameClientScript@pa@@", "ops": ["ptr 0x8", "expect 48 8B 0D ?? ?? ?? ?? 41 B0 01 B2 08 48 8B 49 ?? E9", "add 0xC", "read u8 3"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVMiniGamePhaseData_HorseRace_Start@gameClientScript@pa@@",
+          "ops": [
+            "ptr 0x8",
+            "expect 48 8B 0D ?? ?? ?? ?? 41 B0 01 B2 08 48 8B 49 ?? E9",
+            "add 0xC",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "HorseRace_Start primary slot 1 loads the owner pointer and executes `mov rcx, [rcx+0x20]` before tail-calling the menu request. The result is the instruction’s member displacement.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "HorseRace_Start primary slot 1 loads the owner pointer and executes `mov rcx, [rcx+0x20]` before tail-calling the menu request. The result is the instruction’s member displacement.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 628,
@@ -239,7 +344,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "StageChartProcessor primary slot 38 passes the full actor key from actor+0x60 and the wrapper constructed with RTTI for ActorKey, two staticstringA references, SequencerStageId and StageChartUIControlCommandData. The callee reads the fifth and sixth arguments from the entry stack, branches on wrapper+0x1A and in its locked path copies and releases the native string and command data.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "StageChartProcessor primary slot 38 passes the full actor key from actor+0x60 and the wrapper constructed with RTTI for ActorKey, two staticstringA references, SequencerStageId and StageChartUIControlCommandData. The callee reads the fifth and sixth arguments from the entry stack, branches on wrapper+0x1A and in its locked path copies and releases the native string and command data.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1201,
@@ -268,7 +381,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 9 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "Warehouse primary slot 17 calls UI helpers, then branches on control+0x4FB to select virtual operations on child controls at +0x450, +0x468, +0x470 and +0x460 before the tail call.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Warehouse primary slot 17 calls UI helpers, then branches on control+0x4FB to select virtual operations on child controls at +0x450, +0x468, +0x470 and +0x460 before the tail call.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1202,
@@ -296,7 +417,15 @@
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w7)"
         }
       ],
-      "game_code": {"signature": 0, "how": "Warehouse primary slot 115 tests supplied UI objects from RDX and R8 and the flag from R9B, and compares controls with window members. One branch looks up \"ModalMessageView\", passes the two words at +0x4C8/+0x4CA and output pointers to the item-dialog preparation helper, then checks its returned error.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Warehouse primary slot 115 tests supplied UI objects from RDX and R8 and the flag from R9B, and compares controls with window members. One branch looks up \"ModalMessageView\", passes the two words at +0x4C8/+0x4CA and output pointers to the item-dialog preparation helper, then checks its returned error.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1203,
@@ -325,7 +454,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "Warehouse primary slot 118 compares the RDX control with children at +0x4D0 and +0x4D8. The first match forwards words from +0x4C8 and +0x4CA through an actor-scoped helper, while the second follows state and list checks before converging on scope cleanup.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Warehouse primary slot 118 compares the RDX control with children at +0x4D0 and +0x4D8. The first match forwards words from +0x4C8 and +0x4CA through an actor-scoped helper, while the second follows state and list checks before converging on scope cleanup.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1239,
@@ -361,7 +498,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 4, "how": "After the transition routine stores the new phase and screen, RCX loads manager+0x10 and this five-byte `movzx r8d, byte ptr [rbx+0x32]` reads the current screen. The immediately following instruction loads the phase from [RBX+0x30] into EDX for the downstream call.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "After the transition routine stores the new phase and screen, RCX loads manager+0x10 and this five-byte `movzx r8d, byte ptr [rbx+0x32]` reads the current screen. The immediately following instruction loads the phase from [RBX+0x30] into EDX for the downstream call.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

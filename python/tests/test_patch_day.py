@@ -413,3 +413,38 @@ def test_publish_status_passes_the_repairs_fields(monkeypatch, tmp_path):
     text = (pd.REPO / "tools" / "patch-status.ps1").read_text(encoding="utf-8")
     assert "[string]$Repairs" in text and '$fields["repairs_open"] = $true' in text
     assert "-Repairs $repairs" in (pd.REPO / "tools" / "patch-watch.ps1").read_text(encoding="utf-8")
+
+
+def test_enrolled_missing_quick_scan_orders_broken_and_core_first(tmp_path):
+    root = _mods_db(tmp_path, [1, 2, 3], [3])
+    hits, total = pd.enrolled_missing(root, "1.0.0.2", "1.0.0.1")
+    assert total == 2
+    assert [h["name"] for h in hits] == ["Core Mod", "Side Mod"]
+    assert hits[0]["status"] == "broken" and hits[0]["before"] == "ok"
+    assert hits[0]["missing"] == [{"id": 1, "name": "T::F1", "core": True}, {"id": 2, "name": "T::F2", "core": False}]
+    assert hits[1]["status"] == "partly" and hits[1]["missing"] == [{"id": 2, "name": "T::F2", "core": False}]
+    lines = pd.format_enrolled_quick_scan(hits, total)
+    assert lines[0].startswith("Quick scan: enrolled mods missing IDs before auto-repair")
+    assert "Core Mod (broken, was ok): 1 T::F1 [core], 2 T::F2" in lines[1]
+    assert "Side Mod (partly, was ok): 2 T::F2" in lines[2]
+
+    (tmp_path / "clean").mkdir()
+    clean = _mods_db(tmp_path / "clean", [1, 2, 3], [1, 2, 3])
+    chits, ctotal = pd.enrolled_missing(clean, "1.0.0.2", "1.0.0.1")
+    assert chits == [] and ctotal == 2
+    assert pd.format_enrolled_quick_scan(chits, ctotal) == ["Quick scan: all enrolled mods resolved cleanly."]
+    assert pd.format_enrolled_quick_scan([], 0) == []
+
+
+def test_wave1_and_wave2_bodies_note_enrolled_first_tier0():
+    queue = [
+        {"id": 40, "name": "Mod::Core", "tier": 0, "users": ["enrolled: FastLoad"], "enrolled_mods": ["FastLoad"],
+         "enrolled_core": True, "nexus_mods": 0, "why": ["broken"], "suggestion": None},
+        {"id": 10, "name": "Bsx::Only", "tier": 0, "users": ["BSX"], "nexus_mods": 0, "why": ["broken"],
+         "suggestion": None},
+    ]
+    b1 = pd.wave1_body("1.0.0.3850", _analysis(queue=queue), 4100, 4899, "the exe on disk", "ok", "ok",
+                       [], False, None, "r.md")
+    assert "Enrolled mods come first (1 IDs, core features first), before BSX-only IDs (1 IDs)." in b1
+    b2 = pd.wave2_body("1.0.0.3850", queue, "https://x/pull/1", "repair-queue-1.0.0.3850.json")
+    assert "Tier 0 starts with 1 enrolled-mod IDs (core features first), before 1 BSX-only IDs." in b2

@@ -4,7 +4,7 @@
       "id": 1720,
       "name": "InteractionInfoManager::sInstance",
       "kind": "data",
-      "description": "Address of the global pointer used by the interaction-row lookup reached from the pa::ConditionData_HasInteraction serializer. Dereference once; before using the manager, check its vtable against pa::InteractionInfoManager::vftable (1522). The manager's capacity is at +8, cached row-pointer array at +0x58, and the row's string-holder pointer at +8 on 2976 or +0 on later checked builds; the holder's first pointer addresses the NUL-terminated name. The serializer is RTTI vtable slot +0x78, distinct from Evaluate at +0xA8. Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; row contents, live availability, lifetime and concurrent replacement are not established. See bsx/lua/recipes/r2-loot.md. On 1.0.0.3663 the manager layout changed, as for ItemInfoManager (92) and CharacterInfoManager (52): the u32 row count is at +0x28 and the rows are 0x18-byte entries at +0x20, with the row pointer at entry +0x08 (null until the native lookup loads the row). The +0x08 count and +0x58 row-pointer array above are for 1.0.0.3576 and earlier. Its keyed hash lookup moved too: the fields at +0x68/+0x6C/+0x78 on 1.0.0.3576 are at +0x50/+0x54/+0x60 on 1.0.0.3663. The row's string-holder offset is not re-checked on 1.0.0.3663. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3840 the manager's vtable has 13 slots instead of 14 (the last one is gone, PF-074); slot 2 still stores RCX into this global and slot 3 clears it, and a second signature from a caller that loads the global for the table lookup gives the same address. The definition-table layout changed with it: the u32 row count is at +0x20, the entry array at +0x18, and each entry is 0x30 bytes with the row pointer at entry +0x20. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "Address of the global pointer used by the interaction-row lookup reached from the pa::ConditionData_HasInteraction serializer. Dereference once; before using the manager, check its vtable against pa::InteractionInfoManager::vftable (1522). See bsx/lua/recipes/r2-loot.md. Before 1.0.0.3663: capacity at +8, row array at +0x58, string-holder pointer at row+8 on 2976 or +0 through 1.0.0.3732. On 1.0.0.3663: u32 row count at +0x28, 0x18-byte entries at +0x20 (row ptr entry +0x08), hash fields at +0x50/+0x54/+0x60. On 1.0.0.3840 and 1.0.0.3850 (verified via lookup 0x3EB7A0, ctor 0x2756E10, and InteractionInfo::ReadBinary 4248 on 1.0.0.3850): manager vtable has 13 slots (PF-074), count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr entry +0x20), lookup takes u16 key by value in EDX, and the 0xD0-byte row stores its key at +0x00 and localized string (LocalizableString 5694) at row +0x30.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -65,7 +65,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): a caller that loads the manager global before the table lookup"
         }
       ],
-      "game_code": {"signature": 3, "how": "On both builds, pa::InteractionInfoManager's RTTI vtable slot +0x10 stores RCX (this) into the RIP-relative qword and slot +0x18 zeros that same qword. The native lookup next to the 'InteractionInfo가 없습니다' string loads that qword once for the hash fields at +0x50/+0x54/+0x60, and its row accessor uses the same qword for the +0x28 count and +0x20 array of 0x18-byte entries with cached row pointer at entry +0x08.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "On both builds, pa::InteractionInfoManager's RTTI vtable slot +0x10 stores RCX (this) into the RIP-relative qword and slot +0x18 zeros that same qword. The native lookup next to the 'InteractionInfo가 없습니다' string loads that qword once for the hash fields at +0x50/+0x54/+0x60, and its row accessor uses the same qword for the +0x28 count and +0x20 array of 0x18-byte entries with cached row pointer at entry +0x08.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

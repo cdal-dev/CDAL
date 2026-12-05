@@ -24,7 +24,7 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::CallVtable0x140OnOwnerChild",
+   "name": "Actor::CallTransformSyncSlot40",
    "kind": "function"
   },
   {
@@ -108,7 +108,7 @@
    },
    {
     "ids": [
-     "Unclassified::CallVtable0x140OnOwnerChild"
+     "Actor::CallTransformSyncSlot40"
     ],
     "n": 1
    },

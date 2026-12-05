@@ -558,6 +558,62 @@ def watch_game(game, done, say, hang_report: int = HANG_REPORT_S, hang_limit: in
 
 # --- Wave 1: what may merge by itself -----------------------------------------------------------------------
 
+def is_enrolled_queue_item(q: dict) -> bool:
+    """True when a repair queue entry is used by at least one enrolled mod."""
+    if q.get("enrolled_mods"):
+        return True
+    return any(isinstance(u, str) and u.startswith("enrolled:") for u in (q.get("users") or ()))
+
+
+def enrolled_missing(db_root: Path, build: str, previous: str | None = None) -> tuple[list[dict], int]:
+    """Enrolled mods (`db/mods`) missing at least one ID on `build`, ordered broken-first then by name.
+    Returns `(hits, total_enrolled)` where each hit has `name`, `status`, `before`, `off`, and `missing`
+    (unique missing IDs, core-feature IDs first then by numeric ID)."""
+    from . import mods, sourcedb
+
+    if not (Path(db_root) / "mods").is_dir():
+        return [], 0
+    db = sourcedb.load(db_root)
+    if db.root is None:
+        return [], 0
+    enrolled = mods.load(db)
+    builds = {b.build: b for b in db.builds}
+    new, old = builds.get(build), builds.get(previous) if previous else None
+    if new is None:
+        return [], len(enrolled)
+    symbols = db.by_name()
+    hits = []
+    for m in enrolled:
+        st = mods.status(m, new.values.__contains__, symbols)
+        if not st["off"]:
+            continue
+        before = mods.status(m, old.values.__contains__, symbols)["status"] if old is not None else None
+        core_ids = {n for f in m.features if f.core for n in f.ids}
+        miss_names = list(dict.fromkeys(n for o in st["off"] for n in o["missing"]))
+        missing = sorted(
+            [{"id": symbols[n].id, "name": n, "core": n in core_ids} for n in miss_names if n in symbols],
+            key=lambda x: (0 if x["core"] else 1, x["id"]),
+        )
+        hits.append({"name": m.name, "status": st["status"], "before": before, "off": st["off"],
+                     "missing": missing})
+    hits.sort(key=lambda h: (0 if h["status"] == "broken" else 1, h["name"].casefold()))
+    return hits, len(enrolled)
+
+
+def format_enrolled_quick_scan(hits: list[dict], enrolled_total: int) -> list[str]:
+    """Console summary lines for `enrolled_missing()`, right after the initial disk/dump resolve."""
+    if enrolled_total == 0:
+        return []
+    if not hits:
+        return ["Quick scan: all enrolled mods resolved cleanly."]
+    lines = ["Quick scan: enrolled mods missing IDs before auto-repair (prioritized first):"]
+    for h in hits:
+        prev = f", was {h['before']}" if h["before"] else ""
+        ids = ", ".join(f"{x['id']} {x['name']}" + (" [core]" if x["core"] else "") for x in h["missing"])
+        lines.append(f"  - {h['name']} ({h['status']}{prev}): {ids}")
+    return lines
+
+
 def enrolled_breaks(db_root: Path, previous: str | None, build: str) -> list[str]:
     """The enrolled mods (db/mods, mods.status) that were ok or partly on `previous` and are broken on `build`, by the
     values each build file stores (on `build`, after the quarantine). Their authors opted in to CDAL keeping them
@@ -702,7 +758,12 @@ def wave1_body(build: str, analysis: dict | None, resolved: int, previous_resolv
                 "repaired in the wave 2 pull request.", ""]
     tier0 = [q for q in queue if q.get("tier") == 0]
     if tier0:
-        out += ["### Tier 0: BSX and enrolled mods", ""] + _queue_rows(tier0, 200) + [""]
+        enrolled_t0 = [q for q in tier0 if is_enrolled_queue_item(q)]
+        out += ["### Tier 0: BSX and enrolled mods", ""]
+        if enrolled_t0:
+            out += [f"Enrolled mods come first ({len(enrolled_t0)} IDs, core features first), before BSX-only IDs "
+                    f"({len(tier0) - len(enrolled_t0)} IDs).", ""]
+        out += _queue_rows(tier0, 200) + [""]
     tier1 = [q for q in queue if q.get("tier") == 1]
     if tier1:
         out += ["### Tier 1: used by scanned Nexus mods (most used first)", ""] + _queue_rows(tier1, 60) + [""]
@@ -731,6 +792,11 @@ def wave2_body(build: str, queue: list[dict], wave1_url: str | None, queue_name:
            f"The whole queue, with each ID's old value and repair suggestion, is in `dumps\\{queue_name}` on the "
            "PC that ran patch day. `python -m cdal_tools diff-query` keeps both builds loaded for checking a "
            "candidate signature in milliseconds (docs/maintainers/MAINTAINING.md).", ""]
+    tier0 = [q for q in queue if q.get("tier") == 0]
+    enrolled_t0 = [q for q in tier0 if is_enrolled_queue_item(q)]
+    if enrolled_t0:
+        out += [f"Tier 0 starts with {len(enrolled_t0)} enrolled-mod IDs (core features first), before "
+                f"{len(tier0) - len(enrolled_t0)} BSX-only IDs.", ""]
     out += _queue_rows(queue, 300)
     return limit_body("\n".join(out), "", queue_name)
 
@@ -1135,8 +1201,14 @@ class Run:
             if self.cdal("resolve", image, *rargs, log="resolve"):
                 raise Failure(f"cdal resolve of {image} failed; see {self.logs / 'resolve.log'}")
             s = json.loads(summary.read_text(encoding="utf-8"))
-            self.status.plan(what, "done", f"{s['resolved']} resolved, {s['failed']} failed, {s['lost']} lost "
-                                           f"against {s['previous_build']}")
+            hits, total_enrolled = enrolled_missing(db, build, s.get("previous_build"))
+            detail = f"{s['resolved']} resolved, {s['failed']} failed, {s['lost']} lost against {s['previous_build']}"
+            if hits:
+                n_ids = len({x["id"] for h in hits for x in h["missing"]})
+                detail += f"; {len(hits)} enrolled mod(s) missing {n_ids} ID(s)"
+            self.status.plan(what, "done", detail)
+            for line in format_enrolled_quick_scan(hits, total_enrolled):
+                self.say(line)
             return s
 
         disk = wt / "disk"

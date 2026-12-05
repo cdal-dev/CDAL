@@ -24,7 +24,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched CommonContentsMiscActorComponent::IsMiniGameBanned prologue (checks field-time snapshot, owner read scope, +0x1A8/+0x1B0 entries, elapsed days < DurationDays, returns AL=1/0). Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched CommonContentsMiscActorComponent::IsMiniGameBanned prologue (checks field-time snapshot, owner read scope, +0x1A8/+0x1B0 entries, elapsed days < DurationDays, returns AL=1/0). Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4023,
@@ -59,7 +67,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Float loaded in the horse-race progress helper (slot 2's callee) and squared before comparing against the minimum squared distance to course points; bytes there are 00 00 C8 42 = 100.0f.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Float loaded in the horse-race progress helper (slot 2's callee) and squared before comparing against the minimum squared distance to course points; bytes there are 00 00 C8 42 = 100.0f.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4024,
@@ -84,9 +100,22 @@
             "expect 40 53 48 83 EC 30 C5 FA 10 81 30 01 00 00"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 83 EC ?? C5 FA 10 81 ?? ?? ?? ?? C5 F8 29 74 24 ?? C5 C8 57 F6 C5 F8 2E C6 48 8B D9 7A",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 3 of the ArmWrestling script-functions vtable: returns 0 if [rcx+0x130]==0, subtracts xmm1, stores at +0x130, multiplies by 1000, converts through a vcvttss2si unsigned-64 sequence, calls a sink, calls another when timer <= 0, returns 1.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 3 of the ArmWrestling script-functions vtable: returns 0 if [rcx+0x130]==0, subtracts xmm1, stores at +0x130, multiplies by 1000, converts through a vcvttss2si unsigned-64 sequence, calls a sink, calls another when timer <= 0, returns 1.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4025,
@@ -117,7 +146,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched the elapsed-days division and unsigned cmp edx, [rip+disp32] inside IsMiniGameBanned, resolving the u32 global holding 1 on both builds. Unique 1-of-1 match on both 1.0.0.3732 and 1.0.0.3663.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched the elapsed-days division and unsigned cmp edx, [rip+disp32] inside IsMiniGameBanned, resolving the u32 global holding 1 on both builds. Unique 1-of-1 match on both 1.0.0.3732 and 1.0.0.3663.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4026,
@@ -142,9 +179,22 @@
             "expect 48 89 5C 24 10 48 89 6C 24 18 56 57 41 54 41 56"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 56 57 41 54 41 56 41 57 48 83 EC ?? C5 F8 29 74 24 ?? C5 F8 29 7C 24 ?? 48 8B F9 E8 ?? ?? ?? ?? 48 8B 77 08 48 83",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the HorseRace_Ing phase vtable: calls the progress helper first, then checks state+0x140 and phase+0x32, resolves another racer via state+0x88 and uses +0x28/+0x2C indices.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the HorseRace_Ing phase vtable: calls the progress helper first, then checks state+0x140 and phase+0x32, resolves another racer via state+0x88 and uses +0x28/+0x2C indices.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4027,
@@ -173,9 +223,22 @@
             "expect 48 8B C4 48 89 58 18 48 89 68 20 56 57 41 54"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B C4 48 89 58 18 48 89 68 20 56 57 41 54 41 56 41 57 48 81 EC ?? ?? ?? ?? C5 F8 29 70 C8 C5 F8 29 78 B8 48 8B F9 33 ED 48 8B 71 08 48 39 AE",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Callee of the Tick slot at +0x25: resolves position, takes min squared horizontal distance to course points (stride 0x50), fails via flags +0x30/+0x32 when over the squared limit, else advances +0x20/+0x24 and on state+0x148 laps increments state+0x120/+0x128 and sends Win.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Callee of the Tick slot at +0x25: resolves position, takes min squared horizontal distance to course points (stride 0x50), fails via flags +0x30/+0x32 when over the squared limit, else advances +0x20/+0x24 and on state+0x148 laps increments state+0x120/+0x128 and sends Win.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

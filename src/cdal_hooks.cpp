@@ -939,7 +939,8 @@ cdal_result hook_function(const Request& r, void* detour, void** original, const
     return CDAL_OK;
 }
 
-cdal_result hook_mid(const Request& r, cdal_mid_fn fn, void* user, const cdal_hook_options* o, cdal_hook_handle* out) {
+cdal_result hook_mid(const Request& r, cdal_mid_fn fn, void* user, const cdal_hook_options* o, cdal_hook_handle* out,
+                     bool internal = false) {
     if (auto e = check_options(o, out)) return e;
     if (!fn) return fail(CDAL_E_ARGS, "fn is required");
     std::lock_guard<std::mutex> lock(state().mutex);
@@ -949,7 +950,7 @@ cdal_result hook_mid(const Request& r, cdal_mid_fn fn, void* user, const cdal_ho
     if (got) {
         const std::string why = cdal_last_error();  // copy: where() may touch the error slot
         log(std::string("refused mid hook at ") + where(r.target) + " for " + o->owner + ": " + why);
-        cdal_session_hook_refused(mod_module(reinterpret_cast<const void*>(fn), r.caller).c_str(), o->owner);
+        if (!internal) cdal_session_hook_refused(mod_module(reinterpret_cast<const void*>(fn), r.caller).c_str(), o->owner);
         return got;
     }
     Entry* e = new_entry(CDAL_HOOK_MID, r, o);
@@ -962,7 +963,7 @@ cdal_result hook_mid(const Request& r, cdal_mid_fn fn, void* user, const cdal_ho
     republish_calls(*site);
     *out = e->handle;
     log("hook " + describe(*e) + "; chain: " + chain_text(*site));
-    cdal_session_hook_placed(mod_module(reinterpret_cast<const void*>(fn), r.caller).c_str(), e->owner);
+    if (!internal) cdal_session_hook_placed(mod_module(reinterpret_cast<const void*>(fn), r.caller).c_str(), e->owner);
     return CDAL_OK;
 }
 
@@ -1718,6 +1719,18 @@ bool cdal_runtime_hook_internal(std::uintptr_t target, const char* name, void* d
     const Request r{target, 0, name, reinterpret_cast<std::uintptr_t>(&cdal_runtime_hook_internal)};
     cdal_hook_handle h = 0;
     return hook_function(r, detour, original, &o, &h, true) == CDAL_OK;
+}
+
+bool cdal_runtime_hook_mid_internal(std::uintptr_t target, std::uint32_t id, const char* name, cdal_mid_fn fn,
+                                    void* user) {
+    if (!target || !fn) return false;
+    cdal_hook_options o{};
+    o.struct_size = sizeof o;
+    o.owner = "CDAL";
+    o.priority = INT32_MAX;
+    const Request r{target, id, name ? name : "", reinterpret_cast<std::uintptr_t>(&cdal_runtime_hook_mid_internal)};
+    cdal_hook_handle h = 0;
+    return hook_mid(r, fn, user, &o, &h, true) == CDAL_OK;
 }
 
 void cdal_runtime_arm_crash_notes() {

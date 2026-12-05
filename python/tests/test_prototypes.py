@@ -197,3 +197,48 @@ def test_reviewed_clock_small_result_and_incompatible_contracts():
     assert (slot["return_type"], slot["return_register"]) == ("u16", "EAX")
     for symbol_id in (78, 216, 218, 224, 225, 247, 290):
         assert "prototype" not in symbols[symbol_id]
+
+
+def test_client_equipment_equip_reserves_sixth_stack_slot():
+    """PF-039: ClientEquipment::Equip (ID 34) reserves the sixth stack slot (entry RSP+0x30)."""
+    db = sourcedb.load(Path(__file__).resolve().parents[2] / "db")
+    p = db.by_id()[34].prototype
+    assert p is not None
+    assert p["stack_argument_count"] == 2
+    assert len(p["arguments"]) == 6
+    assert p["arguments"][5] == {"name": "reserved_scratch", "type": "u64"}
+    assert "1.0.0.3850" in p["checked_builds"]
+
+
+def test_overrun_stack_slots_catches_pf039_and_clean_function_passes():
+    """audit.overrun_stack_slots flags frame accesses beyond stack_argument_count (PF-039)."""
+    import struct
+    from cdal_tools import audit, fixture, pe
+    from cdal_tools.request import _disassembler
+
+    capstone = pytest.importorskip("capstone")
+    _ = capstone
+    data = bytearray(fixture.build_image())
+    # Build a synthetic .pdata + UNWIND_INFO + function at 0x1300:
+    # push rbp (1B); lea rbp, [rsp-0x17] (5B); sub rsp, 0x20 (4B) -> pro_sz = 10
+    # body: lea rdx, [rbp + 0x4F] (entry RSP+0x30) + ret
+    fn_rva = 0x1300
+    code = (
+        b"\x55"                          # push rbp        (rsp_delta = -8)
+        b"\x48\x8D\x6C\x24\xE9"          # lea rbp,[rsp-17] (rbp_delta = -0x1F)
+        b"\x48\x83\xEC\x20"              # sub rsp, 0x20    (rsp_delta = -0x28)
+        b"\x48\x8D\x55\x4F"              # lea rdx,[rbp+4F] -> entry RSP + 0x30!
+        b"\xC3"                          # ret
+    )
+    data[fn_rva:fn_rva + len(code)] = code
+    unwind_rva = 0x2100
+    data[unwind_rva:unwind_rva + 4] = struct.pack("<BBBB", 1, 10, 0, 0)
+    pdata_rva = 0x2120
+    struct.pack_into("<III", data, pdata_rva, fn_rva, fn_rva + len(code), unwind_rva)
+    lfanew = struct.unpack_from("<I", data, 0x3C)[0]
+    struct.pack_into("<II", data, lfanew + 24 + 112 + 3 * 8, pdata_rva, 12)
+    img = pe.map_image(data)
+    md = _disassembler()
+    md.detail = True
+    assert audit.overrun_stack_slots(md, img, fn_rva, 1) == [0x30]
+    assert audit.overrun_stack_slots(md, img, fn_rva, 2) == []

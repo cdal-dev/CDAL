@@ -24,7 +24,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::ShipBedsUsableFunctionC",
+   "name": "pa::CommonGimmickActorComponent::SetState",
    "kind": "function"
   },
   {
@@ -54,7 +54,7 @@
    },
    {
     "ids": [
-     "Unclassified::ShipBedsUsableFunctionC"
+     "pa::CommonGimmickActorComponent::SetState"
     ],
     "n": 1
    },
@@ -199,7 +199,7 @@
     "pa::ClientInteractionActorComponent::Slot46",
     "GimmickInfo::ReadBinary",
     "pa::CommonGimmickActorComponent::Slot245",
-    "Unclassified::ShipBedsUsableFunctionC",
+    "pa::CommonGimmickActorComponent::SetState",
     "pa::CommonInteractionActorComponent::Slot46",
     "Unclassified::ShipBedsUsableFunctionE"
    ],
@@ -275,7 +275,7 @@
     "pa::ClientInteractionActorComponent::Slot46",
     "GimmickInfo::ReadBinary",
     "pa::CommonGimmickActorComponent::Slot245",
-    "Unclassified::ShipBedsUsableFunctionC",
+    "pa::CommonGimmickActorComponent::SetState",
     "pa::CommonInteractionActorComponent::Slot46",
     "Unclassified::ShipBedsUsableFunctionE"
    ],
@@ -438,7 +438,7 @@
     "pa::ClientInteractionActorComponent::Slot46",
     "GimmickInfo::ReadBinary",
     "pa::CommonGimmickActorComponent::Slot245",
-    "Unclassified::ShipBedsUsableFunctionC",
+    "pa::CommonGimmickActorComponent::SetState",
     "pa::CommonInteractionActorComponent::Slot46",
     "Unclassified::ShipBedsUsableFunctionE"
    ],
@@ -539,7 +539,7 @@
     "pa::ClientInteractionActorComponent::Slot46",
     "GimmickInfo::ReadBinary",
     "pa::CommonGimmickActorComponent::Slot245",
-    "Unclassified::ShipBedsUsableFunctionC",
+    "pa::CommonGimmickActorComponent::SetState",
     "pa::CommonInteractionActorComponent::Slot46",
     "Unclassified::ShipBedsUsableFunctionE"
    ],

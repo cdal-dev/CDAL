@@ -76,7 +76,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::IntrusiveRefReleaseAndFree",
+   "name": "IntrusiveRef::ReleaseAndFree",
    "kind": "function"
   },
   {
@@ -324,7 +324,7 @@
    {
     "ids": [
      "Memory::GetAllocatorInstance",
-     "Unclassified::IntrusiveRefReleaseAndFree"
+     "IntrusiveRef::ReleaseAndFree"
     ],
     "n": 1
    },

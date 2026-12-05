@@ -3570,7 +3570,7 @@
       "kind": "function"
     },
     "1908": {
-      "name": "Unclassified::ClientMoveItem",
+      "name": "InventoryTransfer::ClientMoveItem",
       "kind": "function"
     },
     "1909": {
@@ -4650,7 +4650,7 @@
       "kind": "code"
     },
     "2236": {
-      "name": "Unclassified::ClientMoveItem_ActorLookup",
+      "name": "InventoryTransfer::ClientMoveItem_ActorLookup",
       "kind": "code"
     },
     "2237": {
@@ -5034,11 +5034,11 @@
       "kind": "function"
     },
     "2332": {
-      "name": "Unclassified::FishingScopeHandlerA",
+      "name": "FishingScript::FISHING_CATCH_ING",
       "kind": "function"
     },
     "2333": {
-      "name": "Unclassified::FishingScopeHandlerB",
+      "name": "FishingScript::FISHING_CANCEL",
       "kind": "function"
     },
     "2334": {
@@ -5786,7 +5786,7 @@
       "kind": "code"
     },
     "2520": {
-      "name": "Unclassified::CallsAcquireFromOutfitManager_Call",
+      "name": "Actor::IsNotInBattle_IsInBattleCall",
       "kind": "code"
     },
     "2521": {
@@ -5802,7 +5802,7 @@
       "kind": "code"
     },
     "2524": {
-      "name": "Unclassified::CallsAcquireFromOutfitManager_Call2",
+      "name": "Actor::BattleCheck_IsInBattleCall",
       "kind": "code"
     },
     "2525": {
@@ -5934,7 +5934,7 @@
       "kind": "code"
     },
     "2557": {
-      "name": "Unclassified::CallsConstructFromOutfitManager_Read",
+      "name": "pa::UIGamePlayControlCommonInfoDescription::Ctor_VtableStore",
       "kind": "code"
     },
     "2558": {
@@ -5990,11 +5990,11 @@
       "kind": "function"
     },
     "2571": {
-      "name": "Unclassified::CallsReleaseFromOutfitManager_Call",
+      "name": "Actor::BattleZoneCheck_ReleaseStringCall",
       "kind": "code"
     },
     "2572": {
-      "name": "Unclassified::CallsReleaseFromOutfitManager_Call2",
+      "name": "Actor::BattleZoneCheck_IsInBattleCall",
       "kind": "code"
     },
     "2573": {
@@ -6050,15 +6050,15 @@
       "kind": "function"
     },
     "2586": {
-      "name": "Unclassified::ClientMoveItem_Read",
+      "name": "InventoryTransfer::ClientMoveItem_Read",
       "kind": "code"
     },
     "2587": {
-      "name": "Unclassified::ClientMoveItem_Read2",
+      "name": "InventoryTransfer::ClientMoveItem_Read2",
       "kind": "code"
     },
     "2588": {
-      "name": "Unclassified::ClientMoveItem_Store",
+      "name": "InventoryTransfer::ClientMoveItem_Store",
       "kind": "code"
     },
     "2589": {
@@ -6138,7 +6138,7 @@
       "kind": "code"
     },
     "2608": {
-      "name": "Unclassified::OutfitManagerSite_Call12",
+      "name": "pa::UIBaseScriptObject::Slot5_CalleeCall",
       "kind": "code"
     },
     "2609": {
@@ -6154,19 +6154,19 @@
       "kind": "code"
     },
     "2612": {
-      "name": "Unclassified::OutfitManagerSite_Call16",
+      "name": "UIGamePlayControlRootQuickSlot::DispatchInput_GetSelectedControlCall",
       "kind": "code"
     },
     "2613": {
-      "name": "Unclassified::OutfitManagerSite_Call17",
+      "name": "UIGamePlayControlRootQuickSlot::DispatchInput_Slot123Call",
       "kind": "code"
     },
     "2614": {
-      "name": "Unclassified::OutfitManagerSite_Call18",
+      "name": "ItemDetailModalMessage::Prepare_SubCall",
       "kind": "code"
     },
     "2615": {
-      "name": "Unclassified::OutfitManagerSite_Call19",
+      "name": "UiControl::PrepareTextEditModal_ResetCall",
       "kind": "code"
     },
     "2616": {
@@ -6174,7 +6174,7 @@
       "kind": "code"
     },
     "2617": {
-      "name": "Unclassified::OutfitManagerSite_Call20",
+      "name": "UiControl::PrepareTextEditModal_SentinelResetCall",
       "kind": "code"
     },
     "2618": {
@@ -6234,11 +6234,11 @@
       "kind": "code"
     },
     "2632": {
-      "name": "Unclassified::OutfitManagerSite_Read",
+      "name": "pa::UIBaseScriptObject::Ctor_VtableStore",
       "kind": "code"
     },
     "2633": {
-      "name": "Unclassified::OutfitManagerSite_Read10",
+      "name": "pa::uiCommonScript::UIGamePlayControlCommon_RadialCursor::AllocAndConstruct_VtableStore",
       "kind": "code"
     },
     "2634": {
@@ -6258,31 +6258,31 @@
       "kind": "code"
     },
     "2638": {
-      "name": "Unclassified::OutfitManagerSite_Read3",
+      "name": "pa::uiCommonScript::UIGamePlayControlCommonModal::Dtor_VtableStore",
       "kind": "code"
     },
     "2639": {
-      "name": "Unclassified::OutfitManagerSite_Read4",
+      "name": "pa::uiCommonScript::UIGamePlayControlRootHudOver::AllocAndConstruct_VtableStore",
       "kind": "code"
     },
     "2640": {
-      "name": "Unclassified::OutfitManagerSite_Read5",
+      "name": "pa::uiCommonScript::UIGamePlayControlTextEditModal::Alloc0x160_VtableStore",
       "kind": "code"
     },
     "2641": {
-      "name": "Unclassified::OutfitManagerSite_Read6",
+      "name": "pa::uiCommonScript::UIGamePlayControlTextEditModal::Alloc0x178_VtableStore",
       "kind": "code"
     },
     "2642": {
-      "name": "Unclassified::OutfitManagerSite_Read7",
+      "name": "pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot::AllocAndConstruct_VtableStore",
       "kind": "code"
     },
     "2643": {
-      "name": "Unclassified::OutfitManagerSite_Read8",
+      "name": "pa::uiCommonScript::UIGamePlayControlCommon_ItemSelector::AllocAndConstruct_VtableStore",
       "kind": "code"
     },
     "2644": {
-      "name": "Unclassified::OutfitManagerSite_Read9",
+      "name": "pa::uiCommonScript::UIGamePlayControlCommon_RadialPageList::AllocAndConstruct_VtableStore",
       "kind": "code"
     },
     "2645": {
@@ -6378,19 +6378,19 @@
       "kind": "code"
     },
     "2668": {
-      "name": "Unclassified::UsesGameDataSaveModalMessage_Call",
+      "name": "GameDataLoadUi::SaveModal_PrepareTextEditCall",
       "kind": "code"
     },
     "2669": {
-      "name": "Unclassified::UsesHelm",
+      "name": "ClientEquipSlotActorComponent::SetHelmVisibility",
       "kind": "function"
     },
     "2670": {
-      "name": "Unclassified::UsesHelm_Read",
+      "name": "ClientEquipSlotActorComponent::SetHelmVisibility_Read",
       "kind": "code"
     },
     "2671": {
-      "name": "Unclassified::UsesHelm_Site",
+      "name": "ClientEquipSlotActorComponent::SetHelmVisibility_Site",
       "kind": "code"
     },
     "2672": {
@@ -8034,11 +8034,11 @@
       "kind": "code"
     },
     "3082": {
-      "name": "Unclassified::OutfitManagerSiteP",
+      "name": "pa::GameSkinnedDecalElement::Slot0_ParamRead",
       "kind": "code"
     },
     "3083": {
-      "name": "Unclassified::OutfitManagerSiteQ",
+      "name": "pa::GameSkinnedDecalElement::Slot0_ApplyCall",
       "kind": "code"
     },
     "3084": {
@@ -8046,11 +8046,11 @@
       "kind": "function"
     },
     "3085": {
-      "name": "Unclassified::OutfitManagerSiteR",
+      "name": "EffectParameters::ApplyToObject_SaveThis",
       "kind": "code"
     },
     "3086": {
-      "name": "Unclassified::OutfitManagerSiteS",
+      "name": "EffectParameters::ApplyToObject_LeaFloatBlock",
       "kind": "code"
     },
     "3087": {
@@ -8058,27 +8058,27 @@
       "kind": "code"
     },
     "3088": {
-      "name": "Unclassified::OutfitManagerSiteU",
+      "name": "EffectParameters::ApplyToObject_LeaUIntBlock",
       "kind": "code"
     },
     "3089": {
-      "name": "Unclassified::OutfitManagerSiteV",
+      "name": "EffectParameters::ApplyToObject_StoreUIntVtable",
       "kind": "code"
     },
     "3090": {
-      "name": "Unclassified::OutfitManagerSiteW",
+      "name": "EffectParameters::ApplyToObject_SubFloat",
       "kind": "code"
     },
     "3091": {
-      "name": "Unclassified::OutfitManagerSiteX",
+      "name": "EffectParameters::ApplyMeshParameter_CollectByTagsCall",
       "kind": "code"
     },
     "3092": {
-      "name": "Unclassified::OutfitManagerSiteY",
+      "name": "EffectParameters::ApplyMeshParameter_CollectInstancesCall",
       "kind": "code"
     },
     "3093": {
-      "name": "Unclassified::OutfitManagerSiteZ",
+      "name": "EffectParameters::ApplyMeshParameter_ApplyToObjectCall",
       "kind": "code"
     },
     "3094": {
@@ -8094,11 +8094,11 @@
       "kind": "code"
     },
     "3097": {
-      "name": "Unclassified::OutfitManagerSiteAD",
+      "name": "ClientFrameEventIllusionEffect::Apply_CollectEffectsCall",
       "kind": "code"
     },
     "3098": {
-      "name": "Unclassified::OutfitManagerSiteAE",
+      "name": "ClientFrameEventIllusionEffect::Apply_ApplyParametersCall",
       "kind": "code"
     },
     "3099": {
@@ -8138,7 +8138,7 @@
       "kind": "code"
     },
     "3108": {
-      "name": "Unclassified::OutfitManagerFunctionAN",
+      "name": "PAFrameBatchMaterialChange::ApplyFloatParameter",
       "kind": "function"
     },
     "3109": {
@@ -8146,15 +8146,15 @@
       "kind": "code"
     },
     "3110": {
-      "name": "Unclassified::OutfitManagerSiteAP",
+      "name": "PAFrameBatchMaterialChange::ApplyFloatParameter_Site",
       "kind": "code"
     },
     "3111": {
-      "name": "Unclassified::OutfitManagerSiteAQ",
+      "name": "PAFrameBatchMaterialChange::ApplyFloatParameter_Site2",
       "kind": "code"
     },
     "3112": {
-      "name": "Unclassified::OutfitManagerSiteAR",
+      "name": "PAFrameBatchMaterialChange::ApplyFloatParameter_Site3",
       "kind": "code"
     },
     "3113": {
@@ -8178,7 +8178,7 @@
       "kind": "code"
     },
     "3118": {
-      "name": "Unclassified::OutfitManagerSiteAX",
+      "name": "PAFrameBatchMaterialChange::ApplyFloatParameter_Call",
       "kind": "code"
     },
     "3119": {
@@ -8198,7 +8198,7 @@
       "kind": "code"
     },
     "3123": {
-      "name": "Unclassified::OutfitManagerSiteAZ",
+      "name": "Actor::IsInBattle_EntrySite",
       "kind": "code"
     },
     "3124": {
@@ -8214,15 +8214,15 @@
       "kind": "function"
     },
     "3127": {
-      "name": "Unclassified::OutfitManagerSiteBD",
+      "name": "UIClassList::Remove_EntrySite",
       "kind": "code"
     },
     "3128": {
-      "name": "Unclassified::OutfitManagerFunctionBE",
+      "name": "pa::ReflectObjectElement::InitBinding",
       "kind": "function"
     },
     "3129": {
-      "name": "Unclassified::OutfitManagerSiteBF",
+      "name": "pa::ReflectObjectElement::InitBinding_FlagsMask",
       "kind": "code"
     },
     "3130": {
@@ -8234,7 +8234,7 @@
       "kind": "code"
     },
     "3132": {
-      "name": "Unclassified::CampHappensEnhancedSiteC",
+      "name": "UIElement::RemoveClassAndRefresh",
       "kind": "code"
     },
     "3133": {
@@ -8302,7 +8302,7 @@
       "kind": "function"
     },
     "3149": {
-      "name": "Unclassified::AllYourSpecialMountsFunctionJ",
+      "name": "pa::ServerMercenaryClanActorComponent::Slot13",
       "kind": "function"
     },
     "3150": {
@@ -15390,7 +15390,7 @@
       "kind": "code"
     },
     "4985": {
-      "name": "Unclassified::UsesHelm_Read2",
+      "name": "ClientEquipSlotActorComponent::SetHelmVisibility_Read2",
       "kind": "code"
     },
     "4986": {
@@ -15838,7 +15838,7 @@
       "kind": "function"
     },
     "5097": {
-      "name": "Unclassified::ClientMoveItem_Site",
+      "name": "InventoryTransfer::ClientMoveItem_Site",
       "kind": "code"
     },
     "5098": {
@@ -16086,27 +16086,27 @@
       "kind": "code"
     },
     "5159": {
-      "name": "Unclassified::DemisEasyFishingFunctionA",
+      "name": "FishingScript::FISHING_CASTING",
       "kind": "function"
     },
     "5160": {
-      "name": "Unclassified::DemisEasyFishingFunctionB",
+      "name": "FishingScript::FISHING_LURE_WAIT",
       "kind": "function"
     },
     "5161": {
-      "name": "Unclassified::DemisEasyFishingFunctionC",
+      "name": "FishingScript::FISHING_LURE_CONTROL_WAIT",
       "kind": "function"
     },
     "5162": {
-      "name": "Unclassified::DemisEasyFishingFunctionD",
+      "name": "FishingScript::FISHING_HOOK_SET",
       "kind": "function"
     },
     "5163": {
-      "name": "Unclassified::DemisEasyFishingFunctionE",
+      "name": "FishingScript::FISHING_GET_START",
       "kind": "function"
     },
     "5164": {
-      "name": "Unclassified::DemisEasyFishingFunctionF",
+      "name": "FishingScript::CheckFishingResult_Callee",
       "kind": "function"
     },
     "5165": {
@@ -16126,7 +16126,7 @@
       "kind": "function"
     },
     "5169": {
-      "name": "Unclassified::ShipBedsUsableFunctionC",
+      "name": "pa::CommonGimmickActorComponent::SetState",
       "kind": "function"
     },
     "5170": {
@@ -17354,7 +17354,7 @@
       "kind": "function"
     },
     "5476": {
-      "name": "Unclassified::CinematicVisorToggleFunctionA",
+      "name": "Actor::DispatchComponent0xA0Slot41",
       "kind": "function"
     },
     "5477": {
@@ -17746,7 +17746,7 @@
       "kind": "function"
     },
     "5574": {
-      "name": "Unclassified::WacatacTheTrojanHorseFunctionB",
+      "name": "ServerActorManager::FindUserActorScope",
       "kind": "function"
     },
     "5575": {
@@ -18146,7 +18146,7 @@
       "kind": "code"
     },
     "5674": {
-      "name": "Unclassified::ClientMoveItem_Read_Ptr",
+      "name": "InventoryTransfer::ClientMoveItem_Read_Ptr",
       "kind": "code"
     },
     "5675": {
@@ -18258,7 +18258,7 @@
       "kind": "code"
     },
     "5702": {
-      "name": "Unclassified::OutfitManagerFunctionS",
+      "name": "Inventory::FindFirstItemSlotByKey",
       "kind": "function"
     },
     "5703": {
@@ -18306,7 +18306,7 @@
       "kind": "code"
     },
     "5714": {
-      "name": "Unclassified::CallVtable0x140OnOwnerChild",
+      "name": "Actor::CallTransformSyncSlot40",
       "kind": "function"
     },
     "5715": {
@@ -19134,7 +19134,7 @@
       "kind": "code"
     },
     "5921": {
-      "name": "Unclassified::NamedPresetRecordCopyFunction",
+      "name": "EffectParameterMap::CopyNamedPresetRecord",
       "kind": "function"
     },
     "5922": {
@@ -19898,7 +19898,7 @@
       "kind": "function"
     },
     "6112": {
-      "name": "Unclassified::IntrusiveRefReleaseAndFree",
+      "name": "IntrusiveRef::ReleaseAndFree",
       "kind": "function"
     },
     "6113": {
@@ -19930,11 +19930,11 @@
       "kind": "vtable"
     },
     "6120": {
-      "name": "Unclassified::EffectObjectVtable_615C7D0",
+      "name": "EffectParameters::UInt32ParamBlockVtable",
       "kind": "vtable"
     },
     "6121": {
-      "name": "Unclassified::EffectParameterBlockVtable_615D3D0",
+      "name": "EffectParameters::FloatParamBlockVtable",
       "kind": "vtable"
     },
     "6122": {
@@ -20127,6 +20127,10 @@
     },
     "6169": {
       "name": "pa::ResourceLoadWorker_Package::OnReadComplete",
+      "kind": "function"
+    },
+    "6170": {
+      "name": "UiControl::AppendTextUtf8",
       "kind": "function"
     }
   }

@@ -31,7 +31,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 
 GENERATED = ["include/cdal/ids.hpp", "include/cdal/ids.h", "docs/reference/ids.md", "docs/reference/ids.json",
-             "docs/reference/mods.md", "docs/reference/mods.json", "docs/reference/credits.md", "bsx/lua/ids.lua"]
+             "docs/reference/mods.md", "docs/reference/mods.json", "docs/reference/credits.md", "bsx/lua/ids.lua",
+             "studio/app/src/lib/bsx_api_catalog.ts"]
 GUIDES = ["README.md", "CONTRIBUTING.md", "AGENTS.md", "CLAUDE.md", "llms.txt", "THIRD_PARTY_NOTICES.md",
           "LICENSE", "SECURITY.md", "ROADMAP.md", "docs/*.md", "docs/*/*.md", "docs/research/witnesses/*.tsv", "bsx/*.md",
           ".github/copilot-instructions.md", "command-center/README.md",

@@ -12,7 +12,7 @@
       "kind": "code"
     },
     {
-      "name": "Unclassified::OutfitManagerSiteAZ",
+      "name": "Actor::IsInBattle_EntrySite",
       "kind": "code"
     },
     {
@@ -31,7 +31,7 @@
       {
         "ids": [
           "Actor::IsInBattle",
-          "Unclassified::OutfitManagerSiteAZ"
+          "Actor::IsInBattle_EntrySite"
         ],
         "n": 1
       },

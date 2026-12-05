@@ -28,7 +28,7 @@
       "kind": "code"
     },
     {
-      "name": "Unclassified::OutfitManagerFunctionS",
+      "name": "Inventory::FindFirstItemSlotByKey",
       "kind": "function"
     },
     {
@@ -163,7 +163,7 @@
       },
       {
         "ids": [
-          "Unclassified::OutfitManagerFunctionS"
+          "Inventory::FindFirstItemSlotByKey"
         ],
         "n": 1
       },

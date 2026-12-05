@@ -28,7 +28,7 @@
       "kind": "code"
     },
     {
-      "name": "Unclassified::IntrusiveRefReleaseAndFree",
+      "name": "IntrusiveRef::ReleaseAndFree",
       "kind": "function"
     },
     {
@@ -91,7 +91,7 @@
       {
         "ids": [
           "ClientTargeting::UpdateDeadEye_ClearListElementRelease",
-          "Unclassified::IntrusiveRefReleaseAndFree"
+          "IntrusiveRef::ReleaseAndFree"
         ],
         "n": 1
       },

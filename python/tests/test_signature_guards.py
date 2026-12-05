@@ -107,3 +107,39 @@ def test_no_new_pinned_reads():
 def test_known_pinned_only_shrinks():
     gone = sorted(KNOWN_PINNED - pinned_reads())
     assert not gone, f"these no longer pin the read bytes or no longer exist; take them off KNOWN_PINNED: {gone}"
+
+
+# Intentional mid-instruction code IDs kept for legacy byte patches (PF-040).
+KNOWN_MID_INSTRUCTION = {
+    2135, 2196, 2259, 2297, 2411, 2412, 2433, 2562, 2563, 2578,
+    2720, 2726, 2751, 2759, 2777, 2778, 2782, 5098, 5612,
+}
+
+
+def test_mid_instruction_code_ids_document_purpose():
+    by_id = {}
+    for path in sorted((REPO / "db" / "symbols").glob("*.json")):
+        for sym in json.loads(path.read_text(encoding="utf-8"))["symbols"]:
+            by_id[sym["id"]] = sym
+    for sid in sorted(KNOWN_MID_INSTRUCTION):
+        sym = by_id[sid]
+        assert sym["kind"] == "code", f"ID {sid} is not code"
+        assert "inside an instruction on purpose" in sym["description"].lower(), (
+            f"ID {sid} ({sym['name']}) missing PF-040 'inside an instruction on purpose' notice"
+        )
+
+
+def test_no_unguarded_rtti_slot_signatures():
+    """Every active RTTI slot signature (`ptr`) must check bytes with `expect` or `find_in_func` (PF-072)."""
+    unguarded = []
+    for path in sorted((REPO / "db" / "symbols").glob("*.json")):
+        for sym in json.loads(path.read_text(encoding="utf-8"))["symbols"]:
+            if sym.get("retired"):
+                continue
+            for idx, sig in enumerate(sym.get("signatures", [])):
+                ops = sig.get("ops", [])
+                if sig.get("pattern", "").startswith("rtti ") and len(ops) == 1 and ops[0].startswith("ptr "):
+                    unguarded.append((sym["id"], idx, sym["name"]))
+    assert not unguarded, (
+        f"unguarded RTTI slot signatures without `expect` or `find_in_func` (PF-072): {unguarded}"
+    )

@@ -74,15 +74,22 @@ int main(int argc, char** argv) {
 #ifdef _WIN32
     check(cdal::detail::find_report_feature() != nullptr, "cdal.dll has the reporter");
     cdal::Feature travel{"SharedMod", "Fast travel"};
-    check(!travel.require({4, 6}) && !travel.is_on(), "feature require fails");
+    check(!travel.require({4, 6}) && !travel.is_on() && travel.error_code() == cdal::FeatureError::MissingId,
+          "feature require fails with MissingId");
     check(cdal_feature_count() == 1, "the named feature takes over the failed require's row");
     a = row("Fast travel", "SharedMod");
     check(a.state == CDAL_FEATURE_OFF && std::string(a.reason).find("missing on fixture-1.0: ") == 0 &&
-          std::string(a.module) == "cdal_shared_tests.exe", "named feature row");
-    travel.off("hook refused: overlaps another mod");
-    check(std::string(row("Fast travel").reason) == "hook refused: overlaps another mod", "off() updates the reason");
+          std::string(a.module) == "cdal_shared_tests.exe" && a.error_code == CDAL_FEATURE_ERR_MISSING_ID,
+          "named feature row");
+    travel.off("hook refused: overlaps another mod", cdal::FeatureError::HookConflict);
+    check(std::string(row("Fast travel").reason) == "hook refused: overlaps another mod" &&
+          row("Fast travel").error_code == CDAL_FEATURE_ERR_HOOK_CONFLICT,
+          "off() updates the reason and error_code");
     travel.on();
-    check(row("Fast travel").state == CDAL_FEATURE_ON && !*row("Fast travel").reason, "on() clears the reason");
+    check(row("Fast travel").state == CDAL_FEATURE_ON && !*row("Fast travel").reason &&
+          row("Fast travel").error_code == CDAL_FEATURE_ERR_NONE &&
+          travel.error_code() == cdal::FeatureError::None,
+          "on() clears the reason and error_code");
     cdal::Feature lookups{"SharedMod", "Lookups"};
     check(lookups.require({4}) && lookups.is_on(), "feature require succeeds");
     check(cdal_feature_count() == 2 && row("Lookups").state == CDAL_FEATURE_ON, "a feature that is on is listed too");
@@ -98,8 +105,9 @@ int main(int argc, char** argv) {
     check(count("cdal_shared_tests.exe: require failed on fixture-1.0: Test::Missing") == 1, "hooks.log: one require line");
     check(count("feature off: SharedMod / Fast travel (cdal_shared_tests.exe): missing on fixture-1.0: ") == 1,
           "hooks.log: feature off");
-    check(count("feature off: SharedMod / Fast travel (cdal_shared_tests.exe): hook refused: overlaps another mod") == 1,
-          "hooks.log: off() with a reason");
+    check(count("[missing_id]") >= 1, "hooks.log: missing_id error tag");
+    check(count("feature off: SharedMod / Fast travel (cdal_shared_tests.exe): hook refused: overlaps another mod [hook_conflict]") == 1,
+          "hooks.log: off() with a reason and error_code");
     check(count("feature on: SharedMod / Fast travel (cdal_shared_tests.exe)") == 1, "hooks.log: on()");
     check(count("feature on: SharedMod / Lookups (cdal_shared_tests.exe)") == 1, "hooks.log: on once");
 #endif

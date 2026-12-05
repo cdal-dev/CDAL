@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 0e0a0c22 -->
+<!-- translated from STUDIO.md @ 9cb16cf1 -->
 # CDAL Studio：在一个窗口里移植或新建模组
 
 > 本页为自动翻译，以[英文版](../STUDIO.md)为准；发现错误请在 CDAL Discord 的 #porting-help 中反馈。所链接的页面为英文，标明中文的除外。
@@ -57,6 +57,7 @@ Studio 以**基础模式**打开。它只显示大多数作者需要的内容：
 3. **检查** 只显示需要你处理的行；通过的行会折叠成一行，带有 **显示它们**。下面的 **构建** 和 **放入游戏** 会构建移植结果并复制到 `bin64`（[构建并放入游戏](#构建并放入游戏)）。
 4. **登记** 从源码中的 `require()` 调用读取功能，以 `cdal::Feature` 为功能命名（移植前则从“移植”的计划中读取），显示在当前游戏版本上的状态，并提供 **复制登记码并打开 Discord**：这一行登记码会放到剪贴板，用于 #mod-status。**使用 GitHub 表单** 是另一种方式（[登记模组](ENROLL.md)，中文）。可选的 Discord 用户 ID 在 **更多选项** 下；悬停在上面可以看到如何找到你的 ID。
 5. **Lua 脚本器**（在“工具”下）在基础模式下也能打开 BSX Lua 编辑器、可视化流程构造器和调优包编辑器。
+6. **上次游戏运行**（在“工具”下）在基础模式下也能从 `bin64` 本地查看最新或归档的 CDAL 会话、崩溃或卡死报告、已禁用功能、重复 ASI、外部挂钩与记录末尾。
 
 **高级模式** 显示下文的所有内容：全部五个步骤、ID 浏览器、实时日志、检查器、扫描统计、带 **添加 ID** 的功能卡片、计划、按功能划分的 C++、扫描报告、**把计划保存到模组文件夹**、登记 JSON，以及在每个游戏版本上的状态。用侧边栏底部或“设置”中的 **高级模式** 打开它；Studio 会记住这个选择。两种模式的扫描方式相同。
 
@@ -216,6 +217,7 @@ Lua 脚本会检查 `script.json`、同步的 `uses`/`needs_ids` 组合包，以
   - 当你在列表底部时，列表会跟随新行。向上滚动可以阅读，**跳到最新的行** 会把你带回来。
 - **Lua 脚本器。** 通过 **起始模板**（无代码 **调优包**、**可视化流程**、Lua）、**可运行示例**（cookbook）、**自定义功能**（模块化功能包 + **Helper Kit**）或 **AI Assist** 创建模组，在 CodeMirror 6 中编辑 `BSX/scripts/`（所有模式均可 `Ctrl+S` 保存，含高亮、补全、悬停、诊断），浏览 **完整 API**（**实机已验**、**预览**、**已知问题**徽章）、**示例片段** 与 **指南**，使用 `tweaks.json` v5（**调整项** + **实时预览**）与 `flow.json`（**可视化流程**、2D HUD 画布、实时游戏选择器 -> `main.lua`，API 8），管理脚本（**导入 .zip**、**启用**/**禁用**、**批准**/**撤销**、**启动游戏**），**热重载**、**游戏控制台**（`[Lua] DevMode=1`）、**VS Code**、离线测试（`bsx-lua-run --mock-world`）以及 **导出 .zip**（`bin64/BSX/scripts/…`、`INSTALL.txt`、Nexus 文本）。
 - **检查器。** 开启 `[Lua] DevMode=1` 后（此处可一键开启，`[Lua] SnapshotProvider=1` 默认开启，同时通过 MCP `inspect_game` / `search_items` 只读开放），可查看实时玩家与世界状态、**UI 状态**（`world_map_open`、`main_menu_open`、`menu_open`）、XYZ 坐标、附近角色（`SnapshotProvider=1`）、实时 **事件监视**、全部实时 **数据表** 的分页搜索（含 `items`、`recipes`、**Wwise 音频**、**观测音频** 等，`-> 调优` / `-> 流程`）、共享 Lua `game.hooks` 覆盖（`BSX/lua_overrides.ini`）以及 C++ `.asi` 重叠（`CDAL/hooks.log`）。
+- **上次游戏运行。** 从 `bin64` 本地查看 `CDAL\session.json`、`CDAL\runs\*` 归档、崩溃/卡死/退出报告（含 `Signature:` 与疑似组件）、已禁用功能（含 `error_code`）、已挂钩组件、重复 ASI、外部挂钩、归档二进制文件，以及 `hooks.log` / `bsx.log` 末尾并复制摘要。
 - **设置。** 高级模式、语言（[TRANSLATING.md](../../maintainers/TRANSLATING.md)）、游戏与 SDK 文件夹、作者名、ID 目录、主题、**界面缩放**（`75%–125%`）、**脚本字号**、**复制 MCP 配置** 和 Studio 日志。
 
 ### 键盘
@@ -276,13 +278,14 @@ cdal-studio enroll [--source] <mod source> --name "My Mod" --author me -o my-mod
 cdal-studio inspect MyMod.asi              a built mod: its patterns and their IDs, hook library, source links
 cdal-studio fetch <GitHub link> --dir <folder>   download a mod's source; prints the folder to port
 cdal-studio hooks --owner "My Mod"         read CDAL\hooks.log, with what to do under each refusal
+cdal-studio last-run [--game <bin64>] [--run <id>]   read the latest or archived CDAL session, notes, off features and logs
 cdal-studio bsx-config --set Lua.DevMode=1             read or update BSX, BSX Lua and Overlay INI switches
 cdal-studio mcp [--game <bin64>] [--sdk <folder>] [--allow-deploy]   Model Context Protocol stdio server
 ```
 
 在任何命令后加上 `--json` 可得到 JSON 输出，加上 `--catalog <folder>` 可使用更新的 `docs/reference/ids.json`。单个 ID 的 JSON 还会按构建给出 `why_none`。`cdal-studio help` 会列出所有选项。
 
-各命令的作用：`doctor` 查找游戏并检查 CDAL、它的数据、ASI 加载器和 BSX；`ids` 搜索 ID，给出 ID 编号时会完整显示该 ID；`scan` 是移植扫描（与 `port-scan` 的报告相同）；`setup` 就是“替我设置”：创建副本、完成设置并列出剩余内容；`todo` 列出副本中剩余待移植的内容，仍有未完成项时以 1 退出；`check` 运行 “Done means” 检查，失败时以 1 退出；`build` 构建（Release，x64）并把 `.asi` 复制到游戏的 `bin64`；`enroll` 生成登记文件（`--code`：用于 Discord 的一行登记码）；`inspect` 读取构建好的模组：它的特征码及其 ID、hook 库和源码链接；`fetch` 下载模组源码并输出要移植的文件夹；`hooks` 读取 `CDAL\hooks.log`，并在每次拒绝下面说明该怎么做；`bsx-config` 读取或更新 BSX、BSX Lua 与 Overlay 的 INI 开关；`mcp` 启动 Model Context Protocol 的 stdio 服务器。
+各命令的作用：`doctor` 查找游戏并检查 CDAL、它的数据、ASI 加载器和 BSX；`ids` 搜索 ID，给出 ID 编号时会完整显示该 ID；`scan` 是移植扫描（与 `port-scan` 的报告相同）；`setup` 就是“替我设置”：创建副本、完成设置并列出剩余内容；`todo` 列出副本中剩余待移植的内容，仍有未完成项时以 1 退出；`check` 运行 “Done means” 检查，失败时以 1 退出；`build` 构建（Release，x64）并把 `.asi` 复制到游戏的 `bin64`；`enroll` 生成登记文件（`--code`：用于 Discord 的一行登记码）；`inspect` 读取构建好的模组：它的特征码及其 ID、hook 库和源码链接；`fetch` 下载模组源码并输出要移植的文件夹；`hooks` 读取 `CDAL\hooks.log`，并在每次拒绝下面说明该怎么做；`last-run` 读取最新或归档会话、报告、已禁用功能与记录；`bsx-config` 读取或更新 BSX、BSX Lua 与 Overlay 的 INI 开关；`mcp` 启动 Model Context Protocol 的 stdio 服务器。
 
 ## 维护者须知
 

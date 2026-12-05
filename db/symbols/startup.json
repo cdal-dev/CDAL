@@ -21,7 +21,15 @@
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976): the vtable store in a RootTitle destructor"
         }
       ],
-      "game_code": {"signature": 0, "how": "The offset-zero MSVC complete-object locator for .?AVUIGamePlayControlRootTitle@uiCommonScript@pa@@ identifies the primary vtable on both builds. Its slots 1, 36 and 115 point to the control initializer, title tick and title action handler.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The offset-zero MSVC complete-object locator for .?AVUIGamePlayControlRootTitle@uiCommonScript@pa@@ identifies the primary vtable on both builds. Its slots 1, 36 and 115 point to the control initializer, title tick and title action handler.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 37,
@@ -36,7 +44,14 @@
           "ops": [],
           "source": "Ratty123/Crimson-FastLoad@2aca8d6 shared/fast_start.cpp:963 (instruction witness)"
         },
-        {"pattern": "rtti .?AVUIGamePlayControlRootTitle@uiCommonScript@pa@@", "ops": ["ptr 0x120", "expect 48 8B C4 48 89 58 ?? 48 89 68 ?? 48 89 70 ??"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVUIGamePlayControlRootTitle@uiCommonScript@pa@@",
+          "ops": [
+            "ptr 0x120",
+            "expect 48 8B C4 48 89 58 ?? 48 89 68 ?? 48 89 70 ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -61,7 +76,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "RootTitle primary vtable slot 36 saves XMM1 and subtracts it from the float countdown at self+0x28C. The same routine processes the title KeyGuide and Currency widgets.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "RootTitle primary vtable slot 36 saves XMM1 and subtracts it from the float countdown at self+0x28C. The same routine processes the title KeyGuide and Currency widgets.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 38,
@@ -81,7 +104,14 @@
           "ops": [],
           "source": "Ratty123/Crimson-FastLoad@2aca8d6 shared/fast_start.cpp:965 (instruction witness)"
         },
-        {"pattern": "rtti .?AVUIGamePlayControlRootTitle@uiCommonScript@pa@@", "ops": ["ptr 0x398", "expect 48 89 5C 24 ?? 48 89 74 24 ?? 55 57 41 56"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVUIGamePlayControlRootTitle@uiCommonScript@pa@@",
+          "ops": [
+            "ptr 0x398",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 55 57 41 56"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -114,7 +144,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 2, "how": "RootTitle primary vtable slot 115 saves R9B as the event and uses RDX and R8 as UI object arguments. Its button dispatch reaches the Continue load routine and references StartNewGameModalMessage on another branch.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "RootTitle primary vtable slot 115 saves R9B as the event and uses RDX and R8 as UI object arguments. Its button dispatch reaches the Continue load routine and references StartNewGameModalMessage on another branch.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 39,
@@ -152,7 +190,13 @@
           ],
           "source": "Ratty123/Crimson-FastLoad@2aca8d6 shared/fast_start.cpp:28 (complete witness of SaveGame::LoadSlot)"
         },
-        {"pattern": "57 41 54 41 55 41 56 41 57 48 83 EC ?? 4C 8B EA 4C 8B F9 E8 ?? ?? ?? ?? 41 0F B6 45 08 41 88 47", "ops": ["add -0xF"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "57 41 54 41 55 41 56 41 57 48 83 EC ?? 4C 8B EA 4C 8B F9 E8 ?? ?? ?? ?? 41 0F B6 45 08 41 88 47",
+          "ops": [
+            "add -0xF"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -177,7 +221,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 4, "how": "The SaveGame slot-load body calls this routine with the loading manager from [SaveGame+0x58] in RCX and the address of the stack request in RDX. The callee copies the request selector at +0x18 into manager+0x18, sets manager+0x24C to 1, and sets the shared completion property false.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "The SaveGame slot-load body calls this routine with the loading manager from [SaveGame+0x58] in RCX and the address of the stack request in RDX. The callee copies the request selector at +0x18 into manager+0x18, sets manager+0x24C to 1, and sets the shared completion property false.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 40,
@@ -203,7 +255,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The Continue button branch in RootTitle slot 115 calls this routine. It checks [world+0x30], gets the latest slot selector through [world+0x88], then calls the slot-load thunk using [world+0xD0] as the sender.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The Continue button branch in RootTitle slot 115 calls this routine. It checks [world+0x30], gets the latest slot selector through [world+0x88], then calls the slot-load thunk using [world+0xD0] as the sender.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 41,
@@ -229,7 +289,15 @@
           ],
           "source": "Ratty123/Crimson-FastLoad@2aca8d6 shared/fast_start.cpp:29 (complete witness of SaveGame::LoadLatest)"
         },
-        {"pattern": "44 8B C8 4C 8D 45 ?? 48 8D 55 ?? 48 8B 0D ?? ?? ?? ?? 48 8B 89 D0 00 00 00 E8 ?? ?? ?? ?? 8B 5D", "ops": ["add 0x19", "call", "expect E9 ?? ?? ?? ??"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "44 8B C8 4C 8D 45 ?? 48 8D 55 ?? 48 8B 0D ?? ?? ?? ?? 48 8B 89 D0 00 00 00 E8 ?? ?? ?? ?? 8B 5D",
+          "ops": [
+            "add 0x19",
+            "call",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -262,7 +330,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 2, "how": "The Continue caller and the previous load routine both call this five-byte JMP thunk. Its body reads the key through R8, stores it at self+0xC90, writes the effective R9D argument at self+0xCA4, and returns the result pointer supplied in RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The Continue caller and the previous load routine both call this five-byte JMP thunk. Its body reads the key through R8, stores it at self+0xC90, writes the effective R9D argument at self+0xCA4, and returns the result pointer supplied in RDX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 42,
@@ -286,9 +362,23 @@
           ],
           "source": "Ratty123/Crimson-FastLoad@2aca8d6 shared/fast_start.cpp:29 (complete witness of SaveGame::LoadLatest)"
         },
-        {"pattern": "44 8B C8 4C 8D 45 ?? 48 8D 55 ?? 48 8B 0D ?? ?? ?? ?? 48 8B 89 D0 00 00 00 E8 ?? ?? ?? ?? 8B 5D", "ops": ["add 0x19"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "44 8B C8 4C 8D 45 ?? 48 8D 55 ?? 48 8B 0D ?? ?? ?? ?? 48 8B 89 D0 00 00 00 E8 ?? ?? ?? ?? 8B 5D",
+          "ops": [
+            "add 0x19"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "In the Continue routine, the five-byte call follows setup of R9D from the latest slot selector, R8 as the key pointer, RDX as the result pointer, and RCX from [world+0xD0]. It targets the same LoadSlot thunk used by the adjacent load routine.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "In the Continue routine, the five-byte call follows setup of R9D from the latest slot selector, R8 as the key pointer, RDX as the result pointer, and RCX from [world+0xD0]. It targets the same LoadSlot thunk used by the adjacent load routine.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 43,
@@ -326,9 +416,23 @@
           ],
           "source": "Ratty123/Crimson-FastLoad@2aca8d6 shared/fast_start.cpp:28 (complete witness of SaveGame::LoadSlot)"
         },
-        {"pattern": "48 8B 4B 58 E8 ?? ?? ?? ?? 48 89 D9 80 7C 24 ?? 00 74 ?? B2 01 E8 ?? ?? ?? ?? EB ?? E8 ?? ?? ??", "ops": ["add 4"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 4B 58 E8 ?? ?? ?? ?? 48 89 D9 80 7C 24 ?? 00 74 ?? B2 01 E8 ?? ?? ?? ?? EB ?? E8 ?? ?? ??",
+          "ops": [
+            "add 4"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 4, "how": "The LoadSlot body forms a stack request and loads the manager from [RBX+0x58] into RCX immediately before this five-byte call. The callee copies the request selector and starts the manager progress state at 1.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "The LoadSlot body forms a stack request and loads the manager from [RBX+0x58] into RCX immediately before this five-byte call. The callee copies the request selector and starts the manager progress state at 1.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 44,
@@ -351,9 +455,24 @@
           ],
           "source": "Ratty123/Crimson-FastLoad@2aca8d6 shared/fast_start.cpp:33 (complete witness of RenderScale::Apply)"
         },
-        {"pattern": "39 46 48 41 0F 94 C0 48 8D 4F D8 48 85 FF 48 0F 44 CB E8 ?? ?? ?? ?? C5 F8 28 F0 4C 8B 85 ?? ??", "ops": ["add 0x12", "call"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "39 46 48 41 0F 94 C0 48 8D 4F D8 48 85 FF 48 0F 44 CB E8 ?? ?? ?? ?? C5 F8 28 F0 4C 8B 85 ?? ??",
+          "ops": [
+            "add 0x12",
+            "call"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The renderer compares its setting with the native Minimum key and supplies that result in R8B. The callee returns either a preset scale or a clamped target-to-current width ratio in XMM0, which the caller stores in the render target scale field.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The renderer compares its setting with the native Minimum key and supplies that result in R8B. The callee returns either a preset scale or a clamped target-to-current width ratio in XMM0, which the caller stores in the render target scale field.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 58,
@@ -412,7 +531,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 3, "how": "The entry saves RDX (path) in R15 and RCX (movie state) in R13, reads the state's renderer member and returns false when [renderer+0x918] is null, before building the Media Foundation stream and reader.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "The entry saves RDX (path) in R15 and RCX (movie state) in R13, reads the state's renderer member and returns false when [renderer+0x918] is null, before building the Media Foundation stream and reader.",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 59,
@@ -436,9 +563,23 @@
           ],
           "source": "Ratty123/Crimson-FastLoad@2aca8d6 shared/fast_start.cpp:37 (complete witness of Movie::Open)"
         },
-        {"pattern": "48 8B 4C 24 ?? 48 8B 01 4C 8D ?? ?? ?? ?? 00 44 8B 45 ?? 48 8B 55 ?? FF 50 60 85 C0 0F 88", "ops": ["add 0x17"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 4C 24 ?? 48 8B 01 4C 8D ?? ?? ?? ?? 00 44 8B 45 ?? 48 8B 55 ?? FF 50 60 85 C0 0F 88",
+          "ops": [
+            "add 0x17"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "After MFCreateMFByteStreamOnStream succeeds, the routine loads the stream into RCX, its vtable into RAX, the movie buffer into RDX, its size into R8D and a bytes-written pointer into R9. The three-byte call through [RAX+0x60] is the stream write.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "After MFCreateMFByteStreamOnStream succeeds, the routine loads the stream into RCX, its vtable into RAX, the movie buffer into RDX, its size into R8D and a bytes-written pointer into R9. The three-byte call through [RAX+0x60] is the stream write.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 66,
@@ -474,7 +615,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "RootTitle slot 115 compares this byte directly. The title tick calls a layout routine that reads the same byte to choose a branch that configures the Continue and adjacent menu entries.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "RootTitle slot 115 compares this byte directly. The title tick calls a layout routine that reads the same byte to choose a branch that configures the Continue and adjacent menu entries.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 67,
@@ -506,7 +655,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The native error registration references this 32-bit global beside eErrNoSelfPlayerIsNotLogin. The fallback in the load routine immediately preceding Continue reads it directly and stores it through the result pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The native error registration references this 32-bit global beside eErrNoSelfPlayerIsNotLogin. The fallback in the load routine immediately preceding Continue reads it directly and stores it through the result pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 68,
@@ -536,7 +693,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "In the load routine immediately preceding Continue, this mov eax,[rip+disp32] reads the global registered as eErrNoSelfPlayerIsNotLogin. The next instruction writes EAX to the result at [RDI].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "In the load routine immediately preceding Continue, this mov eax,[rip+disp32] reads the global registered as eErrNoSelfPlayerIsNotLogin. The next instruction writes EAX to the result at [RDI].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 69,
@@ -560,9 +725,25 @@
           ],
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976): around the call that Ratty123/Crimson-FastLoad@2aca8d6 shared/fast_start.cpp:123 witnesses"
         },
-        {"pattern": "rtti .?AVClientGimmickActorComponent@pa@@", "ops": ["ptr 0x220", "add 0xE7", "expect E8 ?? ?? ?? ??"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"}
+        {
+          "pattern": "rtti .?AVClientGimmickActorComponent@pa@@",
+          "ops": [
+            "ptr 0x220",
+            "add 0xE7",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "Anchored from the stored address (rtti): Call to the load-request filler 0x8812F0 (which copies a load-request struct) in ClientGimmickActorComponent vtable slot 68 (+0x220), at +0xE7. Anchored by RTTI slot + add; expect E8. Which of the 21 callers of the filler are 'travel' is by the stored choice; I did not independently prove travel semantics.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Anchored from the stored address (rtti): Call to the load-request filler 0x8812F0 (which copies a load-request struct) in ClientGimmickActorComponent vtable slot 68 (+0x220), at +0xE7. Anchored by RTTI slot + add; expect E8. Which of the 21 callers of the filler are 'travel' is by the stored choice; I did not independently prove travel semantics.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 70,
@@ -586,9 +767,25 @@
           ],
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976): around the call that Ratty123/Crimson-FastLoad@2aca8d6 shared/fast_start.cpp:123 witnesses"
         },
-        {"pattern": "rtti .?AVClientGimmickActorComponent@pa@@", "ops": ["ptr 0x228", "add 0x6A2", "expect E8 ?? ?? ?? ??"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"}
+        {
+          "pattern": "rtti .?AVClientGimmickActorComponent@pa@@",
+          "ops": [
+            "ptr 0x228",
+            "add 0x6A2",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "Anchored from the stored address (rtti): Same filler call in ClientGimmickActorComponent slot 69 (+0x228) at +0x6A2. RTTI slot + add.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Anchored from the stored address (rtti): Same filler call in ClientGimmickActorComponent slot 69 (+0x228) at +0x6A2. RTTI slot + add.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 71,
@@ -612,9 +809,31 @@
           ],
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976): around the call that Ratty123/Crimson-FastLoad@2aca8d6 shared/fast_start.cpp:123 witnesses"
         },
-        {"pattern": "rtti .?AVUIGamePlayControlRootWorldMap@uiCommonScript@pa@@", "ops": ["ptr 0x90", "add 0x72", "expect E8 ?? ?? ?? ??", "rip 1 5", "add 0x4FB", "expect E8 ?? ?? ?? ??", "rip 1 5", "add 0x272", "expect E8 ?? ?? ?? ??"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"}
+        {
+          "pattern": "rtti .?AVUIGamePlayControlRootWorldMap@uiCommonScript@pa@@",
+          "ops": [
+            "ptr 0x90",
+            "add 0x72",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "add 0x4FB",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "add 0x272",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "Anchored from the stored address (rtti): Filler call in 0xAA25E0, reached from UIGamePlayControlRootWorldMap slot 18 (+0x90) -> call at +0x72 (AA0BF0) -> call at +0x4FB (AA25E0) -> +0x272. World-map UI supports the travel meaning. RTTI + call chain with rip.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Anchored from the stored address (rtti): Filler call in 0xAA25E0, reached from UIGamePlayControlRootWorldMap slot 18 (+0x90) -> call at +0x72 (AA0BF0) -> call at +0x4FB (AA25E0) -> +0x272. World-map UI supports the travel meaning. RTTI + call chain with rip.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 72,
@@ -638,9 +857,34 @@
           ],
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976): around the call that Ratty123/Crimson-FastLoad@2aca8d6 shared/fast_start.cpp:123 witnesses"
         },
-        {"pattern": "rtti .?AVClientSequencerStage_StageChartProcessor@pa@@", "ops": ["ptr 0x220", "add 0x3CE", "expect E8 ?? ?? ?? ??", "rip 1 5", "add 0x7B", "expect E8 ?? ?? ?? ??", "rip 1 5", "add 0x2A6", "expect E8 ?? ?? ?? ??", "rip 1 5", "add 0xFF1", "expect E8 ?? ?? ?? ??"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"}
+        {
+          "pattern": "rtti .?AVClientSequencerStage_StageChartProcessor@pa@@",
+          "ops": [
+            "ptr 0x220",
+            "add 0x3CE",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "add 0x7B",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "add 0x2A6",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "add 0xFF1",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "Anchored from the stored address (rtti): Filler call in 0x71E690 (+0xFF1), reached from ClientSequencerStage_StageChartProcessor slot 68 -> call +0x3CE (71DBB0) -> +0x7B (71E2E0) -> +0x2A6 (71E690). RTTI + call chain.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Anchored from the stored address (rtti): Filler call in 0x71E690 (+0xFF1), reached from ClientSequencerStage_StageChartProcessor slot 68 -> call +0x3CE (71DBB0) -> +0x7B (71E2E0) -> +0x2A6 (71E690). RTTI + call chain.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 73,
@@ -691,7 +935,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the request built on the stack, the loading manager from the world global, then the call"
         }
       ],
-      "game_code": {"signature": 3, "how": "In slot 68 (+0x220) of pa::ClientSequencerStage_StageChartProcessor, the call to LoadingManager::QueueRequest (39) with the manager loaded from [global]+0x10 and the request on the stack (+0xA55 on 1.0.0.3732, +0x109E on 1.0.0.3840).", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "In slot 68 (+0x220) of pa::ClientSequencerStage_StageChartProcessor, the call to LoadingManager::QueueRequest (39) with the manager loaded from [global]+0x10 and the request on the stack (+0xA55 on 1.0.0.3732, +0x109E on 1.0.0.3840).",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 74,
@@ -745,7 +997,14 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the request filled on the frame, then the helper call with the manager in R13; matches once on 1.0.0.3840 and not on 1.0.0.3663 or 1.0.0.3732"
         }
       ],
-      "game_code": {"signature": 3, "how": "On 1.0.0.3840, slot 2 (+0x10) of pa::TrocTrStageBranchStateLoadingAck gets the stage manager from a virtual call and calls its transfer function (0xC2E7A0); in that function the call at +0x497 passes the request (RDX = frame+0xB0) to the helper 0xC28BA0, which ends in mov rcx,[global]; mov rcx,[rcx+0x10]; restore frame; jmp LoadingManager::QueueRequest (39). The same handler reaches the same call on 1.0.0.3732: TrocTrStageBranchStateLoadingAck slot 2 (0xD72330) calls 0xBE36C0, which calls ClientSequencerStageManager slot 7 (0xBDD6F0), which calls QueueRequest directly at the stored 0xBDDE18; on 1.0.0.3840 one level of that chain is inlined and the slot left the vtable. On 1.0.0.3663 and 1.0.0.3732, signature 2 re-finds it.", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "On 1.0.0.3840, slot 2 (+0x10) of pa::TrocTrStageBranchStateLoadingAck gets the stage manager from a virtual call and calls its transfer function (0xC2E7A0); in that function the call at +0x497 passes the request (RDX = frame+0xB0) to the helper 0xC28BA0, which ends in mov rcx,[global]; mov rcx,[rcx+0x10]; restore frame; jmp LoadingManager::QueueRequest (39). The same handler reaches the same call on 1.0.0.3732: TrocTrStageBranchStateLoadingAck slot 2 (0xD72330) calls 0xBE36C0, which calls ClientSequencerStageManager slot 7 (0xBDD6F0), which calls QueueRequest directly at the stored 0xBDDE18; on 1.0.0.3840 one level of that chain is inlined and the slot left the vtable. On 1.0.0.3663 and 1.0.0.3732, signature 2 re-finds it.",
+        "checked_builds": [
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 75,
@@ -769,9 +1028,31 @@
           ],
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976): around the call that Ratty123/Crimson-FastLoad@2aca8d6 shared/fast_start.cpp:123 witnesses"
         },
-        {"pattern": "rtti .?AVUIGamePlayControlRootWorldMap@uiCommonScript@pa@@", "ops": ["ptr 0x3B0", "add 0x106", "expect E8 ?? ?? ?? ??", "rip 1 5", "add 0x1CC", "expect E8 ?? ?? ?? ??", "rip 1 5", "add 0x1C8", "expect E8 ?? ?? ?? ??"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"}
+        {
+          "pattern": "rtti .?AVUIGamePlayControlRootWorldMap@uiCommonScript@pa@@",
+          "ops": [
+            "ptr 0x3B0",
+            "add 0x106",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "add 0x1CC",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "add 0x1C8",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "Anchored from the stored address (rtti): Filler call in 0xBDDAE0 (+0x1C8), reached from UIGamePlayControlRootWorldMap slot 118 (+0x3B0) -> call +0x106 (74E470) -> call +0x1CC (BDDAE0). RTTI + call chain.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Anchored from the stored address (rtti): Filler call in 0xBDDAE0 (+0x1C8), reached from UIGamePlayControlRootWorldMap slot 118 (+0x3B0) -> call +0x106 (74E470) -> call +0x1CC (BDDAE0). RTTI + call chain.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 180,
@@ -824,7 +1105,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Located LoadingManager::Update with identical frame setup (R13 holding manager) and terminal-state/completion logic on both 1.0.0.3732 and 1.0.0.3663.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Located LoadingManager::Update with identical frame setup (R13 holding manager) and terminal-state/completion logic on both 1.0.0.3732 and 1.0.0.3663.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 181,
@@ -841,9 +1130,23 @@
           ],
           "source": "CDAL BSX completion research: checked on the 2976 and 3392 exes and installed 3424 exe; offline disassembly, not in-game validation"
         },
-        {"pattern": "48 8B 4B 58 E8 ?? ?? ?? ?? 48 89 D9 80 7C 24 ?? 00 74 ?? B2 01 E8 ?? ?? ?? ?? EB ?? E8 ?? ?? ??", "ops": ["add 9"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 4B 58 E8 ?? ?? ?? ?? 48 89 D9 80 7C 24 ?? 00 74 ?? B2 01 E8 ?? ?? ?? ?? EB ?? E8 ?? ?? ??",
+          "ops": [
+            "add 9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "This is the return address of the QueueRequest call in the LoadSlot body. The instruction is mov rcx,rbx, with the key and effective argument already written to [RBX+0xC90] and [RBX+0xCA4].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "This is the return address of the QueueRequest call in the LoadSlot body. The instruction is mov rcx,rbx, with the key and effective argument already written to [RBX+0xC90] and [RBX+0xCA4].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 183,
@@ -867,9 +1170,23 @@
           ],
           "source": "CDAL BSX completion research: checked on the 2976 and 3392 exes and installed 3424 exe; offline disassembly, not in-game validation"
         },
-        {"pattern": "44 38 BB 82 02 00 00 0F 94 C0 88 83 72 02 00 00 4C 8D 9C 24 ?? ?? ?? ?? 49 8B 5B ?? 49 8B 73 ??", "ops": ["add 0x10"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "44 38 BB 82 02 00 00 0F 94 C0 88 83 72 02 00 00 4C 8D 9C 24 ?? ?? ?? ?? 49 8B 5B ?? 49 8B 73 ??",
+          "ops": [
+            "add 0x10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The init path sets byte [control+0x281] to zero and iterates 16-byte entries from the callback array and count at +0x128 and +0x130, using the script pointer at UI object+0xE0. Its shared lea r11,[rsp+0x90] exit begins while RBX still holds the control.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The init path sets byte [control+0x281] to zero and iterates 16-byte entries from the callback array and count at +0x128 and +0x130, using the script pointer at UI object+0xE0. Its shared lea r11,[rsp+0x90] exit begins while RBX still holds the control.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 184,
@@ -893,9 +1210,23 @@
           ],
           "source": "CDAL BSX completion research: checked on the 2976 and 3392 exes and installed 3424 exe; offline disassembly, not in-game validation"
         },
-        {"pattern": "66 C7 83 72 02 00 00 00 01 80 BB 6E 02 00 00 00 75 ?? 45 84 ED 74 ?? 80 BB 7A 02 00 00 00", "ops": ["add 9"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "66 C7 83 72 02 00 00 00 01 80 BB 6E 02 00 00 00 75 ?? 45 84 ED 74 ?? 80 BB 7A 02 00 00 00",
+          "ops": [
+            "add 9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The close path sets byte [RBX+0x281] to 3 and dispatches the close callbacks. This is the first instruction of the shared exit immediately after the word store of 0x100 at [RBX+0x272].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The close path sets byte [RBX+0x281] to 3 and dispatches the close callbacks. This is the first instruction of the shared exit immediately after the word store of 0x100 at [RBX+0x272].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 189,
@@ -911,7 +1242,15 @@
           "source": "CDAL BSX completion research: checked on the 2976 and 3392 exes and installed 3424 exe; offline disassembly, not in-game validation"
         }
       ],
-      "game_code": {"signature": 0, "how": "The offset-zero MSVC complete-object locator names .?AVUIGamePlayControlRootLoading@uiCommonScript@pa@@. The primary vtable starts immediately after the locator pointer on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The offset-zero MSVC complete-object locator names .?AVUIGamePlayControlRootLoading@uiCommonScript@pa@@. The primary vtable starts immediately after the locator pointer on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 190,
@@ -927,7 +1266,15 @@
           "source": "CDAL BSX completion research: checked on the 2976 and 3392 exes and installed 3424 exe; offline disassembly, not in-game validation"
         }
       ],
-      "game_code": {"signature": 0, "how": "The offset-zero MSVC complete-object locator names .?AVUIGamePlayControlRootDataLoading@uiCommonScript@pa@@. The primary vtable starts immediately after the locator pointer on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The offset-zero MSVC complete-object locator names .?AVUIGamePlayControlRootDataLoading@uiCommonScript@pa@@. The primary vtable starts immediately after the locator pointer on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 199,
@@ -955,9 +1302,23 @@
           ],
           "source": "Checked by disassembly on 1.0.0.2976, 1.0.0.3392 and installed 1.0.0.3424; offline evidence only"
         },
-        {"pattern": "49 89 47 20 41 0F B6 45 18 41 88 47 18 41 0F B6 45 19 41 88 47 19 41 0F B6 85 CC 00 00 00 41 88", "ops": ["read u8 8"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "49 89 47 20 41 0F B6 45 18 41 88 47 18 41 0F B6 45 19 41 88 47 19 41 0F B6 85 CC 00 00 00 41 88",
+          "ops": [
+            "read u8 8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "QueueRequest takes the request pointer in RDX and reads the stage selector from [request+0x18] before copying it to the manager. The signature extracts the displacement of the request-side byte load.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "QueueRequest takes the request pointer in RDX and reads the stage selector from [request+0x18] before copying it to the manager. The signature extracts the displacement of the request-side byte load.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 200,
@@ -985,9 +1346,23 @@
           ],
           "source": "Checked by disassembly on 1.0.0.2976, 1.0.0.3392 and installed 1.0.0.3424; offline evidence only"
         },
-        {"pattern": "49 89 47 20 41 0F B6 45 18 41 88 47 18 41 0F B6 45 19 41 88 47 19 41 0F B6 85 CC 00 00 00 41 88", "ops": ["read u8 12"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "49 89 47 20 41 0F B6 45 18 41 88 47 18 41 0F B6 45 19 41 88 47 19 41 0F B6 85 CC 00 00 00 41 88",
+          "ops": [
+            "read u8 12"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "QueueRequest copies the byte from request+0x18 to manager+0x18. The loading predicate then dispatches on manager+0x18, while Update separately advances progress at +0x24C.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "QueueRequest copies the byte from request+0x18 to manager+0x18. The loading predicate then dispatches on manager+0x18, while Update separately advances progress at +0x24C.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 245,
@@ -1006,7 +1381,11 @@
           "ops": [],
           "source": "CDAL WORLD_READY offline research, 2026-10-31: disassembly and unique signature checked on 2976/3392/3424/3446/3460; no gameplay validation"
         },
-        {"pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 88 54 24 ?? 57 48 83 EC ?? 0F B6 F2 48 8B F9 48 8D 4C 24 ?? FF 15", "ops": [], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 88 54 24 ?? 57 48 83 EC ?? 0F B6 F2 48 8B F9 48 8D 4C 24 ?? FF 15",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -1031,7 +1410,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 2, "how": "The function saves the result in DL, writes 0x19 to manager+0x24C and drains the callbacks at +0x130. It sends true to the completion property before testing the result, so the zero-result path reaches the same setter.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The function saves the result in DL, writes 0x19 to manager+0x24C and drains the callbacks at +0x130. It sends true to the completion property before testing the result, so the zero-result path reaches the same setter.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 246,
@@ -1072,7 +1459,14 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): signature 1 with the manager in RDI (1.0.0.3840) instead of R13"
         }
       ],
-      "game_code": {"signature": 3, "how": "In LoadingManager::Update the property is loaded into RCX for the setter call right before mov rax, [manager+0x1C0]; cmp byte [rax+0x30], 4 (manager in R13 up to 1.0.0.3732, RDI on 1.0.0.3840).", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "In LoadingManager::Update the property is loaded into RCX for the setter call right before mov rax, [manager+0x1C0]; cmp byte [rax+0x30], 4 (manager in R13 up to 1.0.0.3732, RDI on 1.0.0.3840).",
+        "checked_builds": [
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 247,
@@ -1112,7 +1506,14 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): signature 1 with the manager in RDI (1.0.0.3840) instead of R13"
         }
       ],
-      "game_code": {"signature": 3, "how": "The instruction after the CompletionProperty setter call in LoadingManager::Update: mov rax, [manager+0x1C0] (R13 up to 1.0.0.3732, RDI on 1.0.0.3840).", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "The instruction after the CompletionProperty setter call in LoadingManager::Update: mov rax, [manager+0x1C0] (R13 up to 1.0.0.3732, RDI on 1.0.0.3840).",
+        "checked_builds": [
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 248,
@@ -1136,9 +1537,22 @@
           ],
           "source": "Codex report-only research checked by maintainer review, 2026-11-13: LoadingManager::Finish prologue, unique once in 1.0.0.3576 and 1.0.0.3663; the progress store at +0x24 (3576 RVA 0x859754 [rdi+0x15C], 3663 RVA 0x8865E4 [rdi+0x24C])"
         },
-        {"pattern": "FF 15 ?? ?? ?? ?? C6 87 ?? ?? ?? ?? 19 83 BF ?? ?? ?? ?? 00 76 ??", "ops": ["read u32 8"], "source": "CDAL, from the game's code alone on 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "FF 15 ?? ?? ?? ?? C6 87 ?? ?? ?? ?? 19 83 BF ?? ?? ?? ?? 00 76 ??",
+          "ops": [
+            "read u32 8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "Update dispatches on the byte at manager+0x24C and writes 0x18 as an intermediate state and 0x19 as terminal. Finish independently writes 0x19 at the same displacement.", "checked_builds": ["1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Update dispatches on the byte at manager+0x24C and writes 0x18 as an intermediate state and 0x19 as terminal. Finish independently writes 0x19 at the same displacement.",
+        "checked_builds": [
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 249,
@@ -1156,9 +1570,23 @@
           ],
           "source": "CDAL WORLD_READY offline research, 2026-10-31: disassembly and unique signature checked on 2976/3392/3424/3446/3460; no gameplay validation"
         },
-        {"pattern": "FF C3 3B 9F ?? ?? ?? ?? 72 ?? 44 89 AF ?? ?? ?? ?? 44 3A A7 ?? ?? ?? ?? 74 13 ?? 84 E4 75 07 ??", "ops": ["read u32 4"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "FF C3 3B 9F ?? ?? ?? ?? 72 ?? 44 89 AF ?? ?? ?? ?? 44 3A A7 ?? ?? ?? ?? 74 13 ?? 84 E4 75 07 ??",
+          "ops": [
+            "read u32 4"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The Update exit helper loops over 32-bit actor IDs at [manager+0x280] while comparing the index with the count at manager+0x288. With the loading predicate false it removes block reason 0x0B from listed actors and then clears this count.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The Update exit helper loops over 32-bit actor IDs at [manager+0x280] while comparing the index with the count at manager+0x288. With the loading predicate false it removes block reason 0x0B from listed actors and then clears this count.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 350,
@@ -1189,9 +1617,27 @@
           ],
           "source": "1.0.0.3462 bridge shape (bare entry jmp + 2 nops, return entries at +0x7/+0x10/+0x19/+0x22), checked offline on the exe and the patch-day dump: the protector bytecode at RVA 0x1354E672/0x1354E6E4/0x1354E74C/0x1354E7A0 holds the four return entries as 64-bit constants in order, with immediate 0x3E8 just before the third (0x9A16469). Same position as the traced 3460 return (third return entry); confirmed live on 1.0.0.3462 (FastLoad kernelbase Sleep trace, return address 0x9A16469)"
         },
-        {"pattern": "rtti .?AVIngameStringLoadAsync@pa@@", "ops": ["ptr 0x8", "expect E9 ?? ?? ?? ??", "rip 1 5", "add 0x1D", "expect 48 8D 24 24 E9 ?? ?? ?? ??"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"}
+        {
+          "pattern": "rtti .?AVIngameStringLoadAsync@pa@@",
+          "ops": [
+            "ptr 0x8",
+            "expect E9 ?? ?? ?? ??",
+            "rip 1 5",
+            "add 0x1D",
+            "expect 48 8D 24 24 E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "Anchored from the stored address (rtti): pa::IngameStringLoadAsync vtable slot 1 (+0x8) is an E9 jmp into the protector bridge: entry 'lea rsp,[rsp]; jmp', two int3, then four return entries of the same form; the third (+0x1D from the bridge start, same on both builds) is the stored address. Structure verified on both builds; the Sleep(1000) call and the bytecode immediate 0x3E8 could not be checked from native code. Anchor: rtti, ptr 0x8, rip, add 0x1D.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Anchored from the stored address (rtti): pa::IngameStringLoadAsync vtable slot 1 (+0x8) is an E9 jmp into the protector bridge: entry 'lea rsp,[rsp]; jmp', two int3, then four return entries of the same form; the third (+0x1D from the bridge start, same on both builds) is the stored address. Structure verified on both builds; the Sleep(1000) call and the bytecode immediate 0x3E8 could not be checked from native code. Anchor: rtti, ptr 0x8, rip, add 0x1D.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 395,
@@ -1212,9 +1658,27 @@
           ],
           "source": "CDAL WORLD_READY review, 2026-10-31: initializer, vtable and byte-comparison disassembly plus unique signature checked on 2976/3392/3424/3446/3460; offline only"
         },
-        {"pattern": "C6 85 ?? ?? ?? ?? 01 48 8D 95 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 49 8B 85 C0 01 00", "ops": ["add 21", "call", "add 0xF", "expect 48 8B F9 48 8D 71 ?? 0F B6 02 3A 06", "read u8 6"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "C6 85 ?? ?? ?? ?? 01 48 8D 95 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 49 8B 85 C0 01 00",
+          "ops": [
+            "add 21",
+            "call",
+            "add 0xF",
+            "expect 48 8B F9 48 8D 71 ?? 0F B6 02 3A 06",
+            "read u8 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The completion setter positions RSI at object+0x38, compares the incoming byte with [RSI], and stores it there on a change before notifying. The signature reaches that setter through Update and reads the LEA displacement.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The completion setter positions RSI at object+0x38, compares the incoming byte with [RSI], and stores it there on a change before notifying. The signature reaches that setter through Update and reads the LEA displacement.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1214,
@@ -1226,13 +1690,34 @@
         {
           "pattern": "rtti .?AVUIGamePlayControlRootTitle@uiCommonScript@pa@@",
           "ops": [
-            "ptr 0x8"
+            "ptr 0x8",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
           ],
           "source": "Codex static review of Nexus mods' gaps (laptop DLC-scan follow-up, dlc2)"
         },
-        {"pattern": "rtti .?AVUIGamePlayControlRootTitle@uiCommonScript@pa@@", "ops": ["ptr 8", "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVUIGamePlayControlRootTitle@uiCommonScript@pa@@",
+          "ops": [
+            "ptr 8",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 48 8B DA 48 8B F9 48 8D 95 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B 85 ?? ?? ?? ?? 85 C0 0F 85 ?? ?? ?? ?? 4C 8D 87",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        }
       ],
-      "game_code": {"signature": 1, "how": "RootTitle primary vtable slot 1 resolves controls and references EULA and EULA_Script_ENG on both builds. It takes the status output in RDX and writes the lookup result through it.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "RootTitle primary vtable slot 1 resolves controls and references EULA and EULA_Script_ENG on both builds. It takes the status output in RDX and writes the lookup result through it.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

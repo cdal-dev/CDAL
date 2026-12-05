@@ -40,8 +40,9 @@ extern "C" {
  *   5: CDAL 0.7, adds cdal_build_supports
  *   6: CDAL 0.7.6, adds cdal_report_feature, cdal_feature_count and cdal_feature_at
  *   7: adds cdal_build_flags
- *   8: adds cdal_set_crash_context */
-#define CDAL_API_VERSION 8u
+ *   8: adds cdal_set_crash_context
+ *   9: adds CDAL_E_FULL, cdal_feature_error, and error_code on cdal_feature_report / cdal_feature_info */
+#define CDAL_API_VERSION 9u
 
 typedef enum cdal_result {
     CDAL_OK = 0,
@@ -53,7 +54,8 @@ typedef enum cdal_result {
     CDAL_E_ARGS = 6,            /* bad argument */
     CDAL_E_IO = 7,              /* file could not be written */
     CDAL_E_CONFLICT = 8,        /* hooks.h: overlaps another plugin's hook or patch */
-    CDAL_E_HOOK_FAILED = 9      /* hooks.h: the hook could not be installed at that address */
+    CDAL_E_HOOK_FAILED = 9,     /* hooks.h: the hook could not be installed at that address */
+    CDAL_E_FULL = 10            /* fixed-size table (such as the feature table) is full */
 } cdal_result;
 
 typedef enum cdal_kind {
@@ -188,6 +190,19 @@ CDAL_API uint32_t cdal_build_flags(void);
 #define CDAL_FEATURE_ON 1u
 #define CDAL_FEATURE_OFF 2u
 
+/* Structured feature error codes (API version 9). */
+typedef enum cdal_feature_error {
+    CDAL_FEATURE_ERR_NONE = 0,          /* on, or no structured error code given */
+    CDAL_FEATURE_ERR_MISSING_ID = 1,    /* one or more required CDAL or pack IDs did not resolve */
+    CDAL_FEATURE_ERR_HOOK_CONFLICT = 2, /* hook or patch conflicted with another mod */
+    CDAL_FEATURE_ERR_HOOK_FAILED = 3,   /* hook or patch could not be installed */
+    CDAL_FEATURE_ERR_UNSUPPORTED = 4,   /* unsupported game build, layout, or byte check mismatch */
+    CDAL_FEATURE_ERR_DISABLED = 5,      /* switched off by user config, approval, or gate */
+    CDAL_FEATURE_ERR_FAULT = 6,         /* disabled after a runtime fault, exception, or limit */
+    CDAL_FEATURE_ERR_DEPENDENCY = 7,    /* missing required plugin, service, or dependency */
+    CDAL_FEATURE_ERR_OTHER = 8          /* other error */
+} cdal_feature_error;
+
 typedef struct cdal_feature_report {
     uint32_t struct_size; /* sizeof(cdal_feature_report) */
     const char* owner;    /* the mod's name, as in cdal_hook_options.owner */
@@ -196,6 +211,7 @@ typedef struct cdal_feature_report {
     const char* reason;   /* why it is off; may be NULL */
     const uint32_t* ids;  /* the IDs the feature needs; may be NULL */
     uint32_t id_count;
+    uint32_t error_code;  /* API 9: cdal_feature_error; 0 when CDAL_FEATURE_ON or unspecified */
 } cdal_feature_report;
 
 typedef struct cdal_feature_info {
@@ -205,10 +221,12 @@ typedef struct cdal_feature_info {
     const char* module;   /* file name of the module that reported it, never a path */
     uint32_t state;       /* CDAL_FEATURE_ON or CDAL_FEATURE_OFF */
     const char* reason;
+    uint32_t error_code;  /* API 9: cdal_feature_error */
 } cdal_feature_info;
 
 /* Records or updates one feature (keyed by module, owner and feature). CDAL_E_ARGS without an
- * owner, a feature name or a valid state. */
+ * owner, a feature name, a valid state, a valid error_code, or a non-NULL ids pointer when
+ * id_count is nonzero. CDAL_E_FULL when the 256-row feature table is full. */
 CDAL_API cdal_result cdal_report_feature(const cdal_feature_report* report);
 /* The feature table, in the order features were first reported. The strings stay valid. */
 CDAL_API uint32_t cdal_feature_count(void);

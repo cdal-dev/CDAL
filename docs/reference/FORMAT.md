@@ -37,7 +37,7 @@ A symbol may also have two fields the audit reads instead of, or as well as, its
 
 ## Function prototypes
 
-An active `function` symbol may have a `prototype` object. Omit it (or use `null`) when the complete calling shape is unknown. Never turn an unknown result into `void` or leave out an unclassified argument. For example, the five arguments of `ClientEquipment::Equip` are represented as:
+An active `function` symbol may have a `prototype` object. Omit it (or use `null`) when the complete calling shape is unknown. Never turn an unknown result into `void` or leave out an unclassified argument. For example, the five logical arguments plus the sixth scratch stack slot (`entry RSP+0x30`, [PF-039](../pitfalls/README.md#pf-039-equip-writes-to-the-stack-slot-after-its-fifth-argument)) of `ClientEquipment::Equip` are represented as:
 
 ```json
 "prototype": {
@@ -48,9 +48,10 @@ An active `function` symbol may have a `prototype` object. Omit it (or use `null
     {"name": "result", "type": "out-pointer"},
     {"name": "bucket", "type": "u16"},
     {"name": "inventory_index", "type": "u16"},
-    {"name": "slot_tag", "type": "u16"}
+    {"name": "slot_tag", "type": "u16"},
+    {"name": "reserved_scratch", "type": "u64"}
   ],
-  "stack_argument_count": 1,
+  "stack_argument_count": 2,
   "return_register": "RAX",
   "checked_builds": ["<build1>", "<build2>"]
 }
@@ -242,28 +243,29 @@ The Python PE reader maps sections using these headers, for both disk executable
 ```json
 {
   "cdal_session": 1,
-  "cdal": "0.8.1", "c_api": 8, "hooks_api": 2,
+  "cdal": "0.8.1", "c_api": 9, "hooks_api": 2,
   "build": "1.0.0.1000", "build_matched": true,
   "pid": 4242, "started": "2026-01-01 14:03:09", "updated": "2026-01-01 14:05:12",
   "state": "running",
-  "hooks": 12, "refused": 1, "longest_window_stall_s": 7,
+  "hooks": 12, "refused": 1, "longest_window_stall_s": 7, "longest_frame_stall_s": 0,
   "modules": [{"file": "CrimsonFastLoad.asi", "owners": ["Crimson FastLoad"], "hooks": 3, "refused": 0}],
   "foreign_hooks": ["SomeOtherMod.asi"],
   "notes": ["crash-20260101-140512-4242.txt"],
   "features": [{"module": "CrimsonFastLoad.asi", "owner": "Crimson FastLoad", "feature": "Fast travel loading",
-                "state": "off", "reason": "missing on 1.0.0.1000: Travel::QueueCall2: pattern not found"}],
+                "state": "off", "reason": "missing on 1.0.0.1000: Travel::QueueCall2: pattern not found", "error_code": "missing_id"}],
   "duplicates": []
 }
 ```
 
-- `state`: `running` while the game runs (and after it was killed from outside, since nothing runs then), `exited` after the game closed itself: through Windows' normal shutdown (`ExitProcess`), or through `TerminateProcess` or `NtTerminateProcess` on itself, which skips that shutdown (the game's own Exit does; an exit code from `0xC0000000` up, a crash handler's, leaves `running`), with an exit note when a mod was the nearest caller. `crashed` after a crash note, `hung` while the game's window doesn't answer after a hang note (back to `running` when it answers again). Neither `crashed` nor `hung` is changed when the game then ends itself.
+- `state`: `running` while the game runs (and after it was killed from outside, since nothing runs then), `exited` after the game closed itself: through Windows' normal shutdown (`ExitProcess`), or through `TerminateProcess` or `NtTerminateProcess` on itself, which skips that shutdown (the game's own Exit does; an exit code from `0xC0000000` up, a crash handler's, leaves `running`), with an exit note when a mod was the nearest caller. `crashed` after a crash note, `hung` while the game's window doesn't answer or `Game::Update` stops advancing after a hang note (back to `running` when it answers or ticks again). Neither `crashed` nor `hung` is changed when the game then ends itself.
 - A second copy of the game started while this one runs (`state` still `running` or `hung`, its pid alive, the same exe, created no later than `started`) leaves this file, the notes and `runs\` alone: it keeps no session record and only logs `session start skipped: ...` in `hooks.log`.
 - `longest_window_stall_s`: the longest time this run that the game's window didn't answer Windows, in seconds. Windows reports a stall from 5 s, so 0 means none of 5 s or more.
+- `longest_frame_stall_s`: the longest time this run that `Game::Update` stopped advancing while the game's window still answered Windows, in seconds (0 when `frame-signal.off` or `Game::Update` is unresolved or never stalled).
 - `hooks`: hooks and patches placed through CDAL now; `refused`: hooks and patches CDAL refused this run.
 - `modules`: each module that hooked, patched or was refused, by file name (the module its code is in, or the one that asked), with the owner names it passed (at most 4), its hooks and patches placed now, and its refusals this run.
 - `foreign_hooks`: modules that had hooked a function before CDAL hooked it ([hooks.log](../agents/API.md#files-on-a-players-pc) has where).
 - `notes`: the crash, hang and exit notes this run wrote, by file name.
-- `features` (C API 6): each feature a mod reported through `cdal::Feature` or `cdal_report_feature`, on or off with the reason, and each failed `require()` outside a reported feature (`"feature": ""`), once per module and ID set; such a row goes back `on` when the same module's `require()` of the same IDs succeeds later. A row's `owner` is the one reported, or else the first owner its module passed when it hooked.
+- `features` (C API 6, extended in API 9): each feature a mod reported through `cdal::Feature` or `cdal_report_feature`, on or off with the reason and optional structured `error_code` (`"missing_id"`, `"hook_conflict"`, `"hook_failed"`, `"unsupported"`, `"disabled"`, `"fault"`, `"dependency"`, or `"other"`; omitted when `on` or unspecified), and each failed `require()` outside a reported feature (`"feature": ""`), once per module and ID set; such a row goes back `on` when the same module's `require()` of the same IDs succeeds later. A row's `owner` is the one reported, or else the first owner its module passed when it hooked.
 - `duplicates`: loaded non-Windows modules whose file name appears more than once (when at least one copy lives under the game folder or ends in `.asi`), with `file` and `locations` (`(game folder)`, game-relative subfolder, or `(outside game folder)`). Each duplicate pair is also logged once to `hooks.log` (`warning: duplicate module ...`) and listed in crash, hang and exit notes when present.
 - Times are local. Only file names and game-relative subfolders appear, never full paths. Readers should ignore keys they don't know.
 

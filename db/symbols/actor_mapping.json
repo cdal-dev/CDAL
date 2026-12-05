@@ -15,9 +15,23 @@
           ],
           "source": "CDAL offline actor mapping: unique signature and disassembly checked on 1.0.0.2976, 3392, 3424, 3446 and 3460; no in-game validation. See docs/guides/MOD_AUTHORS.md, Offline actor mapping."
         },
-        {"pattern": "48 8B 4F ?? 4C 8B 79 ?? 8B 49 ?? 4D 8D 24 CF 41 BA 01 00 00 00 4D 3B FC", "ops": ["read u8 3"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 4F ?? 4C 8B 79 ?? 8B 49 ?? 4D 8D 24 CF 41 BA 01 00 00 00 4D 3B FC",
+          "ops": [
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The manager acquires its embedded +0x10 lock through vfunc +0x18 with DL=1. The locked walk loads [RDI+8], then a pointer at registry+0x48 and a uint32 at +0x50, and walks the resulting array with an eight-byte stride.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The manager acquires its embedded +0x10 lock through vfunc +0x18 with DL=1. The locked walk loads [RDI+8], then a pointer at registry+0x48 and a uint32 at +0x50, and walks the resulting array with an eight-byte stride.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 301,
@@ -34,9 +48,23 @@
           ],
           "source": "CDAL offline actor mapping: unique signature and disassembly checked on 1.0.0.2976, 3392, 3424, 3446 and 3460; no in-game validation. See docs/guides/MOD_AUTHORS.md, Offline actor mapping."
         },
-        {"pattern": "48 8B 4F ?? 4C 8B 79 ?? 8B 49 ?? 4D 8D 24 CF 41 BA 01 00 00 00 4D 3B FC", "ops": ["read u8 7"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 4F ?? 4C 8B 79 ?? 8B 49 ?? 4D 8D 24 CF 41 BA 01 00 00 00 4D 3B FC",
+          "ops": [
+            "read u8 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The manager acquires its embedded +0x10 lock through vfunc +0x18 with DL=1. The locked walk loads [RDI+8], then a pointer at registry+0x48 and a uint32 at +0x50, and walks the resulting array with an eight-byte stride.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The manager acquires its embedded +0x10 lock through vfunc +0x18 with DL=1. The locked walk loads [RDI+8], then a pointer at registry+0x48 and a uint32 at +0x50, and walks the resulting array with an eight-byte stride.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 302,
@@ -53,9 +81,23 @@
           ],
           "source": "CDAL offline actor mapping: unique signature and disassembly checked on 1.0.0.2976, 3392, 3424, 3446 and 3460; no in-game validation. See docs/guides/MOD_AUTHORS.md, Offline actor mapping."
         },
-        {"pattern": "48 8B 4F ?? 4C 8B 79 ?? 8B 49 ?? 4D 8D 24 CF 41 BA 01 00 00 00 4D 3B FC", "ops": ["read u8 10"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 4F ?? 4C 8B 79 ?? 8B 49 ?? 4D 8D 24 CF 41 BA 01 00 00 00 4D 3B FC",
+          "ops": [
+            "read u8 10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The manager acquires its embedded +0x10 lock through vfunc +0x18 with DL=1. The locked walk loads [RDI+8], then a pointer at registry+0x48 and a uint32 at +0x50, and walks the resulting array with an eight-byte stride.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The manager acquires its embedded +0x10 lock through vfunc +0x18 with DL=1. The locked walk loads [RDI+8], then a pointer at registry+0x48 and a uint32 at +0x50, and walks the resulting array with an eight-byte stride.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 303,
@@ -69,9 +111,23 @@
           "pattern": "48 8B 4F 08 4C 8B 79 48",
           "source": "CDAL offline actor mapping: unique signature and disassembly checked on 1.0.0.2976, 3392, 3424, 3446 and 3460; no in-game validation. See docs/guides/MOD_AUTHORS.md, Offline actor mapping."
         },
-        {"pattern": "48 8B 4F ?? 4C 8B 79 ?? 8B 49 ?? 4D 8D 24 CF 41 BA 01 00 00 00 4D 3B FC", "ops": ["expect 48 8B 4F 08 4C 8B 79 48"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 4F ?? 4C 8B 79 ?? 8B 49 ?? 4D 8D 24 CF 41 BA 01 00 00 00 4D 3B FC",
+          "ops": [
+            "expect 48 8B 4F 08 4C 8B 79 48"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The manager acquires its embedded +0x10 read lock through vfunc +0x18 with DL=1. The hook contract starts at mov rcx,[rdi+8], followed by the +0x48 array load and +0x50 count, then the eight-byte-stride loop that reads actor+0x60.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The manager acquires its embedded +0x10 read lock through vfunc +0x18 with DL=1. The hook contract starts at mov rcx,[rdi+8], followed by the +0x48 array load and +0x50 count, then the eight-byte-stride loop that reads actor+0x60.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 304,
@@ -84,11 +140,19 @@
         {
           "pattern": "rtti .?AVClientActorManager@pa@@",
           "ops": [
-            "ptr 0x20"
+            "ptr 0x20",
+            "expect 48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 56 41"
           ],
           "source": "CDAL offline actor mapping: unique signature and disassembly checked on 1.0.0.2976, 3392, 3424, 3446 and 3460; no in-game validation. See docs/guides/MOD_AUTHORS.md, Offline actor mapping."
         },
-        {"pattern": "rtti .?AVClientActorManager@pa@@", "ops": ["ptr 0x20", "expect 48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 56 41 57"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVClientActorManager@pa@@",
+          "ops": [
+            "ptr 0x20",
+            "expect 48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 56 41 57"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -117,7 +181,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "ClientActorManager slot 4 looks up R8D under the +0x10 read lock, uses actor type bits at +0x5E to gate the +0xC0 virtual reference call, and returns RDX storage with a vptr, actor, validity, mode and state.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "ClientActorManager slot 4 looks up R8D under the +0x10 read lock, uses actor type bits at +0x5E to gate the +0xC0 virtual reference call, and returns RDX storage with a vptr, actor, validity, mode and state.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 305,
@@ -131,7 +203,16 @@
           "pattern": "48 89 5C 24 10 48 89 74 24 18 57 48 83 EC 20 48 8B F1 80 79 10 00 74 ?? 48 8B 79 08 80 79 11 00 75 ?? 48 8B 07 48 8B CF FF 50 08 0F B6 F8 EB ?? 48 8D 5F 18",
           "source": "CDAL offline actor mapping: unique signature and disassembly checked on 1.0.0.2976, 3392, 3424, 3446 and 3460; no in-game validation. See docs/guides/MOD_AUTHORS.md, Offline actor mapping."
         },
-        {"pattern": "rtti .?AV?$DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX@$0A@@pa@@", "ops": ["ptr 0x10", "expect E9 ?? ?? ?? ??", "rip 1 5", "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B F1 80 79 10 00"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AV?$DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX@$0A@@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "expect E9 ?? ?? ?? ??",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B F1 80 79 10 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -152,7 +233,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "The actor scope vtable slot 2 jumps to the same cleanup body called directly by native callers. It checks +0x10 and +0x11, releases the actor at +8, conditionally dispatches destruction, and clears +0x10.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The actor scope vtable slot 2 jumps to the same cleanup body called directly by native callers. It checks +0x10 and +0x11, releases the actor at +8, conditionally dispatches destruction, and clears +0x10.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 306,
@@ -169,9 +258,23 @@
           ],
           "source": "CDAL offline actor mapping: unique signature and disassembly checked on 1.0.0.2976, 3392, 3424, 3446 and 3460; no in-game validation. See docs/guides/MOD_AUTHORS.md, Offline actor mapping."
         },
-        {"pattern": "49 8B 3F 44 8B 4F ?? 41 81 E1 FF FF 0F 00 80 3D ?? ?? ?? ?? 00 74 ??", "ops": ["read u8 6"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "49 8B 3F 44 8B 4F ?? 41 81 E1 FF FF 0F 00 80 3D ?? ?? ?? ?? 00 74 ??",
+          "ops": [
+            "read u8 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The locked ClientActorManager walk loads an actor pointer from the registry array and reads its dword at +0x60 before masking a copy to the low 20 bits.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The locked ClientActorManager walk loads an actor pointer from the registry array and reads its dword at +0x60 before masking a copy to the low 20 bits.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 307,
@@ -186,7 +289,15 @@
           "source": "CDAL offline actor mapping: unique signature and disassembly checked on 1.0.0.2976, 3392, 3424, 3446 and 3460; no in-game validation. See docs/guides/MOD_AUTHORS.md, Offline actor mapping."
         }
       ],
-      "game_code": {"signature": 0, "how": "The MSVC type descriptor for pa::ClientNormalInGameActor leads through its offset-zero complete object locator to a primary table with 162 executable slots.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The MSVC type descriptor for pa::ClientNormalInGameActor leads through its offset-zero complete object locator to a primary table with 162 executable slots.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 308,
@@ -201,7 +312,15 @@
           "source": "CDAL offline actor mapping: unique signature and disassembly checked on 1.0.0.2976, 3392, 3424, 3446 and 3460; no in-game validation. See docs/guides/MOD_AUTHORS.md, Offline actor mapping."
         }
       ],
-      "game_code": {"signature": 0, "how": "The MSVC type descriptor for pa::ServerNormalInGameActor leads through its offset-zero complete object locator to a primary table with 162 executable slots.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The MSVC type descriptor for pa::ServerNormalInGameActor leads through its offset-zero complete object locator to a primary table with 162 executable slots.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 309,
@@ -228,7 +347,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "ClientNormalInGameActor slot 74 takes the actor read lock, follows actor+0x68 to the component table, and copies a 0x78-byte transform starting at component+0x98 before consuming the local copy. The component pointer is the qword loaded from table+0x1A0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "ClientNormalInGameActor slot 74 takes the actor read lock, follows actor+0x68 to the component table, and copies a 0x78-byte transform starting at component+0x98 before consuming the local copy. The component pointer is the qword loaded from table+0x1A0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 310,
@@ -242,7 +369,20 @@
           "pattern": "40 53 48 81 EC 80 00 00 00 8B 81 BC 00 00 00 48 8B DA C5 FB 10 81 B4 00 00 00 C5 FB 10 89 F0 00 00 00 89 44 24 28 0F B7 81 C0 00 00 00 66 89 44 24 2C",
           "source": "CDAL offline actor mapping: unique signature and disassembly checked on 1.0.0.2976, 3392, 3424, 3446 and 3460; no in-game validation. See docs/guides/MOD_AUTHORS.md, Offline actor mapping."
         },
-        {"pattern": "rtti .?AVTrocTrMoveActorReq@pa@@", "ops": ["ptr 0x10", "add 0x400", "expect E8 ?? ?? ?? ??", "rip 1 5", "add 0x106", "expect E8 ?? ?? ?? ?? 0F BF 48 0C", "rip 1 5", "expect 40 53 48 81 EC ?? ?? ?? ?? 8B 81 BC 00 00 00 48 8B DA C5 FB 10 81"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVTrocTrMoveActorReq@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "add 0x400",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "add 0x106",
+            "expect E8 ?? ?? ?? ?? 0F BF 48 0C",
+            "rip 1 5",
+            "expect 40 53 48 81 EC ?? ?? ?? ?? 8B 81 BC 00 00 00 48 8B DA C5 FB 10 81"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -267,7 +407,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "The server move wrapper passes the transform component and its 16-byte output buffer to this entry. One path copies a packed position to RDX, the relative path computes it, and the caller decodes float XYZ with signed words at +0xC and +0xE.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The server move wrapper passes the transform component and its 16-byte output buffer to this entry. One path copies a packed position to RDX, the relative path computes it, and the caller decodes float XYZ with signed words at +0xC and +0xE.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 311,
@@ -294,7 +442,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "ClientNormalInGameActor slot 74 takes the actor read lock, follows actor+0x68 to the component table, and copies a 0x78-byte transform starting at component+0x98 before consuming the local copy.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "ClientNormalInGameActor slot 74 takes the actor read lock, follows actor+0x68 to the component table, and copies a 0x78-byte transform starting at component+0x98 before consuming the local copy.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 312,
@@ -321,7 +477,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Read u32 displacement +0x90 from PhysicsBody::IntegratePosition +0x333 (lea r8, [rbx+0x90], 4C 8D 83 90 00 00 00) on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Read u32 displacement +0x90 from PhysicsBody::IntegratePosition +0x333 (lea r8, [rbx+0x90], 4C 8D 83 90 00 00 00) on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 313,
@@ -348,7 +512,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Read u32 displacement +0xD0 from PhysicsBody::IntegratePosition +0x2B7 (mulps xmm3, [rbx+0xD0], 0F 59 9B D0 00 00 00), adjacent to +0xE0, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Read u32 displacement +0xD0 from PhysicsBody::IntegratePosition +0x2B7 (mulps xmm3, [rbx+0xD0], 0F 59 9B D0 00 00 00), adjacent to +0xE0, on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 314,
@@ -365,9 +537,26 @@
           ],
           "source": "CDAL offline actor mapping: unique signature and disassembly checked on 1.0.0.2976, 3392, 3424, 3446 and 3460; no in-game validation. See docs/guides/MOD_AUTHORS.md, Offline actor mapping."
         },
-        {"pattern": "rtti .?AVAICondition_CheckFaction@pa@@", "ops": ["ptr 0x8", "add 0x6D", "expect 0F B7 9F ?? ?? ?? ??", "read u32 0x3"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVAICondition_CheckFaction@pa@@",
+          "ops": [
+            "ptr 0x8",
+            "add 0x6D",
+            "expect 0F B7 9F ?? ?? ?? ??",
+            "read u32 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "AICondition_CheckFaction slot 1 reads the uint16 base faction through actor+0x68 and component table+0x20. It uses the array pointer and uint32 count to select the last eight-byte override record and loads its uint16 at +4 when the count is nonzero.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "AICondition_CheckFaction slot 1 reads the uint16 base faction through actor+0x68 and component table+0x20. It uses the array pointer and uint32 count to select the last eight-byte override record and loads its uint16 at +4 when the count is nonzero.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 315,
@@ -394,7 +583,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "AICondition_CheckFaction slot 1 reads the uint16 base faction through actor+0x68 and component table+0x20. It uses the array pointer and uint32 count to select the last eight-byte override record and loads its uint16 at +4 when the count is nonzero.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "AICondition_CheckFaction slot 1 reads the uint16 base faction through actor+0x68 and component table+0x20. It uses the array pointer and uint32 count to select the last eight-byte override record and loads its uint16 at +4 when the count is nonzero.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 316,
@@ -411,9 +608,26 @@
           ],
           "source": "CDAL offline actor mapping: unique signature and disassembly checked on 1.0.0.2976, 3392, 3424, 3446 and 3460; no in-game validation. See docs/guides/MOD_AUTHORS.md, Offline actor mapping."
         },
-        {"pattern": "rtti .?AVAICondition_CheckFaction@pa@@", "ops": ["ptr 0x8", "add 0x64", "expect 83 BF ?? ?? ?? ?? 00", "read u32 0x2"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVAICondition_CheckFaction@pa@@",
+          "ops": [
+            "ptr 0x8",
+            "add 0x64",
+            "expect 83 BF ?? ?? ?? ?? 00",
+            "read u32 0x2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "AICondition_CheckFaction slot 1 reads the uint16 base faction through actor+0x68 and component table+0x20. It uses the array pointer and uint32 count to select the last eight-byte override record and loads its uint16 at +4 when the count is nonzero.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "AICondition_CheckFaction slot 1 reads the uint16 base faction through actor+0x68 and component table+0x20. It uses the array pointer and uint32 count to select the last eight-byte override record and loads its uint16 at +4 when the count is nonzero.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 317,
@@ -430,9 +644,28 @@
           ],
           "source": "CDAL offline actor mapping: unique signature and disassembly checked on 1.0.0.2976, 3392, 3424, 3446 and 3460; no in-game validation. See docs/guides/MOD_AUTHORS.md, Offline actor mapping."
         },
-        {"pattern": "rtti .?AVAICondition_CheckDead@pa@@", "ops": ["ptr 0x8", "expect E9 ?? ?? ?? ??", "rip 1 5", "add 0x38", "expect 80 B9 ?? ?? ?? ?? 00", "read u32 0x2"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVAICondition_CheckDead@pa@@",
+          "ops": [
+            "ptr 0x8",
+            "expect E9 ?? ?? ?? ??",
+            "rip 1 5",
+            "add 0x38",
+            "expect 80 B9 ?? ?? ?? ?? 00",
+            "read u32 0x2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "AICondition_CheckDead slot 1 jumps to a body that reads the actor status byte and checks it for nonzero. When it is zero, the body also calls status vfunc +0x268.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "AICondition_CheckDead slot 1 jumps to a body that reads the actor status byte and checks it for nonzero. When it is zero, the body also calls status vfunc +0x268.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 318,
@@ -515,7 +748,14 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 3, "how": "The transform core saves R9B to the shadow space at entry and writes its status through RDX; its prologue and frame identify it.", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "The transform core saves R9B to the shadow space at entry and writes its status through RDX; its prologue and frame identify it.",
+        "checked_builds": [
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 319,
@@ -529,7 +769,17 @@
           "pattern": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 89 11 48 8B DA F7 42 0C 00 00 00 40 48 8B F9 BE FF FF FF FF 74 ?? 33 D2 8B C6 F0 0F B1 73 08 85 C0 74 ??",
           "source": "CDAL offline actor mapping: unique signature and disassembly checked on 1.0.0.2976, 3392, 3424, 3446 and 3460; no in-game validation. See docs/guides/MOD_AUTHORS.md, Offline actor mapping."
         },
-        {"pattern": "rtti .?AVAICondition_CheckFaction@pa@@", "ops": ["ptr 0x8", "add 0x51", "expect E8 ?? ?? ?? ??", "rip 1 5", "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 89 11 48 8B DA F7 42 0C 00 00 00 40"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVAICondition_CheckFaction@pa@@",
+          "ops": [
+            "ptr 0x8",
+            "add 0x51",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 89 11 48 8B DA F7 42 0C 00 00 00 40"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -554,7 +804,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "The faction condition calls this helper with the actor lock and stack output. It writes RDX into the one-pointer scope, handles contention, calls lock vfunc +0x18 with DL=1, and returns the scope.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The faction condition calls this helper with the actor lock and stack output. It writes RDX into the one-pointer scope, handles contention, calls lock vfunc +0x18 with DL=1, and returns the scope.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1018,
@@ -600,9 +858,23 @@
           ],
           "source": "Written from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (2026-11-19); three independent runs agree on the address; unique on both builds"
         },
-        {"pattern": "89 83 C0 00 00 00 88 83 C4 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 03 C6 83 CA 00 00 00 00 48 8B C3", "ops": ["add -0x41"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "89 83 C0 00 00 00 88 83 C4 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 03 C6 83 CA 00 00 00 00 48 8B C3",
+          "ops": [
+            "add -0x41"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The constructor forwards RDX to its base initializer, initializes members through +0xCA, installs the primary pa::ServerActor vtable and returns the original RCX in RAX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The constructor forwards RDX to its base initializer, initializes members through +0xCA, installs the primary pa::ServerActor vtable and returns the original RCX in RAX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1019,
@@ -619,13 +891,29 @@
         {
           "pattern": "rtti .?AV?$ReflectMetaObjectBind@VSceneObjectServer@pa@@$0A@@pa@@",
           "ops": [
-            "ptr 0x8"
+            "ptr 0x8",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ?? 48 8D"
           ],
           "source": "Written from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (2026-11-19); three independent runs agree on the address; unique on both builds"
         },
-        {"pattern": "rtti .?AV?$ReflectMetaObjectBind@VSceneObjectServer@pa@@$0A@@pa@@", "ops": ["ptr 0x8", "expect 48 89 5C 24 ?? 57 48 83 EC ?? 48 8D 3D ?? ?? ?? ?? 48 89 7C 24 ?? 48 8B"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AV?$ReflectMetaObjectBind@VSceneObjectServer@pa@@$0A@@pa@@",
+          "ops": [
+            "ptr 0x8",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ?? 48 8D 3D ?? ?? ?? ?? 48 89 7C 24 ?? 48 8B"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "Slot 1 of the SceneObjectServer reflection binding allocates and initializes the object, installs its RTTI-tagged vptrs at +0, +0x28 and +0x40, and returns the object or null.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Slot 1 of the SceneObjectServer reflection binding allocates and initializes the object, installs its RTTI-tagged vptrs at +0, +0x28 and +0x40, and returns the object or null.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1042,
@@ -652,7 +940,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The entry saves DL, R8D, R9W and the fifth-byte selector, then works through four keyed buckets under a referenced lock. The final path releases the scope and jumps through component vfunc +0x198.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The entry saves DL, R8D, R9W and the fifth-byte selector, then works through four keyed buckets under a referenced lock. The final path releases the scope and jumps through component vfunc +0x198.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1043,
@@ -699,15 +995,30 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 2, worker 3)"
         },
-        {"pattern": "rtti .?AVCommonTargetActorComponent@pa@@", "ops": ["ptr 0x160", "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 83 EC ?? 45 0F"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVCommonTargetActorComponent@pa@@",
+          "ops": [
+            "ptr 0x160",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 83 EC ?? 45 0F"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "CommonTargetActorComponent and ServerTargetActorComponent use slot 44 for this predicate. It consumes RDX actor, R8D category and R9B mode, uses a read scope, and reads the two nested status bytes at +0x292 and +0x293.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "CommonTargetActorComponent and ServerTargetActorComponent use slot 44 for this predicate. It consumes RDX actor, R8D category and R9B mode, uses a read scope, and reads the two nested status bytes at +0x292 and +0x293.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1044,
       "name": "CommonTargetActorComponent::UpdateTargetKey",
       "kind": "function",
-      "description": "Offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RTTI identifies slot 40 of pa::CommonTargetActorComponent on 3392 through 3479; the corresponding 2976 body is established by its matching operations, not that slot. RCX is the component, RDX writable status storage, R8D a key and R9 points to a descriptor whose qword is used by the body. Entry [RSP+0x28] and [RSP+0x30] are byte options, and [RSP+0x38] is a pointer used by the function. It performs actor/lock checks and can store the descriptor qword at component +0x170 and key at +0x178, returning RDX in RAX. Key meaning, ownership and safe calling thread are not established. On 1.0.0.3663 the arguments and the +0x170/+0x178 stores are unchanged; its item-row lookup now passes a pointer to the descriptor's u16 at +0x30 (`add rcx,0x30` before the call) instead of the value in EDX, as in ID 106. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation.",
+      "description": "Offline disassembly on 1.0.0.2976..1.0.0.3479 and verified on 1.0.0.3663 and 1.0.0.3850 (0x253CD50); no in-game validation. RTTI identifies slot 40 of pa::CommonTargetActorComponent on 3392 through 3850. RCX component, RDX writable status, R8D key, R9 descriptor*, [RSP+0x28]/[RSP+0x30] byte options, [RSP+0x38] byte ptr. On all checked builds through 1.0.0.3850 it stores the descriptor qword at component +0x170 and key at +0x178, returning RDX in RAX. On 1.0.0.3663 its character-row lookup passed a u16 pointer (`add rcx, 0x30`); on 1.0.0.3850 it passes the u16 value in EDX (`0x3EA690`).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -715,9 +1026,24 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 2, worker 3)"
         },
-        {"pattern": "rtti .?AVCommonTargetActorComponent@pa@@", "ops": ["ptr 0x140", "expect 48 8B C4 4C 89 48 20 44 89 40 18 48 89 50 10 55 53 56 57 41 54 41 55 41 56"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVCommonTargetActorComponent@pa@@",
+          "ops": [
+            "ptr 0x140",
+            "expect 48 8B C4 4C 89 48 20 44 89 40 18 48 89 50 10 55 53 56 57 41 54 41 55 41 56"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "CommonTargetActorComponent slot 40 performs the actor and lock checks and can store a descriptor qword at component+0x170 and a dword key at +0x178. The return paths return the supplied result pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "CommonTargetActorComponent slot 40 performs the actor and lock checks and can store a descriptor qword at component+0x170 and a dword key at +0x178. The return paths return the supplied result pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1072,
@@ -735,7 +1061,26 @@
           "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 54 24 ?? 56 57 41 56 48 83 EC 30 49 8B E8",
           "source": "Written from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (2026-11-19); three independent runs agree on the address; unique on both builds"
         },
-        {"pattern": "rtti .?AVTrocTrMoveActorReq@pa@@", "ops": ["ptr 0x10", "add 0x400", "expect E8 ?? ?? ?? ??", "rip 1 5", "add 0x252", "expect E8 ?? ?? ?? ?? 8B 00 85 C0", "rip 1 5", "add 0x42", "expect E8 ?? ?? ?? ?? 8B 00 85 C0", "rip 1 5", "add 0x343", "expect E8 ?? ?? ?? ??", "rip 1 5", "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 54 24 ?? 56 57 41 56 48 83 EC ?? 49"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVTrocTrMoveActorReq@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "add 0x400",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "add 0x252",
+            "expect E8 ?? ?? ?? ?? 8B 00 85 C0",
+            "rip 1 5",
+            "add 0x42",
+            "expect E8 ?? ?? ?? ?? 8B 00 85 C0",
+            "rip 1 5",
+            "add 0x343",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 54 24 ?? 56 57 41 56 48 83 EC ?? 49"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -766,7 +1111,15 @@
           "1.0.0.3479"
         ]
       },
-      "game_code": {"signature": 2, "how": "The core server teleport path calls this entry with a pointer to a 16-byte key and a scope output, tests output+0x10 and releases the scope. The wrapper locks the registry and the inner lookup hashes 16 bytes and compares four dwords.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The core server teleport path calls this entry with a pointer to a 16-byte key and a scope output, tests output+0x10 and releases the scope. The wrapper locks the registry and the inner lookup hashes 16 bytes and compares four dwords.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1080,
@@ -784,7 +1137,11 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop pass 2, w6)"
         },
-        {"pattern": "48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 57 48 83 EC 20 44 89 C3 48 89 D7 48 89 CE 48 85 C9 75", "ops": [], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor written by a review of a doubt about this ID (2026-11-21)"}
+        {
+          "pattern": "48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 57 48 83 EC 20 44 89 C3 48 89 D7 48 89 CE 48 85 C9 75",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor written by a review of a doubt about this ID (2026-11-21)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -815,7 +1172,15 @@
           "1.0.0.3479"
         ]
       },
-      "game_code": {"signature": 2, "how": "Settled by a review of a doubt about this ID (bytes anchor): Stored 0xCF51350 (3663) / 0xC987810 (3732) is the body: test rcx,rcx returns 1 on null (3732 mov eax,1; 3663 builds 1 as [rip]+0xFFE75276), ReadLockScope::Acquire (319), scans 0x10-byte entries at component +0x418/+0x420, adds the second actor's +0x1A0 when kind byte is 7, LCG 0x343FD/0x269EC3, and divides at 1,000,000. The three native callers call a lone 'jmp body' thunk (0x2362790 on 3663, 0x2364450 on 3732). The description doesn't say which of the two the ID names.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Settled by a review of a doubt about this ID (bytes anchor): Stored 0xCF51350 (3663) / 0xC987810 (3732) is the body: test rcx,rcx returns 1 on null (3732 mov eax,1; 3663 builds 1 as [rip]+0xFFE75276), ReadLockScope::Acquire (319), scans 0x10-byte entries at component +0x418/+0x420, adds the second actor's +0x1A0 when kind byte is 7, LCG 0x343FD/0x269EC3, and divides at 1,000,000. The three native callers call a lone 'jmp body' thunk (0x2362790 on 3663, 0x2364450 on 3732). The description doesn't say which of the two the ID names.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1087,
@@ -829,9 +1194,30 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop pass 2, w6)"
         },
-        {"pattern": "rtti .?AVServerFrameEventSummonActor@pa@@", "ops": ["ptr 0x8", "add 0x28B3", "expect E8 ?? ?? ?? ??", "rip 1 5", "add 0x172", "expect E8 ?? ?? ?? ??", "rip 1 5", "expect 48 8B C4 48 89 58 08 48 89 68 10 48 89 70 18 57 48 81 EC ?? ?? ?? ?? C5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVServerFrameEventSummonActor@pa@@",
+          "ops": [
+            "ptr 0x8",
+            "add 0x28B3",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "add 0x172",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "expect 48 8B C4 48 89 58 08 48 89 68 10 48 89 70 18 57 48 81 EC ?? ?? ?? ?? C5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The summon context preparation path passes this wrapper a transform and distinct R8B/R9B modes. It derives a local record, sums four squared floats, conditionally normalizes them, and forwards the local record, the 0x2C-byte original and both modes.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The summon context preparation path passes this wrapper a transform and distinct R8B/R9B modes. It derives a local record, sums four squared floats, conditionally normalizes them, and forwards the local record, the 0x2C-byte original and both modes.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1036,
@@ -845,9 +1231,24 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop pass 2, w9)"
         },
-        {"pattern": "rtti .?AVClientCatchActorComponent@pa@@", "ops": ["ptr 0x140", "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 56 41 57 48 83 EC ?? 48 8B F1 80 3A 00 0F"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVClientCatchActorComponent@pa@@",
+          "ops": [
+            "ptr 0x140",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 56 41 57 48 83 EC ?? 48 8B F1 80 3A 00 0F"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "ClientCatchActorComponent and CommonCatchActorComponent share slot 40. It returns on a zero input byte, takes the owner read scope when needed, and updates component fields at +0x24, +0x5C, +0x60 and +0x1C.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "ClientCatchActorComponent and CommonCatchActorComponent share slot 40. It returns on a zero input byte, takes the owner read scope when needed, and updates component fields at +0x24, +0x5C, +0x60 and +0x1C.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1037,
@@ -861,9 +1262,23 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop pass 2, w9)"
         },
-        {"pattern": "83 B9 F8 02 00 00 00 74 ?? 48 39 91 E0 02 00 00 74 ?? B0 01 48 8B 5C 24 ?? C3", "ops": ["add -0x67"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "83 B9 F8 02 00 00 00 74 ?? 48 39 91 E0 02 00 00 74 ?? B0 01 48 8B 5C 24 ?? C3",
+          "ops": [
+            "add -0x67"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "A read-locked caller passes the state from actor+0x68 and component table+0xB0. The body walks the +0x18 collection, checks a differing entry key and nested byte +0xAC, and falls back to the fields at +0x2F8, +0x2E0 and +0x210.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "A read-locked caller passes the state from actor+0x68 and component table+0xB0. The body walks the +0x18 collection, checks a differing entry key and nested byte +0xAC, and falls back to the fields at +0x2F8, +0x2E0 and +0x210.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1130,
@@ -877,9 +1292,23 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 3, b3w3)"
         },
-        {"pattern": "4C 8B FA 48 8B B1 B0 01 00 00 8B A9 B8 01 00 00 48 C1 E5 04 48 03 EE 48 3B F5 0F 84 ??", "ops": ["add -0x16"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "4C 8B FA 48 8B B1 B0 01 00 00 8B A9 B8 01 00 00 48 C1 E5 04 48 03 EE 48 3B F5 0F 84 ??",
+          "ops": [
+            "add -0x16"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "This function takes the list and uint32 count from RCX+0x1B0/+0x1B8 and iterates 0x10-byte records. The record+8 object is locked through +0x18, its +0x98/+0x9C/+0x5C fields are updated on the active path, and a nonzero status stops the walk.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "This function takes the list and uint32 count from RCX+0x1B0/+0x1B8 and iterates 0x10-byte records. The record+8 object is locked through +0x18, its +0x98/+0x9C/+0x5C fields are updated on the active path, and a nonzero status stops the walk.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1157,
@@ -897,9 +1326,27 @@
           "pattern": "48 89 5C 24 ?? 57 48 83 EC 30 0F B6 FA 48 8B 41 68 48 8B 98 90 01 00 00",
           "source": "Written from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (2026-11-19); three independent runs agree on the address; unique on both builds"
         },
-        {"pattern": "rtti .?AVAIFunction_SetTargetFormationToPosition@pa@@", "ops": ["ptr 0x38", "add 0x18", "expect E8 ?? ?? ?? ??", "rip 1 5", "expect 48 89 5C 24 ?? 57 48 83 EC ?? 0F B6 FA 48 8B 41 68 48 8B 98 90 01 00 00"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVAIFunction_SetTargetFormationToPosition@pa@@",
+          "ops": [
+            "ptr 0x38",
+            "add 0x18",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ?? 0F B6 FA 48 8B 41 68 48 8B 98 90 01 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "Slot 7 of both formation AI classes calls this entry. The function saves DL, follows actor+0x68 to component-table+0x190, acquires the referenced lock and writes the saved byte at component+0x28.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Slot 7 of both formation AI classes calls this entry. The function saves DL, follows actor+0x68 to component-table+0x190, acquires the referenced lock and writes the saved byte at component+0x28.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1158,
@@ -913,9 +1360,23 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w3)"
         },
-        {"pattern": "41 8B F1 45 8B F0 4C 8B FA 4C 8B E1 44 8B 92 84 03 00 00 4C 8B 1D ?? ?? ?? ?? 41 83 7B", "ops": ["add -0x27"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "41 8B F1 45 8B F0 4C 8B FA 4C 8B E1 44 8B 92 84 03 00 00 4C 8B 1D ?? ?? ?? ?? 41 83 7B",
+          "ops": [
+            "add -0x27"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The entry saves incoming R8D/R9D, looks up the key at record+0x384 and rejects 0xFFFF. The successful path calls the shared summon preparation routine and dispatches through the context vtable, with the fifth stack byte read when R9D is nonzero.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The entry saves incoming R8D/R9D, looks up the key at record+0x384 and rejects 0xFFFF. The successful path calls the shared summon preparation routine and dispatches through the context vtable, with the fifth stack byte read when R9D is nonzero.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1159,
@@ -929,9 +1390,27 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w3)"
         },
-        {"pattern": "rtti .?AVServerFrameEventSummonActor@pa@@", "ops": ["ptr 0x8", "add 0x28B3", "expect E8 ?? ?? ?? ??", "rip 1 5", "expect 48 8B C4 48 89 58 18 48 89 50 10 55 56 57 41 54 41 55 41 56 41 57 48 8D"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVServerFrameEventSummonActor@pa@@",
+          "ops": [
+            "ptr 0x8",
+            "add 0x28B3",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "expect 48 8B C4 48 89 58 18 48 89 50 10 55 56 57 41 54 41 55 41 56 41 57 48 8D"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The summon frame event slot 1 and the record-submit routine both call this entry. It copies into the object at context+0x18, forwards incoming R9 to a name lookup, and on the success path passes a 0x2C-byte transform and two mode bytes to the normalization routine.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The summon frame event slot 1 and the record-submit routine both call this entry. It copies into the object at context+0x18, forwards incoming R9 to a name lookup, and on the success path passes a 0x2C-byte transform and two mode bytes to the normalization routine.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1169,
@@ -945,9 +1424,27 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w4)"
         },
-        {"pattern": "rtti .?AVTrocTrMoveActorReq@pa@@", "ops": ["ptr 0x10", "add 0x400", "expect E8 ?? ?? ?? ??", "rip 1 5", "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 56 41 57 48 83 EC ?? 45 0F B6 F1 49 8B"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVTrocTrMoveActorReq@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "add 0x400",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 56 41 57 48 83 EC ?? 45 0F B6 F1 49 8B"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "TrocTrMoveActorReq slot 2 calls this server component wrapper. It compares signed-cell-adjusted packed coordinates with descriptor +0xC0/+0xC4/+0xC8 under native locks and returns the supplied status pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "TrocTrMoveActorReq slot 2 calls this server component wrapper. It compares signed-cell-adjusted packed coordinates with descriptor +0xC0/+0xC4/+0xC8 under native locks and returns the supplied status pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1174,
@@ -961,9 +1458,27 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w4)"
         },
-        {"pattern": "rtti .?AVTrocTrSyncActorDataAck@pa@@", "ops": ["ptr 0x10", "add 0x16C", "expect E8 ?? ?? ?? ??", "rip 1 5", "expect 48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 56 41 57 48 83 EC ?? 41 8B F8 48"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVTrocTrSyncActorDataAck@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "add 0x16C",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 56 41 57 48 83 EC ?? 41 8B F8 48"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "TrocTrSyncActorDataAck slot 2 passes its actor key and scope output to this entry. Under the +0x10 read lock it searches the registry, calls the reference helper that checks +0x4A, and returns a pa::DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX<0> scope.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "TrocTrSyncActorDataAck slot 2 passes its actor key and scope output to this entry. Under the +0x10 read lock it searches the registry, calls the reference helper that checks +0x4A, and returns a pa::DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX<0> scope.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1179,
@@ -977,9 +1492,25 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w5)"
         },
-        {"pattern": "4C 8D 4C 24 ?? 41 0F B6 D7 48 8B CF E8 ?? ?? ?? ?? 48 8B CF E8 ?? ??", "ops": ["add 0xC", "expect E8 ?? ?? ?? ??", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "4C 8D 4C 24 ?? 41 0F B6 D7 48 8B CF E8 ?? ?? ?? ?? 48 8B CF E8 ?? ??",
+          "ops": [
+            "add 0xC",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The observation routine passes a stack record in R9 and the index in DL to this entry. It takes the referenced lock, uses a 0x38-byte stride to copy the old and replacement records, and releases the native actor scopes after key changes.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The observation routine passes a stack record in R9 and the index in DL to this entry. It takes the referenced lock, uses a 0x38-byte stride to copy the old and replacement records, and releases the native actor scopes after key changes.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1180,
@@ -993,9 +1524,23 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w5)"
         },
-        {"pattern": "0F B6 8F A0 00 00 00 41 8B C4 80 F9 02 0F 45 C1 0F B6 C0 48 6B C8 38 C5 FC 10 44 39 30 C5 FC", "ops": ["add -0x5e"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "0F B6 8F A0 00 00 00 41 8B C4 80 F9 02 0F 45 C1 0F B6 C0 48 6B C8 38 C5 FC 10 44 39 30 C5 FC",
+          "ops": [
+            "add -0x5e"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Under the read scope this routine compares RDX actor+0x60 with the current 0x38-byte record and reads the game clock and packed position. It puts the resulting key and coordinates in a replacement record, then passes its address in R9 and the index in DL to the indexed updater.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Under the read scope this routine compares RDX actor+0x60 with the current 0x38-byte record and reads the game clock and packed position. It puts the resulting key and coordinates in a replacement record, then passes its address in R9 and the index in DL to the indexed updater.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1181,
@@ -1007,7 +1552,8 @@
         {
           "pattern": "rtti .?AVCommonChildContainerActorComponent@pa@@",
           "ops": [
-            "ptr 0x30"
+            "ptr 0x30",
+            "expect 48 89 5C 24 ?? 48 89 54 24 ?? 55 56"
           ],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w5)"
         },
@@ -1016,9 +1562,24 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w5)"
         },
-        {"pattern": "rtti .?AVCommonChildContainerActorComponent@pa@@", "ops": ["ptr 0x30", "expect 48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 83 EC"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVCommonChildContainerActorComponent@pa@@",
+          "ops": [
+            "ptr 0x30",
+            "expect 48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 83 EC"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "Both the common and client child-container vtables use slot 6. It walks the +0x18/+0x20 list of 0x10-byte records, skips null/unflagged entries, defers the last kind-one child, invokes the helper with selector 7 and writes zero to the status output.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Both the common and client child-container vtables use slot 6. It walks the +0x18/+0x20 list of 0x10-byte records, skips null/unflagged entries, defers the last kind-one child, invokes the helper with selector 7 and writes zero to the status output.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1182,
@@ -1032,9 +1593,27 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w5)"
         },
-        {"pattern": "rtti .?AVCommonTargetActorComponent@pa@@", "ops": ["ptr 0x28", "add 0x508", "expect E8 ?? ?? ?? ??", "rip 1 5", "expect 48 89 5C 24 ?? 44 88 44 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVCommonTargetActorComponent@pa@@",
+          "ops": [
+            "ptr 0x28",
+            "add 0x508",
+            "expect E8 ?? ?? ?? ??",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 44 88 44 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "CommonTargetActorComponent slot 5 calls this entry with a key pointer and mode byte. It searches two arrays of 0x14-byte records from state+0x120, invokes a compaction helper on a match and increments the counter at +0x160.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "CommonTargetActorComponent slot 5 calls this entry with a key pointer and mode byte. It searches two arrays of 0x14-byte records from state+0x120, invokes a compaction helper on a match and increments the counter at +0x160.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1188,
@@ -1048,9 +1627,24 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w5)"
         },
-        {"pattern": "48 8B 89 B8 00 00 00 E8 ?? ?? ?? ?? 4C 8B C3 C5 FA 10 8E B0 03 00 00 48 8B CF E8 ?? ?? ?? ??", "ops": ["add 0x1A", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 89 B8 00 00 00 E8 ?? ?? ?? ?? 4C 8B C3 C5 FA 10 8E B0 03 00 00 48 8B CF E8 ?? ?? ?? ??",
+          "ops": [
+            "add 0x1A",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The native actor update call at 0x9CF2C6 / 0x9CFB46 (3663 / 3732) passes the actor in RCX after updating the component reached through actor+0x68 then +0xB8. The callee acquires the mode-0 referenced lock, copies actor+0xC8 to +0xC9 and snapshots the array at +0xD0 using the count at +0xD8, then releases the lock and walks the 0x10-byte records, forwarding the incoming XMM1 and R8 to each object's vtable slot +0xF8.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The native actor update call at 0x9CF2C6 / 0x9CFB46 (3663 / 3732) passes the actor in RCX after updating the component reached through actor+0x68 then +0xB8. The callee acquires the mode-0 referenced lock, copies actor+0xC8 to +0xC9 and snapshots the array at +0xD0 using the count at +0xD8, then releases the lock and walks the 0x10-byte records, forwarding the incoming XMM1 and R8 to each object's vtable slot +0xF8.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1193,
@@ -1064,9 +1658,27 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w6)"
         },
-        {"pattern": "rtti .?AVCommonGamePlayStateActorComponent@pa@@", "ops": ["ptr 0x158", "expect 48 83 EC ?? 48 8D 54 24 ?? C6 44 24 ?? 02 E8 ?? ?? ?? ?? 48 83 C4 ?? C3", "add 0xE", "rip 1 5", "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 56 57 41 56 48 83 EC ?? 4C 8B F2 48 8B F9"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVCommonGamePlayStateActorComponent@pa@@",
+          "ops": [
+            "ptr 0x158",
+            "expect 48 83 EC ?? 48 8D 54 24 ?? C6 44 24 ?? 02 E8 ?? ?? ?? ?? 48 83 C4 ?? C3",
+            "add 0xE",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 56 57 41 56 48 83 EC ?? 4C 8B F2 48 8B F9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "On both builds, slot +0x158 of the RTTI-identified pa::ClientGamePlayStateActorComponent, pa::CommonGamePlayStateActorComponent and pa::ServerGamePlayStateActorComponent calls this entry with the component in RCX and RDX pointing to key byte 2. Under the mode-0 referenced lock, the callee finds the first record keyed by byte [RDX] in the four-byte array at component+0x20, moves the last record into its place when needed, decrements the count at +0x28 and clears the keyed bit at +0x30, then releases the lock before calling the change handler if the mask changed.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "On both builds, slot +0x158 of the RTTI-identified pa::ClientGamePlayStateActorComponent, pa::CommonGamePlayStateActorComponent and pa::ServerGamePlayStateActorComponent calls this entry with the component in RCX and RDX pointing to key byte 2. Under the mode-0 referenced lock, the callee finds the first record keyed by byte [RDX] in the four-byte array at component+0x20, moves the last record into its place when needed, decrements the count at +0x28 and clears the keyed bit at +0x30, then releases the lock before calling the change handler if the mask changed.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

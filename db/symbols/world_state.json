@@ -13,9 +13,24 @@
           "ops": [],
           "source": "CDAL d5-map-world: offline instructions, callers and data flow checked on all five builds"
         },
-        {"pattern": "0F B7 4F 16 48 0F AF D1 48 03 D0 4C 89 4F 18 48 8B CF E8 ?? ?? ?? ?? 32 DB EB ??", "ops": ["add 0x12", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "0F B7 4F 16 48 0F AF D1 48 03 D0 4C 89 4F 18 48 8B CF E8 ?? ?? ?? ?? 32 DB EB ??",
+          "ops": [
+            "add 0x12",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "CopyScopedSnapshot calls this leaf with RCX pointing to the output snapshot and RDX holding updated progress. The leaf divides by 75,600,000, applies the inverse piecewise day transform, and writes the five dwords at +0 through +0x10 and weekday byte at +0x14.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "CopyScopedSnapshot calls this leaf with RCX pointing to the output snapshot and RDX holding updated progress. The leaf divides by 75,600,000, applies the inverse piecewise day transform, and writes the five dwords at +0 through +0x10 and weekday byte at +0x14.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 321,
@@ -30,7 +45,14 @@
           "ops": [],
           "source": "CDAL d5-map-world: offline instructions, callers and data flow checked on all five builds"
         },
-        {"pattern": "4C 8B 57 18 4D 3B CA 76 ?? 48 8B CF E8 ?? ?? ?? ?? 49 8B D1 49 2B D2 0F B7 4F 16", "ops": ["add 0xC", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "4C 8B 57 18 4D 3B CA 76 ?? 48 8B CF E8 ?? ?? ?? ?? 49 8B D1 49 2B D2 0F B7 4F 16",
+          "ops": [
+            "add 0xC",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -53,7 +75,15 @@
           "1.0.0.3479"
         ]
       },
-      "game_code": {"signature": 1, "how": "CopyScopedSnapshot passes its snapshot in RCX and adds the returned RAX to the elapsed contribution. The leaf reads five dwords at +0 through +0x10 and returns day × 75,600,000 plus the selected T/2, T−5,400,000, or (T+64,800,000)/2 term.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "CopyScopedSnapshot passes its snapshot in RCX and adds the returned RAX to the elapsed contribution. The leaf reads five dwords at +0 through +0x10 and returns day × 75,600,000 plus the selected T/2, T−5,400,000, or (T+64,800,000)/2 term.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 322,
@@ -68,9 +98,24 @@
           "ops": [],
           "source": "CDAL d5-map-world: offline instructions, callers and data flow checked on all five builds"
         },
-        {"pattern": "44 2A C9 44 89 64 24 ?? 49 8B CF 44 88 4C 24 ?? 48 89 7C 24 ?? C6 44 24 ?? 01 E8 ?? ?? ?? ??", "ops": ["add 0x1A", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "44 2A C9 44 89 64 24 ?? 49 8B CF 44 88 4C 24 ?? 48 89 7C 24 ?? C6 44 24 ?? 01 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 0x1A",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The dispatcher referencing \"FieldTime\" homes R9B, uses the two stack arguments and acquires the actor via [[RCX+0x10]+0x50], calling vtable +0xC0 with 4 and 0x10. The no-actor branch copies the 32-byte RDX snapshot to one of two TLS-selected globals, and the scoped paths release their scope.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The dispatcher referencing \"FieldTime\" homes R9B, uses the two stack arguments and acquires the actor via [[RCX+0x10]+0x50], calling vtable +0xC0 with 4 and 0x10. The no-actor branch copies the 32-byte RDX snapshot to one of two TLS-selected globals, and the scoped paths release their scope.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 323,
@@ -85,7 +130,14 @@
           "ops": [],
           "source": "CDAL d5-map-world: offline instructions, callers and data flow checked on all five builds"
         },
-        {"pattern": "48 8B 47 18 48 8B 88 88 00 00 00 48 8B 49 78 48 8B 09 E8 ?? ?? ?? ?? C5 F8 28 C8", "ops": ["add 0x12", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 47 18 48 8B 88 88 00 00 00 48 8B 49 78 48 8B 09 E8 ?? ?? ?? ?? C5 F8 28 C8",
+          "ops": [
+            "add 0x12",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -108,7 +160,15 @@
           "1.0.0.3479"
         ]
       },
-      "game_code": {"signature": 1, "how": "The frame timer calls this with the UI owner in RCX. It walks the pointer array and count behind owner+0x38, filters descriptor state at +0x281, samples the script's vtable +0x178 before falling back to descriptor+0x24C, and reacquires the first non-1.0 sample, including NaN, before returning in XMM0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The frame timer calls this with the UI owner in RCX. It walks the pointer array and count behind owner+0x38, filters descriptor state at +0x281, samples the script's vtable +0x178 before falling back to descriptor+0x24C, and reacquires the first non-1.0 sample, including NaN, before returning in XMM0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 324,
@@ -143,7 +203,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "TriggerEventHandler_GameWeather slots 84 and 86 pass the controller from [global root]+0x70 in RCX, the trigger in RDX, a 16-byte key in R8 and enable/disable in R9B. The callee copies trigger+0x28 through +0x38, converts +0x34 to radians, appends the 40-byte entry or removes the first matching key, and refreshes endpoints on append or last removal.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "TriggerEventHandler_GameWeather slots 84 and 86 pass the controller from [global root]+0x70 in RCX, the trigger in RDX, a 16-byte key in R8 and enable/disable in R9B. The callee copies trigger+0x28 through +0x38, converts +0x34 to radians, appends the 40-byte entry or removes the first matching key, and refreshes endpoints on append or last removal.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 325,
@@ -160,9 +228,23 @@
           ],
           "source": "CDAL d5-map-world: offline instructions, callers and data flow checked on all five builds"
         },
-        {"pattern": "48 8B 51 ?? 8B 42 ?? 89 42 ?? 80 3D ?? ?? ?? ?? 00 74 ?? 48 8B 41 18", "ops": ["read u8 3"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 51 ?? 8B 42 ?? 89 42 ?? 80 3D ?? ?? ?? ?? 00 74 ?? 48 8B 41 18",
+          "ops": [
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The frame loop at 0xC17AC0 / 0xC17070 passes its own RCX unchanged to the timer update and subsequently loads the same owner field for the frame delta. The timer's entry loads the timer-data pointer once from [RCX+0x68].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The frame loop at 0xC17AC0 / 0xC17070 passes its own RCX unchanged to the timer update and subsequently loads the same owner field for the frame delta. The timer's entry loads the timer-data pointer once from [RCX+0x68].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 326,
@@ -201,7 +283,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 3, "how": "The timer loads the byte at timer-data+0x58 to select its scale, zero, and one-step branches. After a mode-3 step it writes 2 to that same byte.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "The timer loads the byte at timer-data+0x58 to select its scale, zero, and one-step branches. After a mode-3 step it writes 2 to that same byte.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 327,
@@ -240,7 +330,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 3, "how": "The mode-1 path loads its float multiplier from timer-data+0x5C for both deltas. Mode 3 multiplies that same field by 1/60 and writes the result to both fields.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "The mode-1 path loads its float multiplier from timer-data+0x5C for both deltas. Mode 3 multiplies that same field by 1/60 and writes the result to both fields.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 328,
@@ -257,9 +355,23 @@
           ],
           "source": "CDAL d5-map-world: offline instructions, callers and data flow checked on all five builds"
         },
-        {"pattern": "48 8B 51 ?? 8B 42 ?? 89 42 ?? 80 3D ?? ?? ?? ?? 00 74 ?? 48 8B 41 18", "ops": ["read u8 6"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 51 ?? 8B 42 ?? 89 42 ?? 80 3D ?? ?? ?? ?? 00 74 ?? 48 8B 41 18",
+          "ops": [
+            "read u8 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The timer copies the previous float bits from timer-data+0x6C to +0x68, writes elapsed seconds or the override to +0x6C, then applies the world and subsequent scaling to +0x6C.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The timer copies the previous float bits from timer-data+0x6C to +0x68, writes elapsed seconds or the override to +0x6C, then applies the world and subsequent scaling to +0x6C.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 329,
@@ -291,7 +403,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "After choosing elapsed seconds from QueryPerformanceCounter or the override, the timer copies the fresh +0x6C value into timer-data+0x74 immediately before world scaling. Mode 2 clears +0x6C and +0x70.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "After choosing elapsed seconds from QueryPerformanceCounter or the override, the timer copies the fresh +0x6C value into timer-data+0x74 immediately before world scaling. Mode 2 clears +0x6C and +0x70.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 330,
@@ -308,9 +428,23 @@
           ],
           "source": "CDAL d5-map-world: offline instructions, callers and data flow checked on all five builds"
         },
-        {"pattern": "C5 EA 59 40 ?? C5 FA 11 40 ?? 48 8B 47 ?? C6 40 ?? 02 48 8B 47 ?? C5 78 2F 58 ??", "ops": ["read u8 9"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "C5 EA 59 40 ?? C5 FA 11 40 ?? 48 8B 47 ?? C6 40 ?? 02 48 8B 47 ?? C5 78 2F 58 ??",
+          "ops": [
+            "read u8 9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The timer copies raw +0x74 to timer-data+0x70. The clamp and mode logic write +0x70, including setting it to zero in mode 2 and Scale/60 in mode 3.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The timer copies raw +0x74 to timer-data+0x70. The clamp and mode logic write +0x70, including setting it to zero in mode 2 and Scale/60 in mode 3.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 331,
@@ -327,9 +461,23 @@
           ],
           "source": "CDAL d5-map-world: offline instructions, callers and data flow checked on all five builds"
         },
-        {"pattern": "48 8B 05 ?? ?? ?? ?? 48 8B 88 ?? ?? ?? ?? 48 8B 89 ?? ?? ?? ?? 48 8B 41 60 48 8D 50 20", "ops": ["read u32 10"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 05 ?? ?? ?? ?? 48 8B 88 ?? ?? ?? ?? 48 8B 89 ?? ?? ?? ?? 48 8B 41 60 48 8D 50 20",
+          "ops": [
+            "read u32 10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "At 0x3BB34F / 0x3BAF3F the caller loads the world singleton from one RIP-relative global and reads its +0xE0 pointer before loading +0xF70 as RCX for the dust getter. The getter's return value also drives the effect using the resource registered as fx_weather_a__desertdust.system.effect.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "At 0x3BB34F / 0x3BAF3F the caller loads the world singleton from one RIP-relative global and reads its +0xE0 pointer before loading +0xF70 as RCX for the dust getter. The getter's return value also drives the effect using the resource registered as fx_weather_a__desertdust.system.effect.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 332,
@@ -354,7 +502,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 1, "how": "At 0x3BB35D / 0x3BAF4D the caller loads +0xF70 from the manager already read through world+0xE0 and retains it in RCX for the dust getter. The desert-dust effect update independently loads the same +0xF70 field and calls that getter.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "At 0x3BB35D / 0x3BAF4D the caller loads +0xF70 from the manager already read through world+0xE0 and retains it in RCX for the dust getter. The desert-dust effect update independently loads the same +0xF70 field and calls that getter.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 333,
@@ -385,16 +541,31 @@
           "ops": [],
           "source": "CDAL d5-map-world: offline instructions, callers and data flow checked on all five builds"
         },
-        {"pattern": "48 8B 1D ?? ?? ?? ?? 33 C0 38 04 0A 48 0F 45 D8 C5 F8 77 E8 ?? ?? ?? ?? 4C 8D 0C 18", "ops": ["add 0x13", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 1D ?? ?? ?? ?? 33 C0 38 04 0A 48 0F 45 D8 C5 F8 77 E8 ?? ?? ?? ?? 4C 8D 0C 18",
+          "ops": [
+            "add 0x13",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "This no-argument leaf checks the mode byte and TLS realm, returns base plus accumulated microseconds divided by 1,000, or tail-jumps to the elapsed-clock reader. The timer updates both globals, and FieldTime's getter applies the separate realm adjustment before comparing with the +0x18 stamp.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "This no-argument leaf checks the mode byte and TLS realm, returns base plus accumulated microseconds divided by 1,000, or tail-jumps to the elapsed-clock reader. The timer updates both globals, and FieldTime's getter applies the separate realm adjustment before comparing with the +0x18 stamp.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 334,
       "name": "ClientActor::GetCutsceneHandle",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live client in-game actor, rdx = writable uint64 output; returns rdx in rax, with no other incoming or stack arguments. Reads the owner at [[[actor+0x68]+0xA8]+0x18], acquires/releases its native read scope, and copies owner+0x278 on 2976 or +0x2B8 later. RTTI-confirmed ClientChildOnlyInGameActor slot 127 on 2976, slot 140 later. The AICondition_IsCutScenePlaying evaluator invokes that virtual slot and tests the returned low 29 bits (mask 0x1FFFFFFF); zero/nonzero is a checked handle condition, not verified coverage of every cinematic. The same slot on ServerChildOnlyInGameActor returns zero. Requires the correct client actor and live dependencies; not a null-safe or lock-free getter, not a bool return, and not proof a script may safely mutate the world. On 1.0.0.3663 it copies owner+0x2C0, and it is index 142 (+0x470) of the client actor vtables, one later than index 141 (+0x468) on 1.0.0.3576, because 2.05 inserted a slot at index 118. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation.",
+      "description": "Checked by offline disassembly on 1.0.0.2976 through 1.0.0.3460 and verified on 1.0.0.3663 and 1.0.0.3850; no in-game verification. rcx = live client in-game actor, rdx = writable uint64 output; returns rdx in rax, with no other incoming or stack arguments. Reads the owner at [[[actor+0x68]+0xA8]+0x18], acquires its native read scope, and copies owner+0x278 on 2976, +0x2B8 on 3392..3576, and +0x2C0 on 1.0.0.3663 through 1.0.0.3850 (0x622840). RTTI-confirmed ClientChildOnlyInGameActor slot 127 on 2976, slot 140/141 later, and index 142 (+0x470) from 1.0.0.3663 through 1.0.0.3850. Requires a live actor; not a bool return.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
@@ -413,7 +584,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "ClientChildOnlyInGameActor slot 142 follows [[[RCX+0x68]+0xA8]+0x18], acquires its read scope, copies owner+0x2C0 to [RDX], releases the scope and returns the output pointer in RAX. The matching server slot writes zero.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "ClientChildOnlyInGameActor slot 142 follows [[[RCX+0x68]+0xA8]+0x18], acquires its read scope, copies owner+0x2C0 to [RDX], releases the scope and returns the output pointer in RAX. The matching server slot writes zero.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1211,
@@ -446,7 +625,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "CheckCanTimeWrap slot 21 reaches this function through the actor's time-wrap check with the time object in RCX and a 32-byte output in RDX. It calls virtual +0x140 to acquire scope, returns AL=1 after copying FieldTime::GetTime on success, and returns AL=0 after copying its keyed override or advancing its local snapshot via the clock and encode/decode calls.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "CheckCanTimeWrap slot 21 reaches this function through the actor's time-wrap check with the time object in RCX and a 32-byte output in RDX. It calls virtual +0x140 to acquire scope, returns AL=1 after copying FieldTime::GetTime on success, and returns AL=0 after copying its keyed override or advancing its local snapshot via the clock and encode/decode calls.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3545,
@@ -474,7 +661,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from ConditionData_Weather slot 21 with (actor, &mask, &byte): sets mask 0, reads the field object u32 at +0x178, then with a global switch on and virtual +0x180 float under a limit writes mask 0x20 and byte 1.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from ConditionData_Weather slot 21 with (actor, &mask, &byte): sets mask 0, reads the field object u32 at +0x178, then with a global switch on and virtual +0x180 float under a limit writes mask 0x20 and byte 1.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3546,
@@ -504,7 +699,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched the entry bytes of FieldWeather::UpdateStateMask clearing dword [rcx+0x178] and converting the weather floats into the gameplay weather mask. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched the entry bytes of FieldWeather::UpdateStateMask clearing dword [rcx+0x178] and converting the weather floats into the gameplay weather mask. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3547,
@@ -541,7 +744,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The u32 that ActorWeather::GetStateMask reads from the field object (mov ecx,[rax+0x178]) and stores to the caller mask.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The u32 that ActorWeather::GetStateMask reads from the field object (mov ecx,[rax+0x178]) and stores to the caller mask.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3548,
@@ -574,9 +785,22 @@
             "expect 48 83 EC 38 48 8B 42 60 41 B8 00 02 00 00 41 B1 01"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 83 EC ?? 48 8B 42 60 41 B8 ?? ?? ?? ?? 41 B1 01 48 8B 50 08 48 85 D2",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): TriggerEventHandler_GameWeather vtable slot 84: copies 16 bytes from [[RDX+0x60]+8]+0x1d8 and calls a controller function ([global]+0x70) with R9B=1.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): TriggerEventHandler_GameWeather vtable slot 84: copies 16 bytes from [[RDX+0x60]+8]+0x1d8 and calls a controller function ([global]+0x70) with R9B=1.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3549,
@@ -609,9 +833,22 @@
             "expect 48 83 EC 38 48 8B 42 60 41 B8 00 02 00 00 48 8B 50 08"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 83 EC ?? 48 8B 42 60 41 B8 ?? ?? ?? ?? 48 8B 50 08 48 85 D2 48 8D 82",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 86: same identity copy and the same call with R9D=0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 86: same identity copy and the same call with R9D=0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3550,
@@ -636,9 +873,22 @@
             "expect 48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 49 8B F9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 49 8B F9 49 8B F0 48 8B DA 4D 85 C0 74 ?? 49 8B C8 E8 ?? ?? ?? ?? 80 78 08 3B 75 ?? 48 85 FF 74",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ClientChangeWeatherBuffProcessor vtable slot 2: checks both buff records data kind byte +8 == 0x3B, else writes an error dword; remove calls [WorldSystem+0xE0] virtual +0x168 then the result virtual +8 with 0.0, add passes the float at data+0x90; writes 0 on success.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ClientChangeWeatherBuffProcessor vtable slot 2: checks both buff records data kind byte +8 == 0x3B, else writes an error dword; remove calls [WorldSystem+0xE0] virtual +0x168 then the result virtual +8 with 0.0, add passes the float at data+0x90; writes 0 on success.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3740,
@@ -666,7 +916,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from slot 2 of ClientWeatherEffectBuffProcessor with RCX=[[actor+0x68]+0x60], DL=byte [def+0x90], R8B=1 on apply and 0 on remove; body follows [rcx+8], [+0x68], [+0xF0] and updates byte [state+0x27C+index] with add bl,bl; dec bl (+1/-1).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from slot 2 of ClientWeatherEffectBuffProcessor with RCX=[[actor+0x68]+0x60], DL=byte [def+0x90], R8B=1 on apply and 0 on remove; body follows [rcx+8], [+0x68], [+0xF0] and updates byte [state+0x27C+index] with add bl,bl; dec bl (+1/-1).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3741,
@@ -693,7 +951,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 1 of CommonChangeWeatherBuffProcessor: mov rax,[rdx+0x10]; mov rcx,[rax+0x88]; cmp byte [rcx+1],1; sete al; ret.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 1 of CommonChangeWeatherBuffProcessor: mov rax,[rdx+0x10]; mov rcx,[rax+0x88]; cmp byte [rcx+1],1; sete al; ret.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3742,
@@ -718,9 +984,22 @@
             "expect 48 89 5C 24 08 57 48 83 EC 20"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? 49 8B F9 48 8B DA 4D 85 C0 74 ?? 49 8B C8 E8 ?? ?? ?? ?? 80 78 08 3B 75 ?? 48 85 FF 74 ?? 48 8B CF E8",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2: R8/R9 nullable records each resolved through a call and checked byte [rax+8]==0x3B; writes 0 to [rdx] when both pass, else a global dword; returns rdx.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2: R8/R9 nullable records each resolved through a call and checked byte [rax+8]==0x3B; writes 0 to [rdx] when both pass, else a global dword; returns rdx.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3743,
@@ -753,7 +1032,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Field weather classifier (stores mask to [rcx+0x178], reads six floats from rdx): vcomiss of [rdx+0xC] against this float, then or eax,0x10; float bytes CD CC CC 3E = 0.4.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Field weather classifier (stores mask to [rcx+0x178], reads six floats from rdx): vcomiss of [rdx+0xC] against this float, then or eax,0x10; float bytes CD CC CC 3E = 0.4.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3744,
@@ -786,7 +1073,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Field weather classifier (stores mask to [rcx+0x178], reads six floats from rdx): vcomiss of [rdx+0x10] against this float, then or eax,8 (0.15 = 9A 99 19 3E on 3732).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Field weather classifier (stores mask to [rcx+0x178], reads six floats from rdx): vcomiss of [rdx+0x10] against this float, then or eax,8 (0.15 = 9A 99 19 3E on 3732).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3745,
@@ -821,7 +1116,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Snow(2) if [rdx+4]>0, else Rainy(1) if [rdx]>0 else Sunny(0x20) via cmova, then this mov [rcx+0x178],eax; later tests or into eax.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Snow(2) if [rdx+4]>0, else Rainy(1) if [rdx]>0 else Sunny(0x20) via cmova, then this mov [rcx+0x178],eax; later tests or into eax.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3746,
@@ -852,7 +1155,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Field weather classifier (stores mask to [rcx+0x178], reads six floats from rdx): second Storm comparison of [rdx+0xC] before or eax,0x40; bytes 48 E1 3A 3F = 0.73.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Field weather classifier (stores mask to [rcx+0x178], reads six floats from rdx): second Storm comparison of [rdx+0xC] before or eax,0x40; bytes 48 E1 3A 3F = 0.73.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3747,
@@ -883,7 +1194,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Field weather classifier (stores mask to [rcx+0x178], reads six floats from rdx): first Storm comparison of [rdx+0] (rain); bytes 0A D7 63 3F = 0.89.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Field weather classifier (stores mask to [rcx+0x178], reads six floats from rdx): first Storm comparison of [rdx+0] (rain); bytes 0A D7 63 3F = 0.89.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3748,
@@ -921,7 +1240,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Field weather classifier (stores mask to [rcx+0x178], reads six floats from rdx): vcomiss of [rdx+0x14] against this float, then or eax,4; bytes 00 00 90 40 = 4.5.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Field weather classifier (stores mask to [rcx+0x178], reads six floats from rdx): vcomiss of [rdx+0x14] against this float, then or eax,4; bytes 00 00 90 40 = 4.5.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3749,
@@ -942,7 +1269,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched the prologue bytes of the decrypted GimmickOnTimeData::ContainsTime leaf implementation loading off-hour [rcx+8] and on-hour [rcx] and comparing unsigned schedule intervals. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched the prologue bytes of the decrypted GimmickOnTimeData::ContainsTime leaf implementation loading off-hour [rcx+8] and on-hour [rcx] and comparing unsigned schedule intervals. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

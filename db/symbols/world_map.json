@@ -15,13 +15,29 @@
         {
           "pattern": "rtti .?AVGameSplinePathTrailEventData@pa@@",
           "ops": [
-            "ptr 0x318"
+            "ptr 0x318",
+            "expect 40 53 48 83 EC ?? 48 8B D9 E8 ?? ?? ?? ?? 48 85"
           ],
           "source": "Written from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (2026-11-19); three independent runs agree on the address; unique on both builds"
         },
-        {"pattern": "rtti .?AVGameSplinePathTrailEventData@pa@@", "ops": ["ptr 0x318", "expect 40 53 48 83 EC ?? 48 8B D9 E8 ?? ?? ?? ?? 48 85 C0 74 0A 0F B6 4B 38 88 88 F2 03 00 00"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVGameSplinePathTrailEventData@pa@@",
+          "ops": [
+            "ptr 0x318",
+            "expect 40 53 48 83 EC ?? 48 8B D9 E8 ?? ?? ?? ?? 48 85 C0 74 0A 0F B6 4B 38 88 88 F2 03 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "RTTI for pa::GameSplinePathTrailEventData places the entry in slot 99. The method preserves the incoming event RCX in RBX, calls a helper with the incoming arguments, and on a non-null RAX copies the byte at event+0x38 to RAX+0x3F2.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "RTTI for pa::GameSplinePathTrailEventData places the entry in slot 99. The method preserves the incoming event RCX in RBX, calls a helper with the incoming arguments, and on a non-null RAX copies the byte at event+0x38 to RAX+0x3F2.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1133,
@@ -67,7 +83,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 4, "how": "RTTI places the entry in UIGamePlayControlRootWorldMap slot 1, which reads configuration through the pointer at this+0x8. The method passes MapIcon_PathFinderDestination and WorldmapIcon_Setting_Faction_50x33 to the same icon-loading path, among many other named map resources.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "RTTI places the entry in UIGamePlayControlRootWorldMap slot 1, which reads configuration through the pointer at this+0x8. The method passes MapIcon_PathFinderDestination and WorldmapIcon_Setting_Faction_50x33 to the same icon-loading path, among many other named map resources.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1134,
@@ -112,7 +136,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 4, "how": "RTTI places the entry in UIGamePlayControlRootWorldMap slot 36. It uses the incoming XMM1 to advance the coordinates at this+0xAE0 and +0xAE4, then passes this in RCX and the adjusted this+0xB00 value in XMM1 to the zoom thunk.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "RTTI places the entry in UIGamePlayControlRootWorldMap slot 36. It uses the incoming XMM1 to advance the coordinates at this+0xAE0 and +0xAE4, then passes this in RCX and the adjusted this+0xB00 value in XMM1 to the zoom thunk.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1135,
@@ -177,7 +209,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 7, "how": "RTTI places the entry in UIGamePlayControlRootMiniMap slot 36. It advances float view state at this+0x5B4 and +0x5B8, reads the packed actor position under a read lock, and scales signed result words at +0xC and +0xE into the coordinates stored at this+0x340 through +0x348.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 7,
+        "how": "RTTI places the entry in UIGamePlayControlRootMiniMap slot 36. It advances float view state at this+0x5B4 and +0x5B8, reads the packed actor position under a read lock, and scales signed result words at +0xC and +0xE into the coordinates stored at this+0x340 through +0x348.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1141,
@@ -219,7 +259,14 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the entry: the clamp of the value at object+0xAF0"
         }
       ],
-      "game_code": {"signature": 4, "how": "The world-map view body clamps XMM1 against object+0xAF0 and stores the zoom; it is reached from WorldMap::UpdateView through a jmp thunk.", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "The world-map view body clamps XMM1 against object+0xAF0 and stores the zoom; it is reached from WorldMap::UpdateView through a jmp thunk.",
+        "checked_builds": [
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

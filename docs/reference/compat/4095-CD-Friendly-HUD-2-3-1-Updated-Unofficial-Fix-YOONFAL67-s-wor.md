@@ -8,7 +8,7 @@ By **Binbin06800 yoonfal67** on [Nexus Mods](https://www.nexusmods.com/crimsonde
 
 Checked against 1.0.0.3732: it uses 13 places in the game, 13 of them with a CDAL ID.
 
-CDAL IDs its code matches: `ClientActor::Slot49`, `ClientField::Slot12`, `WorldSystem::Construct_ReadContextField38`, `WorldSystem::Construct_StoreField0xC8`, `Unclassified::CallVtable0x140OnOwnerChild`, `CommonField::Construct_StoreOwnedPair`, `IndexedValueTable::IsAtLeast`, `Targeting::UpdateKeyBuckets_Callee`, `Unclassified::ContextSnapshotBuild_Record60`, `ViewRenderer::sInstance`, `ScreenProjection::UnprojectRay`, `Unclassified::SetObjectVTableCallB_Site`, `ResultList::CopyLowestEligibleRecordPrefix`.
+CDAL IDs its code matches: `ClientActor::Slot49`, `ClientField::Slot12`, `WorldSystem::Construct_ReadContextField38`, `WorldSystem::Construct_StoreField0xC8`, `Actor::CallTransformSyncSlot40`, `CommonField::Construct_StoreOwnedPair`, `IndexedValueTable::IsAtLeast`, `Targeting::UpdateKeyBuckets_Callee`, `Unclassified::ContextSnapshotBuild_Record60`, `ViewRenderer::sInstance`, `ScreenProjection::UnprojectRay`, `Unclassified::SetObjectVTableCallB_Site`, `ResultList::CopyLowestEligibleRecordPrefix`.
 
 **Byte patterns found on 1.0.0.3732: 34 of 34.** This static scan is not an in-game test. Missing patterns may include fallbacks; matched CDAL IDs do not prove that the mod's own code or a particular feature works.
 
@@ -22,6 +22,7 @@ Without CDAL, two mods that hook the same function with their own hook libraries
 
 | CDAL ID | Other mods |
 |---|---|
+| `Actor::CallTransformSyncSlot40` | [CD Friendly HUD](3738-CD-Friendly-HUD.md), [Lucretzia's Grimoire - Familiars And Battle Magic](4535-Lucretzia-s-Grimoire-Familiars-And-Battle-Magic.md) |
 | `ClientActor::Slot49` | [CD Friendly HUD](3738-CD-Friendly-HUD.md) |
 | `ClientField::Slot12` | [CD Friendly HUD](3738-CD-Friendly-HUD.md) |
 | `CommonField::Construct_StoreOwnedPair` | [CD Friendly HUD](3738-CD-Friendly-HUD.md) |
@@ -29,7 +30,6 @@ Without CDAL, two mods that hook the same function with their own hook libraries
 | `ResultList::CopyLowestEligibleRecordPrefix` | [CD Friendly HUD](3738-CD-Friendly-HUD.md), [CrimsonDesertTelemetry](3374-CrimsonDesertTelemetry.md) |
 | `ScreenProjection::UnprojectRay` | [CD Friendly HUD](3738-CD-Friendly-HUD.md), [CrimsonDesertTelemetry](3374-CrimsonDesertTelemetry.md) |
 | `Targeting::UpdateKeyBuckets_Callee` | [CD Friendly HUD](3738-CD-Friendly-HUD.md), [Spouse Overhaul](3999-Spouse-Overhaul.md) |
-| `Unclassified::CallVtable0x140OnOwnerChild` | [CD Friendly HUD](3738-CD-Friendly-HUD.md), [Lucretzia's Grimoire - Familiars And Battle Magic](4535-Lucretzia-s-Grimoire-Familiars-And-Battle-Magic.md) |
 | `Unclassified::ContextSnapshotBuild_Record60` | [CD Friendly HUD](3738-CD-Friendly-HUD.md) |
 | `Unclassified::SetObjectVTableCallB_Site` | [CD Friendly HUD](3738-CD-Friendly-HUD.md) |
 | `WorldSystem::Construct_ReadContextField38` | [CD Friendly HUD](3738-CD-Friendly-HUD.md) |

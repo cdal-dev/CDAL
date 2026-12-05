@@ -23,9 +23,22 @@
             "expect 48 89 5C 24 08 83 B9 CC 00 00 00 FF"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 83 B9 ?? ?? ?? ?? FF 41 0F B6 D8 4C 8B D1 74 ?? 83 B9 ?? ?? ?? ?? FF 74 ?? 8B 42",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 42 (+0x150) of ClientSelfQuestDialogActorComponent; called by ConditionData_IsSpeakingQuestDialog evaluate; body checks +0xCC/+0xD0/+0xD4 vs [rdx+0x60], +0x105 when R8B==0, scans 0x80-byte entries with byte +0x3D.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 42 (+0x150) of ClientSelfQuestDialogActorComponent; called by ConditionData_IsSpeakingQuestDialog evaluate; body checks +0xCC/+0xD0/+0xD4 vs [rdx+0x60], +0x105 when R8B==0, scans 0x80-byte entries with byte +0x3D.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3799,
@@ -51,7 +64,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by ConditionData_CheckQuestDialogCategory evaluate: map lookup by key edx, returns byte +0x11 if <6 else byte +0x10, 0 if absent.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by ConditionData_CheckQuestDialogCategory evaluate: map lookup by key edx, returns byte +0x11 if <6 else byte +0x10, 0 if absent.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3800,
@@ -82,7 +103,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the entry: the u32 ordinal read from [RDX], the quest table lookup"
         }
       ],
-      "game_code": {"signature": 0, "how": "Slot 21 of pa::ConditionData_CompleteQuestTime calls this function for the quest's completion stamp.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Slot 21 of pa::ConditionData_CompleteQuestTime calls this function for the quest's completion stamp.",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3801,
@@ -108,7 +137,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Compares QuestInfo word +0x22 with the mission ordinal; equal -> jumps to quest started test (3802), else mission map lookup and byte +0x2C == 2 or 5.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Compares QuestInfo word +0x22 with the mission ordinal; equal -> jumps to quest started test (3802), else mission map lookup and byte +0x2C == 2 or 5.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3802,
@@ -139,7 +176,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the whole 1.0.0.3840 body, the quest table global and calls left open"
         }
       ],
-      "game_code": {"signature": 0, "how": "Slot 21 of pa::ConditionData_PlayingQuest calls this function with the quest ordinal in EDX.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Slot 21 of pa::ConditionData_PlayingQuest calls this function with the quest ordinal in EDX.",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3803,
@@ -170,7 +215,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the whole 1.0.0.3840 body, the quest table global and calls left open"
         }
       ],
-      "game_code": {"signature": 0, "how": "Slot 21 of pa::ConditionData_CompleteQuest calls this function with the quest ordinal in EDX.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Slot 21 of pa::ConditionData_CompleteQuest calls this function with the quest ordinal in EDX.",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3804,
@@ -196,7 +249,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by ConditionData_CompleteStage evaluate; filter R8B, byte +0x2C == 5 and, if filter nonzero, byte +0x2D == R8B.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by ConditionData_CompleteStage evaluate; filter R8B, byte +0x2C == 5 and, if filter nonzero, byte +0x2D == R8B.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3864,
@@ -222,7 +283,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched CommonSequencerStageManager::FindStageByKey prologue traversing stage pointers at +0x28/+0x30, checking +0x78 key and +0x15/+0x14 flags, and setting +0x16 = 1. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched CommonSequencerStageManager::FindStageByKey prologue traversing stage pointers at +0x28/+0x30, checking +0x78 key and +0x15/+0x14 flags, and setting +0x16 = 1. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

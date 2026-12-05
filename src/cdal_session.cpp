@@ -216,6 +216,7 @@ struct Session {
     std::uint32_t hooks;    // placed now
     std::uint32_t refused;  // refused since the game started
     std::uint32_t window_stall;  // longest time the game's window stopped answering, seconds
+    std::uint32_t frame_stall;   // longest time Game::Update stopped while the window answered, seconds
     bool dirty;
     bool write_failed_logged;
 };
@@ -333,8 +334,8 @@ void write_session_json() {
     j.str(s.build);
     j.raw(",\n  \"build_matched\": %s,\n  \"pid\": %lu,\n  \"started\": \"%s\",\n  \"updated\": \"%s\",\n",
           s.matched ? "true" : "false", s.pid, s.started, updated);
-    j.raw("  \"state\": \"%s\",\n  \"hooks\": %u,\n  \"refused\": %u,\n  \"longest_window_stall_s\": %u,\n  \"modules\": [",
-          s.state, s.hooks, s.refused, s.window_stall);
+    j.raw("  \"state\": \"%s\",\n  \"hooks\": %u,\n  \"refused\": %u,\n  \"longest_window_stall_s\": %u,\n  \"longest_frame_stall_s\": %u,\n  \"modules\": [",
+          s.state, s.hooks, s.refused, s.window_stall, s.frame_stall);
     for (int i = 0; i < s.nmodules; ++i) {
         const ModuleRow& m = s.modules[i];
         j.raw("%s\n    {\"file\": ", i ? "," : "");
@@ -367,6 +368,10 @@ void write_session_json() {
         j.str(f.feature);
         j.raw(", \"state\": \"%s\", \"reason\": ", f.state == CDAL_FEATURE_ON ? "on" : "off");
         j.str(f.reason);
+        if (f.state != CDAL_FEATURE_ON && f.error_code != CDAL_FEATURE_ERR_NONE) {
+            const char* ec = cdal_feature_error_name(f.error_code);
+            if (*ec) j.raw(", \"error_code\": \"%s\"", ec);
+        }
         j.raw("}");
     }
     j.raw("%s],\n  \"duplicates\": [", g_nfeatures ? "\n  " : "");
@@ -833,8 +838,22 @@ void cdal_session_foreign_hook(const char* module) {
     unlock_session();
 }
 
-bool cdal_session_feature(const CdalFeatureRow& in) {
-    if (!lock_session(-1)) return false;
+const char* cdal_feature_error_name(std::uint32_t code) {
+    switch (code) {
+    case CDAL_FEATURE_ERR_MISSING_ID: return "missing_id";
+    case CDAL_FEATURE_ERR_HOOK_CONFLICT: return "hook_conflict";
+    case CDAL_FEATURE_ERR_HOOK_FAILED: return "hook_failed";
+    case CDAL_FEATURE_ERR_UNSUPPORTED: return "unsupported";
+    case CDAL_FEATURE_ERR_DISABLED: return "disabled";
+    case CDAL_FEATURE_ERR_FAULT: return "fault";
+    case CDAL_FEATURE_ERR_DEPENDENCY: return "dependency";
+    case CDAL_FEATURE_ERR_OTHER: return "other";
+    default: return "";
+    }
+}
+
+CdalFeatureUpdate cdal_session_feature(const CdalFeatureRow& in) {
+    if (!lock_session(-1)) return CdalFeatureUpdate::Unchanged;
     CdalFeatureRow* row = nullptr;
     const bool automatic = !*in.feature;
     for (std::uint32_t i = 0; i < g_nfeatures && !row; ++i) {
@@ -846,33 +865,36 @@ bool cdal_session_feature(const CdalFeatureRow& in) {
     }
     if (automatic && row) {  // the same failed require again, or one a named feature already reported
         unlock_session();
-        return false;
+        return CdalFeatureUpdate::Unchanged;
     }
     if (!row && in.ids)  // a named report for a failed require of the same IDs: name that row
         for (std::uint32_t i = 0; i < g_nfeatures && !row; ++i)
             if (!*g_features[i].feature && g_features[i].ids == in.ids && std::strcmp(g_features[i].module, in.module) == 0)
                 row = &g_features[i];
+    const std::uint32_t ec = in.state == CDAL_FEATURE_ON ? CDAL_FEATURE_ERR_NONE : in.error_code;
     bool changed = true;
     if (!row) {
         if (g_nfeatures == kFeatures) {
             unlock_session();
-            return false;
+            return CdalFeatureUpdate::Full;
         }
         row = &g_features[g_nfeatures++];
         std::memset(row, 0, sizeof *row);
     } else {
-        changed = !*row->feature || row->state != in.state || std::strcmp(row->reason, in.reason) != 0;
+        changed = !*row->feature || row->state != in.state || std::strcmp(row->reason, in.reason) != 0 ||
+                  row->error_code != ec;
     }
     copy_text(row->module, sizeof row->module, in.module);
     copy_text(row->owner, sizeof row->owner, in.owner);
     copy_text(row->feature, sizeof row->feature, in.feature);
     copy_text(row->reason, sizeof row->reason, in.reason);
     row->state = in.state;
+    row->error_code = ec;
     if (in.ids) row->ids = in.ids;
     if (changed) g_session.dirty = true;
     count_unnamed_off();
     unlock_session();
-    return changed;
+    return changed ? CdalFeatureUpdate::Updated : CdalFeatureUpdate::Unchanged;
 }
 
 bool cdal_session_has_unnamed_off() { return g_unnamed_off.load(std::memory_order_acquire) != 0; }
@@ -885,6 +907,7 @@ bool cdal_session_require_ok(const char* module, std::uint64_t ids) {
         if (*f.feature || f.ids != ids || f.state == CDAL_FEATURE_ON || std::strcmp(f.module, module) != 0) continue;
         f.state = CDAL_FEATURE_ON;
         f.reason[0] = 0;
+        f.error_code = CDAL_FEATURE_ERR_NONE;
         changed = true;
     }
     if (changed) {
@@ -922,8 +945,10 @@ int features_off_locked(void (*emit)(void* ctx, const char* line), void* ctx) {
         const CdalFeatureRow& f = g_features[i];
         if (f.state == CDAL_FEATURE_ON) continue;
         const char* owner = owner_of(f);
-        std::snprintf(line, sizeof line, "%s%s%s (%s): %s", *owner ? owner : "", *owner ? " / " : "",
-                      *f.feature ? f.feature : "a require() outside a named feature", f.module, f.reason);
+        const char* ec = cdal_feature_error_name(f.error_code);
+        std::snprintf(line, sizeof line, "%s%s%s (%s): %s%s%s%s", *owner ? owner : "", *owner ? " / " : "",
+                      *f.feature ? f.feature : "a require() outside a named feature", f.module, f.reason,
+                      *ec ? " [" : "", *ec ? ec : "", *ec ? "]" : "");
         emit(ctx, line);
         ++shown;
     }
@@ -1002,6 +1027,15 @@ void cdal_session_window_stall(std::uint32_t seconds) {
     if (!running() || !lock_session(250)) return;
     if (seconds > g_session.window_stall) {
         g_session.window_stall = seconds;
+        g_session.dirty = true;
+    }
+    unlock_session();
+}
+
+void cdal_session_frame_stall(std::uint32_t seconds) {
+    if (!running() || !lock_session(250)) return;
+    if (seconds > g_session.frame_stall) {
+        g_session.frame_stall = seconds;
         g_session.dirty = true;
     }
     unlock_session();

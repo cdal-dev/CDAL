@@ -11,7 +11,8 @@
         {
           "pattern": "rtti .?AVClientInteractionActorComponent@pa@@",
           "ops": [
-            "ptr 0x180"
+            "ptr 0x180",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? ?? ?? ?? ?? ?? ?? ?? ?? 41 55"
           ],
           "source": "CDAL d10-lootmap: unique signature/RTTI resolution and disassembly on the supplied 2976/3392 normalized memory images and 3424/3446/3460 executables. See docs/research/LOOTING.md; offline observation anchors, no gameplay validation."
         },
@@ -30,7 +31,15 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {"signature": 1, "how": "Primary slot +0x180 saves R9W as the row ordinal, keeps RDX as the status pointer, and takes the owner from RCX+8 and the target from R8. It reads both actor keys at +0x60, gates on component+0xF0 and +0x170, calls the preemption builder with the controlled-actor reference, and records the last target at +0x168.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary slot +0x180 saves R9W as the row ordinal, keeps RDX as the status pointer, and takes the owner from RCX+8 and the target from R8. It reads both actor keys at +0x60, gates on component+0xF0 and +0x170, calls the preemption builder with the controlled-actor reference, and records the last target at +0x168.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 661,
@@ -43,13 +52,29 @@
         {
           "pattern": "rtti .?AVClientInteractionActorComponent@pa@@",
           "ops": [
-            "ptr 0x188"
+            "ptr 0x188",
+            "expect E9"
           ],
           "source": "CDAL d10-lootmap: unique signature/RTTI resolution and disassembly on the supplied 2976/3392 normalized memory images and 3424/3446/3460 executables. See docs/research/LOOTING.md; offline observation anchors, no gameplay validation."
         },
-        {"pattern": "rtti .?AVClientInteractionActorComponent@pa@@", "ops": ["ptr 0x188", "expect E9"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVClientInteractionActorComponent@pa@@",
+          "ops": [
+            "ptr 0x188",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Primary slot +0x188 enters through a jump on both builds. Its body saves RDX as the status pointer and, under the owner read scope, reads phase +0x2A, row +0x28, interaction key +0x20, and step data +0x2C before calling the four-dword request builder with a controlled-actor reference.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary slot +0x188 enters through a jump on both builds. Its body saves RDX as the status pointer and, under the owner read scope, reads phase +0x2A, row +0x28, interaction key +0x20, and step data +0x2C before calling the four-dword request builder with a controlled-actor reference.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 662,
@@ -62,13 +87,31 @@
         {
           "pattern": "rtti .?AVTrocTrInteractionPreemptionStepReq@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
           ],
           "source": "CDAL d10-lootmap: unique signature/RTTI resolution and disassembly on the supplied 2976/3392 normalized memory images and 3424/3446/3460 executables. See docs/research/LOOTING.md; offline observation anchors, no gameplay validation."
         },
-        {"pattern": "rtti .?AVTrocTrInteractionPreemptionStepReq@pa@@", "ops": ["ptr 0x10", "add 0x1c", "expect 49 8B D8 48 8B FA 4C 8B F1 4D 8B 78 18 41 0F B7 4F 03 41 0F B7 40 10", "add -0x1c"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVTrocTrInteractionPreemptionStepReq@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "add 0x1c",
+            "expect 49 8B D8 48 8B FA 4C 8B F1 4D 8B 78 18 41 0F B7 4F 03 41 0F B7 40 10",
+            "add -0x1c"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The registered TrocTrInteractionPreemptionStepReq vtable's slot +0x10 gets the packet from R8+0x18 and its length from R8+0x10, parses six dwords and one byte, and checks consumption. It resolves a server actor scope, calls the server interaction path, and returns the status pointer supplied in RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The registered TrocTrInteractionPreemptionStepReq vtable's slot +0x10 gets the packet from R8+0x18 and its length from R8+0x10, parses six dwords and one byte, and checks consumption. It resolves a server actor scope, calls the server interaction path, and returns the status pointer supplied in RDX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 663,
@@ -81,13 +124,31 @@
         {
           "pattern": "rtti .?AVTrocTrInteractionDoStepReq@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
           ],
           "source": "CDAL d10-lootmap: unique signature/RTTI resolution and disassembly on the supplied 2976/3392 normalized memory images and 3424/3446/3460 executables. See docs/research/LOOTING.md; offline observation anchors, no gameplay validation."
         },
-        {"pattern": "rtti .?AVTrocTrInteractionDoStepReq@pa@@", "ops": ["ptr 0x10", "add 0x1c", "expect 4D 8B F0 48 8B DA 48 8B F1 4D 8B 78 18 41 0F B7 4F 03 41 0F B7 40 10", "add -0x1c"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVTrocTrInteractionDoStepReq@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "add 0x1c",
+            "expect 4D 8B F0 48 8B DA 48 8B F1 4D 8B 78 18 41 0F B7 4F 03 41 0F B7 40 10",
+            "add -0x1c"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The registered TrocTrInteractionDoStepReq vtable's slot +0x10 reads the packet and length from R8+0x18 and R8+0x10, parses four dwords, checks consumption, and passes the decoded fields to the native step handler. It writes through the incoming RDX and returns that status pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The registered TrocTrInteractionDoStepReq vtable's slot +0x10 reads the packet and length from R8+0x18 and R8+0x10, parses four dwords, checks consumption, and passes the decoded fields to the native step handler. It writes through the incoming RDX and returns that status pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 664,
@@ -99,13 +160,29 @@
         {
           "pattern": "rtti .?AVTrocTrProcessPickUpItemOnceTimer@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect E9"
           ],
           "source": "CDAL d10-lootmap: unique signature/RTTI resolution and disassembly on the supplied 2976/3392 normalized memory images and 3424/3446/3460 executables. See docs/research/LOOTING.md; offline observation anchors, no gameplay validation."
         },
-        {"pattern": "rtti .?AVTrocTrProcessPickUpItemOnceTimer@pa@@", "ops": ["ptr 0x10", "expect E9"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVTrocTrProcessPickUpItemOnceTimer@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Primary TrocTrProcessPickUpItemOnceTimer slot +0x10 jumps to a body that reads the actor from R8+0 and payload from R8+0x18, branches on payload+3, and resolves the actor key at payload+4. One pickup path uses selectors at +8, +9, +0xA and the word at +0xB, then cleans the 0xC8-stride temporary item records and releases the actor scope.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary TrocTrProcessPickUpItemOnceTimer slot +0x10 jumps to a body that reads the actor from R8+0 and payload from R8+0x18, branches on payload+3, and resolves the actor key at payload+4. One pickup path uses selectors at +8, +9, +0xA and the word at +0xB, then cleans the 0xC8-stride temporary item records and releases the actor scope.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 665,
@@ -117,7 +194,8 @@
         {
           "pattern": "rtti .?AVTrocTrPushCharacterToInventoryOnceTimer@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 48 89"
           ],
           "source": "CDAL d10-lootmap: unique signature/RTTI resolution and disassembly on the supplied 2976/3392 normalized memory images and 3424/3446/3460 executables. See docs/research/LOOTING.md; offline observation anchors, no gameplay validation."
         },
@@ -136,7 +214,15 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {"signature": 1, "how": "Primary TrocTrPushCharacterToInventoryOnceTimer slot +0x10 gets the acting context and payload from R8+0 and R8+0x18, resolves the character key at payload+3, and passes payload+7 and the acting context's inventory holder to the inventory operation. It writes the RDX status, destroys temporary records with stride 0xC8, and releases the character scope.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary TrocTrPushCharacterToInventoryOnceTimer slot +0x10 gets the acting context and payload from R8+0 and R8+0x18, resolves the character key at payload+3, and passes payload+7 and the acting context's inventory holder to the inventory operation. It writes the RDX status, destroys temporary records with stride 0xC8, and releases the character scope.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 666,
@@ -148,7 +234,8 @@
         {
           "pattern": "rtti .?AVTrocTrInteractionRewardOnceTimer@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 48 89 54 24 ?? 55 56"
           ],
           "source": "CDAL d10-lootmap: unique signature/RTTI resolution and disassembly on the supplied 2976/3392 normalized memory images and 3424/3446/3460 executables. See docs/research/LOOTING.md; offline observation anchors, no gameplay validation."
         },
@@ -167,7 +254,15 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {"signature": 1, "how": "Primary TrocTrInteractionRewardOnceTimer slot +0x10 reads the payload from R8+0x18 and follows R8+0 to the actor, actor+0x68 to its component table, and table+0x98 to the component. It looks up definition keys and invokes the reward operation with the component and resolved records.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary TrocTrInteractionRewardOnceTimer slot +0x10 reads the payload from R8+0x18 and follows R8+0 to the actor, actor+0x68 to its component table, and table+0x98 to the component. It looks up definition keys and invokes the reward operation with the component and resolved records.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 667,
@@ -179,7 +274,8 @@
         {
           "pattern": "rtti .?AVConditionData_IsPetLooting@pa@@",
           "ops": [
-            "ptr 0xA8"
+            "ptr 0xA8",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 48 89"
           ],
           "source": "CDAL d10-lootmap: unique signature/RTTI resolution and disassembly on the supplied 2976/3392 normalized memory images and 3424/3446/3460 executables. See docs/research/LOOTING.md; offline observation anchors, no gameplay validation."
         },
@@ -198,7 +294,15 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {"signature": 1, "how": "On both builds, slot 20 of pa::ConditionData_IsPetLooting references the Korean IsPetLooting() description for whether a pet can loot an item. Slot 21 at +0xA8 reads the native condition context and actors at context+0x828 and +0x830, checks actor kinds, and acquires and releases actor references and read scopes while evaluating.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "On both builds, slot 20 of pa::ConditionData_IsPetLooting references the Korean IsPetLooting() description for whether a pet can loot an item. Slot 21 at +0xA8 reads the native condition context and actors at context+0x828 and +0x830, checks actor kinds, and acquires and releases actor references and read scopes while evaluating.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 668,
@@ -223,7 +327,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "ConditionData_IsCrimeTarget slot +0xA8 calls this entry with RCX from component-table+0x120 and the target in R8, and the pickup caller that logs a loot-success AI event failure maps a true AL result to decision 2. The callee reads the fifth argument as a byte, obtains the owner at component+8, and compares the owner key at actor+0x60 under a native actor read scope.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "ConditionData_IsCrimeTarget slot +0xA8 calls this entry with RCX from component-table+0x120 and the target in R8, and the pickup caller that logs a loot-success AI event failure maps a true AL result to decision 2. The callee reads the fifth argument as a byte, obtains the owner at component+8, and compares the owner key at actor+0x60 under a native actor read scope.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 669,
@@ -253,7 +365,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "RequestPreemption slot +0x180 calls this entry at +0x27A with the controlled actor and pointers to native request fields. The entry thunk leads to the body that serializes six dwords and one byte, obtains the route from actor virtual +0x168, and sends packet 0xA52 through the framework's +0x112 gate on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "RequestPreemption slot +0x180 calls this entry at +0x27A with the controlled actor and pointers to native request fields. The entry thunk leads to the body that serializes six dwords and one byte, obtains the route from actor virtual +0x168, and sends packet 0xA52 through the framework's +0x112 gate on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1065,
@@ -285,7 +405,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "Primary slot 251 of pa::ClientGimmickActorComponent reads the first dword at RDX, passes R8 onward, and snapshots component state +0x270 under the owner read scope. One path copies a record float and state to component+0x590 and +0x594, and the final byte store through saved R9 reports a nonzero state different from the snapshot.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Primary slot 251 of pa::ClientGimmickActorComponent reads the first dword at RDX, passes R8 onward, and snapshots component state +0x270 under the owner read scope. One path copies a record float and state to component+0x590 and +0x594, and the final byte store through saved R9 reports a nonzero state different from the snapshot.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1399,
@@ -309,7 +437,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Primary TrocTrDropItemOnGimmickBreakOnceTimer slot +0x10 reads the payload at R8+0x18, obtains character scopes for its keys at +3 and +7, and passes the resolved context and record fields to a native dispatch. It releases the scopes and writes a result through RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary TrocTrDropItemOnGimmickBreakOnceTimer slot +0x10 reads the payload at R8+0x18, obtains character scopes for its keys at +3 and +7, and passes the resolved context and record fields to a native dispatch. It releases the scopes and writes a result through RDX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3555,
@@ -330,7 +466,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0xCE9A4B0 on 1.0.0.3663, 0xC8E3A10 on 1.0.0.3732). The call at +0x25 of slot 21 (+0xA8) of the RTTI-identified ConditionData_HasSealDropableItem vtable, its Evaluate, targets the stored entry, a single jmp to that body (PF-045).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0xCE9A4B0 on 1.0.0.3663, 0xC8E3A10 on 1.0.0.3732). The call at +0x25 of slot 21 (+0xA8) of the RTTI-identified ConditionData_HasSealDropableItem vtable, its Evaluate, targets the stored entry, a single jmp to that body (PF-045).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3556,
@@ -355,9 +499,22 @@
             "expect 48 89 5C 24 10 48 89 6C 24 18"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B F2 48 8B F9 49 8B 41 68 48 8B",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 of pa::GimmickEventHandlerData_SetAdditionalCollectDropRate; locks the component owner, copies qword [rdi+0x58] to [rbx+0x1A0], unlocks, writes 0 to [rsi] and returns RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 of pa::GimmickEventHandlerData_SetAdditionalCollectDropRate; locks the component owner, copies qword [rdi+0x58] to [rbx+0x1A0], unlocks, writes 0 to [rsi] and returns RDX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3557,
@@ -386,7 +543,14 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the store of the configured rate into the component"
         }
       ],
-      "game_code": {"signature": 2, "how": "The handler's store of its configured rate ([rdi+0x58]) into the gimmick component.", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The handler's store of its configured rate ([rdi+0x58]) into the gimmick component.",
+        "checked_builds": [
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3558,
@@ -428,7 +592,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
         }
       ],
-      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Function containing the error strings 'DropSetInfo의 _stringKey/_key/_dropRollCount/_list/_totalDropRate/_rollDiceSkipRate...'; RCX reader, RDX row (rdi), reads via reader virtual +0x28; returns AL.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Function containing the error strings 'DropSetInfo의 _stringKey/_key/_dropRollCount/_list/_totalDropRate/_rollDiceSkipRate...'; RCX reader, RDX row (rdi), reads via reader virtual +0x28; returns AL.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3559,
@@ -456,7 +628,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In DropSetInfo::ReadDefinition the read right before the _dropRollCount failure string is lea rdx,[rdi+0x18] with a 4-byte read.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In DropSetInfo::ReadDefinition the read right before the _dropRollCount failure string is lea rdx,[rdi+0x18] with a 4-byte read.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3560,
@@ -484,7 +664,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In DropSetInfo::ReadDefinition the read right before the _totalDropRate failure string is lea rdx,[rdi+0x38] with an 8-byte read.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In DropSetInfo::ReadDefinition the read right before the _totalDropRate failure string is lea rdx,[rdi+0x38] with an 8-byte read.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3561,
@@ -512,7 +700,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In DropSetInfo::ReadDefinition the read right before the _rollDiceSkipRate failure string is lea rdx,[rdi+0x40] with an 8-byte read.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In DropSetInfo::ReadDefinition the read right before the _rollDiceSkipRate failure string is lea rdx,[rdi+0x40] with an 8-byte read.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3697,
@@ -543,7 +739,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Event-handler vtable slot 4 (GimmickEventHandlerData_SetAdditionalCollectDropRate) loads component = [[r9+0x68]+0x30] and stores the qword read from handler+0x58 into [component+0x1A0] (mov [rbx+0x1a0],rax); same on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Event-handler vtable slot 4 (GimmickEventHandlerData_SetAdditionalCollectDropRate) loads component = [[r9+0x68]+0x30] and stores the qword read from handler+0x58 into [component+0x1A0] (mov [rbx+0x1a0],rax); same on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3698,
@@ -563,7 +767,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In processor slot 2, the keyed-rate vector (at [[actor+0x68]+0x20]+0x418, 16-byte entries) is scanned for key ESI; on match 'add qword ptr [rax+8], rbp' where RBP = R9 amount - R8 amount.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In processor slot 2, the keyed-rate vector (at [[actor+0x68]+0x20]+0x418, 16-byte entries) is scanned for key ESI; on match 'add qword ptr [rax+8], rbp' where RBP = R9 amount - R8 amount.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3699,
@@ -588,9 +800,22 @@
             "expect 48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 56 41 57 48 83 EC 40"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 56 41 57 48 83 EC ?? 49 8B D9 48 8B FA 45 33",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Processor vtable slot 2: resolves R8/R9 records via helper checking data kind byte ==2, reads key +0x90 and amount +0x98, delta = R9-R8, updates keyed-rate vector at [[actor+0x68]+0x20]+0x418 (add to match or append), writes 0 to [rdx], returns rdx.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Processor vtable slot 2: resolves R8/R9 records via helper checking data kind byte ==2, reads key +0x90 and amount +0x98, delta = R9-R8, updates keyed-rate vector at [[actor+0x68]+0x20]+0x418 (add to match or append), writes 0 to [rdx], returns rdx.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3700,
@@ -628,7 +853,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ReadDefinition reads 1 byte to rdi+0x60 (_dropResultType); the byte then indexes a jump table after cmp eax,0x11 / ja (error path).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ReadDefinition reads 1 byte to rdi+0x60 (_dropResultType); the byte then indexes a jump table after cmp eax,0x11 / ja (error path).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3701,
@@ -666,7 +899,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ReadDefinition reads 2 bytes (r8d=2) to rdi+0x30 with the _enchantLevel failure message.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ReadDefinition reads 2 bytes (r8d=2) to rdi+0x30 with the _enchantLevel failure message.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3702,
@@ -704,7 +945,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ReadDefinition reads 8 bytes to rdi+0x28 with the _maxValue failure message.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ReadDefinition reads 8 bytes to rdi+0x28 with the _maxValue failure message.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3703,
@@ -742,7 +991,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ReadDefinition reads 8 bytes to rdi+0x20 with the _minValue failure message.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ReadDefinition reads 8 bytes to rdi+0x20 with the _minValue failure message.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3704,
@@ -771,7 +1028,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ReadDefinition passes rdi+4 to the condition reader helper, failure message _ownerConditionInfo.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ReadDefinition passes rdi+4 to the condition reader helper, failure message _ownerConditionInfo.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3705,
@@ -809,7 +1074,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ReadDefinition reads 8 bytes to rdi+0x10 with the _percent failure message.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ReadDefinition reads 8 bytes to rdi+0x10 with the _percent failure message.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3706,
@@ -838,7 +1111,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ReadDefinition passes rdi+6 to the condition reader helper, failure message _playerConditionInfo.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ReadDefinition passes rdi+6 to the condition reader helper, failure message _playerConditionInfo.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3707,
@@ -861,7 +1142,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The only function that loads the 'DropInfoData의 _keyRaw...' failure string; reader vtable +0x28 called with rdx=rcx+0x68,r8d=8 first, then the other fields.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The only function that loads the 'DropInfoData의 _keyRaw...' failure string; reader vtable +0x28 called with rdx=rcx+0x68,r8d=8 first, then the other fields.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3708,
@@ -890,7 +1179,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): DropSetInfoManager RTTI vtable slot 2 is 'mov [rip+x], rcx' (publishes manager), slot 3 clears the same qword.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): DropSetInfoManager RTTI vtable slot 2 is 'mov [rip+x], rcx' (publishes manager), slot 3 clears the same qword.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3709,
@@ -914,7 +1211,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ConditionData_GetLevelGimmickLeftDropRollCount vtable slot 21 scans 0x38-byte entries under a lock; on key match 'mov ebx,[rcx+0x2c]', then releases the lock (call [rax+0x20]) and compares ebx against [rdi+0x24] via a switch on [rdi+0x28].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ConditionData_GetLevelGimmickLeftDropRollCount vtable slot 21 scans 0x38-byte entries under a lock; on key match 'mov ebx,[rcx+0x2c]', then releases the lock (call [rax+0x20]) and compares ebx against [rdi+0x24] via a switch on [rdi+0x28].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

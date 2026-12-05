@@ -560,7 +560,7 @@ try {
         $problems.Add("cdal.dll is not in bin64: CDAL is not installed.")
     }
     $disabledNotes = @()
-    foreach ($offFile in @("crash-notes.off", "hang-notes.off")) {
+    foreach ($offFile in @("crash-notes.off", "hang-notes.off", "frame-signal.off")) {
         if (Test-Path -LiteralPath (Join-Path $cdalDir $offFile)) { $disabledNotes += $offFile }
     }
     $cdal.notes_disabled = $disabledNotes

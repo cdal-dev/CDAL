@@ -176,7 +176,7 @@
       "kind": "function"
     },
     {
-      "name": "Unclassified::WacatacTheTrojanHorseFunctionB",
+      "name": "ServerActorManager::FindUserActorScope",
       "kind": "function"
     },
     {
@@ -370,7 +370,7 @@
       {
         "ids": [
           "CharacterManager::sInstance",
-          "Unclassified::WacatacTheTrojanHorseFunctionB"
+          "ServerActorManager::FindUserActorScope"
         ],
         "n": 1
       },

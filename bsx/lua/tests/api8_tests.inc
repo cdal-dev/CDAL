@@ -885,7 +885,7 @@ void api8_tests(const fs::path& root) {
 
                 local m = bsx.ui.mouse()
                 assert(m.x == 640 and m.y == 360 and m.left == true and m.right == false and m.middle == false)
-                assert(m.overlay_open == true and m.ui_hovered == false)
+                assert(m.overlay_open == true and m.external_menu_open == false and m.ui_hovered == false)
                 assert(m.viewport_w == 1920 and m.viewport_h == 1080)
                 assert(type(m.focused) == "boolean")
                 bsx.log("vfx_mouse_ok")
@@ -947,6 +947,69 @@ void api8_tests(const fs::path& root) {
         CHECK(captured.has_particle_scale && std::fabs(captured.particle_scale - 1.5f) < 0.01f);
         CHECK(captured.has_lifetime && std::fabs(captured.lifetime - 2.5f) < 0.01f);
         CHECK(mhost.status()[0].error_count == 0);
+    }
+    {
+        // 5b. Safe-tier bsx.ui.mouse() dynamically queries BSX.ExternalMenu.State/1
+        //     without setting overlay_open and validates struct_size/api_version.
+        const auto ext_dir = root / "ext_menu_mouse";
+        script(ext_dir, "ext_menu_mouse_test", R"lua(
+            local states = {}
+            bsx.on("frame", function()
+                local m = bsx.ui.mouse()
+                assert(m.overlay_open == false)
+                table.insert(states, m.external_menu_open)
+                if #states == 5 then
+                    assert(states[1] == false)
+                    assert(states[2] == true)
+                    assert(states[3] == false)
+                    assert(states[4] == false)
+                    assert(states[5] == false)
+                    bsx.log("ext_menu_mouse_ok")
+                end
+            end)
+        )lua", R"({"name":"ExtMenuMouseTest","version":"1.0.0","lua_api":7,"uses":["ui"]})");
+
+        uint8_t ext_open = 0;
+        bsx_overlay_state_service_v1 ext_valid{
+            sizeof(ext_valid), BSX_OVERLAY_STATE_VERSION, &ext_open,
+            [](void* ctx) -> uint8_t { return *static_cast<uint8_t*>(ctx); }
+        };
+        bsx_overlay_state_service_v1 ext_small{
+            sizeof(ext_small) - 4, BSX_OVERLAY_STATE_VERSION, &ext_open,
+            [](void*) -> uint8_t { return 1u; }
+        };
+        bsx_overlay_state_service_v1 ext_old_ver{
+            sizeof(ext_old_ver), 0u, &ext_open,
+            [](void*) -> uint8_t { return 1u; }
+        };
+
+        Fake efake;
+        efake.settings["Lua/HotReload"] = 0;
+        Requirements ereq{};
+        ereq.exact_build = [](void*) -> uint32_t { return 3840u; };
+        Host ehost(efake.api, ext_dir, ereq, configured_limits(efake.api));
+        CHECK(ehost.start());
+        efake.send(BSX_EVENT_PLUGINS_LOADED);
+
+        // Frame 1: no external menu service registered yet.
+        efake.frame(1);
+        on(ehost, 1);
+        // Frame 2: dynamically registered valid service with open = 1.
+        ext_open = 1u;
+        efake.services[BSX_EXTERNAL_MENU_STATE_SERVICE_V1] = &ext_valid;
+        efake.frame(2);
+        // Frame 3: open = 0.
+        ext_open = 0u;
+        efake.frame(3);
+        // Frame 4: undersized struct_size is ignored safely.
+        efake.services[BSX_EXTERNAL_MENU_STATE_SERVICE_V1] = &ext_small;
+        efake.frame(4);
+        // Frame 5: api_version == 0 is ignored safely.
+        efake.services[BSX_EXTERNAL_MENU_STATE_SERVICE_V1] = &ext_old_ver;
+        efake.frame(5);
+
+        CHECK(efake.logged("ext_menu_mouse_ok"));
+        CHECK(ehost.status()[0].error_count == 0);
     }
     {
         // 6. Default INI (SnapshotProvider=0, ServerCommands=0, DevMode=0) still tracks

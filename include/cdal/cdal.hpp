@@ -3150,7 +3150,7 @@ inline const char* class_name(const void* object) { return cdal_class_name(objec
 #endif
 
 namespace detail {
-// cdal_feature_report from cdal.h (API version 6), here too so the header-only build has it.
+// cdal_feature_report from cdal.h (API version 6, extended in API 9), here too so the header-only build has it.
 struct FeatureReport {
     std::uint32_t struct_size;
     const char* owner;
@@ -3159,6 +3159,7 @@ struct FeatureReport {
     const char* reason;
     const std::uint32_t* ids;
     std::uint32_t id_count;
+    std::uint32_t error_code;
 };
 using ReportFeatureFn = int (*)(const FeatureReport*);
 
@@ -3175,6 +3176,33 @@ inline ReportFeatureFn find_report_feature(const wchar_t* module = L"cdal.dll") 
 #endif
 }
 }  // namespace detail
+
+// Structured feature error codes matching cdal_feature_error in cdal.h (API version 9).
+enum class FeatureError : std::uint32_t {
+    None = 0,
+    MissingId = 1,
+    HookConflict = 2,
+    HookFailed = 3,
+    Unsupported = 4,
+    Disabled = 5,
+    Fault = 6,
+    Dependency = 7,
+    Other = 8,
+};
+
+inline const char* to_string(FeatureError e) {
+    switch (e) {
+    case FeatureError::MissingId: return "missing_id";
+    case FeatureError::HookConflict: return "hook_conflict";
+    case FeatureError::HookFailed: return "hook_failed";
+    case FeatureError::Unsupported: return "unsupported";
+    case FeatureError::Disabled: return "disabled";
+    case FeatureError::Fault: return "fault";
+    case FeatureError::Dependency: return "dependency";
+    case FeatureError::Other: return "other";
+    default: return "";
+    }
+}
 
 // One feature of a mod: its require() and its state, which a cdal.dll with C API 6 or later writes
 // to CDAL/hooks.log, CDAL/session.json and crash notes. With an older cdal.dll it reports nothing and
@@ -3196,23 +3224,27 @@ public:
         const bool ok = ::cdal::require(ids, &m);
         if (missing) *missing = m;
         on_ = ok;
+        error_code_ = ok ? FeatureError::None : FeatureError::MissingId;
         reason_ = ok ? std::string() : "missing on " + ::cdal::build() + ": " + m;
         report();
         return ok;
     }
     // The feature stopped working after its require(): a hook that failed, a check that didn't pass.
-    void off(std::string_view reason) {
+    void off(std::string_view reason, FeatureError code = FeatureError::None) {
         on_ = false;
+        error_code_ = code;
         reason_ = std::string(reason);
         report();
     }
     void on() {
         on_ = true;
+        error_code_ = FeatureError::None;
         reason_.clear();
         report();
     }
 
     bool is_on() const { return on_; }
+    FeatureError error_code() const { return error_code_; }
     const std::string& reason() const { return reason_; }
     const std::string& owner() const { return owner_; }
     const std::string& name() const { return name_; }
@@ -3229,6 +3261,7 @@ private:
         r.reason = reason_.c_str();
         r.ids = ids_.empty() ? nullptr : ids_.data();
         r.id_count = static_cast<std::uint32_t>(ids_.size());
+        r.error_code = on_ ? 0u : static_cast<std::uint32_t>(error_code_);
         fn(&r);
     }
 
@@ -3236,12 +3269,15 @@ private:
     std::string name_;
     std::vector<std::uint32_t> ids_;
     bool on_ = false;
+    FeatureError error_code_ = FeatureError::None;
     std::string reason_;
 };
 
 #ifdef CDAL_SHARED
 static_assert(sizeof(detail::FeatureReport) == sizeof(cdal_feature_report), "detail::FeatureReport mirrors cdal.h");
 static_assert(offsetof(detail::FeatureReport, id_count) == offsetof(cdal_feature_report, id_count),
+              "detail::FeatureReport mirrors cdal.h");
+static_assert(offsetof(detail::FeatureReport, error_code) == offsetof(cdal_feature_report, error_code),
               "detail::FeatureReport mirrors cdal.h");
 #endif
 

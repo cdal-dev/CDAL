@@ -88,7 +88,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 2, "how": "Buff processor slot 7 passes the stat container, DX key, R8 time, signed R9 delta, a separate source actor, five byte arguments and a qword output pointer. The callee returns early on zero delta and compares the key with the runtime HP definition before dispatch.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Buff processor slot 7 passes the stat container, DX key, R8 time, signed R9 delta, a separate source actor, five byte arguments and a qword output pointer. The callee returns early on zero delta and compares the key with the runtime HP definition before dispatch.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 11,
@@ -119,7 +127,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The instruction immediately after the LEA, SHL and ADD is the RSI restore. At its first byte RSI still holds the status container and RAX holds the computed stat entry.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The instruction immediately after the LEA, SHL and ADD is the RSI restore. At its first byte RSI still holds the status container and RAX holds the computed stat entry.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 12,
@@ -135,9 +151,23 @@
           ],
           "source": "Orcax-1399/CrimsonDesert-player-status-modifier@b56b956 src/scanner.cpp:650"
         },
-        {"pattern": "48 8D 04 D2 48 C1 E0 04 48 03 46 58 48 8B 74 24 ?? 48 83 C4 ?? 5F C3", "ops": ["read u8 0xB"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8D 04 D2 48 C1 E0 04 48 03 46 58 48 8B 74 24 ?? 48 83 C4 ?? 5F C3",
+          "ops": [
+            "read u8 0xB"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The lookup scales the selected index by 0x90, adds the qword loaded from [RSI+0x58], and returns that address. RSI was copied from the incoming status container.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The lookup scales the selected index by 0x90, adds the qword loaded from [RSI+0x58], and returns that address. RSI was copied from the incoming status container.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 13,
@@ -184,9 +214,23 @@
           ],
           "source": "Orcax-1399/CrimsonDesert-player-status-modifier@b56b956 src/scanner.cpp:672"
         },
-        {"pattern": "80 78 1A 02 74 ?? 48 8B 43 ?? 48 89 07 E9 ?? ?? ?? ?? 48 8B 43 38 48 3B F0 76 ??", "ops": ["read u8 9"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "80 78 1A 02 74 ?? 48 8B 43 ?? 48 89 07 E9 ?? ?? ?? ?? 48 8B 43 38 48 3B F0 76 ??",
+          "ops": [
+            "read u8 9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "GetValueAt copies this signed qword to the output on the unchanged path, and reads the same field as the base of the elapsed-time adjustment. SetCurrent writes the clamped fixed-point value back to that same displacement.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "GetValueAt copies this signed qword to the output on the unchanged path, and reads the same field as the base of the elapsed-time adjustment. SetCurrent writes the clamped fixed-point value back to that same displacement.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 15,
@@ -209,9 +253,23 @@
           ],
           "source": "Orcax-1399/CrimsonDesert-player-status-modifier@b56b956 src/scanner.cpp:672"
         },
-        {"pattern": "48 8B 43 ?? 48 03 43 20 49 3B C1 7F ?? 33 C0 66 41 89 06 48 8B 43 18 48 03 43 20", "ops": ["read u8 3"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 43 ?? 48 03 43 20 49 3B C1 7F ?? 33 C0 66 41 89 06 48 8B 43 18 48 03 43 20",
+          "ops": [
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "GetValueAt adds this qword to the entry's +0x20 adjustment and compares the sum to the candidate with a signed branch. SetCurrent uses the same sum as its upper clamp.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "GetValueAt adds this qword to the entry's +0x20 adjustment and compares the sum to the candidate with a signed branch. SetCurrent uses the same sum as its upper clamp.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 16,
@@ -262,7 +320,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 4, "how": "StatusInfoManager slot 8 binds the game's Mp key (gv_StatusKey_StatMP) at +0xE0, and the stat-reset caller forwards that key into the eligible branch of the shared delta helper. The protected call takes RCX from GetStatEntry and restores the signed delta to R8.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "StatusInfoManager slot 8 binds the game's Mp key (gv_StatusKey_StatMP) at +0xE0, and the stat-reset caller forwards that key into the eligible branch of the shared delta helper. The protected call takes RCX from GetStatEntry and restores the signed delta to R8.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 17,
@@ -278,9 +344,23 @@
           ],
           "source": "Orcax-1399/CrimsonDesert-player-status-modifier@b56b956 src/scanner.cpp:601"
         },
-        {"pattern": "0F B7 D7 49 8B CE E8 ?? ?? ?? ?? 48 8B F0 48 85 DB 74 ?? 33 C0 66 89 44 24 ?? 38 46 53", "ops": ["add 0xB"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "0F B7 D7 49 8B CE E8 ?? ?? ?? ?? 48 8B F0 48 85 DB 74 ?? 33 C0 66 89 44 24 ?? 38 46 53",
+          "ops": [
+            "add 0xB"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The rate-update path saves incoming R9 in RBX and calls GetStatEntry with the u16 key. This is the first instruction after the call, where RAX is the entry and RBX is the signed rate delta.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The rate-update path saves incoming R9 in RBX and calls GetStatEntry with the u16 key. This is the first instruction after the call, where RAX is the entry and RBX is the signed rate delta.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 47,
@@ -334,7 +414,14 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 2, "how": "The function saves RCX as the status component, looks up the owner's CharacterInfo row through the table lookup and its StatusGroupInfo (+0x3A6), and returns the array base plus slot times 0x90 for the stat id in DX.", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The function saves RCX as the status component, looks up the owner's CharacterInfo row through the table lookup and its StatusGroupInfo (+0x3A6), and returns the array base plus slot times 0x90 for the stat id in DX.",
+        "checked_builds": [
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 77,
@@ -355,7 +442,14 @@
           ],
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976), the body after the prologue"
         },
-        {"pattern": "49 8B D9 49 8B E8 0F B7 FA 4C 8B F1 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 0F B7 D7 49 8B CE", "ops": ["add -0x1A", "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ??"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "49 8B D9 49 8B E8 0F B7 FA 4C 8B F1 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 0F B7 D7 49 8B CE",
+          "ops": [
+            "add -0x1A",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -392,7 +486,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 2, "how": "The function checks eligibility and zero delta, then materializes the time-adjusted current value when needed. It adds R9 to the entry's +0x10 and +0x88 fields, refreshes the deadline, and sends the fifth argument to the snapshot writer before returning true in AL.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The function checks eligibility and zero delta, then materializes the time-adjusted current value when needed. It adds R9 to the entry's +0x10 and +0x88 fields, refreshes the deadline, and sends the fifth argument to the snapshot writer before returning true in AL.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 79,
@@ -410,7 +512,15 @@
           ],
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976): the call in StatusComponent::ApplyStaminaNet"
         },
-        {"pattern": "44 0F B7 4C 24 ?? 48 8B D5 4C 8B 44 24 ?? 48 8B CE E8 ?? ?? ?? ?? EB ?? 48 FF 46 48", "ops": ["add 0x11", "call", "expect E9 ?? ?? ?? ??"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "44 0F B7 4C 24 ?? 48 8B D5 4C 8B 44 24 ?? 48 8B CE E8 ?? ?? ?? ?? EB ?? 48 FF 46 48",
+          "ops": [
+            "add 0x11",
+            "call",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -443,7 +553,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "The rate-update function passes the entry, timestamp, new value, and GetValueAt's 16-bit remainder to this rel32 jump entry. Its target clamps the value and stores the timestamp at +0x38, remainder at +0x50 and current qword at +0x08.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The rate-update function passes the entry, timestamp, new value, and GetValueAt's 16-bit remainder to this rel32 jump entry. Its target clamps the value and stores the timestamp at +0x38, remainder at +0x50 and current qword at +0x08.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 90,
@@ -457,7 +575,15 @@
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
         }
       ],
-      "game_code": {"signature": 0, "how": "The game's decorated type descriptor and offset-zero complete object locator lead to the unique primary GameAudioEffectBuffData table, which has 12 code-pointer slots.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The game's decorated type descriptor and offset-zero complete object locator lead to the unique primary GameAudioEffectBuffData table, which has 12 code-pointer slots.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 139,
@@ -470,10 +596,22 @@
           "ops": [],
           "source": "blizz3010/CrimsonDesertCoop STATS_ACCESS_PRIMARY; Orcax-1399/CrimsonDesert-player-status-modifier \"primary\""
         },
-        {"pattern": "48 8D 04 D2 48 C1 E0 04 48 03 46 58 48 8B 74 24 ?? 48 83 C4 ?? 5F C3", "ops": [], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8D 04 D2 48 C1 E0 04 48 03 46 58 48 8B 74 24 ?? 48 83 C4 ?? 5F C3",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "seen_in": "2.03.02",
-      "game_code": {"signature": 1, "how": "The instruction is LEA RAX,[RDX+RDX*8] in GetStatEntry. It follows the -1 check on the index in EDX and precedes the shift by four and array-base addition.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The instruction is LEA RAX,[RDX+RDX*8] in GetStatEntry. It follows the -1 check on the index in EDX and precedes the shift by four and array-base addition.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 750,
@@ -560,7 +698,14 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 4, "how": "StatEntry::SetCurrent's helper: RCX entry, RDX out, R8 time, R9 remainder; it reads the entry's u16 at +0 to look up its StatusInfo row and tests the row byte for the no-change type.", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "StatEntry::SetCurrent's helper: RCX entry, RDX out, R8 time, R9 remainder; it reads the entry's u16 at +0 to look up its StatusInfo row and tests the row byte for the no-change type.",
+        "checked_builds": [
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 197,
@@ -589,7 +734,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Slot 21 of ConditionData_GetDataDefinedStaticStat loads the actor from context+0x828 and its component table from actor+0x68. The next qword read, at table+0x20, yields the status actor component.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Slot 21 of ConditionData_GetDataDefinedStaticStat loads the actor from context+0x828 and its component table from actor+0x68. The next qword read, at table+0x20, yields the status actor component.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 198,
@@ -626,7 +779,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "Slot 21 of ConditionData_GetDataDefinedStaticStat performs the three pointer reads at +0x68, +0x20 and +0x18 before passing the result to the stat lookup path as RCX. The last read is from the status actor component to its stat container.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Slot 21 of ConditionData_GetDataDefinedStaticStat performs the three pointer reads at +0x68, +0x20 and +0x18 before passing the result to the stat lookup path as RCX. The last read is from the status actor component to its stat container.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 223,
@@ -640,7 +801,11 @@
           "ops": [],
           "source": "CDAL, lab hooks by Player Status Modifier and WayPoint Teleport; native body, entry thunk, GetValueAt call, clamp and bool returns checked on all five images"
         },
-        {"pattern": "48 89 5C 24 ?? 55 56 57 48 83 EC ?? 31 C0 4C 89 C3 66 89 44 24 ?? 48 89 D5 48 89 CE 4D 85 C0", "ops": [], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 89 5C 24 ?? 55 56 57 48 83 EC ?? 31 C0 4C 89 C3 66 89 44 24 ?? 48 89 D5 48 89 CE 4D 85 C0",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -669,7 +834,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "At this native entry RCX is the stat entry, RDX is the timestamp and R8 is the signed delta. After the zero check it calls GetValueAt, clamps current plus delta, passes the carry to SetCurrent, and maintains entry+0x40 before returning a boolean in AL.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "At this native entry RCX is the stat entry, RDX is the timestamp and R8 is the signed delta. After the zero check it calls GetValueAt, clamps current plus delta, passes the carry to SetCurrent, and maintains entry+0x40 before returning a boolean in AL.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1106,
@@ -690,9 +863,21 @@
           ],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 3, b3w1)"
         },
-        {"pattern": "rtti .?AVDamageBuffData@pa@@", "ops": [], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVDamageBuffData@pa@@",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The game's decorated type descriptor and offset-zero complete object locator lead to the unique primary DamageBuffData vtable, whose first entry is a code pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The game's decorated type descriptor and offset-zero complete object locator lead to the unique primary DamageBuffData vtable, whose first entry is a code pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1251,
@@ -706,9 +891,23 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' shared mid-function sites (laptop batch 5, b5w3)"
         },
-        {"pattern": "C5 F8 57 C0 C4 E1 FB 2A 43 10 C5 FB 5E D3 C5 F8 57 C0 C4 E1 FB 2A 05 ?? ?? ?? ??", "ops": ["add 4"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "C5 F8 57 C0 C4 E1 FB 2A 43 10 C5 FB 5E D3 C5 F8 57 C0 C4 E1 FB 2A 05 ?? ?? ?? ??",
+          "ops": [
+            "add 4"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "GetValueAt clears XMM0 and converts the signed qword [RBX+0x10] with this six-byte instruction. RBX holds the stat entry and the subsequent rate scaling feeds the elapsed-time calculation.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "GetValueAt clears XMM0 and converts the signed qword [RBX+0x10] with this six-byte instruction. RBX holds the stat entry and the subsequent rate scaling feeds the elapsed-time calculation.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1252,
@@ -722,9 +921,23 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' shared mid-function sites (laptop batch 5, b5w3)"
         },
-        {"pattern": "48 8B 43 ?? 48 03 43 20 49 3B C1 7F ?? 33 C0 66 41 89 06 48 8B 43 18 48 03 43 20", "ops": ["expect 48 8B 43 18"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 43 ?? 48 03 43 20 49 3B C1 7F ?? 33 C0 66 41 89 06 48 8B 43 18 48 03 43 20",
+          "ops": [
+            "expect 48 8B 43 18"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "After the floor check, this MOV reads [RBX+0x18]. The next ADD includes [RBX+0x20] and the signed branch selects the bound or R9 for the value output addressed by RDI.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "After the floor check, this MOV reads [RBX+0x18]. The next ADD includes [RBX+0x20] and the signed branch selects the bound or R9 for the value output addressed by RDI.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1374,
@@ -740,9 +953,24 @@
           ],
           "source": "Codex static review of Nexus mods' shared mid-function sites (laptop batch 5, b5w8)"
         },
-        {"pattern": "4C 8D 4C 24 ?? 49 89 D0 48 8D 54 24 ?? E8 ?? ?? ?? ?? 48 8B 4C 24 ?? 4C 8D 04 19 48 C1 EB 3F", "ops": ["add 0x12", "expect 48 8B 4C 24 58"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "4C 8D 4C 24 ?? 49 89 D0 48 8D 54 24 ?? E8 ?? ?? ?? ?? 48 8B 4C 24 ?? 4C 8D 04 19 48 C1 EB 3F",
+          "ops": [
+            "add 0x12",
+            "expect 48 8B 4C 24 58"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "ApplyDelta initializes its 16-bit carry slot and passes pointers to both outputs to GetValueAt. This first instruction after the call loads [RSP+0x58] while RSI is the entry, RBP the timestamp and RBX the original delta used by the next LEA.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "ApplyDelta initializes its 16-bit carry slot and passes pointers to both outputs to GetValueAt. This first instruction after the call loads [RSP+0x58] while RSI is the entry, RBP the timestamp and RBX the original delta used by the next LEA.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1344,
@@ -758,9 +986,23 @@
           ],
           "source": "CDAL static review of Player Status Modifier stat-write site; native body on 1.0.0.2976, 3392, 3424, 3446, 3460, 3462 and 3479"
         },
-        {"pattern": "48 FF 47 48 48 89 47 38 0F B7 84 24 ?? ?? ?? ?? 66 89 47 50 48 89 5F 08", "ops": ["add 0x14"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 FF 47 48 48 89 47 38 0F B7 84 24 ?? ?? ?? ?? 66 89 47 50 48 89 5F 08",
+          "ops": [
+            "add 0x14"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "In the native body reached by SetCurrent's jump entry, RDI is the entry and RBX is the clamped value. After storing +0x20 and writing the counter, timestamp and carry, this MOV writes RBX to [RDI+0x08].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "In the native body reached by SetCurrent's jump entry, RDI is the entry and RBX is the clamped value. After storing +0x20 and writing the counter, timestamp and carry, this MOV writes RBX to [RDI+0x08].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1345,
@@ -783,9 +1025,23 @@
           ],
           "source": "CDAL static PSM affinity-path review, 1.0.0.3392 through 1.0.0.3479"
         },
-        {"pattern": "48 0F 4C C8 44 89 33 48 89 4B 08 0F B6 4D ?? 83 E9 01 74 ?? 83 F9 01 75 ?? 88 4B 67", "ops": ["add 7"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 0F 4C C8 44 89 33 48 89 4B 08 0F B6 4D ?? 83 E9 01 74 ?? 83 F9 01 75 ?? 88 4B 67",
+          "ops": [
+            "add 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The direct call chain from ServerFrameEventVaryFriendly slot 1 reaches this protected helper through an E9 thunk, with the queued delta in R9 and the embedded record in RCX. The helper clamps the signed result, clears the dword at [RBX], stores RCX at [RBX+0x08], and branches on mode to update bytes at +0x66 and +0x67.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The direct call chain from ServerFrameEventVaryFriendly slot 1 reaches this protected helper through an E9 thunk, with the queued delta in R9 and the embedded record in RCX. The helper clamps the signed result, clears the dword at [RBX], stores RCX at [RBX+0x08], and branches on mode to update bytes at +0x66 and +0x67.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3571,
@@ -811,7 +1067,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched StatusComponent::GetBaseMaximumByKey prologue through its StatEntry lookup and output pointer read on both builds. Unique 1-of-1 byte match on both 1.0.0.3732 and 1.0.0.3663.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched StatusComponent::GetBaseMaximumByKey prologue through its StatEntry lookup and output pointer read on both builds. Unique 1-of-1 byte match on both 1.0.0.3732 and 1.0.0.3663.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3572,
@@ -836,7 +1100,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched StatEntry::GetValueAt instructions loading [rbx+0x40], zeroing xmm0, converting i64 [rbx+offset] to double, and dividing by [rbx] divisor, reading the u8 struct offset at +0x16. Resolves to 0x10 on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched StatEntry::GetValueAt instructions loading [rbx+0x40], zeroing xmm0, converting i64 [rbx+offset] to double, and dividing by [rbx] divisor, reading the u8 struct offset at +0x16. Resolves to 0x10 on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3573,
@@ -861,7 +1133,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched the StatEntry::GetValueAt loop guard comparing byte ptr [rbx+offset], 0 before applying regeneration, reading the u8 struct offset at +0x0B. Resolves to 0x53 on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched the StatEntry::GetValueAt loop guard comparing byte ptr [rbx+offset], 0 before applying regeneration, reading the u8 struct offset at +0x0B. Resolves to 0x53 on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3574,
@@ -886,7 +1166,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched StatEntry::GetValueAt clamping comparison against [rbx+0x28] after the +0x53 hold check, reading the u8 struct offset at +0x12. Resolves to 0x28 on both 1.0.0.3732 and 1.0.0.3663.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched StatEntry::GetValueAt clamping comparison against [rbx+0x28] after the +0x53 hold check, reading the u8 struct offset at +0x12. Resolves to 0x28 on both 1.0.0.3732 and 1.0.0.3663.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3575,
@@ -911,7 +1199,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In StatEntry::GetValueAt (the function that tests StatusInfo+0x1A == 2, compares the time to entry+0x38 and reads the floor at +0x28) the time asked for is compared with qword [entry+0x40] when stored <= floor: cmp rsi,[rbx+0x40]; jbe returns stored value.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In StatEntry::GetValueAt (the function that tests StatusInfo+0x1A == 2, compares the time to entry+0x38 and reads the floor at +0x28) the time asked for is compared with qword [entry+0x40] when stored <= floor: cmp rsi,[rbx+0x40]; jbe returns stored value.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3592,
@@ -924,12 +1220,21 @@
         {
           "pattern": "rtti .?AVCommonBlockRegenerateStatBuffProcessor@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0xcd62ad0 on 1.0.0.3663, 0xc7a37e0 on 1.0.0.3732); the stored entry is a single jmp to it (PF-045). CDAL's signature `rtti .?AVCommonBlockRegenerateStatBuffProcessor@pa@@` with `ptr 0x10` finds the entry.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0xcd62ad0 on 1.0.0.3663, 0xc7a37e0 on 1.0.0.3732); the stored entry is a single jmp to it (PF-045). CDAL's signature `rtti .?AVCommonBlockRegenerateStatBuffProcessor@pa@@` with `ptr 0x10` finds the entry.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3593,
@@ -942,12 +1247,21 @@
         {
           "pattern": "rtti .?AVCommonBlockRegenerateStatBuffProcessor@pa@@",
           "ops": [
-            "ptr 0x8"
+            "ptr 0x8",
+            "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0xcd5fec0 on 1.0.0.3663, 0xc79ee70 on 1.0.0.3732); the stored entry is a single jmp to it (PF-045). CDAL's signature `rtti .?AVCommonBlockRegenerateStatBuffProcessor@pa@@` with `ptr 0x8` finds the entry.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0xcd5fec0 on 1.0.0.3663, 0xc79ee70 on 1.0.0.3732); the stored entry is a single jmp to it (PF-045). CDAL's signature `rtti .?AVCommonBlockRegenerateStatBuffProcessor@pa@@` with `ptr 0x8` finds the entry.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3594,
@@ -960,12 +1274,21 @@
         {
           "pattern": "rtti .?AVCommonVaryDataDefinedRegenerateValueBuffProcessor@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0xcd11400 on 1.0.0.3663, 0xc76b990 on 1.0.0.3732); the stored entry is a single jmp to it (PF-045). CDAL's signature `rtti .?AVCommonVaryDataDefinedRegenerateValueBuffProcessor@pa@@` with `ptr 0x10` finds the entry.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0xcd11400 on 1.0.0.3663, 0xc76b990 on 1.0.0.3732); the stored entry is a single jmp to it (PF-045). CDAL's signature `rtti .?AVCommonVaryDataDefinedRegenerateValueBuffProcessor@pa@@` with `ptr 0x10` finds the entry.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3595,
@@ -978,12 +1301,21 @@
         {
           "pattern": "rtti .?AVCommonVaryRegenerateValueBuffProcessor@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0xcd07be0 on 1.0.0.3663, 0xc764ca0 on 1.0.0.3732); the stored entry is a single jmp to it (PF-045). CDAL's signature `rtti .?AVCommonVaryRegenerateValueBuffProcessor@pa@@` with `ptr 0x10` finds the entry.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0xcd07be0 on 1.0.0.3663, 0xc764ca0 on 1.0.0.3732); the stored entry is a single jmp to it (PF-045). CDAL's signature `rtti .?AVCommonVaryRegenerateValueBuffProcessor@pa@@` with `ptr 0x10` finds the entry.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3596,
@@ -1008,7 +1340,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StatEntry::GetValueAt: after the StatusInfo+0x1A==2 test it loads qword [entry+0x38] and returns the stored value when the time asked for (rsi) is not above it (jbe); the update path writes the supplied time to [rsi+0x38] (mov [rsi+0x38],rbp in the rate-add function).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StatEntry::GetValueAt: after the StatusInfo+0x1A==2 test it loads qword [entry+0x38] and returns the stored value when the time asked for (rsi) is not above it (jbe); the update path writes the supplied time to [rsi+0x38] (mov [rsi+0x38],rbp in the rate-add function).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3597,
@@ -1029,7 +1369,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The only add qword ptr [rsi+0x10],rbx in the build; it ends the function that, after the eligibility call, fetches the entry (RSI), stamps time (RBP), adds the delta, calls a refresh, adds the same delta to [rsi+0x88], calls the notify routine and returns 1.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The only add qword ptr [rsi+0x10],rbx in the build; it ends the function that, after the eligibility call, fetches the entry (RSI), stamps time (RBP), adds the delta, calls a refresh, adds the same delta to [rsi+0x88], calls the notify routine and returns 1.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3598,
@@ -1057,7 +1405,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Calls the StatusInfo lookup; if [+0x1A] is nonzero checks count [group+0x18] and mapping array [group+0x50] indexed by [StatusInfo+0x2C] != -1 (setne); when zero it tail-jumps to the static test that uses count +0x28 / array +0x40.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Calls the StatusInfo lookup; if [+0x1A] is nonzero checks count [group+0x18] and mapping array [group+0x50] indexed by [StatusInfo+0x2C] != -1 (setne); when zero it tail-jumps to the static test that uses count +0x28 / array +0x40.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3599,
@@ -1085,7 +1441,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by the OnceTimer Execute right after native time is read: rcx container, dx ordinal, r8 time; checks StatusInfo [+0x1A] nonzero, the regeneration group count and mapping, takes the write scope, finds the entry, evaluates it, calls SetCurrent and builds a snapshot.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by the OnceTimer Execute right after native time is read: rcx container, dx ordinal, r8 time; checks StatusInfo [+0x1A] nonzero, the regeneration group count and mapping, takes the write scope, finds the entry, evaluates it, calls SetCurrent and builds a snapshot.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3600,
@@ -1117,7 +1481,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StatEntry::GetValueAt calls the StatusInfo lookup and does cmp byte [info+0x1A],2; only then does it extrapolate by time, otherwise it returns the stored value. The materialise and mapped-stat functions test the same byte for nonzero.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StatEntry::GetValueAt calls the StatusInfo lookup and does cmp byte [info+0x1A],2; only then does it extrapolate by time, otherwise it returns the stored value. The materialise and mapped-stat functions test the same byte for nonzero.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3601,
@@ -1142,9 +1514,22 @@
             "expect 48 89 6C 24 10 48 89 74 24 20 57 48 83 EC 20 49 8B 00"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 49 8B 00 48 8B FA 48 85 C0",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2: reads the actor from [r8]->[+0x68]->[+0x20] and the u32 key at [payload(r8+0x18)+3] (zero gives an error value), maps it through the status key table to a u16 ordinal (0xFFFF when unresolved), reads native time, calls the materialise function then two follow-up routines, writes 0 to [rdx], returns rdx.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2: reads the actor from [r8]->[+0x68]->[+0x20] and the u32 key at [payload(r8+0x18)+3] (zero gives an error value), maps it through the status key table to a u16 ordinal (0xFFFF when unresolved), reads native time, calls the materialise function then two follow-up routines, writes 0 to [rdx], returns rdx.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3602,
@@ -1157,12 +1542,21 @@
         {
           "pattern": "rtti .?AVTrocTrUpdateRegenerateServerStatRepeatTimer@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0xed2c420 on 1.0.0.3663, 0xe5a8bb0 on 1.0.0.3732); the stored entry is a single jmp to it (PF-045). CDAL's signature `rtti .?AVTrocTrUpdateRegenerateServerStatRepeatTimer@pa@@` with `ptr 0x10` finds the entry.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0xed2c420 on 1.0.0.3663, 0xe5a8bb0 on 1.0.0.3732); the stored entry is a single jmp to it (PF-045). CDAL's signature `rtti .?AVTrocTrUpdateRegenerateServerStatRepeatTimer@pa@@` with `ptr 0x10` finds the entry.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 6163,

@@ -10,7 +10,8 @@
         {
           "pattern": "rtti .?AVMiniGamePhaseData_SeotdaDeal@gameClientScript@pa@@",
           "ops": [
-            "ptr 16"
+            "ptr 16",
+            "expect 48 89 5C 24 ?? 48 89 4C 24 ?? 55 56"
           ],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 3, b3w4)"
         },
@@ -19,9 +20,24 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 3, b3w4)"
         },
-        {"pattern": "rtti .?AVMiniGamePhaseData_SeotdaDeal@gameClientScript@pa@@", "ops": ["ptr 0x10", "expect 48 89 5C 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVMiniGamePhaseData_SeotdaDeal@gameClientScript@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "On both builds the primary SeotdaDeal RTTI vtable entry at +0x10 points to the exception-table function start, where the body loads the state from [RCX+8] and branches on its byte at +0x151. The body draws records using a generated number, passes seotdadeck (RCX, EDX=10) and the name formatted from gimmick_minigame_seotda_deal%# or gimmick_minigame_seotda_deal%#_fake to the same 32-bit byte hash, and releases a stack-held scope.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "On both builds the primary SeotdaDeal RTTI vtable entry at +0x10 points to the exception-table function start, where the body loads the state from [RCX+8] and branches on its byte at +0x151. The body draws records using a generated number, passes seotdadeck (RCX, EDX=10) and the name formatted from gimmick_minigame_seotda_deal%# or gimmick_minigame_seotda_deal%#_fake to the same 32-bit byte hash, and releases a stack-held scope.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1354,
@@ -45,7 +61,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The two-byte mov ecx, edx (8B CA) at SeotdaDeal slot 2 +0x142 joins the zero-count path and the path where EDX holds the generated remainder from div ebx, with EBX loaded from [R14+8]. The loop indexes the [R14] array with a 0x10-byte stride, copies four bytes and a reference-counted pointer, calls the removal helper with RCX=R14 and EDX as the selected index, and appends to RDI until [RDI+0x10] reaches two.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The two-byte mov ecx, edx (8B CA) at SeotdaDeal slot 2 +0x142 joins the zero-count path and the path where EDX holds the generated remainder from div ebx, with EBX loaded from [R14+8]. The loop indexes the [R14] array with a 0x10-byte stride, copies four bytes and a reference-counted pointer, calls the removal helper with RCX=R14 and EDX as the selected index, and appends to RDI until [RDI+0x10] reaches two.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

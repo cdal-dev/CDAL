@@ -555,17 +555,15 @@
           "pattern": "rtti .?AVServerContentsMiscActorComponent@pa@@",
           "ops": [
             "ptr 0x98",
-            "add 0x43C",
-            "expect 4C 8D 35 ?? ?? ?? ?? 4C 89 75",
+            "find_in_func 4C 8D 35 ?? ?? ?? ?? 4C 89 75",
             "rip 3 7",
             "expect E9",
             "call",
-            "add 0x258",
-            "expect 41 B0 01 48 8D 54 24 ?? 49 8B CE E8",
+            "find_in_func 41 B0 01 48 8D 54 24 ?? 49 8B CE E8",
             "add 11",
             "call"
           ],
-          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds; moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         },
         {
           "pattern": "41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4C 8B F2 48 8B D9 33 FF 4C 8B 79 08",
@@ -576,19 +574,7 @@
           "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI pa::ServerContentsMiscActorComponent slot 19 (+0x98) registers the game-event callback ServerContentsMiscActorComponent::HandleGameEvent (ID 6148) through a jump stub (lea r14,[rip+X]; X is a jmp); the callback's only call with R8B = 1 (mov r8b,1; lea rdx,[rsp+..]; mov rcx,r14; call) is this function.",
-        "checked_builds": [
-          "1.0.0.3840",
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "capstone (contributor's own scripts)",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 0, "how": "RTTI pa::ServerContentsMiscActorComponent slot 19 (+0x98) registers the game-event callback ServerContentsMiscActorComponent::HandleGameEvent (ID 6148) through a jump stub (lea r14,[rip+X]; X is a jmp); the callback's only call with R8B = 1 (mov r8b,1; lea rdx,[rsp+..]; mov rcx,r14; call) is this function.", "checked_builds": ["1.0.0.3840", "1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone (contributor's own scripts)", "cdal resolve"]}
     },
     {
       "id": 6148,
@@ -613,13 +599,12 @@
           "pattern": "rtti .?AVServerContentsMiscActorComponent@pa@@",
           "ops": [
             "ptr 0x98",
-            "add 0x43C",
-            "expect 4C 8D 35 ?? ?? ?? ?? 4C 89 75",
+            "find_in_func 4C 8D 35 ?? ?? ?? ?? 4C 89 75",
             "rip 3 7",
             "expect E9",
             "call"
           ],
-          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds; moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         },
         {
           "pattern": "48 81 EC ?? ?? ?? ?? C5 F8 29 B4 24 ?? ?? ?? ?? 4C 8B FA 4C 8B F1 48 8B 41 08",
@@ -630,19 +615,7 @@
           "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI pa::ServerContentsMiscActorComponent slot 19 (+0x98) loads the callback it registers with lea r14,[rip+X], stored with the component into the delegate; X is a single jmp to this function.",
-        "checked_builds": [
-          "1.0.0.3840",
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "capstone (contributor's own scripts)",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 0, "how": "RTTI pa::ServerContentsMiscActorComponent slot 19 (+0x98) loads the callback it registers with lea r14,[rip+X], stored with the component into the delegate; X is a single jmp to this function.", "checked_builds": ["1.0.0.3840", "1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone (contributor's own scripts)", "cdal resolve"]}
     },
     {
       "id": 6149,
@@ -671,12 +644,11 @@
             "add 0x47C",
             "expect E8 ?? ?? ?? ?? 8B 45 ?? 85 C0",
             "call",
-            "add 0x1BAD",
-            "expect 45 0F B7 C6 48 8D 94 24 ?? ?? ?? ?? 48 8B 89 ?? ?? ?? ?? E8",
+            "find_in_func 45 0F B7 C6 48 8D 94 24 ?? ?? ?? ?? 48 8B 89 ?? ?? ?? ?? E8",
             "add 19",
             "call"
           ],
-          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds; moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         },
         {
           "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 55 57 41 54 41 56 41 57 48 8B EC 48 83 EC ?? 41 0F B7 D9",
@@ -684,19 +656,7 @@
           "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI pa::ServerSequencerStage_StageChartProcessor slot 79 (+0x278), the stage-chart command that runs set_exchangeTradeItem, calls Inventory::ExchangeTradeItem (ID 6150); that function's only call of this one passes the royal post handle (movzx r8d,r14w), the status (lea rdx,[rsp+..]) and the royal supply object (mov rcx,[rcx+..]), after the payment.",
-        "checked_builds": [
-          "1.0.0.3840",
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "capstone (contributor's own scripts)",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 0, "how": "RTTI pa::ServerSequencerStage_StageChartProcessor slot 79 (+0x278), the stage-chart command that runs set_exchangeTradeItem, calls Inventory::ExchangeTradeItem (ID 6150); that function's only call of this one passes the royal post handle (movzx r8d,r14w), the status (lea rdx,[rsp+..]) and the royal supply object (mov rcx,[rcx+..]), after the payment.", "checked_builds": ["1.0.0.3840", "1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone (contributor's own scripts)", "cdal resolve"]}
     },
     {
       "id": 6150,

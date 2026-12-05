@@ -46,7 +46,7 @@
       "id": 801,
       "name": "CharacterCustomizationController::NormalizeDecoration",
       "kind": "function",
-      "description": "Entry the barber UI calls to turn a requested decoration value into the value SetDecoration (ID 800) stores. Checked by offline disassembly and unique signature resolution on 3392/3424/3446/3460/3462; no in-game validation; not established on 2976 (see ID 800). The ID's address is a 5-byte `jmp rel32` thunk in .xtext that the exception table does not list as a function. The jump goes to the body in the protector-mutated .text region (0x91E1440 on 3462, 0x90B9FF0 on 3460, 0x91731E0 on 3446, 0x922F2E0 on 3392). The body moves between builds while the thunk stays put on 3460/3462, and the body's bytes are mutated, so the signature finds the thunk through the barber UI's call that precedes its SetDecoration call. A function hook on this ID hooks the thunk; a patch of the body must follow the jump. RCX = controller, EDX = decoration index, R8B = requested value (0xFF = use the default). Observed in the 3462 body: AL = 0xFF when the controller has no decoration table (+0x130) or the table's byte +0x15 is 1. Otherwise it takes the 0x98-byte record: R8B 0xFF selects the record's default (+0x82) or an override from the table at +0x110; the value is clamped to the record's range +0x80..+0x81 and may be lowered further through the table at +0x128. Returns the value in AL. Character Creator 9.1.21 calls it. See docs/research/CHARACTER_APPEARANCE.md. The calling shape was reviewed on each build listed in the prototype; see docs/research/PROTOTYPE_REVIEW.md. It does not establish a safe native or Lua call. On 1.0.0.3663 the decoration records are 0xB0 bytes (0x98 on 1.0.0.3576), and the three bytes it reads are at +0x7C/+0x7D/+0x7E instead of +0x80/+0x81/+0x82. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3840 the jmp thunk is at 0x86B540 (jmp 0x927F320).",
+      "description": "Entry the barber UI calls to turn a requested decoration value into the value SetDecoration (ID 800) stores. The ID's address is a 5-byte jmp rel32 thunk in .xtext that jumps to the protector-mutated body (0x86B540 -> jmp 0x942C670 on 1.0.0.3850). RCX = controller, EDX = decoration index, R8B = requested value (0xFF = use the default). On 1.0.0.3576 and earlier, decoration records had stride 0x98 with default/range bytes at +0x80..+0x82. From 1.0.0.3663 through 1.0.0.3850 (verified on 0x942C670), records are 0xB0 bytes (table at +0x130, overrides at +0x110) and the clamp/default bytes are at +0x7C/+0x7D/+0x7E. Character Creator 9.1.21 calls it. See docs/research/CHARACTER_APPEARANCE.md and docs/research/PROTOTYPE_REVIEW.md.",
       "seen_in": "1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462",
       "prototype": {
         "calling_convention": "win64",
@@ -98,7 +98,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The barber selection path calls this E9 thunk and passes its AL to SetDecoration. Its destination uses the controller’s +0x130 table, defaults and clamps against bytes +0x7C/+0x7D/+0x7E of 0xB0-byte records, and checks the +0x110 and +0x128 overrides.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The barber selection path calls this E9 thunk and passes its AL to SetDecoration. Its destination uses the controller’s +0x130 table, defaults and clamps against bytes +0x7C/+0x7D/+0x7E of 0xB0-byte records, and checks the +0x110 and +0x128 overrides.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 802,
@@ -130,7 +138,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "SetMeshPart passes controller+0xF8 and the address of a three-byte record to this E9 thunk. Its destination uses count and capacity at +8 and +0xC, grows by half with a minimum of one and appends the three bytes.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "SetMeshPart passes controller+0xF8 and the address of a three-byte record to this E9 thunk. Its destination uses count and capacity at +8 and +0xC, grows by half with a minimum of one and appends the three bytes.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 803,
@@ -155,7 +171,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Barber slot 20 passes the controller and the secondary pointer at [character+0xB8]+0x10. The callee checks counts at +0x98/+0xA8/+0xB8, checks +0xD8 on the appearance object reached through +0x60, and calls the pending-change builder with stack storage.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Barber slot 20 passes the controller and the secondary pointer at [character+0xB8]+0x10. The callee checks counts at +0x98/+0xA8/+0xB8, checks +0xD8 on the appearance object reached through +0x60, and calls the pending-change builder with stack storage.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 804,
@@ -213,7 +237,15 @@
           "1.0.0.3462"
         ]
       },
-      "game_code": {"signature": 2, "how": "SetDecoration calls this helper when its byte array needs room. The callee compares EDX with capacity at +0xC, selects an allocator via TLS, copies count bytes from the old array, frees it, stores the new pointer and capacity and returns AL=1, with AL=0 on the no-growth path.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "SetDecoration calls this helper when its byte array needs room. The callee compares EDX with capacity at +0xC, selects an allocator via TLS, copies count bytes from the old array, frees it, stores the new pointer and capacity and returns AL=1, with AL=0 on the no-growth path.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 805,
@@ -239,7 +271,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The appearance-table XML loader is the sole direct caller. This callee dereferences RDX and references CustomizationFile, MeshParamFile, DecorationParamFile, CharacterScale and HeadScale while reading one appearance entry.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The appearance-table XML loader is the sole direct caller. This callee dereferences RDX and references CustomizationFile, MeshParamFile, DecorationParamFile, CharacterScale and HeadScale while reading one appearance entry.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 806,
@@ -265,7 +305,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Slot 1 of pa::ClientFrameEventModelAttachmentSocket and the PrefabBinding/PartsBinding builder call this entry. It spills all four register arguments, tests both counts at [R8] and [R9], and has mov r10,r9 at +0x74.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Slot 1 of pa::ClientFrameEventModelAttachmentSocket and the PrefabBinding/PartsBinding builder call this entry. It spills all four register arguments, tests both counts at [R8] and [R9], and has mov r10,r9 at +0x74.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 807,
@@ -289,7 +337,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 1, "how": "The function referencing _skinnedMeshComponentCustomGameData stores this RIP-relative table at object+0 and another table at +0x28. A second writer stores the same table at +0 and the preceding slot is a code pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The function referencing _skinnedMeshComponentCustomGameData stores this RIP-relative table at object+0 and another table at +0x28. A second writer stores the same table at +0 and the preceding slot is a code pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 808,
@@ -313,7 +369,16 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 1, "how": "The constructor that references SkinnedMeshObjectInfoContext installs this table at object+0 after the base table, then clears +0x18, +0x20, +0x28, +0x30 and +0x38. A second writer installs the same table.", "checked_builds": ["1.0.0.3663", "1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The constructor that references SkinnedMeshObjectInfoContext installs this table at object+0 after the base table, then clears +0x18, +0x20, +0x28, +0x30 and +0x38. A second writer installs the same table.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 809,
@@ -399,7 +464,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Slot 5 of the RTTI-identified appearance-table async loading task calls this entry with RCX intact. It reads the task’s +0x10 table and +0x28 input, loads the XML, calls the appearance parser and produces a result tested in AL.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Slot 5 of the RTTI-identified appearance-table async loading task calls this entry with RCX intact. It reads the task’s +0x10 table and +0x28 input, loads the XML, calls the appearance parser and produces a result tested in AL.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1098,
@@ -425,7 +498,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The barber selection handler passes the controller and mesh selection to this entry. It skips part 7, uses the +0x128 mapping table, queues the part/previous/new record through controller+0xF8 and writes the selection through controller+0xA0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The barber selection handler passes the controller and mesh selection to this entry. It skips part 7, uses the +0x128 mapping table, queues the part/previous/new record through controller+0xF8 and writes the selection through controller+0xA0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1146,
@@ -450,7 +531,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Barber vtable slot 136 passes the UI context in RCX and a selection in EDX. The callee obtains the controller, chooses records using that selection and conditionally calls SetMeshPart or the NormalizeDecoration and SetDecoration pair.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Barber vtable slot 136 passes the UI context in RCX and a selection in EDX. The callee obtains the controller, chooses records using that selection and conditionally calls SetMeshPart or the NormalizeDecoration and SetDecoration pair.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1147,
@@ -512,7 +601,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "Rebuild calls this builder with the controller and stack change-set storage. It checks the +0x98/+0xA8/+0xB8 counts and obtains appearance through +0x60, then references CharacterPartController* and PreloadMaterialParameterList as it builds its part/material data.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Rebuild calls this builder with the controller and stack change-set storage. It checks the +0x98/+0xA8/+0xB8 counts and obtains appearance through +0x60, then references CharacterPartController* and PreloadMaterialParameterList as it builds its part/material data.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

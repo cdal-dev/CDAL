@@ -132,7 +132,7 @@
       "kind": "function"
     },
     {
-      "name": "Unclassified::AllYourSpecialMountsFunctionJ",
+      "name": "pa::ServerMercenaryClanActorComponent::Slot13",
       "kind": "function"
     },
     {
@@ -196,7 +196,7 @@
       },
       {
         "ids": [
-          "Unclassified::AllYourSpecialMountsFunctionJ"
+          "pa::ServerMercenaryClanActorComponent::Slot13"
         ],
         "n": 1
       },
@@ -557,7 +557,7 @@
         "pa::ServerVaryElementalStatBuffProcessor::Slot2",
         "Unclassified::WhiteCrowCompanionSiteG",
         "pa::ServerMercenaryClanActorComponent::Slot9",
-        "Unclassified::AllYourSpecialMountsFunctionJ",
+        "pa::ServerMercenaryClanActorComponent::Slot13",
         "pa::ServerMercenaryClanActorComponent::Slot38",
         "pa::ServerMercenaryClanActorComponent::Slot56",
         "pa::ServerMercenaryClanActorComponent::Slot42",
@@ -687,7 +687,7 @@
         "pa::ServerVaryElementalStatBuffProcessor::Slot2",
         "Unclassified::WhiteCrowCompanionSiteG",
         "pa::ServerMercenaryClanActorComponent::Slot9",
-        "Unclassified::AllYourSpecialMountsFunctionJ",
+        "pa::ServerMercenaryClanActorComponent::Slot13",
         "pa::ServerMercenaryClanActorComponent::Slot38",
         "pa::ServerMercenaryClanActorComponent::Slot56",
         "pa::ServerMercenaryClanActorComponent::Slot42",

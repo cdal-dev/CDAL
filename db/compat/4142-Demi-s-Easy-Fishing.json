@@ -12,35 +12,35 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::DemisEasyFishingFunctionA",
+   "name": "FishingScript::FISHING_CASTING",
    "kind": "function"
   },
   {
-   "name": "Unclassified::DemisEasyFishingFunctionB",
+   "name": "FishingScript::FISHING_LURE_WAIT",
    "kind": "function"
   },
   {
-   "name": "Unclassified::DemisEasyFishingFunctionC",
+   "name": "FishingScript::FISHING_LURE_CONTROL_WAIT",
    "kind": "function"
   },
   {
-   "name": "Unclassified::DemisEasyFishingFunctionD",
+   "name": "FishingScript::FISHING_HOOK_SET",
    "kind": "function"
   },
   {
-   "name": "Unclassified::FishingScopeHandlerA",
+   "name": "FishingScript::FISHING_CATCH_ING",
    "kind": "function"
   },
   {
-   "name": "Unclassified::DemisEasyFishingFunctionE",
+   "name": "FishingScript::FISHING_GET_START",
    "kind": "function"
   },
   {
-   "name": "Unclassified::FishingScopeHandlerB",
+   "name": "FishingScript::FISHING_CANCEL",
    "kind": "function"
   },
   {
-   "name": "Unclassified::DemisEasyFishingFunctionF",
+   "name": "FishingScript::CheckFishingResult_Callee",
    "kind": "function"
   }
  ],
@@ -50,49 +50,49 @@
   "groups": [
    {
     "ids": [
-     "Unclassified::DemisEasyFishingFunctionA"
+     "FishingScript::FISHING_CASTING"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::DemisEasyFishingFunctionB"
+     "FishingScript::FISHING_LURE_WAIT"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::DemisEasyFishingFunctionC"
+     "FishingScript::FISHING_LURE_CONTROL_WAIT"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::DemisEasyFishingFunctionD"
+     "FishingScript::FISHING_HOOK_SET"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::DemisEasyFishingFunctionE"
+     "FishingScript::FISHING_GET_START"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::DemisEasyFishingFunctionF"
+     "FishingScript::CheckFishingResult_Callee"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::FishingScopeHandlerA"
+     "FishingScript::FISHING_CATCH_ING"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::FishingScopeHandlerB"
+     "FishingScript::FISHING_CANCEL"
     ],
     "n": 1
    },
@@ -240,14 +240,14 @@
    ],
    "ids": [
     "Unclassified::KeyedWorldLookup",
-    "Unclassified::DemisEasyFishingFunctionA",
-    "Unclassified::DemisEasyFishingFunctionB",
-    "Unclassified::DemisEasyFishingFunctionC",
-    "Unclassified::DemisEasyFishingFunctionD",
-    "Unclassified::FishingScopeHandlerA",
-    "Unclassified::DemisEasyFishingFunctionE",
-    "Unclassified::FishingScopeHandlerB",
-    "Unclassified::DemisEasyFishingFunctionF"
+    "FishingScript::FISHING_CASTING",
+    "FishingScript::FISHING_LURE_WAIT",
+    "FishingScript::FISHING_LURE_CONTROL_WAIT",
+    "FishingScript::FISHING_HOOK_SET",
+    "FishingScript::FISHING_CATCH_ING",
+    "FishingScript::FISHING_GET_START",
+    "FishingScript::FISHING_CANCEL",
+    "FishingScript::CheckFishingResult_Callee"
    ],
    "other_hooks": 0,
    "counts": true
@@ -318,14 +318,14 @@
    ],
    "ids": [
     "Unclassified::KeyedWorldLookup",
-    "Unclassified::DemisEasyFishingFunctionA",
-    "Unclassified::DemisEasyFishingFunctionB",
-    "Unclassified::DemisEasyFishingFunctionC",
-    "Unclassified::DemisEasyFishingFunctionD",
-    "Unclassified::FishingScopeHandlerA",
-    "Unclassified::DemisEasyFishingFunctionE",
-    "Unclassified::FishingScopeHandlerB",
-    "Unclassified::DemisEasyFishingFunctionF"
+    "FishingScript::FISHING_CASTING",
+    "FishingScript::FISHING_LURE_WAIT",
+    "FishingScript::FISHING_LURE_CONTROL_WAIT",
+    "FishingScript::FISHING_HOOK_SET",
+    "FishingScript::FISHING_CATCH_ING",
+    "FishingScript::FISHING_GET_START",
+    "FishingScript::FISHING_CANCEL",
+    "FishingScript::CheckFishingResult_Callee"
    ],
    "other_hooks": 0,
    "counts": true

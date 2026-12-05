@@ -13,7 +13,13 @@
           "ops": [],
           "source": "CDAL day-5 equipment mapping; five supplied images, unique matches and reachable instruction/caller checks. Offline only."
         },
-        {"pattern": "0F B7 B7 CA 00 00 00 0F B7 5F 08 49 8B CD E8 ?? ?? ?? ?? 48 85 C0 75 ?? B8 FF FF 00 00 EB ??", "ops": ["add -0x158"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "0F B7 B7 CA 00 00 00 0F B7 5F 08 49 8B CD E8 ?? ?? ?? ?? 48 85 C0 75 ?? B8 FF FF 00 00 EB ??",
+          "ops": [
+            "add -0x158"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -48,7 +54,15 @@
           "1.0.0.3479"
         ]
       },
-      "game_code": {"signature": 1, "how": "The actor entry saves RDX as the result, R8 as the item view and R9W as the tag, with a separate path for tag 0xFFFF. The client branch reads view+0xCA and view+8, derives the bucket from the row via the holder, then passes bucket in R8W, index in R9W and tag on the stack to the equipment call.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The actor entry saves RDX as the result, R8 as the item view and R9W as the tag, with a separate path for tag 0xFFFF. The client branch reads view+0xCA and view+8, derives the bucket from the row via the holder, then passes bucket in R8W, index in R9W and tag on the stack to the equipment call.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 281,
@@ -96,7 +110,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 2, "how": "Signed DX must exceed -1 and be below signed16(group+0x20). The success branch returns [group+0x18]+tag*0x70 and the other branch uses the local-static guard before returning the shared default by address.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Signed DX must exceed -1 and be below signed16(group+0x20). The success branch returns [group+0x18]+tag*0x70 and the other branch uses the local-static guard before returning the shared default by address.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 282,
@@ -111,7 +133,19 @@
           "ops": [],
           "source": "CDAL day-5 equipment mapping; five supplied images, unique matches and reachable instruction/caller checks. Offline only."
         },
-        {"pattern": "rtti .?AVConditionData_CheckCurrentEquipSlotName@pa@@", "ops": ["ptr 0xA8", "expect E9", "rip 1 5", "add 0x8A", "expect E8", "rip 1 5", "expect 48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 41 56 48 83 EC ?? 41 8B F8 4C 8B F2"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVConditionData_CheckCurrentEquipSlotName@pa@@",
+          "ops": [
+            "ptr 0xA8",
+            "expect E9",
+            "rip 1 5",
+            "add 0x8A",
+            "expect E8",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 41 56 48 83 EC ?? 41 8B F8 4C 8B F2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -140,7 +174,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "The CheckCurrentEquipSlotName condition's slot 21 calls the helper with the equipment component, the address of a 32-bit name key and occurrence zero. The helper selects the owner's equipslotinfo group, matches definition+0x30 by occurrence, returns 0xFFFF on failure and may use definition+0x64 if the selected slot lacks a record.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The CheckCurrentEquipSlotName condition's slot 21 calls the helper with the equipment component, the address of a 32-bit name key and occurrence zero. The helper selects the owner's equipslotinfo group, matches definition+0x30 by occurrence, returns 0xFFFF on failure and may use definition+0x64 if the selected slot lacks a record.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 283,
@@ -203,7 +245,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 3, "how": "R8W selects a statusinfo row, and the actor-specific mapping indexes 0x20-byte entries at RCX+0x18 on the static path. The other path gets a regenerating entry and forwards the original R9 time, or stores the shared fallback, and the routine returns RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "R8W selects a statusinfo row, and the actor-specific mapping indexes 0x20-byte entries at RCX+0x18 on the static path. The other path gets a regenerating entry and forwards the original R9 time, or stores the shared fallback, and the routine returns RDX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 284,
@@ -232,7 +282,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "ClientEquipSlotActorComponent slot 22 follows the stored jump to code that forms the end pointer from records+[storage+0x10]*0xD0 and advances by 0xD0 per comparison. The server snapshot independently uses the same 0xD0 source stride when copying into 0xC8-byte items.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "ClientEquipSlotActorComponent slot 22 follows the stored jump to code that forms the end pointer from records+[storage+0x10]*0xD0 and advances by 0xD0 per comparison. The server snapshot independently uses the same 0xD0 source stride when copying into 0xC8-byte items.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 285,
@@ -261,7 +319,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "ClientEquipSlotActorComponent slot 22 compares the requested word tag with record+0xC8 inside its 0xD0-byte traversal. The server snapshot reads the same word from each source record to choose its destination slot.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "ClientEquipSlotActorComponent slot 22 compares the requested word tag with record+0xC8 inside its 0xD0-byte traversal. The server snapshot reads the same word from each source record to choose its destination slot.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1027,
@@ -275,9 +341,24 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 2, worker 2)"
         },
-        {"pattern": "C7 44 24 ?? AB 0F 00 00 4C 8D 0D ?? ?? ?? ?? 4C 8D 05 ?? ?? ?? ?? 48 8B 49 10 E8 ?? ?? ?? ??", "ops": ["add -0xB5B", "expect 44 88 4C 24 ?? 66 44 89 44 24 ?? 48 89 54 24 ?? 48 89 4C 24 ??"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "C7 44 24 ?? AB 0F 00 00 4C 8D 0D ?? ?? ?? ?? 4C 8D 05 ?? ?? ?? ?? 48 8B 49 10 E8 ?? ?? ?? ??",
+          "ops": [
+            "add -0xB5B",
+            "expect 44 88 4C 24 ?? 66 44 89 44 24 ?? 48 89 54 24 ?? 48 89 4C 24 ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The routine emits pa::ServerEquipSlotActorComponent::processUnequipThrowItem together with sql->throwItem(). Its entry saves RCX, writable RDX, R8W and R9B, uses the fifth argument and returns the result pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The routine emits pa::ServerEquipSlotActorComponent::processUnequipThrowItem together with sql->throwItem(). Its entry saves RCX, writable RDX, R8W and R9B, uses the fifth argument and returns the result pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1029,
@@ -294,9 +375,23 @@
           ],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 2, worker 2)"
         },
-        {"pattern": "66 39 42 08 74 ?? 48 83 7A 10 00 7E ?? 0F B6 44 24 ?? 88 44 24 ?? 44 88 4C 24 ?? 45 0F B7 C8", "ops": ["add -0x53"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "66 39 42 08 74 ?? 48 83 7A 10 00 7E ?? 0F B6 44 24 ?? 88 44 24 ?? 44 88 4C 24 ?? 45 0F B7 C8",
+          "ops": [
+            "add -0x53"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The routine scans RCX+0xA0 in 0xD0-byte steps for R8W at record+0xC8 and requires row+8 to differ from 0xFFFF and amount+0x10 to be positive. It then forwards the original RDX in R8, the tag in R9W and both byte arguments on the stack to the helper that references RefCountedPtr<ItemDyeDataOnProcessing>.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The routine scans RCX+0xA0 in 0xD0-byte steps for R8W at record+0xC8 and requires row+8 to differ from 0xFFFF and amount+0x10 to be positive. It then forwards the original RDX in R8, the tag in R9W and both byte arguments on the stack to the helper that references RefCountedPtr<ItemDyeDataOnProcessing>.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1049,
@@ -310,9 +405,21 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 2, worker 3)"
         },
-        {"pattern": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 31 DB 48 89 D7 48 89 CE 39 5A 08 76 1C 0F 1F 40 00 89 D8 48 69 C8 C8 00 00 00 48 03 0F E8", "ops": [], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor written by a review of a doubt about this ID (2026-11-21)"}
+        {
+          "pattern": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 31 DB 48 89 D7 48 89 CE 39 5A 08 76 1C 0F 1F 40 00 89 D8 48 69 C8 C8 00 00 00 48 03 0F E8",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor written by a review of a doubt about this ID (2026-11-21)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Settled by a review of a doubt about this ID (bytes anchor): Stored 0xCDFE350 (3663) / 0xC832440 (3732) is the body: loop calling 3385 on 0xC8-byte destination items, mov dword [rdi+8],0, calls 3392 and the reserve, then movsx ecx,word [rbx+0xC8]; imul 0xC8; call 1006 per 0xD0-byte source record. All native callers call a lone 'jmp body' thunk (0x2302CF0 on 3663, 0x2304970 on 3732). The description doesn't say which of the two the ID names.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Settled by a review of a doubt about this ID (bytes anchor): Stored 0xCDFE350 (3663) / 0xC832440 (3732) is the body: loop calling 3385 on 0xC8-byte destination items, mov dword [rdi+8],0, calls 3392 and the reserve, then movsx ecx,word [rbx+0xC8]; imul 0xC8; call 1006 per 0xD0-byte source record. All native callers call a lone 'jmp body' thunk (0x2302CF0 on 3663, 0x2304970 on 3732). The description doesn't say which of the two the ID names.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1050,
@@ -326,9 +433,24 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 2, worker 3)"
         },
-        {"pattern": "rtti .?AVServerEquipSlotActorComponent@pa@@", "ops": ["ptr 0x68", "expect 48 89 54 24 ?? 53 55 56 57 41 54 41 55 41 56 41 57 48 83 EC ?? 4C 8B F2 48 8B E9"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVServerEquipSlotActorComponent@pa@@",
+          "ops": [
+            "ptr 0x68",
+            "expect 48 89 54 24 ?? 53 55 56 57 41 54 41 55 41 56 41 57 48 83 EC ?? 4C 8B F2 48 8B E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Slot 13 of pa::ServerEquipSlotActorComponent saves the component and writable result and opens a native read scope. It copies the indexed 0xD0-byte records into temporary 0xC8-byte item slots, processes occupied items and destroys the temporaries before returning the status pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Slot 13 of pa::ServerEquipSlotActorComponent saves the component and writable result and opens a native read scope. It copies the indexed 0xD0-byte records into temporary 0xC8-byte item slots, processes occupied items and destroys the temporaries before returning the status pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1039,
@@ -375,9 +497,27 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop pass 2, w9)"
         },
-        {"pattern": "rtti .?AVConditionData_CheckEquipType@pa@@", "ops": ["ptr 0xA8", "add 0xB4", "expect E8", "rip 1 5", "expect 48 89 5C 24 ?? 4C 89 4C 24 ?? 44 89 44 24 ?? 48 89 54 24 ??"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVConditionData_CheckEquipType@pa@@",
+          "ops": [
+            "ptr 0xA8",
+            "add 0xB4",
+            "expect E8",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 4C 89 4C 24 ?? 44 89 44 24 ?? 48 89 54 24 ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "CheckEquipType slot 21 gets the actor's equipment component and passes RDX for result, R8D for the name selector and R9 for a list of 32-bit keys. The callee checks the selector against the actor-selected slot definitions at +0x30, tests the requested keys and returns the status pointer after writing zero on the matching path.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "CheckEquipType slot 21 gets the actor's equipment component and passes RDX for result, R8D for the name selector and R9 for a list of 32-bit keys. The callee checks the selector against the actor-selected slot definitions at +0x30, tests the requested keys and returns the status pointer after writing zero on the matching path.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1108,
@@ -411,7 +551,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The equipslotinfo loader's definition wrapper passes the reader in RCX and the destination in RDX. The routine logs the Korean EquipInfo read failures for _stringKey, _key, _isBlocked, _uiComponentName, _attackedMaterialSlotNo and _list, passing destination+0x18 to the list reader.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The equipslotinfo loader's definition wrapper passes the reader in RCX and the destination in RDX. The routine logs the Korean EquipInfo read failures for _stringKey, _key, _isBlocked, _uiComponentName, _attackedMaterialSlotNo and _list, passing destination+0x18 to the list reader.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1111,
@@ -430,9 +578,25 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w1)"
         },
-        {"pattern": "48 8D 57 18 48 8B CB E8 ?? ?? ?? ?? 84 C0 75 09 48 8D 0D ?? ?? ?? ?? EB 24 48 8D 57 28 48 8B CB", "ops": ["add 7", "expect E8", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8D 57 18 48 8B CB E8 ?? ?? ?? ?? 84 C0 75 09 48 8D 0D ?? ?? ?? ?? EB 24 48 8D 57 28 48 8B CB",
+          "ops": [
+            "add 7",
+            "expect E8",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The call with RCX as reader and RDX as the EquipInfo list at destination+0x18 is followed by the Korean _list read-failure diagnostic if it fails. The callee reads the count, grows the vector, reads each temporary element and copies it into a 0x70-byte slot.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The call with RCX as reader and RDX as the EquipInfo list at destination+0x18 is followed by the Korean _list read-failure diagnostic if it fails. The callee reads the count, grows the vector, reads each temporary element and copies it into a 0x70-byte slot.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1194,
@@ -446,9 +610,27 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w6)"
         },
-        {"pattern": "rtti .?AVServerEquipSlotActorComponent@pa@@", "ops": ["ptr 0x68", "add 0x283", "expect E8", "rip 1 5", "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 56 57 41 54 41 56 41 57 48 83 EC ?? 41 0F BF F9 45 0F B6 F8"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVServerEquipSlotActorComponent@pa@@",
+          "ops": [
+            "ptr 0x68",
+            "add 0x283",
+            "expect E8",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 56 57 41 54 41 56 41 57 48 83 EC ?? 41 0F BF F9 45 0F B6 F8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The server snapshot in slot 13 calls the dispatcher with an occupied item, a byte mode and a word slot. It checks the actor's slot definitions, derives a flag from the mode and the word-slot list, then forwards the item, mode, slot and flag to two helpers, the second of which reaches the keyed status update path.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The server snapshot in slot 13 calls the dispatcher with an occupied item, a byte mode and a word slot. It checks the actor's slot definitions, derives a flag from the mode and the word-slot list, then forwards the item, mode, slot and flag to two helpers, the second of which reaches the keyed status update path.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1142,
@@ -481,7 +663,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 4, "how": "The entry rejects DX=0xFFFF, then resolves DX and every candidate word from the RCX list through the equiptypeinfo lookup and compares the dword at row+8. It stops at the first 0xFFFF word or when the count at RCX+8 is exhausted.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "The entry rejects DX=0xFFFF, then resolves DX and every candidate word from the RCX list through the equiptypeinfo lookup and compares the dword at row+8. It stops at the first 0xFFFF word or when the count at RCX+8 is exhausted.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1143,
@@ -516,7 +706,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 4, "how": "The function rejects 0xFFFF at item definition+0x4A and uses the DX row to look up characterinfo, rejecting its 0xFFFF equipment group at +0x9E. It gathers matching item data and then calls the separate group test with the item definition and character equipment group.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "The function rejects 0xFFFF at item definition+0x4A and uses the DX row to look up characterinfo, rejecting its 0xFFFF equipment group at +0x9E. It gathers matching item data and then calls the separate group test with the item definition and character equipment group.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1351,
@@ -559,7 +757,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 4, "how": "Inside GetValueByKey on both builds, mov rax,[r14+0x18] loads the static array base. The next instructions scale the mapped index by 0x20, read the entry's first qword and store it through RSI, the original output pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "Inside GetValueByKey on both builds, mov rax,[r14+0x18] loads the static array base. The next instructions scale the mapped index by 0x20, read the entry's first qword and store it through RSI, the original output pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1338,
@@ -571,7 +777,8 @@
         {
           "pattern": "rtti .?AVClientEquipSlotActorComponent@pa@@",
           "ops": [
-            "ptr 0xB0"
+            "ptr 0xB0",
+            "expect E9"
           ],
           "source": "Trinity (XeTrinityz) pattern on Nexus and its source, reviewed offline: RTTI slot 22 and its entry jump checked on 1.0.0.2976/3392/3424/3446/3460/3462/3479"
         },
@@ -584,7 +791,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0x997A4B0 on 1.0.0.3663, 0x96949A0 on 1.0.0.3732). Slot 22 (+0xB0) of the RTTI-identified ClientEquipSlotActorComponent vtable holds the stored entry, a single jmp to that body (PF-045).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0x997A4B0 on 1.0.0.3663, 0x96949A0 on 1.0.0.3732). Slot 22 (+0xB0) of the RTTI-identified ClientEquipSlotActorComponent vtable holds the stored entry, a single jmp to that body (PF-045).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3848,
@@ -613,7 +828,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by TrocTrRepairItemToEquipSlotAck::Receive; decompiled: sequence gate at +0x18, finds 0xD0-byte record by slot tag at +0xC8, writes durability to +0x40, notifies.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by TrocTrRepairItemToEquipSlotAck::Receive; decompiled: sequence gate at +0x18, finds 0xD0-byte record by slot tag at +0xC8, writes durability to +0x40, notifies.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3849,
@@ -643,7 +866,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Instruction mov [rbx+0x40],di in 3848, right after the old endurance is loaded into ax.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Instruction mov [rbx+0x40],di in 3848, right after the old endurance is loaded into ax.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3850,
@@ -672,7 +903,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by TrocTrRepairItemToInventoryAck::Receive; writes endurance r12w to item+0x40.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by TrocTrRepairItemToInventoryAck::Receive; writes endurance r12w to item+0x40.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3851,
@@ -702,7 +941,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Instruction mov [rbx+0x40],r12w in 3850.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Instruction mov [rbx+0x40],r12w in 3850.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3852,
@@ -728,7 +975,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the only function that loads RepairData's field-read failure messages (\"RepairData의 _<field>를 읽어들이는데 실패했다.\" and the like) is the stored address on 1.0.0.3663 and 1.0.0.3732. The signature starts from the one lea that loads one of them.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Scripted blind run from the name alone: the only function that loads RepairData's field-read failure messages (\"RepairData의 _<field>를 읽어들이는데 실패했다.\" and the like) is the stored address on 1.0.0.3663 and 1.0.0.3732. The signature starts from the one lea that loads one of them.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3853,
@@ -757,7 +1012,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RepairData reader (0x2679410 on 3732) stores a 1-byte field at record+4 between u16 at +2 and u64 at +8; its error string names _repairStyle; FindRepairRecipe compares byte [rax+4].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RepairData reader (0x2679410 on 3732) stores a 1-byte field at record+4 between u16 at +2 and u64 at +8; its error string names _repairStyle; FindRepairRecipe compares byte [rax+4].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3854,
@@ -787,7 +1050,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In the RepairData reader the 2-byte read goes to record+2; error string names _repairValue.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In the RepairData reader the 2-byte read goes to record+2; error string names _repairValue.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3855,
@@ -816,7 +1087,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In the RepairData reader the 8-byte read goes to record+8; error string names _resourceItemCount.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In the RepairData reader the 8-byte read goes to record+8; error string names _resourceItemCount.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3856,
@@ -843,7 +1122,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrRepairItemAllReq; shares the receiver packet-length prologue.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrRepairItemAllReq; shares the receiver packet-length prologue.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3857,
@@ -870,7 +1157,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrRepairItemToEquipSlotAck; decompiled: reads u16,u16,u32, calls 0xADB830, writes status 0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrRepairItemToEquipSlotAck; decompiled: reads u16,u16,u32, calls 0xADB830, writes status 0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3858,
@@ -897,7 +1192,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrRepairItemToEquipSlotReq.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrRepairItemToEquipSlotReq.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 5691,
@@ -952,7 +1255,15 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3576, 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {"signature": 1, "how": "its own entry bytes; the function uses the string \"sql->repairItemEndurance\" (as 5691 does)", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "its own entry bytes; the function uses the string \"sql->repairItemEndurance\" (as 5691 does)",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3859,
@@ -979,7 +1290,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrRepairItemToInventoryAck; calls 0xB516C0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrRepairItemToInventoryAck; calls 0xB516C0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3860,
@@ -1004,9 +1323,22 @@
             "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC ?? ?? ?? ?? 4D 8B F0 48 8B FA 4C 8B F9 49 8B 58 18 0F B7 4B 03 41 0F B7 40 10",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrRepairItemToInventoryReq; shows the shared packet length check.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrRepairItemToInventoryReq; shows the shared packet length check.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3906,
@@ -1034,7 +1366,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by TrocTrUpdateItemSharedCoolTimeAck::Receive with a vector of 0x20-byte records; loops records keyed by u32 +0 against the map at holder+0x58.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by TrocTrUpdateItemSharedCoolTimeAck::Receive with a vector of 0x20-byte records; loops records keyed by u32 +0 against the map at holder+0x58.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3907,
@@ -1065,7 +1405,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of CommonDecreaseEquipItemEnduranceByPercentBuffProcessor; loads r9 as the new record.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of CommonDecreaseEquipItemEnduranceByPercentBuffProcessor; loads r9 as the new record.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3908,
@@ -1090,9 +1438,22 @@
             "expect 48 89 5C 24 08 48 89 6C 24 10 56 57 41 54"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 56 57 41 54 41 56 41 57 48 83 EC ?? 4D 8B F1 48 8B F2 4C 8B BC 24",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of CommonRestrictUseItemBuffProcessor; loads sixth arg [rsp+0x88] and r9.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of CommonRestrictUseItemBuffProcessor; loads sixth arg [rsp+0x88] and r9.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3909,
@@ -1116,7 +1477,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Calls the ItemInfo repair-list getter, loops 0x10-byte records comparing u16 at +0 and byte at +4, returns the record or null.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Calls the ItemInfo repair-list getter, loops 0x10-byte records comparing u16 at +0 and byte at +4, returns the record or null.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3910,
@@ -1143,7 +1512,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Thread-safe static init guard, then returns [rcx+0x230] or the static fallback via cmove.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Thread-safe static init guard, then returns [rcx+0x230] or the static fallback via cmove.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3911,
@@ -1171,7 +1548,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Reads a presence byte, allocates a 0x10 wrapper, reads u32 count, calls the RepairData record reader per record.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Reads a presence byte, allocates a 0x10 wrapper, reads u32 count, calls the RepairData record reader per record.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3912,
@@ -1200,7 +1585,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The repair-list getter loads the vector-header pointer from ItemInfo+0x230.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The repair-list getter loads the vector-header pointer from ItemInfo+0x230.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3913,
@@ -1221,7 +1614,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): movsxd rate global, imul 10000, cmp 0xF4240 (1,000,000) returning [rcx+8] directly when equal; otherwise calls a scaled-multiply helper with mode 2 and returns movsx of the low word, or [rcx+8] on failure.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): movsxd rate global, imul 10000, cmp 0xF4240 (1,000,000) returning [rcx+8] directly when equal; otherwise calls a scaled-multiply helper with mode 2 and returns movsx of the low word, or [rcx+8] on failure.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3914,
@@ -1249,7 +1650,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The signed dword read by movsxd at the start of the effective-count function (rate x 10000 compared with 1,000,000).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The signed dword read by movsxd at the start of the effective-count function (rate x 10000 compared with 1,000,000).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3915,
@@ -1276,7 +1685,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of ServerChangeEquipItemEnduranceBuffProcessor vtable; checks buff type byte 0x5A, reads actor at [rsp+0xb8] (6th arg), name/occurrence fields +0x90/+0x94 to find equip slot.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of ServerChangeEquipItemEnduranceBuffProcessor vtable; checks buff type byte 0x5A, reads actor at [rsp+0xb8] (6th arg), name/occurrence fields +0x90/+0x94 to find equip slot.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

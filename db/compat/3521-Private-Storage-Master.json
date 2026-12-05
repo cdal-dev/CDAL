@@ -44,11 +44,11 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::ClientMoveItem",
+   "name": "InventoryTransfer::ClientMoveItem",
    "kind": "function"
   },
   {
-   "name": "Unclassified::ClientMoveItem_ActorLookup",
+   "name": "InventoryTransfer::ClientMoveItem_ActorLookup",
    "kind": "code"
   },
   {
@@ -161,13 +161,13 @@
    },
    {
     "ids": [
-     "Unclassified::ClientMoveItem"
+     "InventoryTransfer::ClientMoveItem"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::ClientMoveItem_ActorLookup",
+     "InventoryTransfer::ClientMoveItem_ActorLookup",
      "pa::ClientActorManager::Slot5"
     ],
     "n": 1

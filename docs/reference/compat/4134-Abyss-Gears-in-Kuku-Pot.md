@@ -8,7 +8,7 @@ By **MJ7L** on [Nexus Mods](https://www.nexusmods.com/crimsondesert/mods/4134). 
 
 Checked against 1.0.0.3732: it uses 23 places in the game, 23 of them with a CDAL ID.
 
-CDAL IDs its code matches: `Inventory::GetItem`, `IndexedEntries::GroupByKey`, `Unclassified::WeaponsPotSiteI`, `Unclassified::AbyssGearsInKukuPotFunctionA`, `Unclassified::AbyssGearsInKukuPotSiteE`, `Unclassified::OutfitManagerFunctionS`, `ItemOperation::AppendCheckedEntries`, `Unclassified::AbyssGearsInKukuPotSiteA`, `Unclassified::AbyssGearsInKukuPotSiteB`, `Unclassified::AbyssGearsInKukuPotSiteC`, `Unclassified::AbyssGearsInKukuPotSiteD`, `pa::uiCommonScript::UIGamePlayControlRootItemSocket::Slot115_Callee_Call`, `Unclassified::AbyssGearsInKukuPotSiteF`, `Unclassified::AbyssGearsInKukuPotSiteG`, `Unclassified::AbyssGearsInKukuPotSiteH`, `Unclassified::AbyssGearsInKukuPotSiteI`.
+CDAL IDs its code matches: `Inventory::GetItem`, `IndexedEntries::GroupByKey`, `Unclassified::WeaponsPotSiteI`, `Unclassified::AbyssGearsInKukuPotFunctionA`, `Unclassified::AbyssGearsInKukuPotSiteE`, `Inventory::FindFirstItemSlotByKey`, `ItemOperation::AppendCheckedEntries`, `Unclassified::AbyssGearsInKukuPotSiteA`, `Unclassified::AbyssGearsInKukuPotSiteB`, `Unclassified::AbyssGearsInKukuPotSiteC`, `Unclassified::AbyssGearsInKukuPotSiteD`, `pa::uiCommonScript::UIGamePlayControlRootItemSocket::Slot115_Callee_Call`, `Unclassified::AbyssGearsInKukuPotSiteF`, `Unclassified::AbyssGearsInKukuPotSiteG`, `Unclassified::AbyssGearsInKukuPotSiteH`, `Unclassified::AbyssGearsInKukuPotSiteI`.
 
 **Byte patterns found on 1.0.0.3732: 13 of 13.** This static scan is not an in-game test. Missing patterns may include fallbacks; matched CDAL IDs do not prove that the mod's own code or a particular feature works.
 
@@ -19,10 +19,10 @@ Without CDAL, two mods that hook the same function with their own hook libraries
 | CDAL ID | Other mods |
 |---|---|
 | `IndexedEntries::GroupByKey` | [CD Toolkit - Teleport Trainer and Loot Highlight](4201-CD-Toolkit-Teleport-Trainer-and-Loot-Highlight.md), [Trinity Crimson Desert 2.01.00 Compatibility Update V2 Beta](3273-Trinity-Crimson-Desert-2-01-00-Compatibility-Update-V2-Beta.md), [Winged Kliff](3667-Winged-Kliff.md) |
+| `Inventory::FindFirstItemSlotByKey` | [CD Toolkit - Teleport Trainer and Loot Highlight](4201-CD-Toolkit-Teleport-Trainer-and-Loot-Highlight.md), [Outfit Manager](4029-Outfit-Manager.md) |
 | `Inventory::GetItem` | [Boss Ammo](3755-Boss-Ammo.md), [CD Toolkit - Teleport Trainer and Loot Highlight](4201-CD-Toolkit-Teleport-Trainer-and-Loot-Highlight.md), [Crimson FastLoad](3768-Crimson-FastLoad.md), [Gear Hide Wheel](4183-Gear-Hide-Wheel.md), [Outfit Manager](4029-Outfit-Manager.md), [Super SSJ Transformation](4358-Super-SSJ-Transformation.md), [Weapon's Pot (Storage)](4320-Weapon-s-Pot-Storage.md), [Winged Kliff](3667-Winged-Kliff.md) |
 | `ItemOperation::AppendCheckedEntries` | [CD Toolkit - Teleport Trainer and Loot Highlight](4201-CD-Toolkit-Teleport-Trainer-and-Loot-Highlight.md), [Outfit Loadouts](3767-Outfit-Loadouts.md), [Player Status Modifier (Updated)](2356-Player-Status-Modifier-Updated.md) |
 | `Unclassified::AbyssGearsInKukuPotFunctionA` | [Weapon's Pot (Storage)](4320-Weapon-s-Pot-Storage.md) |
-| `Unclassified::OutfitManagerFunctionS` | [CD Toolkit - Teleport Trainer and Loot Highlight](4201-CD-Toolkit-Teleport-Trainer-and-Loot-Highlight.md), [Outfit Manager](4029-Outfit-Manager.md) |
 | `Unclassified::WeaponsPotSiteI` | [Weapon's Pot (Storage)](4320-Weapon-s-Pot-Storage.md) |
 
 ## In game

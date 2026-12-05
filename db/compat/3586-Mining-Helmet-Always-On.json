@@ -36,7 +36,7 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::EffectParameterBlockVtable_615D3D0",
+   "name": "EffectParameters::FloatParamBlockVtable",
    "kind": "vtable"
   },
   {
@@ -68,11 +68,11 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::OutfitManagerFunctionBE",
+   "name": "pa::ReflectObjectElement::InitBinding",
    "kind": "function"
   },
   {
-   "name": "Unclassified::EffectObjectVtable_615C7D0",
+   "name": "EffectParameters::UInt32ParamBlockVtable",
    "kind": "vtable"
   },
   {
@@ -133,7 +133,7 @@
    {
     "ids": [
      "GameMeshEffectMaterialParameterFloatControlEventData::Slot100_ArrayEnd",
-     "Unclassified::EffectParameterBlockVtable_615D3D0"
+     "EffectParameters::FloatParamBlockVtable"
     ],
     "n": 1
    },
@@ -145,14 +145,14 @@
    },
    {
     "ids": [
-     "Unclassified::EffectObjectVtable_615C7D0",
-     "Unclassified::OutfitManagerFunctionBE"
+     "EffectParameters::UInt32ParamBlockVtable",
+     "pa::ReflectObjectElement::InitBinding"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::EffectParameterBlockVtable_615D3D0",
+     "EffectParameters::FloatParamBlockVtable",
      "pa::gameClientScript::ScriptFunctions_GimmickFrameEvent::Slot70_ParamVtableStore"
     ],
     "n": 1

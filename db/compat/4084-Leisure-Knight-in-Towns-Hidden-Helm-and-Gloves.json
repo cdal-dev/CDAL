@@ -8,7 +8,7 @@
   "scan_build": "1.0.0.3732",
   "ids": [
     {
-      "name": "Unclassified::UsesHelm",
+      "name": "ClientEquipSlotActorComponent::SetHelmVisibility",
       "kind": "function"
     },
     {
@@ -24,7 +24,7 @@
       "kind": "function"
     },
     {
-      "name": "Unclassified::CinematicVisorToggleFunctionA",
+      "name": "Actor::DispatchComponent0xA0Slot41",
       "kind": "function"
     },
     {
@@ -70,7 +70,7 @@
       },
       {
         "ids": [
-          "Unclassified::CinematicVisorToggleFunctionA"
+          "Actor::DispatchComponent0xA0Slot41"
         ],
         "n": 1
       },
@@ -88,7 +88,7 @@
       },
       {
         "ids": [
-          "Unclassified::UsesHelm"
+          "ClientEquipSlotActorComponent::SetHelmVisibility"
         ],
         "n": 1
       }
@@ -117,7 +117,7 @@
         }
       ],
       "ids": [
-        "Unclassified::UsesHelm",
+        "ClientEquipSlotActorComponent::SetHelmVisibility",
         "Appearance::EvaluatePartVisibility",
         "MiniMap::UpdateView",
         "Appearance::NaturalPipeline",
@@ -227,11 +227,11 @@
         }
       ],
       "ids": [
-        "Unclassified::UsesHelm",
+        "ClientEquipSlotActorComponent::SetHelmVisibility",
         "Appearance::EvaluatePartVisibility",
         "Unclassified::ImmersiveGearToggleAutomatorFunctionA",
         "MiniMap::UpdateView",
-        "Unclassified::CinematicVisorToggleFunctionA",
+        "Actor::DispatchComponent0xA0Slot41",
         "Appearance::NaturalPipeline",
         "Unclassified::ImmersiveGearToggleAutomatorFunctionB",
         "UiControl::SetText"
@@ -267,11 +267,11 @@
       "notes": "with FastLoad 437b00ff534e (its hooks aren't this mod's) hang note hang-20261118-024932-26856.txt: Hang: the game's window has not answered Windows for about 25 s. (recovered after 36 s)",
       "cdal": "0.7.6 e31226fff666",
       "ids": [
-        "Unclassified::UsesHelm",
+        "ClientEquipSlotActorComponent::SetHelmVisibility",
         "Appearance::EvaluatePartVisibility",
         "Unclassified::ImmersiveGearToggleAutomatorFunctionA",
         "MiniMap::UpdateView",
-        "Unclassified::CinematicVisorToggleFunctionA",
+        "Actor::DispatchComponent0xA0Slot41",
         "Appearance::NaturalPipeline",
         "Unclassified::ImmersiveGearToggleAutomatorFunctionB",
         "UiControl::SetText"
@@ -308,11 +308,11 @@
       "notes": "with FastLoad ec864e37592d (its hooks aren't this mod's)",
       "cdal": "0.7.8 9a5716644169",
       "ids": [
-        "Unclassified::UsesHelm",
+        "ClientEquipSlotActorComponent::SetHelmVisibility",
         "Appearance::EvaluatePartVisibility",
         "Unclassified::ImmersiveGearToggleAutomatorFunctionA",
         "MiniMap::UpdateView",
-        "Unclassified::CinematicVisorToggleFunctionA",
+        "Actor::DispatchComponent0xA0Slot41",
         "Appearance::NaturalPipeline",
         "Unclassified::ImmersiveGearToggleAutomatorFunctionB",
         "UiControl::SetText"

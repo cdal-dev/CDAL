@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #pragma once
 #include "cdal/cdal.hpp"
+#ifdef CDAL_HAS_HOOKS
+#include "cdal/hooks.h"
+#endif
 
 #include <shared_mutex>
 
@@ -38,6 +41,10 @@ void cdal_runtime_arm_crash_notes();
 // owner "CDAL", first in the chain, in hooks.log like any hook but not counted in session.json.
 // Takes the hook mutex: call it with no lock held. name must outlive the process (a literal).
 bool cdal_runtime_hook_internal(std::uintptr_t target, const char* name, void* detour, void** original);
+// A mid hook cdal.dll places for itself (the watchdog's Game::Update frame signal): owner "CDAL",
+// first in the chain, in hooks.log like any hook but not counted in session.json.
+bool cdal_runtime_hook_mid_internal(std::uintptr_t target, std::uint32_t id, const char* name, cdal_mid_fn fn,
+                                    void* user);
 
 // For hang notes (src/cdal_watchdog.cpp). Never waits: the stuck thread may hold the hook mutex.
 bool cdal_runtime_hooks_try_lock();
@@ -108,8 +115,8 @@ void cdal_session_hook_refused(const char* module, const char* owner);
 void cdal_session_hook_removed(const char* module);
 void cdal_session_foreign_hook(const char* module);
 
-// The feature table (C API 6), kept with the session but in every process. Fixed-size, so the note
-// writers can read it without the heap.
+// The feature table (C API 6, extended in API 9), kept with the session but in every process.
+// Fixed-size, so the note writers can read it without the heap.
 struct CdalFeatureRow {
     char module[96];
     char owner[64];
@@ -117,12 +124,15 @@ struct CdalFeatureRow {
     std::uint32_t state;  // CDAL_FEATURE_ON / CDAL_FEATURE_OFF
     char reason[240];
     std::uint64_t ids;  // hash of the sorted ID set, 0 if none was given
+    std::uint32_t error_code;  // CDAL_FEATURE_ERR_*
 };
 
+enum class CdalFeatureUpdate { Unchanged, Updated, Full };
+
 // Records a feature report. An automatic row (a failed require, feature "") is added once per module
-// and ID set; a named report replaces the automatic row with the same module and IDs. Returns true
-// when the table changed (a new row, or another state or reason), so the caller logs it once.
-bool cdal_session_feature(const CdalFeatureRow& row);
+// and ID set; a named report replaces the automatic row with the same module and IDs.
+CdalFeatureUpdate cdal_session_feature(const CdalFeatureRow& row);
+const char* cdal_feature_error_name(std::uint32_t code);
 
 // Lock-free: true while some failed require() has no name and is still off, so a successful one
 // may need to switch it back on (cdal_session_require_ok). Keeps the success path cheap.
@@ -159,6 +169,8 @@ const char* cdal_session_build();
 void cdal_session_set_state(const char* state);
 // Heap-free: the longest time the game's window stopped answering this run, in seconds.
 void cdal_session_window_stall(std::uint32_t seconds);
+// Heap-free: the longest time Game::Update stopped running while the window answered, in seconds.
+void cdal_session_frame_stall(std::uint32_t seconds);
 
 // The hang watchdog (src/cdal_watchdog.cpp): started by cdal_session_start in the game, unless
 // CDAL\hang-notes.off exists. Windows only.

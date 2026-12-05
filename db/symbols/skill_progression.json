@@ -38,7 +38,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "TrocTrAddSubLevelExperienceAck slot 2 reaches the client wrapper, which calls this routine with the component in RCX, error storage in RDX, a word ordinal in R8W, a signed delta in R9, and two stack output pointers. The target branches on the delta sign, resolves the definition, searches keyed state, applies level bounds and threshold arithmetic, and commits through the shared state update also reached by two server routes.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "TrocTrAddSubLevelExperienceAck slot 2 reaches the client wrapper, which calls this routine with the component in RCX, error storage in RDX, a word ordinal in R8W, a signed delta in R9, and two stack output pointers. The target branches on the delta sign, resolves the definition, searches keyed state, applies level bounds and threshold arithmetic, and commits through the shared state update also reached by two server routes.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 741,
@@ -68,7 +76,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "TrocTrProcessSubLevelIncreaseExperienceOnceTimer slot 2 passes actor component-table slot +0x28 in RCX and a definition pointer in R9. The callee reads its owner at component+8, resolves the definition from R9, obtains native scopes and an adjusted delta, calls 740 with the selected word ordinal, then propagates the update and releases the scopes.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "TrocTrProcessSubLevelIncreaseExperienceOnceTimer slot 2 passes actor component-table slot +0x28 in RCX and a definition pointer in R9. The callee reads its owner at component+8, resolves the definition from R9, obtains native scopes and an adjusted delta, calls 740 with the selected word ordinal, then propagates the update and releases the scopes.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 742,
@@ -83,9 +99,26 @@
           "ops": [],
           "source": "d11-skillmap: unique recipe and native disassembly checked on five authorized images; docs/research/SKILL_PROGRESSION.md. Offline mapping only."
         },
-        {"pattern": "rtti .?AVTrocTrAddSubLevelExperienceAck@pa@@", "ops": ["ptr 0x10", "add 0x2EE", "expect E8 ?? ?? ?? ?? 8B 45 ?? 85 C0", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVTrocTrAddSubLevelExperienceAck@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "add 0x2EE",
+            "expect E8 ?? ?? ?? ?? 8B 45 ?? 85 C0",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "TrocTrAddSubLevelExperienceAck slot 2 reads the actor’s sublevel component at component-table +0x28 and calls this wrapper. The wrapper dereferences the incoming delta and definition data, calls 740 at entry+0x1E4 on both builds with the native output pointers, then performs the client-side follow-up and scope cleanup.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "TrocTrAddSubLevelExperienceAck slot 2 reads the actor’s sublevel component at component-table +0x28 and calls this wrapper. The wrapper dereferences the incoming delta and definition data, calls 740 at entry+0x1E4 on both builds with the native output pointers, then performs the client-side follow-up and scope cleanup.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 743,
@@ -109,7 +142,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "TrocTrResetSkillsIfPossibleReq slot 2 calls this actor handler with the decoded category by pointer. It loads the actor’s knowledge component from component-table +0x150, passes the decoded byte in R8B and zero in R9D to the native reset routine, emits native failure acknowledgements and frees temporary storage.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "TrocTrResetSkillsIfPossibleReq slot 2 calls this actor handler with the decoded category by pointer. It loads the actor’s knowledge component from component-table +0x150, passes the decoded byte in R8B and zero in R9D to the native reset routine, emits native failure acknowledgements and frees temporary storage.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 744,
@@ -136,7 +177,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "UIGamePlayControlRootSkillTree slot 118 reaches the caller that passes the actor’s knowledge component, a byte category in DL and native output storage in R8. The target reads owner at component+8, returns zero for missing owner+0xA0 state or category 3, collects under an actor read scope, then can add a sublevel-derived amount before destroying its temporaries and returning the aggregate in RAX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "UIGamePlayControlRootSkillTree slot 118 reaches the caller that passes the actor’s knowledge component, a byte category in DL and native output storage in R8. The target reads owner at component+8, returns zero for missing owner+0xA0 state or category 3, collects under an actor read scope, then can add a sublevel-derived amount before destroying its temporaries and returning the aggregate in RAX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 745,
@@ -149,13 +198,29 @@
         {
           "pattern": "rtti .?AVTrocTrResetSkillsIfPossibleReq@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
           ],
           "source": "d11-skillmap: unique recipe and native disassembly checked on five authorized images; docs/research/SKILL_PROGRESSION.md. Offline mapping only."
         },
-        {"pattern": "rtti .?AVTrocTrResetSkillsIfPossibleReq@pa@@", "ops": ["ptr 0x10", "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4D 8B F0 48 8B FA"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVTrocTrResetSkillsIfPossibleReq@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4D 8B F0 48 8B FA"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Primary RTTI vtable slot 2 (+0x10) dispatches TrocTrResetSkillsIfPossibleReq on both builds. It decodes the one-byte category under a native scope, forwards it by pointer to the actor handler, and performs scope and packet cleanup.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary RTTI vtable slot 2 (+0x10) dispatches TrocTrResetSkillsIfPossibleReq on both builds. It decodes the one-byte category under a native scope, forwards it by pointer to the actor handler, and performs scope and packet cleanup.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 746,
@@ -168,13 +233,29 @@
         {
           "pattern": "rtti .?AVTrocTrLearnSkillReq@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
           ],
           "source": "d11-skillmap: unique recipe and native disassembly checked on five authorized images; docs/research/SKILL_PROGRESSION.md. Offline mapping only."
         },
-        {"pattern": "rtti .?AVTrocTrLearnSkillReq@pa@@", "ops": ["ptr 0x10", "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4D 8B F0 48 8B DA"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVTrocTrLearnSkillReq@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4D 8B F0 48 8B DA"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Primary RTTI vtable slot 2 (+0x10) dispatches TrocTrLearnSkillReq on both builds. It decodes request fields, forwards their addresses and actor context to the learn-skill handler, and restores the scope and packet state.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary RTTI vtable slot 2 (+0x10) dispatches TrocTrLearnSkillReq on both builds. It decodes request fields, forwards their addresses and actor context to the learn-skill handler, and restores the scope and packet state.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 747,
@@ -189,7 +270,15 @@
           "source": "d11-skillmap: unique recipe and native disassembly checked on five authorized images; docs/research/SKILL_PROGRESSION.md. Offline mapping only."
         }
       ],
-      "game_code": {"signature": 0, "how": "The offset-zero MSVC complete object locator names pa::ClientKnowledgeActorComponent, derived from CommonKnowledgeActorComponent. The first function pointer immediately after the locator pointer is the primary vtable start.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The offset-zero MSVC complete object locator names pa::ClientKnowledgeActorComponent, derived from CommonKnowledgeActorComponent. The first function pointer immediately after the locator pointer is the primary vtable start.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 748,
@@ -205,7 +294,15 @@
           "source": "d11-skillmap: unique recipe and native disassembly checked on five authorized images; docs/research/SKILL_PROGRESSION.md. Offline mapping only."
         }
       ],
-      "game_code": {"signature": 0, "how": "The offset-zero MSVC complete object locator names pa::ClientSubLevelActorComponent, derived from CommonSubLevelActorComponent. The first function pointer immediately after the locator pointer is the primary vtable start.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The offset-zero MSVC complete object locator names pa::ClientSubLevelActorComponent, derived from CommonSubLevelActorComponent. The first function pointer immediately after the locator pointer is the primary vtable start.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 749,
@@ -221,7 +318,15 @@
           "source": "d11-skillmap: unique recipe and native disassembly checked on five authorized images; docs/research/SKILL_PROGRESSION.md. Offline mapping only."
         }
       ],
-      "game_code": {"signature": 0, "how": "The offset-zero MSVC complete object locator names pa::ServerSubLevelActorComponent, derived from CommonSubLevelActorComponent. The first function pointer immediately after the locator pointer is the primary vtable start.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The offset-zero MSVC complete object locator names pa::ServerSubLevelActorComponent, derived from CommonSubLevelActorComponent. The first function pointer immediately after the locator pointer is the primary vtable start.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1337,
@@ -252,7 +357,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "TrocTrLearnKnowledgeListAck slot 2 reaches the caller that supplies the 16-bit vector in RDX. The target acquires the controlled-actor scope, resolves each word through SkillInfoManager, copies the dword at definition+8 into a temporary key vector, and passes that vector and actor to the packet builder before freeing and clearing the input on both scope paths.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "TrocTrLearnKnowledgeListAck slot 2 reaches the caller that supplies the 16-bit vector in RDX. The target acquires the controlled-actor scope, resolves each word through SkillInfoManager, copies the dword at definition+8 into a temporary key vector, and passes that vector and actor to the packet builder before freeing and clearing the input on both scope paths.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3567,
@@ -278,7 +391,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): SubLevelInfo reflective loader: the 4-byte field read into [row+0x24] is followed by the _minLevel failure string; the apply-experience function compares it with current level.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): SubLevelInfo reflective loader: the 4-byte field read into [row+0x24] is followed by the _minLevel failure string; the apply-experience function compares it with current level.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3568,
@@ -304,7 +425,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): SubLevelInfo reflective loader: the field read into [row+0x30] is followed by the _exp failure string; the apply function reads its qwords.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): SubLevelInfo reflective loader: the field read into [row+0x30] is followed by the _exp failure string; the apply function reads its qwords.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3712,
@@ -367,7 +496,15 @@
           "source": "ConditionData_GetCurrentSubLevel vtable slot 21 jumps to its evaluator, which calls the sub-level getter just before and ebx, -2; test-sig gives 0xB5AF9D0 on 1.0.0.3840 and 0xBA8DD60 on 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 3, "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Hash-keyed lookup: requires byte [[rcx+0x88]+1]==1 and byte [rcx+0x96]!=0, searches container at [[rcx+0x68]+0x28] by key edx, returns dword [payload+0x10] (lea +8 then +8), else 0. On 3663 the body is the same with obfuscated 'cmp [r10+0x1c],0'. Found through its call site, identical on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Hash-keyed lookup: requires byte [[rcx+0x88]+1]==1 and byte [rcx+0x96]!=0, searches container at [[rcx+0x68]+0x28] by key edx, returns dword [payload+0x10] (lea +8 then +8), else 0. On 3663 the body is the same with obfuscated 'cmp [r10+0x1c],0'. Found through its call site, identical on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3713,
@@ -393,7 +530,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RCX component, RDX result, R8W ordinal, R9D level: compares level against the 24-byte table at [comp+0x18], calls the first-level helper (3717), rejects duplicate ordinals in the vector at +0x70/+0x78, else appends {u16 ordinal, level at +4}, inc [+0x78], writes 0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RCX component, RDX result, R8W ordinal, R9D level: compares level against the 24-byte table at [comp+0x18], calls the first-level helper (3717), rejects duplicate ordinals in the vector at +0x70/+0x78, else appends {u16 ordinal, level at +4}, inc [+0x78], writes 0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3714,
@@ -427,7 +572,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In the apply-experience function (0x24423e0): threshold = imul by 0x20C49BA5E353F7CF and shift (divide by 1000), then cmp rdi,[rbp-0x38]; jg skips, followed by the max-level check cmp esi,[def+0x28].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In the apply-experience function (0x24423e0): threshold = imul by 0x20C49BA5E353F7CF and shift (divide by 1000), then cmp rdi,[rbp-0x38]; jg skips, followed by the max-level check cmp esi,[def+0x28].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3715,
@@ -457,7 +610,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): DX==0xFFFF returns 0, looks up the definition, the keyed state (default 0), returns current < [def+0x28] (setl).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): DX==0xFFFF returns 0, looks up the definition, the keyed state (default 0), returns current < [def+0x28] (setl).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3716,
@@ -489,7 +650,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In the apply-experience function, the nonpositive-delta gate: cmp [def+0x24],edi (edi = current level, default 0), then jge to the early exit that writes 0 and leaves direction 3.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In the apply-experience function, the nonpositive-delta gate: cmp [def+0x24],edi (edi = current level, default 0), then jge to the early exit that writes 0 and leaves direction 3.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3717,
@@ -521,7 +690,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): R8D must be 1; loops the first level record's 0x58-byte learnable records, tests style byte [+0x44]-1 in {0,1,4} (styles 1,2,5), then returns whether the key at def+8 is absent from the set at [this+0xA8] (xor al,1).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): R8D must be 1; loops the first level record's 0x58-byte learnable records, tests style byte [+0x44]-1 in {0,1,4} (styles 1,2,5), then returns whether the key at def+8 is absent from the set at [this+0xA8] (xor al,1).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3718,
@@ -551,7 +728,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): movzx eax,byte [rdx+0x44] at the loop head of the first-level function, followed by sub eax,1 / sub eax,1 / cmp eax,3 tests.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): movzx eax,byte [rdx+0x44] at the loop head of the first-level function, followed by sub eax,1 / sub eax,1 / cmp eax,3 tests.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3719,
@@ -577,7 +762,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): KnowledgeInfo reflective loader reads _knowledgeLevelDataList into [def+0x98]; the first-level function reads pointer +0x98 and count +0xA0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): KnowledgeInfo reflective loader reads _knowledgeLevelDataList into [def+0x98]; the first-level function reads pointer +0x98 and count +0xA0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3720,
@@ -616,7 +809,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Global qword loaded by the KnowledgeInfo lookup (0x4ffd20 on 3732) called from the first-level function (u16 key, 24-byte entries).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Global qword loaded by the KnowledgeInfo lookup (0x4ffd20 on 3732) called from the first-level function (u16 key, 24-byte entries).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3721,
@@ -644,7 +845,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): KnowledgeLearnableData reflective loader: the byte at [rec+0x44] is followed by the _learnStyle failure string; the first-level function reads it with movzx [rdx+0x44].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): KnowledgeLearnableData reflective loader: the byte at [rec+0x44] is followed by the _learnStyle failure string; the first-level function reads it with movzx [rdx+0x44].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3722,
@@ -672,7 +881,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): KnowledgeLearnableData reflective loader: the collection read into [rec+0x10] is followed by the _levelUpNeedItemList failure string.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): KnowledgeLearnableData reflective loader: the collection read into [rec+0x10] is followed by the _levelUpNeedItemList failure string.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3723,
@@ -698,7 +915,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the only function that loads KnowledgeLearnableData's field-read failure messages (\"KnowledgeLearnableData의 _<field>를 읽어들이는데 실패했다.\" and the like) is the stored address on 1.0.0.3663 and 1.0.0.3732. The signature starts from the one lea that loads one of them.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Scripted blind run from the name alone: the only function that loads KnowledgeLearnableData's field-read failure messages (\"KnowledgeLearnableData의 _<field>를 읽어들이는데 실패했다.\" and the like) is the stored address on 1.0.0.3663 and 1.0.0.3732. The signature starts from the one lea that loads one of them.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3724,
@@ -726,7 +951,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): KnowledgeLearnableData reflective loader: the 4-byte field read into [rec+0x48] is followed by the _repeatCountForFollow failure string.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): KnowledgeLearnableData reflective loader: the 4-byte field read into [rec+0x48] is followed by the _repeatCountForFollow failure string.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3725,
@@ -752,7 +985,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): KnowledgeLearnableData reflective loader: the byte read into [rec+0x45] is followed by the _learnRequirementType failure string; distinct from +0x44.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): KnowledgeLearnableData reflective loader: the byte read into [rec+0x45] is followed by the _learnRequirementType failure string; distinct from +0x44.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3726,
@@ -778,7 +1019,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): KnowledgeLevelData reflective loader: the collection read into [rec+0x78] is followed by the _knowledgeLearnableData failure string; the first-level function reads pointer [+0x78] and count [+0x80] with 0x58 stride.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): KnowledgeLevelData reflective loader: the collection read into [rec+0x78] is followed by the _knowledgeLearnableData failure string; the first-level function reads pointer [+0x78] and count [+0x80] with 0x58 stride.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3727,
@@ -808,7 +1057,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from a skill-tree node condition with RCX=tree def, RDX=node, R8D=1, R9=actor; reads node count [node+0x3c], the 0x98-byte node array at [tree+0x58]/count [+0x60] and compares keys.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from a skill-tree node condition with RCX=tree def, RDX=node, R8D=1, R9=actor; reads node count [node+0x3c], the 0x98-byte node array at [tree+0x58]/count [+0x60] and compares keys.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3728,
@@ -847,7 +1104,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Global qword loaded by the skill-tree definition lookup (0xb14890 on 3732), whose result has the +0x58/+0x60 0x98-byte node array used by IsNodeLearnable.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Global qword loaded by the skill-tree definition lookup (0xb14890 on 3732), whose result has the +0x58/+0x60 0x98-byte node array used by IsNodeLearnable.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3729,
@@ -874,7 +1139,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): SubLevelInfo reader passes lea rdx,[r14+0x50] to the list reader (0x17a7d50 on 3663) which uses data ptr +0, count +8 (so def+0x58), stride 0x30 (lea*3, shl 4), right before the '_subLevelExpDataList' failure string.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): SubLevelInfo reader passes lea rdx,[r14+0x50] to the list reader (0x17a7d50 on 3663) which uses data ptr +0, count +8 (so def+0x58), stride 0x30 (lea*3, shl 4), right before the '_subLevelExpDataList' failure string.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3730,
@@ -900,7 +1173,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Function holds the 'SubLevelInfo의 _subLevelExpDataList' failure lea at fixed distance 0x2E6; RCX reader, RDX dest (r14), returns 1 on success and an error-report path with xor al,al on failure.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Function holds the 'SubLevelInfo의 _subLevelExpDataList' failure lea at fixed distance 0x2E6; RCX reader, RDX dest (r14), returns 1 on success and an error-report path with xor al,al on failure.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3731,
@@ -925,7 +1206,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Element reader (0x178E9A0 on 3663) reads 8 bytes into lea rdx,[rdi+0x18] and on failure loads 'SubLevelExpData의 _expAmount'.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Element reader (0x178E9A0 on 3663) reads 8 bytes into lea rdx,[rdi+0x18] and on failure loads 'SubLevelExpData의 _expAmount'.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3732,
@@ -951,7 +1240,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the only function that loads SubLevelExpData's field-read failure messages (\"SubLevelExpData의 _<field>를 읽어들이는데 실패했다.\" and the like) is the stored address on 1.0.0.3663 and 1.0.0.3732. The signature starts from the one lea that loads one of them.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Scripted blind run from the name alone: the only function that loads SubLevelExpData's field-read failure messages (\"SubLevelExpData의 _<field>를 읽어들이는데 실패했다.\" and the like) is the stored address on 1.0.0.3663 and 1.0.0.3732. The signature starts from the one lea that loads one of them.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3733,
@@ -967,7 +1264,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVKnowledgeInfoManager@pa@@.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVKnowledgeInfoManager@pa@@.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3734,
@@ -983,7 +1288,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVSkillTreeInfoManager@pa@@.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVSkillTreeInfoManager@pa@@.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3735,
@@ -999,7 +1312,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVSubLevelInfoManager@pa@@.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVSubLevelInfoManager@pa@@.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

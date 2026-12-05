@@ -106,8 +106,13 @@
 ---| '"ActivityPresetInfoManager::sInstance"'
 ---| '"Actor::AcquirePartyScope"'
 ---| '"Actor::AcquireRiderBySeat"'
+---| '"Actor::BattleCheck_IsInBattleCall"'
+---| '"Actor::BattleZoneCheck_IsInBattleCall"'
+---| '"Actor::BattleZoneCheck_ReleaseStringCall"'
+---| '"Actor::CallTransformSyncSlot40"'
 ---| '"Actor::Components"'
 ---| '"Actor::DestroyComponentSlots"'
+---| '"Actor::DispatchComponent0xA0Slot41"'
 ---| '"Actor::GetCurrentSubLevel"'
 ---| '"Actor::GetFriendlyByCharacterKey"'
 ---| '"Actor::GetFriendlyToActor"'
@@ -124,12 +129,14 @@
 ---| '"Actor::InitializeComponentSlots"'
 ---| '"Actor::InstallIndexedComponent"'
 ---| '"Actor::IsInBattle"'
+---| '"Actor::IsInBattle_EntrySite"'
 ---| '"Actor::IsInCCState"'
 ---| '"Actor::IsInRegion"'
 ---| '"Actor::IsInRegionTag"'
 ---| '"Actor::IsInRegionType"'
 ---| '"Actor::IsInSafeZone"'
 ---| '"Actor::IsInTown"'
+---| '"Actor::IsNotInBattle_IsInBattleCall"'
 ---| '"Actor::IsSpawnPositionInRegion"'
 ---| '"Actor::Key"'
 ---| '"Actor::SetCustomRenderPass"'
@@ -487,6 +494,10 @@
 ---| '"ClientEquipSlotActorComponent::RemoveSlot"'
 ---| '"ClientEquipSlotActorComponent::RepairWriteCurrent"'
 ---| '"ClientEquipSlotActorComponent::SetEquipDisplayItem_BuildPartsCall"'
+---| '"ClientEquipSlotActorComponent::SetHelmVisibility"'
+---| '"ClientEquipSlotActorComponent::SetHelmVisibility_Read"'
+---| '"ClientEquipSlotActorComponent::SetHelmVisibility_Read2"'
+---| '"ClientEquipSlotActorComponent::SetHelmVisibility_Site"'
 ---| '"ClientEquipment::Equip"'
 ---| '"ClientEquipment::Equip_Check"'
 ---| '"ClientEquipment::Equip_Site"'
@@ -504,6 +515,8 @@
 ---| '"ClientFrameEventCallMercenaryReservedSlot::Slot1"'
 ---| '"ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"'
 ---| '"ClientFrameEventEaseAnimationSpeed::Slot1"'
+---| '"ClientFrameEventIllusionEffect::Apply_ApplyParametersCall"'
+---| '"ClientFrameEventIllusionEffect::Apply_CollectEffectsCall"'
 ---| '"ClientFrameEventModelAttachmentSocket::Process"'
 ---| '"ClientFrameEventModelAttachmentSocket::Process_Callee"'
 ---| '"ClientFrameEventModelAttachmentSocket::Process_Callee_Call"'
@@ -1436,7 +1449,18 @@
 ---| '"EffectInfoManager::InitDisplayParams"'
 ---| '"EffectInfoManager::sInstance"'
 ---| '"EffectParameterMap::ApplyOverrides"'
+---| '"EffectParameterMap::CopyNamedPresetRecord"'
+---| '"EffectParameters::ApplyMeshParameter_ApplyToObjectCall"'
+---| '"EffectParameters::ApplyMeshParameter_CollectByTagsCall"'
+---| '"EffectParameters::ApplyMeshParameter_CollectInstancesCall"'
 ---| '"EffectParameters::ApplyToObject"'
+---| '"EffectParameters::ApplyToObject_LeaFloatBlock"'
+---| '"EffectParameters::ApplyToObject_LeaUIntBlock"'
+---| '"EffectParameters::ApplyToObject_SaveThis"'
+---| '"EffectParameters::ApplyToObject_StoreUIntVtable"'
+---| '"EffectParameters::ApplyToObject_SubFloat"'
+---| '"EffectParameters::FloatParamBlockVtable"'
+---| '"EffectParameters::UInt32ParamBlockVtable"'
 ---| '"ElapsedScalar::AdvanceAndClamp"'
 ---| '"ElapsedScalar::AdvanceAndClamp_ClampStore"'
 ---| '"ElementalMaterialInfo::ReadBinary"'
@@ -1580,8 +1604,16 @@
 ---| '"FishingScript::CheckFishableGimmickFromCatch"'
 ---| '"FishingScript::CheckFishingResult"'
 ---| '"FishingScript::CheckFishingResultReason"'
+---| '"FishingScript::CheckFishingResult_Callee"'
 ---| '"FishingScript::CheckHookFail"'
 ---| '"FishingScript::CheckSuccessCatchByFishing"'
+---| '"FishingScript::FISHING_CANCEL"'
+---| '"FishingScript::FISHING_CASTING"'
+---| '"FishingScript::FISHING_CATCH_ING"'
+---| '"FishingScript::FISHING_GET_START"'
+---| '"FishingScript::FISHING_HOOK_SET"'
+---| '"FishingScript::FISHING_LURE_CONTROL_WAIT"'
+---| '"FishingScript::FISHING_LURE_WAIT"'
 ---| '"FishingScript::IsFishingInterrupted"'
 ---| '"FishingScript::LastFishingResultReason"'
 ---| '"FishingScript::ReasonSymbolTable"'
@@ -1665,6 +1697,7 @@
 ---| '"GameDataLoadUi::PopulateListEntry"'
 ---| '"GameDataLoadUi::PrepareSelectedRecordModal"'
 ---| '"GameDataLoadUi::RenderRecord"'
+---| '"GameDataLoadUi::SaveModal_PrepareTextEditCall"'
 ---| '"GameData_CatchData::Parse"'
 ---| '"GameData_GimmickLinkSignalState::ResolveStateName"'
 ---| '"GameData_TimelineEvent_AttachToGimmick::Parse"'
@@ -1845,6 +1878,7 @@
 ---| '"InteractionOwnership::CheckTakeOrSteal_Prologue15"'
 ---| '"InteractionPivotOverrideData::ReadBinary"'
 ---| '"InteractionUi::RefreshHoldStore"'
+---| '"IntrusiveRef::ReleaseAndFree"'
 ---| '"Inventory::AdjustBucketExpansion"'
 ---| '"Inventory::AdjustBucketExpansionUnscoped"'
 ---| '"Inventory::ApplyPlannedItem"'
@@ -1857,6 +1891,7 @@
 ---| '"Inventory::CountConditionItem"'
 ---| '"Inventory::ExchangeTradeItem"'
 ---| '"Inventory::FindEntriesByItemKey"'
+---| '"Inventory::FindFirstItemSlotByKey"'
 ---| '"Inventory::FreePlacements"'
 ---| '"Inventory::FreePlannedItems"'
 ---| '"Inventory::FreePlannedItems_NativeBody"'
@@ -1966,6 +2001,13 @@
 ---| '"InventoryTransfer::ApplyType2Branch_Site"'
 ---| '"InventoryTransfer::ApplyType2Branch_Site2"'
 ---| '"InventoryTransfer::ApplyType2Branch_Site3"'
+---| '"InventoryTransfer::ClientMoveItem"'
+---| '"InventoryTransfer::ClientMoveItem_ActorLookup"'
+---| '"InventoryTransfer::ClientMoveItem_Read"'
+---| '"InventoryTransfer::ClientMoveItem_Read2"'
+---| '"InventoryTransfer::ClientMoveItem_Read_Ptr"'
+---| '"InventoryTransfer::ClientMoveItem_Site"'
+---| '"InventoryTransfer::ClientMoveItem_Store"'
 ---| '"InventoryTransfer::DispatchStorageItemMove"'
 ---| '"InventoryTransfer::PrepareInsertRecords"'
 ---| '"InventoryUi::PrepareItemDialog"'
@@ -1984,6 +2026,7 @@
 ---| '"ItemDetailModalMessage::Prepare_Callee_Read2"'
 ---| '"ItemDetailModalMessage::Prepare_Callee_Read3"'
 ---| '"ItemDetailModalMessage::Prepare_Callee_Store"'
+---| '"ItemDetailModalMessage::Prepare_SubCall"'
 ---| '"ItemDurability::ApplyDelta"'
 ---| '"ItemDurability::ApplyDelta_Hook"'
 ---| '"ItemDurability::ApplyDelta_SubentryMaximumCompare"'
@@ -2276,6 +2319,11 @@
 ---| '"OwnedMercenaryMap::FindByMercenaryNo_CountCheck"'
 ---| '"OwnedMercenaryMap::sEmptyRecord"'
 ---| '"OwnedMercenaryRecord::SummonTag"'
+---| '"PAFrameBatchMaterialChange::ApplyFloatParameter"'
+---| '"PAFrameBatchMaterialChange::ApplyFloatParameter_Call"'
+---| '"PAFrameBatchMaterialChange::ApplyFloatParameter_Site"'
+---| '"PAFrameBatchMaterialChange::ApplyFloatParameter_Site2"'
+---| '"PAFrameBatchMaterialChange::ApplyFloatParameter_Site3"'
 ---| '"PackFileResourceMap::FindEntry"'
 ---| '"PackFileResourceMap::FindEntryIndex"'
 ---| '"PackFileResourceMap::LoadResourceMetadata"'
@@ -2580,6 +2628,7 @@
 ---| '"ServerActorManager::ConstructAndRegisterGroup"'
 ---| '"ServerActorManager::CreateNormalAndRegister"'
 ---| '"ServerActorManager::FindCharacterScope"'
+---| '"ServerActorManager::FindUserActorScope"'
 ---| '"ServerActorManager::RemoveActorRecord"'
 ---| '"ServerActorManager::ReturnActorKeyToken"'
 ---| '"ServerActorSpawn::PrepareContext"'
@@ -2962,9 +3011,11 @@
 ---| '"UIBaseData_UIPropertyConditionData::ReadBinary"'
 ---| '"UIClassList::Add"'
 ---| '"UIClassList::Remove"'
+---| '"UIClassList::Remove_EntrySite"'
 ---| '"UIClassList::Sort"'
 ---| '"UIElement::ApplyStyleKey"'
 ---| '"UIElement::RefreshClassStyle"'
+---| '"UIElement::RemoveClassAndRefresh"'
 ---| '"UIEventWrap_XXXXXXXXX::Slot4"'
 ---| '"UIFilterGroupInfoManager::sInstance"'
 ---| '"UIGamePlayControl::AfterClosePhase"'
@@ -2980,6 +3031,8 @@
 ---| '"UIGamePlayControlRootNpcSellStore::HandleControl_Read"'
 ---| '"UIGamePlayControlRootNpcSellStore::HandleControl_Read2"'
 ---| '"UIGamePlayControlRootNpcSellStore::HandleControl_Site"'
+---| '"UIGamePlayControlRootQuickSlot::DispatchInput_GetSelectedControlCall"'
+---| '"UIGamePlayControlRootQuickSlot::DispatchInput_Slot123Call"'
 ---| '"UIGamePlayControlRootQuickSlot::GetSelectedControl"'
 ---| '"UIGamePlayControlRootSkillTree::Slot118_Callee_AfterReadLock"'
 ---| '"UIMapTextureInfo::ReadBinary"'
@@ -2993,6 +3046,7 @@
 ---| '"UISocialActionInfoManager::sInstance"'
 ---| '"UITalkTreeInfoManager::sInstance"'
 ---| '"UiCommandQueue::EnqueueNamedPanel"'
+---| '"UiControl::AppendTextUtf8"'
 ---| '"UiControl::DescriptorLink"'
 ---| '"UiControl::PrepareTextEditModal"'
 ---| '"UiControl::PrepareTextEditModal_Callee"'
@@ -3002,6 +3056,8 @@
 ---| '"UiControl::PrepareTextEditModal_Callee_Store3"'
 ---| '"UiControl::PrepareTextEditModal_Callee_Store4"'
 ---| '"UiControl::PrepareTextEditModal_Read"'
+---| '"UiControl::PrepareTextEditModal_ResetCall"'
+---| '"UiControl::PrepareTextEditModal_SentinelResetCall"'
 ---| '"UiControl::PrepareTextEditModal_Site"'
 ---| '"UiControl::RemoveFromParent"'
 ---| '"UiControl::SetText"'
@@ -3071,7 +3127,6 @@
 ---| '"Unclassified::AllYourSpecialMountsFunctionF"'
 ---| '"Unclassified::AllYourSpecialMountsFunctionG"'
 ---| '"Unclassified::AllYourSpecialMountsFunctionI"'
----| '"Unclassified::AllYourSpecialMountsFunctionJ"'
 ---| '"Unclassified::AllYourSpecialMountsFunctionK"'
 ---| '"Unclassified::AllYourSpecialMountsFunctionL"'
 ---| '"Unclassified::AllYourSpecialMountsInRadialMenuFunctionA"'
@@ -3139,18 +3194,15 @@
 ---| '"Unclassified::CDToolkitSiteC"'
 ---| '"Unclassified::CDToolkitSiteD"'
 ---| '"Unclassified::CDToolkitSiteE"'
----| '"Unclassified::CallVtable0x140OnOwnerChild"'
 ---| '"Unclassified::CallsAcquire1C0ScopeFromBulkSellAndDonate"'
 ---| '"Unclassified::CallsAcquireFromBossAmmo"'
 ---| '"Unclassified::CallsAcquireFromBossAmmo_Site"'
 ---| '"Unclassified::CallsAcquireFromBossAmmo_Site2"'
 ---| '"Unclassified::CallsAcquireFromCampHappensEnhanced099"'
 ---| '"Unclassified::CallsAcquireFromHeroineOfPywel_Call"'
----| '"Unclassified::CallsAcquireFromOutfitManager_Call"'
 ---| '"Unclassified::CallsAcquireFromOutfitManager_Call10"'
 ---| '"Unclassified::CallsAcquireFromOutfitManager_Call11"'
 ---| '"Unclassified::CallsAcquireFromOutfitManager_Call12"'
----| '"Unclassified::CallsAcquireFromOutfitManager_Call2"'
 ---| '"Unclassified::CallsAcquireFromOutfitManager_Call3"'
 ---| '"Unclassified::CallsAcquireFromOutfitManager_Call4"'
 ---| '"Unclassified::CallsAcquireFromOutfitManager_Call5"'
@@ -3186,7 +3238,6 @@
 ---| '"Unclassified::CallsAllocateFromOutfitManager_Read"'
 ---| '"Unclassified::CallsAllocateFromOutfitManager_Read2"'
 ---| '"Unclassified::CallsAllocateFromOutfitManager_Store"'
----| '"Unclassified::CallsConstructFromOutfitManager_Read"'
 ---| '"Unclassified::CallsConstructNormalizedFromOutfitManager_Read"'
 ---| '"Unclassified::CallsConstructNormalizedFromTrinity_Store"'
 ---| '"Unclassified::CallsConstructNormalizedFromTrinity_Store2"'
@@ -3204,8 +3255,6 @@
 ---| '"Unclassified::CallsGetMillisecondsFromCampHappensEnhanced099"'
 ---| '"Unclassified::CallsLookupByKeyFromCampHappensEnhanced099"'
 ---| '"Unclassified::CallsReleaseFromBountyTeleportation"'
----| '"Unclassified::CallsReleaseFromOutfitManager_Call"'
----| '"Unclassified::CallsReleaseFromOutfitManager_Call2"'
 ---| '"Unclassified::CallsReleaseFromOutfitManager_Call3"'
 ---| '"Unclassified::CallsReleaseFromPackLeader_Call"'
 ---| '"Unclassified::CallsReleaseFromPackLeader_Call2"'
@@ -3226,7 +3275,6 @@
 ---| '"Unclassified::CampHappensEnhancedFunctionB"'
 ---| '"Unclassified::CampHappensEnhancedFunctionF"'
 ---| '"Unclassified::CampHappensEnhancedSiteA"'
----| '"Unclassified::CampHappensEnhancedSiteC"'
 ---| '"Unclassified::CampHappensEnhancedSiteD"'
 ---| '"Unclassified::ChangeEquipItemEnduranceBySlot"'
 ---| '"Unclassified::CharacterActionComponentAfterStart_Stub"'
@@ -3239,7 +3287,6 @@
 ---| '"Unclassified::CharacterSceneEventHandlerB_UpdateScene_Callee"'
 ---| '"Unclassified::CharacterSceneUpdateEventDispatch"'
 ---| '"Unclassified::CharacterSceneUpdateScene_Handler"'
----| '"Unclassified::CinematicVisorToggleFunctionA"'
 ---| '"Unclassified::CinematicVisorToggleFunctionB"'
 ---| '"Unclassified::CinematicVisorToggleSiteA"'
 ---| '"Unclassified::ClearTheRoadFunctionA"'
@@ -3248,13 +3295,6 @@
 ---| '"Unclassified::ClearTheRoadSiteC"'
 ---| '"Unclassified::ClearTheRoadSiteD"'
 ---| '"Unclassified::ClientFrameUpdate_AfterLoading"'
----| '"Unclassified::ClientMoveItem"'
----| '"Unclassified::ClientMoveItem_ActorLookup"'
----| '"Unclassified::ClientMoveItem_Read"'
----| '"Unclassified::ClientMoveItem_Read2"'
----| '"Unclassified::ClientMoveItem_Read_Ptr"'
----| '"Unclassified::ClientMoveItem_Site"'
----| '"Unclassified::ClientMoveItem_Store"'
 ---| '"Unclassified::CollectEquippableItemsForSlot"'
 ---| '"Unclassified::CombatEvolvedSiteA"'
 ---| '"Unclassified::CombatEvolvedSiteB"'
@@ -3278,12 +3318,6 @@
 ---| '"Unclassified::CrimsonStealthOverhaulSiteA"'
 ---| '"Unclassified::CrimsonSurvivalFunctionA"'
 ---| '"Unclassified::DEPRECATEDFunctionB"'
----| '"Unclassified::DemisEasyFishingFunctionA"'
----| '"Unclassified::DemisEasyFishingFunctionB"'
----| '"Unclassified::DemisEasyFishingFunctionC"'
----| '"Unclassified::DemisEasyFishingFunctionD"'
----| '"Unclassified::DemisEasyFishingFunctionE"'
----| '"Unclassified::DemisEasyFishingFunctionF"'
 ---| '"Unclassified::DemisFishingJournalFunctionA"'
 ---| '"Unclassified::DemisFishingJournalSiteA"'
 ---| '"Unclassified::DispatchOwnerTriple"'
@@ -3305,8 +3339,6 @@
 ---| '"Unclassified::EEASiteA"'
 ---| '"Unclassified::EffectDisplayParamsConstruct"'
 ---| '"Unclassified::EffectInstance_Update"'
----| '"Unclassified::EffectObjectVtable_615C7D0"'
----| '"Unclassified::EffectParameterBlockVtable_615D3D0"'
 ---| '"Unclassified::EffectSpawnFunctionA_ActorKeyCall"'
 ---| '"Unclassified::EffectSpawnFunctionB_AfterSpawnCleanup"'
 ---| '"Unclassified::EitherSlotTableHasKey"'
@@ -3317,8 +3349,6 @@
 ---| '"Unclassified::FasterBankRefreshFunctionA"'
 ---| '"Unclassified::FasterBankRefreshFunctionB"'
 ---| '"Unclassified::FindEntryByKeyInSortedLists"'
----| '"Unclassified::FishingScopeHandlerA"'
----| '"Unclassified::FishingScopeHandlerB"'
 ---| '"Unclassified::FlightFreedomFunctionA"'
 ---| '"Unclassified::FocusedShotAutoMarkingFunctionA"'
 ---| '"Unclassified::FormattedReportWithDailyThrottle"'
@@ -3403,7 +3433,6 @@
 ---| '"Unclassified::ImmersiveGearToggleAutomatorFunctionA"'
 ---| '"Unclassified::ImmersiveGearToggleAutomatorFunctionB"'
 ---| '"Unclassified::InputDeviceNameList_ClearSite"'
----| '"Unclassified::IntrusiveRefReleaseAndFree"'
 ---| '"Unclassified::InventorySlotCountCheck_Site"'
 ---| '"Unclassified::ItemInfoU16WorldQuery_CallSite"'
 ---| '"Unclassified::ItemValueBuildLoop_Site"'
@@ -3437,7 +3466,6 @@
 ---| '"Unclassified::MousewheelWalkSiteA"'
 ---| '"Unclassified::MovementRecordUpdateHelper"'
 ---| '"Unclassified::MovementRecordUpdateHelper_Call"'
----| '"Unclassified::NamedPresetRecordCopyFunction"'
 ---| '"Unclassified::NativeSternWithTwinBoostersFunctionA"'
 ---| '"Unclassified::NetPacket0xB95_SealLength"'
 ---| '"Unclassified::NotifyIfPairChanged"'
@@ -3449,12 +3477,10 @@
 ---| '"Unclassified::OptionDependencyMappingsHolder::Slot44"'
 ---| '"Unclassified::OutfitManagerFunctionA"'
 ---| '"Unclassified::OutfitManagerFunctionAG"'
----| '"Unclassified::OutfitManagerFunctionAN"'
 ---| '"Unclassified::OutfitManagerFunctionB"'
 ---| '"Unclassified::OutfitManagerFunctionBB"'
 ---| '"Unclassified::OutfitManagerFunctionBB_Check"'
 ---| '"Unclassified::OutfitManagerFunctionBC"'
----| '"Unclassified::OutfitManagerFunctionBE"'
 ---| '"Unclassified::OutfitManagerFunctionC"'
 ---| '"Unclassified::OutfitManagerFunctionD"'
 ---| '"Unclassified::OutfitManagerFunctionE"'
@@ -3471,7 +3497,6 @@
 ---| '"Unclassified::OutfitManagerFunctionP"'
 ---| '"Unclassified::OutfitManagerFunctionQ"'
 ---| '"Unclassified::OutfitManagerFunctionR"'
----| '"Unclassified::OutfitManagerFunctionS"'
 ---| '"Unclassified::OutfitManagerFunctionT"'
 ---| '"Unclassified::OutfitManagerSite"'
 ---| '"Unclassified::OutfitManagerSite2"'
@@ -3482,8 +3507,6 @@
 ---| '"Unclassified::OutfitManagerSiteAA"'
 ---| '"Unclassified::OutfitManagerSiteAB"'
 ---| '"Unclassified::OutfitManagerSiteAC"'
----| '"Unclassified::OutfitManagerSiteAD"'
----| '"Unclassified::OutfitManagerSiteAE"'
 ---| '"Unclassified::OutfitManagerSiteAF"'
 ---| '"Unclassified::OutfitManagerSiteAG"'
 ---| '"Unclassified::OutfitManagerSiteAH"'
@@ -3495,25 +3518,18 @@
 ---| '"Unclassified::OutfitManagerSiteAM"'
 ---| '"Unclassified::OutfitManagerSiteAN"'
 ---| '"Unclassified::OutfitManagerSiteAO"'
----| '"Unclassified::OutfitManagerSiteAP"'
----| '"Unclassified::OutfitManagerSiteAQ"'
----| '"Unclassified::OutfitManagerSiteAR"'
 ---| '"Unclassified::OutfitManagerSiteAS"'
 ---| '"Unclassified::OutfitManagerSiteAT"'
 ---| '"Unclassified::OutfitManagerSiteAT_Read"'
 ---| '"Unclassified::OutfitManagerSiteAU"'
 ---| '"Unclassified::OutfitManagerSiteAV"'
 ---| '"Unclassified::OutfitManagerSiteAW"'
----| '"Unclassified::OutfitManagerSiteAX"'
 ---| '"Unclassified::OutfitManagerSiteAY"'
----| '"Unclassified::OutfitManagerSiteAZ"'
 ---| '"Unclassified::OutfitManagerSiteB"'
 ---| '"Unclassified::OutfitManagerSiteBA"'
 ---| '"Unclassified::OutfitManagerSiteBB"'
 ---| '"Unclassified::OutfitManagerSiteBC"'
----| '"Unclassified::OutfitManagerSiteBD"'
 ---| '"Unclassified::OutfitManagerSiteBE"'
----| '"Unclassified::OutfitManagerSiteBF"'
 ---| '"Unclassified::OutfitManagerSiteBG"'
 ---| '"Unclassified::OutfitManagerSiteBH"'
 ---| '"Unclassified::OutfitManagerSiteBI"'
@@ -3620,31 +3636,15 @@
 ---| '"Unclassified::OutfitManagerSiteN"'
 ---| '"Unclassified::OutfitManagerSiteO"'
 ---| '"Unclassified::OutfitManagerSiteO_Read"'
----| '"Unclassified::OutfitManagerSiteP"'
----| '"Unclassified::OutfitManagerSiteQ"'
----| '"Unclassified::OutfitManagerSiteR"'
----| '"Unclassified::OutfitManagerSiteS"'
 ---| '"Unclassified::OutfitManagerSiteT"'
 ---| '"Unclassified::OutfitManagerSiteT_Read"'
----| '"Unclassified::OutfitManagerSiteU"'
----| '"Unclassified::OutfitManagerSiteV"'
----| '"Unclassified::OutfitManagerSiteW"'
----| '"Unclassified::OutfitManagerSiteX"'
----| '"Unclassified::OutfitManagerSiteY"'
----| '"Unclassified::OutfitManagerSiteZ"'
 ---| '"Unclassified::OutfitManagerSite_Call"'
 ---| '"Unclassified::OutfitManagerSite_Call10"'
 ---| '"Unclassified::OutfitManagerSite_Call11"'
----| '"Unclassified::OutfitManagerSite_Call12"'
 ---| '"Unclassified::OutfitManagerSite_Call13"'
 ---| '"Unclassified::OutfitManagerSite_Call14"'
 ---| '"Unclassified::OutfitManagerSite_Call15"'
----| '"Unclassified::OutfitManagerSite_Call16"'
----| '"Unclassified::OutfitManagerSite_Call17"'
----| '"Unclassified::OutfitManagerSite_Call18"'
----| '"Unclassified::OutfitManagerSite_Call19"'
 ---| '"Unclassified::OutfitManagerSite_Call2"'
----| '"Unclassified::OutfitManagerSite_Call20"'
 ---| '"Unclassified::OutfitManagerSite_Call21"'
 ---| '"Unclassified::OutfitManagerSite_Call22"'
 ---| '"Unclassified::OutfitManagerSite_Call23"'
@@ -3659,19 +3659,10 @@
 ---| '"Unclassified::OutfitManagerSite_Check2"'
 ---| '"Unclassified::OutfitManagerSite_Check3"'
 ---| '"Unclassified::OutfitManagerSite_Check4"'
----| '"Unclassified::OutfitManagerSite_Read"'
----| '"Unclassified::OutfitManagerSite_Read10"'
 ---| '"Unclassified::OutfitManagerSite_Read11"'
 ---| '"Unclassified::OutfitManagerSite_Read12"'
 ---| '"Unclassified::OutfitManagerSite_Read13"'
 ---| '"Unclassified::OutfitManagerSite_Read2"'
----| '"Unclassified::OutfitManagerSite_Read3"'
----| '"Unclassified::OutfitManagerSite_Read4"'
----| '"Unclassified::OutfitManagerSite_Read5"'
----| '"Unclassified::OutfitManagerSite_Read6"'
----| '"Unclassified::OutfitManagerSite_Read7"'
----| '"Unclassified::OutfitManagerSite_Read8"'
----| '"Unclassified::OutfitManagerSite_Read9"'
 ---| '"Unclassified::OutfitManagerSite_Site"'
 ---| '"Unclassified::OutfitManagerSite_Store"'
 ---| '"Unclassified::OutfitManagerSite_Store2"'
@@ -3763,7 +3754,6 @@
 ---| '"Unclassified::ShareHouseInCDSiteF"'
 ---| '"Unclassified::SheathedStateCheck"'
 ---| '"Unclassified::ShipBedsUsableFunctionA"'
----| '"Unclassified::ShipBedsUsableFunctionC"'
 ---| '"Unclassified::ShipBedsUsableFunctionE"'
 ---| '"Unclassified::ShipRecallSiteA"'
 ---| '"Unclassified::ShipsWheelFixFunctionA"'
@@ -3908,11 +3898,6 @@
 ---| '"Unclassified::UsesClose"'
 ---| '"Unclassified::UsesCommonModalMessage_Read"'
 ---| '"Unclassified::UsesComponent_Read"'
----| '"Unclassified::UsesGameDataSaveModalMessage_Call"'
----| '"Unclassified::UsesHelm"'
----| '"Unclassified::UsesHelm_Read"'
----| '"Unclassified::UsesHelm_Read2"'
----| '"Unclassified::UsesHelm_Site"'
 ---| '"Unclassified::UsesItemiconEmpty"'
 ---| '"Unclassified::UsesItemiconEmpty2"'
 ---| '"Unclassified::UsesItemiconEmpty_Branch"'
@@ -3951,7 +3936,6 @@
 ---| '"Unclassified::Vec3ListAppendB_Store"'
 ---| '"Unclassified::VehicleEquipmentItemList_LoopEnd"'
 ---| '"Unclassified::VisioneHelmetReplacerFunctionA"'
----| '"Unclassified::WacatacTheTrojanHorseFunctionB"'
 ---| '"Unclassified::WeaponsAndCombatTweaksSiteA"'
 ---| '"Unclassified::WeaponsAndCombatTweaksSiteB"'
 ---| '"Unclassified::WeaponsAndCombatTweaksSiteC"'
@@ -4310,6 +4294,7 @@
 ---| '"pa::CommonGimmickActorComponent::ReadState"'
 ---| '"pa::CommonGimmickActorComponent::ReadState_Call"'
 ---| '"pa::CommonGimmickActorComponent::ReadState_Site"'
+---| '"pa::CommonGimmickActorComponent::SetState"'
 ---| '"pa::CommonGimmickActorComponent::Slot245"'
 ---| '"pa::CommonGimmickActorComponent::WriteState"'
 ---| '"pa::CommonInteractionActorComponent::Slot46"'
@@ -4336,6 +4321,8 @@
 ---| '"pa::GameResourceMap::Slot5"'
 ---| '"pa::GameResourceMap::Slot6"'
 ---| '"pa::GameSkinnedDecalElement::Slot0"'
+---| '"pa::GameSkinnedDecalElement::Slot0_ApplyCall"'
+---| '"pa::GameSkinnedDecalElement::Slot0_ParamRead"'
 ---| '"pa::GimmickEventHandlerData_EffectSwitch::ReadDefinition"'
 ---| '"pa::GimmickEventHandlerData_SearchNearLevelGimmick::Execute"'
 ---| '"pa::GimmickEventHandlerData_SearchNearLevelGimmick::vftable"'
@@ -4396,6 +4383,8 @@
 ---| '"pa::PushFriendlyBehavior::updateToDb_ResultCall"'
 ---| '"pa::QuestGaugeInfoManager::vftable"'
 ---| '"pa::ReflectMetaObjectBind_SkinnedMeshComponent::Instance"'
+---| '"pa::ReflectObjectElement::InitBinding"'
+---| '"pa::ReflectObjectElement::InitBinding_FlagsMask"'
 ---| '"pa::ReflectObjectPropertyBind::Slot63_Call"'
 ---| '"pa::ReserveSlotInfoManager::vftable"'
 ---| '"pa::ResourceLoadWorker_Package::AsyncDecode"'
@@ -4437,6 +4426,7 @@
 ---| '"pa::ServerGimmickActorComponent::Slot99_Callee"'
 ---| '"pa::ServerInventoryActorComponent::vftable"'
 ---| '"pa::ServerJournalActorComponent::vftable"'
+---| '"pa::ServerMercenaryClanActorComponent::Slot13"'
 ---| '"pa::ServerMercenaryClanActorComponent::Slot38"'
 ---| '"pa::ServerMercenaryClanActorComponent::Slot42"'
 ---| '"pa::ServerMercenaryClanActorComponent::Slot44_Call"'
@@ -4534,6 +4524,7 @@
 ---| '"pa::TrocTrUpdateMercenaryPositionAck::Slot2"'
 ---| '"pa::TrocTrUseItemByFrameEventOnceTimer::Slot2"'
 ---| '"pa::TrocTrUseItemByItemInfoReq::Slot2"'
+---| '"pa::UIBaseScriptObject::Ctor_VtableStore"'
 ---| '"pa::UIBaseScriptObject::Slot112"'
 ---| '"pa::UIBaseScriptObject::Slot163"'
 ---| '"pa::UIBaseScriptObject::Slot163_Site"'
@@ -4544,6 +4535,7 @@
 ---| '"pa::UIBaseScriptObject::Slot4_Read"'
 ---| '"pa::UIBaseScriptObject::Slot5"'
 ---| '"pa::UIBaseScriptObject::Slot5_Callee"'
+---| '"pa::UIBaseScriptObject::Slot5_CalleeCall"'
 ---| '"pa::UIBaseScriptObject::Slot5_Check"'
 ---| '"pa::UIBaseScriptObject::Slot5_Site"'
 ---| '"pa::UIBaseScriptObject::Slot5_Site2"'
@@ -4553,6 +4545,7 @@
 ---| '"pa::UIGamePlayControlCommonGridList::Slot181_Store"'
 ---| '"pa::UIGamePlayControlCommonGridList::Slot1_Call"'
 ---| '"pa::UIGamePlayControlCommonGridList::Slot1_Call2"'
+---| '"pa::UIGamePlayControlCommonInfoDescription::Ctor_VtableStore"'
 ---| '"pa::UIGamePlayControlCommonInfoDescription::Slot0_Callee_Read"'
 ---| '"pa::UIGamePlayControlCommonInfoDescription::Slot168_Callee_Call"'
 ---| '"pa::UIGamePlayControlCommonInfoDescription::Slot168_Callee_Call2"'
@@ -4698,6 +4691,7 @@
 ---| '"pa::uiCommonScript::UIGamePlayControlCommonEquipmentQuickSlot2::Slot182_Check"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommonEquipmentQuickSlot2::Slot184"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommonHeadUp::vftable"'
+---| '"pa::uiCommonScript::UIGamePlayControlCommonModal::Dtor_VtableStore"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommonModal::Slot115"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_Site_5E0"'
@@ -4709,13 +4703,16 @@
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_ItemList::Slot114_Callee_Call2"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_ItemList::Slot114_Callee_Call3"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_ItemList::Slot114_Callee_Read"'
+---| '"pa::uiCommonScript::UIGamePlayControlCommon_ItemSelector::AllocAndConstruct_VtableStore"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_QuickSlotDepth_ItemSignal::Slot0_Read"'
+---| '"pa::uiCommonScript::UIGamePlayControlCommon_RadialCursor::AllocAndConstruct_VtableStore"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_RadialList::Slot167_Branch"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_RadialList::Slot167_Check"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_RadialList::Slot36"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_RadialList::Slot36_Read"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_RadialList::Slot36_Read2"'
+---| '"pa::uiCommonScript::UIGamePlayControlCommon_RadialPageList::AllocAndConstruct_VtableStore"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_RadialPageList::Slot0_Read"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_SkillList::Slot164_Read"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"'
@@ -4736,6 +4733,7 @@
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_TabBar::Slot48_Check2"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCommon_TabBar::Slot48_Read"'
 ---| '"pa::uiCommonScript::UIGamePlayControlCountingModal::Slot115"'
+---| '"pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot::AllocAndConstruct_VtableStore"'
 ---| '"pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot::Slot168"'
 ---| '"pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot::Slot168_Callee"'
 ---| '"pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot::Slot168_Callee_Call"'
@@ -4837,6 +4835,7 @@
 ---| '"pa::uiCommonScript::UIGamePlayControlRootHorseStable::Slot147_Callee"'
 ---| '"pa::uiCommonScript::UIGamePlayControlRootHud::Slot16"'
 ---| '"pa::uiCommonScript::UIGamePlayControlRootHud::Slot36"'
+---| '"pa::uiCommonScript::UIGamePlayControlRootHudOver::AllocAndConstruct_VtableStore"'
 ---| '"pa::uiCommonScript::UIGamePlayControlRootHudOver::Slot115"'
 ---| '"pa::uiCommonScript::UIGamePlayControlRootHudOver::Slot115_Check"'
 ---| '"pa::uiCommonScript::UIGamePlayControlRootHudOver::Slot115_Check2"'
@@ -4964,6 +4963,8 @@
 ---| '"pa::uiCommonScript::UIGamePlayControlRootWorldMap::vftable"'
 ---| '"pa::uiCommonScript::UIGamePlayControlRoot_WorldMapObserver::Slot115_Callee_Read"'
 ---| '"pa::uiCommonScript::UIGamePlayControlSkillTreeListModal::Slot164_Read"'
+---| '"pa::uiCommonScript::UIGamePlayControlTextEditModal::Alloc0x160_VtableStore"'
+---| '"pa::uiCommonScript::UIGamePlayControlTextEditModal::Alloc0x178_VtableStore"'
 ---| '"pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115"'
 ---| '"pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115_Branch"'
 ---| '"pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115_Callee"'
@@ -5094,8 +5095,13 @@ local ids = {
     ["ActivityPresetInfoManager::sInstance"] = "ActivityPresetInfoManager::sInstance",
     ["Actor::AcquirePartyScope"] = "Actor::AcquirePartyScope",
     ["Actor::AcquireRiderBySeat"] = "Actor::AcquireRiderBySeat",
+    ["Actor::BattleCheck_IsInBattleCall"] = "Actor::BattleCheck_IsInBattleCall",
+    ["Actor::BattleZoneCheck_IsInBattleCall"] = "Actor::BattleZoneCheck_IsInBattleCall",
+    ["Actor::BattleZoneCheck_ReleaseStringCall"] = "Actor::BattleZoneCheck_ReleaseStringCall",
+    ["Actor::CallTransformSyncSlot40"] = "Actor::CallTransformSyncSlot40",
     ["Actor::Components"] = "Actor::Components",
     ["Actor::DestroyComponentSlots"] = "Actor::DestroyComponentSlots",
+    ["Actor::DispatchComponent0xA0Slot41"] = "Actor::DispatchComponent0xA0Slot41",
     ["Actor::GetCurrentSubLevel"] = "Actor::GetCurrentSubLevel",
     ["Actor::GetFriendlyByCharacterKey"] = "Actor::GetFriendlyByCharacterKey",
     ["Actor::GetFriendlyToActor"] = "Actor::GetFriendlyToActor",
@@ -5112,12 +5118,14 @@ local ids = {
     ["Actor::InitializeComponentSlots"] = "Actor::InitializeComponentSlots",
     ["Actor::InstallIndexedComponent"] = "Actor::InstallIndexedComponent",
     ["Actor::IsInBattle"] = "Actor::IsInBattle",
+    ["Actor::IsInBattle_EntrySite"] = "Actor::IsInBattle_EntrySite",
     ["Actor::IsInCCState"] = "Actor::IsInCCState",
     ["Actor::IsInRegion"] = "Actor::IsInRegion",
     ["Actor::IsInRegionTag"] = "Actor::IsInRegionTag",
     ["Actor::IsInRegionType"] = "Actor::IsInRegionType",
     ["Actor::IsInSafeZone"] = "Actor::IsInSafeZone",
     ["Actor::IsInTown"] = "Actor::IsInTown",
+    ["Actor::IsNotInBattle_IsInBattleCall"] = "Actor::IsNotInBattle_IsInBattleCall",
     ["Actor::IsSpawnPositionInRegion"] = "Actor::IsSpawnPositionInRegion",
     ["Actor::Key"] = "Actor::Key",
     ["Actor::SetCustomRenderPass"] = "Actor::SetCustomRenderPass",
@@ -5475,6 +5483,10 @@ local ids = {
     ["ClientEquipSlotActorComponent::RemoveSlot"] = "ClientEquipSlotActorComponent::RemoveSlot",
     ["ClientEquipSlotActorComponent::RepairWriteCurrent"] = "ClientEquipSlotActorComponent::RepairWriteCurrent",
     ["ClientEquipSlotActorComponent::SetEquipDisplayItem_BuildPartsCall"] = "ClientEquipSlotActorComponent::SetEquipDisplayItem_BuildPartsCall",
+    ["ClientEquipSlotActorComponent::SetHelmVisibility"] = "ClientEquipSlotActorComponent::SetHelmVisibility",
+    ["ClientEquipSlotActorComponent::SetHelmVisibility_Read"] = "ClientEquipSlotActorComponent::SetHelmVisibility_Read",
+    ["ClientEquipSlotActorComponent::SetHelmVisibility_Read2"] = "ClientEquipSlotActorComponent::SetHelmVisibility_Read2",
+    ["ClientEquipSlotActorComponent::SetHelmVisibility_Site"] = "ClientEquipSlotActorComponent::SetHelmVisibility_Site",
     ["ClientEquipment::Equip"] = "ClientEquipment::Equip",
     ["ClientEquipment::Equip_Check"] = "ClientEquipment::Equip_Check",
     ["ClientEquipment::Equip_Site"] = "ClientEquipment::Equip_Site",
@@ -5492,6 +5504,8 @@ local ids = {
     ["ClientFrameEventCallMercenaryReservedSlot::Slot1"] = "ClientFrameEventCallMercenaryReservedSlot::Slot1",
     ["ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"] = "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
     ["ClientFrameEventEaseAnimationSpeed::Slot1"] = "ClientFrameEventEaseAnimationSpeed::Slot1",
+    ["ClientFrameEventIllusionEffect::Apply_ApplyParametersCall"] = "ClientFrameEventIllusionEffect::Apply_ApplyParametersCall",
+    ["ClientFrameEventIllusionEffect::Apply_CollectEffectsCall"] = "ClientFrameEventIllusionEffect::Apply_CollectEffectsCall",
     ["ClientFrameEventModelAttachmentSocket::Process"] = "ClientFrameEventModelAttachmentSocket::Process",
     ["ClientFrameEventModelAttachmentSocket::Process_Callee"] = "ClientFrameEventModelAttachmentSocket::Process_Callee",
     ["ClientFrameEventModelAttachmentSocket::Process_Callee_Call"] = "ClientFrameEventModelAttachmentSocket::Process_Callee_Call",
@@ -6424,7 +6438,18 @@ local ids = {
     ["EffectInfoManager::InitDisplayParams"] = "EffectInfoManager::InitDisplayParams",
     ["EffectInfoManager::sInstance"] = "EffectInfoManager::sInstance",
     ["EffectParameterMap::ApplyOverrides"] = "EffectParameterMap::ApplyOverrides",
+    ["EffectParameterMap::CopyNamedPresetRecord"] = "EffectParameterMap::CopyNamedPresetRecord",
+    ["EffectParameters::ApplyMeshParameter_ApplyToObjectCall"] = "EffectParameters::ApplyMeshParameter_ApplyToObjectCall",
+    ["EffectParameters::ApplyMeshParameter_CollectByTagsCall"] = "EffectParameters::ApplyMeshParameter_CollectByTagsCall",
+    ["EffectParameters::ApplyMeshParameter_CollectInstancesCall"] = "EffectParameters::ApplyMeshParameter_CollectInstancesCall",
     ["EffectParameters::ApplyToObject"] = "EffectParameters::ApplyToObject",
+    ["EffectParameters::ApplyToObject_LeaFloatBlock"] = "EffectParameters::ApplyToObject_LeaFloatBlock",
+    ["EffectParameters::ApplyToObject_LeaUIntBlock"] = "EffectParameters::ApplyToObject_LeaUIntBlock",
+    ["EffectParameters::ApplyToObject_SaveThis"] = "EffectParameters::ApplyToObject_SaveThis",
+    ["EffectParameters::ApplyToObject_StoreUIntVtable"] = "EffectParameters::ApplyToObject_StoreUIntVtable",
+    ["EffectParameters::ApplyToObject_SubFloat"] = "EffectParameters::ApplyToObject_SubFloat",
+    ["EffectParameters::FloatParamBlockVtable"] = "EffectParameters::FloatParamBlockVtable",
+    ["EffectParameters::UInt32ParamBlockVtable"] = "EffectParameters::UInt32ParamBlockVtable",
     ["ElapsedScalar::AdvanceAndClamp"] = "ElapsedScalar::AdvanceAndClamp",
     ["ElapsedScalar::AdvanceAndClamp_ClampStore"] = "ElapsedScalar::AdvanceAndClamp_ClampStore",
     ["ElementalMaterialInfo::ReadBinary"] = "ElementalMaterialInfo::ReadBinary",
@@ -6568,8 +6593,16 @@ local ids = {
     ["FishingScript::CheckFishableGimmickFromCatch"] = "FishingScript::CheckFishableGimmickFromCatch",
     ["FishingScript::CheckFishingResult"] = "FishingScript::CheckFishingResult",
     ["FishingScript::CheckFishingResultReason"] = "FishingScript::CheckFishingResultReason",
+    ["FishingScript::CheckFishingResult_Callee"] = "FishingScript::CheckFishingResult_Callee",
     ["FishingScript::CheckHookFail"] = "FishingScript::CheckHookFail",
     ["FishingScript::CheckSuccessCatchByFishing"] = "FishingScript::CheckSuccessCatchByFishing",
+    ["FishingScript::FISHING_CANCEL"] = "FishingScript::FISHING_CANCEL",
+    ["FishingScript::FISHING_CASTING"] = "FishingScript::FISHING_CASTING",
+    ["FishingScript::FISHING_CATCH_ING"] = "FishingScript::FISHING_CATCH_ING",
+    ["FishingScript::FISHING_GET_START"] = "FishingScript::FISHING_GET_START",
+    ["FishingScript::FISHING_HOOK_SET"] = "FishingScript::FISHING_HOOK_SET",
+    ["FishingScript::FISHING_LURE_CONTROL_WAIT"] = "FishingScript::FISHING_LURE_CONTROL_WAIT",
+    ["FishingScript::FISHING_LURE_WAIT"] = "FishingScript::FISHING_LURE_WAIT",
     ["FishingScript::IsFishingInterrupted"] = "FishingScript::IsFishingInterrupted",
     ["FishingScript::LastFishingResultReason"] = "FishingScript::LastFishingResultReason",
     ["FishingScript::ReasonSymbolTable"] = "FishingScript::ReasonSymbolTable",
@@ -6653,6 +6686,7 @@ local ids = {
     ["GameDataLoadUi::PopulateListEntry"] = "GameDataLoadUi::PopulateListEntry",
     ["GameDataLoadUi::PrepareSelectedRecordModal"] = "GameDataLoadUi::PrepareSelectedRecordModal",
     ["GameDataLoadUi::RenderRecord"] = "GameDataLoadUi::RenderRecord",
+    ["GameDataLoadUi::SaveModal_PrepareTextEditCall"] = "GameDataLoadUi::SaveModal_PrepareTextEditCall",
     ["GameData_CatchData::Parse"] = "GameData_CatchData::Parse",
     ["GameData_GimmickLinkSignalState::ResolveStateName"] = "GameData_GimmickLinkSignalState::ResolveStateName",
     ["GameData_TimelineEvent_AttachToGimmick::Parse"] = "GameData_TimelineEvent_AttachToGimmick::Parse",
@@ -6833,6 +6867,7 @@ local ids = {
     ["InteractionOwnership::CheckTakeOrSteal_Prologue15"] = "InteractionOwnership::CheckTakeOrSteal_Prologue15",
     ["InteractionPivotOverrideData::ReadBinary"] = "InteractionPivotOverrideData::ReadBinary",
     ["InteractionUi::RefreshHoldStore"] = "InteractionUi::RefreshHoldStore",
+    ["IntrusiveRef::ReleaseAndFree"] = "IntrusiveRef::ReleaseAndFree",
     ["Inventory::AdjustBucketExpansion"] = "Inventory::AdjustBucketExpansion",
     ["Inventory::AdjustBucketExpansionUnscoped"] = "Inventory::AdjustBucketExpansionUnscoped",
     ["Inventory::ApplyPlannedItem"] = "Inventory::ApplyPlannedItem",
@@ -6845,6 +6880,7 @@ local ids = {
     ["Inventory::CountConditionItem"] = "Inventory::CountConditionItem",
     ["Inventory::ExchangeTradeItem"] = "Inventory::ExchangeTradeItem",
     ["Inventory::FindEntriesByItemKey"] = "Inventory::FindEntriesByItemKey",
+    ["Inventory::FindFirstItemSlotByKey"] = "Inventory::FindFirstItemSlotByKey",
     ["Inventory::FreePlacements"] = "Inventory::FreePlacements",
     ["Inventory::FreePlannedItems"] = "Inventory::FreePlannedItems",
     ["Inventory::FreePlannedItems_NativeBody"] = "Inventory::FreePlannedItems_NativeBody",
@@ -6954,6 +6990,13 @@ local ids = {
     ["InventoryTransfer::ApplyType2Branch_Site"] = "InventoryTransfer::ApplyType2Branch_Site",
     ["InventoryTransfer::ApplyType2Branch_Site2"] = "InventoryTransfer::ApplyType2Branch_Site2",
     ["InventoryTransfer::ApplyType2Branch_Site3"] = "InventoryTransfer::ApplyType2Branch_Site3",
+    ["InventoryTransfer::ClientMoveItem"] = "InventoryTransfer::ClientMoveItem",
+    ["InventoryTransfer::ClientMoveItem_ActorLookup"] = "InventoryTransfer::ClientMoveItem_ActorLookup",
+    ["InventoryTransfer::ClientMoveItem_Read"] = "InventoryTransfer::ClientMoveItem_Read",
+    ["InventoryTransfer::ClientMoveItem_Read2"] = "InventoryTransfer::ClientMoveItem_Read2",
+    ["InventoryTransfer::ClientMoveItem_Read_Ptr"] = "InventoryTransfer::ClientMoveItem_Read_Ptr",
+    ["InventoryTransfer::ClientMoveItem_Site"] = "InventoryTransfer::ClientMoveItem_Site",
+    ["InventoryTransfer::ClientMoveItem_Store"] = "InventoryTransfer::ClientMoveItem_Store",
     ["InventoryTransfer::DispatchStorageItemMove"] = "InventoryTransfer::DispatchStorageItemMove",
     ["InventoryTransfer::PrepareInsertRecords"] = "InventoryTransfer::PrepareInsertRecords",
     ["InventoryUi::PrepareItemDialog"] = "InventoryUi::PrepareItemDialog",
@@ -6972,6 +7015,7 @@ local ids = {
     ["ItemDetailModalMessage::Prepare_Callee_Read2"] = "ItemDetailModalMessage::Prepare_Callee_Read2",
     ["ItemDetailModalMessage::Prepare_Callee_Read3"] = "ItemDetailModalMessage::Prepare_Callee_Read3",
     ["ItemDetailModalMessage::Prepare_Callee_Store"] = "ItemDetailModalMessage::Prepare_Callee_Store",
+    ["ItemDetailModalMessage::Prepare_SubCall"] = "ItemDetailModalMessage::Prepare_SubCall",
     ["ItemDurability::ApplyDelta"] = "ItemDurability::ApplyDelta",
     ["ItemDurability::ApplyDelta_Hook"] = "ItemDurability::ApplyDelta_Hook",
     ["ItemDurability::ApplyDelta_SubentryMaximumCompare"] = "ItemDurability::ApplyDelta_SubentryMaximumCompare",
@@ -7264,6 +7308,11 @@ local ids = {
     ["OwnedMercenaryMap::FindByMercenaryNo_CountCheck"] = "OwnedMercenaryMap::FindByMercenaryNo_CountCheck",
     ["OwnedMercenaryMap::sEmptyRecord"] = "OwnedMercenaryMap::sEmptyRecord",
     ["OwnedMercenaryRecord::SummonTag"] = "OwnedMercenaryRecord::SummonTag",
+    ["PAFrameBatchMaterialChange::ApplyFloatParameter"] = "PAFrameBatchMaterialChange::ApplyFloatParameter",
+    ["PAFrameBatchMaterialChange::ApplyFloatParameter_Call"] = "PAFrameBatchMaterialChange::ApplyFloatParameter_Call",
+    ["PAFrameBatchMaterialChange::ApplyFloatParameter_Site"] = "PAFrameBatchMaterialChange::ApplyFloatParameter_Site",
+    ["PAFrameBatchMaterialChange::ApplyFloatParameter_Site2"] = "PAFrameBatchMaterialChange::ApplyFloatParameter_Site2",
+    ["PAFrameBatchMaterialChange::ApplyFloatParameter_Site3"] = "PAFrameBatchMaterialChange::ApplyFloatParameter_Site3",
     ["PackFileResourceMap::FindEntry"] = "PackFileResourceMap::FindEntry",
     ["PackFileResourceMap::FindEntryIndex"] = "PackFileResourceMap::FindEntryIndex",
     ["PackFileResourceMap::LoadResourceMetadata"] = "PackFileResourceMap::LoadResourceMetadata",
@@ -7568,6 +7617,7 @@ local ids = {
     ["ServerActorManager::ConstructAndRegisterGroup"] = "ServerActorManager::ConstructAndRegisterGroup",
     ["ServerActorManager::CreateNormalAndRegister"] = "ServerActorManager::CreateNormalAndRegister",
     ["ServerActorManager::FindCharacterScope"] = "ServerActorManager::FindCharacterScope",
+    ["ServerActorManager::FindUserActorScope"] = "ServerActorManager::FindUserActorScope",
     ["ServerActorManager::RemoveActorRecord"] = "ServerActorManager::RemoveActorRecord",
     ["ServerActorManager::ReturnActorKeyToken"] = "ServerActorManager::ReturnActorKeyToken",
     ["ServerActorSpawn::PrepareContext"] = "ServerActorSpawn::PrepareContext",
@@ -7950,9 +8000,11 @@ local ids = {
     ["UIBaseData_UIPropertyConditionData::ReadBinary"] = "UIBaseData_UIPropertyConditionData::ReadBinary",
     ["UIClassList::Add"] = "UIClassList::Add",
     ["UIClassList::Remove"] = "UIClassList::Remove",
+    ["UIClassList::Remove_EntrySite"] = "UIClassList::Remove_EntrySite",
     ["UIClassList::Sort"] = "UIClassList::Sort",
     ["UIElement::ApplyStyleKey"] = "UIElement::ApplyStyleKey",
     ["UIElement::RefreshClassStyle"] = "UIElement::RefreshClassStyle",
+    ["UIElement::RemoveClassAndRefresh"] = "UIElement::RemoveClassAndRefresh",
     ["UIEventWrap_XXXXXXXXX::Slot4"] = "UIEventWrap_XXXXXXXXX::Slot4",
     ["UIFilterGroupInfoManager::sInstance"] = "UIFilterGroupInfoManager::sInstance",
     ["UIGamePlayControl::AfterClosePhase"] = "UIGamePlayControl::AfterClosePhase",
@@ -7968,6 +8020,8 @@ local ids = {
     ["UIGamePlayControlRootNpcSellStore::HandleControl_Read"] = "UIGamePlayControlRootNpcSellStore::HandleControl_Read",
     ["UIGamePlayControlRootNpcSellStore::HandleControl_Read2"] = "UIGamePlayControlRootNpcSellStore::HandleControl_Read2",
     ["UIGamePlayControlRootNpcSellStore::HandleControl_Site"] = "UIGamePlayControlRootNpcSellStore::HandleControl_Site",
+    ["UIGamePlayControlRootQuickSlot::DispatchInput_GetSelectedControlCall"] = "UIGamePlayControlRootQuickSlot::DispatchInput_GetSelectedControlCall",
+    ["UIGamePlayControlRootQuickSlot::DispatchInput_Slot123Call"] = "UIGamePlayControlRootQuickSlot::DispatchInput_Slot123Call",
     ["UIGamePlayControlRootQuickSlot::GetSelectedControl"] = "UIGamePlayControlRootQuickSlot::GetSelectedControl",
     ["UIGamePlayControlRootSkillTree::Slot118_Callee_AfterReadLock"] = "UIGamePlayControlRootSkillTree::Slot118_Callee_AfterReadLock",
     ["UIMapTextureInfo::ReadBinary"] = "UIMapTextureInfo::ReadBinary",
@@ -7981,6 +8035,7 @@ local ids = {
     ["UISocialActionInfoManager::sInstance"] = "UISocialActionInfoManager::sInstance",
     ["UITalkTreeInfoManager::sInstance"] = "UITalkTreeInfoManager::sInstance",
     ["UiCommandQueue::EnqueueNamedPanel"] = "UiCommandQueue::EnqueueNamedPanel",
+    ["UiControl::AppendTextUtf8"] = "UiControl::AppendTextUtf8",
     ["UiControl::DescriptorLink"] = "UiControl::DescriptorLink",
     ["UiControl::PrepareTextEditModal"] = "UiControl::PrepareTextEditModal",
     ["UiControl::PrepareTextEditModal_Callee"] = "UiControl::PrepareTextEditModal_Callee",
@@ -7990,6 +8045,8 @@ local ids = {
     ["UiControl::PrepareTextEditModal_Callee_Store3"] = "UiControl::PrepareTextEditModal_Callee_Store3",
     ["UiControl::PrepareTextEditModal_Callee_Store4"] = "UiControl::PrepareTextEditModal_Callee_Store4",
     ["UiControl::PrepareTextEditModal_Read"] = "UiControl::PrepareTextEditModal_Read",
+    ["UiControl::PrepareTextEditModal_ResetCall"] = "UiControl::PrepareTextEditModal_ResetCall",
+    ["UiControl::PrepareTextEditModal_SentinelResetCall"] = "UiControl::PrepareTextEditModal_SentinelResetCall",
     ["UiControl::PrepareTextEditModal_Site"] = "UiControl::PrepareTextEditModal_Site",
     ["UiControl::RemoveFromParent"] = "UiControl::RemoveFromParent",
     ["UiControl::SetText"] = "UiControl::SetText",
@@ -8059,7 +8116,6 @@ local ids = {
     ["Unclassified::AllYourSpecialMountsFunctionF"] = "Unclassified::AllYourSpecialMountsFunctionF",
     ["Unclassified::AllYourSpecialMountsFunctionG"] = "Unclassified::AllYourSpecialMountsFunctionG",
     ["Unclassified::AllYourSpecialMountsFunctionI"] = "Unclassified::AllYourSpecialMountsFunctionI",
-    ["Unclassified::AllYourSpecialMountsFunctionJ"] = "Unclassified::AllYourSpecialMountsFunctionJ",
     ["Unclassified::AllYourSpecialMountsFunctionK"] = "Unclassified::AllYourSpecialMountsFunctionK",
     ["Unclassified::AllYourSpecialMountsFunctionL"] = "Unclassified::AllYourSpecialMountsFunctionL",
     ["Unclassified::AllYourSpecialMountsInRadialMenuFunctionA"] = "Unclassified::AllYourSpecialMountsInRadialMenuFunctionA",
@@ -8127,18 +8183,15 @@ local ids = {
     ["Unclassified::CDToolkitSiteC"] = "Unclassified::CDToolkitSiteC",
     ["Unclassified::CDToolkitSiteD"] = "Unclassified::CDToolkitSiteD",
     ["Unclassified::CDToolkitSiteE"] = "Unclassified::CDToolkitSiteE",
-    ["Unclassified::CallVtable0x140OnOwnerChild"] = "Unclassified::CallVtable0x140OnOwnerChild",
     ["Unclassified::CallsAcquire1C0ScopeFromBulkSellAndDonate"] = "Unclassified::CallsAcquire1C0ScopeFromBulkSellAndDonate",
     ["Unclassified::CallsAcquireFromBossAmmo"] = "Unclassified::CallsAcquireFromBossAmmo",
     ["Unclassified::CallsAcquireFromBossAmmo_Site"] = "Unclassified::CallsAcquireFromBossAmmo_Site",
     ["Unclassified::CallsAcquireFromBossAmmo_Site2"] = "Unclassified::CallsAcquireFromBossAmmo_Site2",
     ["Unclassified::CallsAcquireFromCampHappensEnhanced099"] = "Unclassified::CallsAcquireFromCampHappensEnhanced099",
     ["Unclassified::CallsAcquireFromHeroineOfPywel_Call"] = "Unclassified::CallsAcquireFromHeroineOfPywel_Call",
-    ["Unclassified::CallsAcquireFromOutfitManager_Call"] = "Unclassified::CallsAcquireFromOutfitManager_Call",
     ["Unclassified::CallsAcquireFromOutfitManager_Call10"] = "Unclassified::CallsAcquireFromOutfitManager_Call10",
     ["Unclassified::CallsAcquireFromOutfitManager_Call11"] = "Unclassified::CallsAcquireFromOutfitManager_Call11",
     ["Unclassified::CallsAcquireFromOutfitManager_Call12"] = "Unclassified::CallsAcquireFromOutfitManager_Call12",
-    ["Unclassified::CallsAcquireFromOutfitManager_Call2"] = "Unclassified::CallsAcquireFromOutfitManager_Call2",
     ["Unclassified::CallsAcquireFromOutfitManager_Call3"] = "Unclassified::CallsAcquireFromOutfitManager_Call3",
     ["Unclassified::CallsAcquireFromOutfitManager_Call4"] = "Unclassified::CallsAcquireFromOutfitManager_Call4",
     ["Unclassified::CallsAcquireFromOutfitManager_Call5"] = "Unclassified::CallsAcquireFromOutfitManager_Call5",
@@ -8174,7 +8227,6 @@ local ids = {
     ["Unclassified::CallsAllocateFromOutfitManager_Read"] = "Unclassified::CallsAllocateFromOutfitManager_Read",
     ["Unclassified::CallsAllocateFromOutfitManager_Read2"] = "Unclassified::CallsAllocateFromOutfitManager_Read2",
     ["Unclassified::CallsAllocateFromOutfitManager_Store"] = "Unclassified::CallsAllocateFromOutfitManager_Store",
-    ["Unclassified::CallsConstructFromOutfitManager_Read"] = "Unclassified::CallsConstructFromOutfitManager_Read",
     ["Unclassified::CallsConstructNormalizedFromOutfitManager_Read"] = "Unclassified::CallsConstructNormalizedFromOutfitManager_Read",
     ["Unclassified::CallsConstructNormalizedFromTrinity_Store"] = "Unclassified::CallsConstructNormalizedFromTrinity_Store",
     ["Unclassified::CallsConstructNormalizedFromTrinity_Store2"] = "Unclassified::CallsConstructNormalizedFromTrinity_Store2",
@@ -8192,8 +8244,6 @@ local ids = {
     ["Unclassified::CallsGetMillisecondsFromCampHappensEnhanced099"] = "Unclassified::CallsGetMillisecondsFromCampHappensEnhanced099",
     ["Unclassified::CallsLookupByKeyFromCampHappensEnhanced099"] = "Unclassified::CallsLookupByKeyFromCampHappensEnhanced099",
     ["Unclassified::CallsReleaseFromBountyTeleportation"] = "Unclassified::CallsReleaseFromBountyTeleportation",
-    ["Unclassified::CallsReleaseFromOutfitManager_Call"] = "Unclassified::CallsReleaseFromOutfitManager_Call",
-    ["Unclassified::CallsReleaseFromOutfitManager_Call2"] = "Unclassified::CallsReleaseFromOutfitManager_Call2",
     ["Unclassified::CallsReleaseFromOutfitManager_Call3"] = "Unclassified::CallsReleaseFromOutfitManager_Call3",
     ["Unclassified::CallsReleaseFromPackLeader_Call"] = "Unclassified::CallsReleaseFromPackLeader_Call",
     ["Unclassified::CallsReleaseFromPackLeader_Call2"] = "Unclassified::CallsReleaseFromPackLeader_Call2",
@@ -8214,7 +8264,6 @@ local ids = {
     ["Unclassified::CampHappensEnhancedFunctionB"] = "Unclassified::CampHappensEnhancedFunctionB",
     ["Unclassified::CampHappensEnhancedFunctionF"] = "Unclassified::CampHappensEnhancedFunctionF",
     ["Unclassified::CampHappensEnhancedSiteA"] = "Unclassified::CampHappensEnhancedSiteA",
-    ["Unclassified::CampHappensEnhancedSiteC"] = "Unclassified::CampHappensEnhancedSiteC",
     ["Unclassified::CampHappensEnhancedSiteD"] = "Unclassified::CampHappensEnhancedSiteD",
     ["Unclassified::ChangeEquipItemEnduranceBySlot"] = "Unclassified::ChangeEquipItemEnduranceBySlot",
     ["Unclassified::CharacterActionComponentAfterStart_Stub"] = "Unclassified::CharacterActionComponentAfterStart_Stub",
@@ -8227,7 +8276,6 @@ local ids = {
     ["Unclassified::CharacterSceneEventHandlerB_UpdateScene_Callee"] = "Unclassified::CharacterSceneEventHandlerB_UpdateScene_Callee",
     ["Unclassified::CharacterSceneUpdateEventDispatch"] = "Unclassified::CharacterSceneUpdateEventDispatch",
     ["Unclassified::CharacterSceneUpdateScene_Handler"] = "Unclassified::CharacterSceneUpdateScene_Handler",
-    ["Unclassified::CinematicVisorToggleFunctionA"] = "Unclassified::CinematicVisorToggleFunctionA",
     ["Unclassified::CinematicVisorToggleFunctionB"] = "Unclassified::CinematicVisorToggleFunctionB",
     ["Unclassified::CinematicVisorToggleSiteA"] = "Unclassified::CinematicVisorToggleSiteA",
     ["Unclassified::ClearTheRoadFunctionA"] = "Unclassified::ClearTheRoadFunctionA",
@@ -8236,13 +8284,6 @@ local ids = {
     ["Unclassified::ClearTheRoadSiteC"] = "Unclassified::ClearTheRoadSiteC",
     ["Unclassified::ClearTheRoadSiteD"] = "Unclassified::ClearTheRoadSiteD",
     ["Unclassified::ClientFrameUpdate_AfterLoading"] = "Unclassified::ClientFrameUpdate_AfterLoading",
-    ["Unclassified::ClientMoveItem"] = "Unclassified::ClientMoveItem",
-    ["Unclassified::ClientMoveItem_ActorLookup"] = "Unclassified::ClientMoveItem_ActorLookup",
-    ["Unclassified::ClientMoveItem_Read"] = "Unclassified::ClientMoveItem_Read",
-    ["Unclassified::ClientMoveItem_Read2"] = "Unclassified::ClientMoveItem_Read2",
-    ["Unclassified::ClientMoveItem_Read_Ptr"] = "Unclassified::ClientMoveItem_Read_Ptr",
-    ["Unclassified::ClientMoveItem_Site"] = "Unclassified::ClientMoveItem_Site",
-    ["Unclassified::ClientMoveItem_Store"] = "Unclassified::ClientMoveItem_Store",
     ["Unclassified::CollectEquippableItemsForSlot"] = "Unclassified::CollectEquippableItemsForSlot",
     ["Unclassified::CombatEvolvedSiteA"] = "Unclassified::CombatEvolvedSiteA",
     ["Unclassified::CombatEvolvedSiteB"] = "Unclassified::CombatEvolvedSiteB",
@@ -8266,12 +8307,6 @@ local ids = {
     ["Unclassified::CrimsonStealthOverhaulSiteA"] = "Unclassified::CrimsonStealthOverhaulSiteA",
     ["Unclassified::CrimsonSurvivalFunctionA"] = "Unclassified::CrimsonSurvivalFunctionA",
     ["Unclassified::DEPRECATEDFunctionB"] = "Unclassified::DEPRECATEDFunctionB",
-    ["Unclassified::DemisEasyFishingFunctionA"] = "Unclassified::DemisEasyFishingFunctionA",
-    ["Unclassified::DemisEasyFishingFunctionB"] = "Unclassified::DemisEasyFishingFunctionB",
-    ["Unclassified::DemisEasyFishingFunctionC"] = "Unclassified::DemisEasyFishingFunctionC",
-    ["Unclassified::DemisEasyFishingFunctionD"] = "Unclassified::DemisEasyFishingFunctionD",
-    ["Unclassified::DemisEasyFishingFunctionE"] = "Unclassified::DemisEasyFishingFunctionE",
-    ["Unclassified::DemisEasyFishingFunctionF"] = "Unclassified::DemisEasyFishingFunctionF",
     ["Unclassified::DemisFishingJournalFunctionA"] = "Unclassified::DemisFishingJournalFunctionA",
     ["Unclassified::DemisFishingJournalSiteA"] = "Unclassified::DemisFishingJournalSiteA",
     ["Unclassified::DispatchOwnerTriple"] = "Unclassified::DispatchOwnerTriple",
@@ -8293,8 +8328,6 @@ local ids = {
     ["Unclassified::EEASiteA"] = "Unclassified::EEASiteA",
     ["Unclassified::EffectDisplayParamsConstruct"] = "Unclassified::EffectDisplayParamsConstruct",
     ["Unclassified::EffectInstance_Update"] = "Unclassified::EffectInstance_Update",
-    ["Unclassified::EffectObjectVtable_615C7D0"] = "Unclassified::EffectObjectVtable_615C7D0",
-    ["Unclassified::EffectParameterBlockVtable_615D3D0"] = "Unclassified::EffectParameterBlockVtable_615D3D0",
     ["Unclassified::EffectSpawnFunctionA_ActorKeyCall"] = "Unclassified::EffectSpawnFunctionA_ActorKeyCall",
     ["Unclassified::EffectSpawnFunctionB_AfterSpawnCleanup"] = "Unclassified::EffectSpawnFunctionB_AfterSpawnCleanup",
     ["Unclassified::EitherSlotTableHasKey"] = "Unclassified::EitherSlotTableHasKey",
@@ -8305,8 +8338,6 @@ local ids = {
     ["Unclassified::FasterBankRefreshFunctionA"] = "Unclassified::FasterBankRefreshFunctionA",
     ["Unclassified::FasterBankRefreshFunctionB"] = "Unclassified::FasterBankRefreshFunctionB",
     ["Unclassified::FindEntryByKeyInSortedLists"] = "Unclassified::FindEntryByKeyInSortedLists",
-    ["Unclassified::FishingScopeHandlerA"] = "Unclassified::FishingScopeHandlerA",
-    ["Unclassified::FishingScopeHandlerB"] = "Unclassified::FishingScopeHandlerB",
     ["Unclassified::FlightFreedomFunctionA"] = "Unclassified::FlightFreedomFunctionA",
     ["Unclassified::FocusedShotAutoMarkingFunctionA"] = "Unclassified::FocusedShotAutoMarkingFunctionA",
     ["Unclassified::FormattedReportWithDailyThrottle"] = "Unclassified::FormattedReportWithDailyThrottle",
@@ -8391,7 +8422,6 @@ local ids = {
     ["Unclassified::ImmersiveGearToggleAutomatorFunctionA"] = "Unclassified::ImmersiveGearToggleAutomatorFunctionA",
     ["Unclassified::ImmersiveGearToggleAutomatorFunctionB"] = "Unclassified::ImmersiveGearToggleAutomatorFunctionB",
     ["Unclassified::InputDeviceNameList_ClearSite"] = "Unclassified::InputDeviceNameList_ClearSite",
-    ["Unclassified::IntrusiveRefReleaseAndFree"] = "Unclassified::IntrusiveRefReleaseAndFree",
     ["Unclassified::InventorySlotCountCheck_Site"] = "Unclassified::InventorySlotCountCheck_Site",
     ["Unclassified::ItemInfoU16WorldQuery_CallSite"] = "Unclassified::ItemInfoU16WorldQuery_CallSite",
     ["Unclassified::ItemValueBuildLoop_Site"] = "Unclassified::ItemValueBuildLoop_Site",
@@ -8425,7 +8455,6 @@ local ids = {
     ["Unclassified::MousewheelWalkSiteA"] = "Unclassified::MousewheelWalkSiteA",
     ["Unclassified::MovementRecordUpdateHelper"] = "Unclassified::MovementRecordUpdateHelper",
     ["Unclassified::MovementRecordUpdateHelper_Call"] = "Unclassified::MovementRecordUpdateHelper_Call",
-    ["Unclassified::NamedPresetRecordCopyFunction"] = "Unclassified::NamedPresetRecordCopyFunction",
     ["Unclassified::NativeSternWithTwinBoostersFunctionA"] = "Unclassified::NativeSternWithTwinBoostersFunctionA",
     ["Unclassified::NetPacket0xB95_SealLength"] = "Unclassified::NetPacket0xB95_SealLength",
     ["Unclassified::NotifyIfPairChanged"] = "Unclassified::NotifyIfPairChanged",
@@ -8437,12 +8466,10 @@ local ids = {
     ["Unclassified::OptionDependencyMappingsHolder::Slot44"] = "Unclassified::OptionDependencyMappingsHolder::Slot44",
     ["Unclassified::OutfitManagerFunctionA"] = "Unclassified::OutfitManagerFunctionA",
     ["Unclassified::OutfitManagerFunctionAG"] = "Unclassified::OutfitManagerFunctionAG",
-    ["Unclassified::OutfitManagerFunctionAN"] = "Unclassified::OutfitManagerFunctionAN",
     ["Unclassified::OutfitManagerFunctionB"] = "Unclassified::OutfitManagerFunctionB",
     ["Unclassified::OutfitManagerFunctionBB"] = "Unclassified::OutfitManagerFunctionBB",
     ["Unclassified::OutfitManagerFunctionBB_Check"] = "Unclassified::OutfitManagerFunctionBB_Check",
     ["Unclassified::OutfitManagerFunctionBC"] = "Unclassified::OutfitManagerFunctionBC",
-    ["Unclassified::OutfitManagerFunctionBE"] = "Unclassified::OutfitManagerFunctionBE",
     ["Unclassified::OutfitManagerFunctionC"] = "Unclassified::OutfitManagerFunctionC",
     ["Unclassified::OutfitManagerFunctionD"] = "Unclassified::OutfitManagerFunctionD",
     ["Unclassified::OutfitManagerFunctionE"] = "Unclassified::OutfitManagerFunctionE",
@@ -8459,7 +8486,6 @@ local ids = {
     ["Unclassified::OutfitManagerFunctionP"] = "Unclassified::OutfitManagerFunctionP",
     ["Unclassified::OutfitManagerFunctionQ"] = "Unclassified::OutfitManagerFunctionQ",
     ["Unclassified::OutfitManagerFunctionR"] = "Unclassified::OutfitManagerFunctionR",
-    ["Unclassified::OutfitManagerFunctionS"] = "Unclassified::OutfitManagerFunctionS",
     ["Unclassified::OutfitManagerFunctionT"] = "Unclassified::OutfitManagerFunctionT",
     ["Unclassified::OutfitManagerSite"] = "Unclassified::OutfitManagerSite",
     ["Unclassified::OutfitManagerSite2"] = "Unclassified::OutfitManagerSite2",
@@ -8470,8 +8496,6 @@ local ids = {
     ["Unclassified::OutfitManagerSiteAA"] = "Unclassified::OutfitManagerSiteAA",
     ["Unclassified::OutfitManagerSiteAB"] = "Unclassified::OutfitManagerSiteAB",
     ["Unclassified::OutfitManagerSiteAC"] = "Unclassified::OutfitManagerSiteAC",
-    ["Unclassified::OutfitManagerSiteAD"] = "Unclassified::OutfitManagerSiteAD",
-    ["Unclassified::OutfitManagerSiteAE"] = "Unclassified::OutfitManagerSiteAE",
     ["Unclassified::OutfitManagerSiteAF"] = "Unclassified::OutfitManagerSiteAF",
     ["Unclassified::OutfitManagerSiteAG"] = "Unclassified::OutfitManagerSiteAG",
     ["Unclassified::OutfitManagerSiteAH"] = "Unclassified::OutfitManagerSiteAH",
@@ -8483,25 +8507,18 @@ local ids = {
     ["Unclassified::OutfitManagerSiteAM"] = "Unclassified::OutfitManagerSiteAM",
     ["Unclassified::OutfitManagerSiteAN"] = "Unclassified::OutfitManagerSiteAN",
     ["Unclassified::OutfitManagerSiteAO"] = "Unclassified::OutfitManagerSiteAO",
-    ["Unclassified::OutfitManagerSiteAP"] = "Unclassified::OutfitManagerSiteAP",
-    ["Unclassified::OutfitManagerSiteAQ"] = "Unclassified::OutfitManagerSiteAQ",
-    ["Unclassified::OutfitManagerSiteAR"] = "Unclassified::OutfitManagerSiteAR",
     ["Unclassified::OutfitManagerSiteAS"] = "Unclassified::OutfitManagerSiteAS",
     ["Unclassified::OutfitManagerSiteAT"] = "Unclassified::OutfitManagerSiteAT",
     ["Unclassified::OutfitManagerSiteAT_Read"] = "Unclassified::OutfitManagerSiteAT_Read",
     ["Unclassified::OutfitManagerSiteAU"] = "Unclassified::OutfitManagerSiteAU",
     ["Unclassified::OutfitManagerSiteAV"] = "Unclassified::OutfitManagerSiteAV",
     ["Unclassified::OutfitManagerSiteAW"] = "Unclassified::OutfitManagerSiteAW",
-    ["Unclassified::OutfitManagerSiteAX"] = "Unclassified::OutfitManagerSiteAX",
     ["Unclassified::OutfitManagerSiteAY"] = "Unclassified::OutfitManagerSiteAY",
-    ["Unclassified::OutfitManagerSiteAZ"] = "Unclassified::OutfitManagerSiteAZ",
     ["Unclassified::OutfitManagerSiteB"] = "Unclassified::OutfitManagerSiteB",
     ["Unclassified::OutfitManagerSiteBA"] = "Unclassified::OutfitManagerSiteBA",
     ["Unclassified::OutfitManagerSiteBB"] = "Unclassified::OutfitManagerSiteBB",
     ["Unclassified::OutfitManagerSiteBC"] = "Unclassified::OutfitManagerSiteBC",
-    ["Unclassified::OutfitManagerSiteBD"] = "Unclassified::OutfitManagerSiteBD",
     ["Unclassified::OutfitManagerSiteBE"] = "Unclassified::OutfitManagerSiteBE",
-    ["Unclassified::OutfitManagerSiteBF"] = "Unclassified::OutfitManagerSiteBF",
     ["Unclassified::OutfitManagerSiteBG"] = "Unclassified::OutfitManagerSiteBG",
     ["Unclassified::OutfitManagerSiteBH"] = "Unclassified::OutfitManagerSiteBH",
     ["Unclassified::OutfitManagerSiteBI"] = "Unclassified::OutfitManagerSiteBI",
@@ -8608,31 +8625,15 @@ local ids = {
     ["Unclassified::OutfitManagerSiteN"] = "Unclassified::OutfitManagerSiteN",
     ["Unclassified::OutfitManagerSiteO"] = "Unclassified::OutfitManagerSiteO",
     ["Unclassified::OutfitManagerSiteO_Read"] = "Unclassified::OutfitManagerSiteO_Read",
-    ["Unclassified::OutfitManagerSiteP"] = "Unclassified::OutfitManagerSiteP",
-    ["Unclassified::OutfitManagerSiteQ"] = "Unclassified::OutfitManagerSiteQ",
-    ["Unclassified::OutfitManagerSiteR"] = "Unclassified::OutfitManagerSiteR",
-    ["Unclassified::OutfitManagerSiteS"] = "Unclassified::OutfitManagerSiteS",
     ["Unclassified::OutfitManagerSiteT"] = "Unclassified::OutfitManagerSiteT",
     ["Unclassified::OutfitManagerSiteT_Read"] = "Unclassified::OutfitManagerSiteT_Read",
-    ["Unclassified::OutfitManagerSiteU"] = "Unclassified::OutfitManagerSiteU",
-    ["Unclassified::OutfitManagerSiteV"] = "Unclassified::OutfitManagerSiteV",
-    ["Unclassified::OutfitManagerSiteW"] = "Unclassified::OutfitManagerSiteW",
-    ["Unclassified::OutfitManagerSiteX"] = "Unclassified::OutfitManagerSiteX",
-    ["Unclassified::OutfitManagerSiteY"] = "Unclassified::OutfitManagerSiteY",
-    ["Unclassified::OutfitManagerSiteZ"] = "Unclassified::OutfitManagerSiteZ",
     ["Unclassified::OutfitManagerSite_Call"] = "Unclassified::OutfitManagerSite_Call",
     ["Unclassified::OutfitManagerSite_Call10"] = "Unclassified::OutfitManagerSite_Call10",
     ["Unclassified::OutfitManagerSite_Call11"] = "Unclassified::OutfitManagerSite_Call11",
-    ["Unclassified::OutfitManagerSite_Call12"] = "Unclassified::OutfitManagerSite_Call12",
     ["Unclassified::OutfitManagerSite_Call13"] = "Unclassified::OutfitManagerSite_Call13",
     ["Unclassified::OutfitManagerSite_Call14"] = "Unclassified::OutfitManagerSite_Call14",
     ["Unclassified::OutfitManagerSite_Call15"] = "Unclassified::OutfitManagerSite_Call15",
-    ["Unclassified::OutfitManagerSite_Call16"] = "Unclassified::OutfitManagerSite_Call16",
-    ["Unclassified::OutfitManagerSite_Call17"] = "Unclassified::OutfitManagerSite_Call17",
-    ["Unclassified::OutfitManagerSite_Call18"] = "Unclassified::OutfitManagerSite_Call18",
-    ["Unclassified::OutfitManagerSite_Call19"] = "Unclassified::OutfitManagerSite_Call19",
     ["Unclassified::OutfitManagerSite_Call2"] = "Unclassified::OutfitManagerSite_Call2",
-    ["Unclassified::OutfitManagerSite_Call20"] = "Unclassified::OutfitManagerSite_Call20",
     ["Unclassified::OutfitManagerSite_Call21"] = "Unclassified::OutfitManagerSite_Call21",
     ["Unclassified::OutfitManagerSite_Call22"] = "Unclassified::OutfitManagerSite_Call22",
     ["Unclassified::OutfitManagerSite_Call23"] = "Unclassified::OutfitManagerSite_Call23",
@@ -8647,19 +8648,10 @@ local ids = {
     ["Unclassified::OutfitManagerSite_Check2"] = "Unclassified::OutfitManagerSite_Check2",
     ["Unclassified::OutfitManagerSite_Check3"] = "Unclassified::OutfitManagerSite_Check3",
     ["Unclassified::OutfitManagerSite_Check4"] = "Unclassified::OutfitManagerSite_Check4",
-    ["Unclassified::OutfitManagerSite_Read"] = "Unclassified::OutfitManagerSite_Read",
-    ["Unclassified::OutfitManagerSite_Read10"] = "Unclassified::OutfitManagerSite_Read10",
     ["Unclassified::OutfitManagerSite_Read11"] = "Unclassified::OutfitManagerSite_Read11",
     ["Unclassified::OutfitManagerSite_Read12"] = "Unclassified::OutfitManagerSite_Read12",
     ["Unclassified::OutfitManagerSite_Read13"] = "Unclassified::OutfitManagerSite_Read13",
     ["Unclassified::OutfitManagerSite_Read2"] = "Unclassified::OutfitManagerSite_Read2",
-    ["Unclassified::OutfitManagerSite_Read3"] = "Unclassified::OutfitManagerSite_Read3",
-    ["Unclassified::OutfitManagerSite_Read4"] = "Unclassified::OutfitManagerSite_Read4",
-    ["Unclassified::OutfitManagerSite_Read5"] = "Unclassified::OutfitManagerSite_Read5",
-    ["Unclassified::OutfitManagerSite_Read6"] = "Unclassified::OutfitManagerSite_Read6",
-    ["Unclassified::OutfitManagerSite_Read7"] = "Unclassified::OutfitManagerSite_Read7",
-    ["Unclassified::OutfitManagerSite_Read8"] = "Unclassified::OutfitManagerSite_Read8",
-    ["Unclassified::OutfitManagerSite_Read9"] = "Unclassified::OutfitManagerSite_Read9",
     ["Unclassified::OutfitManagerSite_Site"] = "Unclassified::OutfitManagerSite_Site",
     ["Unclassified::OutfitManagerSite_Store"] = "Unclassified::OutfitManagerSite_Store",
     ["Unclassified::OutfitManagerSite_Store2"] = "Unclassified::OutfitManagerSite_Store2",
@@ -8751,7 +8743,6 @@ local ids = {
     ["Unclassified::ShareHouseInCDSiteF"] = "Unclassified::ShareHouseInCDSiteF",
     ["Unclassified::SheathedStateCheck"] = "Unclassified::SheathedStateCheck",
     ["Unclassified::ShipBedsUsableFunctionA"] = "Unclassified::ShipBedsUsableFunctionA",
-    ["Unclassified::ShipBedsUsableFunctionC"] = "Unclassified::ShipBedsUsableFunctionC",
     ["Unclassified::ShipBedsUsableFunctionE"] = "Unclassified::ShipBedsUsableFunctionE",
     ["Unclassified::ShipRecallSiteA"] = "Unclassified::ShipRecallSiteA",
     ["Unclassified::ShipsWheelFixFunctionA"] = "Unclassified::ShipsWheelFixFunctionA",
@@ -8896,11 +8887,6 @@ local ids = {
     ["Unclassified::UsesClose"] = "Unclassified::UsesClose",
     ["Unclassified::UsesCommonModalMessage_Read"] = "Unclassified::UsesCommonModalMessage_Read",
     ["Unclassified::UsesComponent_Read"] = "Unclassified::UsesComponent_Read",
-    ["Unclassified::UsesGameDataSaveModalMessage_Call"] = "Unclassified::UsesGameDataSaveModalMessage_Call",
-    ["Unclassified::UsesHelm"] = "Unclassified::UsesHelm",
-    ["Unclassified::UsesHelm_Read"] = "Unclassified::UsesHelm_Read",
-    ["Unclassified::UsesHelm_Read2"] = "Unclassified::UsesHelm_Read2",
-    ["Unclassified::UsesHelm_Site"] = "Unclassified::UsesHelm_Site",
     ["Unclassified::UsesItemiconEmpty"] = "Unclassified::UsesItemiconEmpty",
     ["Unclassified::UsesItemiconEmpty2"] = "Unclassified::UsesItemiconEmpty2",
     ["Unclassified::UsesItemiconEmpty_Branch"] = "Unclassified::UsesItemiconEmpty_Branch",
@@ -8939,7 +8925,6 @@ local ids = {
     ["Unclassified::Vec3ListAppendB_Store"] = "Unclassified::Vec3ListAppendB_Store",
     ["Unclassified::VehicleEquipmentItemList_LoopEnd"] = "Unclassified::VehicleEquipmentItemList_LoopEnd",
     ["Unclassified::VisioneHelmetReplacerFunctionA"] = "Unclassified::VisioneHelmetReplacerFunctionA",
-    ["Unclassified::WacatacTheTrojanHorseFunctionB"] = "Unclassified::WacatacTheTrojanHorseFunctionB",
     ["Unclassified::WeaponsAndCombatTweaksSiteA"] = "Unclassified::WeaponsAndCombatTweaksSiteA",
     ["Unclassified::WeaponsAndCombatTweaksSiteB"] = "Unclassified::WeaponsAndCombatTweaksSiteB",
     ["Unclassified::WeaponsAndCombatTweaksSiteC"] = "Unclassified::WeaponsAndCombatTweaksSiteC",
@@ -9298,6 +9283,7 @@ local ids = {
     ["pa::CommonGimmickActorComponent::ReadState"] = "pa::CommonGimmickActorComponent::ReadState",
     ["pa::CommonGimmickActorComponent::ReadState_Call"] = "pa::CommonGimmickActorComponent::ReadState_Call",
     ["pa::CommonGimmickActorComponent::ReadState_Site"] = "pa::CommonGimmickActorComponent::ReadState_Site",
+    ["pa::CommonGimmickActorComponent::SetState"] = "pa::CommonGimmickActorComponent::SetState",
     ["pa::CommonGimmickActorComponent::Slot245"] = "pa::CommonGimmickActorComponent::Slot245",
     ["pa::CommonGimmickActorComponent::WriteState"] = "pa::CommonGimmickActorComponent::WriteState",
     ["pa::CommonInteractionActorComponent::Slot46"] = "pa::CommonInteractionActorComponent::Slot46",
@@ -9324,6 +9310,8 @@ local ids = {
     ["pa::GameResourceMap::Slot5"] = "pa::GameResourceMap::Slot5",
     ["pa::GameResourceMap::Slot6"] = "pa::GameResourceMap::Slot6",
     ["pa::GameSkinnedDecalElement::Slot0"] = "pa::GameSkinnedDecalElement::Slot0",
+    ["pa::GameSkinnedDecalElement::Slot0_ApplyCall"] = "pa::GameSkinnedDecalElement::Slot0_ApplyCall",
+    ["pa::GameSkinnedDecalElement::Slot0_ParamRead"] = "pa::GameSkinnedDecalElement::Slot0_ParamRead",
     ["pa::GimmickEventHandlerData_EffectSwitch::ReadDefinition"] = "pa::GimmickEventHandlerData_EffectSwitch::ReadDefinition",
     ["pa::GimmickEventHandlerData_SearchNearLevelGimmick::Execute"] = "pa::GimmickEventHandlerData_SearchNearLevelGimmick::Execute",
     ["pa::GimmickEventHandlerData_SearchNearLevelGimmick::vftable"] = "pa::GimmickEventHandlerData_SearchNearLevelGimmick::vftable",
@@ -9384,6 +9372,8 @@ local ids = {
     ["pa::PushFriendlyBehavior::updateToDb_ResultCall"] = "pa::PushFriendlyBehavior::updateToDb_ResultCall",
     ["pa::QuestGaugeInfoManager::vftable"] = "pa::QuestGaugeInfoManager::vftable",
     ["pa::ReflectMetaObjectBind_SkinnedMeshComponent::Instance"] = "pa::ReflectMetaObjectBind_SkinnedMeshComponent::Instance",
+    ["pa::ReflectObjectElement::InitBinding"] = "pa::ReflectObjectElement::InitBinding",
+    ["pa::ReflectObjectElement::InitBinding_FlagsMask"] = "pa::ReflectObjectElement::InitBinding_FlagsMask",
     ["pa::ReflectObjectPropertyBind::Slot63_Call"] = "pa::ReflectObjectPropertyBind::Slot63_Call",
     ["pa::ReserveSlotInfoManager::vftable"] = "pa::ReserveSlotInfoManager::vftable",
     ["pa::ResourceLoadWorker_Package::AsyncDecode"] = "pa::ResourceLoadWorker_Package::AsyncDecode",
@@ -9425,6 +9415,7 @@ local ids = {
     ["pa::ServerGimmickActorComponent::Slot99_Callee"] = "pa::ServerGimmickActorComponent::Slot99_Callee",
     ["pa::ServerInventoryActorComponent::vftable"] = "pa::ServerInventoryActorComponent::vftable",
     ["pa::ServerJournalActorComponent::vftable"] = "pa::ServerJournalActorComponent::vftable",
+    ["pa::ServerMercenaryClanActorComponent::Slot13"] = "pa::ServerMercenaryClanActorComponent::Slot13",
     ["pa::ServerMercenaryClanActorComponent::Slot38"] = "pa::ServerMercenaryClanActorComponent::Slot38",
     ["pa::ServerMercenaryClanActorComponent::Slot42"] = "pa::ServerMercenaryClanActorComponent::Slot42",
     ["pa::ServerMercenaryClanActorComponent::Slot44_Call"] = "pa::ServerMercenaryClanActorComponent::Slot44_Call",
@@ -9522,6 +9513,7 @@ local ids = {
     ["pa::TrocTrUpdateMercenaryPositionAck::Slot2"] = "pa::TrocTrUpdateMercenaryPositionAck::Slot2",
     ["pa::TrocTrUseItemByFrameEventOnceTimer::Slot2"] = "pa::TrocTrUseItemByFrameEventOnceTimer::Slot2",
     ["pa::TrocTrUseItemByItemInfoReq::Slot2"] = "pa::TrocTrUseItemByItemInfoReq::Slot2",
+    ["pa::UIBaseScriptObject::Ctor_VtableStore"] = "pa::UIBaseScriptObject::Ctor_VtableStore",
     ["pa::UIBaseScriptObject::Slot112"] = "pa::UIBaseScriptObject::Slot112",
     ["pa::UIBaseScriptObject::Slot163"] = "pa::UIBaseScriptObject::Slot163",
     ["pa::UIBaseScriptObject::Slot163_Site"] = "pa::UIBaseScriptObject::Slot163_Site",
@@ -9532,6 +9524,7 @@ local ids = {
     ["pa::UIBaseScriptObject::Slot4_Read"] = "pa::UIBaseScriptObject::Slot4_Read",
     ["pa::UIBaseScriptObject::Slot5"] = "pa::UIBaseScriptObject::Slot5",
     ["pa::UIBaseScriptObject::Slot5_Callee"] = "pa::UIBaseScriptObject::Slot5_Callee",
+    ["pa::UIBaseScriptObject::Slot5_CalleeCall"] = "pa::UIBaseScriptObject::Slot5_CalleeCall",
     ["pa::UIBaseScriptObject::Slot5_Check"] = "pa::UIBaseScriptObject::Slot5_Check",
     ["pa::UIBaseScriptObject::Slot5_Site"] = "pa::UIBaseScriptObject::Slot5_Site",
     ["pa::UIBaseScriptObject::Slot5_Site2"] = "pa::UIBaseScriptObject::Slot5_Site2",
@@ -9541,6 +9534,7 @@ local ids = {
     ["pa::UIGamePlayControlCommonGridList::Slot181_Store"] = "pa::UIGamePlayControlCommonGridList::Slot181_Store",
     ["pa::UIGamePlayControlCommonGridList::Slot1_Call"] = "pa::UIGamePlayControlCommonGridList::Slot1_Call",
     ["pa::UIGamePlayControlCommonGridList::Slot1_Call2"] = "pa::UIGamePlayControlCommonGridList::Slot1_Call2",
+    ["pa::UIGamePlayControlCommonInfoDescription::Ctor_VtableStore"] = "pa::UIGamePlayControlCommonInfoDescription::Ctor_VtableStore",
     ["pa::UIGamePlayControlCommonInfoDescription::Slot0_Callee_Read"] = "pa::UIGamePlayControlCommonInfoDescription::Slot0_Callee_Read",
     ["pa::UIGamePlayControlCommonInfoDescription::Slot168_Callee_Call"] = "pa::UIGamePlayControlCommonInfoDescription::Slot168_Callee_Call",
     ["pa::UIGamePlayControlCommonInfoDescription::Slot168_Callee_Call2"] = "pa::UIGamePlayControlCommonInfoDescription::Slot168_Callee_Call2",
@@ -9686,6 +9680,7 @@ local ids = {
     ["pa::uiCommonScript::UIGamePlayControlCommonEquipmentQuickSlot2::Slot182_Check"] = "pa::uiCommonScript::UIGamePlayControlCommonEquipmentQuickSlot2::Slot182_Check",
     ["pa::uiCommonScript::UIGamePlayControlCommonEquipmentQuickSlot2::Slot184"] = "pa::uiCommonScript::UIGamePlayControlCommonEquipmentQuickSlot2::Slot184",
     ["pa::uiCommonScript::UIGamePlayControlCommonHeadUp::vftable"] = "pa::uiCommonScript::UIGamePlayControlCommonHeadUp::vftable",
+    ["pa::uiCommonScript::UIGamePlayControlCommonModal::Dtor_VtableStore"] = "pa::uiCommonScript::UIGamePlayControlCommonModal::Dtor_VtableStore",
     ["pa::uiCommonScript::UIGamePlayControlCommonModal::Slot115"] = "pa::uiCommonScript::UIGamePlayControlCommonModal::Slot115",
     ["pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey"] = "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_DistanceKey",
     ["pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_Site_5E0"] = "pa::uiCommonScript::UIGamePlayControlCommonObjectTracker::Slot36_Site_5E0",
@@ -9697,13 +9692,16 @@ local ids = {
     ["pa::uiCommonScript::UIGamePlayControlCommon_ItemList::Slot114_Callee_Call2"] = "pa::uiCommonScript::UIGamePlayControlCommon_ItemList::Slot114_Callee_Call2",
     ["pa::uiCommonScript::UIGamePlayControlCommon_ItemList::Slot114_Callee_Call3"] = "pa::uiCommonScript::UIGamePlayControlCommon_ItemList::Slot114_Callee_Call3",
     ["pa::uiCommonScript::UIGamePlayControlCommon_ItemList::Slot114_Callee_Read"] = "pa::uiCommonScript::UIGamePlayControlCommon_ItemList::Slot114_Callee_Read",
+    ["pa::uiCommonScript::UIGamePlayControlCommon_ItemSelector::AllocAndConstruct_VtableStore"] = "pa::uiCommonScript::UIGamePlayControlCommon_ItemSelector::AllocAndConstruct_VtableStore",
     ["pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable"] = "pa::uiCommonScript::UIGamePlayControlCommon_MiniMapIcon::vftable",
     ["pa::uiCommonScript::UIGamePlayControlCommon_QuickSlotDepth_ItemSignal::Slot0_Read"] = "pa::uiCommonScript::UIGamePlayControlCommon_QuickSlotDepth_ItemSignal::Slot0_Read",
+    ["pa::uiCommonScript::UIGamePlayControlCommon_RadialCursor::AllocAndConstruct_VtableStore"] = "pa::uiCommonScript::UIGamePlayControlCommon_RadialCursor::AllocAndConstruct_VtableStore",
     ["pa::uiCommonScript::UIGamePlayControlCommon_RadialList::Slot167_Branch"] = "pa::uiCommonScript::UIGamePlayControlCommon_RadialList::Slot167_Branch",
     ["pa::uiCommonScript::UIGamePlayControlCommon_RadialList::Slot167_Check"] = "pa::uiCommonScript::UIGamePlayControlCommon_RadialList::Slot167_Check",
     ["pa::uiCommonScript::UIGamePlayControlCommon_RadialList::Slot36"] = "pa::uiCommonScript::UIGamePlayControlCommon_RadialList::Slot36",
     ["pa::uiCommonScript::UIGamePlayControlCommon_RadialList::Slot36_Read"] = "pa::uiCommonScript::UIGamePlayControlCommon_RadialList::Slot36_Read",
     ["pa::uiCommonScript::UIGamePlayControlCommon_RadialList::Slot36_Read2"] = "pa::uiCommonScript::UIGamePlayControlCommon_RadialList::Slot36_Read2",
+    ["pa::uiCommonScript::UIGamePlayControlCommon_RadialPageList::AllocAndConstruct_VtableStore"] = "pa::uiCommonScript::UIGamePlayControlCommon_RadialPageList::AllocAndConstruct_VtableStore",
     ["pa::uiCommonScript::UIGamePlayControlCommon_RadialPageList::Slot0_Read"] = "pa::uiCommonScript::UIGamePlayControlCommon_RadialPageList::Slot0_Read",
     ["pa::uiCommonScript::UIGamePlayControlCommon_SkillList::Slot164_Read"] = "pa::uiCommonScript::UIGamePlayControlCommon_SkillList::Slot164_Read",
     ["pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"] = "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
@@ -9724,6 +9722,7 @@ local ids = {
     ["pa::uiCommonScript::UIGamePlayControlCommon_TabBar::Slot48_Check2"] = "pa::uiCommonScript::UIGamePlayControlCommon_TabBar::Slot48_Check2",
     ["pa::uiCommonScript::UIGamePlayControlCommon_TabBar::Slot48_Read"] = "pa::uiCommonScript::UIGamePlayControlCommon_TabBar::Slot48_Read",
     ["pa::uiCommonScript::UIGamePlayControlCountingModal::Slot115"] = "pa::uiCommonScript::UIGamePlayControlCountingModal::Slot115",
+    ["pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot::AllocAndConstruct_VtableStore"] = "pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot::AllocAndConstruct_VtableStore",
     ["pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot::Slot168"] = "pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot::Slot168",
     ["pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot::Slot168_Callee"] = "pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot::Slot168_Callee",
     ["pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot::Slot168_Callee_Call"] = "pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot::Slot168_Callee_Call",
@@ -9825,6 +9824,7 @@ local ids = {
     ["pa::uiCommonScript::UIGamePlayControlRootHorseStable::Slot147_Callee"] = "pa::uiCommonScript::UIGamePlayControlRootHorseStable::Slot147_Callee",
     ["pa::uiCommonScript::UIGamePlayControlRootHud::Slot16"] = "pa::uiCommonScript::UIGamePlayControlRootHud::Slot16",
     ["pa::uiCommonScript::UIGamePlayControlRootHud::Slot36"] = "pa::uiCommonScript::UIGamePlayControlRootHud::Slot36",
+    ["pa::uiCommonScript::UIGamePlayControlRootHudOver::AllocAndConstruct_VtableStore"] = "pa::uiCommonScript::UIGamePlayControlRootHudOver::AllocAndConstruct_VtableStore",
     ["pa::uiCommonScript::UIGamePlayControlRootHudOver::Slot115"] = "pa::uiCommonScript::UIGamePlayControlRootHudOver::Slot115",
     ["pa::uiCommonScript::UIGamePlayControlRootHudOver::Slot115_Check"] = "pa::uiCommonScript::UIGamePlayControlRootHudOver::Slot115_Check",
     ["pa::uiCommonScript::UIGamePlayControlRootHudOver::Slot115_Check2"] = "pa::uiCommonScript::UIGamePlayControlRootHudOver::Slot115_Check2",
@@ -9952,6 +9952,8 @@ local ids = {
     ["pa::uiCommonScript::UIGamePlayControlRootWorldMap::vftable"] = "pa::uiCommonScript::UIGamePlayControlRootWorldMap::vftable",
     ["pa::uiCommonScript::UIGamePlayControlRoot_WorldMapObserver::Slot115_Callee_Read"] = "pa::uiCommonScript::UIGamePlayControlRoot_WorldMapObserver::Slot115_Callee_Read",
     ["pa::uiCommonScript::UIGamePlayControlSkillTreeListModal::Slot164_Read"] = "pa::uiCommonScript::UIGamePlayControlSkillTreeListModal::Slot164_Read",
+    ["pa::uiCommonScript::UIGamePlayControlTextEditModal::Alloc0x160_VtableStore"] = "pa::uiCommonScript::UIGamePlayControlTextEditModal::Alloc0x160_VtableStore",
+    ["pa::uiCommonScript::UIGamePlayControlTextEditModal::Alloc0x178_VtableStore"] = "pa::uiCommonScript::UIGamePlayControlTextEditModal::Alloc0x178_VtableStore",
     ["pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115"] = "pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115",
     ["pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115_Branch"] = "pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115_Branch",
     ["pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115_Callee"] = "pa::uiCommonScript::UIGamePlayControlTextEditModal::Slot115_Callee",

@@ -18,7 +18,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): cmp ecx,r9d at Play slot 9 +0x84: ECX=[owner+0x130]+1, R9D=[owner+0x134], stored back just after; cmovae picks phase+0x20 vs +0x10.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): cmp ecx,r9d at Play slot 9 +0x84: ECX=[owner+0x130]+1, R9D=[owner+0x134], stored back just after; cmovae picks phase+0x20 vs +0x10.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4003,
@@ -40,12 +48,25 @@
           "pattern": "rtti .?AVMiniGamePhaseData_BossRush_Lose@gameClientScript@pa@@",
           "ops": [
             "ptr 0x48",
-            "expect 48 8B 02 4C 8B C1 4C 8B 49 08"
+            "expect 48 8B 02 4C 8B C1 4C 8B 49 08 48 8B"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 02 4C 8B C1 4C 8B 49 08 48 8B 10 48 85 D2 74 ?? 80 3A 00 74 ?? 33",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Lose slot 9: compares the name with 7-byte 'Battle' and copies phase+0x10 to owner+0x98.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Lose slot 9: compares the name with 7-byte 'Battle' and copies phase+0x10 to owner+0x98.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4004,
@@ -67,12 +88,25 @@
           "pattern": "rtti .?AVMiniGamePhaseData_BossRush_Play@gameClientScript@pa@@",
           "ops": [
             "ptr 0x48",
-            "expect 48 83 EC 28 48 8B 02 4C 8B D9"
+            "expect 48 83 EC ?? 48 8B 02 4C 8B D9 4C 8B"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 83 EC ?? 48 8B 02 4C 8B D9 4C 8B 51 08 4C 8B 00 4D 85 C0 0F 84",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Play slot 9: 'Win' increments owner+0x130, compares with +0x134, selects phase+0x10 or +0x20 into owner+0x98 and tail-calls a sender; 'Lose' stores phase+0x18.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Play slot 9: 'Win' increments owner+0x130, compares with +0x134, selects phase+0x10 or +0x20 into owner+0x98 and tail-calls a sender; 'Lose' stores phase+0x18.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4005,
@@ -94,12 +128,25 @@
           "pattern": "rtti .?AVMiniGamePhaseData_BossRush_Ready@gameClientScript@pa@@",
           "ops": [
             "ptr 0x48",
-            "expect 40 53 48 83 EC 20 48 8B 02"
+            "expect 40 53 48 83 EC ?? 48 8B 02 48 8B D9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 83 EC ?? 48 8B 02 48 8B D9 4C 8B 00 4D 85 C0 0F 84",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Ready slot 9: 'Spawn' calls owner virtuals +0x68,+0x58,+0x60 then sets phase+0x18=1; 'Battle' copies phase+0x10 to owner+0x98.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Ready slot 9: 'Spawn' calls owner virtuals +0x68,+0x58,+0x60 then sets phase+0x18=1; 'Battle' copies phase+0x10 to owner+0x98.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4006,
@@ -121,12 +168,25 @@
           "pattern": "rtti .?AVMiniGamePhaseData_BossRush_Ready@gameClientScript@pa@@",
           "ops": [
             "ptr 0x10",
-            "expect 40 53 48 83 EC 40 48 8B D9"
+            "expect 40 53 48 83 EC ?? 48 8B D9 80 79 18"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 83 EC ?? 48 8B D9 80 79 18 00 74 ?? 48 8B 49 08 48 8B 01 FF 90",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Ready slot 2: when phase byte +0x18 is set and owner virtual +0x100 is nonzero, copies the actor key [+0x60] to owner+0x70; clears +0x18.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Ready slot 2: when phase byte +0x18 is set and owner virtual +0x100 is nonzero, copies the actor key [+0x60] to owner+0x70; clears +0x18.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4007,
@@ -148,12 +208,25 @@
           "pattern": "rtti .?AVMiniGamePhaseData_BossRush_Reward@gameClientScript@pa@@",
           "ops": [
             "ptr 0x48",
-            "expect 48 83 EC 48 48 8B 02"
+            "expect 48 83 EC ?? 48 8B 02 4C 8B 51 08 48"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 83 EC ?? 48 8B 02 4C 8B 51 08 48 8B 08 48 85 C9 74 ?? 80 39 00 74",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Reward slot 9: takes the last dword of owner array +0x110 (count +0x118), R9D=owner+0x70, calls the follow-up wrapper.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Reward slot 9: takes the last dword of owner array +0x110 (count +0x118), R9D=owner+0x70, calls the follow-up wrapper.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

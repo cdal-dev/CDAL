@@ -8,7 +8,7 @@ By **LucretziaMusic** on [Nexus Mods](https://www.nexusmods.com/crimsondesert/mo
 
 Checked against 1.0.0.3732: it uses 7 places in the game, 5 of them with a CDAL ID and 2 without.
 
-CDAL IDs its code matches: `Unclassified::CallsAcquireFromBossAmmo_Site2`, `CompareGimmickTarget::Evaluate_ConditionCall`, `ConditionData_Weather::Evaluate`, `Unclassified::CallVtable0x140OnOwnerChild`, `NotContentsLogicFunction::EvaluateNegated_Invert`, `WorldSystem::sInstance`.
+CDAL IDs its code matches: `Unclassified::CallsAcquireFromBossAmmo_Site2`, `CompareGimmickTarget::Evaluate_ConditionCall`, `ConditionData_Weather::Evaluate`, `Actor::CallTransformSyncSlot40`, `NotContentsLogicFunction::EvaluateNegated_Invert`, `WorldSystem::sInstance`.
 
 **Byte patterns found on 1.0.0.3732: 7 of 9.** This static scan is not an in-game test. Missing patterns may include fallbacks; matched CDAL IDs do not prove that the mod's own code or a particular feature works.
 
@@ -18,7 +18,7 @@ Without CDAL, two mods that hook the same function with their own hook libraries
 
 | CDAL ID | Other mods |
 |---|---|
-| `Unclassified::CallVtable0x140OnOwnerChild` | [CD Friendly HUD](3738-CD-Friendly-HUD.md), [CD Friendly HUD 2.3.1 - Updated (Unofficial Fix) YOONFAL67's work](4095-CD-Friendly-HUD-2-3-1-Updated-Unofficial-Fix-YOONFAL67-s-wor.md) |
+| `Actor::CallTransformSyncSlot40` | [CD Friendly HUD](3738-CD-Friendly-HUD.md), [CD Friendly HUD 2.3.1 - Updated (Unofficial Fix) YOONFAL67's work](4095-CD-Friendly-HUD-2-3-1-Updated-Unofficial-Fix-YOONFAL67-s-wor.md) |
 | `Unclassified::CallsAcquireFromBossAmmo_Site2` | [Boss Ammo](3755-Boss-Ammo.md), [Boss Gems](4061-Boss-Gems.md) |
 
 ## In game

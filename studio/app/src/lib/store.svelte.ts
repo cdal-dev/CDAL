@@ -2,7 +2,7 @@
 import { setLanguage, t } from "./i18n.svelte";
 import { api, logEvent, type CatalogInfo, type CheckReport, type Doctor, type Finding, type Inspection, type Plan, type ScanResult, type Settings } from "./api";
 
-export type Page = "home" | "setup" | "start" | "scripter" | "inspector" | "map" | "check" | "ship" | "ids" | "log" | "settings";
+export type Page = "home" | "setup" | "start" | "scripter" | "inspector" | "map" | "check" | "ship" | "ids" | "log" | "lastrun" | "settings";
 
 export interface PendingFlowSeed {
   kind: "give_item" | "teleport" | "event_trigger";
@@ -54,7 +54,7 @@ export const UPDATES_DOC = "https://github.com/cdal-dev/CDAL/blob/main/docs/guid
 export const DISCORD_INVITE = "https://discord.gg/Ucyp39ayUX";
 
 /** The pages basic mode shows in the sidebar. Advanced mode shows every page. */
-export const BASIC_PAGES: Page[] = ["home", "map", "check", "ship"];
+export const BASIC_PAGES: Page[] = ["home", "map", "check", "ship", "lastrun"];
 
 class Store {
   page = $state<Page>("home");

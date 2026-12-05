@@ -319,3 +319,69 @@ def test_patch_analyze_carries_what_the_previous_build_records_as_unavailable(tm
     assert a.to_json()["carried_unavailable"] == {"5": "removed", "6": "changed-meaning"}
     assert "2 still unavailable as on b0" in repair.markdown(a)
     assert sourcedb.withheld(next(b for b in sourcedb.load(root).builds if b.build == "b1")) >= {5, 6}
+
+
+def test_tier0_puts_enrolled_core_and_enrolled_mods_before_bsx_only(tmp_path):
+    syms = [
+        {"id": 10, "name": "Bsx::Low", "kind": "function", "signatures": []},
+        {"id": 200, "name": "Mod::Extra", "kind": "function", "signatures": []},
+        {"id": 300, "name": "Mod::Shared", "kind": "function", "signatures": []},
+        {"id": 400, "name": "Mod::Core", "kind": "function", "signatures": []},
+        {"id": 500, "name": "Bsx::High", "kind": "function", "signatures": []},
+    ]
+    root = _db(tmp_path, syms)
+    (tmp_path / "bsx").mkdir()
+    (tmp_path / "bsx" / "x.cpp").write_text(
+        "auto a = cdal::ids::Bsx::Low; auto b = cdal::ids::Bsx::High; auto c = cdal::ids::Mod::Shared;\n",
+        encoding="utf-8",
+    )
+    (root / "mods").mkdir()
+    (root / "mods" / "a.json").write_text(json.dumps({
+        "name": "Alpha Mod", "author": "a", "features": [
+            {"name": "Main", "core": True, "ids": ["Mod::Core"]},
+            {"name": "Shared", "ids": ["Mod::Shared"]},
+        ]}), encoding="utf-8")
+    (root / "mods" / "b.json").write_text(json.dumps({
+        "name": "Beta Mod", "author": "b", "features": [
+            {"name": "Extra", "ids": ["Mod::Extra", "Mod::Shared"]},
+        ]}), encoding="utf-8")
+    db = sourcedb.load(root)
+    q = repair.queue(db, {sid: {"why": ["broken"]} for sid in (10, 200, 300, 400, 500)})
+    # Tier 0 order: core enrolled (400), non-core shared by 2 enrolled mods (300), 1 enrolled mod (200), BSX-only (10, 500)
+    assert [(x["id"], x["tier"]) for x in q] == [(400, 0), (300, 0), (200, 0), (10, 0), (500, 0)]
+    assert q[0]["enrolled_core"] is True and q[0]["users"] == ["enrolled: Alpha Mod"]
+    assert q[1]["users"] == ["enrolled: Alpha Mod", "enrolled: Beta Mod", "BSX"]
+    assert "enrolled_mods" not in q[3] and "enrolled_core" not in q[3] and q[3]["users"] == ["BSX"]
+
+
+def test_patch_analyze_orders_enrolled_targets_first_and_logs_them(tmp_path, monkeypatch):
+    syms = [{"id": i, "name": f"T::F{i}", "kind": "function",
+             "signatures": [{"pattern": "40 53 48 83 EC 20", "ops": []}]} for i in (1, 2, 3, 4)]
+    old = {"build": "b0", "pe_timestamp": "0x1", "size_of_image": "0x10000",
+           "values": {str(i): {"value": hex(0x1000 * i), "status": "resolved"} for i in (1, 2, 3, 4)}}
+    root = _db(tmp_path, syms, [old])
+    (root / "mods").mkdir()
+    (root / "mods" / "m.json").write_text(json.dumps({
+        "name": "My Mod", "author": "a", "features": [{"name": "Core", "core": True, "ids": ["T::F4"]}]
+    }), encoding="utf-8")
+    seen_targets = []
+    logs = []
+    monkeypatch.setattr(repair, "resolve_all", lambda db, img, **kw: ({1: 0x1100}, {2: "no match", 3: "no match", 4: "no match"}, {"ids": {}}))
+    monkeypatch.setattr(repair, "resolve_symbol", lambda sym, img, funcs, allow_hooked=True: (None, "no match", []))
+    monkeypatch.setattr(audit, "audit", lambda *a, **kw: audit.AuditResult("b0", True))
+
+    def fake_suggest(db, old_b, old_img, new_img, build, ids, **kw):
+        seen_targets.extend(ids)
+        return [suggest.Suggestion(sid, f"T::F{sid}", "function", 0x1000 * sid, "not-found") for sid in ids]
+
+    monkeypatch.setattr(suggest, "suggest", fake_suggest)
+    monkeypatch.setattr(repair, "bsx_names", lambda db: {"T::F2"})
+    monkeypatch.setattr(repair, "mod_counts", lambda db: {"T::F3": 5})
+    shared = SimpleNamespace(new_codemap=None, md=None)
+    img = SimpleNamespace(timestamp=0x2, size_of_image=0x10000)
+    old_img = SimpleNamespace(timestamp=0x1, size_of_image=0x10000)
+    a = repair.analyze(root, img, old_img, "b1", apply_safe=True, quarantine=True, log=logs.append, shared=shared)
+    assert seen_targets[0] == 4
+    assert any("enrolled-mod IDs broken or flagged (1, prioritized first): 4 T::F4 [core]" in m for m in logs)
+    md = repair.markdown(a)
+    assert "Tier 0 lists enrolled-mod IDs first (1, core features first), before BSX-only IDs (1)." in md

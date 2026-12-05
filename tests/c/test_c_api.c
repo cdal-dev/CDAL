@@ -78,6 +78,79 @@ int main(int argc, char** argv) {
     CHECK(cdal_require(ids_bad, 2, msg, sizeof msg) == CDAL_E_UNRESOLVED);
     CHECK(strstr(msg, "Test::Missing") != NULL);
 
+    /* Feature reports and extended error codes (C API 6 / API 9). */
+    {
+        cdal_feature_report rep;
+        cdal_feature_info fi;
+        uint32_t i, count, found = 0;
+        memset(&rep, 0, sizeof rep);
+        rep.struct_size = (uint32_t)offsetof(cdal_feature_report, error_code); /* pre-API-9 caller */
+        rep.owner = "CApiMod";
+        rep.feature = "LegacyFeature";
+        rep.state = CDAL_FEATURE_OFF;
+        rep.reason = "legacy off";
+        CHECK(cdal_report_feature(&rep) == CDAL_OK);
+
+        memset(&rep, 0, sizeof rep);
+        rep.struct_size = sizeof rep;
+        rep.owner = "CApiMod";
+        rep.feature = "ExtendedFeature";
+        rep.state = CDAL_FEATURE_OFF;
+        rep.reason = "conflict";
+        rep.error_code = CDAL_FEATURE_ERR_HOOK_CONFLICT;
+        CHECK(cdal_report_feature(&rep) == CDAL_OK);
+
+        /* Invalid error_code and NULL ids with nonzero id_count fail with CDAL_E_ARGS. */
+        rep.error_code = 99;
+        CHECK(cdal_report_feature(&rep) == CDAL_E_ARGS);
+        rep.error_code = CDAL_FEATURE_ERR_OTHER;
+        rep.id_count = 1;
+        CHECK(cdal_report_feature(&rep) == CDAL_E_ARGS);
+        rep.id_count = 0;
+
+        /* Updating error_code alone succeeds and updates the row. */
+        rep.error_code = CDAL_FEATURE_ERR_FAULT;
+        rep.reason = "faulted";
+        CHECK(cdal_report_feature(&rep) == CDAL_OK);
+
+        count = cdal_feature_count();
+        CHECK(count >= 3);
+        for (i = 0; i < count; ++i) {
+            memset(&fi, 0, sizeof fi);
+            fi.struct_size = sizeof fi;
+            CHECK(cdal_feature_at(i, &fi) == CDAL_OK);
+            if (strcmp(fi.feature, "") == 0 && fi.state == CDAL_FEATURE_OFF) {
+                CHECK(fi.error_code == CDAL_FEATURE_ERR_MISSING_ID);
+                ++found;
+            } else if (strcmp(fi.feature, "LegacyFeature") == 0) {
+                CHECK(fi.error_code == CDAL_FEATURE_ERR_NONE);
+                ++found;
+            } else if (strcmp(fi.feature, "ExtendedFeature") == 0) {
+                CHECK(fi.error_code == CDAL_FEATURE_ERR_FAULT);
+                ++found;
+            }
+        }
+        CHECK(found == 3);
+
+        /* Pre-API-9 cdal_feature_info size still succeeds cleanly. */
+        memset(&fi, 0, sizeof fi);
+        fi.struct_size = (uint32_t)offsetof(cdal_feature_info, error_code);
+        CHECK(cdal_feature_at(0, &fi) == CDAL_OK);
+
+        /* Turning the feature back on clears error_code. */
+        rep.state = CDAL_FEATURE_ON;
+        rep.reason = NULL;
+        rep.error_code = CDAL_FEATURE_ERR_OTHER;
+        CHECK(cdal_report_feature(&rep) == CDAL_OK);
+        for (i = 0; i < cdal_feature_count(); ++i) {
+            memset(&fi, 0, sizeof fi);
+            fi.struct_size = sizeof fi;
+            if (cdal_feature_at(i, &fi) == CDAL_OK && strcmp(fi.feature, "ExtendedFeature") == 0) {
+                CHECK(fi.state == CDAL_FEATURE_ON && fi.error_code == CDAL_FEATURE_ERR_NONE);
+            }
+        }
+    }
+
     CHECK(cdal_entry_count() == 16);
     CHECK(cdal_entry_at(0, &info) == CDAL_OK && info.id == 1 && info.address == (uintptr_t)img + 0x2040);
 
@@ -133,6 +206,33 @@ int main(int argc, char** argv) {
     CHECK(cdal_api_version() == CDAL_API_VERSION);
     cdal_set_crash_context("c-api-test");
     cdal_set_crash_context(NULL);
+
+    /* Filling the 256-row feature table returns CDAL_E_FULL for new rows while existing rows still update. */
+    {
+        char fname[48];
+        uint32_t idx = 0;
+        cdal_feature_report rep;
+        cdal_result r = CDAL_OK;
+        memset(&rep, 0, sizeof rep);
+        rep.struct_size = sizeof rep;
+        rep.owner = "CApiMod";
+        rep.state = CDAL_FEATURE_OFF;
+        rep.reason = "capacity test";
+        rep.error_code = CDAL_FEATURE_ERR_DISABLED;
+        while (cdal_feature_count() < 256 && idx < 300) {
+            snprintf(fname, sizeof fname, "CapFeature_%u", idx++);
+            rep.feature = fname;
+            r = cdal_report_feature(&rep);
+            CHECK(r == CDAL_OK);
+        }
+        CHECK(cdal_feature_count() == 256);
+        rep.feature = "CapFeature_Overflow";
+        CHECK(cdal_report_feature(&rep) == CDAL_E_FULL);
+        rep.feature = "ExtendedFeature";
+        rep.state = CDAL_FEATURE_OFF;
+        rep.error_code = CDAL_FEATURE_ERR_DEPENDENCY;
+        CHECK(cdal_report_feature(&rep) == CDAL_OK);
+    }
 
     free(img);
     if (failures) fprintf(stderr, "%d check(s) failed\n", failures);

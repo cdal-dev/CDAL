@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 0e0a0c22 -->
+<!-- translated from STUDIO.md @ 9cb16cf1 -->
 # CDAL Studio：1 つのウィンドウで MOD を移植・作成する
 
 > このページは自動翻訳です。[英語版](../STUDIO.md)が正となります。誤りは CDAL の Discord の #porting-help でお知らせください。リンク先のページは、日本語と書かれたもの以外は英語です。
@@ -57,6 +57,7 @@ Studio は**基本モード**で起動します。ほとんどの作者に必要
 3. **チェック**は、対応が必要な行だけを表示します。問題のない行は 1 行にまとめられ、**表示する**で開けます。その下の**ビルド**と**ゲームに入れる**で、移植したものをビルドし、`bin64` にコピーします（[ビルドしてゲームに入れる](#ビルドしてゲームに入れる)）。
 4. **登録**は、ソースの `require()` 呼び出しから機能を読み取り（名前は `cdal::Feature` から付きます。移植前なら移植の計画から読みます）、お使いのゲームビルドでの状態と、**登録コードをコピーして Discord を開く**を表示します。1 行のコードがクリップボードに入るので、#mod-status に貼り付けます。もう 1 つの方法は **GitHub のフォームを使う**です（[ENROLL.md](ENROLL.md)、日本語）。任意の Discord ユーザー ID は**その他のオプション**の中にあります。マウスを重ねると、自分の ID の調べ方が出ます。
 5. **Lua スクリプター**（ツール内）は、基本モードでも BSX Lua エディター、Visual Flow ビルダー、Tweak パックエディターを開けます。
+6. **前回のゲーム実行**（ツール内）は、基本モードでも `bin64` から最新および保存された CDAL セッション、クラッシュ/ハングノート、無効な機能、重複 ASI、外部フック、ログ末尾を確認できます。
 
 **詳細モード**では、この下に書いてあるすべてが表示されます。5 つのステップすべて、ID ブラウザー、ライブログ、インスペクター、スキャンの件数、**ID を追加**付きの機能カード、計画、機能ごとの C++、スキャンレポート、**計画を MOD のフォルダーに保存**、登録の JSON、各ゲームビルドでの状態です。サイドバーの下か設定にある**詳細モード**でオンにします。Studio はこの選択を覚えています。どちらのモードも同じようにスキャンします。
 
@@ -216,6 +217,7 @@ Lua スクリプトでは `script.json`、同期された `uses`/`needs_ids` バ
   - 一番下にいる間、一覧は新しい行を追います。上にスクロールすれば読めて、**最新の行へ移動**で戻れます。
 - **Lua スクリプター。** **スターターテンプレート**（**Tweak パック（コードなし）**・**Visual Flow**・Lua）、**動作するサンプル**（cookbook）、**カスタム機能**（モジュールパック + **Helper Kit**）、または **AI Assist** で MOD を作成し、CodeMirror 6 で `BSX/scripts/` を編集（全モードで `Ctrl+S` 保存、強調・補完・ホバー・診断）、検証バッジ（**実機確認済**・**プレビュー**・**既知の問題**）付き **全 API**・**レシピ**・**ガイド**を参照、`tweaks.json` v5（**Tweaks** + **ライブプレビュー**）や `flow.json`（**Visual Flow**・2D HUD キャンバス・ライブピッカー -> `main.lua`、API 8）を利用、スクリプト管理（**.zip をインポート**、**有効化**/**無効化**、**承認**/**取り消し**、**ゲーム起動**）、**ホットリロード**、**ゲームコンソール**（`[Lua] DevMode=1`）、**VS Code**、オフラインテスト（`bsx-lua-run --mock-world`）、**.zip エクスポート**（`bin64/BSX/scripts/…`、`INSTALL.txt`、Nexus 用テキスト）を実行できます。
 - **インスペクター。** `[Lua] DevMode=1` が有効な間（ここでワンクリック有効化も可能、`[Lua] SnapshotProvider=1` は既定で有効、MCP `inspect_game` / `search_items` からも読み取り専用で利用可能）、プレイヤー・ワールド状態、**UI 状態**（`world_map_open`、`main_menu_open`、`menu_open`）、XYZ 座標、周辺アクター（`SnapshotProvider=1`）、ライブ **イベント監視**、全ライブ **テーブル** ページ検索（`items`、`recipes`、**Wwise オーディオ**、**観測オーディオ** など、`-> 調整` / `-> フロー`）、Lua 共有 `game.hooks` 優先度の上書き（`BSX/lua_overrides.ini`）、および C++ `.asi` 競合（`CDAL/hooks.log`）を確認できます。
+- **前回のゲーム実行**。`CDAL\session.json`、`CDAL\runs\*` に保存された実行、クラッシュ/ハング/終了ノート（コピー可能な `Signature:` 行と容疑モジュール付き）、無効な機能（`error_code` 付き）、フックモジュール、重複 ASI、外部フック、保存バイナリ、`hooks.log` / `bsx.log` の末尾を `bin64` から読み込み、概要をコピーできます。
 - **設定**。詳細モード、言語（[TRANSLATING.md](../../maintainers/TRANSLATING.md)）、ゲーム・SDK フォルダー、作者名、ID カタログ、テーマ、**表示倍率**（`75%–125%`）、**文字サイズ**、**MCP 設定をコピー**、Studio ログです。
 
 ### キーボード
@@ -276,11 +278,12 @@ cdal-studio enroll [--source] <mod source> --name "My Mod" --author me -o my-mod
 cdal-studio inspect MyMod.asi              a built mod: its patterns and their IDs, hook library, source links
 cdal-studio fetch <GitHub link> --dir <folder>   download a mod's source; prints the folder to port
 cdal-studio hooks --owner "My Mod"         read CDAL\hooks.log, with what to do under each refusal
+cdal-studio last-run [--game <bin64>] [--run <id>]   read the latest or archived CDAL session, notes, off features and logs
 cdal-studio bsx-config --set Lua.DevMode=1             read or update BSX, BSX Lua and Overlay INI switches
 cdal-studio mcp [--game <bin64>] [--sdk <folder>] [--allow-deploy]   Model Context Protocol stdio server
 ```
 
-コマンドの意味：`doctor` はゲームを見つけ、CDAL、そのデータ、ASI ローダー、BSX をチェックします。`ids` は ID を検索し、ID の番号を渡すとその ID をすべて表示します。`scan` はポートスキャン（`port-scan` と同じレポート）です。`setup` は「代わりにセットアップする」と同じで、コピーを作ってセットアップし、残りを表示します。`todo` はそのコピーで移植が残っているものを表示し、項目が残っている間は終了コード 1 を返します。`check` は「Done means」のチェックで、失敗すると終了コード 1 を返します。`build` はビルド（Release、x64）し、`--install` で `.asi` をゲームの `bin64` にコピーします。`enroll` の `--code` は Discord 用の 1 行のコードを出します。`inspect` はビルド済みの MOD のパターンとその ID、hook ライブラリ、ソースへのリンクを表示します。`fetch` は MOD のソースをダウンロードし、移植するフォルダーを表示します。`hooks` は `CDAL\hooks.log` を読み、それぞれの拒否の下にすべきことを書きます。`bsx-config` は BSX、BSX Lua、Overlay の INI スイッチを読み取りまたは更新します。`mcp` は Model Context Protocol の stdio サーバーを起動します。
+コマンドの意味：`doctor` はゲームを見つけ、CDAL、そのデータ、ASI ローダー、BSX をチェックします。`ids` は ID を検索し、ID の番号を渡すとその ID をすべて表示します。`scan` はポートスキャン（`port-scan` と同じレポート）です。`setup` は「代わりにセットアップする」と同じで、コピーを作ってセットアップし、残りを表示します。`todo` はそのコピーで移植が残っているものを表示し、項目が残っている間は終了コード 1 を返します。`check` は「Done means」のチェックで、失敗すると終了コード 1 を返します。`build` はビルド（Release、x64）し、`--install` で `.asi` をゲームの `bin64` にコピーします。`enroll` の `--code` は Discord 用の 1 行のコードを出します。`inspect` はビルド済みの MOD のパターンとその ID、hook ライブラリ、ソースへのリンクを表示します。`fetch` は MOD のソースをダウンロードし、移植するフォルダーを表示します。`hooks` は `CDAL\hooks.log` を読み、それぞれの拒否の下にすべきことを書きます。`last-run` は最新または保存されたセッション、ノート、無効な機能、ログを読み込みます。`bsx-config` は BSX、BSX Lua、Overlay の INI スイッチを読み取りまたは更新します。`mcp` は Model Context Protocol の stdio サーバーを起動します。
 
 どのコマンドにも、JSON で出力する `--json` と、新しい `docs/reference/ids.json` を使う `--catalog <folder>` を付けられます。ID の JSON にはビルドごとの `why_none` も入ります。`cdal-studio help` ですべてのオプションが表示されます。
 

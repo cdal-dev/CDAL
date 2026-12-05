@@ -11,7 +11,8 @@
         {
           "pattern": "rtti .?AVServerAttackActorComponent@pa@@",
           "ops": [
-            "ptr 0x240"
+            "ptr 0x240",
+            "expect 48 8B C4 48 89 58 18 4C 89 48 20 48"
           ],
           "source": "CDAL offline combat mapping; unique resolution and disassembly checked on 2976/3392/3424/3446/3460. See docs/research/COMBAT_MAPPING.md and docs/research/witnesses/COMBAT_MAPPING_WITNESSES.tsv."
         },
@@ -30,7 +31,15 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {"signature": 1, "how": "ServerAttackActorComponent RTTI slot +0x240 iterates the rows pointed to by R9 with count at list+8, 0x1F8 stride, actor at row+8 and the validity byte at row+0x10. It forwards row+0x1B8, the attacker at R8+0x78 and the skill key from R8+0x190 -> +0x48 to follow-up code, then stores zero through the original RDX and returns it.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "ServerAttackActorComponent RTTI slot +0x240 iterates the rows pointed to by R9 with count at list+8, 0x1F8 stride, actor at row+8 and the validity byte at row+0x10. It forwards row+0x1B8, the attacker at R8+0x78 and the skill key from R8+0x190 -> +0x48 to follow-up code, then stores zero through the original RDX and returns it.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 381,
@@ -60,7 +69,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "AttackTargetAck::Execute calls this function at +0x316 with RCX loaded from the target actor's components+0x80 and RDX pointing to the decoded local record. The callee loads the owner from RCX+8, uses the record's u32 at +0 for actor lookup and u32 at +0x20 for the skill key, and copies the descriptor at +4 through +0x1F.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "AttackTargetAck::Execute calls this function at +0x316 with RCX loaded from the target actor's components+0x80 and RDX pointing to the decoded local record. The callee loads the owner from RCX+8, uses the record's u32 at +0 for actor lookup and u32 at +0x20 for the skill key, and copies the descriptor at +4 through +0x1F.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 382,
@@ -73,13 +90,31 @@
         {
           "pattern": "rtti .?AVTrocTrPostProcessAttackResult_AttackTargetAck@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
           ],
           "source": "CDAL offline combat mapping; unique resolution and disassembly checked on 2976/3392/3424/3446/3460. See docs/research/COMBAT_MAPPING.md and docs/research/witnesses/COMBAT_MAPPING_WITNESSES.tsv."
         },
-        {"pattern": "rtti .?AVTrocTrPostProcessAttackResult_AttackTargetAck@pa@@", "ops": ["ptr 0x10", "add 0x307", "expect 49 8B 49 68 48 8D 55 ?? 48 8B 89 80 00 00 00 E8 ?? ?? ?? ??", "add -0x307"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVTrocTrPostProcessAttackResult_AttackTargetAck@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "add 0x307",
+            "expect 49 8B 49 68 48 8D 55 ?? 48 8B 89 80 00 00 00 E8 ?? ?? ?? ??",
+            "add -0x307"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "TrocTrPostProcessAttackResult_AttackTargetAck RTTI slot +0x10 validates and decodes the payload at R8+0x18, resolves the target actor, and at +0x316 calls the decoded handler with its components+0x80 and the local record. The dispatch path writes through and returns the result pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "TrocTrPostProcessAttackResult_AttackTargetAck RTTI slot +0x10 validates and decodes the payload at R8+0x18, resolves the target actor, and at +0x316 calls the decoded handler with its components+0x80 and the local record. The dispatch path writes through and returns the result pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 383,
@@ -92,7 +127,8 @@
         {
           "pattern": "rtti .?AVTrocTrPostProcessAttackResult_AttackTarget_SkillAck@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 48 89 54 24 ?? 55 56"
           ],
           "source": "CDAL offline combat mapping; unique resolution and disassembly checked on 2976/3392/3424/3446/3460. See docs/research/COMBAT_MAPPING.md and docs/research/witnesses/COMBAT_MAPPING_WITNESSES.tsv."
         },
@@ -111,7 +147,15 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {"signature": 1, "how": "TrocTrPostProcessAttackResult_AttackTarget_SkillAck RTTI slot +0x10 loads the payload from R8+0x18 and follows the skill-target path. It steps through three 0x4C-byte records, can dispatch via a component at +0xC0, and writes through and returns the result pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "TrocTrPostProcessAttackResult_AttackTarget_SkillAck RTTI slot +0x10 loads the payload from R8+0x18 and follows the skill-target path. It steps through three 0x4C-byte records, can dispatch via a component at +0xC0, and writes through and returns the result pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 384,
@@ -124,13 +168,31 @@
         {
           "pattern": "rtti .?AVTrocTrPostProcessAttackResult_AttackerAck@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
           ],
           "source": "CDAL offline combat mapping; unique resolution and disassembly checked on 2976/3392/3424/3446/3460. See docs/research/COMBAT_MAPPING.md and docs/research/witnesses/COMBAT_MAPPING_WITNESSES.tsv."
         },
-        {"pattern": "rtti .?AVTrocTrPostProcessAttackResult_AttackerAck@pa@@", "ops": ["ptr 0x10", "add 0x2e7", "expect 4C 8D 45 ?? 48 8B D7 E8 ?? ?? ?? ?? 44 89 3B", "add -0x2e7"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVTrocTrPostProcessAttackResult_AttackerAck@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "add 0x2e7",
+            "expect 4C 8D 45 ?? 48 8B D7 E8 ?? ?? ?? ?? 44 89 3B",
+            "add -0x2e7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "TrocTrPostProcessAttackResult_AttackerAck RTTI slot +0x10 validates and decodes the payload at R8+0x18, then passes an actor scope in RDX and the decoded record in R8 to the attacker-side reaction helper at +0x2EE. The helper gates on the actor and uses its components+0x80 for feedback.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "TrocTrPostProcessAttackResult_AttackerAck RTTI slot +0x10 validates and decodes the payload at R8+0x18, then passes an actor scope in RDX and the decoded record in R8 to the attacker-side reaction helper at +0x2EE. The helper gates on the actor and uses its components+0x80 for feedback.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 385,
@@ -222,7 +284,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 3, "how": "The stat dispatcher at 0x194EF80 (3732) or 0x194D0F0 (3663) selects this call at +0xBF when the requested stat key matches the HP definition key loaded from definition+0x78. The callee consumes six byte arguments at entry RSP+0x28 through +0x50, writes queried HP and conditionally updated HP through the pointer at +0x58, returns the update result in AL, and can write 1 or 0x100 to the status word at +0x292.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "The stat dispatcher at 0x194EF80 (3732) or 0x194D0F0 (3663) selects this call at +0xBF when the requested stat key matches the HP definition key loaded from definition+0x78. The callee consumes six byte arguments at entry RSP+0x28 through +0x50, writes queried HP and conditionally updated HP through the pointer at +0x58, returns the update result in AL, and can write 1 or 0x100 to the status word at +0x292.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 386,
@@ -252,9 +322,26 @@
           "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 83 EC 50 45 0F B6 F9 4C 89 C6",
           "source": "Checked 1.0.0.3479 at RVA 0xB660DD0 (cdal suggest; body, not a thunk): movzx r15d,r9b, write scope sets word status+0x292 to 0x100, callbacks at vtable +0x2F8 and +0x300, writes zero to the result and returns it."
         },
-        {"pattern": "88 44 24 ?? 0F B6 45 ?? 88 44 24 ?? 45 0F B6 CC 4C 89 F2 48 89 D9 E8 ?? ?? ?? ?? 90 4C 89 6D ??", "ops": ["rip 23 27", "add 0xe1", "expect 66 C7 87 92 02 00 00 00 01", "add -0xe1"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "88 44 24 ?? 0F B6 45 ?? 88 44 24 ?? 45 0F B6 CC 4C 89 F2 48 89 D9 E8 ?? ?? ?? ?? 90 4C 89 6D ??",
+          "ops": [
+            "rip 23 27",
+            "add 0xe1",
+            "expect 66 C7 87 92 02 00 00 00 01",
+            "add -0xe1"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 5, "how": "The client death notification handler calls this body with victim status in RCX, result in RDX, the resolved or null source in R8, reason in R9B, and three flags plus a record pointer on the stack. It writes 0x100 at status+0x292 under a native write scope, invokes +0x2F8 only with a source and +0x300 on either path, then writes zero through and returns the result pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 5,
+        "how": "The client death notification handler calls this body with victim status in RCX, result in RDX, the resolved or null source in R8, reason in R9B, and three flags plus a record pointer on the stack. It writes 0x100 at status+0x292 under a native write scope, invokes +0x2F8 only with a source and +0x300 on either path, then writes zero through and returns the result pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 387,
@@ -282,7 +369,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "NotifyHandleDeadAck::Execute selects target components+0x20 and supplies the decoded source key in R8D, reason in R9B, and byte/time/byte stack arguments at +0x2B3, reaching this body through one jump stub. The body resolves or nulls the source, builds a zeroed record, swaps the two byte flags into the common call, sets its third flag to zero, and returns the supplied result pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "NotifyHandleDeadAck::Execute selects target components+0x20 and supplies the decoded source key in R8D, reason in R9B, and byte/time/byte stack arguments at +0x2B3, reaching this body through one jump stub. The body resolves or nulls the source, builds a zeroed record, swaps the two byte flags into the common call, sets its third flag to zero, and returns the supplied result pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 388,
@@ -314,7 +409,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "CommonStatusActorComponent::HandleDead calls status vtable+0x2F8 only when R8 supplied a source, passing that actor in RDX, reason in R8B, time in R9 and two bytes plus a record pointer on the stack. The ServerStatusActorComponent slot implementation resolves a secondary actor scope and conditionally substitutes its actor before attribution follow-ups.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "CommonStatusActorComponent::HandleDead calls status vtable+0x2F8 only when R8 supplied a source, passing that actor in RDX, reason in R8B, time in R9 and two bytes plus a record pointer on the stack. The ServerStatusActorComponent slot implementation resolves a secondary actor scope and conditionally substitutes its actor before attribution follow-ups.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 389,
@@ -342,7 +445,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "Both source paths in CommonStatusActorComponent::HandleDead reach vtable+0x300 with victim status in RCX, nullable source in RDX, time in R8, reason in R9B and one byte on the stack. The ServerStatusActorComponent implementation reads the victim owner at RCX+8 and runs death-state follow-ups.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Both source paths in CommonStatusActorComponent::HandleDead reach vtable+0x300 with victim status in RCX, nullable source in RDX, time in R8, reason in R9B and one byte on the stack. The ServerStatusActorComponent implementation reads the victim owner at RCX+8 and runs death-state follow-ups.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 390,
@@ -355,13 +466,31 @@
         {
           "pattern": "rtti .?AVTrocTrNotifyHandleDeadAck@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
           ],
           "source": "CDAL offline combat mapping; unique resolution and disassembly checked on 2976/3392/3424/3446/3460. See docs/research/COMBAT_MAPPING.md and docs/research/witnesses/COMBAT_MAPPING_WITNESSES.tsv."
         },
-        {"pattern": "rtti .?AVTrocTrNotifyHandleDeadAck@pa@@", "ops": ["ptr 0x10", "add 0x2a2", "expect 44 0F B6 4D ?? 44 8B 45 ?? 48 8D 55 ?? 48 8B 49 20 E8 ?? ?? ?? ??", "add -0x2a2"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVTrocTrNotifyHandleDeadAck@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "add 0x2a2",
+            "expect 44 0F B6 4D ?? 44 8B 45 ?? 48 8D 55 ?? 48 8B 49 20 E8 ?? ?? ?? ??",
+            "add -0x2a2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "TrocTrNotifyHandleDeadAck RTTI slot +0x10 references the Korean log string \"TrocTrNotifyHandleDeadAck 실패! 프로그램팀 확인필요.\" after a failed handler result. Its call at +0x2B3 loads target components+0x20 and passes the decoded source key in R8D, reason in R9B, and the byte, time and byte on the stack.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "TrocTrNotifyHandleDeadAck RTTI slot +0x10 references the Korean log string \"TrocTrNotifyHandleDeadAck 실패! 프로그램팀 확인필요.\" after a failed handler result. Its call at +0x2B3 loads target components+0x20 and passes the decoded source key in R8D, reason in R9B, and the byte, time and byte on the stack.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 391,
@@ -374,7 +503,8 @@
         {
           "pattern": "rtti .?AVClientStatusActorComponent@pa@@",
           "ops": [
-            "ptr 0x170"
+            "ptr 0x170",
+            "expect 48 89 5C 24 ?? 55 56 57 41 56 41 57 48 8B EC 48"
           ],
           "source": "CDAL offline combat mapping; unique resolution and disassembly checked on 2976/3392/3424/3446/3460. See docs/research/COMBAT_MAPPING.md and docs/research/witnesses/COMBAT_MAPPING_WITNESSES.tsv."
         },
@@ -393,7 +523,15 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {"signature": 1, "how": "ClientStatusActorComponent RTTI slot +0x170 is called by the NotifyHandleReviveAck wrapper with status in RCX, result in RDX and decoded time in R8. The client implementation acquires an actor write scope, clears bytes at status+0x293 and +0x292 and writes zero through and returns the result pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "ClientStatusActorComponent RTTI slot +0x170 is called by the NotifyHandleReviveAck wrapper with status in RCX, result in RDX and decoded time in R8. The client implementation acquires an actor write scope, clears bytes at status+0x293 and +0x292 and writes zero through and returns the result pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 392,
@@ -406,7 +544,8 @@
         {
           "pattern": "rtti .?AVServerStatusActorComponent@pa@@",
           "ops": [
-            "ptr 0x170"
+            "ptr 0x170",
+            "expect 48 89 5C 24 ?? 4C 89 44 24 ?? 55 56"
           ],
           "source": "CDAL offline combat mapping; unique resolution and disassembly checked on 2976/3392/3424/3446/3460. See docs/research/COMBAT_MAPPING.md and docs/research/witnesses/COMBAT_MAPPING_WITNESSES.tsv."
         },
@@ -425,7 +564,15 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {"signature": 1, "how": "ServerStatusActorComponent RTTI slot +0x170 saves R8, acquires the owner scope and has early refusal result paths. Its success path restores status, clears status+0x293 and +0x292, dispatches with a ToNearSendTargetFinder and the saved time, then stores zero through and returns the result pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "ServerStatusActorComponent RTTI slot +0x170 saves R8, acquires the owner scope and has early refusal result paths. Its success path restores status, clears status+0x293 and +0x292, dispatches with a ToNearSendTargetFinder and the saved time, then stores zero through and returns the result pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 393,
@@ -438,13 +585,31 @@
         {
           "pattern": "rtti .?AVTrocTrNotifyHandleReviveAck@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
           ],
           "source": "CDAL offline combat mapping; unique resolution and disassembly checked on 2976/3392/3424/3446/3460. See docs/research/COMBAT_MAPPING.md and docs/research/witnesses/COMBAT_MAPPING_WITNESSES.tsv."
         },
-        {"pattern": "rtti .?AVTrocTrNotifyHandleReviveAck@pa@@", "ops": ["ptr 0x10", "add 0x1e3", "expect 4C 8D 4D ?? 4C 8D 45 ?? 48 8B D7 E8 ?? ?? ?? ?? 44 89 3B", "add -0x1e3"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVTrocTrNotifyHandleReviveAck@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "add 0x1e3",
+            "expect 4C 8D 4D ?? 4C 8D 45 ?? 48 8B D7 E8 ?? ?? ?? ?? 44 89 3B",
+            "add -0x1e3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "TrocTrNotifyHandleReviveAck RTTI slot +0x10 validates and decodes R8+0x18, resolves the affected actor and dispatches at +0x1EE. The wrapper reached through that call's jump stub selects components+0x20 and calls ClientStatusActorComponent::Revive with the decoded time in R8.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "TrocTrNotifyHandleReviveAck RTTI slot +0x10 validates and decodes R8+0x18, resolves the affected actor and dispatches at +0x1EE. The wrapper reached through that call's jump stub selects components+0x20 and calls ClientStatusActorComponent::Revive with the decoded time in R8.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 394,
@@ -457,7 +622,8 @@
         {
           "pattern": "rtti .?AVTrocTrProcessLootingDeadDropOnceTimer@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 74 24 ?? 55 57 41 56 48 8D 6C"
           ],
           "source": "CDAL offline combat mapping; unique resolution and disassembly checked on 2976/3392/3424/3446/3460. See docs/research/COMBAT_MAPPING.md and docs/research/witnesses/COMBAT_MAPPING_WITNESSES.tsv."
         },
@@ -476,7 +642,15 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {"signature": 1, "how": "TrocTrProcessLootingDeadDropOnceTimer RTTI slot +0x10 reads the u32 key at (envelope+0x18 pointer)+3 and resolves the actor scope. After validating it, the handler dispatches through components+0xC8 with the envelope's first pointer and zero flags, and returns its result pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "TrocTrProcessLootingDeadDropOnceTimer RTTI slot +0x10 reads the u32 key at (envelope+0x18 pointer)+3 and resolves the actor scope. After validating it, the handler dispatches through components+0xC8 with the envelope's first pointer and zero flags, and returns its result pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

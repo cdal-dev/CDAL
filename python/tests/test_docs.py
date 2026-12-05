@@ -27,6 +27,7 @@ def test_classify():
     assert docs_check.classify("CHANGELOG.md") == "guide"
     assert docs_check.classify("docs/reference/ids.md") == "generated"
     assert docs_check.classify("include/cdal/ids.hpp") == "generated"
+    assert docs_check.classify("studio/app/src/lib/bsx_api_catalog.ts") == "generated"
     assert docs_check.classify("db/builds/1.0.0.2976.json") == "exempt"
     assert docs_check.classify("python/tests/test_tools.py") == "exempt"
     assert docs_check.classify("Cargo.lock") == "exempt"

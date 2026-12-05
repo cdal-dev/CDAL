@@ -16,12 +16,20 @@
           "pattern": "rtti .?AVClientFrameEventSetRagdollPreset@pa@@",
           "ops": [
             "ptr 0x08",
-            "expect 48 8b c4 48 89 58 08"
+            "expect 48 8B C4 48 89 58 08 48 89 70 10 48"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::ClientFrameEventSetRagdollPreset RTTI vtable slot 1 (+0x08), confirmed to take writable result RDX returned in RAX, event data R8 (+0x08/+0x20), and context at [rsp+0x28]. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::ClientFrameEventSetRagdollPreset RTTI vtable slot 1 (+0x08), confirmed to take writable result RDX returned in RAX, event data R8 (+0x08/+0x20), and context at [rsp+0x28]. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4058,
@@ -53,7 +61,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched Appearance::RebuildItemSlotAppearance prologue reading owner [rcx+8], appearance state [[owner+0x68]+0x40], resolving item keys and rebuilding part lists; caller (0xABADE8 on 3732) follows with a status write ignoring RAX. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched Appearance::RebuildItemSlotAppearance prologue reading owner [rcx+8], appearance state [[owner+0x68]+0x40], resolving item keys and rebuilding part lists; caller (0xABADE8 on 3732) follows with a status write ignoring RAX. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4059,
@@ -85,7 +101,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched EquipmentItemEffects::GetStatusContribution prologue (takes item RCX, selector DX, accumulator R8; resolves StatusInfo via 0x3DAE70/0x3DAA60, divides value list entry by 1000 or computes fallback and adds to *R8). Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched EquipmentItemEffects::GetStatusContribution prologue (takes item RCX, selector DX, accumulator R8; resolves StatusInfo via 0x3DAE70/0x3DAA60, divides value list entry by 1000 or computes fallback and adds to *R8). Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4060,
@@ -105,7 +129,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched Unclassified::FrameContextUpdate prologue saving r9b, xmm2, rcx, and xmm1 before walking context +0x30E78 and invoking each object's +0xA0 vcall around queue updates. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched Unclassified::FrameContextUpdate prologue saving r9b, xmm2, rcx, and xmm1 before walking context +0x30E78 and invoking each object's +0xA0 vcall around queue updates. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4061,
@@ -143,7 +175,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched MercenaryClan::ComputeMemberCost's fallback lea r15, [rip+disp32] selected on null from OwnedMercenaryMap::FindByMercenaryNo and immediately checked for +0x28 == -1 and +0x24 == 0xFFFF. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched MercenaryClan::ComputeMemberCost's fallback lea r15, [rip+disp32] selected on null from OwnedMercenaryMap::FindByMercenaryNo and immediately checked for +0x28 == -1 and +0x24 == 0xFFFF. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4062,
@@ -163,7 +203,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Located in the UIGamePlayControlCommonGridList method cluster (near .?AVUIGamePlayControlCommonGridList@pa@@ vtable refs); checks +0xE8, reads +0x100, +0x134, +0x138, +0x150, and dispatches virtuals +0x598 and +0x540 identically on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Located in the UIGamePlayControlCommonGridList method cluster (near .?AVUIGamePlayControlCommonGridList@pa@@ vtable refs); checks +0xE8, reads +0x100, +0x134, +0x138, +0x150, and dispatches virtuals +0x598 and +0x540 identically on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4063,
@@ -186,7 +234,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 17 (+0x88) of .?AVUIGamePlayControlRootDyeing@uiCommonScript@pa@@; initializes screen state and clears word [rsi+0x45A] on both builds (and byte [rsi+0x510] on 3663).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 17 (+0x88) of .?AVUIGamePlayControlRootDyeing@uiCommonScript@pa@@; initializes screen state and clears word [rsi+0x45A] on both builds (and byte [rsi+0x510] on 3663).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4064,
@@ -206,7 +262,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Referenced via LEA xrefs to strings 'requestCharacterTrimming' and 'PendingTrimmingEmptyTaskName'; spills DL/R8B, keeps R9, checks [rcx+0x7A], and writes state 1 on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Referenced via LEA xrefs to strings 'requestCharacterTrimming' and 'PendingTrimmingEmptyTaskName'; spills DL/R8B, keeps R9, checks [rcx+0x7A], and writes state 1 on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4065,
@@ -226,7 +290,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Exits when [rcx+0x38] == -1, enters a physics scope, and forwards handle [rdi+0x38], embedded transform [rdi+0x60], and ([rdi+0x172] == 0) to the transform setter on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Exits when [rcx+0x38] == -1, enters a physics scope, and forwards handle [rdi+0x38], embedded transform [rdi+0x60], and ([rdi+0x172] == 0) to the transform setter on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4066,
@@ -261,7 +333,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Called by the Korean knowledge-sync failure handler ('서버에서 적용된 지식(%#)이 클라이언트에는 실패했습니다!'); rejects row 0xFFFF, indexes 0x18-byte entries at [rcx+0x18], fills timestamp +0x08 when zero, and sets +0x10 = 1.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Called by the Korean knowledge-sync failure handler ('서버에서 적용된 지식(%#)이 클라이언트에는 실패했습니다!'); rejects row 0xFFFF, indexes 0x18-byte entries at [rcx+0x18], fills timestamp +0x08 when zero, and sets +0x10 = 1.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4067,
@@ -281,7 +361,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Unique 2-arg hash-map lookup testing [rcx+4] == 0, hashing the native string-key wrapper in RDX, indexing divisor +0x00, 0x100-byte buckets +0x10, and entries +0x18, and returning &entry+0x10 in RAX (also called by 4068).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Unique 2-arg hash-map lookup testing [rcx+4] == 0, hashing the native string-key wrapper in RDX, indexing divisor +0x00, 0x100-byte buckets +0x10, and entries +0x18, and returning &entry+0x10 in RAX (also called by 4068).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4068,
@@ -316,7 +404,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Takes equipment object (actor via [rcx+8]), 0x70-byte record list in RDX, and 8-byte handle list in R8; calls NaturalPipeline, resolves keys via 4067, and calls 4069 (ApplyMaterialKeyBindings) on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Takes equipment object (actor via [rcx+8]), 0x70-byte record list in RDX, and 8-byte handle list in R8; calls NaturalPipeline, resolves keys via 4067, and calls 4069 (ApplyMaterialKeyBindings) on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4069,
@@ -336,7 +432,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Follows [[rcx]+8] to actor and [rcx+0x70] to binding storage (+0x18 count, +0x20 pointer) and dispatches the 'MaterialKeyBinding' event string on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Follows [[rcx]+8] to actor and [rcx+0x70] to binding storage (+0x18 count, +0x20 pointer) and dispatches the 'MaterialKeyBinding' event string on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4070,
@@ -356,7 +460,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Primary vtable from the RTTI of pa::ClientGimmickActorComponent.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Primary vtable from the RTTI of pa::ClientGimmickActorComponent.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4071,
@@ -379,7 +491,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 2 (+0x10) of .?AVTrocTrCharacterCustomizationAck@pa@@; reads packet context [r8+0x10]/[r8+0x18]/[r8+0x38], calls 4076 (ApplyCharacterCustomization), writes result to [rdx], and returns RDX in RAX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 2 (+0x10) of .?AVTrocTrCharacterCustomizationAck@pa@@; reads packet context [r8+0x10]/[r8+0x18]/[r8+0x38], calls 4076 (ApplyCharacterCustomization), writes result to [rdx], and returns RDX in RAX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4072,
@@ -399,7 +519,8 @@
         {
           "pattern": "rtti .?AVUIGamePlayControlCommon_TabBar@uiCommonScript@pa@@",
           "ops": [
-            "ptr 0x398"
+            "ptr 0x398",
+            "expect 40 53 55 56 48 83 EC 30 49 8B F0 4C 8B C2 41 0F B6 E9 48 8B"
           ],
           "source": "Codex static review of Nexus mods' gaps (two independent runs on 1.0.0.3576 and 1.0.0.3663)"
         },
@@ -415,9 +536,25 @@
             "expect 40 53 55 56 48 83 EC 30"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "rtti .?AVUIGamePlayControlCommon_TabBar@uiCommonScript@pa@@",
+          "ops": [
+            "ptr 0x398",
+            "expect 48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 30 49 8B F8 4C 8B"
+          ],
+          "source": "CDAL RTTI slot guard split for 2.06 prologue on 1.0.0.3840 and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 115 of the TabBar RTTI vtable; the body was not read in detail, so the contract details are not confirmed.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 115 of the TabBar RTTI vtable; the body was not read in detail, so the contract details are not confirmed.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4073,
@@ -442,7 +579,15 @@
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732, starting from the stored 1.0.0.3732 address (anchor run 2026-11-23)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): The address holds a 5-byte `jmp` thunk to the real body (0xA5B73E0 on 3732, 0xAA190F0 on 3663), and the body: DL!=0 indexes u16 [rcx+0x286] into the array at [[rcx+0x210]+0xC8] with count at +0xD0; otherwise [rcx+0x1F8] check, [[rcx+0x180]+0x114]<<4 into the table at [rcx+0x1F0], u16 [rcx+0x284] element index.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): The address holds a 5-byte `jmp` thunk to the real body (0xA5B73E0 on 3732, 0xAA190F0 on 3663), and the body: DL!=0 indexes u16 [rcx+0x286] into the array at [[rcx+0x210]+0xC8] with count at +0xD0; otherwise [rcx+0x1F8] check, [[rcx+0x180]+0x114]<<4 into the table at [rcx+0x1F0], u16 [rcx+0x284] element index.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4074,
@@ -465,7 +610,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 87 (+0x2B8) of .?AVPoseModifierManipulatorIK@engineScript@pa@@; checks typed argument list at [rdx+4]/[rdx+0x10] and writes modifier +0x74..+0x7F, +0x80, and +0x50 on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 87 (+0x2B8) of .?AVPoseModifierManipulatorIK@engineScript@pa@@; checks typed argument list at [rdx+4]/[rdx+0x10] and writes modifier +0x74..+0x7F, +0x80, and +0x50 on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4075,
@@ -488,7 +641,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 90 (+0x2D0) of .?AVPoseModifierManipulatorIK@engineScript@pa@@; checks modifier +0x80/+0x81/+0x82 and context [r9+0x78], accumulates scalar at +0x58, and returns state code including AL=3.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 90 (+0x2D0) of .?AVPoseModifierManipulatorIK@engineScript@pa@@; checks modifier +0x80/+0x81/+0x82 and context [r9+0x78], accumulates scalar at +0x58, and returns state code including AL=3.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4076,
@@ -513,7 +674,15 @@
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732 (2026-11-24)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Vtable slot 80 (+0x280) of pa::CommonStatusActorComponent on both builds; it is a jmp thunk to a body (3732 0xB35BA80, 3663 0xB767BF0) that loads owner [rcx+8], calls owner vtable +0x2A8 with rdx=r8, then calls the neighbour 0x1934E10 (3663 0x1932F80). Both bodies have the same gs:[0x58] TLS lock check and the [rax+0x118] read.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Vtable slot 80 (+0x280) of pa::CommonStatusActorComponent on both builds; it is a jmp thunk to a body (3732 0xB35BA80, 3663 0xB767BF0) that loads owner [rcx+8], calls owner vtable +0x2A8 with rdx=r8, then calls the neighbour 0x1934E10 (3663 0x1932F80). Both bodies have the same gs:[0x58] TLS lock check and the [rax+0x118] read.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4077,
@@ -536,7 +705,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 1 (+0x08) of .?AVCommonSequencerStage_StageChartProcessor@pa@@; accesses processor +0x10 and calls [[scoped+0xA0]+0xD8] virtual +0xC0 with EDX=4, R8D=0x10 on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 1 (+0x08) of .?AVCommonSequencerStage_StageChartProcessor@pa@@; accesses processor +0x10 and calls [[scoped+0xA0]+0xD8] virtual +0xC0 with EDX=4, R8D=0x10 on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4078,
@@ -559,7 +736,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 25 (+0xC8) of .?AVCommonGimmickActorComponent@pa@@; calls writer [rdx]+0x08 with presence marker before optional fields and serializes [rcx+0xC0] via writer helper on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 25 (+0xC8) of .?AVCommonGimmickActorComponent@pa@@; calls writer [rdx]+0x08 with presence marker before optional fields and serializes [rcx+0xC0] via writer helper on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4079,
@@ -577,12 +762,20 @@
           "pattern": "rtti .?AVCommonGimmickActorComponent@pa@@",
           "ops": [
             "ptr 0x58",
-            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 11 (+0x58) of .?AVCommonGimmickActorComponent@pa@@; reads fields via reader [rdx]+0x28, checks AL, assigns loaded string to component +0x68, and returns success byte in AL.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 11 (+0x58) of .?AVCommonGimmickActorComponent@pa@@; reads fields via reader [rdx]+0x28, checks AL, assigns loaded string to component +0x68, and returns success byte in AL.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4080,
@@ -602,7 +795,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Shared base slot 7 (+0x38) of GimmickEventHandlerData subclasses (SendGimmickEvent, EffectSwitch, SearchNearLevelGimmick); checks [rcx+0x44] against [r9], evaluates +0x08/+0x10/+0x18 comparison objects, and returns AL 0/1.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Shared base slot 7 (+0x38) of GimmickEventHandlerData subclasses (SendGimmickEvent, EffectSwitch, SearchNearLevelGimmick); checks [rcx+0x44] against [r9], evaluates +0x08/+0x10/+0x18 comparison objects, and returns AL 0/1.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4081,
@@ -625,7 +826,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 4 (+0x20) of .?AVGimmickEventHandlerData_SendGimmickEvent@pa@@; calls [[r9+0x68]+0x30] virtual +0x3C0 with handler in RDX and entry [rsp+0x28] in R8, zeros [rdx], and returns RDX in RAX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 4 (+0x20) of .?AVGimmickEventHandlerData_SendGimmickEvent@pa@@; calls [[r9+0x68]+0x30] virtual +0x3C0 with handler in RDX and entry [rsp+0x28] in R8, zeros [rdx], and returns RDX in RAX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4082,
@@ -648,7 +857,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 2 (+0x10) of .?AVGimmickEventHandlerData_EffectSwitch@pa@@; calls base reader then reads strings into +0xA8, +0xB8, and +0xC0 via reader virtual +0x28 on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 2 (+0x10) of .?AVGimmickEventHandlerData_EffectSwitch@pa@@; calls base reader then reads strings into +0xA8, +0xB8, and +0xC0 via reader virtual +0x28 on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4083,
@@ -679,7 +896,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 4 (+0x20) of .?AVGimmickEventHandlerData_SearchNearLevelGimmick@pa@@; branches on byte [rcx+0x58], dispatches through [[r8+0x68]+0x30] with entry [rsp+0x28], zeros [rdx], and returns RDX in RAX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 4 (+0x20) of .?AVGimmickEventHandlerData_SearchNearLevelGimmick@pa@@; branches on byte [rcx+0x58], dispatches through [[r8+0x68]+0x30] with entry [rsp+0x28], zeros [rdx], and returns RDX in RAX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4084,
@@ -720,7 +945,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 4, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Looks up ItemInfo row DX; for mode 0 (+0x3C on 3732, +0x3B on 3663) adds client clock bias, returns base [rcx] before [rcx+0x10], or min(cap, base+1+(now-next)/interval); mode 1 returns base, else 0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Looks up ItemInfo row DX; for mode 0 (+0x3C on 3732, +0x3B on 3663) adds client clock bias, returns base [rcx] before [rcx+0x10], or min(cap, base+1+(now-next)/interval); mode 1 returns base, else 0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4085,
@@ -740,7 +973,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Returns [rcx+8] if nonzero, else looks up dword key [rcx] in AudioEvent::sDefinitionRegistry (+0xD0 modulus, +0xD4 count, +0xE0 0x100-byte buckets, +0xE8 row array) and returns row+8 or 0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Returns [rcx+8] if nonzero, else looks up dword key [rcx] in AudioEvent::sDefinitionRegistry (+0xD0 modulus, +0xD4 count, +0xE0 0x100-byte buckets, +0xE8 row array) and returns row+8 or 0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4086,
@@ -764,7 +1005,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Global qword pointer loaded via RIP-relative mov r11, [rip+disp32] at +0x1D inside 4085 (AudioEvent::ResolveDefinition), pointing to the table with modulus +0xD0, count +0xD4, 0x100-byte buckets +0xE0, and rows +0xE8.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Global qword pointer loaded via RIP-relative mov r11, [rip+disp32] at +0x1D inside 4085 (AudioEvent::ResolveDefinition), pointing to the table with modulus +0xD0, count +0xD4, 0x100-byte buckets +0xE0, and rows +0xE8.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4087,
@@ -784,7 +1033,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Leaf function storing DL != 0 into [[rcx+0x68]+0xB0]+0x3E2 and dispatching on owner kind byte [[owner+0x88]+1] into kind-specific helpers (including the caller of 4089) on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Leaf function storing DL != 0 into [[rcx+0x68]+0xB0]+0x3E2 and dispatching on owner kind byte [[owner+0x88]+1] into kind-specific helpers (including the caller of 4089) on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4088,
@@ -808,7 +1065,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Walks actor tools at [[rcx+0x68]+0x168]+0x368 (count +0x370), collects recipes matching filter words [rdx+8]/[rdx+0xA] across 0x20-byte material records (+0/+0x18) into R8 vector, and returns AL 1/0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Walks actor tools at [[rcx+0x68]+0x168]+0x368 (count +0x370), collects recipes matching filter words [rdx+8]/[rdx+0xA] across 0x20-byte material records (+0/+0x18) into R8 vector, and returns AL 1/0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4089,
@@ -828,7 +1093,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Called by actor custom render-pass path (4087); saves R8B (_customRenderValue) and R9B spill (overwritten with R8B != 0 for _useCustomRenderPass), gathers node +0x230/+0x238 into TLS vector, and dispatches properties.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Called by actor custom render-pass path (4087); saves R8B (_customRenderValue) and R9B spill (overwritten with R8B != 0 for _useCustomRenderPass), gathers node +0x230/+0x238 into TLS vector, and dispatches properties.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4090,
@@ -846,12 +1119,20 @@
           "pattern": "rtti .?AVClientField@pa@@",
           "ops": [
             "ptr 0x48",
-            "expect 48 89 5C 24 10 48 89 6C 24 18 56 57"
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 56 57 41 56 48 83 EC ?? 33 FF"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 9 (+0x48) of .?AVClientField@pa@@; passes [rcx+0x180] to scoped lookup, scopes actor, and returns [[[actor+0x68]+0xA8]+0x18] or 0 on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 9 (+0x48) of .?AVClientField@pa@@; passes [rcx+0x180] to scoped lookup, scopes actor, and returns [[[actor+0x68]+0xA8]+0x18] or 0 on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4091,
@@ -871,7 +1152,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Locks owner [rcx+8], tests [rbx+0x51C], decrements positive signed byte [rbx+0x523], copies and clears +0x518..+0x54F, and dispatches copied block with unpacked position on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Locks owner [rcx+8], tests [rbx+0x51C], decrements positive signed byte [rbx+0x523], copies and clears +0x518..+0x54F, and dispatches copied block with unpacked position on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4092,
@@ -889,12 +1178,20 @@
           "pattern": "rtti .?AVClientTransformSyncActorComponent@pa@@",
           "ops": [
             "ptr 0x210",
-            "expect 40 55 48 8B EC 48 83 EC 40"
+            "expect 40 55 48 8B EC 48 83 EC ?? C5 FB 10"
           ],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 66 (+0x210) of .?AVClientTransformSyncActorComponent@pa@@; writes 32/16/8 bytes at +0x518, +0x538, and +0x548, initializing +0x523 to 0xFF and +0x51C to 0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 66 (+0x210) of .?AVClientTransformSyncActorComponent@pa@@; writes 32/16/8 bytes at +0x518, +0x538, and +0x548, initializing +0x523 to 0xFF and +0x51C to 0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4093,
@@ -918,7 +1215,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Called by .?AVTrocTrSyncLivingTogetherCharacterCustomizationListAck@pa@@ Handle in 0x114-byte stride loop; searches 0x10-byte entries in [rcx+0x2A0] by dword key [rdx] and updates/allocates customization record.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Called by .?AVTrocTrSyncLivingTogetherCharacterCustomizationListAck@pa@@ Handle in 0x114-byte stride loop; searches 0x10-byte entries in [rcx+0x2A0] by dword key [rdx] and updates/allocates customization record.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 5688,
@@ -937,7 +1242,15 @@
           "source": "written from the game's code by two independent research runs (Claude) on 1.0.0.3732; checked on the 1.0.0.3576, 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {"signature": 0, "how": "The prologue with a 0x90-byte frame that moves R9 to R14 and R8W (the u16 record key) to EBX; its only caller is pa::TrocTrLivingTogetherCharacterCustomizationAck::Slot2 (4916).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The prologue with a 0x90-byte frame that moves R9 to R14 and R8W (the u16 record key) to EBX; its only caller is pa::TrocTrLivingTogetherCharacterCustomizationAck::Slot2 (4916).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

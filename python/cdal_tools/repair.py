@@ -404,11 +404,34 @@ def enrolled_names(db: sourcedb.SourceDB) -> dict[str, list[str]]:
     """ID name -> the enrolled mods (db/mods) that use it."""
     from . import mods
 
+    if db.root is None or not (Path(db.root) / "mods").is_dir():
+        return {}
     out: dict[str, list[str]] = {}
     for m in mods.load(db):
         for n in m.ids():
             out.setdefault(n, []).append(m.name)
     return out
+
+
+def enrolled_core_names(db: sourcedb.SourceDB) -> set[str]:
+    """ID names used by core features of enrolled mods (db/mods)."""
+    from . import mods
+
+    if db.root is None or not (Path(db.root) / "mods").is_dir():
+        return set()
+    out: set[str] = set()
+    for m in mods.load(db):
+        for f in m.features:
+            if f.core:
+                out.update(f.ids)
+    return out
+
+
+def is_enrolled_entry(entry: dict) -> bool:
+    """True when a repair queue entry is used by at least one enrolled mod."""
+    if entry.get("enrolled_mods"):
+        return True
+    return any(isinstance(u, str) and u.startswith("enrolled:") for u in (entry.get("users") or ()))
 
 
 def tier0_names(db: sourcedb.SourceDB) -> set[str]:
@@ -418,23 +441,40 @@ def tier0_names(db: sourcedb.SourceDB) -> set[str]:
 
 
 def queue(db: sourcedb.SourceDB, entries: dict[int, dict]) -> list[dict]:
-    """`entries` (ID -> what is wrong) in the order to repair them, each with its `tier`."""
+    """`entries` (ID -> what is wrong) in the order to repair them, each with its `tier`. Inside tier 0,
+    enrolled-mod IDs come first (core features first, then by enrolled mod count), ahead of BSX-only IDs."""
     by_id = db.by_id()
     bsx = bsx_names(db)
     enrolled = enrolled_names(db)
+    core = enrolled_core_names(db)
     counts = mod_counts(db)
     out = []
     for sid, e in entries.items():
         name = by_id[sid].name
-        users = []
+        emods = enrolled.get(name, [])
+        users = [f"enrolled: {m}" for m in emods]
         if name in bsx:
             users.append("BSX")
-        users += [f"enrolled: {m}" for m in enrolled.get(name, [])]
         n = counts.get(name, 0)
         tier = 0 if users else 1 if n else 2
-        out.append({"id": sid, "name": name, "kind": by_id[sid].kind, "tier": tier, "users": users,
-                    "nexus_mods": n, **e})
-    out.sort(key=lambda x: (x["tier"], -x["nexus_mods"] if x["tier"] == 1 else 0, x["id"]))
+        row = {"id": sid, "name": name, "kind": by_id[sid].kind, "tier": tier, "users": users,
+               "nexus_mods": n, **e}
+        if emods:
+            row["enrolled_mods"] = list(emods)
+            if name in core:
+                row["enrolled_core"] = True
+        out.append(row)
+
+    def _key(x: dict) -> tuple:
+        tier = x["tier"]
+        if tier == 0:
+            rank = 0 if x.get("enrolled_core") else 1 if x.get("enrolled_mods") else 2
+            return (0, rank, -len(x.get("enrolled_mods") or ()), x["id"])
+        if tier == 1:
+            return (1, 0, -x["nexus_mods"], x["id"])
+        return (tier, 0, 0, x["id"])
+
+    out.sort(key=_key)
     return out
 
 
@@ -612,7 +652,25 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
     suspect = {sid for sid in _blocking(res1, collapsed) if sid in prev.values}
     log(f"audit 1 done: {len(out.flagged)} IDs flagged, {len(suspect)} of them blocking")
 
-    targets = sorted(set(out.broken) | suspect)
+    enrolled = enrolled_names(db)
+    core = enrolled_core_names(db)
+    by_id = db.by_id()
+
+    def _target_key(sid: int) -> tuple:
+        name = by_id[sid].name
+        emods = enrolled.get(name, [])
+        rank = 0 if name in core else 1 if emods else 2
+        return (rank, -len(emods), sid)
+
+    targets = sorted(set(out.broken) | suspect, key=_target_key)
+    enrolled_targets = [sid for sid in targets if by_id[sid].name in enrolled]
+    if enrolled_targets:
+        shown = ", ".join(
+            f"{sid} {by_id[sid].name}" + (" [core]" if by_id[sid].name in core else "")
+            for sid in enrolled_targets[:10]
+        )
+        more = f" (+{len(enrolled_targets) - 10} more)" if len(enrolled_targets) > 10 else ""
+        log(f"enrolled-mod IDs broken or flagged ({len(enrolled_targets)}, prioritized first): {shown}{more}")
     trusted = {k: v for k, v in values.items() if k not in suspect}
     if len(targets) >= INDEX_MIN:
         # On 1.0.0.3840 (1,428 targets) the unindexed writing and checking of signatures took most of an hour.
@@ -672,6 +730,10 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
     out.quarantined = {k: v for k, v in sorted(out.quarantined.items()) if k not in held and k not in unavailable}
     out.values = final
     out.carried = {k: v for k, v in sourcedb.carried_unavailable(prev).items() if k not in final and k not in held}
+    if enrolled_targets:
+        repaired_e = sum(1 for sid in enrolled_targets if sid in final and sid not in out.flagged)
+        left_e = len(enrolled_targets) - repaired_e
+        log(f"enrolled-mod IDs after auto-repair: {repaired_e} repaired/clear, {left_e} still quarantined or flagged")
     if apply_safe or quarantine:
         from .cli import _write_build
 
@@ -743,7 +805,13 @@ def markdown(a: Analysis) -> str:
         out += [f"| {d.id} | `{d.name}` | {d.kind} | layout: " + d.evidence.replace("|", "/") + " |" for d in listed[1]]
         out.append("")
     if a.queue:
-        out += ["### Repair queue", "", "| Tier | ID | Name | Users | Nexus mods | Why | Suggestion |",
+        out += ["### Repair queue", ""]
+        tier0 = [q for q in a.queue if q["tier"] == 0]
+        enrolled_t0 = sum(1 for q in tier0 if is_enrolled_entry(q))
+        if enrolled_t0:
+            out += [f"Tier 0 lists enrolled-mod IDs first ({enrolled_t0}, core features first), before BSX-only IDs "
+                    f"({len(tier0) - enrolled_t0}).", ""]
+        out += ["| Tier | ID | Name | Users | Nexus mods | Why | Suggestion |",
                 "|---:|---:|---|---|---:|---|---|"]
         for q in a.queue:
             s = q["suggestion"]

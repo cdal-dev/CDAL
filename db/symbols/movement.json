@@ -20,12 +20,25 @@
           "pattern": "rtti .?AVAIFunction_ResetSprint@pa@@",
           "ops": [
             "ptr 0x38",
-            "expect 48 89 5C 24 08 48 89 74"
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B FA 49 8B 58 70 48 8B 03 48 8B 48 08 48 8D 51 08 33 F6 48 85 C9 48 0F 44 D6 41 B0 01 48 8B 12 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 90 48 8B 03 48 89",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Primary slot 7; clears [obj+0x498] and byte +0x4A8 under a lock scope via context+0x70, writes 0 to RDX storage and returns RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Primary slot 7; clears [obj+0x498] and byte +0x4A8 under a lock scope via context+0x70, writes 0 to RDX storage and returns RDX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3950,
@@ -52,7 +65,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): CharacterProxyInfo parser: reads 4 bytes into RSI+0x74 right after the read into RSI+0x70, failure string names _swimEndHeightRatio.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): CharacterProxyInfo parser: reads 4 bytes into RSI+0x74 right after the read into RSI+0x70, failure string names _swimEndHeightRatio.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3951,
@@ -79,7 +100,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): CharacterProxyInfo parser: reads 4 bytes into RSI+0x70, failure string names _swimStartHeightRatio.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): CharacterProxyInfo parser: reads 4 bytes into RSI+0x70, failure string names _swimStartHeightRatio.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3952,
@@ -107,7 +136,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from phase 0 of the IgnoreFallingDamage dispatch (slot 92); appends a u32 key to a vector at +0x558 after a duplicate check, under a lock scope.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from phase 0 of the IgnoreFallingDamage dispatch (slot 92); appends a u32 key to a vector at +0x558 after a duplicate check, under a lock scope.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3953,
@@ -135,7 +172,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from phase 2 of the same dispatch; removes a found key from the u32 vector by moving the last element.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from phase 2 of the same dispatch; removes a found key from the u32 vector by moving the last element.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3954,
@@ -164,7 +209,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Global read by movsxd in slot 1 of AICondition_CheckEnableSprint and compared (setae) with qword [obj+0x498], the field ResetSprint clears. Value 5000 on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Global read by movsxd in slot 1 of AICondition_CheckEnableSprint and compared (setae) with qword [obj+0x498], the field ResetSprint clears. Value 5000 on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3955,
@@ -186,12 +239,25 @@
           "pattern": "rtti .?AVTriggerCustomGamePlayEventHandler_IgnoreFallingDamageToTargetServer@pa@@",
           "ops": [
             "ptr 0x2E0",
-            "expect 40 53 48 83 EC 20 48 8B"
+            "expect 40 53 48 83 EC ?? 48 8B DA 4D 85 C0"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 83 EC ?? 48 8B DA 4D 85 C0 75 ?? 8B 05 ?? ?? ?? ?? 89 02 48 8B",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 92; reads phase byte at [RSP+0x28 at entry], 0 calls AddTargetKey, 2 calls RemoveTargetKey, writes 0 and returns RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 92; reads phase byte at [RSP+0x28 at entry], 0 calls AddTargetKey, 2 calls RemoveTargetKey, writes 0 and returns RDX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

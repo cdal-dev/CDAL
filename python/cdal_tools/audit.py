@@ -438,6 +438,9 @@ def audit(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Image, prev: so
         for f in arg_register_findings(db, values, prev, old_view, new_view, build, {f.id for f in res.findings}):
             res.findings.append(f)
             log(f"  CHECK {f.id:>6} {f.name:<48} " + "; ".join(f.why))
+        for f in stack_slot_findings(db, values, prev, old_view, new_view, build, {f.id for f in res.findings}):
+            res.findings.append(f)
+            log(f"  CHECK {f.id:>6} {f.name:<48} " + "; ".join(f.why))
     if signature_checks and prev is not None and prev_img is not None:
         if match_meta is None:
             res.incomplete.append("no signature match data: run `cdal resolve --match-meta` and pass it to the audit")
@@ -965,6 +968,116 @@ def arg_register_findings(db: sourcedb.SourceDB, values: dict[int, int], prev: s
             out.append(Finding(sid, sym.name, sym.kind, prev.values[sid].value, values[sid],
                                [f"declared argument register {', '.join(bad)} is written before it is read at the "
                                 "function's entry"], rechecked=bool(build) and rechecked(sym, build)))
+    return out
+
+
+def _pdata_entry(img: pe.Image, start: int) -> tuple[int, int, int] | None:
+    """Return `(begin, end, unwind_rva)` from `.pdata` for `start`, or None."""
+    d = img.data
+    if len(d) < 0x40:
+        return None
+    lfanew = struct.unpack_from("<I", d, 0x3C)[0]
+    dir_off = lfanew + 24 + 112 + 3 * 8  # IMAGE_DIRECTORY_ENTRY_EXCEPTION
+    if not img.contains(dir_off, 8):
+        return None
+    prva, psize = struct.unpack_from("<II", d, dir_off)
+    if not prva or psize < 12 or not img.contains(prva, psize):
+        return None
+    n = psize // 12
+    lo, hi = 0, n - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        beg, end, unw = struct.unpack_from("<III", d, prva + mid * 12)
+        if start < beg:
+            hi = mid - 1
+        elif start >= end:
+            lo = mid + 1
+        else:
+            return beg, end, unw & ~1
+    return None
+
+
+def overrun_stack_slots(md, img: pe.Image, start: int, stack_arg_count: int) -> list[int]:
+    """Return sorted entry-RSP stack offsets (>= 0x28 + 8 * stack_arg_count) touched in the body."""
+    import capstone
+    from capstone import x86
+
+    entry = _pdata_entry(img, start)
+    if entry is None:
+        return []
+    beg, end, unw = entry
+    if beg != start or not img.contains(unw, 4) or not img.contains(beg, end - beg):
+        return []
+    prolog_size = img.data[unw + 1]
+    body_start = min(end, beg + prolog_size)
+
+    rsp_delta = 0
+    rbp_delta: int | None = None
+    rsp_unknown = False
+    for insn in md.disasm(img.data[beg:body_start], beg):
+        ops = insn.operands
+        if insn.mnemonic == "push" and len(ops) == 1:
+            rsp_delta -= 8
+        elif insn.mnemonic in ("sub", "add") and len(ops) == 2 \
+                and ops[0].type == x86.X86_OP_REG and ops[0].reg == x86.X86_REG_RSP \
+                and ops[1].type == x86.X86_OP_IMM:
+            rsp_delta += ops[1].imm if insn.mnemonic == "add" else -ops[1].imm
+        elif insn.mnemonic == "mov" and len(ops) == 2 \
+                and ops[0].type == x86.X86_OP_REG and ops[0].reg == x86.X86_REG_RBP \
+                and ops[1].type == x86.X86_OP_REG and ops[1].reg == x86.X86_REG_RSP:
+            rbp_delta = rsp_delta
+        elif insn.mnemonic == "lea" and len(ops) == 2 \
+                and ops[0].type == x86.X86_OP_REG and ops[0].reg == x86.X86_REG_RBP \
+                and ops[1].type == x86.X86_OP_MEM and ops[1].mem.base == x86.X86_REG_RSP \
+                and ops[1].mem.index == 0:
+            rbp_delta = rsp_delta + ops[1].mem.disp
+        elif len(ops) >= 1 and ops[0].type == x86.X86_OP_REG and ops[0].reg == x86.X86_REG_RSP:
+            rsp_unknown = True
+
+    threshold = 0x28 + 8 * max(stack_arg_count, 0)
+    hits: set[int] = set()
+    for insn in md.disasm(img.data[body_start:end], body_start):
+        if any(op.type == x86.X86_OP_REG and op.reg == x86.X86_REG_RSP for op in insn.operands[:1]) \
+                and insn.mnemonic not in ("cmp", "test"):
+            if insn.mnemonic == "and":
+                rsp_unknown = True
+        for op in insn.operands:
+            if op.type != x86.X86_OP_MEM or op.mem.index != 0:
+                continue
+            base = op.mem.base
+            if base == x86.X86_REG_RBP and rbp_delta is not None:
+                off = rbp_delta + op.mem.disp
+            elif base == x86.X86_REG_RSP and not rsp_unknown:
+                off = rsp_delta + op.mem.disp
+            else:
+                continue
+            if threshold <= off < 0x200:
+                hits.add(off)
+    return sorted(hits)
+
+
+def stack_slot_findings(db: sourcedb.SourceDB, values: dict[int, int], prev: sourcedb.Build, old_view: _View,
+                        new_view: _View, build: str | None, skip: set[int]) -> list[Finding]:
+    """Function IDs with `prototype.stack_argument_count` whose code changed and touch stack slots past it."""
+    from .request import _disassembler
+
+    md = _disassembler()
+    md.detail = True
+    out = []
+    for sid, sym in sorted(db.by_id().items()):
+        proto = sym.prototype if sym.kind == "function" else None
+        if not proto or "stack_argument_count" not in proto or sid not in values or sid in skip or sid not in prev.values:
+            continue
+        a, b = old_view.entry(prev.values[sid].value), new_view.entry(values[sid])
+        if old_view.body(a) == new_view.body(b):
+            continue
+        declared = proto["stack_argument_count"]
+        bad = overrun_stack_slots(md, new_view.img, b, declared)
+        if bad:
+            slots = ", ".join(f"0x{x:X}" for x in bad)
+            out.append(Finding(sid, sym.name, sym.kind, prev.values[sid].value, values[sid],
+                               [f"accesses entry-RSP stack slot(s) {slots} beyond stack_argument_count ({declared})"],
+                               rechecked=bool(build) and rechecked(sym, build)))
     return out
 
 

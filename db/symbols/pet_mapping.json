@@ -23,7 +23,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Primary UIGamePlayControlRootPet slot +0x398 passes its UI object to this callee, which gets the controlled actor and reads the 64-bit selection through UI +0x178. The locked lookup uses actor +0x68, components +0x110 and clan +0x18, then branches on record +0x50 and the +0x158 tag, with a separate target-component +0x118/+0x2C check and native error presentation.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary UIGamePlayControlRootPet slot +0x398 passes its UI object to this callee, which gets the controlled actor and reads the 64-bit selection through UI +0x178. The locked lookup uses actor +0x68, components +0x110 and clan +0x18, then branches on record +0x50 and the +0x158 tag, with a separate target-component +0x118/+0x2C check and native error presentation.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 731,
@@ -54,7 +62,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The pet handler passes the clan in RCX, a writable i32 in RDX and the full selection in R8 to the function that references requestSetMainPetAndSpawn. It rejects -1, looks up the owned record under the actor read lock, checks row +0x24, number +0x28, key +0x50 and tag +0x158, then builds the 0x20-byte typed action with the number, installs its callback and returns the status pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The pet handler passes the clan in RCX, a writable i32 in RDX and the full selection in R8 to the function that references requestSetMainPetAndSpawn. It rejects -1, looks up the owned record under the actor read lock, checks row +0x24, number +0x28, key +0x50 and tag +0x158, then builds the 0x20-byte typed action with the number, installs its callback and returns the status pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 732,
@@ -108,7 +124,15 @@
         ],
         "return_register": "RAX"
       },
-      "game_code": {"signature": 1, "how": "The pet handler calls with the clan map at +0x18 in RCX and the selected 64-bit number in RDX after acquiring the actor read lock. The callee checks map +0x14, divides the low 32 bits of the key by the u32 bucket count at +0x10, scans 0x100-byte buckets from +0x20, and returns [node+0x10] via +0x28 storage only after the full [node+8] key comparison, or null on a miss.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The pet handler calls with the clan map at +0x18 in RCX and the selected 64-bit number in RDX after acquiring the actor read lock. The callee checks map +0x14, divides the low 32 bits of the key by the u32 bucket count at +0x10, scans 0x100-byte buckets from +0x20, and returns [node+0x10] via +0x28 storage only after the full [node+8] key comparison, or null on a miss.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 733,
@@ -139,7 +163,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "On the dismiss branch after the tag and actor-key checks, the menu passes the clan owner in RCX and the address of the selected mercenary number in R8. The builder only homes EDX, serializes all eight bytes from [R8], writes packet ID 0xBCC on both builds and ignores the sender return.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "On the dismiss branch after the tag and actor-key checks, the menu passes the clan owner in RCX and the address of the selected mercenary number in R8. The builder only homes EDX, serializes all eight bytes from [R8], writes packet ID 0xBCC on both builds and ignores the sender return.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 734,
@@ -164,13 +196,21 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The common-clan +0xB8 method calls this worker with the clan in RCX, target in RDX and separate R8B/R9B modes. It gets the clan owner reference via [clan+8] then +0xA0, checks the owner status and target virtual +0x178, and uses the R8B mode to gate the clan virtual call at +0x188 before releasing native scopes.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The common-clan +0xB8 method calls this worker with the clan in RCX, target in RDX and separate R8B/R9B modes. It gets the clan owner reference via [clan+8] then +0xA0, checks the owner status and target virtual +0x178, and uses the R8B mode to gate the clan virtual call at +0x188 before releasing native scopes.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 735,
       "name": "ServerMercenaryClan::Unsummon",
       "kind": "function",
-      "description": "Checked by offline disassembly on 1.0.0.2976/3392/3424/3446/3460; no in-game validation. Primary ServerMercenaryClanActorComponent vtable byte slot +0x188, also matched by its complete prologue. RCX is the server clan and RDX a native target argument passed into a scope getter. With a valid target scope it locks the actor, reads components +0x118 owner key +0x18, unlocks and compares that full u32 key to clan owner actor +0x60. The matching-owner branch reads mercenary number from that component +0x20 and calls the native clan action; a foreign-owner branch uses native logout reason 0x58 instead. Other branches and native reference cleanup remain part of the operation. These fields establish a native owner comparison, not equivalence with the locally controlled client or a safe plugin calling thread. Never replace native list removal, logout or pending-action cleanup with freeing an actor or restoring a saved pointer. See docs/research/PETS_MOUNTS.md. This is a research/observation contract, not permission to call from Lua or FRAME. On 1.0.0.3663 it is still vtable byte slot +0x188, and the fields +0x118, +0x18, +0x60 and +0x20 are unchanged. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation.",
+      "description": "Checked by offline disassembly on 1.0.0.2976/3392/3424/3446/3460 and verified on 1.0.0.3663 and 1.0.0.3850; no in-game validation. Primary ServerMercenaryClanActorComponent vtable byte slot +0x188, also matched by its complete prologue. RCX is the server clan and RDX a native target argument passed into a scope getter. It compares component +0x118 -> owner key +0x18 against clan owner actor +0x60 and reads the mercenary key from +0x20 on a match; on a foreign owner it passes native logout reason 0x58 through 1.0.0.3732, and reason 0x59 on 1.0.0.3850 (0x2FEAF80). See docs/research/PETS_MOUNTS.md. This is a research/observation contract, not permission to call from Lua or FRAME.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
@@ -188,7 +228,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Primary ServerMercenaryClanActorComponent slot +0x188 gets the target scope from RDX, locks the actor and reads the u32 owner key at components +0x118/+0x18. It compares that key against the clan owner actor’s +0x60, then uses the component’s +0x20 mercenary number on the matching path or logout reason 0x58 on the foreign-owner path.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary ServerMercenaryClanActorComponent slot +0x188 gets the target scope from RDX, locks the actor and reads the u32 owner key at components +0x118/+0x18. It compares that key against the clan owner actor’s +0x60, then uses the component’s +0x20 mercenary number on the matching path or logout reason 0x58 on the foreign-owner path.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 736,
@@ -200,7 +248,8 @@
         {
           "pattern": "rtti .?AVTrocTrFriendlyDataListAck@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
           ],
           "source": "d11-petmap: five-build native UI/call/RTTI and full-body witnesses in docs/research/PETS_MOUNTS.md; retained mods are leads only."
         },
@@ -219,7 +268,15 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {"signature": 1, "how": "Primary TrocTrFriendlyDataListAck slot 2 parses a variable-length list and resolves an actor scope. The actor-kind-1 branch passes the list and flags to the friendly component at table +0x140, then releases the temporary parser and list storage.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary TrocTrFriendlyDataListAck slot 2 parses a variable-length list and resolves an actor scope. The actor-kind-1 branch passes the list and flags to the friendly component at table +0x140, then releases the temporary parser and list storage.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 737,
@@ -231,13 +288,31 @@
         {
           "pattern": "rtti .?AVTrocTrCallVehicleMercenaryAck@pa@@",
           "ops": [
-            "ptr 0x10"
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55"
           ],
           "source": "d11-petmap: five-build native UI/call/RTTI and full-body witnesses in docs/research/PETS_MOUNTS.md; retained mods are leads only."
         },
-        {"pattern": "rtti .?AVTrocTrCallVehicleMercenaryAck@pa@@", "ops": ["ptr 0x10", "add 0x1A6", "expect 48 8B 46 68 48 8B 88 A0 01 00 00 48 8B 01 33 D2 FF 90 50 01 00 00", "add -0x1A6"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVTrocTrCallVehicleMercenaryAck@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "add 0x1A6",
+            "expect 48 8B 46 68 48 8B 88 A0 01 00 00 48 8B 01 33 D2 FF 90 50 01 00 00",
+            "add -0x1A6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Primary TrocTrCallVehicleMercenaryAck slot 2 parses the packet and resolves client actor and context state. The eligible branch calls the +0x1A0 component’s virtual +0x150, then the handler uses a returned actor’s +0x58 component and the parsed payload in its follow-up path.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary TrocTrCallVehicleMercenaryAck slot 2 parses the packet and resolves client actor and context state. The eligible branch calls the +0x1A0 component’s virtual +0x150, then the handler uses a returned actor’s +0x58 component and the parsed payload in its follow-up path.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 738,
@@ -266,7 +341,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The pet handler reads the actor’s component table at +0x68 under its read lock, then loads the clan from the decoded +0x110 displacement. It passes that pointer plus +0x18 to the owned-map lookup and uses the same component member as the clan argument to requestSetMainPetAndSpawn.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The pet handler reads the actor’s component table at +0x68 under its read lock, then loads the clan from the decoded +0x110 displacement. It passes that pointer plus +0x18 to the owned-map lookup and uses the same component member as the clan argument to requestSetMainPetAndSpawn.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 739,
@@ -295,7 +378,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "After the locked owned-record lookup, the pet handler compares the word at the decoded +0x158 displacement against 0xFFFF. The branch separately compares the u32 actor key at record +0x50 with zero before reaching the dismiss builder.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "After the locked owned-record lookup, the pet handler compares the word at the decoded +0x158 displacement against 0xFFFF. The branch separately compares the u32 actor key at record +0x50 with zero before reaching the dismiss builder.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1085,
@@ -349,7 +440,15 @@
           "1.0.0.3479"
         ]
       },
-      "game_code": {"signature": 1, "how": "The common-clan +0x148 wrapper calls this worker, which takes the full R8 key, reads the native millisecond clock and looks up the map at clan +0x18. It uses the owned row at +0x24 and examines the clan’s +0x88/+0x90 array of 0x28-byte timed entries, writes a four-byte status through RDX and returns that pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The common-clan +0x148 wrapper calls this worker, which takes the full R8 key, reads the native millisecond clock and looks up the map at clan +0x18. It uses the owned row at +0x24 and examines the clan’s +0x88/+0x90 array of 0x28-byte timed entries, writes a four-byte status through RDX and returns that pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1124,
@@ -373,7 +472,8 @@
         {
           "pattern": "rtti .?AVClientFrameEventCallMercenaryReservedSlot@pa@@",
           "ops": [
-            "ptr 0x8"
+            "ptr 0x8",
+            "expect 48 89 5C 24 ?? 4C 89 4C 24 ?? 55 56"
           ],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 3, b3w3)"
         },
@@ -393,7 +493,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 4, "how": "Primary ClientFrameEventCallMercenaryReservedSlot slot 1 obtains actor scopes and read locks, consults the reserved-slot definition and prepares the FrameEventCallMercenaryReservedSlot event with the ActorKey string. The method writes a 32-bit status through RDX and returns the output pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "Primary ClientFrameEventCallMercenaryReservedSlot slot 1 obtains actor scopes and read locks, consults the reserved-slot definition and prepares the FrameEventCallMercenaryReservedSlot event with the ActorKey string. The method writes a 32-bit status through RDX and returns the output pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1126,
@@ -426,7 +534,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 4 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "TrocTrHireMercenaryToTargetReq slot 2 and server-clan primary byte slot +0x1B8 call the same worker on both builds. The virtual wrapper copies the target’s u32 key from +0x60, passes its address in R8 with the clan in RCX and zero mode bytes, and the worker obtains actor scopes and read locks and returns the writable RDX status pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "TrocTrHireMercenaryToTargetReq slot 2 and server-clan primary byte slot +0x1B8 call the same worker on both builds. The virtual wrapper copies the target’s u32 key from +0x60, passes its address in R8 with the clan in RCX and zero mode bytes, and the worker obtains actor scopes and read locks and returns the writable RDX status pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1128,
@@ -489,7 +605,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 4 builds"
         }
       ],
-      "game_code": {"signature": 6, "how": "Client and common clan primary slot +0x1B0 point directly to this worker, and the server override at +0x1B0 calls it. It compares the DX row with the owner status word at +0x30, writes the R8W faction at +0x36C on a match and walks clan records to reacquire scopes for other matching actors.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 6,
+        "how": "Client and common clan primary slot +0x1B0 point directly to this worker, and the server override at +0x1B0 calls it. It compares the DX row with the owner status word at +0x30, writes the R8W faction at +0x36C on a match and walks clan records to reacquire scopes for other matching actors.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3478,
@@ -531,7 +655,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from slot 21 of ConditionData_CheckMainMercenarySummoned: walks records at clan+0x18 (count +0x20), compares group word +0x40 with DX and word +0xA0 with R9W unless 0xFFFF, then calls the shared test with R8W.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from slot 21 of ConditionData_CheckMainMercenarySummoned: walks records at clan+0x18 (count +0x20), compares group word +0x40 with DX and word +0xA0 with R9W unless 0xFFFF, then calls the shared test with R8W.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3479,
@@ -559,7 +691,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from slot 21 of ConditionData_CheckMainMercenarySummonedByInfo: gets the record list from clan+0x18, returns the first record passing the same test with R8W, else a shared empty record.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from slot 21 of ConditionData_CheckMainMercenarySummonedByInfo: gets the record list from clan+0x18, returns the first record passing the same test with R8W, else a shared empty record.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3480,
@@ -585,7 +725,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Only function with the movzx eax,[rax+rdx+8]; mov [r14],al tail: takes the clan owner [rcx+8] read lock, scans clan+0xB8 (count +0xC0, stride 0x20) for word +0 == DX, returns AL 1/0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Only function with the movzx eax,[rax+rdx+8]; mov [r14],al tail: takes the clan owner [rcx+8] read lock, scans clan+0xB8 (count +0xC0, stride 0x20) for word +0 == DX, returns AL 1/0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3494,
@@ -629,7 +777,15 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by AIOperatorValue_CurrentSeatedRiderCount slot 6 with the vehicle owner actor; switches on actor kind [[a+0x88]+1]: kind 1 -> +0xA0, kind 7 -> gimmick info +0x2E8 (3732 and 3663), default writes 0xFFFF; returns RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by AIOperatorValue_CurrentSeatedRiderCount slot 6 with the vehicle owner actor; switches on actor kind [[a+0x88]+1]: kind 1 -> +0xA0, kind 7 -> gimmick info +0x2E8 (3732 and 3663), default writes 0xFFFF; returns RDX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3626,
@@ -664,7 +820,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI slot 6 of AIOperatorValue_CurrentSeatedRiderCount: checks components+0x48 and its +0xEB byte, enumerates seats up to VehicleInfo byte +0x14, tests +0xA mask 0x20/0x40 and +0xB mask 2, kinds 1,3-6,8-9.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI slot 6 of AIOperatorValue_CurrentSeatedRiderCount: checks components+0x48 and its +0xEB byte, enumerates seats up to VehicleInfo byte +0x14, tests +0xA mask 0x20/0x40 and +0xB mask 2, kinds 1,3-6,8-9.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3627,
@@ -689,9 +853,22 @@
             "expect 48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 55"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 55 41 56 41 57 48 8B EC 48 83 EC ?? 49 8B F9 4D 8B",
+          "ops": [],
+          "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI slot 6 of AIOperatorValue_RiderCount: selector byte [rcx+8] cmp 0x32, then calls the GetRiderCount thunk and stores the sign-extended byte.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI slot 6 of AIOperatorValue_RiderCount: selector byte [rcx+8] cmp 0x32, then calls the GetRiderCount thunk and stores the sign-extended byte.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3628,
@@ -719,7 +896,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched Actor::AcquireRiderBySeat from its prologue through the component+0x48/+0xEB check, native read lock acquisition, and rider key read at [rbx+rcx*4+0x48] before TLS registry lookup. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched Actor::AcquireRiderBySeat from its prologue through the component+0x48/+0xEB check, native read lock acquisition, and rider key read at [rbx+rcx*4+0x48] before TLS registry lookup. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3629,
@@ -749,7 +934,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Thunk target body (0xB4A2440 on 3732): [actor+0x68]+0x48 component, returns 0xFF if null, else takes the owner's read lock and returns byte +0xC8; called by AIOperatorValue_RiderCount slot 6.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Thunk target body (0xB4A2440 on 3732): [actor+0x68]+0x48 component, returns 0xFF if null, else takes the owner's read lock and returns byte +0xC8; called by AIOperatorValue_RiderCount slot 6.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3636,
@@ -775,7 +968,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Reads [actor+0x68]+0x108; if null builds an invalid scope (zero ptr/flags), else virtual call +0x188 with RCX=component, RDX=output, R8=[comp+0x18]; returns RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Reads [actor+0x68]+0x108; if null builds an invalid scope (zero ptr/flags), else virtual call +0x188 with RCX=component, RDX=output, R8=[comp+0x18]; returns RDX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3637,
@@ -820,7 +1021,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by IsHiredCountExceeded (3638) as the limit it compares the count against (edx=key, cmp edi,eax; seta).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by IsHiredCountExceeded (3638) as the limit it compares the count against (edx=key, cmp edi,eax; seta).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3638,
@@ -846,7 +1055,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Counts records from clan+0x18 whose character definition byte +0x22 (_isMercenaryCountAble) is nonzero (row u16 at +0x24), then seta against ComputeHireLimit; ConditionData_IsMercenaryHiredCountExceeded evaluate calls it.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Counts records from clan+0x18 whose character definition byte +0x22 (_isMercenaryCountAble) is nonzero (row u16 at +0x24), then seta against ComputeHireLimit; ConditionData_IsMercenaryHiredCountExceeded evaluate calls it.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3639,
@@ -874,7 +1091,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The movzx eax,byte ptr [rax+rdx+8] followed by mov [r14],al inside the GetAccompanyType loop (3480); unique 8-byte pattern on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The movzx eax,byte ptr [rax+rdx+8] followed by mov [r14],al inside the GetAccompanyType loop (3480); unique 8-byte pattern on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

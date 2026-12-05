@@ -15,7 +15,7 @@ They are **address-only** IDs. None has a `prototype`, none is in a build's `che
 | 1905 | `CameraPreset::ParseCharacterPivot` | Character Creator Anywhere |
 | 1906 | `Unclassified::Copy64ByteBlocks` | Two Reasons (BodyPhysics), Instant Surgery |
 | 1907 | `Unclassified::RiderBranchCheck` | Broomy, Speeder Bike |
-| 1908 | `Unclassified::ClientMoveItem` | Private Storage Master |
+| 1908 | `InventoryTransfer::ClientMoveItem` | Private Storage Master |
 | 1909 | `ClientNet::OnRecvPacket` | Multiplayer Together |
 | 1910 | `TrocTrNak::Slot2` | Character lock Bypass |
 | 1911 | `GlobalVariableFloat` vtable | Fixed Zoom, Character Creator |
@@ -34,7 +34,7 @@ IDs 1926-1931 are not from a single mod. They map game systems that mods are lik
 
 - The client frame clock's accumulator sits at a different distance from its base on different builds (+8 on 2976, -8 on 3446, +16 elsewhere). Use ID 1917 for it; never compute it from ID 1916.
 - `UiPhaseManager::CurrentScreen` is an offset: 0x2A on 2976 and 0x32 on later builds. Don't hardcode 0x32.
-- `Unclassified::ClientMoveItem` returns an error code, and zero means the request was sent, not that the item moved. `game.request.open_storage` stays unavailable.
+- `InventoryTransfer::ClientMoveItem` returns an error code, and zero means the request was sent, not that the item moved. `game.request.open_storage` stays unavailable.
 - A name starting with `Unclassified::` means the review could not tie the function to a game class. The name may change before CDAL 1.0; use the C++ or C constant, which follows the rename.
 - Six IDs are slots of RTTI vtables (1910, 1922 and 1927-1930), and 1926 is found through one. Their names say which slot; a vtable slot can point at a different method if the class changes.
 

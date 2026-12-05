@@ -845,13 +845,15 @@ static void init_fixture(const std::filesystem::path& fixture, std::vector<std::
     CHECK(cdal_reinit(&io) == CDAL_OK);
 }
 
-static void report_feature_off(const char* owner, const char* feature, const char* reason) {
+static void report_feature_off(const char* owner, const char* feature, const char* reason,
+                               std::uint32_t error_code = CDAL_FEATURE_ERR_NONE) {
     cdal_feature_report r{};
     r.struct_size = sizeof r;
     r.owner = owner;
     r.feature = feature;
     r.state = CDAL_FEATURE_OFF;
     r.reason = reason;
+    r.error_code = error_code;
     cdal_report_feature(&r);
 }
 
@@ -911,6 +913,7 @@ static int session_child(const std::filesystem::path& fixture) {
     if (opaque(&target_session)(1) != 17) return 4;
     if (cdal_hook_function_id(6, reinterpret_cast<void*>(&detour_session), &orig, &o, &refused) != CDAL_E_UNRESOLVED) return 5;
     report_feature_off("SessionMod", "Travel", "hook refused");
+    report_feature_off("SessionMod", "ConflictFeat", "overlaps", CDAL_FEATURE_ERR_HOOK_CONFLICT);
     const uint32_t ids[] = {6};
     if (cdal_require(ids, 1, nullptr, 0) == CDAL_OK) return 7;  // a failed require outside a named feature
     // The writer thread writes the changes about a second later: wait up to 10 s for them.
@@ -1244,7 +1247,8 @@ static void test_hang_notes(const std::filesystem::path& fixture) {
         const auto dir = fixture / (std::string("hang-") + modes[i]);
         std::vector<std::filesystem::path> notes;
         for (const auto& de : std::filesystem::directory_iterator(dir))
-            if (de.path().filename().string().rfind("hang-", 0) == 0) notes.push_back(de.path());
+            if (de.path().filename().string().rfind("hang-", 0) == 0 && de.path().extension() == ".txt")
+                notes.push_back(de.path());
         CHECK(notes.size() == 1);
         if (notes.empty()) continue;
         const std::string note = read_text(notes[0]);
@@ -1279,6 +1283,173 @@ static void test_hang_notes(const std::filesystem::path& fixture) {
         CHECK(json.find("\"longest_window_stall_s\": 0,") == std::string::npos);
         if (g_failures) std::fprintf(stderr, "%s note:\n%s\nhooks.log:\n%s\n", modes[i], note.c_str(), log.c_str());
         std::error_code ec;
+        std::filesystem::remove_all(dir, ec);
+    }
+}
+
+// Frame-counter hang signal: Game::Update stops updating while the window continues answering
+// Windows messages. Verifies stall detection, recovery, frame-signal.off, and hang-notes.off.
+extern "C" NOINLINE int target_frame_update(int a) { TARGET_BODY(a + 29); }
+static std::atomic<bool> g_frame_should_stall{false};
+static HANDLE g_frame_release_event = nullptr;
+
+static NOINLINE void frame_hang_callback(cdal_context*, void*) {
+    if (!g_frame_should_stall.load(std::memory_order_acquire)) return;
+    if (g_frame_release_event) ::WaitForSingleObject(g_frame_release_event, 15000);
+}
+
+static int frame_hang_child(const std::filesystem::path& fixture, const char* mode) {
+    static std::vector<std::uint8_t> img;
+    std::ifstream f(fixture / "fixture.exe", std::ios::binary);
+    img.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+    const auto dir = fixture / (std::string("frame-hang-") + mode);
+    const std::string dir_utf8 = dir.string();
+
+    WNDCLASSW wc{};
+    wc.lpfnWndProc = &hang_wndproc;
+    wc.hInstance = ::GetModuleHandleW(nullptr);
+    wc.lpszClassName = L"CdalFrameHangTest";
+    ::RegisterClassW(&wc);
+    HWND w = ::CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"CDAL frame hang test",
+                               WS_POPUP, -32000, -32000, 64, 64, nullptr, nullptr, wc.hInstance, nullptr);
+    if (!w) return 2;
+    ::ShowWindow(w, SW_SHOWNOACTIVATE);
+
+    wchar_t addr_buf[32];
+    _snwprintf_s(addr_buf, _countof(addr_buf), _TRUNCATE, L"0x%llX",
+                 static_cast<unsigned long long>(FN(target_frame_update)));
+    ::SetEnvironmentVariableW(L"CDAL_FRAME_TARGET_ADDR", addr_buf);
+    ::SetEnvironmentVariableW(L"CDAL_FRAME_TRIP_MS", L"500");
+
+    cdal_init_options io{};
+    io.struct_size = sizeof io;
+    io.directory_utf8 = dir_utf8.c_str();
+    io.module_base = img.data();
+    io.module_size = img.size();
+    io.allow_scan = 1;
+    if (cdal_reinit(&io) != CDAL_OK) return 3;
+
+    cdal_hook_handle h = 0;
+    auto o = opts("FrameHangMod", 0);
+    if (cdal_hook_mid(FN(target_frame_update), &frame_hang_callback, nullptr, &o, &h) != CDAL_OK) return 4;
+
+    if (std::strcmp(mode, "stall") != 0) {
+        // With frame-signal.off or hang-notes.off, stopping updates must not write a hang note.
+        opaque(&target_frame_update)(1);
+        opaque(&target_frame_update)(2);
+        pump(2200);
+        return 0;
+    }
+
+    g_frame_release_event = ::CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    if (!g_frame_release_event) return 5;
+    g_frame_should_stall.store(false, std::memory_order_release);
+
+    std::atomic<bool> worker_done{false};
+    std::thread worker([&] {
+        opaque(&target_frame_update)(1);
+        opaque(&target_frame_update)(2);
+        opaque(&target_frame_update)(3);
+        g_frame_should_stall.store(true, std::memory_order_release);
+        opaque(&target_frame_update)(4);  // blocks in frame_hang_callback until released
+        g_frame_should_stall.store(false, std::memory_order_release);
+        opaque(&target_frame_update)(5);  // Game::Update resumes
+        worker_done.store(true, std::memory_order_release);
+    });
+
+    // Keep the window responsive while the worker is stalled until the hang note appears.
+    bool noted = false;
+    const ULONGLONG deadline = ::GetTickCount64() + 15000;
+    while (::GetTickCount64() < deadline) {
+        pump(100);
+        for (const auto& de : std::filesystem::directory_iterator(dir)) {
+            if (de.path().filename().string().rfind("hang-", 0) == 0) noted = true;
+        }
+        if (noted) break;
+    }
+    ::SetEvent(g_frame_release_event);
+    worker.join();
+    ::CloseHandle(g_frame_release_event);
+    g_frame_release_event = nullptr;
+    if (!noted || !worker_done.load()) return 6;
+
+    // Give the watchdog tick time to notice resumed frames and record recovery.
+    pump(2200);
+    return 0;
+}
+
+static void test_frame_signal_hang_notes(const std::filesystem::path& fixture) {
+    const char* modes[] = {"stall", "off", "hang-off"};
+    for (const char* mode : modes) {
+        const auto dir = fixture / (std::string("frame-hang-") + mode);
+        std::error_code ec;
+        std::filesystem::remove_all(dir, ec);
+        std::filesystem::create_directories(dir);
+        for (const auto& de : std::filesystem::directory_iterator(fixture / "exact"))
+            if (de.path().extension() == ".cdal") std::filesystem::copy_file(de.path(), dir / de.path().filename());
+        if (std::strcmp(mode, "off") == 0) {
+            std::ofstream(dir / "frame-signal.off", std::ios::binary) << "";
+        } else if (std::strcmp(mode, "hang-off") == 0) {
+            std::ofstream(dir / "hang-notes.off", std::ios::binary) << "";
+        }
+
+        wchar_t self[MAX_PATH];
+        ::GetModuleFileNameW(nullptr, self, MAX_PATH);
+        std::wstring wmode(mode, mode + std::strlen(mode));
+        std::wstring cmd = L"\"" + std::wstring(self) + L"\" --frame-hang-child \"" + fixture.wstring() + L"\" " + wmode;
+        STARTUPINFOW si{};
+        si.cb = sizeof si;
+        PROCESS_INFORMATION pi{};
+        ::SetEnvironmentVariableW(L"CDAL_SESSION_ANY_PROCESS", L"1");
+        const BOOL started = ::CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi);
+        ::SetEnvironmentVariableW(L"CDAL_SESSION_ANY_PROCESS", nullptr);
+        CHECK(started);
+        if (started && pi.hProcess) {
+            CHECK(::WaitForSingleObject(pi.hProcess, 60000) == WAIT_OBJECT_0);
+            DWORD code = 1;
+            ::GetExitCodeProcess(pi.hProcess, &code);
+            ::CloseHandle(pi.hThread);
+            ::CloseHandle(pi.hProcess);
+            CHECK(code == 0);
+        }
+
+        std::vector<std::filesystem::path> notes;
+        for (const auto& de : std::filesystem::directory_iterator(dir))
+            if (de.path().filename().string().rfind("hang-", 0) == 0 && de.path().extension() == ".txt")
+                notes.push_back(de.path());
+
+        const std::string log = read_text(dir / "hooks.log");
+        const std::string json = read_text(dir / "session.json");
+        if (std::strcmp(mode, "stall") == 0) {
+            CHECK(notes.size() == 1);
+            if (!notes.empty()) {
+                const std::string note = read_text(notes[0]);
+                const std::string name = notes[0].filename().string();
+                CHECK(note.find("CDAL hang note") != std::string::npos);
+                CHECK(note.find("Hang: Game::Update has not run for about ") != std::string::npos);
+                CHECK(note.find("while the game's window still answered Windows") != std::string::npos);
+                CHECK(note.find("waiting: at the same place 250 ms later") != std::string::npos);
+                CHECK(note.find("inside FrameHangMod's mid hook callback") != std::string::npos);
+                CHECK(note.find("<< the stuck thread") != std::string::npos);
+                CHECK(note.find("recovered after ") != std::string::npos);
+                CHECK(note.find("Game::Update is running again") != std::string::npos);
+                CHECK(log.find("hang notes: frame signal on (Game::Update") != std::string::npos);
+                CHECK(log.find("note written: " + name) != std::string::npos);
+                CHECK(log.find("hang: Game::Update runs again after ") != std::string::npos);
+                CHECK(json.find("\"notes\": [\"" + name + "\"]") != std::string::npos);
+                CHECK(json.find("\"state\": \"exited\",") != std::string::npos);
+                CHECK(json.find("\"hooks\": 1,") != std::string::npos);
+                CHECK(json.find("\"file\": \"cdal.dll\"") == std::string::npos);
+                CHECK(json.find("\"longest_frame_stall_s\": 0,") == std::string::npos);
+            }
+        } else if (std::strcmp(mode, "off") == 0) {
+            CHECK(notes.empty());
+            CHECK(log.find("hang notes: frame signal off (frame-signal.off)") != std::string::npos);
+            CHECK(json.find("\"hooks\": 1,") != std::string::npos);
+        } else {
+            CHECK(notes.empty());
+            CHECK(log.find("hang notes off (hang-notes.off)") != std::string::npos);
+        }
         std::filesystem::remove_all(dir, ec);
     }
 }
@@ -1541,13 +1712,16 @@ static void test_session(const std::filesystem::path& fixture) {
     CHECK(json.find("\"state\": \"exited\",") != std::string::npos);
     CHECK(json.find("\"hooks\": 1,") != std::string::npos);
     CHECK(json.find("\"refused\": 1,") != std::string::npos);
+    CHECK(json.find("\"longest_frame_stall_s\": 0,") != std::string::npos);
     CHECK(json.find("{\"file\": \"cdal_hook_tests.exe\", \"owners\": [\"SessionMod\"], \"hooks\": 1, \"refused\": 1}") !=
           std::string::npos);
     CHECK(json.find("{\"module\": \"cdal_hook_tests.exe\", \"owner\": \"SessionMod\", \"feature\": \"Travel\", \"state\": \"off\", "
                     "\"reason\": \"hook refused\"}") != std::string::npos);
+    CHECK(json.find("{\"module\": \"cdal_hook_tests.exe\", \"owner\": \"SessionMod\", \"feature\": \"ConflictFeat\", \"state\": \"off\", "
+                    "\"reason\": \"overlaps\", \"error_code\": \"hook_conflict\"}") != std::string::npos);
     // A failed require shows the owner its module passed when it hooked.
     CHECK(json.find("{\"module\": \"cdal_hook_tests.exe\", \"owner\": \"SessionMod\", \"feature\": \"\", \"state\": \"off\", "
-                    "\"reason\": \"missing on fixture-1.0: Test::Missing") != std::string::npos);
+                    "\"reason\": \"missing on fixture-1.0: Test::Missing: pattern not found\", \"error_code\": \"missing_id\"}") != std::string::npos);
     CHECK(json.find(":\\\\") == std::string::npos && json.find(":/") == std::string::npos);  // file names, no paths
     CHECK(!std::filesystem::exists(dir / "session.json.tmp"));
     if (g_failures) std::fprintf(stderr, "session.json:\n%s\nhooks.log:\n%s\n", json.c_str(), log.c_str());
@@ -1935,6 +2109,7 @@ int main(int argc, char** argv) {
     if (argc > 2 && std::strcmp(argv[1], "--init-fail-child") == 0) return init_fail_child(argv[2]);
     if (argc > 2 && std::strcmp(argv[1], "--dup-child") == 0) return dup_child(argv[2]);
     if (argc > 3 && std::strcmp(argv[1], "--hang-child") == 0) return hang_child(argv[2], argv[3]);
+    if (argc > 3 && std::strcmp(argv[1], "--frame-hang-child") == 0) return frame_hang_child(argv[2], argv[3]);
     if (argc > 2 && std::strncmp(argv[1], "--exit-child-", 13) == 0) return exit_child(argv[2], argv[1] + 13);
     if (argc > 2 && std::strncmp(argv[1], "--history-child-", 16) == 0) return history_child(argv[2], argv[1] + 16);
 #endif
@@ -1960,6 +2135,7 @@ int main(int argc, char** argv) {
     test_system_function_hooks();
     if (argc > 1) test_session(argv[1]);
     if (argc > 1) test_hang_notes(argv[1]);
+    if (argc > 1) test_frame_signal_hang_notes(argv[1]);
     if (argc > 1) test_exit_notes(argv[1]);
     if (argc > 1) test_run_history(argv[1]);
     if (argc > 1) test_crash_note(argv[1], false);

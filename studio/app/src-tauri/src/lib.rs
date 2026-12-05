@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use serde::{Deserialize, Serialize};
 use studio_core::catalog::{Catalog, Filter, Id};
 use studio_core::i18n::tr;
-use studio_core::{autoport, bsx_config, build, check, dev_bridge, doctor, enroll, features, hookslog, plan, scaffold, scan, scripter, workcopy};
+use studio_core::{autoport, bsx_config, build, check, dev_bridge, doctor, enroll, features, hookslog, lastrun, plan, scaffold, scan, scripter, workcopy};
 use tauri::{Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
@@ -1352,6 +1352,17 @@ async fn hooks_read(st: State<'_, AppState>, bin64: String, from: u64, head: u64
     })
 }
 
+#[tauri::command]
+async fn last_run_read(st: State<'_, AppState>, bin64: String, run: Option<String>) -> CmdResult<lastrun::LastRunReport> {
+    work(&st, "last_run_read", move || {
+        Ok(lastrun::read(
+            Path::new(&bin64),
+            run.as_deref().filter(|r| !r.trim().is_empty()),
+        ))
+    })
+    .await
+}
+
 /// The last `max` lines of a mod's own log, read from at most its last 256 KB.
 #[tauri::command]
 async fn tail_file(st: State<'_, AppState>, path: String, max: usize) -> CmdResult<Vec<String>> {
@@ -1883,6 +1894,7 @@ pub fn run() {
             enroll_from_source,
             enroll_render,
             hooks_read,
+            last_run_read,
             tail_file,
             port_setup,
             port_todos,

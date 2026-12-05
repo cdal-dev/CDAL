@@ -5,7 +5,7 @@ use std::process::ExitCode;
 
 use studio_core::catalog::{Catalog, Filter};
 use studio_core::doctor::State;
-use studio_core::{autoport, bsx_config, build, check, doctor, enroll, features, hookslog, mcp, plan, scaffold, scan};
+use studio_core::{autoport, bsx_config, build, check, doctor, enroll, features, hookslog, lastrun, mcp, plan, scaffold, scan};
 
 const HELP: &str = "cdal-studio: onboarding and checks for CDAL mod authors
 
@@ -68,6 +68,9 @@ Commands:
   hooks                  Read CDAL/hooks.log
       --game <bin64>       the game folder, if Steam doesn't know it
       --owner <mod name>   only this mod's lines
+  last-run               Read local CDAL run diagnostics (session.json, notes, kept runs, logs)
+      --game <bin64>       the game folder, if Steam doesn't know it
+      --run <id>           choose a run ('current' or a folder in CDAL/runs/)
 
 Options for every command:
   --json                 print JSON instead of text
@@ -119,6 +122,7 @@ impl Args {
             "--template",
             "--source",
             "--set",
+            "--run",
         ];
         while let Some(x) = it.next() {
             match x.as_str() {
@@ -677,6 +681,108 @@ fn run(a: &Args) -> Result<ExitCode, String> {
                     "\n{} hook(s), {} patch(es), {} refused, {} hooked outside CDAL.",
                     s.hooks, s.patches, s.refused, s.foreign
                 );
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        "last-run" => {
+            let bin = match a.get("--game") {
+                Some(g) => doctor::normalize_game_path(Path::new(g)),
+                None => doctor::find_games()
+                    .into_iter()
+                    .next()
+                    .ok_or("didn't find the game; pass --game <bin64>")?,
+            };
+            let rep = lastrun::read(&bin, a.get("--run"));
+            if a.json {
+                print_json(&rep);
+            } else {
+                println!("CDAL folder: {}", rep.cdal_dir);
+                if !rep.disabled_switches.is_empty() {
+                    println!("Disabled switches: {}", rep.disabled_switches.join(", "));
+                }
+                if let Some(w) = &rep.parse_warning {
+                    println!("Warning: {w}");
+                }
+                for line in &rep.init_failures {
+                    println!("Init failure: {line}");
+                }
+                if let Some(sel) = &rep.selected {
+                    println!(
+                        "\nRun {} ({}): build {} ({}), CDAL {}, pid {}",
+                        sel.id,
+                        sel.ended,
+                        if sel.build.is_empty() { "unknown" } else { &sel.build },
+                        if sel.build_matched { "exact" } else { "scan" },
+                        if sel.cdal.is_empty() { "?" } else { &sel.cdal },
+                        sel.pid.map(|p| p.to_string()).unwrap_or_else(|| "?".into())
+                    );
+                    println!(
+                        "Started: {} | Updated: {}",
+                        sel.started,
+                        if sel.updated.is_empty() { "-" } else { &sel.updated }
+                    );
+                    println!(
+                        "Hooks: {} | Refused: {} | Window stall: {} s | Frame stall: {} s",
+                        sel.hooks, sel.refused, sel.longest_window_stall_s, sel.longest_frame_stall_s
+                    );
+                    if !sel.notes.is_empty() {
+                        println!("\nNotes ({}):", sel.notes.len());
+                        for n in &sel.notes {
+                            println!("  [{}] {}: {}", n.kind, n.file, n.headline);
+                            if let Some(sig) = &n.signature {
+                                println!("    Signature: {sig}");
+                            }
+                            if let Some(ctx) = &n.crash_context {
+                                println!("    Crash context: {ctx}");
+                            }
+                            for s in &n.suspects {
+                                println!("    Suspect: {s}");
+                            }
+                            if let Some(rec) = &n.recovered {
+                                println!("    {rec}");
+                            }
+                        }
+                    }
+                    let off: Vec<_> = sel.features.iter().filter(|f| f.state != "on").collect();
+                    if !off.is_empty() {
+                        println!("\nFeatures off ({}):", off.len());
+                        for f in off {
+                            let code = f
+                                .error_code
+                                .as_deref()
+                                .map(|c| format!(" [{c}]"))
+                                .unwrap_or_default();
+                            let name = if f.feature.is_empty() {
+                                "(require)".to_string()
+                            } else {
+                                f.feature.clone()
+                            };
+                            let owner = if f.owner.is_empty() {
+                                String::new()
+                            } else {
+                                format!("{} / ", f.owner)
+                            };
+                            println!("  {owner}{name} ({}): {}{code}", f.module, f.reason);
+                        }
+                    }
+                    if !sel.duplicates.is_empty() {
+                        println!("\nDuplicate modules ({}):", sel.duplicates.len());
+                        for dup in &sel.duplicates {
+                            println!("  {}: {}", dup.file, dup.locations.join(", "));
+                        }
+                    }
+                    if !sel.foreign_hooks.is_empty() {
+                        println!("\nHooked outside CDAL: {}", sel.foreign_hooks.join(", "));
+                    }
+                    if rep.runs.len() > 1 {
+                        println!("\nAvailable runs ({}):", rep.runs.len());
+                        for r in &rep.runs {
+                            println!("  {:<24} {:<12} {}", r.id, r.build, r.ended);
+                        }
+                    }
+                } else {
+                    println!("No CDAL run recorded yet in {}.", rep.cdal_dir);
+                }
             }
             Ok(ExitCode::SUCCESS)
         }

@@ -40,7 +40,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::ClientMoveItem",
+   "name": "InventoryTransfer::ClientMoveItem",
    "kind": "function"
   },
   {
@@ -336,7 +336,7 @@
    "kind": "function"
   },
   {
-   "name": "Unclassified::CampHappensEnhancedSiteC",
+   "name": "UIElement::RemoveClassAndRefresh",
    "kind": "code"
   },
   {
@@ -806,13 +806,13 @@
    },
    {
     "ids": [
-     "Unclassified::CampHappensEnhancedSiteC"
+     "UIElement::RemoveClassAndRefresh"
     ],
     "n": 1
    },
    {
     "ids": [
-     "Unclassified::ClientMoveItem"
+     "InventoryTransfer::ClientMoveItem"
     ],
     "n": 1
    },
@@ -979,7 +979,7 @@
    "ids": [
     "ActorUpdate::DispatchRegisteredObjects",
     "ItemDye::ProcessEquippedItem",
-    "Unclassified::ClientMoveItem",
+    "InventoryTransfer::ClientMoveItem",
     "FieldTime::Tick",
     "pa::UIGamePlayControl_Common_KeyGuideButton::Slot36",
     "Unclassified::CampHappensEnhanced099Site2",
@@ -1094,7 +1094,7 @@
    "ids": [
     "ActorUpdate::DispatchRegisteredObjects",
     "ItemDye::ProcessEquippedItem",
-    "Unclassified::ClientMoveItem",
+    "InventoryTransfer::ClientMoveItem",
     "FieldTime::Tick",
     "pa::UIGamePlayControl_Common_KeyGuideButton::Slot36",
     "Unclassified::CampHappensEnhanced099Site2",
@@ -1159,7 +1159,7 @@
    "ids": [
     "ActorUpdate::DispatchRegisteredObjects",
     "ItemDye::ProcessEquippedItem",
-    "Unclassified::ClientMoveItem",
+    "InventoryTransfer::ClientMoveItem",
     "FieldTime::Tick",
     "pa::UIGamePlayControl_Common_KeyGuideButton::Slot36",
     "Unclassified::CampHappensEnhanced099Site2",

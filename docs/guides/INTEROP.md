@@ -62,10 +62,11 @@ BSX plugins (`api->get_service(...)`, defined in [bsx/lua/service.h](../../bsx/l
 - **`"BSX.Lua.Settings/1"`** (`bsx_lua_settings_service_v1`): Thread-safe `list_entries()` and atomic `set_entry()` for each script's `settings.ini`.
 - **`"BSX.Lua.Conflicts/1"`** (`bsx_lua_conflicts_service_v1`): Read-only JSON snapshot (`snapshot_json`) of shared hook channels and overrides, plus `set_hook_override` / `clear_overrides` to adjust priorities/mutes programmatically.
 - **`"BSX.World/1"`** (`bsx_world_service_v1`, defined in [bsx/include/bsx/world.h](../../bsx/include/bsx/world.h)): `FRAME` and `WORLD_READY`-gated actor/player snapshots (`SnapshotProvider=1`) and queued server actions (`ServerCommands=1`).
-- **`"BSX.Overlay.State/2"`**, **`"BSX.Overlay.State/1"`**, and **`"BSX.ExternalMenu.State/1"`** (`bsx_overlay_state_service_v2`, `bsx_overlay_state_service_v1`): Return whether the BSX Overlay or an external menu bridge is currently open (`is_open`), whether overlay panels are hovered (`is_ui_hovered`), and overlay mouse coordinates/buttons (`mouse_state`) for Safe-tier scripts such as `bsx.ui.mouse()`.
-- **`"BSX.Status/1"`** (`bsx_status_service_v1`, defined in [bsx/include/bsx/status.h](../../bsx/include/bsx/status.h)): Read-only copied status rows for loaded BSX plugins and scripts.
+- **`"BSX.Overlay.State/2"` and `"BSX.Overlay.State/1"`** (`bsx_overlay_state_service_v2`, `bsx_overlay_state_service_v1`): Provided by `BSX.Overlay.dll` so Safe-tier scripts and `bsx.ui.mouse()` know whether the BSX Overlay is open (`overlay_open`), hovered (`ui_hovered`), and where the overlay cursor/buttons are (`mouse_state`), while `game.input.set_capture` auto-releases.
+- **`"BSX.ExternalMenu.State/1"`** (`bsx_overlay_state_service_v1`): Registered by an external mod-menu bridge plugin in `BSX/plugins` via `bsx->register_service(bsx->self, BSX_EXTERNAL_MENU_STATE_SERVICE_V1, &svc)`. `BSX.Lua` re-queries `is_open()` dynamically so `game.input.set_capture` auto-releases and `bsx.ui.mouse().external_menu_open` reports when the external menu is open (kept separate from `overlay_open`).
+- **`"BSX.Status/1"`** (`bsx_status_service_v1`, defined in [bsx/include/bsx/status.h](../../bsx/include/bsx/status.h)): Read-only copied status rows for loaded BSX plugins and scripts (script rows use `file = "scripts/<folder>"`).
 
-Standalone `.asi` mods (such as an external mod menu) that are not BSX plugins can look up these same public services through `BSX.asi`'s `bsx_get_service` export (`bsx_get_service_fn` in [bsx/include/bsx/bsx.h](../../bsx/include/bsx/bsx.h)):
+Standalone `.asi` mods (such as an external mod menu) that are not BSX plugins can look up public BSX services through `BSX.asi`'s read-only `bsx_get_service` export (`bsx_get_service_fn` in [bsx/include/bsx/bsx.h](../../bsx/include/bsx/bsx.h)):
 
 ```c
 HMODULE bsx = NULL;
@@ -80,7 +81,13 @@ if (GetModuleHandleExA(0, "BSX.asi", &bsx) && bsx) {
 }
 ```
 
-`bsx_get_service` returns `NULL` before BSX finishes initializing, when a service is unavailable, or for internal services (`BSX.WindowInput/1`, `BSX.Lua.Approval/1`, `BSX.Lua.Approval/2`, `BSX.Lua.Console/1`). External mod menus should bridge Safe-tier BSX Lua mods through `"BSX.Lua.UI/5"` and `"BSX.Lua.Settings/1"` instead of passing Lua FFI callbacks into native render or host threads. BSX plugins query services (including internal overlay/approval services) via `bsx->get_service`.
+`bsx_get_service` is a read-only lookup and returns `NULL` before BSX finishes initializing, when a service is unavailable, or for internal services (`BSX.WindowInput/1`, `BSX.Lua.Approval/1`, `BSX.Lua.Approval/2`, `BSX.Lua.Console/1`). It does not register services back into BSX; publishing `"BSX.ExternalMenu.State/1"` or accessing internal services requires a BSX plugin using `bsx->get_service` / `bsx->register_service`. External mod menus should bridge Safe-tier BSX Lua mods through `"BSX.Lua.UI/5"` and `"BSX.Lua.Settings/1"` instead of passing Lua FFI callbacks into native render or host threads.
+
+### Building an external menu bridge
+
+- **Ship the bridge as a BSX plugin in `BSX/plugins`**: A BSX plugin gets `BSX_EVENT_PLUGINS_LOADED` for service discovery, clean `bsx_plugin_unload` teardown before `BSX.Lua.dll` unloads, `bsx->register_service` to publish `"BSX.ExternalMenu.State/1"`, and access to `BSX.Lua.Console/1` (`:reload <folder>`) if a player disabled `HotReload`.
+- **Discover scripts and map UI snapshots**: Query `BSX.Status/1` to find loaded `settings.ini`-only scripts (`file` starts with `"scripts/"`) that have no panel. On `BSX.Lua.UI/5` snapshots, `panel.owner` is the script folder name (capped at 63 bytes) to pass to `BSX.Lua.Settings/1`; `set_entry` updates `settings.ini` atomically and relies on default `HotReload=1` for automatic reload.
+- **Filter HUDs and manage snapshot memory**: Pinned `bsx.ui.hud` panels contain a `BSX_LUA_UI_HUD_CONFIG` widget so a settings menu bridge can skip HUD-only panels. Fetch listbox items via `copy_list_items`, and allocate `bsx_lua_ui_panel_v5` buffers on the heap (each panel struct is about 72 KB, ~4.6 MB at the 64-panel cap).
 
 ## 4. C++ `.asi` hook chains and `CDAL/hooks.log`
 

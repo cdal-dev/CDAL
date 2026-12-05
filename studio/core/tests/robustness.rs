@@ -56,6 +56,7 @@ fn everything(cat: &Catalog, dir: &Path) {
     }
     let _ = scan::scan(cat, dir, true);
     let _ = check::run(cat, dir);
+    let _ = studio_core::lastrun::read(dir, None);
     if let Ok(f) = features::read(cat, dir) {
         let m = enroll::Mod {
             name: "x".into(),

@@ -89,8 +89,56 @@ def test_batches_follow_tiers_and_keep_classes_together():
     assert [(x["tier"], [q["id"] for q in x["items"]]) for x in b] == [
         (0, [40]), (1, [20, 21, 22]), (1, [1, 2, 3, 4]), (1, [5, 6, 7]), (2, [41])]
     assert [x["n"] for x in b] == [1, 2, 3, 4, 5]
-    assert set(ar.manifest(b[1])[0]) == {"id", "name", "kind", "tier", "nexus_mods", "file", "old_value", "why",
-                                         "suggestion"}
+    assert set(ar.manifest(b[1])[0]) == {"id", "name", "kind", "tier", "users", "nexus_mods", "file", "old_value",
+                                         "why", "suggestion"}
+
+
+def test_tier0_batches_put_enrolled_mods_before_bsx_only_without_mixing():
+    items = [
+        {"id": 10, "name": "A::Bsx1", "file": "a.json", "tier": 0, "users": ["BSX"], "nexus_mods": 0},
+        {"id": 20, "name": "B::EnrolledSide", "file": "b.json", "tier": 0, "users": ["enrolled: Beta"],
+         "enrolled_mods": ["Beta"], "nexus_mods": 0},
+        {"id": 30, "name": "A::EnrolledCore", "file": "a.json", "tier": 0, "users": ["enrolled: Alpha", "BSX"],
+         "enrolled_mods": ["Alpha"], "enrolled_core": True, "nexus_mods": 0},
+        {"id": 40, "name": "C::Bsx2", "file": "c.json", "tier": 0, "users": ["BSX"], "nexus_mods": 0},
+    ]
+    b = ar.plan_batches(items, 4)
+    # Enrolled IDs (core first: 30, then non-core: 20) pack into enrolled batches strictly ahead of BSX-only (10, 40)
+    assert [(x["tier"], x["enrolled"], [q["id"] for q in x["items"]]) for x in b] == [
+        (0, True, [30, 20]),
+        (0, False, [10, 40]),
+    ]
+    b1 = ar.plan_batches(items, 1)
+    assert [(x["tier"], x["enrolled"], [q["id"] for q in x["items"]]) for x in b1] == [
+        (0, True, [30]),
+        (0, True, [20]),
+        (0, False, [10]),
+        (0, False, [40]),
+    ]
+
+
+def test_enrolled_only_filters_and_promotes_enrolled_mods(tmp_path):
+    db_root = tmp_path / "db"
+    (db_root / "mods").mkdir(parents=True)
+    db = mini_db(tmp_path, {str(i): "no signature matches on this build" for i in range(1, 6)})
+    (db_root / "mods" / "m.json").write_text(json.dumps({
+        "name": "Enrolled Mod", "author": "a", "features": [{"name": "Main", "core": True, "ids": ["Class2::Func2"]}]
+    }), encoding="utf-8")
+    db = sourcedb.load(db_root)
+    build = next(b for b in db.builds if b.build == NEW)
+    # ID 2 was in tier 1 in the saved queue, but db/mods now lists Class2::Func2: promoted to tier 0 enrolled
+    queue = [
+        {"id": 1, "tier": 0, "users": ["BSX"], "nexus_mods": 0},
+        {"id": 2, "tier": 1, "users": [], "nexus_mods": 4},
+        {"id": 3, "tier": 1, "users": [], "nexus_mods": 2},
+    ]
+    said = []
+    got = ar.eligible(queue, db, build, 0, said.append)
+    assert [(g["id"], g["tier"], g.get("enrolled_core", False)) for g in got] == [(1, 0, False), (2, 0, True)]
+    assert got[1]["users"] == ["enrolled: Enrolled Mod"]
+    only = ar.eligible(queue, db, build, 2, said.append, enrolled_only=True)
+    assert [g["id"] for g in only] == [2]
+    assert "2 not used by an enrolled mod" in said[-1]
 
 
 def test_claude_output_is_read_for_limits():
@@ -456,7 +504,8 @@ def test_the_gate_tests_run_in_a_python_with_pytest(monkeypatch):
 
 def test_defaults_are_tier_0_one_worker_and_sonnet_only_with_workers():
     a = ar.parse(["--build", NEW, "--repo", "/tmp"])
-    assert (a.max_tier, a.workers, a.min_mods, a.model) == (0, 1, 0, None)
+    assert (a.max_tier, a.enrolled_only, a.workers, a.min_mods, a.model) == (0, False, 1, 0, None)
+    assert ar.parse(["--build", NEW, "--repo", "/tmp", "--enrolled-only"]).enrolled_only is True
     b = ar.parse(["--build", NEW, "--repo", "/tmp", "--workers", "3"])
     assert (b.workers, b.model) == (3, "sonnet")
     assert ar.parse(["--build", NEW, "--repo", "/tmp", "--workers", "3", "--model", "opus"]).model == "opus"

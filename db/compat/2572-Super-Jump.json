@@ -8,7 +8,7 @@
  "scan_build": "1.0.0.3732",
  "ids": [
   {
-   "name": "Unclassified::IntrusiveRefReleaseAndFree",
+   "name": "IntrusiveRef::ReleaseAndFree",
    "kind": "function"
   },
   {
@@ -44,7 +44,7 @@
    "kind": "code"
   },
   {
-   "name": "Unclassified::NamedPresetRecordCopyFunction",
+   "name": "EffectParameterMap::CopyNamedPresetRecord",
    "kind": "function"
   },
   {
@@ -147,7 +147,7 @@
    {
     "ids": [
      "Memory::GetAllocatorInstance",
-     "Unclassified::IntrusiveRefReleaseAndFree"
+     "IntrusiveRef::ReleaseAndFree"
     ],
     "n": 1
    },
@@ -208,7 +208,7 @@
    {
     "ids": [
      "Unclassified::EffectSpawnFunctionB_AfterSpawnCleanup",
-     "Unclassified::IntrusiveRefReleaseAndFree"
+     "IntrusiveRef::ReleaseAndFree"
     ],
     "n": 1
    },
@@ -220,13 +220,13 @@
    },
    {
     "ids": [
-     "Unclassified::NamedPresetRecordCopyFunction"
+     "EffectParameterMap::CopyNamedPresetRecord"
     ],
     "n": 2
    },
    {
     "ids": [
-     "Unclassified::NamedPresetRecordCopyFunction",
+     "EffectParameterMap::CopyNamedPresetRecord",
      "Unclassified::ReflectObjectDerivedDefaultConstructorA",
      "pa::StringVectorReflectPropertyBind::Slot65_Callee"
     ],

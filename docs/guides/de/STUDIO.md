@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 0e0a0c22 -->
+<!-- translated from STUDIO.md @ 9cb16cf1 -->
 # CDAL Studio: einen Mod in einem Fenster portieren oder neu beginnen
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../STUDIO.md); melde Fehler in #porting-help auf dem CDAL-Discord. Die verlinkten Seiten sind auf Englisch, außer die als deutsch markierten.
@@ -57,6 +57,7 @@ Studio startet im **einfachen Modus**. Er zeigt nur, was die meisten Autoren bra
 3. **Prüfen** zeigt nur die Zeilen, die dich brauchen; die bestandenen klappen zu einer Zeile mit **Anzeigen** zusammen. Darunter bauen **Bauen** und **Ins Spiel legen** den Port und kopieren ihn nach `bin64` ([Bauen und ins Spiel legen](#bauen-und-ins-spiel-legen)).
 4. **Anmelden** liest die Funktionen aus den `require()`-Aufrufen in deinem Quellcode, benannt nach einem `cdal::Feature` (oder vor dem Portieren aus dem Plan von Portieren), zeigt den Status auf deinem Spiel-Build und **Anmeldecode kopieren und Discord öffnen**: Der einzeilige Code kommt in deine Zwischenablage, für #mod-status. **nutze das GitHub-Formular** ist der andere Weg ([ENROLL.md](ENROLL.md), deutsch). Die optionale Discord-Benutzer-ID steht unter **Weitere Optionen**; fahr mit der Maus darüber, um zu sehen, wie du deine findest.
 5. **Lua-Scripter** (unter Tools) öffnet den BSX-Lua-Editor, den Visual-Flow-Builder und den Tweak-Paket-Editor auch im einfachen Modus.
+6. **Letzter Spielstart** (unter Tools) prüft die letzte oder eine archivierte CDAL-Sitzung, Absturz- oder Hänger-Hinweise, deaktivierte Funktionen, doppelte ASIs, fremde Hooks und Protokollauszüge lokal aus `bin64` auch im einfachen Modus.
 
 Der **Erweiterte Modus** zeigt alles unten Beschriebene: alle fünf Schritte, den ID-Browser, das Live-Log, den Inspektor, die Zahlen des Scans, die Funktionskarten mit **ID hinzufügen**, den Plan, den C++-Code pro Funktion, den Scan-Bericht, **Plan im Ordner des Mods speichern**, das Anmelde-JSON und den Status auf jedem Spiel-Build. Schalte ihn mit **Erweiterter Modus** unten in der Seitenleiste oder in den Einstellungen ein; Studio merkt sich die Wahl. Beide Modi scannen gleich.
 
@@ -216,6 +217,7 @@ Ein Mod, der anders gebaut wird (ein Skript, ein anderer Compiler), bekommt eine
   - Die Liste folgt neuen Zeilen, solange du unten bist. Scroll nach oben zum Lesen, und **Zu den neuesten Zeilen** bringt dich zurück.
 - **Lua-Scripter.** Erstelle Mods aus **Startvorlagen** (**Tweak-Paket (ohne Code)**, **Visual Flow**, Lua), **Funktionierenden Beispielen** (Cookbook), **Eigenen Funktionen** (modulare Pakete + **Helper Kit**) oder **AI Assist**, bearbeite `BSX/scripts/` in CodeMirror 6 (`Strg+S` speichert in allen Modi, Hervorhebung, Vervollständigung, Hover, Diagnose), durchsuche die **Voll-API** (**Im Spiel**, **Vorschau**, **Bekanntes Problem**), **Rezepte** und **Anleitung**, nutze `tweaks.json` v5 (**Tweaks** + **Live-Vorschau**) oder `flow.json` (**Visual Flow**, 2D-HUD-Canvas, Live-Auswahl -> `main.lua`, API 8), verwalte Skripte (**Import .zip**, **Aktivieren**/**Deaktivieren**, **Freigeben**/**Widerrufen**, **Spiel starten**), **Hot-Reload**, **Spielkonsole** (`[Lua] DevMode=1`), **VS Code**, Offline-Tests (`bsx-lua-run --mock-world`) und **Export .zip** (`bin64/BSX/scripts/…`, `INSTALL.txt`, Nexus-Text).
 - **Inspektor.** Bei aktivem `[Lua] DevMode=1` (hier per 1-Klick aktivierbar; `[Lua] SnapshotProvider=1` ist standardmäßig an, und schreibgeschützt über MCP `inspect_game` / `search_items` verfügbar) prüfst du Live-Spielerstatus, **UI-Status** (`world_map_open`, `main_menu_open`, `menu_open`), XYZ-Koordinaten, nahe Akteure (`SnapshotProvider=1`), den Live-**Ereignis-Spion**, blätterbare Suchen in allen Live-**Tabellen** (`items`, `recipes`, **Wwise-Audio**, **Beobachtetes Audio** usw., `-> Tweak` / `-> Flow`), gemeinsame `game.hooks`-Überschreibungen (`BSX/lua_overrides.ini`) sowie C++-`.asi`-Überschneidungen (`CDAL/hooks.log`).
+- **Letzter Spielstart.** Liest `CDAL\session.json`, archivierte Läufe in `CDAL\runs\*`, Absturz-, Hänger- und Beendigungshinweise (mit kopierbaren `Signature:`-Zeilen und Verdächtigen), deaktivierte Funktionen (mit `error_code`-Kennzeichnung), gehookte Module, doppelte ASIs, fremde Hooks, archivierte Binärdateien und Auszüge aus `hooks.log` / `bsx.log` lokal aus `bin64` und kopiert eine Klartext-Zusammenfassung.
 - **Einstellungen.** Erweiterter Modus, die Sprache ([TRANSLATING.md](../../maintainers/TRANSLATING.md)), Spiel- und SDK-Ordner, dein Name für neue Projekte, ID-Katalog, Design, **App-Größe** (`75%–125%`), **Schriftgröße**, **MCP-Konfiguration kopieren** und Studio-Log.
 
 ### Tastatur
@@ -276,6 +278,7 @@ cdal-studio enroll [--source] <mod source> --name "My Mod" --author me -o my-mod
 cdal-studio inspect MyMod.asi              a built mod: its patterns and their IDs, hook library, source links
 cdal-studio fetch <GitHub link> --dir <folder>   download a mod's source; prints the folder to port
 cdal-studio hooks --owner "My Mod"         read CDAL\hooks.log, with what to do under each refusal
+cdal-studio last-run [--game <bin64>] [--run <id>]   read the latest or archived CDAL session, notes, off features and logs
 cdal-studio bsx-config --set Lua.DevMode=1             read or update BSX, BSX Lua and Overlay INI switches
 cdal-studio mcp [--game <bin64>] [--sdk <folder>] [--allow-deploy]   Model Context Protocol stdio server
 ```

@@ -54,6 +54,7 @@ Studio opens in **basic mode**. It shows only what most authors need:
 3. **Check** shows only the lines that need you; the passing ones fold into one line with **Show them**. Below them, **Build** and **Put it in the game** build the port and copy it into `bin64` ([Build it and put it in the game](#build-it-and-put-it-in-the-game)).
 4. **Enroll** reads features from the `require()` calls in your source, named by any `cdal::Feature` (or from Port's plan before you port), shows status on your game build and **Copy the enrollment code and open Discord**: the one-line code goes on your clipboard for #mod-status. **use the GitHub form** is the other way ([ENROLL.md](ENROLL.md)). The optional Discord user ID is under **More options**; hover it for how to find yours.
 5. **Lua scripter** (under Tools) opens the BSX Lua editor, Visual Flow builder, and Tweak pack editor in basic mode too.
+6. **Last game run** (under Tools) inspects the latest or archived CDAL session, crash or hang notes, off features, duplicate ASIs, foreign hooks, and log tails locally from `bin64` in basic mode too.
 
 **Advanced mode** shows everything below: all five steps, the ID browser, Live log, Inspector, scan counts, feature cards with **Add ID**, plan, C++ per feature, scan report, **Save plan to the mod folder**, enrollment JSON and status on every game build. Turn it on with **Advanced mode** at the bottom of the sidebar or in Settings; Studio remembers the choice. Both modes scan identically.
 
@@ -213,6 +214,7 @@ A mod built some other way (a script, another compiler) gets an error saying so:
   - The list follows new lines while you're at the bottom. Scroll up to read, and **Jump to the newest lines** brings you back.
 - **Lua scripter.** Create mods from **Starter templates** (**Tweak pack (no code)**, **Visual Flow**, Lua), **Working examples** (cookbook), **Custom features** (modular packs + **Helper Kit**), or **AI Assist**, edit `BSX/scripts/` in CodeMirror 6 (`Ctrl+S` saves in all modes, highlighting, autocomplete, hover, diagnostics), browse **Full API** (**In-game**, **Preview**, **Known issue** badges), **Recipes**, and **Guide**, use `tweaks.json` v5 (**Tweaks** + **Live Preview**) or `flow.json` (**Visual Flow**, 2D HUD canvas, live pickers -> `main.lua`, API 8), manage scripts (**Import .zip**, **Enable**/**Disable**, **Approve**/**Revoke**, **Launch Game**), **Hot Reload**, **Game Console** (`[Lua] DevMode=1`), **VS Code**, offline tests (`bsx-lua-run --mock-world`), and **Export .zip** (`bin64/BSX/scripts/…`, `INSTALL.txt`, Nexus text).
 - **Inspector.** When `[Lua] DevMode=1` is active (1-click opt-in; `[Lua] SnapshotProvider=1` defaults on, and read-only over MCP `inspect_game` / `search_items`), view live player/world flags, **UI State** (`world_map_open`, `main_menu_open`, `menu_open`), XYZ coordinates, nearby actors (`SnapshotProvider=1`), live **Event Spy**, paginated searches across all live **Tables** (`items`, `recipes`, **Wwise Audio**, **Observed Audio**, etc., `-> Tweak` / `-> Flow`), shared `game.hooks` overrides (`BSX/lua_overrides.ini`), and C++ `.asi` overlaps (`CDAL/hooks.log`).
+- **Last game run.** Reads `CDAL\session.json`, kept archives in `CDAL\runs\*`, crash/hang/exit notes (with copyable `Signature:` lines and suspect lists), features that are off (with structured `error_code` badges), hooked modules, duplicate ASIs, foreign hooks, archived binaries, and `hooks.log` / `bsx.log` tails locally from `bin64`, and copies a plain-text summary.
 - **Settings.** Advanced mode, the language ([TRANSLATING.md](../maintainers/TRANSLATING.md)), game/SDK folders, author name, ID catalog, theme, **App size** (`75%–125%`), **Script font size**, **Copy MCP config**, and Studio log.
 
 ### Keyboard
@@ -273,6 +275,7 @@ cdal-studio enroll [--source] <mod source> --name "My Mod" --author me -o my-mod
 cdal-studio inspect MyMod.asi              a built mod: its patterns and their IDs, hook library, source links
 cdal-studio fetch <GitHub link> --dir <folder>   download a mod's source; prints the folder to port
 cdal-studio hooks --owner "My Mod"         read CDAL\hooks.log, with what to do under each refusal
+cdal-studio last-run [--game <bin64>] [--run <id>]   read the latest or archived CDAL session, notes, off features and logs
 cdal-studio bsx-config --set Lua.DevMode=1             read or update BSX, BSX Lua and Overlay INI switches
 cdal-studio mcp [--game <bin64>] [--sdk <folder>] [--allow-deploy]   Model Context Protocol stdio server
 ```

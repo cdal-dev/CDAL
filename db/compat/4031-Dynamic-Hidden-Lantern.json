@@ -36,7 +36,7 @@
    "kind": "data"
   },
   {
-   "name": "Unclassified::ShipBedsUsableFunctionC",
+   "name": "pa::CommonGimmickActorComponent::SetState",
    "kind": "function"
   },
   {
@@ -73,7 +73,7 @@
    {
     "ids": [
      "ReferencedLockScope::AcquireMode0",
-     "Unclassified::ShipBedsUsableFunctionC"
+     "pa::CommonGimmickActorComponent::SetState"
     ],
     "n": 2
    },
@@ -206,7 +206,7 @@
     "Unclassified::VacuumSiteC",
     "Appearance::EvaluatePartVisibility",
     "ReferencedLockScope::AcquireMode0",
-    "Unclassified::ShipBedsUsableFunctionC"
+    "pa::CommonGimmickActorComponent::SetState"
    ],
    "other_hooks": 0,
    "counts": false
@@ -260,7 +260,7 @@
     "Unclassified::VacuumSiteC",
     "Appearance::EvaluatePartVisibility",
     "ReferencedLockScope::AcquireMode0",
-    "Unclassified::ShipBedsUsableFunctionC"
+    "pa::CommonGimmickActorComponent::SetState"
    ],
    "other_hooks": 0,
    "counts": true
@@ -340,7 +340,7 @@
     "Unclassified::VacuumSiteC",
     "Appearance::EvaluatePartVisibility",
     "ReferencedLockScope::AcquireMode0",
-    "Unclassified::ShipBedsUsableFunctionC"
+    "pa::CommonGimmickActorComponent::SetState"
    ],
    "other_hooks": 0,
    "counts": true
@@ -455,7 +455,7 @@
     "Unclassified::DynamicHiddenLanternSite",
     "Unclassified::VacuumSiteC",
     "Appearance::EvaluatePartVisibility",
-    "Unclassified::ShipBedsUsableFunctionC",
+    "pa::CommonGimmickActorComponent::SetState",
     "ReferencedLockScope::AcquireMode0"
    ],
    "other_hooks": 0,
