@@ -3490,6 +3490,89 @@
           "cdal xrefs"
         ]
       }
+    },
+    {
+      "id": 6179,
+      "name": "Unclassified::SetTaggedText",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Win64 function entry: parses a text with {...} tags and applies the result to a UI target. bool fn(descriptor RCX, char* text RDX, target R8, u8 flag R9B, unused [RSP+0x28], u8 [RSP+0x30], float [RSP+0x38]) (stack offsets at entry). It sets up a vector with inline room for 8 elements of 0x28 bytes and calls the tag parser (it splits the text at \"{}\", splits a tag at '#' and classifies tag names such as key, player and emoji) with RDX = the text and R9 = the target as the parser's context; a null text makes the parser fail. When the parser fails, AL = 0 and the second step is not called, so the target is left as it was. On success it passes RCX, {elements, count}, the target in R8, the flag in R9B, a constant byte 0 and the two stack values to a second step, which works on the target (it reads target+0x20) and whose AL this function returns. The vector is released on both paths; no lock is taken. RCX is a caller-built descriptor that both callees receive unchanged, not the target: the inspect page passes a stack block of four strings (KeyGuide, KeyGuideButtonSmallParser, Currency, InspectRightRowCoin) and a byte 0, with flag 0, byte 0 and float 0.0. 202 call sites in 139 functions on both builds, all calls, 10 of them in the protected code section (modal messages, store and housing confirmations and tooltips, by inference from their texts). The tag parser has other callers that do not go through this function, among them the inspect page's path for an empty text. Not established: what the second step builds, the flag and the two stack values, what the descriptor is used for, and the thread (UI, by its callers). Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet hooked in a running game.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "prototype": {
+        "calling_convention": "win64",
+        "return_type": "bool",
+        "arguments": [
+          {
+            "name": "descriptor",
+            "type": "ptr"
+          },
+          {
+            "name": "text",
+            "type": "ptr"
+          },
+          {
+            "name": "target",
+            "type": "ptr"
+          },
+          {
+            "name": "flag",
+            "type": "u8"
+          },
+          {
+            "name": "unused",
+            "type": "u64"
+          },
+          {
+            "name": "option",
+            "type": "u8"
+          },
+          {
+            "name": "value",
+            "type": "f32"
+          }
+        ],
+        "stack_argument_count": 3,
+        "return_register": "AL",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ]
+      },
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 81 EC ?? ?? ?? ?? 41 0F B6 F1 49 8B D8 48 8B F9 48 8D 44 24 ?? 48 89 44 24 ?? 33 C9 89 4C 24 ?? C7 44 24 ?? 08 00 00 00",
+          "ops": [],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "4D 8B C8 4C 8D 44 24 ?? 48 8B CF E8 ?? ?? ?? ?? 84 C0 75 ?? 32 DB EB",
+          "ops": [
+            "func_start"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "4D 8B C8 4C 8D 44 24 ?? 48 8B CF E8 ?? ?? ?? ?? 84 C0 75 ?? 32 DB EB",
+          "ops": [
+            "add -0x43",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 81 EC ?? ?? ?? ??"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The function that sets up a vector with inline room for 8 elements (count 0, capacity 8), calls the {...} tag parser (lea rdx,\"{}\" in its tokenizer; tag kinds \"key\", \"player\", \"emoji\") with mov r9,r8; lea r8,[vector pair]; mov rcx,rdi, and calls the second step only when AL is nonzero.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone (contributor's own scripts)",
+          "cdal resolve"
+        ]
+      }
     }
   ]
 }

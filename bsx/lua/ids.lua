@@ -1890,6 +1890,8 @@
 ---| '"Inventory::CommitTransaction"'
 ---| '"Inventory::CountConditionItem"'
 ---| '"Inventory::ExchangeTradeItem"'
+---| '"Inventory::ExchangeTradeItemPriceMultiplier"'
+---| '"Inventory::ExchangeTradeItem_PriceMultiplierRead"'
 ---| '"Inventory::FindEntriesByItemKey"'
 ---| '"Inventory::FindFirstItemSlotByKey"'
 ---| '"Inventory::FreePlacements"'
@@ -2661,6 +2663,7 @@
 ---| '"ServerRequest::DrainSimulationQueue"'
 ---| '"ServerRequest::DrainSimulationQueue_Check"'
 ---| '"ServerRequest::ExecuteQueuedEvent"'
+---| '"ServerSequencerStage_StageChartProcessor::ExchangeTradeItem"'
 ---| '"ServerSkillActorComponent::RemoveBuff"'
 ---| '"ServerSkillActorComponent::RestoreSavedBuff"'
 ---| '"ServerStatusActorComponent::IsGarbageCollectionEligible"'
@@ -2982,6 +2985,8 @@
 ---| '"TrocTrRetrievalAbyssArtifactOnceTimer::Dispatch"'
 ---| '"TrocTrRideOffByServerAck::Receive"'
 ---| '"TrocTrRotateActorReq::Handle"'
+---| '"TrocTrRoyalSupplyDataListAck::Execute"'
+---| '"TrocTrRoyalSupplyDataListAck::Send"'
 ---| '"TrocTrSaveAutoReq::Dispatch"'
 ---| '"TrocTrSaveGameDataAutoTimer::Dispatch"'
 ---| '"TrocTrSelectMercenarySpawnReq::Slot2"'
@@ -3035,6 +3040,8 @@
 ---| '"UIGamePlayControlRootQuickSlot::DispatchInput_Slot123Call"'
 ---| '"UIGamePlayControlRootQuickSlot::GetSelectedControl"'
 ---| '"UIGamePlayControlRootSkillTree::Slot118_Callee_AfterReadLock"'
+---| '"UIGamePlayControlWorldmapFactionNodeTooltip::FillRoyalSupplyList"'
+---| '"UIGamePlayControlWorldmapFactionNodeTooltip::SyncListRows"'
 ---| '"UIMapTextureInfo::ReadBinary"'
 ---| '"UIMapTextureInfo::isAlwayShowMinimap"'
 ---| '"UIMapTextureInfo::isShowTooltip"'
@@ -3735,6 +3742,7 @@
 ---| '"Unclassified::SetActiveByteWithParentGate"'
 ---| '"Unclassified::SetCustomizationData"'
 ---| '"Unclassified::SetObjectVTableCallB_Site"'
+---| '"Unclassified::SetTaggedText"'
 ---| '"Unclassified::ShareHouseInCDFunctionB"'
 ---| '"Unclassified::ShareHouseInCDFunctionC"'
 ---| '"Unclassified::ShareHouseInCDFunctionD"'
@@ -4406,6 +4414,7 @@
 ---| '"pa::ServerChildOnlyInGameActor::vftable"'
 ---| '"pa::ServerContentsMiscActorComponent::Constructor"'
 ---| '"pa::ServerContentsMiscActorComponent::Slot10"'
+---| '"pa::ServerContentsMiscActorComponent::Slot26"'
 ---| '"pa::ServerContentsMiscActorComponent::Slot26_Call"'
 ---| '"pa::ServerContentsMiscActorComponent::Slot59_Callee_Call"'
 ---| '"pa::ServerDockingActorComponent::Slot42"'
@@ -6879,6 +6888,8 @@ local ids = {
     ["Inventory::CommitTransaction"] = "Inventory::CommitTransaction",
     ["Inventory::CountConditionItem"] = "Inventory::CountConditionItem",
     ["Inventory::ExchangeTradeItem"] = "Inventory::ExchangeTradeItem",
+    ["Inventory::ExchangeTradeItemPriceMultiplier"] = "Inventory::ExchangeTradeItemPriceMultiplier",
+    ["Inventory::ExchangeTradeItem_PriceMultiplierRead"] = "Inventory::ExchangeTradeItem_PriceMultiplierRead",
     ["Inventory::FindEntriesByItemKey"] = "Inventory::FindEntriesByItemKey",
     ["Inventory::FindFirstItemSlotByKey"] = "Inventory::FindFirstItemSlotByKey",
     ["Inventory::FreePlacements"] = "Inventory::FreePlacements",
@@ -7650,6 +7661,7 @@ local ids = {
     ["ServerRequest::DrainSimulationQueue"] = "ServerRequest::DrainSimulationQueue",
     ["ServerRequest::DrainSimulationQueue_Check"] = "ServerRequest::DrainSimulationQueue_Check",
     ["ServerRequest::ExecuteQueuedEvent"] = "ServerRequest::ExecuteQueuedEvent",
+    ["ServerSequencerStage_StageChartProcessor::ExchangeTradeItem"] = "ServerSequencerStage_StageChartProcessor::ExchangeTradeItem",
     ["ServerSkillActorComponent::RemoveBuff"] = "ServerSkillActorComponent::RemoveBuff",
     ["ServerSkillActorComponent::RestoreSavedBuff"] = "ServerSkillActorComponent::RestoreSavedBuff",
     ["ServerStatusActorComponent::IsGarbageCollectionEligible"] = "ServerStatusActorComponent::IsGarbageCollectionEligible",
@@ -7971,6 +7983,8 @@ local ids = {
     ["TrocTrRetrievalAbyssArtifactOnceTimer::Dispatch"] = "TrocTrRetrievalAbyssArtifactOnceTimer::Dispatch",
     ["TrocTrRideOffByServerAck::Receive"] = "TrocTrRideOffByServerAck::Receive",
     ["TrocTrRotateActorReq::Handle"] = "TrocTrRotateActorReq::Handle",
+    ["TrocTrRoyalSupplyDataListAck::Execute"] = "TrocTrRoyalSupplyDataListAck::Execute",
+    ["TrocTrRoyalSupplyDataListAck::Send"] = "TrocTrRoyalSupplyDataListAck::Send",
     ["TrocTrSaveAutoReq::Dispatch"] = "TrocTrSaveAutoReq::Dispatch",
     ["TrocTrSaveGameDataAutoTimer::Dispatch"] = "TrocTrSaveGameDataAutoTimer::Dispatch",
     ["TrocTrSelectMercenarySpawnReq::Slot2"] = "TrocTrSelectMercenarySpawnReq::Slot2",
@@ -8024,6 +8038,8 @@ local ids = {
     ["UIGamePlayControlRootQuickSlot::DispatchInput_Slot123Call"] = "UIGamePlayControlRootQuickSlot::DispatchInput_Slot123Call",
     ["UIGamePlayControlRootQuickSlot::GetSelectedControl"] = "UIGamePlayControlRootQuickSlot::GetSelectedControl",
     ["UIGamePlayControlRootSkillTree::Slot118_Callee_AfterReadLock"] = "UIGamePlayControlRootSkillTree::Slot118_Callee_AfterReadLock",
+    ["UIGamePlayControlWorldmapFactionNodeTooltip::FillRoyalSupplyList"] = "UIGamePlayControlWorldmapFactionNodeTooltip::FillRoyalSupplyList",
+    ["UIGamePlayControlWorldmapFactionNodeTooltip::SyncListRows"] = "UIGamePlayControlWorldmapFactionNodeTooltip::SyncListRows",
     ["UIMapTextureInfo::ReadBinary"] = "UIMapTextureInfo::ReadBinary",
     ["UIMapTextureInfo::isAlwayShowMinimap"] = "UIMapTextureInfo::isAlwayShowMinimap",
     ["UIMapTextureInfo::isShowTooltip"] = "UIMapTextureInfo::isShowTooltip",
@@ -8724,6 +8740,7 @@ local ids = {
     ["Unclassified::SetActiveByteWithParentGate"] = "Unclassified::SetActiveByteWithParentGate",
     ["Unclassified::SetCustomizationData"] = "Unclassified::SetCustomizationData",
     ["Unclassified::SetObjectVTableCallB_Site"] = "Unclassified::SetObjectVTableCallB_Site",
+    ["Unclassified::SetTaggedText"] = "Unclassified::SetTaggedText",
     ["Unclassified::ShareHouseInCDFunctionB"] = "Unclassified::ShareHouseInCDFunctionB",
     ["Unclassified::ShareHouseInCDFunctionC"] = "Unclassified::ShareHouseInCDFunctionC",
     ["Unclassified::ShareHouseInCDFunctionD"] = "Unclassified::ShareHouseInCDFunctionD",
@@ -9395,6 +9412,7 @@ local ids = {
     ["pa::ServerChildOnlyInGameActor::vftable"] = "pa::ServerChildOnlyInGameActor::vftable",
     ["pa::ServerContentsMiscActorComponent::Constructor"] = "pa::ServerContentsMiscActorComponent::Constructor",
     ["pa::ServerContentsMiscActorComponent::Slot10"] = "pa::ServerContentsMiscActorComponent::Slot10",
+    ["pa::ServerContentsMiscActorComponent::Slot26"] = "pa::ServerContentsMiscActorComponent::Slot26",
     ["pa::ServerContentsMiscActorComponent::Slot26_Call"] = "pa::ServerContentsMiscActorComponent::Slot26_Call",
     ["pa::ServerContentsMiscActorComponent::Slot59_Callee_Call"] = "pa::ServerContentsMiscActorComponent::Slot59_Callee_Call",
     ["pa::ServerDockingActorComponent::Slot42"] = "pa::ServerDockingActorComponent::Slot42",

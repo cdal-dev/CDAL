@@ -534,7 +534,7 @@
       "name": "RoyalSupply::RefreshOrders",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Win64 function entry. Rewrites the royal supply orders in place: one element per post, none added or removed. RCX is the royal supply object, the qword at [[actor+0x68]+0x168] (the object RoyalSupply::CheckCanSupply, ID 3241, also takes; by the registration of ServerContentsMiscActorComponent::HandleGameEvent, ID 6148, it is the server's pa::ServerContentsMiscActorComponent); the actor is at RCX+8; a field attach scope is taken at entry; the actor's lock is held only while the map is swapped out and back, and the elements are changed in the local copy under another lock. The element map at RCX+0x18 is swapped into a local while the function works and swapped back at the end. RDX points to two list pointers at +0 and +8; only one list is searched, the one at +0 when it is non-null, else the one at +8. A list holds u16 post handles at +0 and a u32 count at +8. R8B is a flag: when set, an element whose post is in the list but has neither an active mission entry nor a quest in progress is left unchanged. For each element: a post not in the list with an amount above 0 gets item 0xFFFF, quest -1 and amount 0 (its mission field is kept); a post in the list takes its item (u16 at +6) and amount (+8) from the first of three entries that applies: the first active mission entry in its post record's list at +0x30, which skips the quest search, so the quest field is written as -1 (0xFFFFFFFF) and the mission field as the entry's u16 at +4; else an entry of a quest in progress from the record's list at +0x10, which sets the quest field to that quest (the entry's u32 at +0) and the mission field to 0xFFFF; else a random entry of the record's 16-byte list at +0x50 (u32 count +0x58), with quest -1 and mission 0xFFFF. The changes are queued and, when there is at least one, sent to the client in one message, id 0x0B6E (TrocTrRoyalSupplyDataListAck). RAX holds no result. Two direct callers on 1.0.0.3850: ServerContentsMiscActorComponent::HandleGameEvent (ID 6148) with R8B = 1, and the global game event's start in the protected code section with the event's own post list and R8B = 0 (the weekly pick). Its effects were seen in saves from play on 1.0.0.3840 and 1.0.0.3850, with and without data-table changes: the weekly pick opened a post at the computed time, and quest events cleared posts outside the first event's list. Not established: the thread, the exact mission-state checks (state 5 read as done, 2 to 4 as in progress) and whether a mod may call it outside those paths. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the four royal IDs (6147-6150) has been hooked in a running game.",
+      "description": "Win64 function entry. Rewrites the royal supply orders in place: one element per post, none added or removed. RCX is the royal supply object, the qword at [[actor+0x68]+0x168] (the object RoyalSupply::CheckCanSupply, ID 3241, also takes; by the registration of ServerContentsMiscActorComponent::HandleGameEvent, ID 6148, it is the server's pa::ServerContentsMiscActorComponent); the actor is at RCX+8; a field attach scope is taken at entry; the actor's lock is held only while the map is swapped out and back, and the elements are changed in the local copy under another lock. The element map at RCX+0x18 is swapped into a local while the function works and swapped back at the end. RDX points to two list pointers at +0 and +8; only one list is searched, the one at +0 when it is non-null, else the one at +8. A list holds u16 post handles at +0 and a u32 count at +8. R8B is a flag: when set, an element whose post is in the list but has neither an active mission entry nor a quest in progress is left unchanged. For each element: a post not in the list with an amount above 0 gets item 0xFFFF, quest -1 and amount 0 (its mission field is kept); a post in the list takes its item (u16 at +6) and amount (+8) from the first of three entries that applies: the first active mission entry in its post record's list at +0x30, which skips the quest search, so the quest field is written as -1 (0xFFFFFFFF) and the mission field as the entry's u16 at +4; else an entry of a quest in progress from the record's list at +0x10, which sets the quest field to that quest (the entry's u32 at +0) and the mission field to 0xFFFF; else a random entry of the record's 16-byte list at +0x50 (u32 count +0x58), with quest -1 and mission 0xFFFF. The changes are queued and, when there is at least one, sent to the client in one message, id 0x0B6E (TrocTrRoyalSupplyDataListAck), by TrocTrRoyalSupplyDataListAck::Send (ID 6175). RAX holds no result. Two direct callers on 1.0.0.3850: ServerContentsMiscActorComponent::HandleGameEvent (ID 6148) with R8B = 1, and the global game event's start in the protected code section with the event's own post list and R8B = 0 (the weekly pick). Its effects were seen in saves from play on 1.0.0.3840 and 1.0.0.3850, with and without data-table changes: the weekly pick opened a post at the computed time, and quest events cleared posts outside the first event's list. Not established: the thread, the exact mission-state checks (state 5 read as done, 2 to 4 as in progress) and whether a mod may call it outside those paths. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the four royal IDs (6147-6150) has been hooked in a running game.",
       "seen_in": "1.0.0.3840, 1.0.0.3850",
       "signatures": [
         {
@@ -622,7 +622,7 @@
       "name": "RoyalSupply::Deliver",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Win64 function entry: a royal supply delivery. RCX is the royal supply object, the qword at [[actor+0x68]+0x168] (the object RoyalSupply::CheckCanSupply, ID 3241, also takes; by the registration of ServerContentsMiscActorComponent::HandleGameEvent, ID 6148, it is the server's pa::ServerContentsMiscActorComponent); the actor's (RCX+8) lock is held for the element lookup and the subtraction, not for the send. RDX points to a u32 status and RAX returns RDX; it is 0 on success and a game error number otherwise (the numbers' meanings are not established). R8W is the post handle (a row of the royal supply table); 0xFFFF fails at once. R9W is the item handle. [RSP+0x28] at entry is the amount, an i64. The post's element is found in the map at RCX+0x18 by the post's u16 key; it fails when there is none, when the element's item (map node +0x12) is not R9W, or when the element's remaining amount (node +0x18) is below the amount. Otherwise it subtracts the amount and sends one 24-byte record (royal supply key, item key, remaining amount, quest key, mission key) to the client in message 0x0B6E. The amount is compared signed, and a zero or negative amount is not refused. Its only direct caller is Inventory::ExchangeTradeItem (ID 6150), after the payment. Its effects were seen in saves from play on 1.0.0.3840 and 1.0.0.3850, with data-table changes: a delivery reduced the post by the delivered amount, and the last one left it at 0 with its item kept. Not established: the thread, and whether a mod may call it outside the exchange. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the four royal IDs (6147-6150) has been hooked in a running game.",
+      "description": "Win64 function entry: a royal supply delivery. RCX is the royal supply object, the qword at [[actor+0x68]+0x168] (the object RoyalSupply::CheckCanSupply, ID 3241, also takes; by the registration of ServerContentsMiscActorComponent::HandleGameEvent, ID 6148, it is the server's pa::ServerContentsMiscActorComponent); the actor's (RCX+8) lock is held for the element lookup and the subtraction, not for the send. RDX points to a u32 status and RAX returns RDX; it is 0 on success and a game error number otherwise (the numbers' meanings are not established). R8W is the post handle (a row of the royal supply table); 0xFFFF fails at once. R9W is the item handle. [RSP+0x28] at entry is the amount, an i64. The post's element is found in the map at RCX+0x18 by the post's u16 key; it fails when there is none, when the element's item (map node +0x12) is not R9W, or when the element's remaining amount (node +0x18) is below the amount. Otherwise it subtracts the amount and sends one 24-byte record (royal supply key, item key, remaining amount, quest key, mission key) to the client in message 0x0B6E, through TrocTrRoyalSupplyDataListAck::Send (ID 6175). The amount is compared signed, and a zero or negative amount is not refused. Its only direct caller is Inventory::ExchangeTradeItem (ID 6150), after the payment. Its effects were seen in saves from play on 1.0.0.3840 and 1.0.0.3850, with data-table changes: a delivery reduced the post by the delivered amount, and the last one left it at 0 with its item kept. Not established: the thread, and whether a mod may call it outside the exchange. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the four royal IDs (6147-6150) has been hooked in a running game.",
       "seen_in": "1.0.0.3840, 1.0.0.3850",
       "signatures": [
         {
@@ -663,7 +663,7 @@
       "name": "Inventory::ExchangeTradeItem",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Win64 function entry: the game's \"exchange trade item\" action, the one the stage-chart command set_exchangeTradeItem runs. It takes goods from one actor's inventory slots and pays their price in another item (camp funds, for example), either through a store NPC or from the goods' own price list, and optionally as a royal supply delivery. RCX is an inventory holder as returned by Inventory::GetHolder (ID 45); the qword at RCX+8 is an actor, used for the field attach scope taken at entry (the actor's lock is taken later, around the inventory work) and for the royal supply object at [[actor+0x68]+0x168]. RDX points to a u32 status and RAX returns RDX; failures store one of several game error numbers read from globals (their meanings are not established; 0 as success is inferred). R8 is the actor whose items are traded: its holder (ID 45) and R8 itself go to IndexedEntries::GroupByKey (ID 1054) in the step that takes the goods; one path tests R8 for null before reading R8+8. R9W is the u16 InventoryType (storage selector) of the goods' slots, passed with each slot to Inventory::GetItem (ID 46). Stack arguments at entry: [RSP+0x28] u16, the item handle of the price currency, compared with the u16 item handles at +0 of the traded item's price-list entries; [RSP+0x30] a store NPC actor or null: null selects the store-less branch, which finds the currency in the traded item's own price list (24-byte entries, list at item row +0x198, u32 count at +0x1A0) and multiplies by the integer engine variable with name hash 0x2EC7DE7A, while nonzero selects the store branch, which takes the NPC's region from its component at [[npc+0x68]+0x1A0] (the transform component) and runs the merchant check on the trading actor's Store component at [[actor+0x68]+0xD0]; [RSP+0x38] u16 royal supply post handle, 0xFFFF for none, otherwise the post is read before the trade and RoyalSupply::Deliver (ID 6149) runs with it after the payment; [RSP+0x40] a pointer to a list {entries at +0, u32 count at +8} of 16-byte entries {i16 slot at +0, i64 amount at +8}. Two direct callers on 1.0.0.3850: slot 79 (+0x278) of pa::ServerSequencerStage_StageChartProcessor (the stage-chart command) and the worker that slot 2 of pa::TrocTrExchangeTradeItemReq (the client's trade request) calls. Its royal pricing was seen in saves from play on 1.0.0.3840 and 1.0.0.3850, with data-table changes: royal deliveries paid exactly the camp-funds price list entry times 8 per unit (the variable's default) and ignored price events; the store branch is from code reading only. The names payer, currency and store are inferred from how each value is used. Not established: the error numbers, the thread, and whether a mod may call it outside the game's own paths. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the four royal IDs (6147-6150) has been hooked in a running game.",
+      "description": "Win64 function entry: the game's \"exchange trade item\" action, the one the stage-chart command set_exchangeTradeItem runs. It takes goods from one actor's inventory slots and pays their price in another item (camp funds, for example), either through a store NPC or from the goods' own price list, and optionally as a royal supply delivery. RCX is an inventory holder as returned by Inventory::GetHolder (ID 45); the qword at RCX+8 is an actor, used for the field attach scope taken at entry (the actor's lock is taken later, around the inventory work) and for the royal supply object at [[actor+0x68]+0x168]. RDX points to a u32 status and RAX returns RDX; failures store one of several game error numbers read from globals (their meanings are not established; 0 as success is inferred). R8 is the actor whose items are traded: its holder (ID 45) and R8 itself go to IndexedEntries::GroupByKey (ID 1054) in the step that takes the goods; one path tests R8 for null before reading R8+8. R9W is the u16 InventoryType (storage selector) of the goods' slots, passed with each slot to Inventory::GetItem (ID 46). Stack arguments at entry: [RSP+0x28] u16, the item handle of the price currency, compared with the u16 item handles at +0 of the traded item's price-list entries; [RSP+0x30] a store NPC actor or null: null selects the store-less branch, which finds the currency in the traded item's own price list (24-byte entries, list at item row +0x198, u32 count at +0x1A0) and multiplies by the integer engine variable with name hash 0x2EC7DE7A (Inventory::ExchangeTradeItemPriceMultiplier, ID 6177; the read is ID 6178), while nonzero selects the store branch, which takes the NPC's region from its component at [[npc+0x68]+0x1A0] (the transform component) and runs the merchant check on the trading actor's Store component at [[actor+0x68]+0xD0]; [RSP+0x38] u16 royal supply post handle, 0xFFFF for none, otherwise the post is read before the trade and RoyalSupply::Deliver (ID 6149) runs with it after the payment; [RSP+0x40] a pointer to a list {entries at +0, u32 count at +8} of 16-byte entries {i16 slot at +0, i64 amount at +8}. Two direct callers on 1.0.0.3850: slot 79 (+0x278) of pa::ServerSequencerStage_StageChartProcessor (the stage-chart command, ServerSequencerStage_StageChartProcessor::ExchangeTradeItem, ID 6174) and the worker that slot 2 of pa::TrocTrExchangeTradeItemReq (the client's trade request) calls. Its royal pricing was seen in saves from play on 1.0.0.3840 and 1.0.0.3850, with data-table changes: royal deliveries paid exactly the camp-funds price list entry times 8 per unit (the variable's default) and ignored price events; the store branch is from code reading only. The names payer, currency and store are inferred from how each value is used. Not established: the error numbers, the thread, and whether a mod may call it outside the game's own paths. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the four royal IDs (6147-6150) has been hooked in a running game.",
       "seen_in": "1.0.0.3840, 1.0.0.3850",
       "signatures": [
         {
@@ -694,6 +694,581 @@
       "game_code": {
         "signature": 0,
         "how": "RTTI pa::ServerSequencerStage_StageChartProcessor slot 79 (+0x278), the stage-chart command that runs set_exchangeTradeItem, calls this function with the result of Inventory::GetHolder (ID 45) as RCX; the call is the one followed by a read and test of the status it wrote (call; mov eax,[rbp+..]; test eax,eax).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone (contributor's own scripts)",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6171,
+      "name": "UIGamePlayControlWorldmapFactionNodeTooltip::FillRoyalSupplyList",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Win64 function entry: fills the royal supply tab of the world-map faction node tooltip (pa::uiCommonScript::UIGamePlayControlWorldmapFactionNodeTooltip) for one post. bool fn(tooltip RCX, actor RDX, u16 post handle R8W); no stack arguments. AL returns 0 or 1; its only caller ignores it. Paths, in order: R8W = 0xFFFF returns 0 at once (the caller never passes it). A handle built on the stack from a global manager is checked next; when its valid byte (+0x10) is 0 it returns 0 without touching the UI. Otherwise, under ReadLockScope::Acquire (ID 319) on the object at [actor+8], released through that object's vtable +0x20 after the lookup (a null actor crashes), it reads the post's row of the royal supply table (the default row when there is none) and searches for the row's first u16, the royal supply key, in the map at royal object+0x18, where the royal object is the qword at [[actor+0x68]+0x168] (the object IDs 6147 to 6150 take): u32 node count at royal object+0x1C, bucket count +0x18, 256-byte buckets at +0x28, node pointers at +0x30. The first node whose u16 at node+4 equals the key is taken; its element is node+8. When the i64 amount at element+0x10 is above 0 (signed), the item is the u16 at element+0xA and the amount that i64; otherwise (no node, no match or amount 0 or less) the item is 0xFFFF and the amount 0. It then calls UIGamePlayControlWorldmapFactionNodeTooltip::SyncListRows (ID 6172) for the list element at [[tooltip+0x3C0]+8] with the row pool at tooltip+0x3E0 and a row count of 1 when the item is not 0xFFFF, else 0. With no item it shows the close text element at [tooltip+0x3C8] and returns 1. With an item it hides that element and fills every row of the list with the same item, amount and price. The row script object is [child+0xE0] or, when that is null, the object a helper returns for [[child+0xA0]+0x70]; it is not checked for null before the writes. The price is the amount of the camp-funds entry (item Money_Camp_Money) in the item row's own 24-byte list at item row+0x198 (u32 count +0x1A0), 0 when there is none, times the signed 32-bit value Inventory::ExchangeTradeItemPriceMultiplier (ID 6177); it does not come from the royal element. The amount goes into the row's count text, and the item's counts in the inventories of two other actors into two more texts (the actors' ids are the u32 at +0x50 of records in the component at [actor+0x68]+0x110; which actors these are is not established). The row script object's fields +0x100 to +0x120 and +0x9E8 are written with -1 and 0xFFFF constants, except the byte at +0x11A, which is set to 0; none comes from the element. The icon's quantity is a constant 1. When a row's selector lookup fails, the rest of that row is skipped after its icon was set. Returns 1. Its only caller is the tooltip's royal tab refresh, which slot 168 (+0x540) of the class's vtable calls when the node is a royal post; that caller maps the node to the post handle and skips 0xFFFF. Not established: the thread (UI, by its callers), whether the actor is always the local player, what the early-exit handle stands for, and whether a mod may call it outside that path. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the royal IDs 6171-6178 has been hooked or read in a running game.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "prototype": {
+        "calling_convention": "win64",
+        "return_type": "bool",
+        "arguments": [
+          {
+            "name": "tooltip",
+            "type": "ptr"
+          },
+          {
+            "name": "actor",
+            "type": "ptr"
+          },
+          {
+            "name": "post_handle",
+            "type": "u16"
+          }
+        ],
+        "stack_argument_count": 0,
+        "return_register": "AL",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ]
+      },
+      "signatures": [
+        {
+          "pattern": "rtti .?AVUIGamePlayControlWorldmapFactionNodeTooltip@uiCommonScript@pa@@",
+          "ops": [
+            "ptr 0x540",
+            "find_in_func 49 8D 96 CC 04 00 00 E8 ?? ?? ?? ?? 84 C0 74 ?? 48 8B 55 ?? 49 8B CE E8",
+            "add 0x17",
+            "call",
+            "find_in_func 45 0F B7 01 66 44 3B C5 74 ?? 49 8B D7 49 8B CE E8",
+            "add 0x10",
+            "call"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "rtti .?AVUIGamePlayControlWorldmapFactionNodeTooltip@uiCommonScript@pa@@",
+          "ops": [
+            "ptr 0x540",
+            "add 0xB9",
+            "expect 48 8B 55 ?? 49 8B CE E8",
+            "add 7",
+            "call",
+            "add 0xE8",
+            "expect 49 8B D7 49 8B CE E8",
+            "add 6",
+            "call"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "4C 8B FA 48 8B F9 41 0F B7 D8 BE FF FF 00 00 3B DE 75 ?? 32 C0 E9",
+          "ops": [
+            "add -0x1F",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "RTTI pa::uiCommonScript::UIGamePlayControlWorldmapFactionNodeTooltip slot 168 (+0x540), the panel's refresh, calls the royal tab refresh (lea rdx,[r14+0x4CC]; call; test al,al; je; mov rdx,[rbp+..]; mov rcx,r14; call); that function's only call of this one passes the post handle it found in its node map (movzx r8d,word [r9]; cmp r8w,bp; je; mov rdx,r15; mov rcx,r14; call).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone (contributor's own scripts)",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6172,
+      "name": "UIGamePlayControlWorldmapFactionNodeTooltip::SyncListRows",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Win64 function entry: sets the number of row elements in a list of the world-map faction node tooltip. void fn(tooltip RCX, list element RDX, row pool R8, parked data R9, row data [RSP+0x28], u32 count [RSP+0x30], template id pointer [RSP+0x38], component id pointer [RSP+0x40], u8 keep data [RSP+0x48]) (stack offsets at entry). The list element's child count is the u32 at list+0x48 and its child pointers are at list+0x40; an object at list+0xA0, when present, adjusts that count (0 when its +8 is set, one less when its +0x70 is set). The pool is a vector of 8-byte element pointers (data +0, u32 count +8). Fewer children than count: it first creates as many new elements as the pool cannot supply, from the two u32 indices the template and component id pointers point to (entries of a global 16-byte table), through the object the tooltip's vtable +0x118 call returns, then takes the rest from the end of the pool; each is appended to the list. More children than count: from the last child down it removes the surplus and parks each in the pool (a child whose byte +0x15 is set is parked as null). Equal: it returns at once. Parked data and row data are vectors of 64-byte records (data +0, u32 count +8, u32 capacity +0xC), used only when keep data is nonzero, when one record moves in step with each row. The count is compared unsigned and not clamped, and the function writes the count's own stack slot when it shrinks the list, so a caller must not rely on it afterwards. RAX holds no result. Three direct callers, all in the tooltip's code: UIGamePlayControlWorldmapFactionNodeTooltip::FillRoyalSupplyList (ID 6171; pool tooltip+0x3E0, count 0 or 1, no data vectors, keep data 0) and the store tab twice (pools tooltip+0x360 and +0x390, data vectors at +0x370/+0x380 and +0x3A0/+0x3B0, keep data 1). It is not virtual; the class in its name is its callers'. Not established: the thread, the pooled elements' lifetime, what a new 64-byte record holds, whether a count above what the view can lay out is safe, and what happens when parked data holds fewer records than the pool holds rows (with keep data set, a parked record is taken at index count-1 without a check of the parked-data count). Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the royal IDs 6171-6178 has been hooked or read in a running game.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "prototype": {
+        "calling_convention": "win64",
+        "return_type": "void",
+        "arguments": [
+          {
+            "name": "tooltip",
+            "type": "ptr"
+          },
+          {
+            "name": "list",
+            "type": "ptr"
+          },
+          {
+            "name": "pool",
+            "type": "ptr"
+          },
+          {
+            "name": "parked_data",
+            "type": "ptr"
+          },
+          {
+            "name": "row_data",
+            "type": "ptr"
+          },
+          {
+            "name": "count",
+            "type": "u32"
+          },
+          {
+            "name": "template_id",
+            "type": "ptr"
+          },
+          {
+            "name": "component_id",
+            "type": "ptr"
+          },
+          {
+            "name": "keep_data",
+            "type": "u8"
+          }
+        ],
+        "stack_argument_count": 5,
+        "return_register": "none",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ]
+      },
+      "signatures": [
+        {
+          "pattern": "rtti .?AVUIGamePlayControlWorldmapFactionNodeTooltip@uiCommonScript@pa@@",
+          "ops": [
+            "ptr 0x540",
+            "find_in_func 49 8D 96 CC 04 00 00 E8 ?? ?? ?? ?? 84 C0 74 ?? 48 8B 55 ?? 49 8B CE E8",
+            "add 0x17",
+            "call",
+            "find_in_func 45 0F B7 01 66 44 3B C5 74 ?? 49 8B D7 49 8B CE E8",
+            "add 0x10",
+            "call",
+            "find_in_func 45 33 C9 49 8B D5 48 8B CF E8",
+            "add 9",
+            "call"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "rtti .?AVUIGamePlayControlWorldmapFactionNodeTooltip@uiCommonScript@pa@@",
+          "ops": [
+            "ptr 0x540",
+            "add 0xB9",
+            "expect 48 8B 55 ?? 49 8B CE E8",
+            "add 7",
+            "call",
+            "add 0xE8",
+            "expect 49 8B D7 49 8B CE E8",
+            "add 6",
+            "call",
+            "add 0x19A",
+            "expect 45 33 C9 49 8B D5 48 8B CF E8",
+            "add 9",
+            "call"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "0F 95 C0 4C 8D 87 E0 03 00 00 C6 44 24 ?? 00",
+          "ops": [
+            "add 0x37",
+            "expect E8",
+            "call"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Reached as UIGamePlayControlWorldmapFactionNodeTooltip::FillRoyalSupplyList (ID 6171) is, from RTTI slot 168 (+0x540) through the royal tab refresh; that function's only call of this one follows count = setne and xor r9d,r9d; mov rdx,r13; mov rcx,rdi.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone (contributor's own scripts)",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6173,
+      "name": "TrocTrRoyalSupplyDataListAck::Execute",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Win64 function entry: the client's handler of the royal supply update message, slot 2 (+0x10) of the vtable of pa::TrocTrRoyalSupplyDataListAck (message 0x0B6E on 1.0.0.3840 and 1.0.0.3850; message numbers change between patches). u32* fn(message RCX, u32* result RDX, context R8); RAX returns RDX. When the byte at message+0x21 is set it stores 0 in *result and returns without parsing. The context holds the raw message at [ctx+0x18] (u16 payload length at +3, payload from +5), the u16 total size at ctx+0x10, which must equal the payload length + 5, and a byte at ctx+0x38; when that byte is 0 the payload may be at most 0x7FC1 bytes. A size or parse error stores a game error number in *result and returns. The payload is one byte (not used here), a u32 actor id and records of 22 bytes, each copied to a 24-byte entry: u16 +0, u32 +4, 8 bytes +8, u32 +0x10, u32 +0x14 (the server's sender, TrocTrRoyalSupplyDataListAck::Send, ID 6175, fills them with the royal supply key, item key, remaining amount, quest key and mission key). A nonzero actor id that is found, but whose u16 at actor+0x5E is not 0x10 or whose byte at actor+0xCF is 0, rejects the message. That check is skipped for an id with (id & 0x30000000) == 0x10000000 and for an id that is not found. It then looks the actor up by id and, when found, writes it to [ctx+0]. Whenever [ctx+0] is non-null after that (the actor found, or whatever the context already held when the lookup failed), it stores the records into that actor's royal object [[actor+0x68]+0x168] under ReferencedLockScope::AcquireMode0 (ID 1173) on the object at [[royal object+8]+8] (an exclusive lock, by inference; on the server, royal object+8 is the owner actor, so this is [actor+8]): each record's u16 key is mapped through the royal supply table to a post handle, and the element for that post is found or inserted in the map at royal object+0x18 and filled from the record; an unknown key or a handle of 0xFFFF stops the store, later records are ignored, and records stored before it stay stored. A store failure is only logged with the function's own failure string: *result is 0 after the store step whether it succeeded, failed or did not run. The map it writes is the one UIGamePlayControlWorldmapFactionNodeTooltip::FillRoyalSupplyList (ID 6171) reads. Not established: the thread, the context object beyond these offsets, whether the client's royal object is the same class as the server's of IDs 6147 to 6150 (the offsets agree), and whether it runs on every weekly open. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the royal IDs 6171-6178 has been hooked or read in a running game.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "prototype": {
+        "calling_convention": "win64",
+        "return_type": "ptr",
+        "arguments": [
+          {
+            "name": "message",
+            "type": "ptr"
+          },
+          {
+            "name": "result",
+            "type": "out-pointer"
+          },
+          {
+            "name": "context",
+            "type": "ptr"
+          }
+        ],
+        "stack_argument_count": 0,
+        "return_register": "RAX",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ]
+      },
+      "signatures": [
+        {
+          "pattern": "rtti .?AVTrocTrRoyalSupplyDataListAck@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "str TrocTrRoyalSupplyDataListAck 실패! 프로그램팀 확인 필요!",
+          "ops": [
+            "func_start"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "48 8B 49 68 4C 8D 45 ?? 48 8D 95 ?? ?? ?? ?? 48 8B 89 68 01 00 00 E8",
+          "ops": [
+            "add -0x539",
+            "expect 48 89 5C 24 ?? 55 56 57 41 54"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Slot 2 (+0x10) of the RTTI vtable of pa::TrocTrRoyalSupplyDataListAck is this function; it loads its own failure string \"TrocTrRoyalSupplyDataListAck 실패! 프로그램팀 확인 필요!\" once, after its only call of the royal store with RCX = [[actor+0x68]+0x168].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone (contributor's own scripts)",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6174,
+      "name": "ServerSequencerStage_StageChartProcessor::ExchangeTradeItem",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Win64 function entry: the stage-chart command that exchanges trade goods, slot 79 (+0x278) of the vtable of pa::ServerSequencerStage_StageChartProcessor; the game's data calls the command set_exchangeTradeItem (that name is not in the exe). RCX is the processor: its stage object is at [RCX+0x10], and the u32 at stage object+0x78 selects the stage row. RDX is an execution context: the actor A at ctx+0x10, and ctx+0x48, which goes to the target resolver. R8 is the command, a pa::StageChart_Function_ExchangeTradeItem (the class its reader fills): the address cmd+0x20 is the target selector, the u16 at cmd+0x30 the currency item handle and the u16 at cmd+0x32 the InventoryType of the goods. R9 and stack arguments are not read; RAX holds no result. The post handle: the stage row's first u32 (row from StageInfoManager::sInstance, ID 4266) is looked up in a hash map under the server or client stat root (IDs 253 and 252, chosen by a thread-local flag); a match gives the u16 at node+8, no match 0xFFFF. Paths, in order: the resolver yields no target: return. The target actor T is the first one only. The post is read from A's royal object [[A+0x68]+0x168]; when that fails (post 0xFFFF; no element or nothing left, by the reader's checks) it returns without exchange or event. Under ReadLockScope::Acquire (ID 319) on T+8 it finds T's inventory whose u16 at +0x10 equals cmd+0x32 and walks as many slots as a u16 global gives (not the inventory's own size), taking stacks of the post's item until the post's remaining amount is covered, as 16-byte entries {i16 slot +0, i64 amount +8}; with no such inventory the list stays empty and the exchange still runs. When Inventory::GetHolder (ID 45) returns null for A it returns. Otherwise it calls Inventory::ExchangeTradeItem (ID 6150) with RCX = A's holder, R8 = T, R9W = cmd+0x32, the currency cmd+0x30, no store NPC, the post handle and the entry list. Only on status 0 it raises game event 0x46 on A through ID 5476, with the royal supply key, the item key and an amount that is the sum of the list it built, not a figure returned by the exchange. Not established: which actors the resolver yields, what the exchange does with an empty list, the dispatcher and the thread, and what handles event 0x46. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the royal IDs 6171-6178 has been hooked or read in a running game.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "prototype": {
+        "calling_convention": "win64",
+        "return_type": "void",
+        "arguments": [
+          {
+            "name": "processor",
+            "type": "ptr"
+          },
+          {
+            "name": "context",
+            "type": "ptr"
+          },
+          {
+            "name": "command",
+            "type": "ptr"
+          }
+        ],
+        "stack_argument_count": 0,
+        "return_register": "none",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ]
+      },
+      "signatures": [
+        {
+          "pattern": "rtti .?AVServerSequencerStage_StageChartProcessor@pa@@",
+          "ops": [
+            "ptr 0x278",
+            "expect 48 89 5C 24 08 4C 89 44 24 18 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "48 89 5C 24 08 4C 89 44 24 18 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 49 8B F0 48 8B C2 48 8B D9 48 8B 7A 10",
+          "ops": [],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "RTTI pa::ServerSequencerStage_StageChartProcessor slot 79 (+0x278) is this function; the command it receives in R8 is a pa::StageChart_Function_ExchangeTradeItem (+0x30 result item, +0x32 source inventory, as that class's reader writes them), and it calls Inventory::ExchangeTradeItem (ID 6150).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone (contributor's own scripts)",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6175,
+      "name": "TrocTrRoyalSupplyDataListAck::Send",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Win64 function entry: the server's sender of royal supply records, message 0x0B6E (the kind of pa::TrocTrRoyalSupplyDataListAck on 1.0.0.3840 and 1.0.0.3850; message numbers change between patches). void fn(actor RCX or null, recipient set RDX, span R8); R9 and the stack are not read; RAX holds no result; no lock is taken. RDX is an object whose vtable slot 1 (+8) fills a thread-local recipient list; when that list is empty, nothing is sent. R8 points to {records +0, u32 count +8}; records are 24 bytes, of which 22 are sent: u16 +0, u32 +4, 8 bytes +8, u32 +0x10, u32 +0x14 (RoyalSupply::Deliver, ID 6149, fills them with the royal supply key, item key, remaining amount after the delivery, quest key and mission key). A test on the recipient set chooses one of two paths. The stream path writes a byte 4, the u32 at actor+0x60 (0 for a null actor) and the records into one stream and commits it. The packet path builds pooled packets of at most 0x7FC1 payload bytes, each with the header u16 0x0B6E, byte 0xFF and u16 length; the first payload byte is the fragment code (1 first, 2 middle, 3 last, 4 single), and the actor id is repeated in every packet. A packet goes through the recipient's vtable +0x48 when there is one recipient and through a shared send when there are more. On that second path a span with count 0 still sends one message without records. Three direct callers on both builds: RoyalSupply::Deliver (ID 6149, one record), RoyalSupply::RefreshOrders (ID 6147, only when a change is queued) and a large function reached from the protected code section. The callers get the recipient set from a game function given the actor; a mod calling this one needs such an object. Not established: the recipient object, what the two paths mean (local or network), the thread, and whether a mod may call it. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the royal IDs 6171-6178 has been hooked or read in a running game.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "prototype": {
+        "calling_convention": "win64",
+        "return_type": "void",
+        "arguments": [
+          {
+            "name": "actor",
+            "type": "ptr"
+          },
+          {
+            "name": "recipients",
+            "type": "ptr"
+          },
+          {
+            "name": "records",
+            "type": "ptr"
+          }
+        ],
+        "stack_argument_count": 0,
+        "return_register": "none",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ]
+      },
+      "signatures": [
+        {
+          "pattern": "rtti .?AVServerSequencerStage_StageChartProcessor@pa@@",
+          "ops": [
+            "ptr 0x278",
+            "find_in_func E8 ?? ?? ?? ?? 8B 45 ?? 85 C0",
+            "call",
+            "find_in_func 45 0F B7 C6 48 8D 94 24 ?? ?? ?? ?? 48 8B 89 ?? ?? ?? ?? E8",
+            "add 19",
+            "call",
+            "find_in_func 4C 8D 45 ?? 48 8B D0 49 8B CE E8",
+            "add 10",
+            "call"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "rtti .?AVServerSequencerStage_StageChartProcessor@pa@@",
+          "ops": [
+            "ptr 0x278",
+            "add 0x47C",
+            "expect E8 ?? ?? ?? ?? 8B 45 ?? 85 C0",
+            "call",
+            "add 0x1BC0",
+            "expect E8",
+            "call",
+            "add 0x28A",
+            "expect E8 ?? ?? ?? ?? 90",
+            "call"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "66 C7 06 6E 0B C6 46 02 FF",
+          "ops": [
+            "add -0x14A",
+            "expect 48 89 5C 24 08 4C 89 44 24 18 55 56 57 41 54 41 55 41 56 41 57"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "RoyalSupply::Deliver (ID 6149), reached as in its game_code (RTTI pa::ServerSequencerStage_StageChartProcessor slot 79, then Inventory::ExchangeTradeItem, ID 6150), sends the delivered element with lea r8,[span]; mov rdx,rax (the recipient set); mov rcx,r14 (the actor); call this function.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone (contributor's own scripts)",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6176,
+      "name": "pa::ServerContentsMiscActorComponent::Slot26",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Win64 function entry: the save writer of the server's pa::ServerContentsMiscActorComponent, slot 26 (+0xD0) of that class's vtable (slot 10, ID 3440, loads the same parts). u32* fn(component RCX, u32* status RDX, sinks R8); RAX returns RDX. The component's actor is at RCX+8; a field attach scope is taken on it at entry. When that fails, *status gets a game error number and it returns; otherwise *status is 0 at the end. It holds a read lock on [actor+8] from entry to the end of the part loop (through a small wrapper of ReadLockScope::Acquire, ID 319; released through the lock object's vtable +0x20). R8 points to two sinks {+0, +8}: each finished save part goes to the first when it is non-null, else to the second, and is then destroyed (the ContentsMisc, Fog and UIFilterGroup parts go through a function in the protected code section that was not read). It writes the component's whole save: field, fog, royal supply, map UI state, entitlements, play guide, game-play variables, field NPCs, game history, the housing parts, gimmick products and NPC customisation, among others; only the royal part is described here. The royal part (a RoyalSupplySaveData, by inference) is written only when the royal map at component+0x18 has nodes (u32 count at component+0x1C). For each node (pointer array at map+0x18, count at map+4) it appends a 0x48-byte RoyalSupplyElementSaveData to the part's list at part+0x28: +0x28 u16 royal supply key, the first u16 of the royal supply row of the post at node+8 (the map key at node+4 is not read); +0x2C u32 quest key, +0x30 u32 item key and +0x44 u32 mission key, each the first u32 of the row that the handle at node+0xC (quest), the u16 at node+0x12 (item) or the u16 at node+0x10 (mission) selects in its table, or of that table's default row when there is none; +0x38 i64 remaining amount, node+0x18; +0x40 byte 0. The map's change counter at map+0xC is compared on every step; when it changes, the walk stops and the elements built so far are still saved. The existing code sites 5651 and 5863 lie in its housing part. Not established: the sink types, the non-royal parts' layouts, the caller and the thread. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the royal IDs 6171-6178 has been hooked or read in a running game.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "prototype": {
+        "calling_convention": "win64",
+        "return_type": "ptr",
+        "arguments": [
+          {
+            "name": "component",
+            "type": "ptr"
+          },
+          {
+            "name": "status",
+            "type": "out-pointer"
+          },
+          {
+            "name": "sinks",
+            "type": "ptr"
+          }
+        ],
+        "stack_argument_count": 0,
+        "return_register": "RAX",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ]
+      },
+      "signatures": [
+        {
+          "pattern": "rtti .?AVServerContentsMiscActorComponent@pa@@",
+          "ops": [
+            "ptr 0xD0",
+            "expect 4C 89 44 24 18 48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "4C 89 44 24 18 48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? B8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 2B E0 C5 F8 29 B4 24 ?? ?? ?? ?? C5 F8 29 BC 24 ?? ?? ?? ?? C5 78 29 84 24 ?? ?? ?? ?? C5 78 29 8C 24 ?? ?? ?? ?? 48 8B DA 49 8B D0",
+          "ops": [],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "48 8B DA 49 8B D0 48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B A5 ?? ?? ?? ?? 49 8B 74 24 08",
+          "ops": [
+            "func_start"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "RTTI pa::ServerContentsMiscActorComponent slot 26 (+0xD0) is this function; it fills a RoyalSupplySaveData with one RoyalSupplyElementSaveData per royal map node, among the component's other save parts.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone (contributor's own scripts)",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6177,
+      "name": "Inventory::ExchangeTradeItemPriceMultiplier",
+      "kind": "data",
+      "found_by": "cdal",
+      "description": "Address of a signed 32-bit value; read or write it directly, with no pointer dereference. It is the value field at +0x38 of the static pa::GlobalVariableInt (vtable ID 6060) registered under name hash 0x2EC7DE7A, with no name string, and default 8 (the static initialiser also writes 8 to +0x3C). It multiplies the store-less price. Exactly two code reads, both movsxd at the moment of use, with no copy kept: Inventory::ExchangeTradeItem (ID 6150) multiplies the price-list amount by it in its store-less branch (that read is ID 6178), and UIGamePlayControlWorldmapFactionNodeTooltip::FillRoyalSupplyList (ID 6171) multiplies the price shown in the royal supply tab by it. A write therefore changes the payout and the shown price together, from the next exchange and the next tab refresh. The only code write is the default. The store-less branch runs for every exchange without a store NPC, not only royal deliveries. In saves from play on 1.0.0.3840 and 1.0.0.3850, royal deliveries paid the camp-funds price-list entry times 8 per unit. Not established: writes through the variable manager by hash (a scan of direct references does not see them), whether the value is saved, the thread, and whether a live write is safe (neither reader takes a lock). Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the static initialiser is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the royal IDs 6171-6178 has been hooked or read in a running game.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "41 B8 7A DE C7 2E 48 8D 0D ?? ?? ?? ??",
+          "ops": [
+            "add 0x21",
+            "expect C7 05 ?? ?? ?? ?? ?? ?? ?? ??",
+            "rip 2 10"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "4D 8B CB 4C 63 05 ?? ?? ?? ?? 85 C0 75 ?? 4D 85 C9 74 ?? 4D 85 C0 74",
+          "ops": [
+            "add 3",
+            "rip 3 7"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 63 15 ?? ?? ?? ?? 49 0F AF D4 49 8B CD E8",
+          "ops": [
+            "add 5",
+            "rip 3 7"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The static initialiser passes the unique name hash in mov r8d,0x2EC7DE7A, then lea rcx,[object], calls the GlobalVariable register function, stores the pa::GlobalVariableInt vtable (ID 6060) and writes the default with mov dword [rip+d],8; the value is that store's target, object+0x38.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone (contributor's own scripts)",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6178,
+      "name": "Inventory::ExchangeTradeItem_PriceMultiplierRead",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "The instruction movsxd r8,[Inventory::ExchangeTradeItemPriceMultiplier] (ID 6177) in Inventory::ExchangeTradeItem (ID 6150), at +0xF9C on 1.0.0.3840 and 1.0.0.3850; 7 bytes, with no jump target inside it. It runs only on the store-less path (the store NPC argument at entry+0x30 is null), after the currency's entry was found in the traded item's own price list (24-byte entries at item row+0x198, u32 count +0x1A0); when it is not found, the status gets a game error number and this read is skipped. On arrival R9 = the entry's i64 price times the amount of the current goods entry (0 when either is 0 or the product would pass the game's limit) and EAX = 0, or a game error number after that overflow. The instruction loads the multiplier, sign-extended, into R8. After it: EAX nonzero takes the error exit; R9 or R8 zero pays nothing (a multiplier of 0 pays 0, without an error); otherwise R8 = price times amount times multiplier, with an overflow check, then added to a running total (in the currency, by inference). A negative product takes a separate path that was not read. Change the payout alone here (R8 must hold the wanted multiplier after this instruction) and leave the royal tab's price, ID 6177's other reader, as it is. Not established: whether the block runs once per goods entry, the error numbers, the negative path and the thread. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the royal IDs 6171-6178 has been hooked or read in a running game.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVServerSequencerStage_StageChartProcessor@pa@@",
+          "ops": [
+            "ptr 0x278",
+            "find_in_func E8 ?? ?? ?? ?? 8B 45 ?? 85 C0",
+            "call",
+            "find_in_func 4C 63 05 ?? ?? ?? ?? 85 C0 75"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "4D 8B CB 4C 63 05 ?? ?? ?? ?? 85 C0 75 ?? 4D 85 C9 74 ?? 4D 85 C0 74",
+          "ops": [
+            "add 3",
+            "expect 4C 63 05"
+          ],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "4C 63 05 ?? ?? ?? ?? 85 C0 75 ?? 4D 85 C9 74 ?? 4D 85 C0 74 ?? 49 8B C2 48 99 49 F7 F9",
+          "ops": [],
+          "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "RTTI pa::ServerSequencerStage_StageChartProcessor slot 79 (+0x278) calls Inventory::ExchangeTradeItem (ID 6150) as in that ID's game_code; the only movsxd r8,[rip+..] followed by test eax,eax; jne in that function is this read of the price multiplier (ID 6177).",
         "checked_builds": [
           "1.0.0.3840",
           "1.0.0.3850"
