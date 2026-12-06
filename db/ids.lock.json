@@ -20132,6 +20132,42 @@
     "6170": {
       "name": "UiControl::AppendTextUtf8",
       "kind": "function"
+    },
+    "6171": {
+      "name": "UIGamePlayControlWorldmapFactionNodeTooltip::FillRoyalSupplyList",
+      "kind": "function"
+    },
+    "6172": {
+      "name": "UIGamePlayControlWorldmapFactionNodeTooltip::SyncListRows",
+      "kind": "function"
+    },
+    "6173": {
+      "name": "TrocTrRoyalSupplyDataListAck::Execute",
+      "kind": "function"
+    },
+    "6174": {
+      "name": "ServerSequencerStage_StageChartProcessor::ExchangeTradeItem",
+      "kind": "function"
+    },
+    "6175": {
+      "name": "TrocTrRoyalSupplyDataListAck::Send",
+      "kind": "function"
+    },
+    "6176": {
+      "name": "pa::ServerContentsMiscActorComponent::Slot26",
+      "kind": "function"
+    },
+    "6177": {
+      "name": "Inventory::ExchangeTradeItemPriceMultiplier",
+      "kind": "data"
+    },
+    "6178": {
+      "name": "Inventory::ExchangeTradeItem_PriceMultiplierRead",
+      "kind": "code"
+    },
+    "6179": {
+      "name": "Unclassified::SetTaggedText",
+      "kind": "function"
     }
   }
 }

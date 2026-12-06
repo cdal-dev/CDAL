@@ -5035,5 +5035,14 @@
 #define CDAL_ID_pa_ResourceLoadWorker_Package_AsyncDecode 6168u /* function */
 #define CDAL_ID_pa_ResourceLoadWorker_Package_OnReadComplete 6169u /* function */
 #define CDAL_ID_UiControl_AppendTextUtf8 6170u /* function */
+#define CDAL_ID_UIGamePlayControlWorldmapFactionNodeTooltip_FillRoyalSupplyList 6171u /* function */
+#define CDAL_ID_UIGamePlayControlWorldmapFactionNodeTooltip_SyncListRows 6172u /* function */
+#define CDAL_ID_TrocTrRoyalSupplyDataListAck_Execute 6173u /* function */
+#define CDAL_ID_ServerSequencerStage_StageChartProcessor_ExchangeTradeItem 6174u /* function */
+#define CDAL_ID_TrocTrRoyalSupplyDataListAck_Send 6175u /* function */
+#define CDAL_ID_pa_ServerContentsMiscActorComponent_Slot26 6176u /* function */
+#define CDAL_ID_Inventory_ExchangeTradeItemPriceMultiplier 6177u /* data */
+#define CDAL_ID_Inventory_ExchangeTradeItem_PriceMultiplierRead 6178u /* code */
+#define CDAL_ID_Unclassified_SetTaggedText 6179u /* function */
 
 #endif /* CDAL_IDS_H */
