@@ -24,6 +24,7 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 - [include/cdal/cdal.h](include/cdal/cdal.h): C ABI of cdal.dll
 - [include/cdal/hooks.h](include/cdal/hooks.h): C ABI of the hook manager
 - [bsx/include/bsx/bsx.h](bsx/include/bsx/bsx.h): BSX plugin ABI
+- [bsx/include/bsx/lua_service.h](bsx/include/bsx/lua_service.h): BSX Lua and overlay-state C service ABI
 
 ## Guides for mod authors
 

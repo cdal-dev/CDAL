@@ -66,7 +66,7 @@ existing FRAME event.
 ## Console boundary
 
 The overlay uses `get_service("BSX.Lua.Console/1")`, declared in
-[`../lua/service.h`](../lua/service.h). There is no link to BSX.Lua.dll and no Lua
+[`../include/bsx/lua_service.h`](../include/bsx/lua_service.h). There is no link to BSX.Lua.dll and no Lua
 execution in a render callback. Missing, older or disabled Lua hosts leave an
 explicit unavailable message. The table is reacquired on each use.
 

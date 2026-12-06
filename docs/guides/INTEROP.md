@@ -56,7 +56,7 @@ for entry in active_entries_sorted_by(effective_priority, script_id):
 
 ## 3. C++ / `.asi` plugins calling BSX services
 
-BSX plugins (`api->get_service(...)`, defined in [bsx/lua/service.h](../../bsx/lua/service.h)) and standalone `.asi` mods can cooperate cleanly with BSX Lua and the overlay without touching Lua states directly:
+BSX plugins (`api->get_service(...)`, defined in [bsx/include/bsx/lua_service.h](../../bsx/include/bsx/lua_service.h); `bsx/lua/service.h` forwards to it) and standalone `.asi` mods can cooperate cleanly with BSX Lua and the overlay without touching Lua states directly:
 
 - **`"BSX.Lua.UI/5"`** (`bsx_lua_ui_service_v5`): Thread-safe `snapshot()` of active `bsx.ui.mcm` / `bsx.ui.panel` widgets plus `submit_action()` to queue player edits back onto `BSX.Lua`'s `FRAME` thread.
 - **`"BSX.Lua.Settings/1"`** (`bsx_lua_settings_service_v1`): Thread-safe `list_entries()` and atomic `set_entry()` for each script's `settings.ini`.

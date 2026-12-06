@@ -23,6 +23,7 @@ Lua API 3 can [browse cached item and stat definitions](lua/GAME_READS.md#defini
 | `include/bsx/bsx.h` | The C ABI between BSX and plugins. |
 | `include/bsx/ui.h` | Opt-in `"BSX.Overlay.UI/1"` retained panel/widget C ABI exposed by `BSX.Overlay.dll`. |
 | `include/bsx/world.h` | Opt-in `"BSX.World/1"` snapshot and server-command C ABI exposed by `BSX.Lua.dll`. |
+| `include/bsx/lua_service.h` | Public `BSX.Lua.*` and `BSX.Overlay.State/1..2` / `BSX.ExternalMenu.State/1` C ABI (`lua/service.h` forwards to it). |
 | `src/loader.cpp` | Finds, orders, checks and loads plugins. It doesn't depend on the game, so the tests run it with plugins built as `.so` files. |
 | `src/thunk.cpp` | Generates the small piece of code that lets one CDAL function hook observe a game function of any prototype. |
 | `src/bsx_asi.cpp` | `BSX.asi`: starts CDAL and runs the loader's early phase from `InitializeASI`, and the normal phase after a delay. It hooks the game functions behind the game events. |
@@ -322,7 +323,7 @@ plugins cannot replace this reserved service. Copying rows under the loader lock
 avoids retaining mutable status/reason strings.
 
 With BSX Lua installed, the console sends bounded chunks through
-`BSX.Lua.Console/1`; the Lua host executes them in a dedicated safe-tier state on
+`BSX.Lua.Console/1` ([`include/bsx/lua_service.h`](include/bsx/lua_service.h)); the Lua host executes them in a dedicated safe-tier state on
 FRAME, while `"BSX.Lua.UI/5"` (`UI/1`-`UI/4` kept) snapshots retained `lua_api: 4+` `bsx.ui.panel`/`hud`/`mcm`
 controls and queues widget actions back to `FRAME`, `"BSX.Lua.Draw/4"` (`Draw/1`-`Draw/3` kept) renders `bsx.draw.*` primitives over the foreground draw list, `"BSX.Lua.Textures/1"` decodes RGBA8 textures, `"BSX.Lua.Toast/1"` shows corner toasts, `"BSX.Lua.Settings/1"` edits `settings.ini`, `"BSX.Lua.Conflicts/1"` reports hook overrides, `"BSX.Overlay.State/2"` (`State/1` kept) and `"BSX.ExternalMenu.State/1"` (registered by external menu bridge plugins via `register_service`) expose open/UI-hover/mouse state to `game.input.set_capture` and `bsx.ui.mouse()`, and `"BSX.Lua.Approval/2"` (`Approval/1` kept) approves and reloads `changes` scripts from the overlay. The console default is read-only. `[Console] Changes=1` in BSX.Lua.dll.ini opts
 interactive console text into existing typed helpers, retaining their safety
