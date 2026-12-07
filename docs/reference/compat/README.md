@@ -270,7 +270,7 @@ Every mod, by name. **Tested**: it has run in the game. **World**: a run loaded 
 | [Pirate King Hat HUD](3602-Pirate-King-Hat-HUD.md) | ✅ | ✅ | ❌ | 9 | ✅ | 7 of 7 |
 | [Planet Diving Suit (7th) V2 for Damiane](3894-Planet-Diving-Suit-7th-V2-for-Damiane.md) | ✅ | ✅ | – | 9 | ✅ | – |
 | [player status modifier](52-player-status-modifier.md) | ✅ | ✅ | – | 10 | ✅ | 7 of 7 |
-| [Player Status Modifier (Updated)](2356-Player-Status-Modifier-Updated.md) | ✅ | ✅ | – | 6 | ✅ | 39 of 39 |
+| [Player Status Modifier (Updated)](2356-Player-Status-Modifier-Updated.md) (enrolled ✅) | ✅ | ✅ | – | 6 | ✅ | 39 of 39 |
 | [Playstation Buttons Icons](4315-Playstation-Buttons-Icons.md) | ✅ | ✅ | – | 8 | ✅ | 2 of 2 |
 | [Poison Recipe](4316-Poison-Recipe.md) | ✅ | ✅ | – | 7 | ✅ | 2 of 2 |
 | [Poses](4391-Poses.md) | ✅ | ✅ | – | 3 | ✅ | 6 of 6 |

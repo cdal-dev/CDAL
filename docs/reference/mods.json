@@ -562,6 +562,1330 @@
      "off": []
     }
    }
+  },
+  {
+   "key": "player-status-modifier-updated",
+   "name": "Player Status Modifier (Updated)",
+   "author": "sreerajjay",
+   "nexus": "https://www.nexusmods.com/crimsondesert/mods/2356",
+   "discord": "566680005787254785",
+   "site_pack": true,
+   "pack": {
+    "sites": 99,
+    "signed": 99
+   },
+   "features": [
+    {
+     "name": "Current actor ownership",
+     "core": true,
+     "ids": [
+      "WorldSystem::sInstance",
+      "WorldSystem::ActorManager",
+      "ClientUserActor::ControlledActorOffset",
+      "Actor::Components",
+      "ActorComponents::Status",
+      "CommonStatusActorComponent::StatContainer",
+      "pa::ClientUserActor::vftable",
+      "pa::ClientChildOnlyInGameActor::vftable",
+      "pa::ClientNormalInGameActor::vftable",
+      "pa::ServerChildOnlyInGameActor::vftable",
+      "ServerActor::HasStateCounter",
+      "ServerActor::StateCounterSourceLoad"
+     ]
+    },
+    {
+     "name": "A.T.A.G. mount and driver resource diagnostic",
+     "ids": [
+      "StatusComponent::ApplySkillResources",
+      "SkillInfo::UseResourceStatList",
+      "SkillInfo::UseDriverResourceStatList",
+      "UseResourceStat::StatusInfo",
+      "UseResourceStat::IsRegen",
+      "UseResourceStat::VaryStatAmount",
+      "Actor::AcquireRiderBySeat"
+     ]
+    },
+    {
+     "name": "Incoming damage, outgoing damage and resistance",
+     "ids": [
+      "StatusComponent::ApplyHpDelta",
+      "StatusComponent::ApplyStatDelta",
+      "StatusComponent::GetStatEntry",
+      "StatEntry::ApplyDelta",
+      "StatEntry::GetValueAt",
+      "StatEntry::SetCurrentBody"
+     ]
+    },
+    {
+     "name": "Grounded Force Palm server update debit",
+     "ids": [
+      "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
+      "StatChange::ApplyByKey",
+      "GameClock::GetMilliseconds",
+      "StatusComponent::ApplyKeyedDelta",
+      "StatusComponent::ApplyStatDelta",
+      "StatusInfo::sTable"
+     ]
+    },
+    {
+     "name": "Grounded Force Palm",
+     "ids": [
+      "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+      "WorldSystem::sInstance",
+      "StatusComponent::GetStatEntry",
+      "StatEntry::ApplyDelta"
+     ]
+    },
+    {
+     "name": "Wild Rock Honey lower receipt trace",
+     "ids": [
+      "Inventory::PlanAndInsertItems"
+     ]
+    },
+    {
+     "name": "Native storage transfer gain",
+     "ids": [
+      "Inventory::GetHolder",
+      "Inventory::InsertIntoHolder",
+      "InventoryTransfer::ApplyNonType2Branch",
+      "InventoryOperation::RemoveSlotRecords",
+      "InventoryTransfer::ApplyInsertRecords",
+      "InventoryBucket::WriteOrMergeItem"
+     ]
+    },
+    {
+     "name": "Loot and purchases",
+     "ids": [
+      "Inventory::GetHolder",
+      "Inventory::InsertIntoHolder"
+     ]
+    },
+    {
+     "name": "Bug catch and shop delivery contexts",
+     "ids": [
+      "LootCatch::QuantityReady",
+      "Inventory::InsertIntoHolder"
+     ]
+    },
+    {
+     "name": "Retail shop delivery",
+     "ids": [
+      "InventoryOperation::RemoveSlotRecords",
+      "InventoryTransfer::ApplyInsertRecords"
+     ]
+    },
+    {
+     "name": "Direct shop delivery",
+     "ids": [
+      "InventoryTransfer::ApplyInsertRecords"
+     ]
+    },
+    {
+     "name": "Native Spirit debit gauge feedback",
+     "ids": [
+      "StatusComponent::ApplyKeyedDelta"
+     ]
+    },
+    {
+     "name": "Spirit passive recovery lockout",
+     "ids": [
+      "StatEntry::GetValueAt",
+      "StatEntry::EvaluatedRateCoefficient_Hook",
+      "StatEntry::ApplyDelta",
+      "StatEntry::SetCurrentBody"
+     ]
+    },
+    {
+     "name": "Stamina combat HUD feedback and resource trace",
+     "ids": [
+      "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+      "StatusComponent::GetValueByKey",
+      "StatEntry::ApplyDelta",
+      "StatEntry::SetCurrentBody"
+     ]
+    },
+    {
+     "name": "Spirit gauge refresh",
+     "ids": [
+      "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+     ]
+    },
+    {
+     "name": "Health native recovery",
+     "ids": [
+      "StatusComponent::GetStatEntry",
+      "StatusComponent::GetStatEntry_Hook",
+      "StatDefinitions::ClientRoot",
+      "StatDefinitions::ServerRoot",
+      "StatDefinitions::HpSelector",
+      "StatEntry::GetValueAt",
+      "StatEntry::EvaluatedRateCoefficient_Hook",
+      "StatEntry::ApplyDelta",
+      "StatEntry::ImmediateDelta_Hook"
+     ]
+    },
+    {
+     "name": "Stamina native rate and delta",
+     "ids": [
+      "StatusComponent::GetStatEntry",
+      "StatusComponent::GetStatEntry_Hook",
+      "StatDefinitions::ClientRoot",
+      "StatDefinitions::ServerRoot",
+      "StatusInfoManager::ValidateAndCacheRows",
+      "StatEntry::GetValueAt",
+      "StatEntry::EvaluatedRateCoefficient_Hook",
+      "StatEntry::ApplyDelta",
+      "StatEntry::ImmediateDelta_Hook"
+     ]
+    },
+    {
+     "name": "Spirit native rate and delta",
+     "ids": [
+      "StatusComponent::GetStatEntry",
+      "StatusComponent::GetStatEntry_Hook",
+      "StatDefinitions::ClientRoot",
+      "StatDefinitions::ServerRoot",
+      "StatusInfoManager::ValidateAndCacheRows",
+      "StatEntry::GetValueAt",
+      "StatEntry::EvaluatedRateCoefficient_Hook",
+      "StatEntry::ApplyDelta",
+      "StatEntry::ImmediateDelta_Hook"
+     ]
+    },
+    {
+     "name": "Unmounted mount Health diagnostic",
+     "ids": [
+      "ClientFrameEventCallMercenaryReservedSlot::Slot1",
+      "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+      "pa::ClientNormalInGameActor::vftable",
+      "pa::ClientChildOnlyInGameActor::vftable",
+      "ReadLockScope::Acquire",
+      "pa::ClientActorManager::Slot5"
+     ]
+    },
+    {
+     "name": "Blackstar village summon",
+     "ids": [
+      "DragonSummon::VillageRestrict_Branch",
+      "ClientFrameEventCallMercenaryReservedSlot::Slot1",
+      "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+      "CharacterInfoManager::sInstance",
+      "Actor::Key"
+     ]
+    },
+    {
+     "name": "Blackstar roof summon",
+     "ids": [
+      "DragonSummon::RoofRestrict_Test",
+      "ClientFrameEventCallMercenaryReservedSlot::Slot1",
+      "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+      "CharacterInfoManager::sInstance",
+      "Actor::Key"
+     ]
+    },
+    {
+     "name": "Mount Health diagnostic",
+     "ids": [
+      "WorldSystem::sInstance",
+      "WorldSystem::ActorManager",
+      "ClientUserActor::ControlledActorOffset",
+      "pa::ClientUserActor::vftable",
+      "pa::ClientChildOnlyInGameActor::vftable",
+      "pa::ServerChildOnlyInGameActor::vftable",
+      "pa::ServerNormalInGameActor::vftable",
+      "Actor::Components",
+      "ActorComponents::Status",
+      "Actor::Key",
+      "CommonStatusActorComponent::StatContainer",
+      "CommonStatusActorComponent::DeadFlag",
+      "CommonStatusActorComponent::CharacterInfoRow",
+      "CharacterInfoManager::sInstance",
+      "VehicleInfoManager::sInstance",
+      "Actor::GetVehicleKey",
+      "Actor::AcquireRiderBySeat",
+      "ServerMercenaryClan::Unsummon",
+      "CharacterInfo::ReadBinary",
+      "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+      "StatusComponent::GetValueByKey",
+      "StatusComponent::StatEntries",
+      "StatusComponent::ApplyHpDelta",
+      "StatusComponent::ApplyStatDelta",
+      "StatusComponent::GetStatEntry",
+      "StatEntry::Current",
+      "StatEntry::Max",
+      "StatEntry::Floor",
+      "StatEntry::Overcap",
+      "StatEntry::ApplyDelta",
+      "StatEntry::GetValueAt",
+      "StatEntry::SetCurrentBody"
+     ]
+    },
+    {
+     "name": "Oxygen",
+     "ids": [
+      "WorldSystem::sInstance",
+      "WorldSystem::ActorManager",
+      "ClientUserActor::ControlledActorOffset",
+      "pa::ClientUserActor::vftable",
+      "pa::ClientChildOnlyInGameActor::vftable",
+      "pa::ServerChildOnlyInGameActor::vftable",
+      "Actor::Components",
+      "ActorComponents::Status",
+      "CommonStatusActorComponent::StatContainer",
+      "CharacterInfoManager::sInstance",
+      "StatusGroupInfo::sTable",
+      "StatusInfo::sTable",
+      "Actor::Key",
+      "CommonStatusActorComponent::DeadFlag",
+      "CommonStatusActorComponent::CharacterInfoRow",
+      "StatusComponent::StatEntries",
+      "StatEntry::Current",
+      "StatEntry::Max",
+      "StatEntry::Floor",
+      "StatEntry::Overcap",
+      "StatusInfo::RegenerateType",
+      "StatusInfo::GroupMappingIndex",
+      "CharacterInfo::StatusGroupInfo",
+      "StatusGroupInfo::RegeneratingEntryMap",
+      "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+      "StatusComponent::GetStatEntry",
+      "StatusComponent::GetStatEntry_Hook",
+      "StatEntry::GetValueAt",
+      "StatEntry::EvaluatedRateCoefficient_Hook",
+      "StatEntry::ApplyDelta",
+      "StatEntry::ImmediateDelta_Hook",
+      "StatEntry::SetCurrentBody"
+     ]
+    },
+    {
+     "name": "Ship healing",
+     "ids": [
+      "WorldSystem::sInstance",
+      "WorldSystem::ActorManager",
+      "ClientUserActor::ControlledActorOffset",
+      "pa::ClientUserActor::vftable",
+      "pa::ClientChildOnlyInGameActor::vftable",
+      "pa::ServerChildOnlyInGameActor::vftable",
+      "pa::ServerNormalInGameActor::vftable",
+      "Actor::Components",
+      "ActorComponents::Status",
+      "CommonStatusActorComponent::StatContainer",
+      "CharacterInfoManager::sInstance",
+      "GimmickInfoManager::sInstance",
+      "VehicleInfoManager::sInstance",
+      "Actor::GetVehicleKey",
+      "Actor::Key",
+      "CommonStatusActorComponent::DeadFlag",
+      "CommonStatusActorComponent::CharacterInfoRow",
+      "StatusComponent::StatEntries",
+      "StatEntry::Current",
+      "StatEntry::Max",
+      "StatEntry::Floor",
+      "StatEntry::Overcap",
+      "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+      "StatusComponent::GetValueByKey",
+      "StatEntry::SetCurrentBody"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "A.T.A.G. mount and driver resource diagnostic",
+       "missing": [
+        "Actor::AcquireRiderBySeat"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm server update debit",
+       "missing": [
+        "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Wild Rock Honey lower receipt trace",
+       "missing": [
+        "Inventory::PlanAndInsertItems"
+       ]
+      },
+      {
+       "feature": "Native storage transfer gain",
+       "missing": [
+        "InventoryTransfer::ApplyNonType2Branch",
+        "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Retail shop delivery",
+       "missing": [
+        "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Direct shop delivery",
+       "missing": [
+        "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Stamina combat HUD feedback and resource trace",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Spirit gauge refresh",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatusInfoManager::ValidateAndCacheRows"
+       ]
+      },
+      {
+       "feature": "Spirit native rate and delta",
+       "missing": [
+        "StatusInfoManager::ValidateAndCacheRows"
+       ]
+      },
+      {
+       "feature": "Unmounted mount Health diagnostic",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "pa::ClientActorManager::Slot5"
+       ]
+      },
+      {
+       "feature": "Blackstar village summon",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+       ]
+      },
+      {
+       "feature": "Blackstar roof summon",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+       ]
+      },
+      {
+       "feature": "Mount Health diagnostic",
+       "missing": [
+        "VehicleInfoManager::sInstance",
+        "Actor::GetVehicleKey",
+        "Actor::AcquireRiderBySeat",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatEntry::Floor"
+       ]
+      },
+      {
+       "feature": "Oxygen",
+       "missing": [
+        "StatEntry::Floor",
+        "StatusInfo::RegenerateType",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Ship healing",
+       "missing": [
+        "VehicleInfoManager::sInstance",
+        "Actor::GetVehicleKey",
+        "StatEntry::Floor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3392": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "A.T.A.G. mount and driver resource diagnostic",
+       "missing": [
+        "Actor::AcquireRiderBySeat"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm server update debit",
+       "missing": [
+        "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
+        "StatChange::ApplyByKey"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Wild Rock Honey lower receipt trace",
+       "missing": [
+        "Inventory::PlanAndInsertItems"
+       ]
+      },
+      {
+       "feature": "Native storage transfer gain",
+       "missing": [
+        "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Retail shop delivery",
+       "missing": [
+        "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Direct shop delivery",
+       "missing": [
+        "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Stamina combat HUD feedback and resource trace",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Spirit gauge refresh",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatusInfoManager::ValidateAndCacheRows"
+       ]
+      },
+      {
+       "feature": "Spirit native rate and delta",
+       "missing": [
+        "StatusInfoManager::ValidateAndCacheRows"
+       ]
+      },
+      {
+       "feature": "Unmounted mount Health diagnostic",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "pa::ClientActorManager::Slot5"
+       ]
+      },
+      {
+       "feature": "Blackstar village summon",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+       ]
+      },
+      {
+       "feature": "Blackstar roof summon",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+       ]
+      },
+      {
+       "feature": "Mount Health diagnostic",
+       "missing": [
+        "VehicleInfoManager::sInstance",
+        "Actor::GetVehicleKey",
+        "Actor::AcquireRiderBySeat",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatEntry::Floor"
+       ]
+      },
+      {
+       "feature": "Oxygen",
+       "missing": [
+        "StatEntry::Floor",
+        "StatusInfo::RegenerateType",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Ship healing",
+       "missing": [
+        "VehicleInfoManager::sInstance",
+        "Actor::GetVehicleKey",
+        "StatEntry::Floor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3424": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "A.T.A.G. mount and driver resource diagnostic",
+       "missing": [
+        "Actor::AcquireRiderBySeat"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm server update debit",
+       "missing": [
+        "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
+        "StatChange::ApplyByKey"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Wild Rock Honey lower receipt trace",
+       "missing": [
+        "Inventory::PlanAndInsertItems"
+       ]
+      },
+      {
+       "feature": "Native storage transfer gain",
+       "missing": [
+        "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Retail shop delivery",
+       "missing": [
+        "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Direct shop delivery",
+       "missing": [
+        "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Stamina combat HUD feedback and resource trace",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Spirit gauge refresh",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatusInfoManager::ValidateAndCacheRows"
+       ]
+      },
+      {
+       "feature": "Spirit native rate and delta",
+       "missing": [
+        "StatusInfoManager::ValidateAndCacheRows"
+       ]
+      },
+      {
+       "feature": "Unmounted mount Health diagnostic",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "pa::ClientActorManager::Slot5"
+       ]
+      },
+      {
+       "feature": "Blackstar village summon",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+       ]
+      },
+      {
+       "feature": "Blackstar roof summon",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+       ]
+      },
+      {
+       "feature": "Mount Health diagnostic",
+       "missing": [
+        "VehicleInfoManager::sInstance",
+        "Actor::GetVehicleKey",
+        "Actor::AcquireRiderBySeat",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatEntry::Floor"
+       ]
+      },
+      {
+       "feature": "Oxygen",
+       "missing": [
+        "StatEntry::Floor",
+        "StatusInfo::RegenerateType",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Ship healing",
+       "missing": [
+        "VehicleInfoManager::sInstance",
+        "Actor::GetVehicleKey",
+        "StatEntry::Floor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3446": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "A.T.A.G. mount and driver resource diagnostic",
+       "missing": [
+        "Actor::AcquireRiderBySeat"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm server update debit",
+       "missing": [
+        "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
+        "StatChange::ApplyByKey"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Wild Rock Honey lower receipt trace",
+       "missing": [
+        "Inventory::PlanAndInsertItems"
+       ]
+      },
+      {
+       "feature": "Native storage transfer gain",
+       "missing": [
+        "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Retail shop delivery",
+       "missing": [
+        "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Direct shop delivery",
+       "missing": [
+        "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Stamina combat HUD feedback and resource trace",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Spirit gauge refresh",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatusInfoManager::ValidateAndCacheRows"
+       ]
+      },
+      {
+       "feature": "Spirit native rate and delta",
+       "missing": [
+        "StatusInfoManager::ValidateAndCacheRows"
+       ]
+      },
+      {
+       "feature": "Unmounted mount Health diagnostic",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "pa::ClientActorManager::Slot5"
+       ]
+      },
+      {
+       "feature": "Blackstar village summon",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+       ]
+      },
+      {
+       "feature": "Blackstar roof summon",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+       ]
+      },
+      {
+       "feature": "Mount Health diagnostic",
+       "missing": [
+        "VehicleInfoManager::sInstance",
+        "Actor::GetVehicleKey",
+        "Actor::AcquireRiderBySeat",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatEntry::Floor"
+       ]
+      },
+      {
+       "feature": "Oxygen",
+       "missing": [
+        "StatEntry::Floor",
+        "StatusInfo::RegenerateType",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Ship healing",
+       "missing": [
+        "VehicleInfoManager::sInstance",
+        "Actor::GetVehicleKey",
+        "StatEntry::Floor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3460": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "A.T.A.G. mount and driver resource diagnostic",
+       "missing": [
+        "Actor::AcquireRiderBySeat"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm server update debit",
+       "missing": [
+        "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
+        "StatChange::ApplyByKey"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Wild Rock Honey lower receipt trace",
+       "missing": [
+        "Inventory::PlanAndInsertItems"
+       ]
+      },
+      {
+       "feature": "Stamina combat HUD feedback and resource trace",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Spirit gauge refresh",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatusInfoManager::ValidateAndCacheRows"
+       ]
+      },
+      {
+       "feature": "Spirit native rate and delta",
+       "missing": [
+        "StatusInfoManager::ValidateAndCacheRows"
+       ]
+      },
+      {
+       "feature": "Unmounted mount Health diagnostic",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "pa::ClientActorManager::Slot5"
+       ]
+      },
+      {
+       "feature": "Blackstar village summon",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+       ]
+      },
+      {
+       "feature": "Blackstar roof summon",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+       ]
+      },
+      {
+       "feature": "Mount Health diagnostic",
+       "missing": [
+        "VehicleInfoManager::sInstance",
+        "Actor::GetVehicleKey",
+        "Actor::AcquireRiderBySeat",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatEntry::Floor"
+       ]
+      },
+      {
+       "feature": "Oxygen",
+       "missing": [
+        "StatEntry::Floor",
+        "StatusInfo::RegenerateType",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Ship healing",
+       "missing": [
+        "VehicleInfoManager::sInstance",
+        "Actor::GetVehicleKey",
+        "StatEntry::Floor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3462": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "A.T.A.G. mount and driver resource diagnostic",
+       "missing": [
+        "Actor::AcquireRiderBySeat"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm server update debit",
+       "missing": [
+        "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
+        "StatChange::ApplyByKey"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Wild Rock Honey lower receipt trace",
+       "missing": [
+        "Inventory::PlanAndInsertItems"
+       ]
+      },
+      {
+       "feature": "Stamina combat HUD feedback and resource trace",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Spirit gauge refresh",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatusInfoManager::ValidateAndCacheRows"
+       ]
+      },
+      {
+       "feature": "Spirit native rate and delta",
+       "missing": [
+        "StatusInfoManager::ValidateAndCacheRows"
+       ]
+      },
+      {
+       "feature": "Unmounted mount Health diagnostic",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "pa::ClientActorManager::Slot5"
+       ]
+      },
+      {
+       "feature": "Blackstar village summon",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+       ]
+      },
+      {
+       "feature": "Blackstar roof summon",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+       ]
+      },
+      {
+       "feature": "Mount Health diagnostic",
+       "missing": [
+        "VehicleInfoManager::sInstance",
+        "Actor::GetVehicleKey",
+        "Actor::AcquireRiderBySeat",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatEntry::Floor"
+       ]
+      },
+      {
+       "feature": "Oxygen",
+       "missing": [
+        "StatEntry::Floor",
+        "StatusInfo::RegenerateType",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Ship healing",
+       "missing": [
+        "VehicleInfoManager::sInstance",
+        "Actor::GetVehicleKey",
+        "StatEntry::Floor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3479": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "A.T.A.G. mount and driver resource diagnostic",
+       "missing": [
+        "Actor::AcquireRiderBySeat"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm server update debit",
+       "missing": [
+        "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Wild Rock Honey lower receipt trace",
+       "missing": [
+        "Inventory::PlanAndInsertItems"
+       ]
+      },
+      {
+       "feature": "Stamina combat HUD feedback and resource trace",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Spirit gauge refresh",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatusInfoManager::ValidateAndCacheRows"
+       ]
+      },
+      {
+       "feature": "Spirit native rate and delta",
+       "missing": [
+        "StatusInfoManager::ValidateAndCacheRows"
+       ]
+      },
+      {
+       "feature": "Unmounted mount Health diagnostic",
+       "missing": [
+        "pa::ClientActorManager::Slot5"
+       ]
+      },
+      {
+       "feature": "Mount Health diagnostic",
+       "missing": [
+        "VehicleInfoManager::sInstance",
+        "Actor::GetVehicleKey",
+        "Actor::AcquireRiderBySeat",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatEntry::Floor"
+       ]
+      },
+      {
+       "feature": "Oxygen",
+       "missing": [
+        "StatEntry::Floor",
+        "StatusInfo::RegenerateType",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Ship healing",
+       "missing": [
+        "VehicleInfoManager::sInstance",
+        "Actor::GetVehicleKey",
+        "StatEntry::Floor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3527": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "A.T.A.G. mount and driver resource diagnostic",
+       "missing": [
+        "Actor::AcquireRiderBySeat"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm server update debit",
+       "missing": [
+        "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Wild Rock Honey lower receipt trace",
+       "missing": [
+        "Inventory::PlanAndInsertItems"
+       ]
+      },
+      {
+       "feature": "Stamina combat HUD feedback and resource trace",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Spirit gauge refresh",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatusInfoManager::ValidateAndCacheRows"
+       ]
+      },
+      {
+       "feature": "Spirit native rate and delta",
+       "missing": [
+        "StatusInfoManager::ValidateAndCacheRows"
+       ]
+      },
+      {
+       "feature": "Unmounted mount Health diagnostic",
+       "missing": [
+        "pa::ClientActorManager::Slot5"
+       ]
+      },
+      {
+       "feature": "Mount Health diagnostic",
+       "missing": [
+        "VehicleInfoManager::sInstance",
+        "Actor::GetVehicleKey",
+        "Actor::AcquireRiderBySeat",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatEntry::Floor"
+       ]
+      },
+      {
+       "feature": "Oxygen",
+       "missing": [
+        "StatEntry::Floor",
+        "StatusInfo::RegenerateType",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Ship healing",
+       "missing": [
+        "VehicleInfoManager::sInstance",
+        "Actor::GetVehicleKey",
+        "StatEntry::Floor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3576": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Grounded Force Palm",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Wild Rock Honey lower receipt trace",
+       "missing": [
+        "Inventory::PlanAndInsertItems"
+       ]
+      },
+      {
+       "feature": "Stamina combat HUD feedback and resource trace",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Spirit gauge refresh",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+       ]
+      },
+      {
+       "feature": "Unmounted mount Health diagnostic",
+       "missing": [
+        "pa::ClientActorManager::Slot5"
+       ]
+      },
+      {
+       "feature": "Mount Health diagnostic",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Oxygen",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      },
+      {
+       "feature": "Ship healing",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3663": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Wild Rock Honey lower receipt trace",
+       "missing": [
+        "Inventory::PlanAndInsertItems"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3732": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Wild Rock Honey lower receipt trace",
+       "missing": [
+        "Inventory::PlanAndInsertItems"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3840": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Wild Rock Honey lower receipt trace",
+       "missing": [
+        "Inventory::PlanAndInsertItems"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3850": {
+     "status": "ok",
+     "off": []
+    }
+   },
+   "page": "reference/compat/2356-Player-Status-Modifier-Updated.md",
+   "tested": {
+    "runs": 7,
+    "build": "1.0.0.3732",
+    "date": "2026-11-22",
+    "reached": "world",
+    "result": "kept running: 30 s in the world (save loaded)",
+    "world": true,
+    "outcome": "ok",
+    "groups": [
+     "Bounty Teleportation, JustSkip, Enhanced Force Palm Jump, Combat Evolved, Female Kliff Longsword Animation Fix, Quick Save and Reload, Rumi's Female Armor Auto-Rules, Crimson FastLoad (installed, d54849be7ae2)",
+     "Crimson Carnage - Ultimate Blood System 1.6, Super Axiom Force (Updated), Treasure Seeker, Calmer Dynamic Wind - The Grass Can Relax Now, Crimson Collection, Private Storage Master, Trinity - Mod Menu (Crimson Desert 2.03.00 Update), Female Kliff Heel Fix, LOD-fixes, Flight Freedom, JustSkip, Enhanced Force Palm Jump, Ambient Sounds Control, Female Kliff Longsword Animation Fix, Quick Save and Reload, Stamina Master, Winged Kliff, Stack Master, Real infinite Horse Stamina with optional LvL5 Speed for all Horses, One-Member Dispatch and No Skill Requirements (ASI) - Optional Mission Efficiency Bonus (CD 2.04.07), Pack Rat - Inventory Size Booster, Rest Anywhere, FasterSkillPoints, Open Storage Anywhere - Teleport Included, Press Play, Be Hungry - Simple Survival System (2.05.01) DLC OK, Healthbar always on, Glint Spotter, Ultra Parry and Dodge continued, Crimson FastLoad (installed, ec864e37592d)",
+     "Enhanced Lod - Internal Graphics Overhaul v4.0.4, Crimson Desert Enhanced - DLC - Inventory Editor - Trainer - Cheat Table - V11, Crimson Desert Thai Localization, Improved Axiom - Aerial Maneuver, Two Reasons - Ultimate Full-body Physics, Instant Surgery - Ultimate Body Editor, Master Looter, Super Axiom Force (Updated), Alden All-In-One Progression Shop, Super Glide - Free Flight Done Right, Waypoint Route, Calmer Dynamic Wind - The Grass Can Relax Now, Spouse Overhaul, Private Storage Master, Treasure Seeker, Real infinite Horse Stamina with optional LvL5 Speed for all Horses, Flight Freedom, One-Member Dispatch and No Skill Requirements (ASI) - Optional Mission Efficiency Bonus (CD 2.04.07), Crimson FastLoad (installed, cfdf17ec0ab6)",
+     "Super Axiom Force (Updated), Ultra Parry and Dodge, Crimson Carnage - Ultimate Blood System 1.5, Instant Surgery - Ultimate Body Editor, Trinity - Mod Menu (Crimson Desert 2.03.00 Update), LOD-fixes, Female Kliff Heel Fix, Bounty Teleportation, JustSkip, Enhanced Force Palm Jump, Combat Evolved, Female Kliff Longsword Animation Fix, Quick Save and Reload, Rumi's Female Armor Auto-Rules, Crimson FastLoad (installed, d54849be7ae2)",
+     "Trinity - Mod Menu and In-Game Trainer (2.04.04), Super Axiom Force (Updated), Alden All-In-One Progression Shop, Treasure Seeker, Calmer Dynamic Wind - The Grass Can Relax Now, Private Storage Master, Female Kliff Heel Fix, LOD-fixes, Outfit Manager, JustSkip, Enhanced Force Palm Jump, Crimson Collection, Flight Freedom, Ambient Sounds Control, Female Kliff Longsword Animation Fix, Quick Save and Reload, Real infinite Horse Stamina with optional LvL5 Speed for all Horses, Stack Master, Stamina Master, One-Member Dispatch and No Skill Requirements (ASI) - Optional Mission Efficiency Bonus (CD 2.04.07), Pack Rat - Inventory Size Booster, Winged Kliff, FasterSkillPoints, Crimson FastLoad (installed, cfdf17ec0ab6)",
+     "Trinity - Mod Menu and In-Game Trainer (2.04.04), Super Axiom Force (Updated), Alden All-In-One Progression Shop, Treasure Seeker, Calmer Dynamic Wind - The Grass Can Relax Now, Private Storage Master, Female Kliff Heel Fix, Outfit Manager, LOD-fixes, Crimson Collection, JustSkip, Enhanced Force Palm Jump, Flight Freedom, Ambient Sounds Control, Female Kliff Longsword Animation Fix, Quick Save and Reload, Stamina Master, Stack Master, Real infinite Horse Stamina with optional LvL5 Speed for all Horses, One-Member Dispatch and No Skill Requirements (ASI) - Optional Mission Efficiency Bonus (CD 2.04.07), Pack Rat - Inventory Size Booster, Winged Kliff, FasterSkillPoints, Crimson FastLoad (installed, 437b00ff534e)"
+    ],
+    "ids": [
+     "ServerActor::StateCounterSourceLoad",
+     "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+     "StatusComponent::ApplyStaminaNet_Hook",
+     "StatEntry::EvaluatedRateCoefficient_Hook",
+     "StatEntry::ApplyDelta_CurrentValue",
+     "StatEntry::ImmediateDelta_Hook",
+     "StatEntry::SetCurrentBody"
+    ]
+   },
+   "unlisted_ids": [
+    "StatusComponent::GetStatEntry_Access",
+    "StatEntry::GetValueAt_RateRead",
+    "StatEntry::RateDivisor",
+    "IndexedEntries::GroupByKey_AfterPrologue",
+    "IndexedEntries::GroupByKey_EntriesRead",
+    "IndexedEntries::GroupByKey_KeyRead",
+    "IndexedEntries::GroupByKey_BucketSearch",
+    "InventoryBucket::ProcessItemEntries",
+    "InventoryBucket::ProcessItemEntries_Read",
+    "ItemOperation::AppendCheckedEntries_EntriesRead",
+    "ItemOperation::AppendCheckedEntries_EntryCopy",
+    "InventoryOperation::RemoveSlotRecords_RecordsRead",
+    "Inventory::RemoveAtSlot",
+    "InventoryOperation::RemoveSlotRecords_NextKey",
+    "ServerActor::HasStateCounter_ActorInfoRead",
+    "InventoryTransfer::ApplyNonType2Branch_Check",
+    "ItemOperation::AppendCheckedEntries",
+    "InventoryTransfer::ApplyNonType2Branch_Read",
+    "InventoryTransfer::ApplyNonType2Branch_Site",
+    "StatEntry::ApplyDelta_CurrentValue",
+    "StatEntry::SetCurrentBody_MaxClamp",
+    "ItemValue::AdjustAmount",
+    "InventoryBucket::WriteOrMergeItem_EmptySlotCopy",
+    "UsableItem::CopyBody",
+    "ItemInfo::GetByRow",
+    "UsableItem::CopyBody_FieldCopy",
+    "ItemValue::AdjustAmount_AmountStore",
+    "Unclassified::PlayerStatusModifierFunctionA",
+    "Unclassified::PlayerStatusModifierSiteA",
+    "Unclassified::PlayerStatusModifierSiteB",
+    "Unclassified::PlayerStatusModifierSiteC",
+    "Unclassified::PlayerStatusModifierSiteD",
+    "StatusComponent::ApplyStaminaNet_Hook"
+   ]
   }
  ]
 }

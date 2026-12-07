@@ -4,6 +4,8 @@
 
 By **Created by Orcax1399 and Updated by sreerajjay** on [Nexus Mods](https://www.nexusmods.com/crimsondesert/mods/2356). Checked against CDAL by the maintainer's Nexus scan. This page says which CDAL IDs the mod's code matches and what in-game runs recorded; the mod's files, and the addresses and byte patterns read from them, are not published.
 
+Built on CDAL and enrolled: ✅ keeps working on 1.0.0.3850, per its author's list of the IDs each feature needs ([Enrolled mods](../mods.md)).
+
 ## What it uses of the game
 
 Checked against 1.0.0.3732: it uses 39 places in the game, 39 of them with a CDAL ID.
