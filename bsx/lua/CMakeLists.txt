@@ -56,7 +56,7 @@ add_library(bsx_lua_host STATIC host.cpp sandbox.cpp modules.cpp bus.cpp ui.cpp 
 target_include_directories(bsx_lua_host PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../include")
 target_link_libraries(bsx_lua_host PRIVATE bsx_luajit_static bcrypt advapi32 winmm windowscodecs ole32)
 target_compile_features(bsx_lua_host PUBLIC cxx_std_17)
-target_compile_options(bsx_lua_host PRIVATE ${CDAL_WARNINGS})
+target_compile_options(bsx_lua_host PRIVATE ${CDAL_WARNINGS} /bigobj)
 target_compile_definitions(bsx_lua_host PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 set_target_properties(bsx_lua_host PROPERTIES MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
 
@@ -67,7 +67,7 @@ set_target_properties(bsx_lua_policy_detours PROPERTIES MSVC_RUNTIME_LIBRARY Mul
 add_library(bsx_lua MODULE plugin.cpp cdal_adapter.cpp vfx_runtime.cpp camera_input_runtime.cpp hud_runtime.cpp blood_physics_runtime.cpp havok_powers_runtime.cpp combat_anim_runtime.cpp)
 target_link_libraries(bsx_lua PRIVATE bsx_lua_policy_detours)
 target_link_libraries(bsx_lua PRIVATE bsx_lua_host cdal_runtime)
-target_compile_options(bsx_lua PRIVATE ${CDAL_WARNINGS})
+target_compile_options(bsx_lua PRIVATE ${CDAL_WARNINGS} /bigobj)
 set_target_properties(bsx_lua PROPERTIES OUTPUT_NAME BSX.Lua PREFIX "" MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
 
 # bsx-lua-run.exe: runs scripts offline with the real host and a stand-in for BSX (no game). In the SDK.
@@ -137,7 +137,7 @@ if(CDAL_BUILD_TESTS)
         PASS_REGULAR_EXPRESSION "zero_code_blood_physics_pack \\(Zero-Code Blood & Physics Pack\\): on")
     add_executable(bsx_lua_tests tests/host_tests.cpp tests/policy_registers.asm)
     target_link_libraries(bsx_lua_tests PRIVATE bsx_lua_host bsx_luajit_static bsx_lua_policy_detours)
-    target_compile_options(bsx_lua_tests PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CDAL_WARNINGS}>")
+    target_compile_options(bsx_lua_tests PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CDAL_WARNINGS}>" "$<$<COMPILE_LANGUAGE:CXX>:/bigobj>")
     target_compile_definitions(bsx_lua_tests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX
         BSX_LUA_EXAMPLES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/examples")
     set_target_properties(bsx_lua_tests PROPERTIES MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
