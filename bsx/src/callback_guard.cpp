@@ -51,4 +51,17 @@ CallbackFault call_deferred(void (*fn)(void*), void* user) {
 #endif
     return fault;
 }
+
+CallbackFault call_external_menu_is_open(uint8_t (*fn)(void*), void* user, uint8_t* out_open) {
+    CallbackFault fault;
+    uint8_t result = 0;
+#if defined(_WIN32) && defined(_MSC_VER)
+    __try { result = fn(user); }
+    __except (capture_fault(GetExceptionInformation(), &fault)) {}
+#else
+    result = fn(user);
+#endif
+    if (out_open) *out_open = result;
+    return fault;
+}
 }

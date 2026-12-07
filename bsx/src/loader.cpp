@@ -346,10 +346,109 @@ bsx_hotkeys_service_v1 hotkeys_service{sizeof(bsx_hotkeys_service_v1), 1,
     }, [](bsx_plugin* self, uint64_t token) {
         return g_loader ? g_loader->remove_hotkey(self, token) : BSX_E_ARGS;
     }};
+bsx_external_menu_host_service_v1 external_menu_host_service{
+    sizeof(bsx_external_menu_host_service_v1), BSX_EXTERNAL_MENU_HOST_VERSION,
+    [](bsx_plugin* self, const bsx_external_menu_registration* registration) {
+        return g_loader ? g_loader->register_external_menu(self, registration) : BSX_E_ARGS;
+    },
+    [](bsx_plugin* self) {
+        return g_loader ? g_loader->unregister_external_menu(self) : BSX_E_ARGS;
+    }};
+
+thread_local ExternalMenuState* t_in_external_menu_callback = nullptr;
+
+}  // namespace
+
+struct ExternalMenuState {
+    Loader* loader = nullptr;
+    void (*crash_context_sink)(const char*) noexcept = nullptr;
+    bsx_overlay_state_service_v1 published{};  // initialized once in Loader::Loader, never mutated
+    std::mutex mutex;
+    std::condition_variable idle;
+    bsx_plugin* plugin = nullptr;              // non-null while registered or draining
+    bsx_external_menu_registration source{};
+    bool enabled = false;                      // true while accepting new is_open calls
+    unsigned active = 0;                       // in-flight is_open calls
+    unsigned draining = 0;                     // threads waiting for active == 0
+};
+
+namespace {
+
+uint8_t call_external_menu(void* context) {
+    auto& menu = *static_cast<ExternalMenuState*>(context);
+    bsx_external_menu_registration source{};
+    bsx_plugin* plugin = nullptr;
+    Loader* loader = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(menu.mutex);
+        if (!menu.enabled || !menu.plugin ||
+            !menu.plugin->ready.load(std::memory_order_acquire) ||
+            menu.plugin->callbacks_off.load(std::memory_order_acquire)) {
+            return 0;
+        }
+        ++menu.active;
+        source = menu.source;
+        plugin = menu.plugin;
+        loader = menu.loader;
+    }
+
+    struct CallbackGuard {
+        ExternalMenuState& menu;
+        ExternalMenuState* previous;
+        bool released = false;
+        CallbackGuard(ExternalMenuState& m) noexcept
+            : menu(m), previous(t_in_external_menu_callback) {
+            t_in_external_menu_callback = &menu;
+        }
+        void release() noexcept {
+            if (released) return;
+            released = true;
+            t_in_external_menu_callback = previous;
+            std::lock_guard<std::mutex> lock(menu.mutex);
+            --menu.active;
+            if (menu.active == 0) menu.idle.notify_all();
+        }
+        ~CallbackGuard() { release(); }
+    } guard(menu);
+
+    uint8_t open = 0;
+    CallbackFault fault{};
+    bool threw = false;
+    try {
+        CrashContextScope crash_ctx(menu.crash_context_sink, "BSX plugin: ",
+                                    plugin->name.c_str(), "external_menu");
+        fault = call_external_menu_is_open(source.is_open, source.context, &open);
+    } catch (...) {
+        threw = true;
+        open = 0;
+    }
+
+    // Release active count and thread-local marker before callback_failed drains.
+    guard.release();
+
+    if (fault.code && loader) {
+        try {
+            loader->external_menu_fault(*plugin, "external menu is_open: " + fault_message(fault));
+        } catch (...) {}
+        return 0;
+    }
+    if (threw && loader) {
+        try {
+            loader->external_menu_fault(*plugin, "external menu is_open threw a C++ exception");
+        } catch (...) {}
+        return 0;
+    }
+    return open ? 1u : 0u;
+}
 
 }  // namespace
 
 Loader::Loader(Config config) : config_(std::move(config)), plugin_dir_(utf8(config_.plugin_dir)) {
+    external_menu_ = std::make_unique<ExternalMenuState>();
+    external_menu_->loader = this;
+    external_menu_->crash_context_sink = config_.crash_context_sink;
+    external_menu_->published = {sizeof(bsx_overlay_state_service_v1), BSX_OVERLAY_STATE_VERSION,
+                                 external_menu_.get(), &call_external_menu};
     for (auto& off : events_off_) off.store(false);
     log_ = std::make_unique<BufferedLog>(config_.log_path, [this] { reclaim_snapshots(); });
     if (!config_.settings) config_.settings = std::make_shared<settings::Document>(
@@ -363,6 +462,18 @@ Loader::Loader(Config config) : config_(std::move(config)), plugin_dir_(utf8(con
 
 Loader::~Loader() {
     // The host stops event producers before destroying a loader. The ASI keeps it resident.
+    if (external_menu_) {
+        bool need_drain = false;
+        {
+            std::lock_guard<std::mutex> lock(external_menu_->mutex);
+            if (external_menu_->plugin) {
+                external_menu_->enabled = false;
+                ++external_menu_->draining;
+                need_drain = true;
+            }
+        }
+        if (need_drain) drain_external_menu();
+    }
 #if defined(_WIN32)
     cosave_.reset(); // finish worker before unloading callback owners/logging
 #endif
@@ -620,13 +731,14 @@ void Loader::load(bsx_plugin& p) {
 void Loader::decide(bsx_plugin& p, bsx_plugin_state state, std::string reason) {
     void* unload = nullptr;
     std::size_t dropped = 0;
+    bool need_drain_external_menu = false;
     std::vector<std::shared_ptr<Subscription>> replay_saves;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         p.state = state;
         p.reason = std::move(reason);
         p.decided = true;
-        if (state != BSX_PLUGIN_LOADED) dropped = stop_callbacks_locked(p);
+        if (state != BSX_PLUGIN_LOADED) dropped = stop_callbacks_locked(p, &need_drain_external_menu);
         else {
             p.ready.store(true);
             if (p.api_version >= 2) {
@@ -644,6 +756,7 @@ void Loader::decide(bsx_plugin& p, bsx_plugin_state state, std::string reason) {
             p.load = nullptr;
         }
     }
+    if (need_drain_external_menu) drain_external_menu();
     for (const auto& s : replay_saves) queue_save_replay(&p, s);
     log_dropped(p, dropped);
     if (unload) close_module(unload);  // not under mutex_: its DllMain may call into BSX
@@ -946,9 +1059,17 @@ void Loader::push_deferred_locked(Deferred* call) {
     deferred_pending_.store(true);
 }
 
-std::size_t Loader::stop_callbacks_locked(bsx_plugin& plugin) {
+std::size_t Loader::stop_callbacks_locked(bsx_plugin& plugin, bool* out_drain_external_menu) {
     plugin.callbacks_off.store(true);
     plugin.ready.store(false);
+    if (external_menu_) {
+        std::lock_guard<std::mutex> lock(external_menu_->mutex);
+        if (external_menu_->plugin == &plugin) {
+            external_menu_->enabled = false;
+            ++external_menu_->draining;
+            if (out_drain_external_menu) *out_drain_external_menu = true;
+        }
+    }
     subscriptions_.erase(std::remove_if(subscriptions_.begin(), subscriptions_.end(), [&](const auto& s) {
         if (s->plugin != &plugin) return false;
         s->active = false;
@@ -962,6 +1083,22 @@ std::size_t Loader::stop_callbacks_locked(bsx_plugin& plugin) {
     return plugin.queued_calls.load(); // nodes are cancelled here, reclaimed at FRAME/shutdown
 }
 
+void Loader::drain_external_menu() {
+    if (!external_menu_) return;
+    std::unique_lock<std::mutex> lock(external_menu_->mutex);
+    external_menu_->idle.wait(lock, [&] { return external_menu_->active == 0; });
+    if (external_menu_->draining > 0) --external_menu_->draining;
+    if (external_menu_->draining == 0) {
+        external_menu_->plugin = nullptr;
+        external_menu_->source = {};
+        external_menu_->idle.notify_all();
+    }
+}
+
+void Loader::external_menu_fault(bsx_plugin& plugin, const std::string& reason) {
+    callback_failed(plugin, reason);
+}
+
 void Loader::log_dropped(bsx_plugin& plugin, std::size_t count) {
     if (count) log(&plugin, BSX_LOG_WARN, "dropped " + std::to_string(count) +
                   " deferred call(s): plugin is switched off");
@@ -969,11 +1106,13 @@ void Loader::log_dropped(bsx_plugin& plugin, std::size_t count) {
 
 void Loader::callback_failed(bsx_plugin& plugin, const std::string& reason) {
     std::size_t dropped;
+    bool need_drain_external_menu = false;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         if (plugin.callbacks_off.exchange(true)) return;
-        dropped = stop_callbacks_locked(plugin);
+        dropped = stop_callbacks_locked(plugin, &need_drain_external_menu);
     }
+    if (need_drain_external_menu) drain_external_menu();
     log_dropped(plugin, dropped);
     // Host fault diagnostics bypass plugin rate limiting and flush all preceding lines.
     if (log_) log_->write(plugin.name, BSX_LOG_ERROR, reason, true);
@@ -1130,6 +1269,7 @@ void Loader::set_status(bsx_plugin* plugin, const char* text) {
 bsx_result Loader::register_service(bsx_plugin* plugin, const char* name, void* ptr) {
     if (!plugin || !name || !*name || !ptr) return BSX_E_ARGS;
     if (std::strcmp(name, "BSX.Status/1") == 0 || std::strcmp(name, BSX_HOTKEYS_SERVICE) == 0 ||
+        std::strcmp(name, BSX_EXTERNAL_MENU_HOST_SERVICE) == 0 ||
         std::strcmp(name, BSX_COSAVE_SERVICE) == 0 || std::strcmp(name, window_input_service) == 0) return BSX_E_ARGS;
     std::lock_guard<std::mutex> lock(mutex_);
     if (!accepting_work(*plugin)) return BSX_E_ARGS;
@@ -1139,10 +1279,68 @@ bsx_result Loader::register_service(bsx_plugin* plugin, const char* name, void* 
     return BSX_OK;
 }
 
+bsx_result Loader::register_external_menu(bsx_plugin* plugin,
+                                          const bsx_external_menu_registration* registration) {
+    if (!plugin || !registration || !registration->is_open ||
+        registration->api_version != BSX_EXTERNAL_MENU_REGISTRATION_VERSION ||
+        registration->struct_size < sizeof(bsx_external_menu_registration)) {
+        return BSX_E_ARGS;
+    }
+    bsx_external_menu_registration copied{};
+    copied.struct_size = sizeof(copied);
+    copied.api_version = registration->api_version;
+    copied.context = registration->context;
+    copied.is_open = registration->is_open;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!accepting_work(*plugin)) return BSX_E_ARGS;
+        std::lock_guard<std::mutex> menu_lock(external_menu_->mutex);
+        if (external_menu_->plugin != nullptr || external_menu_->draining > 0) return BSX_E_ARGS;
+        external_menu_->plugin = plugin;
+        external_menu_->source = copied;
+        external_menu_->enabled = true;
+    }
+    try { log(plugin, BSX_LOG_INFO, "external menu state registered"); } catch (...) {}
+    return BSX_OK;
+}
+
+bsx_result Loader::unregister_external_menu(bsx_plugin* plugin) {
+    if (!plugin || !external_menu_) return BSX_E_ARGS;
+    if (t_in_external_menu_callback == external_menu_.get()) return BSX_E_ARGS;
+    bool was_enabled = false;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        const bool accepting = accepting_work(*plugin);
+        std::lock_guard<std::mutex> menu_lock(external_menu_->mutex);
+        if (!external_menu_->plugin) {
+            return accepting ? BSX_E_NOT_FOUND : BSX_E_ARGS;
+        }
+        if (external_menu_->plugin != plugin) return BSX_E_ARGS;
+        was_enabled = external_menu_->enabled;
+        external_menu_->enabled = false;
+        ++external_menu_->draining;
+    }
+    drain_external_menu();
+    if (was_enabled) {
+        try { log(plugin, BSX_LOG_INFO, "external menu state unregistered"); } catch (...) {}
+        return BSX_OK;
+    }
+    return BSX_E_NOT_FOUND;
+}
+
 void* Loader::get_service(const char* name) {
     if (!name || !*name) return nullptr;
     if (std::strcmp(name, "BSX.Status/1") == 0) return &status_service;
     if (std::strcmp(name, BSX_HOTKEYS_SERVICE) == 0) return &hotkeys_service;
+    if (std::strcmp(name, BSX_EXTERNAL_MENU_HOST_SERVICE) == 0) return &external_menu_host_service;
+    if (std::strcmp(name, BSX_EXTERNAL_MENU_STATE_SERVICE_V1) == 0 && external_menu_) {
+        std::lock_guard<std::mutex> menu_lock(external_menu_->mutex);
+        if (external_menu_->enabled && external_menu_->plugin &&
+            external_menu_->plugin->ready.load(std::memory_order_acquire) &&
+            !external_menu_->plugin->callbacks_off.load(std::memory_order_acquire)) {
+            return &external_menu_->published;
+        }
+    }
 #if defined(_WIN32)
     if (std::strcmp(name, BSX_COSAVE_SERVICE) == 0) { auto* co = cosave(); return co ? co->service() : nullptr; }
     if (std::strcmp(name, window_input_service) == 0) return window_input_ ? window_input_->service() : nullptr;
@@ -1159,7 +1357,8 @@ void* Loader::get_public_service(const char* name) {
 #if defined(_WIN32)
     if (std::strcmp(name, window_input_service) == 0) return nullptr;
 #endif
-    if (std::strcmp(name, "BSX.Lua.Approval/1") == 0 ||
+    if (std::strcmp(name, BSX_EXTERNAL_MENU_HOST_SERVICE) == 0 ||
+        std::strcmp(name, "BSX.Lua.Approval/1") == 0 ||
         std::strcmp(name, "BSX.Lua.Approval/2") == 0 ||
         std::strcmp(name, "BSX.Lua.Console/1") == 0)
         return nullptr;

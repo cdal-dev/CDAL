@@ -4,6 +4,10 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- **Managed external menu state host service (`bsx/include/bsx/external_menu.h`, `bsx/src/loader.{hpp,cpp}`, `bsx/src/callback_guard.{hpp,cpp}`, `bsx/tests/test_helpers.cpp`):**
+  - Added the built-in BSX API 3 service `"BSX.ExternalMenu.Host/1"` (`bsx_external_menu_host_service_v1`, hidden from standalone `bsx_get_service` lookups) providing `register_external_menu` and `unregister_external_menu` backed by a loader-owned, SEH-guarded, drainable `"BSX.ExternalMenu.State/1"` proxy without bumping `BSX_API_VERSION`.
+  - Preserved raw `register_service(self, "BSX.ExternalMenu.State/1", ...)` as a backward-compatible fallback when no managed registration is active, and added unit tests covering load-time registration (success and failure), cross-thread drain, concurrent and re-entrant unregistration, `callback_failed` drain without holding `Loader::mutex_`, and exception isolation in `is_open`.
+
 - **External menu state in `bsx.ui.mouse()` & bridge documentation (`bsx/lua/ui.cpp`, `bsx/lua/service.h`, `bsx/lua/types/bsx.lua`, `python/cdal_tools/docs_check.py`, `docs/`):**
   - Updated `bsx.ui.mouse()` to query `"BSX.ExternalMenu.State/1"` dynamically alongside `"BSX.Overlay.State/2"` / `"BSX.Overlay.State/1"`, adding `external_menu_open` to `BsxUiMouseState` (kept distinct from `overlay_open`) and regenerating `studio/app/src/lib/bsx_api_catalog.ts`; classified `studio/app/src/lib/bsx_api_catalog.ts` as generated in `docs_check.py`.
   - Clarified across [INTEROP.md](docs/guides/INTEROP.md), [BSX_INTEGRATION.md](docs/guides/BSX_INTEGRATION.md), [bsx/README.md](bsx/README.md), [service.h](bsx/lua/service.h), [API.md](docs/agents/API.md), and [MAINTAINER_NOTES.md](docs/agents/MAINTAINER_NOTES.md) that `bsx_get_service` is a read-only lookup, documented how external mod-menu bridges register `"BSX.ExternalMenu.State/1"` as a BSX plugin via `register_service` alongside `BSX.Status/1`, `BSX.Lua.UI/5`, and `BSX.Lua.Settings/1` details, and fixed the stale `32`-panel cap note in [API.md](docs/agents/API.md) (`BSX_LUA_UI_V5_MAX_PANELS` is `64`).

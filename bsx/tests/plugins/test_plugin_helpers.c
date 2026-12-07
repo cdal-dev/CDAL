@@ -1,4 +1,5 @@
 #include <bsx/bsx.h>
+#include <bsx/external_menu.h>
 
 #if TP_CASE == 1
 #define NAME "Helpers"
@@ -33,6 +34,9 @@ static void later(void* user) {
 static void ignored_event(uint32_t event, const void* data, void* user) {
     (void)event; (void)data; (void)user;
 }
+static uint8_t load_time_is_open(void* user) {
+    return user ? 1u : 0u;
+}
 
 BSX_EXPORT const bsx_plugin_info* bsx_plugin_query(void) { return &info; }
 BSX_EXPORT int bsx_plugin_load(const bsx_interface* api) {
@@ -45,8 +49,30 @@ BSX_EXPORT int bsx_plugin_load(const bsx_interface* api) {
     /* The test sends a frame here, after defer queued work but before load completes. */
     if (api->subscribe(api->self, BSX_EVENT_SAVE_LOAD, ignored_event, NULL) != BSX_OK) return 0;
 #elif TP_CASE == 4
+    {
+        const bsx_external_menu_host_service_v1* host =
+            (const bsx_external_menu_host_service_v1*)api->get_service(BSX_EXTERNAL_MENU_HOST_SERVICE);
+        if (host && host->register_external_menu) {
+            bsx_external_menu_registration reg = {
+                sizeof reg, BSX_EXTERNAL_MENU_REGISTRATION_VERSION, (void*)api, load_time_is_open
+            };
+            if (host->register_external_menu(api->self, &reg) != BSX_OK) return 0;
+            if (api->get_service(BSX_EXTERNAL_MENU_STATE_SERVICE_V1) != NULL) return 0;
+        }
+    }
     api->defer(api->self, later, NULL);
     return 0;
+#elif TP_CASE == 6
+    {
+        const bsx_external_menu_host_service_v1* host =
+            (const bsx_external_menu_host_service_v1*)api->get_service(BSX_EXTERNAL_MENU_HOST_SERVICE);
+        if (!host || !host->register_external_menu) return 0;
+        bsx_external_menu_registration reg = {
+            sizeof reg, BSX_EXTERNAL_MENU_REGISTRATION_VERSION, (void*)api, load_time_is_open
+        };
+        if (host->register_external_menu(api->self, &reg) != BSX_OK) return 0;
+        if (api->get_service(BSX_EXTERNAL_MENU_STATE_SERVICE_V1) != NULL) return 0;
+    }
 #endif
     return 1;
 }

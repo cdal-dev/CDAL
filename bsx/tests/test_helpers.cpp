@@ -173,6 +173,175 @@ void test_settings(const bsx_interface& api, const bsx_interface& other, const b
 }
 
 void throwing_event(std::uint32_t, const void*, void*) { throw std::runtime_error("fixture"); }
+
+struct ExternalMenuFixture {
+    std::atomic<int> calls{0};
+    std::atomic<bool> open{true};
+    std::promise<void>* entered = nullptr;
+    std::shared_future<void> release;
+    const bsx_external_menu_host_service_v1* reenter_host = nullptr;
+    bsx_plugin* reenter_plugin = nullptr;
+    std::atomic<int> reenter_result{BSX_OK};
+    bool should_throw = false;
+};
+
+uint8_t external_menu_is_open(void* user) {
+    auto& f = *static_cast<ExternalMenuFixture*>(user);
+    const int n = ++f.calls;
+    if (f.should_throw) throw std::runtime_error("external menu boom");
+    if (f.reenter_host && f.reenter_plugin) {
+        f.reenter_result.store(f.reenter_host->unregister_external_menu(f.reenter_plugin));
+    }
+    if (f.entered && n == 1) f.entered->set_value();
+    if (f.release.valid()) f.release.wait();
+    return f.open.load() ? 1u : 0u;
+}
+
+uint8_t raw_fallback_is_open(void*) { return 1u; }
+
+void test_external_menu(bsx::Loader& loader, const bsx_interface& api,
+                        const bsx_interface& other, const bsx_interface& load_owner) {
+    const auto* host = static_cast<const bsx_external_menu_host_service_v1*>(
+        api.get_service(BSX_EXTERNAL_MENU_HOST_SERVICE));
+    CHECK(host && host->struct_size >= sizeof(*host) &&
+          host->api_version == BSX_EXTERNAL_MENU_HOST_VERSION &&
+          host->register_external_menu && host->unregister_external_menu);
+    CHECK(loader.get_public_service(BSX_EXTERNAL_MENU_HOST_SERVICE) == nullptr);
+    int dummy = 0;
+    CHECK(api.register_service(api.self, BSX_EXTERNAL_MENU_HOST_SERVICE, &dummy) == BSX_E_ARGS);
+    if (!host) return;
+
+    // NeedsFutureHeaders registered during bsx_plugin_load and succeeded; FailsHelpers also registered
+    // during bsx_plugin_load but failed and was cleared automatically.
+    const auto* load_svc = static_cast<const bsx_overlay_state_service_v1*>(
+        api.get_service(BSX_EXTERNAL_MENU_STATE_SERVICE_V1));
+    CHECK(load_svc && load_svc->struct_size == sizeof(*load_svc) &&
+          load_svc->api_version == BSX_OVERLAY_STATE_VERSION && load_svc->is_open);
+    CHECK(loader.get_public_service(BSX_EXTERNAL_MENU_STATE_SERVICE_V1) == load_svc);
+    CHECK(load_svc && load_svc->is_open(load_svc->context) == 1u);
+    CHECK(host->unregister_external_menu(api.self) == BSX_E_ARGS);
+    CHECK(host->unregister_external_menu(load_owner.self) == BSX_OK);
+    CHECK(api.get_service(BSX_EXTERNAL_MENU_STATE_SERVICE_V1) == nullptr);
+    CHECK(load_svc && load_svc->is_open(load_svc->context) == 0u);
+
+    // Backward compatibility: raw register_service works as fallback when no managed registration is active.
+    bsx_overlay_state_service_v1 raw_svc{sizeof raw_svc, BSX_OVERLAY_STATE_VERSION, nullptr, &raw_fallback_is_open};
+    CHECK(api.register_service(api.self, BSX_EXTERNAL_MENU_STATE_SERVICE_V1, &raw_svc) == BSX_OK);
+    CHECK(api.get_service(BSX_EXTERNAL_MENU_STATE_SERVICE_V1) == &raw_svc);
+    CHECK(loader.get_public_service(BSX_EXTERNAL_MENU_STATE_SERVICE_V1) == &raw_svc);
+
+    // Argument and struct_size validation (including forward-compatible larger struct_size).
+    ExternalMenuFixture fixture;
+    bsx_external_menu_registration reg{sizeof reg, BSX_EXTERNAL_MENU_REGISTRATION_VERSION,
+                                       &fixture, &external_menu_is_open};
+    CHECK(host->register_external_menu(nullptr, &reg) == BSX_E_ARGS);
+    CHECK(host->register_external_menu(api.self, nullptr) == BSX_E_ARGS);
+    auto bad = reg; bad.is_open = nullptr;
+    CHECK(host->register_external_menu(api.self, &bad) == BSX_E_ARGS);
+    bad = reg; bad.api_version = 99u;
+    CHECK(host->register_external_menu(api.self, &bad) == BSX_E_ARGS);
+    bad = reg; bad.struct_size = offsetof(bsx_external_menu_registration, is_open);
+    CHECK(host->register_external_menu(api.self, &bad) == BSX_E_ARGS);
+    struct ExtendedReg { bsx_external_menu_registration base; uint64_t extra; };
+    ExtendedReg ext{reg, 0x1234u};
+    ext.base.struct_size = sizeof(ext);
+    CHECK(host->register_external_menu(api.self, &ext.base) == BSX_OK);
+
+    // Managed registration takes precedence over raw fallback; double-register rejected.
+    const auto* managed_svc = static_cast<const bsx_overlay_state_service_v1*>(
+        api.get_service(BSX_EXTERNAL_MENU_STATE_SERVICE_V1));
+    CHECK(managed_svc == load_svc);
+    CHECK(loader.get_public_service(BSX_EXTERNAL_MENU_STATE_SERVICE_V1) == managed_svc);
+    CHECK(managed_svc->is_open(managed_svc->context) == 1u && fixture.calls == 1);
+    CHECK(host->register_external_menu(api.self, &reg) == BSX_E_ARGS);
+    CHECK(host->register_external_menu(other.self, &reg) == BSX_E_ARGS);
+    fixture.open = false;
+    CHECK(managed_svc->is_open(managed_svc->context) == 0u && fixture.calls == 2);
+
+    // Re-entrant unregister from inside is_open returns BSX_E_ARGS instead of deadlocking.
+    fixture.open = true;
+    fixture.reenter_host = host;
+    fixture.reenter_plugin = api.self;
+    CHECK(managed_svc->is_open(managed_svc->context) == 1u);
+    CHECK(fixture.reenter_result.load() == BSX_E_ARGS);
+    fixture.reenter_host = nullptr;
+    fixture.reenter_plugin = nullptr;
+
+    // Cross-thread drain + concurrent same-plugin unregister + foreign-plugin unregister during drain.
+    std::promise<void> entered, release;
+    fixture.calls = 0;
+    fixture.entered = &entered;
+    fixture.release = release.get_future().share();
+    auto caller = std::async(std::launch::async, [&] {
+        return managed_svc->is_open(managed_svc->context);
+    });
+    CHECK(entered.get_future().wait_for(5s) == std::future_status::ready);
+    auto unreg1 = std::async(std::launch::async, [&] { return host->unregister_external_menu(api.self); });
+    auto unreg2 = std::async(std::launch::async, [&] { return host->unregister_external_menu(api.self); });
+    CHECK(unreg1.wait_for(25ms) == std::future_status::timeout);
+    CHECK(unreg2.wait_for(25ms) == std::future_status::timeout);
+    CHECK(host->unregister_external_menu(other.self) == BSX_E_ARGS);
+    CHECK(host->register_external_menu(other.self, &reg) == BSX_E_ARGS);
+    release.set_value();
+    CHECK(caller.get() == 1u);
+    const bsx_result r1 = unreg1.get();
+    const bsx_result r2 = unreg2.get();
+    CHECK((r1 == BSX_OK && r2 == BSX_E_NOT_FOUND) || (r1 == BSX_E_NOT_FOUND && r2 == BSX_OK));
+    CHECK(managed_svc->is_open(managed_svc->context) == 0u);
+    // Raw fallback resumes once managed registration is unregistered.
+    CHECK(api.get_service(BSX_EXTERNAL_MENU_STATE_SERVICE_V1) == &raw_svc);
+    CHECK(host->unregister_external_menu(api.self) == BSX_E_NOT_FOUND);
+
+    // Re-registration by same plugin, then by another plugin.
+    fixture.entered = nullptr;
+    fixture.release = {};
+    fixture.calls = 0;
+    CHECK(host->register_external_menu(api.self, &reg) == BSX_OK);
+    CHECK(managed_svc->is_open(managed_svc->context) == 1u && fixture.calls == 1);
+    CHECK(host->unregister_external_menu(api.self) == BSX_OK);
+    CHECK(host->register_external_menu(other.self, &reg) == BSX_OK);
+    CHECK(managed_svc->is_open(managed_svc->context) == 1u && fixture.calls == 2);
+
+    // Automatic drain via callback_failed while another thread concurrently calls get_service().
+    std::promise<void> fail_entered, fail_release;
+    fixture.calls = 0;
+    fixture.entered = &fail_entered;
+    fixture.release = fail_release.get_future().share();
+    auto fail_caller = std::async(std::launch::async, [&] {
+        return managed_svc->is_open(managed_svc->context);
+    });
+    CHECK(fail_entered.get_future().wait_for(5s) == std::future_status::ready);
+    CHECK(other.subscribe(other.self, BSX_EVENT_EQUIP, throwing_event, nullptr) == BSX_OK);
+    auto fail_trigger = std::async(std::launch::async, [&] {
+        loader.send(BSX_EVENT_EQUIP, nullptr);
+    });
+    // While callback_failed is draining external_menu_, get_service must not deadlock on Loader::mutex_.
+    std::this_thread::sleep_for(20ms);
+    CHECK(api.get_service("BSX.Status/1") != nullptr);
+    CHECK(fail_trigger.wait_for(10ms) == std::future_status::timeout);
+    fail_release.set_value();
+    CHECK(fail_caller.get() == 1u);
+    fail_trigger.get();
+    CHECK(managed_svc->is_open(managed_svc->context) == 0u);
+    CHECK(host->register_external_menu(other.self, &reg) == BSX_E_ARGS);
+    CHECK(host->unregister_external_menu(other.self) == BSX_E_ARGS);
+
+    // Exception inside is_open disables the faulty plugin cleanly without self-deadlock.
+    ExternalMenuFixture throwing_fixture;
+    throwing_fixture.should_throw = true;
+    bsx_external_menu_registration throw_reg{sizeof throw_reg, BSX_EXTERNAL_MENU_REGISTRATION_VERSION,
+                                             &throwing_fixture, &external_menu_is_open};
+    CHECK(host->register_external_menu(load_owner.self, &throw_reg) == BSX_OK);
+    CHECK(managed_svc->is_open(managed_svc->context) == 0u);
+    CHECK(host->register_external_menu(load_owner.self, &throw_reg) == BSX_E_ARGS);
+    // Healthy plugin can still register after another plugin faulted.
+    fixture.entered = nullptr;
+    fixture.release = {};
+    fixture.calls = 0;
+    CHECK(host->register_external_menu(api.self, &reg) == BSX_OK);
+    CHECK(managed_svc->is_open(managed_svc->context) == 1u);
+    CHECK(host->unregister_external_menu(api.self) == BSX_OK);
+}
 struct ThrowDeferred { const bsx_interface* api; int* calls; };
 void throwing_deferred(void* user) {
     const auto& d = *static_cast<ThrowDeferred*>(user);
@@ -217,8 +386,9 @@ int main(int argc, char** argv) {
     const auto* api = static_cast<const bsx_interface*>(loader.get_service("Helpers"));
     const auto* other = static_cast<const bsx_interface*>(loader.get_service("FutureHeaders"));
     const auto* short_info = static_cast<const bsx_interface*>(loader.get_service("ShortInfo"));
-    CHECK(api && other && short_info);
-    if (!api || !other || !short_info) return 1;
+    const auto* load_owner = static_cast<const bsx_interface*>(loader.get_service("NeedsFutureHeaders"));
+    CHECK(api && other && short_info && load_owner);
+    if (!api || !other || !short_info || !load_owner) return 1;
     CHECK(loader.is_loaded("FrozenAPI1") && loader.is_loaded("NeedsFutureHeaders"));
     CHECK(!loader.is_loaded("NeedsNewAPI") && !loader.is_loaded("FailsHelpers"));
     CHECK(loader.get_service("FailsHelpers") == nullptr);
@@ -289,8 +459,7 @@ int main(int argc, char** argv) {
 
     int dropped = 0, healthy = 0;
     CHECK(other->defer(other->self, count_deferred, &dropped) == BSX_OK);
-    CHECK(other->subscribe(other->self, BSX_EVENT_EQUIP, throwing_event, nullptr) == BSX_OK);
-    loader.send(BSX_EVENT_EQUIP, nullptr);
+    test_external_menu(loader, *api, *other, *load_owner);
     CHECK(!api->get_service("FutureHeaders"));
     CHECK(!loader.get_public_service("FutureHeaders"));
     CHECK(other->defer(other->self, count_deferred, &dropped) == BSX_E_ARGS);

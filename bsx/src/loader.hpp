@@ -6,6 +6,7 @@
 #pragma once
 
 #include <bsx/bsx.h>
+#include <bsx/external_menu.h>
 #include <bsx/status.h>
 #include <bsx/hotkeys.h>
 #include "key_observer.hpp"
@@ -20,6 +21,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <condition_variable>
 #include <string>
 #include <vector>
 #include <thread>
@@ -58,6 +60,7 @@ class BufferedLog;
 class CoSave;
 class CombatEvents;
 class WindowInput;
+struct ExternalMenuState;
 
 struct Config {
     std::filesystem::path plugin_dir;  // BSX/plugins
@@ -106,6 +109,9 @@ public:
     bsx_result register_service(bsx_plugin* plugin, const char* name, void* ptr);
     void* get_service(const char* name);
     void* get_public_service(const char* name);
+    bsx_result register_external_menu(bsx_plugin* plugin, const bsx_external_menu_registration* registration);
+    bsx_result unregister_external_menu(bsx_plugin* plugin);
+    void external_menu_fault(bsx_plugin& plugin, const std::string& reason);
     void send(std::uint32_t event, const void* data);
     void disable_event(std::uint32_t event, const std::string& reason);
     bool event_enabled(std::uint32_t event) const;
@@ -168,7 +174,8 @@ private:
     void decide(bsx_plugin& p, bsx_plugin_state state, std::string reason);
     bsx_plugin* find(const std::string& name);
     bsx_result enable_event(bsx_plugin* plugin, std::uint32_t event);
-    std::size_t stop_callbacks_locked(bsx_plugin& plugin);
+    std::size_t stop_callbacks_locked(bsx_plugin& plugin, bool* out_drain_external_menu = nullptr);
+    void drain_external_menu();
     void callback_failed(bsx_plugin& plugin, const std::string& reason);
     void log_dropped(bsx_plugin& plugin, std::size_t count);
     void publish_locked();
@@ -196,6 +203,7 @@ private:
     std::atomic<bool> deferred_pending_{false};
     std::atomic_flag draining_deferred_ = ATOMIC_FLAG_INIT;
     std::map<std::string, Service> services_;
+    std::unique_ptr<ExternalMenuState> external_menu_;
     bool loading_ = false;  // past ordering: decided plugins go to published_
     std::vector<bsx_plugin*> ordered_;
     bool prepared_ = false, early_done_ = false, rest_done_ = false;

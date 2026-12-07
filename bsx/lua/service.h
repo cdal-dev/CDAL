@@ -480,13 +480,20 @@ typedef struct bsx_lua_approval_service_v2 {
  * auto-releases and bsx.ui.mouse().external_menu_open reports when an external
  * menu is open. */
 #define BSX_OVERLAY_STATE_SERVICE_V1 "BSX.Overlay.State/1"
+#ifndef BSX_EXTERNAL_MENU_STATE_SERVICE_V1
 #define BSX_EXTERNAL_MENU_STATE_SERVICE_V1 "BSX.ExternalMenu.State/1"
+#endif
+#ifndef BSX_OVERLAY_STATE_VERSION
 #define BSX_OVERLAY_STATE_VERSION 1u
+#endif
+#ifndef BSX_OVERLAY_STATE_SERVICE_V1_DEFINED
+#define BSX_OVERLAY_STATE_SERVICE_V1_DEFINED
 typedef struct bsx_overlay_state_service_v1 {
     uint32_t struct_size, api_version;
     void* context;
     uint8_t (*is_open)(void* context);
 } bsx_overlay_state_service_v1;
+#endif
 
 #define BSX_OVERLAY_STATE_SERVICE_V2 "BSX.Overlay.State/2"
 #define BSX_OVERLAY_STATE_V2_VERSION 2u
