@@ -474,19 +474,27 @@ typedef struct bsx_lua_approval_service_v2 {
 
 /* get_service("BSX.Overlay.State/1") and get_service("BSX.ExternalMenu.State/1").
  * BSX.Overlay.State/1 is provided by BSX.Overlay. BSX.ExternalMenu.State/1 is
- * provided by an external mod-menu bridge plugin in BSX/plugins via
- * bsx_interface.register_service (BSX.asi's bsx_get_service is read-only lookup).
- * BSX.Lua queries BSX.ExternalMenu.State/1 dynamically so game.input.set_capture
- * auto-releases and bsx.ui.mouse().external_menu_open reports when an external
- * menu is open. */
+ * provided by an external mod-menu bridge plugin in BSX/plugins via the
+ * built-in "BSX.ExternalMenu.Host/1" service in bsx/include/bsx/external_menu.h
+ * (or raw bsx_interface.register_service as a fallback; BSX.asi's bsx_get_service
+ * is read-only lookup). BSX.Lua queries BSX.ExternalMenu.State/1 dynamically so
+ * game.input.set_capture auto-releases and bsx.ui.mouse().external_menu_open
+ * reports when an external menu is open. */
 #define BSX_OVERLAY_STATE_SERVICE_V1 "BSX.Overlay.State/1"
+#ifndef BSX_EXTERNAL_MENU_STATE_SERVICE_V1
 #define BSX_EXTERNAL_MENU_STATE_SERVICE_V1 "BSX.ExternalMenu.State/1"
+#endif
+#ifndef BSX_OVERLAY_STATE_VERSION
 #define BSX_OVERLAY_STATE_VERSION 1u
+#endif
+#ifndef BSX_OVERLAY_STATE_SERVICE_V1_DEFINED
+#define BSX_OVERLAY_STATE_SERVICE_V1_DEFINED
 typedef struct bsx_overlay_state_service_v1 {
     uint32_t struct_size, api_version;
     void* context;
     uint8_t (*is_open)(void* context);
 } bsx_overlay_state_service_v1;
+#endif
 
 #define BSX_OVERLAY_STATE_SERVICE_V2 "BSX.Overlay.State/2"
 #define BSX_OVERLAY_STATE_V2_VERSION 2u
