@@ -131,7 +131,7 @@ fn capability_ids(cap: &str) -> Option<&'static [&'static str]> {
             "Climate::DustTermA", "Climate::DustTermB",
             "Weather::GetRainIntensity", "Weather::GetSnowIntensity",
         ]),
-        "bus" | "ui" | "combat" | "server_stats" | "server_commands" => Some(&[]),
+        "bus" | "ui" | "hud" | "blood" | "physics" | "combat" | "camera" | "server_stats" | "server_commands" => Some(&[]),
         _ => None,
     }
 }

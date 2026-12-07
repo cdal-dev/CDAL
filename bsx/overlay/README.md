@@ -31,8 +31,10 @@ existing FRAME event.
    The updated overlay requires BSX API 3 and `[BSX] Keys=1`
    (default) plus the explicit opt-in in step 4. Restart to read ini changes.
    After opting in, press F10 to toggle; the X closes
-   the window. Focus/reset observations close it too. Dragged Mini HUD window
-   positions save automatically to `BSX/plugins/BSX.Overlay.hud.ini` on the
+   the window. Focus/reset observations close it too. Click **Pin & Play** (or press `Shift+F10`)
+   to keep the overlay visible on screen as a click-through window while mouse and keyboard return
+   to the game (`F10` then switches between **Edit** and **Play**, and `Shift+F10` hides/shows it).
+   Dragged Mini HUD window positions save automatically to `BSX/plugins/BSX.Overlay.hud.ini` on the
    game thread and restore on reload.
 4. Only for an explicitly chosen experimental test, opt in with this in
    `BSX/plugins/BSX.Overlay.dll.ini` (remove `Enabled=1` to disable it next launch):
@@ -46,11 +48,16 @@ existing FRAME event.
    StartOpen=0
    DefaultTab=Mods
    HdrPaperWhiteNits=200
+   KeepVisible=0
+   PinnedAlpha=78
    ```
 
    `ToggleKey` accepts `Insert` or `F1` through `F12`, case-sensitive; invalid
    values fall back to F10. `LogLines` accepts 1-1000; invalid values fall back to
-   200. `HdrPaperWhiteNits` accepts 80-1000 (default `200`) and scales UI paper-white
+   200. `KeepVisible=1` (saved automatically by **Pin & Play**) keeps the overlay
+   visible on screen while toggling between **Edit** and click-through **Play** on
+   `ToggleKey` (`Shift+ToggleKey` hides/shows). `PinnedAlpha` accepts `20`–`100`
+   (default `78`) for overlay window opacity during play-through mode. `HdrPaperWhiteNits` accepts 80-1000 (default `200`) and scales UI paper-white
    luminance when compositing onto HDR scRGB (`R16G16B16A16_FLOAT`) or HDR10 PQ
    (`R10G10B10A2_UNORM` + `RGB_FULL_G2084_NONE_P2020`) swap chains. Parsing uses the BSX startup ini snapshot, including its whitespace,
    duplicate-key and comment rules. The log reader reads at most 256 KiB and

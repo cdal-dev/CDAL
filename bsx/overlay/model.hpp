@@ -11,10 +11,19 @@
 #include <vector>
 
 namespace bsx::overlay {
-struct Config { unsigned toggle_key = 0x79; size_t log_lines = 200; int hdr_paper_white_nits = 200; bool debug = false, start_open = false; int default_tab = 1; }; // F10, Mods tab
+struct Config {
+    unsigned toggle_key = 0x79;
+    size_t log_lines = 200;
+    int hdr_paper_white_nits = 200;
+    bool debug = false, start_open = false;
+    int default_tab = 1; // F10, Mods tab
+    bool keep_visible = false;
+    int pinned_alpha = 78;
+};
 Config configuration(const bsx_interface&);
 unsigned toggle_key(std::string_view);
 std::string toggle_key_name(unsigned vk);
+bool save_overlay_ini_key(const std::string& ini_path, std::string_view key, std::string_view value);
 bool save_overlay_toggle_key(const std::string& ini_path, std::string_view key_name);
 int parse_tab(std::string_view);
 // COM identities only, owned/synchronized by the renderer. A creation witness
@@ -95,6 +104,8 @@ const bsx_lua_draw_service_v4* draw_service_v4(const bsx_interface&);
 const bsx_lua_textures_service_v1* textures_service(const bsx_interface&);
 bool copy_texture(const bsx_interface&, uint64_t texture_id, uint32_t& width_out, uint32_t& height_out,
                   std::vector<uint8_t>& rgba_out);
+bool has_active_draws(const bsx_interface&);
+void snapshot_draws_into(const bsx_interface&, std::vector<bsx_lua_draw_primitive_v4>& out);
 std::vector<bsx_lua_draw_primitive_v4> snapshot_draws(const bsx_interface&);
 void set_draw_viewport(const bsx_interface&, float width, float height);
 const bsx_lua_approval_service_v1* approval_service(const bsx_interface&);

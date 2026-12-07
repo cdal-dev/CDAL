@@ -611,13 +611,48 @@ int main(int argc, char** argv) {
                 out << "# keep overlay header\n[Overlay]\nEnabled=1\nToggleKey=F10\nStartOpen=0\n[Other]\nFoo=Bar\n";
             }
             CHECK(save_overlay_toggle_key(ini_path.string(), "F7"));
+            CHECK(save_overlay_ini_key(ini_path.string(), "KeepVisible", "1"));
+            CHECK(save_overlay_ini_key(ini_path.string(), "PinnedAlpha", "65"));
             {
                 std::ifstream in(ini_path, std::ios::binary);
                 const std::string txt((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
                 CHECK(txt.find("# keep overlay header") != std::string::npos);
                 CHECK(txt.find("ToggleKey=F7") != std::string::npos);
                 CHECK(txt.find("ToggleKey=F10") == std::string::npos);
+                CHECK(txt.find("KeepVisible=1") != std::string::npos);
+                CHECK(txt.find("PinnedAlpha=65") != std::string::npos);
                 CHECK(txt.find("[Other]\nFoo=Bar") != std::string::npos);
+            }
+            {
+                bsx_interface pin_api{};
+                pin_api.config_int = [](bsx_plugin*, const char*, const char* key, int32_t fallback) -> int32_t {
+                    if (std::strcmp(key, "KeepVisible") == 0) return 1;
+                    if (std::strcmp(key, "PinnedAlpha") == 0) return 65;
+                    return fallback;
+                };
+                const auto parsed = configuration(pin_api);
+                CHECK(parsed.keep_visible && parsed.pinned_alpha == 65);
+                pin_api.config_int = [](bsx_plugin*, const char*, const char* key, int32_t fallback) -> int32_t {
+                    if (std::strcmp(key, "PinnedAlpha") == 0) return 999;
+                    return fallback;
+                };
+                CHECK(configuration(pin_api).pinned_alpha == 78);
+
+                App pin_app;
+                pin_app.open = true;
+                pin_app.keep_visible = false;
+                pin_app.play_through = false;
+                CHECK(pin_app.is_interactive());
+                bool click_pin = false;
+                WidgetsV1 pin_w = tog_widgets;
+                pin_w.button = [](const char* label) -> bool {
+                    return false;
+                };
+                (void)click_pin;
+                pin_app.play_through = true;
+                CHECK(!pin_app.is_interactive() && pin_app.open.load());
+                pin_app.play_through = false;
+                CHECK(pin_app.is_interactive());
             }
             std::filesystem::remove(ini_path);
         }
@@ -810,8 +845,17 @@ int main(int argc, char** argv) {
                 return nullptr;
             };
             App w4_app;
+            CHECK(has_active_draws(w4_api));
             w4_app.model.draws = snapshot_draws(w4_api);
             CHECK(w4_app.model.draws.size() == 1);
+            std::vector<bsx_lua_draw_primitive_v4> reused_draws;
+            snapshot_draws_into(w4_api, reused_draws);
+            CHECK(reused_draws.size() == 1 && reused_draws[0].font_id == BSX_LUA_FONT_IMPACT);
+            bsx_interface no_draw_api = w4_api;
+            no_draw_api.get_service = [](const char*) -> void* { return nullptr; };
+            CHECK(!has_active_draws(no_draw_api));
+            snapshot_draws_into(no_draw_api, reused_draws);
+            CHECK(reused_draws.empty());
             CHECK(w4_app.model.draws[0].font_id == BSX_LUA_FONT_IMPACT);
             CHECK(w4_app.model.draws[0].text_style == BSX_LUA_TEXT_STYLE_OUTLINE);
             static uint8_t seen_font = 0, seen_style = 0;
@@ -1361,6 +1405,87 @@ int main(int argc, char** argv) {
             CHECK(sb.pending_commands[0] == ":pause long_mod");
             CHECK(sb.pending_commands[1] == ":resume paused_mod");
             CHECK(sb.pending_commands[2] == ":reload broken_mod");
+        }
+        {
+            // Regression: unclosed sibling Section widgets inside a TabItem must unwind on
+            // EndTabItem (and sibling Section must close the prior Section) in both direct
+            // contents() and record_ui()/replay_ui() paths.
+            App tab_app;
+            tab_app.active_tab = 1;
+            tab_app.structured_ui = true;
+            tab_app.selected_mod_owner = "tab_mod";
+            tab_app.model.script_rows = {{"tab_mod", "Tab Mod", "on", true, false}};
+            bsx_lua_ui_panel_v5 p{};
+            p.panel_id = 501;
+            strcpy_s(p.owner, "tab_mod");
+            strcpy_s(p.title, "Blood & Arena");
+            uint32_t wi = 0;
+            auto add_w = [&](uint32_t kind, const char* lbl, uint8_t bval = 1u) {
+                auto& w = p.widgets[wi];
+                w.widget_id = 1000u + wi;
+                w.kind = kind;
+                w.bool_value = bval;
+                if (lbl) strcpy_s(w.label, lbl);
+                ++wi;
+            };
+            add_w(BSX_LUA_UI_TAB_BAR, "BloodArenaTabs");
+            add_w(BSX_LUA_UI_TAB_ITEM, "Blood & Gore");
+            add_w(BSX_LUA_UI_SECTION, "Presets", 0);
+            add_w(BSX_LUA_UI_TEXT, "HiddenInPresets");
+            add_w(BSX_LUA_UI_SECTION, "Body Blood", 1);
+            add_w(BSX_LUA_UI_TEXT, "VisibleInBodyBlood");
+            add_w(BSX_LUA_UI_END_TAB_ITEM, "");
+            add_w(BSX_LUA_UI_TAB_ITEM, "Test Arena & Spawner");
+            add_w(BSX_LUA_UI_SECTION, "Actor Spawner", 1);
+            add_w(BSX_LUA_UI_BUTTON, "Spawn Selected");
+            add_w(BSX_LUA_UI_END_TAB_ITEM, "");
+            add_w(BSX_LUA_UI_END_TAB_BAR, "");
+            p.widget_count = wi;
+            tab_app.model.script_panels = {p};
+
+            static std::vector<std::string> seen_tabs, seen_texts, seen_buttons;
+            static int tab_balance = 0, bar_balance = 0;
+            auto run_check = [&](bool via_replay) {
+                seen_tabs.clear(); seen_texts.clear(); seen_buttons.clear();
+                tab_balance = 0; bar_balance = 0;
+                WidgetsV1 ui{
+                    [](const char* t) { if (t) seen_texts.emplace_back(t); },
+                    [] {}, [](const char*) { return true; },
+                    [](char*, size_t) { return false; },
+                    [](const char* b) { if (b) seen_buttons.emplace_back(b); return false; },
+                    [](const char*, bool*) { return false; },
+                    [](const char*, float*, float, float) { return false; },
+                    [](int) {}, [] {}
+                };
+                ui.begin_child = [](const char*, float, float, bool) { return true; };
+                ui.end_child = [] {};
+                ui.selectable = [](const char*, bool) { return false; };
+                ui.collapsing_header = [](const char* lbl, bool def_open) {
+                    return (lbl && std::strcmp(lbl, "Presets") == 0) ? false : def_open;
+                };
+                ui.begin_tab_bar = [](const char*) { ++bar_balance; return true; };
+                ui.end_tab_bar = [] { --bar_balance; };
+                ui.begin_tab_item = [](const char* lbl) {
+                    if (lbl) seen_tabs.emplace_back(lbl);
+                    ++tab_balance;
+                    return true;
+                };
+                ui.end_tab_item = [] { --tab_balance; };
+                if (via_replay) {
+                    record_ui(tab_app);
+                    replay_ui(tab_app, ui);
+                } else {
+                    contents(tab_app, ui);
+                }
+                CHECK(bar_balance == 0 && tab_balance == 0);
+                CHECK(seen_tabs.size() == 2);
+                CHECK(seen_tabs[0] == "Blood & Gore" && seen_tabs[1] == "Test Arena & Spawner");
+                CHECK(std::find(seen_texts.begin(), seen_texts.end(), "HiddenInPresets") == seen_texts.end());
+                CHECK(std::find(seen_texts.begin(), seen_texts.end(), "VisibleInBodyBlood") != seen_texts.end());
+                CHECK(std::find(seen_buttons.begin(), seen_buttons.end(), "Spawn Selected") != seen_buttons.end());
+            };
+            run_check(false);
+            run_check(true);
         }
         const auto root = std::filesystem::u8path(argv[1]); std::filesystem::create_directories(root);
         const auto log = root / "tail.log";

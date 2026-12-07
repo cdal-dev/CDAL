@@ -833,8 +833,9 @@ void game(const fs::path& root) {
     CHECK(parse_manifest(R"({"name":"a","version":"1","lua_api":6})").lua_api == 6);
     CHECK(parse_manifest(R"({"name":"a","version":"1","lua_api":7})").lua_api == 7);
     CHECK(parse_manifest(R"({"name":"a","version":"1","lua_api":8})").lua_api == 8);
+    CHECK(parse_manifest(R"({"name":"a","version":"1","lua_api":9})").lua_api == 9);
     bool refused = false;
-    try { parse_manifest(R"({"name":"a","version":"1","lua_api":9})"); } catch (...) { refused = true; }
+    try { parse_manifest(R"({"name":"a","version":"1","lua_api":10})"); } catch (...) { refused = true; }
     CHECK(refused);
 }
 // Synthetic objects with the checked inventory/equipment layouts. No game files.
@@ -1630,6 +1631,7 @@ void request_events(const fs::path& root) {
 #include "rule_examples_more_tests.inc"
 #include "rule_examples_gap_tests.inc"
 #include "api8_tests.inc"
+#include "api9_tests.inc"
 #include "console_tests.inc"
 #include "cosave_tests.inc"
 #include "keys_tests.inc"
@@ -1736,6 +1738,7 @@ int main(int argc, char** argv) {
             clock_fast_forward_example(root / "clock_fast"); clock_slow_preview_example(root / "clock_slow");
         }
         else if (which == "api8") api8_tests(root);
+        else if (which == "api9") api9_tests(root);
         else if (which == "config") configs(root);
         else if (which == "reload") reload(root);
         else if (which == "debounce") debounce(root);

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <type_traits>
 
@@ -102,6 +103,44 @@ void handle_overlay_command(App& a, std::string_view cmd) {
     if (cmd == "@tab:2") { a.active_tab = 2; return; }
     if (cmd == "@tab:3") { a.active_tab = 3; return; }
     if (cmd == "@tab:4") { a.active_tab = 4; return; }
+    if (cmd == "@pin_play") {
+        a.keep_visible.store(true, std::memory_order_relaxed);
+        a.play_through.store(true, std::memory_order_relaxed);
+        a.clear_input = true;
+        a.capturing_hotkey = false;
+        a.capture_is_overlay_toggle = false;
+        a.pending_keep_visible_save.store(true, std::memory_order_relaxed);
+        return;
+    }
+    if (cmd == "@play_now") {
+        if (a.open.load(std::memory_order_relaxed)) {
+            a.keep_visible.store(true, std::memory_order_relaxed);
+            a.play_through.store(true, std::memory_order_relaxed);
+            a.clear_input = true;
+            a.capturing_hotkey = false;
+            a.capture_is_overlay_toggle = false;
+            a.pending_keep_visible_save.store(true, std::memory_order_relaxed);
+        }
+        return;
+    }
+    if (cmd == "@pin_toggle") {
+        const bool next = !a.keep_visible.load(std::memory_order_relaxed);
+        a.keep_visible.store(next, std::memory_order_relaxed);
+        if (!next) a.play_through.store(false, std::memory_order_relaxed);
+        a.pending_keep_visible_save.store(true, std::memory_order_relaxed);
+        return;
+    }
+    if (cmd.rfind("@pinned_alpha:", 0) == 0) {
+        int val = a.config.pinned_alpha;
+        const auto s = cmd.substr(14);
+        if (!s.empty()) {
+            const int parsed = std::atoi(std::string(s).c_str());
+            if (parsed >= 20 && parsed <= 100) val = parsed;
+        }
+        a.config.pinned_alpha = std::clamp(val, 20, 100);
+        a.pending_pinned_alpha_save.store(true, std::memory_order_relaxed);
+        return;
+    }
     if (cmd == "@filter:0") { a.log_filter = 0; return; }
     if (cmd == "@filter:1") { a.log_filter = 1; return; }
     if (cmd == "@filter:2") { a.log_filter = 2; return; }
@@ -253,6 +292,25 @@ void handle_overlay_command(App& a, std::string_view cmd) {
     }
     if (!cmd.empty() && a.pending_commands.size() < 32) {
         a.pending_commands.emplace_back(cmd);
+        if (cmd.rfind(":pause ", 0) == 0) {
+            const auto folder = cmd.substr(7);
+            for (auto& sr : a.model.script_rows) {
+                if (sr.folder == folder && sr.is_on) sr.is_paused = true;
+            }
+        } else if (cmd.rfind(":resume ", 0) == 0) {
+            const auto folder = cmd.substr(8);
+            for (auto& sr : a.model.script_rows) {
+                if (sr.folder == folder && sr.is_on) sr.is_paused = false;
+            }
+        } else if (cmd == ":pause-all") {
+            for (auto& sr : a.model.script_rows) {
+                if (sr.is_on) sr.is_paused = true;
+            }
+        } else if (cmd == ":resume-all") {
+            for (auto& sr : a.model.script_rows) {
+                if (sr.is_on) sr.is_paused = false;
+            }
+        }
     }
 }
 thread_local App* recording = nullptr;
@@ -524,7 +582,9 @@ struct UiScope {
 template<typename WidgetT>
 void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
                            WidgetT* widgets, uint32_t widget_count,
-                           uint32_t max_widgets, bool is_native) {
+                           uint32_t max_widgets, bool is_native, bool read_only = false) {
+    const uint64_t saved_rec_panel = rec_panel_id;
+    if (read_only) rec_panel_id = 0;
     std::vector<UiScope> scopes;
     int pushed_colors = 0;
     const auto all_visible = [&]() noexcept {
@@ -557,9 +617,15 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
         }
     };
     const auto close_trailing_items = [&]() {
-        while (!scopes.empty() && scopes.back().kind == UiScope::TabItem) {
-            pop_one(scopes.back());
-            scopes.pop_back();
+        for (size_t k = scopes.size(); k > 0; --k) {
+            if (scopes[k - 1].kind == UiScope::TabBar) return;
+            if (scopes[k - 1].kind == UiScope::TabItem) {
+                while (scopes.size() >= k) {
+                    pop_one(scopes.back());
+                    scopes.pop_back();
+                }
+                return;
+            }
         }
     };
     const auto unwind_kind = [&](UiScope::Kind target_kind) {
@@ -603,10 +669,7 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
             continue;
         }
         if (k == RetainedKind::EndTabItem) {
-            if (!scopes.empty() && scopes.back().kind == UiScope::TabItem) {
-                pop_one(scopes.back());
-                scopes.pop_back();
-            }
+            close_trailing_items();
             continue;
         }
         if (k == RetainedKind::EndTabBar) {
@@ -726,6 +789,10 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
         ui.push_id(static_cast<int>(w.widget_id & 0x7FFFFFFFull));
         switch (k) {
         case RetainedKind::Section: {
+            if (!scopes.empty() && scopes.back().kind == UiScope::Section) {
+                pop_one(scopes.back());
+                scopes.pop_back();
+            }
             const bool parent_ok = all_visible();
             const bool open = parent_ok
                 ? (ui.collapsing_header ? ui.collapsing_header(safe_label(w.label).c_str(), w.bool_value != 0)
@@ -780,14 +847,14 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
         }
         case RetainedKind::Button:
             if (!all_visible()) break;
-            if (ui.button(safe_label(w.label).c_str())) {
+            if (ui.button(safe_label(w.label).c_str()) && !read_only) {
                 queue_retained_action(a, is_native, panel_id, w.widget_id, RetainedKind::Button, false, 0.0f);
             }
             break;
         case RetainedKind::Checkbox: {
             if (!all_visible()) break;
             bool v = w.bool_value != 0;
-            if (ui.checkbox(safe_label(w.label).c_str(), &v)) {
+            if (ui.checkbox(safe_label(w.label).c_str(), &v) && !read_only) {
                 w.bool_value = v ? 1 : 0;
                 queue_retained_action(a, is_native, panel_id, w.widget_id, RetainedKind::Checkbox, v, 0.0f);
             }
@@ -796,7 +863,7 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
         case RetainedKind::Slider: {
             if (!all_visible()) break;
             float v = w.float_value;
-            if (ui.slider(safe_label(w.label).c_str(), &v, w.min_value, w.max_value)) {
+            if (ui.slider(safe_label(w.label).c_str(), &v, w.min_value, w.max_value) && !read_only) {
                 w.float_value = v;
                 queue_retained_action(a, is_native, panel_id, w.widget_id, RetainedKind::Slider, false, v);
             }
@@ -813,7 +880,7 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
             const bool chg = ui.drag_float
                 ? ui.drag_float(safe_label(w.label).c_str(), &v, speed, w.min_value, w.max_value)
                 : ui.slider(safe_label(w.label).c_str(), &v, w.min_value, w.max_value);
-            if (chg) {
+            if (chg && !read_only) {
                 w.float_value = v;
                 queue_retained_action(a, is_native, panel_id, w.widget_id, RetainedKind::DragFloat, false, v);
             }
@@ -827,7 +894,7 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
                 rec_items_nul = items;
                 const bool changed = ui.combo(safe_label(w.label).c_str(), &v, items.data());
                 rec_items_nul.clear();
-                if (changed) {
+                if (changed && !read_only) {
                     w.int_value = v;
                     queue_retained_action(a, is_native, panel_id, w.widget_id, RetainedKind::Combo, false, 0.0f, v);
                 }
@@ -837,6 +904,11 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
         case RetainedKind::InputText: {
             if (!all_visible()) break;
             auto& buf = sync_input_buffer(a, panel_id, w.widget_id, w.text_value, is_native);
+            if (read_only) {
+                auto ro_buf = buf;
+                if (ui.input_text) (void)ui.input_text(safe_label(w.label).c_str(), ro_buf.data(), ro_buf.size());
+                break;
+            }
             const bool live = (w.bool_value != 0) && (ui.input_text_live != nullptr);
             const std::string before(buf.data());
             const bool changed = live
@@ -939,14 +1011,14 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
                         const std::string row_txt = (wanted_cat.empty() && !it.category.empty())
                             ? ("[" + safe_label(it.category) + "] " + safe_label(it.label))
                             : safe_label(it.label);
-                        const std::string sel_cmd = "@lb_sel:" + std::to_string(panel_id) + ":" +
-                            std::to_string(w.widget_id) + ":" + std::to_string(raw_idx);
+                        const std::string sel_cmd = read_only ? std::string{} : ("@lb_sel:" + std::to_string(panel_id) + ":" +
+                            std::to_string(w.widget_id) + ":" + std::to_string(raw_idx));
                         rec_button_cmd = sel_cmd;
                         const bool clicked = ui.selectable ? ui.selectable(row_txt.c_str(), w.int_value == raw_idx)
                                                            : ui.button(row_txt.c_str());
                         rec_button_cmd.clear();
                         if (!recording && row_txt.size() > 54) show_live_tooltip(ui, row_txt);
-                        if (clicked) {
+                        if (clicked && !read_only) {
                             w.int_value = raw_idx;
                             queue_retained_action(a, is_native, panel_id, w.widget_id, RetainedKind::ListBox,
                                                   false, 0.0f, raw_idx);
@@ -967,6 +1039,12 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
             if (!all_visible()) break;
             auto& buf = sync_input_buffer(a, panel_id, w.widget_id, w.text_value, is_native);
             const float h = w.float_value >= 24.0f ? w.float_value : 96.0f;
+            if (read_only) {
+                auto ro_buf = buf;
+                if (ui.multiline) (void)ui.multiline(safe_label(w.label).c_str(), ro_buf.data(), ro_buf.size(), h);
+                else if (ui.input_text) (void)ui.input_text(safe_label(w.label).c_str(), ro_buf.data(), ro_buf.size());
+                break;
+            }
             const bool chg = ui.multiline
                 ? ui.multiline(safe_label(w.label).c_str(), buf.data(), buf.size(), h)
                 : (ui.input_text && ui.input_text(safe_label(w.label).c_str(), buf.data(), buf.size()));
@@ -983,16 +1061,16 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
         }
         case RetainedKind::Hotkey: {
             if (!all_visible()) break;
-            const bool active = a.capturing_hotkey && !a.capture_is_overlay_toggle &&
+            const bool active = !read_only && a.capturing_hotkey && !a.capture_is_overlay_toggle &&
                 a.capture_is_native == is_native && a.capture_panel_id == panel_id &&
                 a.capture_widget_id == w.widget_id;
             const std::string cur = safe_label(w.text_value);
             const std::string lbl = safe_label(w.label) + ": [" +
                 (active ? std::string("Press key... (Esc=cancel, Bksp=clear)") : (cur.empty() ? std::string("None") : cur)) + "]";
-            rec_is_hotkey = true;
+            rec_is_hotkey = !read_only;
             const bool clicked = ui.button(lbl.c_str());
             rec_is_hotkey = false;
-            if (clicked && !recording) start_widget_hotkey_capture(a, is_native, panel_id, w.widget_id);
+            if (clicked && !recording && !read_only) start_widget_hotkey_capture(a, is_native, panel_id, w.widget_id);
             break;
         }
         case RetainedKind::ColorPicker: {
@@ -1000,7 +1078,7 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
             if constexpr (std::is_same_v<std::decay_t<WidgetT>, bsx_lua_ui_widget_v3> ||
                           std::is_same_v<std::decay_t<WidgetT>, bsx_lua_ui_widget_v5>) {
                 float col[4]{w.color[0], w.color[1], w.color[2], w.color[3]};
-                if (ui.color_edit4 && ui.color_edit4(safe_label(w.label).c_str(), col)) {
+                if (ui.color_edit4 && ui.color_edit4(safe_label(w.label).c_str(), col) && !read_only) {
                     for (int ci = 0; ci < 4; ++ci) w.color[ci] = col[ci];
                     queue_retained_action(a, is_native, panel_id, w.widget_id,
                                           RetainedKind::ColorPicker, false, 0.0f, 0, nullptr, col);
@@ -1021,6 +1099,7 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
     if (pushed_colors > 0 && ui.pop_style_color) {
         ui.pop_style_color(pushed_colors);
     }
+    rec_panel_id = saved_rec_panel;
 }
 
 int push_panel_theme(const WidgetsV1& ui, const bsx_lua_ui_panel_v5& p) {
@@ -1070,10 +1149,25 @@ int push_panel_theme(const WidgetsV1& ui, const bsx_lua_ui_panel_v5& p) {
     return pushed;
 }
 
-void draw_themed_lua_widgets(App& a, const WidgetsV1& ui, bsx_lua_ui_panel_v5& panel) {
+int push_paused_style(const WidgetsV1& ui) {
+    if (!ui.push_style_color || !ui.pop_style_color) return 0;
+    static constexpr float c_txt[4] = {0.58f, 0.58f, 0.62f, 0.85f};
+    static constexpr float c_btn[4] = {0.20f, 0.20f, 0.23f, 0.60f};
+    static constexpr float c_frm[4] = {0.14f, 0.14f, 0.17f, 0.55f};
+    ui.push_style_color(BSX_LUA_UI_COLOR_TEXT, c_txt);
+    ui.push_style_color(BSX_LUA_UI_COLOR_BUTTON, c_btn);
+    ui.push_style_color(BSX_LUA_UI_COLOR_BUTTON_HOVERED, c_btn);
+    ui.push_style_color(BSX_LUA_UI_COLOR_BUTTON_ACTIVE, c_btn);
+    ui.push_style_color(BSX_LUA_UI_COLOR_FRAME_BG, c_frm);
+    return 5;
+}
+
+void draw_themed_lua_widgets(App& a, const WidgetsV1& ui, bsx_lua_ui_panel_v5& panel, bool read_only = false) {
     const int tp = push_panel_theme(ui, panel);
+    const int pp = read_only ? push_paused_style(ui) : 0;
     draw_retained_widgets(a, ui, panel.panel_id, panel.widgets, panel.widget_count,
-                          uint32_t(BSX_LUA_UI_V5_MAX_WIDGETS), false);
+                          uint32_t(BSX_LUA_UI_V5_MAX_WIDGETS), false, read_only);
+    if (pp > 0 && ui.pop_style_color) ui.pop_style_color(pp);
     if (tp > 0 && ui.pop_style_color) ui.pop_style_color(tp);
 }
 
@@ -1081,7 +1175,8 @@ template<typename WidgetT>
 void draw_retained_panel(App& a, const WidgetsV1& ui, uint64_t panel_id, const char* title,
                          const char* owner, WidgetT* widgets, uint32_t widget_count,
                          uint32_t max_widgets, bool is_native,
-                         const bsx_lua_ui_panel_v5* theme_panel = nullptr) {
+                         const bsx_lua_ui_panel_v5* theme_panel = nullptr,
+                         bool read_only = false) {
     const int pid_int = is_native
         ? static_cast<int>(0x20000000u + (panel_id & 0x0FFFFFFFull))
         : static_cast<int>(panel_id & 0x7FFFFFFFull);
@@ -1094,8 +1189,15 @@ void draw_retained_panel(App& a, const WidgetsV1& ui, uint64_t panel_id, const c
     const bool expanded = ui.header(header.c_str());
     rec_expand_key.clear();
     if (expanded) {
+        if (read_only) {
+            static constexpr float c_warn_ro[4] = {0.98f, 0.78f, 0.34f, 1.0f};
+            if (ui.colored_text) ui.colored_text("Mod is paused: resume it to change settings.", c_warn_ro);
+            else ui.text("Mod is paused: resume it to change settings.");
+        }
         const int tp = theme_panel ? push_panel_theme(ui, *theme_panel) : 0;
-        draw_retained_widgets(a, ui, panel_id, widgets, widget_count, max_widgets, is_native);
+        const int pp = read_only ? push_paused_style(ui) : 0;
+        draw_retained_widgets(a, ui, panel_id, widgets, widget_count, max_widgets, is_native, read_only);
+        if (pp > 0 && ui.pop_style_color) ui.pop_style_color(pp);
         if (tp > 0 && ui.pop_style_color) ui.pop_style_color(tp);
     }
     rec_widget_id = 0;
@@ -1275,6 +1377,28 @@ void contents(App& a, const WidgetsV1& ui) {
         nav_button("Log", "@tab:4", a.active_tab == 4);
         if (ui.same_line) ui.same_line();
         nav_button("All View", "@tab:0", a.active_tab == 0);
+    }
+    {
+        const std::string tk = toggle_key_name(a.config.toggle_key);
+        const bool is_pinned = a.keep_visible.load(std::memory_order_relaxed);
+        const bool is_playing = a.play_through.load(std::memory_order_relaxed);
+        if (is_playing) {
+            if (ui.same_line) ui.same_line();
+            const std::string badge = "[PLAYING | " + tk + ": Edit | Shift+" + tk + ": Hide]";
+            colored(badge.c_str(), c_ok);
+        } else if (is_pinned) {
+            if (ui.same_line) ui.same_line();
+            const std::string play_lbl = "Play (" + tk + ")";
+            (void)cmd_button(play_lbl.c_str(), "@play_now");
+            hover_tip("Hand mouse and keyboard back to the game while keeping the menu visible.");
+            if (ui.same_line) ui.same_line();
+            nav_button("Pinned", "@pin_toggle", true);
+            hover_tip("Keep Visible is ON: toggle key switches between Edit and Play. Click to unpin (Shift+toggle hides).");
+        } else {
+            if (ui.same_line) ui.same_line();
+            (void)cmd_button("Pin & Play", "@pin_play");
+            hover_tip("Keep menu visible on screen while playing with mouse and keyboard. Tap toggle key to edit again.");
+        }
     }
     ui.pop_id();
     ui.separator();
@@ -1485,9 +1609,11 @@ void contents(App& a, const WidgetsV1& ui) {
                         colored("No active mod panels match the filter.", c_muted);
                     } else {
                         for (auto* g : visible_groups) {
+                            const bool g_paused = !g->is_native && g->is_paused;
                             for (auto* lp : g->lua_panels) {
                                 draw_retained_panel(a, ui, lp->panel_id, lp->title, lp->owner,
-                                                    lp->widgets, lp->widget_count, uint32_t(BSX_LUA_UI_V5_MAX_WIDGETS), false, lp);
+                                                    lp->widgets, lp->widget_count, uint32_t(BSX_LUA_UI_V5_MAX_WIDGETS),
+                                                    false, lp, g_paused);
                             }
                             for (auto* np : g->native_panels) {
                                 draw_retained_panel(a, ui, np->panel_id, np->title, np->owner,
@@ -1593,6 +1719,11 @@ void contents(App& a, const WidgetsV1& ui) {
                     if (a.settings_folder == selected->owner) draw_settings_editor();
                     ui.separator();
 
+                    const bool paused_lua = !selected->is_native && selected->is_paused;
+                    if (paused_lua) {
+                        colored("Mod is paused: resume it to change settings.", c_warn);
+                    }
+
                     const size_t pc = selected->lua_panels.size() + selected->native_panels.size();
                     if (pc == 0) {
                         colored("This mod currently has no active UI panels.", c_muted);
@@ -1601,7 +1732,7 @@ void contents(App& a, const WidgetsV1& ui) {
                             colored(safe_label(lp->title).c_str(), c_accent);
                             ui.push_id(static_cast<int>(lp->panel_id & 0x7FFFFFFFull));
                             rec_panel_id = lp->panel_id; rec_is_native = false;
-                            draw_themed_lua_widgets(a, ui, *lp);
+                            draw_themed_lua_widgets(a, ui, *lp, paused_lua);
                             rec_panel_id = 0; rec_widget_id = 0;
                             ui.pop_id();
                         }
@@ -1623,7 +1754,7 @@ void contents(App& a, const WidgetsV1& ui) {
                                 if (ui.begin_tab_item(tab_lbl.c_str())) {
                                     ui.push_id(static_cast<int>(lp->panel_id & 0x7FFFFFFFull));
                                     rec_panel_id = lp->panel_id; rec_is_native = false;
-                                    draw_themed_lua_widgets(a, ui, *lp);
+                                    draw_themed_lua_widgets(a, ui, *lp, paused_lua);
                                     rec_panel_id = 0; rec_widget_id = 0;
                                     ui.pop_id();
                                     ui.end_tab_item();
@@ -1667,8 +1798,16 @@ void contents(App& a, const WidgetsV1& ui) {
                 size_t shown = 0;
                 for (auto& panel : a.model.script_panels) {
                     if (!matches_filter(panel.title, panel.owner)) continue;
+                    bool is_panel_paused = false;
+                    for (const auto& sr : a.model.script_rows) {
+                        if (sr.folder == panel.owner) {
+                            is_panel_paused = sr.is_paused;
+                            break;
+                        }
+                    }
                     draw_retained_panel(a, ui, panel.panel_id, panel.title, panel.owner,
-                                        panel.widgets, panel.widget_count, uint32_t(BSX_LUA_UI_V5_MAX_WIDGETS), false, &panel);
+                                        panel.widgets, panel.widget_count, uint32_t(BSX_LUA_UI_V5_MAX_WIDGETS),
+                                        false, &panel, is_panel_paused);
                     ++shown;
                 }
                 for (auto& panel : a.model.native_panels) {
@@ -1786,7 +1925,21 @@ void contents(App& a, const WidgetsV1& ui) {
                         (cap_toggle ? std::string("Press F1-F12 or Insert (Esc=cancel)") : toggle_key_name(a.config.toggle_key)) + "]";
                     (void)cmd_button(tlabel.c_str(), "@rebind_toggle");
                     if (!a.toggle_key_notice.empty()) ui.text(a.toggle_key_notice.c_str());
+                    const bool pin_on = a.keep_visible.load(std::memory_order_relaxed);
+                    const std::string pin_lbl = std::string("Keep Visible While Playing: [") + (pin_on ? "ON" : "OFF") + "]";
+                    (void)cmd_button(pin_lbl.c_str(), "@pin_toggle");
+                    hover_tip("When ON, tapping toggle key switches Edit vs Play while keeping the window visible. Shift+toggle hides it.");
+                    if (ui.same_line) ui.same_line();
+                    (void)cmd_button("Pin & Play Now", "@pin_play");
+                    ui.text("Pinned Opacity:");
+                    if (ui.same_line) ui.same_line();
+                    nav_button("50%", "@pinned_alpha:50", a.config.pinned_alpha <= 60);
+                    if (ui.same_line) ui.same_line();
+                    nav_button("75%", "@pinned_alpha:75", a.config.pinned_alpha > 60 && a.config.pinned_alpha < 88);
+                    if (ui.same_line) ui.same_line();
+                    nav_button("95%", "@pinned_alpha:95", a.config.pinned_alpha >= 88);
                     ui.separator();
+                    colored("Tip: Enable Stacked View and resize the window to a screen edge with Pin & Play to tweak sliders live.", c_muted);
                     colored("Tip: Multi-panel scripts automatically group into sub-tabs inside the Mods split view.", c_muted);
                     colored("Tip: Drag HUD windows while F10 is open; positions save to overlay HUD storage automatically.", c_muted);
                     ui.pop_id();
@@ -1912,7 +2065,7 @@ void draw_hud_panels(App& a, const WidgetsV1& ui,
                      bool (*begin_window)(const char* title, float alpha, float x, float y, bool interactive, float* out_x, float* out_y),
                      void (*end_window)()) {
     if (!begin_window || !end_window) return;
-    const bool interactive = a.open.load(std::memory_order_relaxed);
+    const bool interactive = a.is_interactive();
     rec_panel_id = 0; rec_widget_id = 0; rec_is_native = false;
     rec_expand_key.clear(); rec_button_cmd.clear(); rec_setting_key.clear(); rec_items_nul.clear();
     for (auto& panel : a.model.script_panels) {
@@ -2175,9 +2328,15 @@ void replay_ui(App& a, const WidgetsV1& ui) {
         }
     };
     const auto close_trailing_items = [&]() {
-        while (!scopes.empty() && scopes.back().kind == UiScope::TabItem) {
-            pop_one(scopes.back());
-            scopes.pop_back();
+        for (size_t k = scopes.size(); k > 0; --k) {
+            if (scopes[k - 1].kind == UiScope::TabBar) return;
+            if (scopes[k - 1].kind == UiScope::TabItem) {
+                while (scopes.size() >= k) {
+                    pop_one(scopes.back());
+                    scopes.pop_back();
+                }
+                return;
+            }
         }
     };
     const auto unwind_kind = [&](UiScope::Kind target_kind) {
@@ -2256,10 +2415,7 @@ void replay_ui(App& a, const WidgetsV1& ui) {
             continue;
         }
         if (cmd.kind == UiCommand::end_tab_item) {
-            if (!scopes.empty() && scopes.back().kind == UiScope::TabItem) {
-                pop_one(scopes.back());
-                scopes.pop_back();
-            }
+            close_trailing_items();
             continue;
         }
         if (cmd.kind == UiCommand::end_tab_bar) {
@@ -2314,6 +2470,10 @@ void replay_ui(App& a, const WidgetsV1& ui) {
             continue;
         }
         if (cmd.kind == UiCommand::section_header) {
+            if (!scopes.empty() && scopes.back().kind == UiScope::Section) {
+                pop_one(scopes.back());
+                scopes.pop_back();
+            }
             const bool parent_ok = all_visible();
             const bool open = parent_ok
                 ? (ui.collapsing_header ? ui.collapsing_header(cmd.label.c_str(), cmd.bval) : ui.header(cmd.label.c_str()))

@@ -699,6 +699,7 @@ inline PartAliasMatch classify_weapon_part_alias(std::string_view part_name,
 void reset() noexcept;
 void ensure_hooks_installed() noexcept;
 std::uint32_t frame_thread_id() noexcept;
+std::uintptr_t last_scene_ptr() noexcept;
 
 VfxAvailability availability(void*);
 bool catalog(void*, std::string_view filter, uint32_t limit,

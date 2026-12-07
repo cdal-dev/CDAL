@@ -24,7 +24,7 @@
 #include <vector>
 #include <thread>
 
-#define BSX_VERSION_STRING "0.4.0"
+#define BSX_VERSION_STRING "0.5.0"
 
 struct bsx_plugin {
     std::string file;

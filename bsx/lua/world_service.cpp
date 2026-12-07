@@ -164,7 +164,10 @@ void Runtime::init_world_service() {
         }
         const uint32_t req_cap = static_cast<uint32_t>((std::max)(size_t{1}, (std::min)(capacity, size_t{256})));
         WorldSnapshot snap;
-        if (!r->requirements.snapshot_world(r->requirements.user, req_cap, snap, reason)) {
+        const auto snap_fn = r->requirements.snapshot_world_actors
+            ? r->requirements.snapshot_world_actors
+            : r->requirements.snapshot_world;
+        if (!snap_fn(r->requirements.user, req_cap, snap, reason)) {
             write_err(err_out, err_cap, reason.empty() ? "snapshot_world failed" : reason);
             return BSX_E_UNAVAILABLE;
         }
@@ -250,7 +253,10 @@ void Runtime::init_world_service() {
                 return BSX_E_UNAVAILABLE;
             }
             WorldSnapshot snap;
-            if (!r->requirements.snapshot_world(r->requirements.user, 1, snap, reason) || !snap.controlled) {
+            const auto snap_fn = r->requirements.snapshot_world_actors
+                ? r->requirements.snapshot_world_actors
+                : r->requirements.snapshot_world;
+            if (!snap_fn(r->requirements.user, 1, snap, reason) || !snap.controlled) {
                 write_err(err_out, err_cap, reason.empty() ? "controlled player unavailable" : reason);
                 return BSX_E_UNAVAILABLE;
             }

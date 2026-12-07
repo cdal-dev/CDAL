@@ -1,0 +1,8 @@
+{
+  "name": "Zero-Code Blood & Physics Pack",
+  "version": "1.0.0",
+  "author": "CDAL",
+  "lua_api": 9,
+  "data_only": true,
+  "changes": true
+}

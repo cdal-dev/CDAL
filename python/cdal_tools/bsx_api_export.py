@@ -63,7 +63,11 @@ CAPABILITY_DOCS = {
     "world": "In-game clock, weather readouts, map marker, ground height, and time/weather controls.",
     "bus": "Cross-script event bus (bsx.bus.emit/on/provide/call).",
     "ui": "Retained BSX Overlay panels, pinned HUDs, corner toasts, draw calls, and MCM settings.",
+    "hud": "Native UI panel visibility, style classes, float properties, and letterbox controls (Lua API 9+).",
+    "blood": "Blood decal lifetime/fade, body decal cap, splatter scale/duration, ground pool scale/lifetime, and actor filters (Lua API 9+).",
+    "physics": "Havok destruction debris persistence/limits, NPC collision toggle, ragdoll tuning, and direct ragdoll presets (Lua API 9+).",
     "combat": "Combat speed/damage/hitstop/groggy/buff/audio/render APIs (Lua API 8+).",
+    "camera": "Third-person camera rig distance, offsets, turn speed, damping, smoothing, sway, and toggles (Lua API 9+).",
     "server_stats": "Server-thread stat deltas (requires changes=true and [Lua] ServerCommands=1).",
     "server_commands": "Server-thread gameplay/movement/camera/world/UI commands (requires changes=true and [Lua] ServerCommands=1).",
 }
@@ -108,7 +112,8 @@ def _infer_tier(summary: str, name: str) -> str:
         return "native"
     if ".set_" in name or name.endswith(".add") or name.endswith(".remove") or name in {
         "game.world.teleport", "game.world.set_time", "game.world.set_weather",
-        "game.world.reset_weather", "game.ui.open_panel", "game.ui.close_panel",
+        "game.world.reset_weather", "game.world.spawn_actor", "game.world.despawn_actor",
+        "game.world.clear_spawned_actors", "game.ui.open_panel", "game.ui.close_panel",
         "game.appearance.set_part_visibility", "game.appearance.clear_part_overrides",
         "game.appearance.set_decoration", "game.appearance.rebuild",
         "game.pets.summon", "game.pets.dismiss", "game.skills.learn", "game.skills.reset",
@@ -117,6 +122,14 @@ def _infer_tier(summary: str, name: str) -> str:
         "game.actors.add_groggy", "game.actors.apply_impulse",
         "game.combat.hitstop", "game.combat.set_stat_bonus", "game.combat.clear_stat_bonuses",
         "game.audio.post", "game.audio.stop",
+        "game.camera.reset_rig", "game.input.reset_gamepad_camera",
+        "game.ui.add_class", "game.ui.remove_class", "game.ui.clear_hud_overrides",
+        "game.blood.reset", "game.physics.reset", "game.physics.reset_destruction",
+        "game.physics.reset_ragdoll_tuning", "game.physics.trigger_ragdoll",
+        "game.physics.trigger_fall",
+        "game.physics.apply_ragdoll_impulse", "game.physics.blast_ragdolls", "game.physics.wake_area",
+        "game.physics.break_radius", "game.physics.blast_bodies", "game.physics.vortex_step",
+        "game.physics.antigrav_pulse", "game.physics.apply_bone_impulse",
         "vfx_handle:set_pos", "vfx_handle:set_transform", "vfx_handle:set_speed",
         "vfx_handle:pause", "vfx_handle:resume", "vfx_handle:restart",
         "vfx_handle:set_looping", "vfx_handle:stop",
@@ -135,7 +148,9 @@ def _infer_requires(name: str, category: str, summary: str, tier: str, lua_api: 
     """Infer manifest `uses`, min Lua API, INI switches, and tier flags for Studio guidance."""
     m = re.search(r"(\d+)", lua_api)
     min_api = int(m.group(1)) if m else 1
-    if category in {"game.combat", "game.audio", "game.render"}:
+    if category in {"game.blood", "game.physics"}:
+        min_api = max(min_api, 9)
+    elif category in {"game.combat", "game.audio", "game.render"}:
         min_api = max(min_api, 8)
     elif category in {"game.recipes", "game.fishing", "game.pets", "game.mounts", "game.minigames", "game.interaction", "game.vfx", "bsx.memory", "bsx.system"} or name == "bsx.every" or name.startswith("vfx_handle:"):
         min_api = max(min_api, 7)
@@ -169,7 +184,23 @@ def _infer_requires(name: str, category: str, summary: str, tier: str, lua_api: 
         add_use("ui")
     if "[Lua] SnapshotProvider=1" in ini or name in {"game.actors", "game.position", "game.in_cutscene", "game.stats.read"}:
         add_use("snapshots")
-    if category == "game.camera" or name in {"game.player_position", "game.camera_position", "game.position", "game.actors.nearby", "game.actors.screen_bounds"}:
+    if category == "game.blood":
+        add_use("blood")
+    if category == "game.physics":
+        add_use("physics")
+    if name in {
+        "game.ui.letterbox", "game.ui.set_letterbox", "game.ui.hud_elements",
+        "game.ui.hud_element", "game.ui.set_hud_element", "game.ui.add_class",
+        "game.ui.remove_class", "game.ui.set_float_property", "game.ui.clear_hud_overrides",
+    }:
+        add_use("hud")
+    if name in {
+        "game.camera.distance_scale", "game.camera.set_distance_scale", "game.camera.offset",
+        "game.camera.set_offset", "game.camera.turn_speed", "game.camera.set_turn_speed",
+        "game.camera.rig", "game.camera.set_rig", "game.camera.reset_rig",
+    }:
+        add_use("camera")
+    elif category == "game.camera" or name in {"game.player_position", "game.camera_position", "game.position", "game.actors.nearby", "game.actors.screen_bounds"}:
         add_use("positions")
     if (name in {"game.player", "game.equipment", "game.stats"} or category in {"game.equipment", "game.stats"}) and name not in {"game.stats.read", "game.stats.add", "game.stats.add_actor"}:
         add_use("player")
@@ -280,6 +311,16 @@ def _infer_fn_status(name: str, category: str, tier: str) -> tuple[str, str]:
         return (
             "known_issue",
             "Intentionally refused live on FRAME (requires native UI selection/controller context or server authority; mock-world only).",
+        )
+    if name == "game.physics.trigger_ragdoll":
+        return (
+            "preview",
+            "Supports presets 0..16, enum names, or ragdollpresets.xml names with optional actor_key and duration_sec; living actors still keep capsule collision until death (use trigger_fall for full-body tumbles).",
+        )
+    if name in ("game.blood.set_settings", "game.blood.configure"):
+        return (
+            "verified",
+            "Setting wash_off_enabled=true fails closed when swim wash-off actor water state is unavailable; tunes ground/body blood, unlimited blood pools (6279), multi-hit blood count (6281), weapon blood, Kliff attacker spatter (6280), and BloodVfxPool spawning.",
         )
     if (
         category == "game.vfx"

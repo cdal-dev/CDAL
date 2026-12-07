@@ -220,13 +220,21 @@ void Runtime::init_console_service() {
         }};
 }
 void Runtime::run_console() {
-    std::string source;
+    std::vector<std::string> batch;
     {
         std::lock_guard<std::mutex> lock(console_mutex);
         if (console_pending.empty()) return;
-        source = std::move(console_pending.front()); console_pending.erase(console_pending.begin());
+        const std::size_t n = (std::min)(console_pending.size(), std::size_t(8));
+        batch.reserve(n);
+        for (std::size_t i = 0; i < n; ++i) {
+            batch.push_back(std::move(console_pending[i]));
+        }
+        console_pending.erase(console_pending.begin(),
+                              console_pending.begin() + static_cast<std::ptrdiff_t>(n));
     }
-    (void)exec_console_source(std::move(source));
+    for (auto& source : batch) {
+        (void)exec_console_source(std::move(source));
+    }
 }
 bool Runtime::exec_console_source(std::string source, std::string* error_out) {
     auto fail = [&](std::string msg) -> bool {
@@ -251,7 +259,12 @@ bool Runtime::exec_console_source(std::string source, std::string* error_out) {
         std::size_t count = 0;
         for (auto& s : scripts) {
             if (!s) continue;
-            s->stop(false); changed.erase(s->folder); load(*s);
+            s->stop(false);
+            changed.erase(s->folder);
+        }
+        for (auto& s : scripts) {
+            if (!s) continue;
+            load(*s);
             ++count;
         }
         publish_status();

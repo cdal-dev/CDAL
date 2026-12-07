@@ -25,12 +25,27 @@
 
 namespace bsx::lua {
 namespace {
+void reconcile_gameplay_keys_logged(Runtime& r, const std::set<std::string>& keys, const char* reason);
+void reconcile_all_active_gameplay_tweaks(Runtime& r, const char* reason);
+void cleanup_script_blood_and_physics_runtime(Script& s, const std::set<std::string>& released_keys,
+                                              bool clear_props, const char* reason);
 struct WeaponDrawEdgeState {
     bool has_obs = false;
     bool last_drawn = false;
 };
 std::mutex g_weapon_draw_mutex;
 std::unordered_map<const Runtime*, WeaponDrawEdgeState> g_weapon_draw_states;
+
+struct PendingWorldReady {
+    uint64_t generation = 0;
+    Event event{};
+};
+struct RuntimeLifecycleState {
+    bool gameplay_tweaks_reapply_pending = false;
+    std::unordered_map<const Script*, PendingWorldReady> paused_world_ready;
+};
+std::mutex g_lifecycle_mutex;
+std::unordered_map<const Runtime*, RuntimeLifecycleState> g_lifecycle_states;
 
 struct Invocation { Script* script; int ref; const Event* event; lua_CFunction body = nullptr; void* user = nullptr; bool keep_ref = false; };
 int invoke_body(lua_State* L) {
@@ -431,6 +446,9 @@ void Script::stop(bool unload) {
     cleanup_part_vis_tweaks(*this);
     cleanup_input_capture(*this);
     cleanup_appearance_preset(*this);
+    cleanup_script_hud_overrides(*this);
+    cleanup_script_pacified_actors(*this);
+    cleanup_script_spawned_props(*this);
     if (!vfx_handles.empty() && owner.requirements.vfx_stop_handles) {
         std::vector<uint64_t> ids(vfx_handles.begin(), vfx_handles.end());
         owner.requirements.vfx_stop_handles(owner.requirements.user, ids, 0.0f);
@@ -446,6 +464,11 @@ void Script::stop(bool unload) {
     directory.reset(); data.reset(); packs.clear(); config.clear(); config_dirty.clear();
     has_tweaks_json_snapshot = false; tweaks_json_snapshot.clear();
     last_required_ids.clear();
+    {
+        std::lock_guard<std::mutex> lock(g_lifecycle_mutex);
+        auto it = g_lifecycle_states.find(&owner);
+        if (it != g_lifecycle_states.end()) it->second.paused_world_ready.erase(this);
+    }
     paused.store(false, std::memory_order_relaxed);
     stopping = false;
 }
@@ -1084,6 +1107,10 @@ Runtime::~Runtime() {
         std::lock_guard<std::mutex> lock(g_weapon_draw_mutex);
         g_weapon_draw_states.erase(this);
     }
+    {
+        std::lock_guard<std::mutex> lock(g_lifecycle_mutex);
+        g_lifecycle_states.erase(this);
+    }
     watchdog.disarm(); stop_memory_trim_worker(*this); console.reset(); scripts.clear();
 }
 void Runtime::log(bsx_log_level level, const std::string& msg) noexcept {
@@ -1167,6 +1194,11 @@ void Runtime::state_receive(uint32_t type, const void* data, void* user) noexcep
             auto& ws = g_weapon_draw_states[&r];
             ws.has_obs = false;
             ws.last_drawn = false;
+        }
+        {
+            std::lock_guard<std::mutex> lock(g_lifecycle_mutex);
+            auto it = g_lifecycle_states.find(&r);
+            if (it != g_lifecycle_states.end()) it->second.paused_world_ready.clear();
         }
         r.movie_depth.store(0, std::memory_order_relaxed);
         r.has_battle.store(false, std::memory_order_relaxed);
@@ -1370,7 +1402,8 @@ void Runtime::discover() {
 void Runtime::load(Script& s) {
     CrashGuard host_ctx(requirements.set_crash_context, s.folder.c_str(), "load");
     try {
-        if (s.L || !s.callbacks.empty() || !s.timers.empty()) s.stop(false);
+        if (s.L || !s.callbacks.empty() || !s.timers.empty() ||
+            !s.hud_element_overrides.empty() || !s.hud_class_overrides.empty()) s.stop(false);
         const auto folder = root / std::filesystem::u8path(s.folder);
         s.manifest = {}; s.set_state("pending"); s.paused.store(false, std::memory_order_relaxed); s.memory_failed = false; s.peak = 0;
         s.last_ms = 0; s.log_count = 0;
@@ -1586,6 +1619,30 @@ void Runtime::load(Script& s) {
                     has_pat("game.audio.post") || has_pat("game.audio.stop") ||
                     has_pat("game.audio.set_") ||
                     has_pat("game.vfx.spawn") ||
+                    has_pat("game.camera.reset_rig") ||
+                    has_pat("game.input.set_gamepad_camera") ||
+                    has_pat("game.input.reset_gamepad_camera") ||
+                    has_pat("game.ui.set_") || has_pat("game.ui.add_class") ||
+                    has_pat("game.ui.remove_class") || has_pat("game.ui.clear_hud_overrides") ||
+                    has_pat("game.blood.set_") || has_pat("game.blood.configure") || has_pat("game.blood.reset") ||
+                    has_pat("game.blood.clear_spawned_blood") || has_pat("game.blood.clean_player_blood") ||
+                    has_pat("game.physics.set_") || has_pat("game.physics.reset") ||
+                    has_pat("game.physics.trigger_ragdoll") ||
+                    has_pat("game.physics.trigger_fall") ||
+                    has_pat("game.physics.apply_ragdoll_impulse") ||
+                    has_pat("game.physics.blast_ragdolls") ||
+                    has_pat("game.physics.wake_area") ||
+                    has_pat("game.physics.break_radius") ||
+                    has_pat("game.physics.blast_bodies") ||
+                    has_pat("game.physics.vortex_step") ||
+                    has_pat("game.physics.antigrav_pulse") ||
+                    has_pat("game.physics.apply_bone_impulse") ||
+                    has_pat("game.world.spawn_actor") || has_pat("game.world.despawn_actor") ||
+                    has_pat("game.world.clear_spawned_actors") ||
+                    has_pat("game.world.set_actor_pacified") ||
+                    has_pat("game.world.set_pacify_enemies") ||
+                    has_pat("game.world.spawn_prop") || has_pat("game.world.despawn_prop") ||
+                    has_pat("game.world.clear_spawned_props") ||
                     !file_bytes("tweaks.json", true).empty()) {
                     req_mask |= BSX_LUA_CAP_SERVER_COMMANDS;
                 }
@@ -1667,7 +1724,16 @@ void Runtime::load(Script& s) {
     } catch (const std::exception& e) { s.off(e.what()); }
 }
 void Runtime::emit(Script& s, const Event& event) {
-    if (s.state != "on" || s.paused.load(std::memory_order_relaxed)) return;
+    if (s.state != "on") return;
+    if (s.paused.load(std::memory_order_relaxed)) {
+        if (event.type == BSX_EVENT_WORLD_READY) {
+            std::lock_guard<std::mutex> lock(g_lifecycle_mutex);
+            g_lifecycle_states[&s.owner].paused_world_ready[&s] = {
+                s.generation.load(std::memory_order_acquire), event
+            };
+        }
+        return;
+    }
     ++s.emit_depth;
     const auto count = s.callbacks.size();
     // Registrations during a callback start with the next event. Capacity is
@@ -1919,6 +1985,9 @@ void Runtime::frame(const Event& event) {
     };
     const auto frame_now = Clock::now();
     ++total_frames;
+    if (requirements.on_physics_frame) {
+        requirements.on_physics_frame(requirements.user);
+    }
     float frame_dt_sec = 1.0f / 60.0f;
     if (has_last_frame_ts) {
         const double raw_dt = std::chrono::duration<double, std::milli>(frame_now - last_frame_ts).count();
@@ -2047,12 +2116,26 @@ void Runtime::frame(const Event& event) {
         for (auto& s : scripts) {
             if (s) s->tweaks_json_attempted = false;
         }
+        std::lock_guard<std::mutex> lock(g_lifecycle_mutex);
+        g_lifecycle_states[this].gameplay_tweaks_reapply_pending = true;
     }
     if (world_ready.load(std::memory_order_acquire)) {
         for (auto& s : scripts) {
             if (s && s->state == "on" && !s->paused.load(std::memory_order_relaxed) && !s->tweaks_json_attempted) {
                 apply_autoload_tweaks(*s);
             }
+        }
+        bool do_reapply = false;
+        {
+            std::lock_guard<std::mutex> lock(g_lifecycle_mutex);
+            auto it = g_lifecycle_states.find(this);
+            if (it != g_lifecycle_states.end() && it->second.gameplay_tweaks_reapply_pending) {
+                it->second.gameplay_tweaks_reapply_pending = false;
+                do_reapply = true;
+            }
+        }
+        if (do_reapply) {
+            reconcile_all_active_gameplay_tweaks(*this, "world_ready");
         }
     }
     if (reset_all_keys || !reset_script_keys.empty()) {
@@ -2766,6 +2849,12 @@ constexpr ChannelSpec kHookChannels[] = {
     {"on_wind", "on_wind", "", 0.0, 5.0, false},
     {"on_conquest_gauge", "on_conquest_gauge", "", 0.0, 5.0, false},
     {"on_boss_rush_limit", "on_boss_rush_limit", "", 0.25, 10.0, false},
+    {"on_camera_distance", "on_camera_distance", "", 0.25, 4.0, false},
+    {"on_camera_turn_speed", "on_camera_turn_speed", "", 0.1, 5.0, false},
+    {"on_gamepad_sensitivity", "on_gamepad_sensitivity", "", 0.1, 5.0, false},
+    {"on_blood_decal_lifetime", "on_blood_decal_lifetime", "", 0.05, 100.0, false},
+    {"on_blood_splatter_scale", "on_blood_splatter_scale", "", 0.05, 10.0, false},
+    {"on_destruction_lifetime", "on_destruction_lifetime", "", 0.05, 100.0, false},
 };
 
 std::string channel_key(const std::string& ch, const std::string& target) {
@@ -2815,6 +2904,18 @@ void push_hook_value(Runtime& r, const ChannelSpec& spec, double val) {
         r.requirements.set_conquest_gauge_scale(u, static_cast<float>(val), ignored);
     else if (std::strcmp(spec.key, "on_boss_rush_limit") == 0 && r.requirements.set_boss_rush_limit_scale)
         r.requirements.set_boss_rush_limit_scale(u, static_cast<float>(val), ignored);
+    else if (std::strcmp(spec.key, "on_camera_distance") == 0 && r.requirements.set_camera_distance_hook_scale)
+        r.requirements.set_camera_distance_hook_scale(u, static_cast<float>(val), ignored);
+    else if (std::strcmp(spec.key, "on_camera_turn_speed") == 0 && r.requirements.set_camera_turn_speed_hook_scale)
+        r.requirements.set_camera_turn_speed_hook_scale(u, static_cast<float>(val), ignored);
+    else if (std::strcmp(spec.key, "on_gamepad_sensitivity") == 0 && r.requirements.set_gamepad_sens_hook_scale)
+        r.requirements.set_gamepad_sens_hook_scale(u, static_cast<float>(val), ignored);
+    else if (std::strcmp(spec.key, "on_blood_decal_lifetime") == 0 && r.requirements.set_blood_decal_lifetime_hook_scale)
+        r.requirements.set_blood_decal_lifetime_hook_scale(u, static_cast<float>(val), ignored);
+    else if (std::strcmp(spec.key, "on_blood_splatter_scale") == 0 && r.requirements.set_blood_splatter_hook_scale)
+        r.requirements.set_blood_splatter_hook_scale(u, static_cast<float>(val), ignored);
+    else if (std::strcmp(spec.key, "on_destruction_lifetime") == 0 && r.requirements.set_destruction_lifetime_hook_scale)
+        r.requirements.set_destruction_lifetime_hook_scale(u, static_cast<float>(val), ignored);
 }
 
 struct GameplaySpec {
@@ -2885,6 +2986,150 @@ constexpr GameplaySpec kGameplaySpecs[] = {
     {"free_cam_speed",            GameplaySpec::Float, 1.0, 200.0, 20.0, false},
     {"free_fly",                  GameplaySpec::Bool,  0.0,   1.0, 0.0, false},
     {"map_zoom_scale",            GameplaySpec::Float, 0.2,   4.0, 1.0, false},
+    {"camera_distance_scale",     GameplaySpec::Float, 0.25,  4.0, 1.0, false},
+    {"camera_offset_x",           GameplaySpec::Float, -3.0,  3.0, 0.0, false},
+    {"camera_offset_y",           GameplaySpec::Float, -3.0,  3.0, 0.0, false},
+    {"camera_offset_z",           GameplaySpec::Float, -5.0,  5.0, 0.0, false},
+    {"camera_yaw_speed",          GameplaySpec::Float, 0.1,   5.0, 1.0, false},
+    {"camera_pitch_speed",        GameplaySpec::Float, 0.1,   5.0, 1.0, false},
+    {"camera_input_damping",      GameplaySpec::OptionalFloat, 0.0,   1.0, 0.0, false},
+    {"camera_pivot_smoothing",    GameplaySpec::OptionalFloat, 0.0, 100.0, 0.0, false},
+    {"camera_sway_scale",         GameplaySpec::Float, 0.0,   3.0, 1.0, false},
+    {"camera_pitch_zoom",         GameplaySpec::Bool,  0.0,   1.0, 1.0, true},
+    {"camera_shake",              GameplaySpec::Bool,  0.0,   1.0, 1.0, true},
+    {"gamepad_sensitivity_x",     GameplaySpec::Float, 0.1,   5.0, 1.0, false},
+    {"gamepad_sensitivity_y",     GameplaySpec::Float, 0.1,   5.0, 1.0, false},
+    {"gamepad_inner_deadzone",    GameplaySpec::OptionalFloat, 0.0, 0.6, 0.15, false},
+    {"gamepad_outer_deadzone",    GameplaySpec::Float, 0.0,   0.5, 0.0, false},
+    {"gamepad_curve",             GameplaySpec::Float, 0.25,  4.0, 1.0, false},
+    {"hud_letterbox",             GameplaySpec::Bool,  0.0,   1.0, 1.0, true},
+    {"hud_letterbox_scale",       GameplaySpec::Float, 0.0,   4.0, 1.0, false},
+    {"blood_decal_lifetime_scale",    GameplaySpec::Float, 0.05, 100.0, 1.0, false},
+    {"blood_decal_fade_scale",        GameplaySpec::Float, 0.05,  20.0, 1.0, false},
+    {"blood_splatter_scale",          GameplaySpec::Float, 0.05,  10.0, 1.0, false},
+    {"blood_splatter_lifetime_scale", GameplaySpec::Float, 0.05, 100.0, 1.0, false},
+    {"blood_pool_scale",              GameplaySpec::Float, 0.05,  10.0, 1.0, false},
+    {"blood_pool_lifetime_scale",     GameplaySpec::Float, 0.1,   30.0, 1.0, false},
+    {"blood_max_body_decals",         GameplaySpec::Int,   6.0,   32.0, 6.0, false},
+    {"blood_player_only",             GameplaySpec::Bool,  0.0,    1.0, 0.0, false},
+    {"blood_npc_only",                GameplaySpec::Bool,  0.0,    1.0, 0.0, false},
+    {"blood_droplet_count_scale",     GameplaySpec::Float, 0.05,  20.0, 1.0, false},
+    {"blood_spray_velocity_scale",    GameplaySpec::Float, 0.0,   20.0, 1.0, false},
+    {"blood_gravity_scale",           GameplaySpec::Float, -5.0,  10.0, 1.0, false},
+    {"blood_sim_speed_scale",         GameplaySpec::Float, 0.05,  10.0, 1.0, false},
+    {"blood_opacity_scale",           GameplaySpec::Float, 0.0,   10.0, 1.0, false},
+    {"blood_decal_all_surfaces",      GameplaySpec::Bool,  0.0,    1.0, 0.0, false},
+    {"blood_wetness_duration_scale",  GameplaySpec::Float, 0.05, 100.0, 1.0, false},
+    {"blood_crisp_decals",            GameplaySpec::Bool,  0.0,    1.0, 0.0, false},
+    {"blood_tint_r",                  GameplaySpec::Float, -1.0,   2.0,-1.0, false},
+    {"blood_tint_g",                  GameplaySpec::Float, -1.0,   2.0,-1.0, false},
+    {"blood_tint_b",                  GameplaySpec::Float, -1.0,   2.0,-1.0, false},
+    {"blood_body_wet_gloss",          GameplaySpec::Float, -1.0,   1.0,-1.0, false},
+    {"blood_body_stain_opacity",      GameplaySpec::Float, -1.0,   2.5,-1.0, false},
+    {"blood_body_slope_sharpness",    GameplaySpec::Float, -1.0,   1.0,-1.0, false},
+    {"blood_body_scale",              GameplaySpec::Float, 0.25,   3.0, 1.0, false},
+    {"blood_unlimited_pools",         GameplaySpec::Bool,  0.0,    1.0, 0.0, false},
+    {"blood_multi_hit_count",         GameplaySpec::Int,   1.0,    5.0, 3.0, false},
+    {"blood_weapon_lifetime_scale",   GameplaySpec::Float, 0.5,   10.0, 1.0, false},
+    {"blood_weapon_opacity_scale",    GameplaySpec::Float, 0.5,    3.0, 1.0, false},
+    {"blood_player_attacker_spatter", GameplaySpec::Bool,  0.0,    1.0, 0.0, false},
+    {"blood_player_spatter_intensity",GameplaySpec::Float, 0.2,    3.0, 1.0, false},
+    {"blood_player_duration_sec",     GameplaySpec::Float, 15.0, 300.0,90.0, false},
+    {"blood_spawn_hit_pools",         GameplaySpec::Bool,  0.0,    1.0, 0.0, false},
+    {"blood_corpse_bleed_pools",      GameplaySpec::Bool,  0.0,    1.0, 0.0, false},
+    {"blood_arterial_spray_bursts",   GameplaySpec::Bool,  0.0,    1.0, 0.0, false},
+    {"blood_footprints",              GameplaySpec::Bool,  0.0,    1.0, 0.0, false},
+    {"blood_max_spawned_pools",       GameplaySpec::Int,  32.0,  256.0,128.0, false},
+    {"blood_spawned_scale",           GameplaySpec::Float, 0.15,   2.5,  1.0, false},
+    {"physics_destruction_lifetime_scale", GameplaySpec::Float, 0.05, 100.0, 1.0, false},
+    {"physics_destruction_distance_scale", GameplaySpec::Float, 0.1,   20.0, 1.0, false},
+    {"physics_destruction_max_pieces",     GameplaySpec::Int, 100.0, 10000000.0, 100000.0, false},
+    {"physics_debris_fade_scale",          GameplaySpec::Float, 0.05, 100.0, 1.0, false},
+    {"physics_destruction_persistent",     GameplaySpec::Bool,  0.0,    1.0, 0.0, false},
+    {"physics_destruction_full_physics",   GameplaySpec::Bool,  0.0,    1.0, 0.0, false},
+    {"physics_destruction_fragility",      GameplaySpec::Int,   0.0,   10.0, 0.0, false},
+    {"physics_destruction_easy_shatter",   GameplaySpec::Bool,  0.0,    1.0, 0.0, false},
+    {"physics_destruction_contact_scale",  GameplaySpec::Float, 0.05,  20.0, 1.0, false},
+    {"physics_destruction_scatter_scale",  GameplaySpec::Float, 0.0,   10.0, 1.0, false},
+    {"physics_destruction_debris_gravity", GameplaySpec::Float, -5.0,  10.0, 1.0, false},
+    {"physics_destruction_debris_lin_damp",GameplaySpec::Float, -1.0,  50.0,-1.0, false},
+    {"physics_destruction_debris_ang_damp",GameplaySpec::Float, -1.0,  50.0,-1.0, false},
+    {"physics_destruction_debris_mass",    GameplaySpec::Float, -1.0, 500.0,-1.0, false},
+    {"physics_destruction_damage_scale",   GameplaySpec::Float,  0.1, 100.0, 1.0, false},
+    {"physics_destruction_one_hit",        GameplaySpec::Bool,   0.0,   1.0, 0.0, false},
+    {"physics_destruction_chain_scale",    GameplaySpec::Float,  0.1,  20.0, 1.0, false},
+    {"physics_destruction_debris_no_cull", GameplaySpec::Bool,   0.0,   1.0, 0.0, false},
+    {"physics_destruction_debris_restit",  GameplaySpec::Float, -1.0,  0.98,-1.0, false},
+    {"physics_destruction_debris_friction",GameplaySpec::Float, -1.0,   4.0,-1.0, false},
+    {"physics_destruction_debris_max_lin", GameplaySpec::Float, -1.0, 500.0,-1.0, false},
+    {"physics_destruction_debris_max_ang", GameplaySpec::Float, -1.0, 500.0,-1.0, false},
+    {"physics_destruction_debris_density", GameplaySpec::Float, -1.0, 100.0,-1.0, false},
+    {"physics_destruction_unlock_disabled",GameplaySpec::Int,    0.0,   2.0, 0.0, false},
+    {"physics_air_density",                GameplaySpec::Float, -1.0,  20.0,-1.0, false},
+    {"physics_world_gravity_scale",        GameplaySpec::Float, 0.0,    5.0, 1.0, false},
+    {"physics_npc_collision",              GameplaySpec::Bool,  0.0,    1.0, 1.0, true},
+    {"physics_ragdoll_impulse_scale",      GameplaySpec::Float, 0.0,   10.0, 1.0, false},
+    {"physics_ragdoll_horizontal_scale",   GameplaySpec::Float, 0.0,   10.0, 1.0, false},
+    {"physics_ragdoll_upward_lift",        GameplaySpec::Float, -20.0, 25.0, 0.0, false},
+    {"physics_ragdoll_velocity_scale",     GameplaySpec::Float, 0.0,    5.0, 1.0, false},
+    {"physics_ragdoll_transition_scale",   GameplaySpec::Float, 0.1,    5.0, 1.0, false},
+    {"physics_corpse_lifetime_sec",        GameplaySpec::Float, 1.0, 3600.0, 10.0, false},
+    {"physics_max_dead_bodies",            GameplaySpec::Int,   5.0,  500.0, 30.0, false},
+    {"physics_ragdoll_instant_free_fall",  GameplaySpec::Bool,  0.0,    1.0, 0.0, false},
+    {"physics_ragdoll_motor_stiffness",    GameplaySpec::Float, 0.0,    1.0, 1.0, false},
+    {"physics_ragdoll_never_freeze",       GameplaySpec::Bool,  0.0,    1.0, 0.0, false},
+    {"physics_ragdoll_unclamp_speed",      GameplaySpec::Bool,  0.0,    1.0, 0.0, false},
+    {"physics_ragdoll_death_launch_scale", GameplaySpec::Float, 0.0,   50.0, 1.0, false},
+    {"physics_ragdoll_gravity_factor",     GameplaySpec::Float, -5.0,  10.0, 1.0, false},
+    {"physics_ragdoll_linear_damping",     GameplaySpec::Float, -1.0,  50.0, -1.0, false},
+    {"physics_ragdoll_angular_damping",    GameplaySpec::Float, -1.0,  50.0, -1.0, false},
+    {"physics_ragdoll_frame0_death",             GameplaySpec::Bool,  0.0,     1.0,   0.0, false},
+    {"physics_ragdoll_no_kill_animations",     GameplaySpec::Bool,  0.0,     1.0,   0.0, false},
+    {"physics_ragdoll_bypass_fatal",             GameplaySpec::Bool,  0.0,     1.0,   0.0, false},
+    {"physics_ragdoll_suppress_kill_slowmo",     GameplaySpec::Int,   0.0,     2.0,   0.0, false},
+    {"physics_ragdoll_suppress_finisher_camera", GameplaySpec::Int,   0.0,     2.0,   0.0, false},
+    {"physics_ragdoll_reduce_hit_reactions",     GameplaySpec::Int,   0.0,     3.0,   0.0, false},
+    {"physics_ragdoll_hit_flinch_enabled",       GameplaySpec::Bool,  0.0,     1.0,   0.0, false},
+    {"physics_ragdoll_hit_flinch_preset",        GameplaySpec::Int,   0.0,    16.0,   7.0, false},
+    {"physics_ragdoll_hit_flinch_duration",      GameplaySpec::Float, 0.05,    3.0,  0.28, false},
+    {"physics_ragdoll_hit_flinch_stiffness",     GameplaySpec::Float, 0.0,     1.0,  0.45, false},
+    {"physics_ragdoll_hit_flinch_impulse",       GameplaySpec::Float, 0.0,    25.0,   2.5, false},
+    {"physics_ragdoll_hit_flinch_cooldown",      GameplaySpec::Float, 0.05,   10.0,  0.35, false},
+    {"physics_ragdoll_heavy_hit_trips",          GameplaySpec::Bool,  0.0,     1.0,   0.0, false},
+    {"physics_ragdoll_heavy_hit_min_damage",     GameplaySpec::Float, 1.0, 100000.0,  40.0, false},
+    {"physics_ragdoll_heavy_hit_chance",         GameplaySpec::Float, 0.0,     1.0,  0.35, false},
+    {"physics_ragdoll_heavy_hit_cooldown",       GameplaySpec::Float, 0.2,    30.0,   3.0, false},
+    {"physics_ragdoll_heavy_hit_impulse",        GameplaySpec::Float, 0.0,    30.0,   4.5, false},
+    {"physics_ragdoll_sprint_bump_trips",        GameplaySpec::Bool,  0.0,     1.0,   0.0, false},
+    {"physics_ragdoll_sprint_bump_target",       GameplaySpec::Int,   0.0,     1.0,   0.0, false},
+    {"physics_ragdoll_sprint_bump_min_speed",    GameplaySpec::Float, 1.0,    30.0,   5.2, false},
+    {"physics_ragdoll_sprint_bump_cooldown",     GameplaySpec::Float, 0.2,    30.0,   3.0, false},
+    {"physics_ragdoll_sprint_bump_impulse",      GameplaySpec::Float, 0.0,    30.0,   5.0, false},
+    {"physics_ragdoll_hit_react_dur",            GameplaySpec::Float, 0.0,     1.0,   1.0, false},
+    {"physics_ragdoll_hit_pushback",             GameplaySpec::Float, 0.0,     2.0,   1.0, false},
+    {"physics_ragdoll_disable_finishers",        GameplaySpec::Int,   0.0,     2.0,   0.0, false},
+    {"physics_ragdoll_finisher_hp_thresh",       GameplaySpec::Float, 0.0,     0.5,  0.25, false},
+    {"physics_ragdoll_player_hitstop",           GameplaySpec::Float, 0.0,     2.0,   1.0, false},
+    {"physics_ragdoll_npc_hitstop",              GameplaySpec::Float, 0.0,     2.0,   1.0, false},
+    {"physics_ragdoll_player_atk_speed",         GameplaySpec::Float, 0.5,     3.0,   1.0, false},
+    {"physics_ragdoll_player_rec_speed",         GameplaySpec::Float, 1.0,     3.0,   1.0, false},
+    {"physics_ragdoll_npc_react_speed",          GameplaySpec::Float, 1.0,     4.0,   1.0, false},
+    {"physics_ragdoll_cancel_window",            GameplaySpec::Float, 0.0,     1.0,   1.0, false},
+    {"physics_ragdoll_suppress_cam_lock",        GameplaySpec::Bool,  0.0,     1.0,   0.0, false},
+    {"physics_ragdoll_suppress_atk_rot",         GameplaySpec::Bool,  0.0,     1.0,   0.0, false},
+    {"physics_ragdoll_motor_tau",                GameplaySpec::Float, 0.0,     5.0,   1.0, false},
+    {"physics_ragdoll_motor_damping",            GameplaySpec::Float, 0.0,     5.0,   1.0, false},
+    {"physics_ragdoll_motor_max_force",          GameplaySpec::Float, 0.0,     5.0,   1.0, false},
+    {"physics_ragdoll_hierarchy_gain",           GameplaySpec::Float, 0.0,     5.0,   1.0, false},
+    {"physics_ragdoll_impulse_mode",             GameplaySpec::Int,   0.0,     2.0,   0.0, false},
+    {"physics_ragdoll_dir_falloff",              GameplaySpec::Float,-1.0,     1.0,  -1.0, false},
+    {"physics_ragdoll_point_falloff",            GameplaySpec::Float,-1.0,     1.0,  -1.0, false},
+    {"physics_ragdoll_corpse_piling",            GameplaySpec::Bool,  0.0,     1.0,   0.0, false},
+    {"physics_ragdoll_debris_ragdolls",          GameplaySpec::Bool,  0.0,     1.0,   0.0, false},
+    {"physics_ragdoll_debris_npcs",              GameplaySpec::Bool,  0.0,     1.0,   0.0, false},
+    {"physics_ragdoll_corpses_npcs",             GameplaySpec::Bool,  0.0,     1.0,   0.0, false},
+    {"physics_ragdoll_bowling_thresh",           GameplaySpec::Float, 0.0,    30.0,   0.0, false},
+    {"world_pacify_enemies",                     GameplaySpec::Bool,  0.0,     1.0,   0.0, false},
 };
 
 const GameplaySpec* find_gameplay_spec(std::string_view key) noexcept {
@@ -3022,6 +3267,391 @@ Runtime::GameplayTweakOriginal read_gameplay_original(Runtime& r, const Gameplay
         out.orig_bool = r.requirements.get_free_fly(u);
     else if (std::strcmp(sp.key, "map_zoom_scale") == 0 && r.requirements.get_map_zoom_scale)
         out.orig_num = r.requirements.get_map_zoom_scale(u);
+    else if (std::strcmp(sp.key, "camera_distance_scale") == 0 && r.requirements.get_camera_distance_scale)
+        out.orig_num = r.requirements.get_camera_distance_scale(u);
+    else if (std::strcmp(sp.key, "camera_offset_x") == 0 && r.requirements.get_camera_offset_x)
+        out.orig_num = r.requirements.get_camera_offset_x(u);
+    else if (std::strcmp(sp.key, "camera_offset_y") == 0 && r.requirements.get_camera_offset_y)
+        out.orig_num = r.requirements.get_camera_offset_y(u);
+    else if (std::strcmp(sp.key, "camera_offset_z") == 0 && r.requirements.get_camera_offset_z)
+        out.orig_num = r.requirements.get_camera_offset_z(u);
+    else if (std::strcmp(sp.key, "camera_yaw_speed") == 0 && r.requirements.get_camera_yaw_speed)
+        out.orig_num = r.requirements.get_camera_yaw_speed(u);
+    else if (std::strcmp(sp.key, "camera_pitch_speed") == 0 && r.requirements.get_camera_pitch_speed)
+        out.orig_num = r.requirements.get_camera_pitch_speed(u);
+    else if (std::strcmp(sp.key, "camera_input_damping") == 0 && r.requirements.get_camera_input_damping) {
+        out.active = r.requirements.get_camera_input_damping(u, f);
+        out.orig_num = f;
+    } else if (std::strcmp(sp.key, "camera_pivot_smoothing") == 0 && r.requirements.get_camera_pivot_smoothing) {
+        out.active = r.requirements.get_camera_pivot_smoothing(u, f);
+        out.orig_num = f;
+    } else if (std::strcmp(sp.key, "camera_sway_scale") == 0 && r.requirements.get_camera_sway_scale)
+        out.orig_num = r.requirements.get_camera_sway_scale(u);
+    else if (std::strcmp(sp.key, "camera_pitch_zoom") == 0 && r.requirements.get_camera_pitch_zoom)
+        out.orig_bool = r.requirements.get_camera_pitch_zoom(u);
+    else if (std::strcmp(sp.key, "camera_shake") == 0 && r.requirements.get_camera_shake)
+        out.orig_bool = r.requirements.get_camera_shake(u);
+    else if (std::strcmp(sp.key, "gamepad_sensitivity_x") == 0 && r.requirements.get_gamepad_sensitivity_x)
+        out.orig_num = r.requirements.get_gamepad_sensitivity_x(u);
+    else if (std::strcmp(sp.key, "gamepad_sensitivity_y") == 0 && r.requirements.get_gamepad_sensitivity_y)
+        out.orig_num = r.requirements.get_gamepad_sensitivity_y(u);
+    else if (std::strcmp(sp.key, "gamepad_inner_deadzone") == 0 && r.requirements.get_gamepad_inner_deadzone) {
+        out.active = r.requirements.get_gamepad_inner_deadzone(u, f);
+        out.orig_num = f;
+    } else if (std::strcmp(sp.key, "gamepad_outer_deadzone") == 0 && r.requirements.get_gamepad_outer_deadzone)
+        out.orig_num = r.requirements.get_gamepad_outer_deadzone(u);
+    else if (std::strcmp(sp.key, "gamepad_curve") == 0 && r.requirements.get_gamepad_curve)
+        out.orig_num = r.requirements.get_gamepad_curve(u);
+    else if (std::strcmp(sp.key, "hud_letterbox") == 0 && r.requirements.get_hud_letterbox)
+        out.orig_bool = r.requirements.get_hud_letterbox(u);
+    else if (std::strcmp(sp.key, "hud_letterbox_scale") == 0 && r.requirements.get_hud_letterbox_scale)
+        out.orig_num = r.requirements.get_hud_letterbox_scale(u);
+    else if (std::strcmp(sp.key, "blood_decal_lifetime_scale") == 0 && r.requirements.get_blood_decal_lifetime_scale)
+        out.orig_num = r.requirements.get_blood_decal_lifetime_scale(u);
+    else if (std::strcmp(sp.key, "blood_decal_fade_scale") == 0 && r.requirements.get_blood_decal_fade_scale)
+        out.orig_num = r.requirements.get_blood_decal_fade_scale(u);
+    else if (std::strcmp(sp.key, "blood_splatter_scale") == 0 && r.requirements.get_blood_splatter_scale)
+        out.orig_num = r.requirements.get_blood_splatter_scale(u);
+    else if (std::strcmp(sp.key, "blood_splatter_lifetime_scale") == 0 && r.requirements.get_blood_splatter_lifetime_scale)
+        out.orig_num = r.requirements.get_blood_splatter_lifetime_scale(u);
+    else if (std::strcmp(sp.key, "blood_pool_scale") == 0 && r.requirements.get_blood_pool_scale)
+        out.orig_num = r.requirements.get_blood_pool_scale(u);
+    else if (std::strcmp(sp.key, "blood_pool_lifetime_scale") == 0 && r.requirements.get_blood_pool_lifetime_scale)
+        out.orig_num = r.requirements.get_blood_pool_lifetime_scale(u);
+    else if (std::strcmp(sp.key, "blood_max_body_decals") == 0 && r.requirements.get_blood_max_body_decals)
+        out.orig_num = static_cast<double>(r.requirements.get_blood_max_body_decals(u));
+    else if (std::strcmp(sp.key, "blood_player_only") == 0 && r.requirements.get_blood_player_only)
+        out.orig_bool = r.requirements.get_blood_player_only(u);
+    else if (std::strcmp(sp.key, "blood_npc_only") == 0 && r.requirements.get_blood_npc_only)
+        out.orig_bool = r.requirements.get_blood_npc_only(u);
+    else if (std::strcmp(sp.key, "blood_droplet_count_scale") == 0 && r.requirements.get_blood_droplet_count_scale)
+        out.orig_num = r.requirements.get_blood_droplet_count_scale(u);
+    else if (std::strcmp(sp.key, "blood_spray_velocity_scale") == 0 && r.requirements.get_blood_spray_velocity_scale)
+        out.orig_num = r.requirements.get_blood_spray_velocity_scale(u);
+    else if (std::strcmp(sp.key, "blood_gravity_scale") == 0 && r.requirements.get_blood_gravity_scale)
+        out.orig_num = r.requirements.get_blood_gravity_scale(u);
+    else if (std::strcmp(sp.key, "blood_sim_speed_scale") == 0 && r.requirements.get_blood_sim_speed_scale)
+        out.orig_num = r.requirements.get_blood_sim_speed_scale(u);
+    else if (std::strcmp(sp.key, "blood_opacity_scale") == 0 && r.requirements.get_blood_opacity_scale)
+        out.orig_num = r.requirements.get_blood_opacity_scale(u);
+    else if (std::strcmp(sp.key, "blood_decal_all_surfaces") == 0 && r.requirements.get_blood_decal_all_surfaces)
+        out.orig_bool = r.requirements.get_blood_decal_all_surfaces(u);
+    else if (std::strcmp(sp.key, "blood_wetness_duration_scale") == 0 && r.requirements.get_blood_wetness_duration_scale)
+        out.orig_num = r.requirements.get_blood_wetness_duration_scale(u);
+    else if (std::strcmp(sp.key, "blood_crisp_decals") == 0 && r.requirements.get_blood_crisp_decals)
+        out.orig_bool = r.requirements.get_blood_crisp_decals(u);
+    else if (std::strcmp(sp.key, "blood_tint_r") == 0 && r.requirements.get_blood_tint_r)
+        out.orig_num = r.requirements.get_blood_tint_r(u);
+    else if (std::strcmp(sp.key, "blood_tint_g") == 0 && r.requirements.get_blood_tint_g)
+        out.orig_num = r.requirements.get_blood_tint_g(u);
+    else if (std::strcmp(sp.key, "blood_tint_b") == 0 && r.requirements.get_blood_tint_b)
+        out.orig_num = r.requirements.get_blood_tint_b(u);
+    else if (std::strcmp(sp.key, "blood_body_wet_gloss") == 0 && r.requirements.get_blood_body_wet_gloss)
+        out.orig_num = r.requirements.get_blood_body_wet_gloss(u);
+    else if (std::strcmp(sp.key, "blood_body_stain_opacity") == 0 && r.requirements.get_blood_body_stain_opacity)
+        out.orig_num = r.requirements.get_blood_body_stain_opacity(u);
+    else if (std::strcmp(sp.key, "blood_body_slope_sharpness") == 0 && r.requirements.get_blood_body_slope_sharpness)
+        out.orig_num = r.requirements.get_blood_body_slope_sharpness(u);
+    else if (std::strcmp(sp.key, "blood_body_scale") == 0 && r.requirements.get_blood_body_scale)
+        out.orig_num = r.requirements.get_blood_body_scale(u);
+    else if (std::strcmp(sp.key, "blood_unlimited_pools") == 0 && r.requirements.get_blood_unlimited_pools)
+        out.orig_bool = r.requirements.get_blood_unlimited_pools(u);
+    else if (std::strcmp(sp.key, "blood_multi_hit_count") == 0 && r.requirements.get_blood_multi_hit_count)
+        out.orig_num = static_cast<double>(r.requirements.get_blood_multi_hit_count(u));
+    else if (std::strcmp(sp.key, "blood_weapon_lifetime_scale") == 0 && r.requirements.get_blood_weapon_lifetime_scale)
+        out.orig_num = r.requirements.get_blood_weapon_lifetime_scale(u);
+    else if (std::strcmp(sp.key, "blood_weapon_opacity_scale") == 0 && r.requirements.get_blood_weapon_opacity_scale)
+        out.orig_num = r.requirements.get_blood_weapon_opacity_scale(u);
+    else if (std::strcmp(sp.key, "blood_player_attacker_spatter") == 0 && r.requirements.get_blood_player_attacker_spatter)
+        out.orig_bool = r.requirements.get_blood_player_attacker_spatter(u);
+    else if (std::strcmp(sp.key, "blood_player_spatter_intensity") == 0 && r.requirements.get_blood_player_spatter_intensity)
+        out.orig_num = r.requirements.get_blood_player_spatter_intensity(u);
+    else if (std::strcmp(sp.key, "blood_player_duration_sec") == 0 && r.requirements.get_blood_player_duration_sec)
+        out.orig_num = r.requirements.get_blood_player_duration_sec(u);
+    else if (std::strcmp(sp.key, "blood_spawn_hit_pools") == 0 && r.requirements.get_blood_spawn_hit_pools)
+        out.orig_bool = r.requirements.get_blood_spawn_hit_pools(u);
+    else if (std::strcmp(sp.key, "blood_corpse_bleed_pools") == 0 && r.requirements.get_blood_corpse_bleed_pools)
+        out.orig_bool = r.requirements.get_blood_corpse_bleed_pools(u);
+    else if (std::strcmp(sp.key, "blood_arterial_spray_bursts") == 0 && r.requirements.get_blood_arterial_spray_bursts)
+        out.orig_bool = r.requirements.get_blood_arterial_spray_bursts(u);
+    else if (std::strcmp(sp.key, "blood_footprints") == 0 && r.requirements.get_blood_footprints)
+        out.orig_bool = r.requirements.get_blood_footprints(u);
+    else if (std::strcmp(sp.key, "blood_max_spawned_pools") == 0 && r.requirements.get_blood_max_spawned_pools)
+        out.orig_num = static_cast<double>(r.requirements.get_blood_max_spawned_pools(u));
+    else if (std::strcmp(sp.key, "blood_spawned_scale") == 0 && r.requirements.get_blood_spawned_scale)
+        out.orig_num = r.requirements.get_blood_spawned_scale(u);
+    auto set_physics_orig = [&]() -> bool {
+        if (std::strcmp(sp.key, "physics_destruction_lifetime_scale") == 0 && r.requirements.get_destruction_lifetime_scale) {
+            out.orig_num = r.requirements.get_destruction_lifetime_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_distance_scale") == 0 && r.requirements.get_destruction_distance_scale) {
+            out.orig_num = r.requirements.get_destruction_distance_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_max_pieces") == 0 && r.requirements.get_destruction_max_pieces) {
+            out.orig_num = static_cast<double>(r.requirements.get_destruction_max_pieces(u)); return true;
+        }
+        if (std::strcmp(sp.key, "physics_debris_fade_scale") == 0 && r.requirements.get_destruction_debris_fade_scale) {
+            out.orig_num = r.requirements.get_destruction_debris_fade_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_persistent") == 0 && r.requirements.get_destruction_persistent) {
+            out.orig_bool = r.requirements.get_destruction_persistent(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_full_physics") == 0 && r.requirements.get_destruction_full_physics_debris) {
+            out.orig_bool = r.requirements.get_destruction_full_physics_debris(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_npc_collision") == 0 && r.requirements.get_npc_collision) {
+            out.orig_bool = r.requirements.get_npc_collision(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_impulse_scale") == 0 && r.requirements.get_ragdoll_impulse_scale) {
+            out.orig_num = r.requirements.get_ragdoll_impulse_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_horizontal_scale") == 0 && r.requirements.get_ragdoll_horizontal_scale) {
+            out.orig_num = r.requirements.get_ragdoll_horizontal_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_upward_lift") == 0 && r.requirements.get_ragdoll_upward_lift) {
+            out.orig_num = r.requirements.get_ragdoll_upward_lift(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_velocity_scale") == 0 && r.requirements.get_ragdoll_velocity_scale) {
+            out.orig_num = r.requirements.get_ragdoll_velocity_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_transition_scale") == 0 && r.requirements.get_ragdoll_transition_scale) {
+            out.orig_num = r.requirements.get_ragdoll_transition_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_corpse_lifetime_sec") == 0 && r.requirements.get_corpse_lifetime_sec) {
+            out.orig_num = r.requirements.get_corpse_lifetime_sec(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_max_dead_bodies") == 0 && r.requirements.get_max_dead_bodies) {
+            out.orig_num = static_cast<double>(r.requirements.get_max_dead_bodies(u)); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_instant_free_fall") == 0 && r.requirements.get_ragdoll_instant_free_fall) {
+            out.orig_bool = r.requirements.get_ragdoll_instant_free_fall(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_motor_stiffness") == 0 && r.requirements.get_ragdoll_motor_stiffness) {
+            out.orig_num = r.requirements.get_ragdoll_motor_stiffness(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_fragility") == 0 && r.requirements.get_destruction_fragility) {
+            out.orig_num = static_cast<double>(r.requirements.get_destruction_fragility(u)); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_easy_shatter") == 0 && r.requirements.get_destruction_easy_shatter) {
+            out.orig_bool = r.requirements.get_destruction_easy_shatter(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_contact_scale") == 0 && r.requirements.get_destruction_contact_break_scale) {
+            out.orig_num = r.requirements.get_destruction_contact_break_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_scatter_scale") == 0 && r.requirements.get_destruction_debris_scatter_scale) {
+            out.orig_num = r.requirements.get_destruction_debris_scatter_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_debris_gravity") == 0 && r.requirements.get_destruction_debris_gravity_factor) {
+            out.orig_num = r.requirements.get_destruction_debris_gravity_factor(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_debris_lin_damp") == 0 && r.requirements.get_destruction_debris_linear_damping) {
+            out.orig_num = r.requirements.get_destruction_debris_linear_damping(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_debris_ang_damp") == 0 && r.requirements.get_destruction_debris_angular_damping) {
+            out.orig_num = r.requirements.get_destruction_debris_angular_damping(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_debris_mass") == 0 && r.requirements.get_destruction_debris_mass) {
+            out.orig_num = r.requirements.get_destruction_debris_mass(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_world_gravity_scale") == 0 && r.requirements.get_world_gravity_scale) {
+            out.orig_num = r.requirements.get_world_gravity_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_never_freeze") == 0 && r.requirements.get_ragdoll_never_freeze) {
+            out.orig_bool = r.requirements.get_ragdoll_never_freeze(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_unclamp_speed") == 0 && r.requirements.get_ragdoll_unclamp_speed) {
+            out.orig_bool = r.requirements.get_ragdoll_unclamp_speed(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_death_launch_scale") == 0 && r.requirements.get_ragdoll_death_launch_scale) {
+            out.orig_num = r.requirements.get_ragdoll_death_launch_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_gravity_factor") == 0 && r.requirements.get_ragdoll_gravity_factor) {
+            out.orig_num = r.requirements.get_ragdoll_gravity_factor(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_linear_damping") == 0 && r.requirements.get_ragdoll_linear_damping) {
+            out.orig_num = r.requirements.get_ragdoll_linear_damping(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_angular_damping") == 0 && r.requirements.get_ragdoll_angular_damping) {
+            out.orig_num = r.requirements.get_ragdoll_angular_damping(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_frame0_death") == 0 && r.requirements.get_ragdoll_frame0_death) {
+            out.orig_bool = r.requirements.get_ragdoll_frame0_death(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_no_kill_animations") == 0 && r.requirements.get_ragdoll_no_kill_animations) {
+            out.orig_bool = r.requirements.get_ragdoll_no_kill_animations(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_bypass_fatal") == 0 && r.requirements.get_ragdoll_bypass_fatal) {
+            out.orig_bool = r.requirements.get_ragdoll_bypass_fatal(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_suppress_kill_slowmo") == 0 && r.requirements.get_ragdoll_suppress_kill_slowmo) {
+            out.orig_num = static_cast<double>(r.requirements.get_ragdoll_suppress_kill_slowmo(u)); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_suppress_finisher_camera") == 0 && r.requirements.get_ragdoll_suppress_finisher_camera) {
+            out.orig_num = static_cast<double>(r.requirements.get_ragdoll_suppress_finisher_camera(u)); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_reduce_hit_reactions") == 0 && r.requirements.get_ragdoll_reduce_hit_reactions) {
+            out.orig_num = static_cast<double>(r.requirements.get_ragdoll_reduce_hit_reactions(u)); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_hit_flinch_enabled") == 0 && r.requirements.get_ragdoll_hit_flinch_enabled) {
+            out.orig_bool = r.requirements.get_ragdoll_hit_flinch_enabled(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_hit_flinch_preset") == 0 && r.requirements.get_ragdoll_hit_flinch_preset) {
+            out.orig_num = static_cast<double>(r.requirements.get_ragdoll_hit_flinch_preset(u)); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_hit_flinch_duration") == 0 && r.requirements.get_ragdoll_hit_flinch_duration) {
+            out.orig_num = r.requirements.get_ragdoll_hit_flinch_duration(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_hit_flinch_stiffness") == 0 && r.requirements.get_ragdoll_hit_flinch_stiffness) {
+            out.orig_num = r.requirements.get_ragdoll_hit_flinch_stiffness(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_hit_flinch_impulse") == 0 && r.requirements.get_ragdoll_hit_flinch_impulse) {
+            out.orig_num = r.requirements.get_ragdoll_hit_flinch_impulse(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_hit_flinch_cooldown") == 0 && r.requirements.get_ragdoll_hit_flinch_cooldown) {
+            out.orig_num = r.requirements.get_ragdoll_hit_flinch_cooldown(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_heavy_hit_trips") == 0 && r.requirements.get_ragdoll_heavy_hit_trips) {
+            out.orig_bool = r.requirements.get_ragdoll_heavy_hit_trips(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_heavy_hit_min_damage") == 0 && r.requirements.get_ragdoll_heavy_hit_min_damage) {
+            out.orig_num = r.requirements.get_ragdoll_heavy_hit_min_damage(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_heavy_hit_chance") == 0 && r.requirements.get_ragdoll_heavy_hit_chance) {
+            out.orig_num = r.requirements.get_ragdoll_heavy_hit_chance(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_heavy_hit_cooldown") == 0 && r.requirements.get_ragdoll_heavy_hit_cooldown) {
+            out.orig_num = r.requirements.get_ragdoll_heavy_hit_cooldown(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_heavy_hit_impulse") == 0 && r.requirements.get_ragdoll_heavy_hit_impulse) {
+            out.orig_num = r.requirements.get_ragdoll_heavy_hit_impulse(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_sprint_bump_trips") == 0 && r.requirements.get_ragdoll_sprint_bump_trips) {
+            out.orig_bool = r.requirements.get_ragdoll_sprint_bump_trips(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_sprint_bump_target") == 0 && r.requirements.get_ragdoll_sprint_bump_target) {
+            out.orig_num = static_cast<double>(r.requirements.get_ragdoll_sprint_bump_target(u)); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_sprint_bump_min_speed") == 0 && r.requirements.get_ragdoll_sprint_bump_min_speed) {
+            out.orig_num = r.requirements.get_ragdoll_sprint_bump_min_speed(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_sprint_bump_cooldown") == 0 && r.requirements.get_ragdoll_sprint_bump_cooldown) {
+            out.orig_num = r.requirements.get_ragdoll_sprint_bump_cooldown(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_sprint_bump_impulse") == 0 && r.requirements.get_ragdoll_sprint_bump_impulse) {
+            out.orig_num = r.requirements.get_ragdoll_sprint_bump_impulse(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_damage_scale") == 0 && r.requirements.get_destruction_damage_scale) {
+            out.orig_num = r.requirements.get_destruction_damage_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_one_hit") == 0 && r.requirements.get_destruction_one_hit_destroy) {
+            out.orig_bool = r.requirements.get_destruction_one_hit_destroy(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_chain_scale") == 0 && r.requirements.get_destruction_chain_reaction_scale) {
+            out.orig_num = r.requirements.get_destruction_chain_reaction_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_debris_no_cull") == 0 && r.requirements.get_destruction_debris_no_cull) {
+            out.orig_bool = r.requirements.get_destruction_debris_no_cull(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_debris_restit") == 0 && r.requirements.get_destruction_debris_restitution) {
+            out.orig_num = r.requirements.get_destruction_debris_restitution(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_debris_friction") == 0 && r.requirements.get_destruction_debris_friction) {
+            out.orig_num = r.requirements.get_destruction_debris_friction(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_debris_max_lin") == 0 && r.requirements.get_destruction_debris_max_linear_speed) {
+            out.orig_num = r.requirements.get_destruction_debris_max_linear_speed(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_debris_max_ang") == 0 && r.requirements.get_destruction_debris_max_angular_speed) {
+            out.orig_num = r.requirements.get_destruction_debris_max_angular_speed(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_debris_density") == 0 && r.requirements.get_destruction_debris_density) {
+            out.orig_num = r.requirements.get_destruction_debris_density(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_destruction_unlock_disabled") == 0 && r.requirements.get_destruction_unlock_disabled) {
+            out.orig_num = static_cast<double>(r.requirements.get_destruction_unlock_disabled(u)); return true;
+        }
+        if (std::strcmp(sp.key, "physics_air_density") == 0 && r.requirements.get_air_density) {
+            out.orig_num = r.requirements.get_air_density(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_hit_react_dur") == 0 && r.requirements.get_ragdoll_hit_reaction_duration_scale) {
+            out.orig_num = r.requirements.get_ragdoll_hit_reaction_duration_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_hit_pushback") == 0 && r.requirements.get_ragdoll_hit_pushback_scale) {
+            out.orig_num = r.requirements.get_ragdoll_hit_pushback_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_disable_finishers") == 0 && r.requirements.get_ragdoll_disable_finisher_grabs) {
+            out.orig_num = static_cast<double>(r.requirements.get_ragdoll_disable_finisher_grabs(u)); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_finisher_hp_thresh") == 0 && r.requirements.get_ragdoll_finisher_hp_threshold) {
+            out.orig_num = r.requirements.get_ragdoll_finisher_hp_threshold(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_player_hitstop") == 0 && r.requirements.get_ragdoll_player_hitstop_scale) {
+            out.orig_num = r.requirements.get_ragdoll_player_hitstop_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_npc_hitstop") == 0 && r.requirements.get_ragdoll_npc_hitstop_scale) {
+            out.orig_num = r.requirements.get_ragdoll_npc_hitstop_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_player_atk_speed") == 0 && r.requirements.get_ragdoll_player_attack_anim_speed) {
+            out.orig_num = r.requirements.get_ragdoll_player_attack_anim_speed(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_player_rec_speed") == 0 && r.requirements.get_ragdoll_player_recovery_speed) {
+            out.orig_num = r.requirements.get_ragdoll_player_recovery_speed(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_npc_react_speed") == 0 && r.requirements.get_ragdoll_npc_hit_reaction_speed) {
+            out.orig_num = r.requirements.get_ragdoll_npc_hit_reaction_speed(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_cancel_window") == 0 && r.requirements.get_ragdoll_attack_cancel_window_scale) {
+            out.orig_num = r.requirements.get_ragdoll_attack_cancel_window_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_suppress_cam_lock") == 0 && r.requirements.get_ragdoll_suppress_combat_camera_lock) {
+            out.orig_bool = r.requirements.get_ragdoll_suppress_combat_camera_lock(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_suppress_atk_rot") == 0 && r.requirements.get_ragdoll_suppress_forced_attack_rotation) {
+            out.orig_bool = r.requirements.get_ragdoll_suppress_forced_attack_rotation(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_motor_tau") == 0 && r.requirements.get_ragdoll_motor_tau_scale) {
+            out.orig_num = r.requirements.get_ragdoll_motor_tau_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_motor_damping") == 0 && r.requirements.get_ragdoll_motor_damping_scale) {
+            out.orig_num = r.requirements.get_ragdoll_motor_damping_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_motor_max_force") == 0 && r.requirements.get_ragdoll_motor_max_force_scale) {
+            out.orig_num = r.requirements.get_ragdoll_motor_max_force_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_hierarchy_gain") == 0 && r.requirements.get_ragdoll_hierarchy_gain_scale) {
+            out.orig_num = r.requirements.get_ragdoll_hierarchy_gain_scale(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_impulse_mode") == 0 && r.requirements.get_ragdoll_impulse_mode) {
+            out.orig_num = static_cast<double>(r.requirements.get_ragdoll_impulse_mode(u)); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_dir_falloff") == 0 && r.requirements.get_ragdoll_directional_falloff) {
+            out.orig_num = r.requirements.get_ragdoll_directional_falloff(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_point_falloff") == 0 && r.requirements.get_ragdoll_point_falloff) {
+            out.orig_num = r.requirements.get_ragdoll_point_falloff(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_corpse_piling") == 0 && r.requirements.get_ragdoll_corpse_piling) {
+            out.orig_bool = r.requirements.get_ragdoll_corpse_piling(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_debris_ragdolls") == 0 && r.requirements.get_ragdoll_debris_hits_ragdolls) {
+            out.orig_bool = r.requirements.get_ragdoll_debris_hits_ragdolls(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_debris_npcs") == 0 && r.requirements.get_ragdoll_debris_hits_npcs) {
+            out.orig_bool = r.requirements.get_ragdoll_debris_hits_npcs(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_corpses_npcs") == 0 && r.requirements.get_ragdoll_corpses_hit_npcs) {
+            out.orig_bool = r.requirements.get_ragdoll_corpses_hit_npcs(u); return true;
+        }
+        if (std::strcmp(sp.key, "physics_ragdoll_bowling_thresh") == 0 && r.requirements.get_ragdoll_bowling_trip_threshold) {
+            out.orig_num = r.requirements.get_ragdoll_bowling_trip_threshold(u); return true;
+        }
+        return false;
+    };
+    if (std::strncmp(sp.key, "physics_", 8) == 0) {
+        (void)set_physics_orig();
+    } else if (std::strcmp(sp.key, "world_pacify_enemies") == 0 && r.requirements.get_pacify_enemies) {
+        out.orig_bool = r.requirements.get_pacify_enemies(u);
+    }
     return out;
 }
 
@@ -3201,6 +3831,438 @@ bool push_gameplay_value(Runtime& r, const GameplaySpec& sp, bool active, bool b
     if (std::strcmp(sp.key, "map_zoom_scale") == 0)
         return r.requirements.set_map_zoom_scale ? r.requirements.set_map_zoom_scale(u, static_cast<float>(num_val), error)
                                                  : (error = "map zoom control unavailable", false);
+    if (std::strcmp(sp.key, "camera_distance_scale") == 0)
+        return r.requirements.set_camera_distance_scale ? r.requirements.set_camera_distance_scale(u, static_cast<float>(num_val), error)
+                                                        : (error = "camera distance control unavailable", false);
+    if (std::strcmp(sp.key, "camera_offset_x") == 0)
+        return r.requirements.set_camera_offset_x ? r.requirements.set_camera_offset_x(u, static_cast<float>(num_val), error)
+                                                  : (error = "camera offset X control unavailable", false);
+    if (std::strcmp(sp.key, "camera_offset_y") == 0)
+        return r.requirements.set_camera_offset_y ? r.requirements.set_camera_offset_y(u, static_cast<float>(num_val), error)
+                                                  : (error = "camera offset Y control unavailable", false);
+    if (std::strcmp(sp.key, "camera_offset_z") == 0)
+        return r.requirements.set_camera_offset_z ? r.requirements.set_camera_offset_z(u, static_cast<float>(num_val), error)
+                                                  : (error = "camera offset Z control unavailable", false);
+    if (std::strcmp(sp.key, "camera_yaw_speed") == 0)
+        return r.requirements.set_camera_yaw_speed ? r.requirements.set_camera_yaw_speed(u, static_cast<float>(num_val), error)
+                                                   : (error = "camera yaw speed control unavailable", false);
+    if (std::strcmp(sp.key, "camera_pitch_speed") == 0)
+        return r.requirements.set_camera_pitch_speed ? r.requirements.set_camera_pitch_speed(u, static_cast<float>(num_val), error)
+                                                     : (error = "camera pitch speed control unavailable", false);
+    if (std::strcmp(sp.key, "camera_input_damping") == 0)
+        return r.requirements.set_camera_input_damping ? r.requirements.set_camera_input_damping(u, active, static_cast<float>(num_val), error)
+                                                       : (error = "camera input damping control unavailable", false);
+    if (std::strcmp(sp.key, "camera_pivot_smoothing") == 0)
+        return r.requirements.set_camera_pivot_smoothing ? r.requirements.set_camera_pivot_smoothing(u, active, static_cast<float>(num_val), error)
+                                                         : (error = "camera pivot smoothing control unavailable", false);
+    if (std::strcmp(sp.key, "camera_sway_scale") == 0)
+        return r.requirements.set_camera_sway_scale ? r.requirements.set_camera_sway_scale(u, static_cast<float>(num_val), error)
+                                                    : (error = "camera sway control unavailable", false);
+    if (std::strcmp(sp.key, "camera_pitch_zoom") == 0)
+        return r.requirements.set_camera_pitch_zoom ? r.requirements.set_camera_pitch_zoom(u, bool_val, error)
+                                                    : (error = "camera pitch zoom control unavailable", false);
+    if (std::strcmp(sp.key, "camera_shake") == 0)
+        return r.requirements.set_camera_shake ? r.requirements.set_camera_shake(u, bool_val, error)
+                                               : (error = "camera shake control unavailable", false);
+    if (std::strcmp(sp.key, "gamepad_sensitivity_x") == 0)
+        return r.requirements.set_gamepad_sensitivity_x ? r.requirements.set_gamepad_sensitivity_x(u, static_cast<float>(num_val), error)
+                                                        : (error = "gamepad sensitivity X control unavailable", false);
+    if (std::strcmp(sp.key, "gamepad_sensitivity_y") == 0)
+        return r.requirements.set_gamepad_sensitivity_y ? r.requirements.set_gamepad_sensitivity_y(u, static_cast<float>(num_val), error)
+                                                        : (error = "gamepad sensitivity Y control unavailable", false);
+    if (std::strcmp(sp.key, "gamepad_inner_deadzone") == 0)
+        return r.requirements.set_gamepad_inner_deadzone ? r.requirements.set_gamepad_inner_deadzone(u, active, static_cast<float>(num_val), error)
+                                                         : (error = "gamepad inner deadzone control unavailable", false);
+    if (std::strcmp(sp.key, "gamepad_outer_deadzone") == 0)
+        return r.requirements.set_gamepad_outer_deadzone ? r.requirements.set_gamepad_outer_deadzone(u, static_cast<float>(num_val), error)
+                                                         : (error = "gamepad outer deadzone control unavailable", false);
+    if (std::strcmp(sp.key, "gamepad_curve") == 0)
+        return r.requirements.set_gamepad_curve ? r.requirements.set_gamepad_curve(u, static_cast<float>(num_val), error)
+                                                : (error = "gamepad curve control unavailable", false);
+    if (std::strcmp(sp.key, "hud_letterbox") == 0)
+        return r.requirements.set_hud_letterbox ? r.requirements.set_hud_letterbox(u, bool_val, error)
+                                                : (error = "hud letterbox control unavailable", false);
+    if (std::strcmp(sp.key, "hud_letterbox_scale") == 0)
+        return r.requirements.set_hud_letterbox_scale ? r.requirements.set_hud_letterbox_scale(u, static_cast<float>(num_val), error)
+                                                      : (error = "hud letterbox scale control unavailable", false);
+    if (std::strcmp(sp.key, "blood_decal_lifetime_scale") == 0)
+        return r.requirements.set_blood_decal_lifetime_scale ? r.requirements.set_blood_decal_lifetime_scale(u, static_cast<float>(num_val), error)
+                                                             : (error = "blood decal lifetime control unavailable", false);
+    if (std::strcmp(sp.key, "blood_decal_fade_scale") == 0)
+        return r.requirements.set_blood_decal_fade_scale ? r.requirements.set_blood_decal_fade_scale(u, static_cast<float>(num_val), error)
+                                                         : (error = "blood decal fade control unavailable", false);
+    if (std::strcmp(sp.key, "blood_splatter_scale") == 0)
+        return r.requirements.set_blood_splatter_scale ? r.requirements.set_blood_splatter_scale(u, static_cast<float>(num_val), error)
+                                                       : (error = "blood splatter scale control unavailable", false);
+    if (std::strcmp(sp.key, "blood_splatter_lifetime_scale") == 0)
+        return r.requirements.set_blood_splatter_lifetime_scale ? r.requirements.set_blood_splatter_lifetime_scale(u, static_cast<float>(num_val), error)
+                                                                : (error = "blood splatter lifetime control unavailable", false);
+    if (std::strcmp(sp.key, "blood_pool_scale") == 0)
+        return r.requirements.set_blood_pool_scale ? r.requirements.set_blood_pool_scale(u, static_cast<float>(num_val), error)
+                                                   : (error = "blood pool scale control unavailable", false);
+    if (std::strcmp(sp.key, "blood_pool_lifetime_scale") == 0)
+        return r.requirements.set_blood_pool_lifetime_scale ? r.requirements.set_blood_pool_lifetime_scale(u, static_cast<float>(num_val), error)
+                                                            : (error = "blood pool lifetime control unavailable", false);
+    if (std::strcmp(sp.key, "blood_max_body_decals") == 0)
+        return r.requirements.set_blood_max_body_decals ? r.requirements.set_blood_max_body_decals(u, static_cast<int32_t>(std::lround(num_val)), error)
+                                                        : (error = "blood max body decals control unavailable", false);
+    if (std::strcmp(sp.key, "blood_player_only") == 0)
+        return r.requirements.set_blood_player_only ? r.requirements.set_blood_player_only(u, bool_val, error)
+                                                    : (error = "blood player filter unavailable", false);
+    if (std::strcmp(sp.key, "blood_npc_only") == 0)
+        return r.requirements.set_blood_npc_only ? r.requirements.set_blood_npc_only(u, bool_val, error)
+                                                 : (error = "blood NPC filter unavailable", false);
+    if (std::strcmp(sp.key, "blood_droplet_count_scale") == 0)
+        return r.requirements.set_blood_droplet_count_scale ? r.requirements.set_blood_droplet_count_scale(u, static_cast<float>(num_val), error)
+                                                            : (error = "blood droplet count control unavailable", false);
+    if (std::strcmp(sp.key, "blood_spray_velocity_scale") == 0)
+        return r.requirements.set_blood_spray_velocity_scale ? r.requirements.set_blood_spray_velocity_scale(u, static_cast<float>(num_val), error)
+                                                             : (error = "blood spray velocity control unavailable", false);
+    if (std::strcmp(sp.key, "blood_gravity_scale") == 0)
+        return r.requirements.set_blood_gravity_scale ? r.requirements.set_blood_gravity_scale(u, static_cast<float>(num_val), error)
+                                                      : (error = "blood gravity control unavailable", false);
+    if (std::strcmp(sp.key, "blood_sim_speed_scale") == 0)
+        return r.requirements.set_blood_sim_speed_scale ? r.requirements.set_blood_sim_speed_scale(u, static_cast<float>(num_val), error)
+                                                        : (error = "blood sim speed control unavailable", false);
+    if (std::strcmp(sp.key, "blood_opacity_scale") == 0)
+        return r.requirements.set_blood_opacity_scale ? r.requirements.set_blood_opacity_scale(u, static_cast<float>(num_val), error)
+                                                      : (error = "blood opacity control unavailable", false);
+    if (std::strcmp(sp.key, "blood_decal_all_surfaces") == 0)
+        return r.requirements.set_blood_decal_all_surfaces ? r.requirements.set_blood_decal_all_surfaces(u, bool_val, error)
+                                                           : (error = "blood decal_all_surfaces control unavailable", false);
+    if (std::strcmp(sp.key, "blood_wetness_duration_scale") == 0)
+        return r.requirements.set_blood_wetness_duration_scale ? r.requirements.set_blood_wetness_duration_scale(u, static_cast<float>(num_val), error)
+                                                               : (error = "blood wetness duration control unavailable", false);
+    if (std::strcmp(sp.key, "blood_crisp_decals") == 0)
+        return r.requirements.set_blood_crisp_decals ? r.requirements.set_blood_crisp_decals(u, bool_val, error)
+                                                     : (error = "crisp blood decals control unavailable", false);
+    if (std::strcmp(sp.key, "blood_tint_r") == 0)
+        return r.requirements.set_blood_tint_r ? r.requirements.set_blood_tint_r(u, static_cast<float>(num_val), error)
+                                               : (error = "blood tint R control unavailable", false);
+    if (std::strcmp(sp.key, "blood_tint_g") == 0)
+        return r.requirements.set_blood_tint_g ? r.requirements.set_blood_tint_g(u, static_cast<float>(num_val), error)
+                                               : (error = "blood tint G control unavailable", false);
+    if (std::strcmp(sp.key, "blood_tint_b") == 0)
+        return r.requirements.set_blood_tint_b ? r.requirements.set_blood_tint_b(u, static_cast<float>(num_val), error)
+                                               : (error = "blood tint B control unavailable", false);
+    if (std::strcmp(sp.key, "blood_body_wet_gloss") == 0)
+        return r.requirements.set_blood_body_wet_gloss ? r.requirements.set_blood_body_wet_gloss(u, static_cast<float>(num_val), error)
+                                                       : (error = "body blood wet gloss control unavailable", false);
+    if (std::strcmp(sp.key, "blood_body_stain_opacity") == 0)
+        return r.requirements.set_blood_body_stain_opacity ? r.requirements.set_blood_body_stain_opacity(u, static_cast<float>(num_val), error)
+                                                           : (error = "body blood stain opacity control unavailable", false);
+    if (std::strcmp(sp.key, "blood_body_slope_sharpness") == 0)
+        return r.requirements.set_blood_body_slope_sharpness ? r.requirements.set_blood_body_slope_sharpness(u, static_cast<float>(num_val), error)
+                                                             : (error = "body blood slope sharpness control unavailable", false);
+    if (std::strcmp(sp.key, "blood_body_scale") == 0)
+        return r.requirements.set_blood_body_scale ? r.requirements.set_blood_body_scale(u, static_cast<float>(num_val), error)
+                                                   : (error = "body blood scale control unavailable", false);
+    if (std::strcmp(sp.key, "blood_unlimited_pools") == 0)
+        return r.requirements.set_blood_unlimited_pools ? r.requirements.set_blood_unlimited_pools(u, bool_val, error)
+                                                        : (error = "unlimited blood pools control unavailable", false);
+    if (std::strcmp(sp.key, "blood_multi_hit_count") == 0)
+        return r.requirements.set_blood_multi_hit_count ? r.requirements.set_blood_multi_hit_count(u, static_cast<int32_t>(std::lround(num_val)), error)
+                                                        : (error = "multi-hit blood count control unavailable", false);
+    if (std::strcmp(sp.key, "blood_weapon_lifetime_scale") == 0)
+        return r.requirements.set_blood_weapon_lifetime_scale ? r.requirements.set_blood_weapon_lifetime_scale(u, static_cast<float>(num_val), error)
+                                                              : (error = "weapon blood lifetime control unavailable", false);
+    if (std::strcmp(sp.key, "blood_weapon_opacity_scale") == 0)
+        return r.requirements.set_blood_weapon_opacity_scale ? r.requirements.set_blood_weapon_opacity_scale(u, static_cast<float>(num_val), error)
+                                                             : (error = "weapon blood opacity control unavailable", false);
+    if (std::strcmp(sp.key, "blood_player_attacker_spatter") == 0)
+        return r.requirements.set_blood_player_attacker_spatter ? r.requirements.set_blood_player_attacker_spatter(u, bool_val, error)
+                                                                : (error = "player attacker spatter control unavailable", false);
+    if (std::strcmp(sp.key, "blood_player_spatter_intensity") == 0)
+        return r.requirements.set_blood_player_spatter_intensity ? r.requirements.set_blood_player_spatter_intensity(u, static_cast<float>(num_val), error)
+                                                                 : (error = "player spatter intensity control unavailable", false);
+    if (std::strcmp(sp.key, "blood_player_duration_sec") == 0)
+        return r.requirements.set_blood_player_duration_sec ? r.requirements.set_blood_player_duration_sec(u, static_cast<float>(num_val), error)
+                                                            : (error = "player blood duration control unavailable", false);
+    if (std::strcmp(sp.key, "blood_spawn_hit_pools") == 0)
+        return r.requirements.set_blood_spawn_hit_pools ? r.requirements.set_blood_spawn_hit_pools(u, bool_val, error)
+                                                        : (error = "spawn hit blood pools control unavailable", false);
+    if (std::strcmp(sp.key, "blood_corpse_bleed_pools") == 0)
+        return r.requirements.set_blood_corpse_bleed_pools ? r.requirements.set_blood_corpse_bleed_pools(u, bool_val, error)
+                                                           : (error = "corpse bleed pools control unavailable", false);
+    if (std::strcmp(sp.key, "blood_arterial_spray_bursts") == 0)
+        return r.requirements.set_blood_arterial_spray_bursts ? r.requirements.set_blood_arterial_spray_bursts(u, bool_val, error)
+                                                              : (error = "arterial spray bursts control unavailable", false);
+    if (std::strcmp(sp.key, "blood_footprints") == 0)
+        return r.requirements.set_blood_footprints ? r.requirements.set_blood_footprints(u, bool_val, error)
+                                                   : (error = "bloody footprints control unavailable", false);
+    if (std::strcmp(sp.key, "blood_max_spawned_pools") == 0)
+        return r.requirements.set_blood_max_spawned_pools ? r.requirements.set_blood_max_spawned_pools(u, static_cast<int32_t>(std::lround(num_val)), error)
+                                                          : (error = "max spawned blood pools control unavailable", false);
+    if (std::strcmp(sp.key, "blood_spawned_scale") == 0)
+        return r.requirements.set_blood_spawned_scale ? r.requirements.set_blood_spawned_scale(u, static_cast<float>(num_val), error)
+                                                      : (error = "spawned blood scale control unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_lifetime_scale") == 0)
+        return r.requirements.set_destruction_lifetime_scale ? r.requirements.set_destruction_lifetime_scale(u, static_cast<float>(num_val), error)
+                                                             : (error = "destruction lifetime control unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_distance_scale") == 0)
+        return r.requirements.set_destruction_distance_scale ? r.requirements.set_destruction_distance_scale(u, static_cast<float>(num_val), error)
+                                                             : (error = "destruction distance control unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_max_pieces") == 0)
+        return r.requirements.set_destruction_max_pieces ? r.requirements.set_destruction_max_pieces(u, static_cast<int32_t>(std::lround(num_val)), error)
+                                                         : (error = "destruction max pieces control unavailable", false);
+    if (std::strcmp(sp.key, "physics_debris_fade_scale") == 0)
+        return r.requirements.set_destruction_debris_fade_scale ? r.requirements.set_destruction_debris_fade_scale(u, static_cast<float>(num_val), error)
+                                                                : (error = "destruction debris fade control unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_persistent") == 0)
+        return r.requirements.set_destruction_persistent ? r.requirements.set_destruction_persistent(u, bool_val, error)
+                                                         : (error = "persistent destruction control unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_full_physics") == 0)
+        return r.requirements.set_destruction_full_physics_debris ? r.requirements.set_destruction_full_physics_debris(u, bool_val, error)
+                                                                   : (error = "full-physics debris control unavailable", false);
+    if (std::strcmp(sp.key, "physics_npc_collision") == 0)
+        return r.requirements.set_npc_collision ? r.requirements.set_npc_collision(u, bool_val, error)
+                                                : (error = "NPC collision control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_impulse_scale") == 0)
+        return r.requirements.set_ragdoll_impulse_scale ? r.requirements.set_ragdoll_impulse_scale(u, static_cast<float>(num_val), error)
+                                                        : (error = "ragdoll impulse scale unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_horizontal_scale") == 0)
+        return r.requirements.set_ragdoll_horizontal_scale ? r.requirements.set_ragdoll_horizontal_scale(u, static_cast<float>(num_val), error)
+                                                           : (error = "ragdoll horizontal scale unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_upward_lift") == 0)
+        return r.requirements.set_ragdoll_upward_lift ? r.requirements.set_ragdoll_upward_lift(u, static_cast<float>(num_val), error)
+                                                      : (error = "ragdoll upward lift unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_velocity_scale") == 0)
+        return r.requirements.set_ragdoll_velocity_scale ? r.requirements.set_ragdoll_velocity_scale(u, static_cast<float>(num_val), error)
+                                                         : (error = "ragdoll velocity scale unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_transition_scale") == 0)
+        return r.requirements.set_ragdoll_transition_scale ? r.requirements.set_ragdoll_transition_scale(u, static_cast<float>(num_val), error)
+                                                           : (error = "ragdoll transition scale unavailable", false);
+    if (std::strcmp(sp.key, "physics_corpse_lifetime_sec") == 0)
+        return r.requirements.set_corpse_lifetime_sec ? r.requirements.set_corpse_lifetime_sec(u, static_cast<float>(num_val), error)
+                                                      : (error = "corpse lifetime control unavailable", false);
+    if (std::strcmp(sp.key, "physics_max_dead_bodies") == 0)
+        return r.requirements.set_max_dead_bodies ? r.requirements.set_max_dead_bodies(u, static_cast<int32_t>(std::lround(num_val)), error)
+                                                  : (error = "max dead bodies control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_instant_free_fall") == 0)
+        return r.requirements.set_ragdoll_instant_free_fall ? r.requirements.set_ragdoll_instant_free_fall(u, bool_val, error)
+                                                            : (error = "ragdoll instant free-fall control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_motor_stiffness") == 0)
+        return r.requirements.set_ragdoll_motor_stiffness ? r.requirements.set_ragdoll_motor_stiffness(u, static_cast<float>(num_val), error)
+                                                          : (error = "ragdoll motor stiffness control unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_fragility") == 0)
+        return r.requirements.set_destruction_fragility ? r.requirements.set_destruction_fragility(u, static_cast<int32_t>(std::lround(num_val)), error)
+                                                        : (error = "destruction fragility control unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_easy_shatter") == 0)
+        return r.requirements.set_destruction_easy_shatter ? r.requirements.set_destruction_easy_shatter(u, bool_val, error)
+                                                           : (error = "destruction easy-shatter control unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_contact_scale") == 0)
+        return r.requirements.set_destruction_contact_break_scale ? r.requirements.set_destruction_contact_break_scale(u, static_cast<float>(num_val), error)
+                                                                  : (error = "destruction contact-break scale unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_scatter_scale") == 0)
+        return r.requirements.set_destruction_debris_scatter_scale ? r.requirements.set_destruction_debris_scatter_scale(u, static_cast<float>(num_val), error)
+                                                                   : (error = "destruction debris-scatter scale unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_debris_gravity") == 0)
+        return r.requirements.set_destruction_debris_gravity_factor ? r.requirements.set_destruction_debris_gravity_factor(u, static_cast<float>(num_val), error)
+                                                                    : (error = "destruction debris gravity factor unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_debris_lin_damp") == 0)
+        return r.requirements.set_destruction_debris_linear_damping ? r.requirements.set_destruction_debris_linear_damping(u, static_cast<float>(num_val), error)
+                                                                    : (error = "destruction debris linear damping unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_debris_ang_damp") == 0)
+        return r.requirements.set_destruction_debris_angular_damping ? r.requirements.set_destruction_debris_angular_damping(u, static_cast<float>(num_val), error)
+                                                                     : (error = "destruction debris angular damping unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_debris_mass") == 0)
+        return r.requirements.set_destruction_debris_mass ? r.requirements.set_destruction_debris_mass(u, static_cast<float>(num_val), error)
+                                                          : (error = "destruction debris mass unavailable", false);
+    if (std::strcmp(sp.key, "physics_world_gravity_scale") == 0)
+        return r.requirements.set_world_gravity_scale ? r.requirements.set_world_gravity_scale(u, static_cast<float>(num_val), error)
+                                                      : (error = "world gravity scale control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_never_freeze") == 0)
+        return r.requirements.set_ragdoll_never_freeze ? r.requirements.set_ragdoll_never_freeze(u, bool_val, error)
+                                                       : (error = "ragdoll never-freeze control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_unclamp_speed") == 0)
+        return r.requirements.set_ragdoll_unclamp_speed ? r.requirements.set_ragdoll_unclamp_speed(u, bool_val, error)
+                                                        : (error = "ragdoll unclamp-speed control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_death_launch_scale") == 0)
+        return r.requirements.set_ragdoll_death_launch_scale ? r.requirements.set_ragdoll_death_launch_scale(u, static_cast<float>(num_val), error)
+                                                             : (error = "ragdoll death launch scale control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_gravity_factor") == 0)
+        return r.requirements.set_ragdoll_gravity_factor ? r.requirements.set_ragdoll_gravity_factor(u, static_cast<float>(num_val), error)
+                                                         : (error = "ragdoll gravity factor control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_linear_damping") == 0)
+        return r.requirements.set_ragdoll_linear_damping ? r.requirements.set_ragdoll_linear_damping(u, static_cast<float>(num_val), error)
+                                                         : (error = "ragdoll linear damping control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_angular_damping") == 0)
+        return r.requirements.set_ragdoll_angular_damping ? r.requirements.set_ragdoll_angular_damping(u, static_cast<float>(num_val), error)
+                                                          : (error = "ragdoll angular damping control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_frame0_death") == 0)
+        return r.requirements.set_ragdoll_frame0_death ? r.requirements.set_ragdoll_frame0_death(u, bool_val, error)
+                                                       : (error = "frame-0 death ragdoll control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_no_kill_animations") == 0)
+        return r.requirements.set_ragdoll_no_kill_animations ? r.requirements.set_ragdoll_no_kill_animations(u, bool_val, error)
+                                                             : (error = "kill animation removal control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_bypass_fatal") == 0)
+        return r.requirements.set_ragdoll_bypass_fatal ? r.requirements.set_ragdoll_bypass_fatal(u, bool_val, error)
+                                                       : (error = "fatal bleed-out bypass control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_suppress_kill_slowmo") == 0)
+        return r.requirements.set_ragdoll_suppress_kill_slowmo ? r.requirements.set_ragdoll_suppress_kill_slowmo(u, static_cast<int32_t>(std::lround(num_val)), error)
+                                                               : (error = "kill slow-mo suppression control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_suppress_finisher_camera") == 0)
+        return r.requirements.set_ragdoll_suppress_finisher_camera ? r.requirements.set_ragdoll_suppress_finisher_camera(u, static_cast<int32_t>(std::lround(num_val)), error)
+                                                                   : (error = "finisher camera suppression control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_reduce_hit_reactions") == 0)
+        return r.requirements.set_ragdoll_reduce_hit_reactions ? r.requirements.set_ragdoll_reduce_hit_reactions(u, static_cast<int32_t>(std::lround(num_val)), error)
+                                                               : (error = "hit reaction reduction control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_hit_flinch_enabled") == 0)
+        return r.requirements.set_ragdoll_hit_flinch_enabled ? r.requirements.set_ragdoll_hit_flinch_enabled(u, bool_val, error)
+                                                             : (error = "hit flinch control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_hit_flinch_preset") == 0)
+        return r.requirements.set_ragdoll_hit_flinch_preset ? r.requirements.set_ragdoll_hit_flinch_preset(u, static_cast<int32_t>(std::lround(num_val)), error)
+                                                            : (error = "hit flinch preset control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_hit_flinch_duration") == 0)
+        return r.requirements.set_ragdoll_hit_flinch_duration ? r.requirements.set_ragdoll_hit_flinch_duration(u, static_cast<float>(num_val), error)
+                                                              : (error = "hit flinch duration control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_hit_flinch_stiffness") == 0)
+        return r.requirements.set_ragdoll_hit_flinch_stiffness ? r.requirements.set_ragdoll_hit_flinch_stiffness(u, static_cast<float>(num_val), error)
+                                                               : (error = "hit flinch stiffness control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_hit_flinch_impulse") == 0)
+        return r.requirements.set_ragdoll_hit_flinch_impulse ? r.requirements.set_ragdoll_hit_flinch_impulse(u, static_cast<float>(num_val), error)
+                                                             : (error = "hit flinch impulse control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_hit_flinch_cooldown") == 0)
+        return r.requirements.set_ragdoll_hit_flinch_cooldown ? r.requirements.set_ragdoll_hit_flinch_cooldown(u, static_cast<float>(num_val), error)
+                                                              : (error = "hit flinch cooldown control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_heavy_hit_trips") == 0)
+        return r.requirements.set_ragdoll_heavy_hit_trips ? r.requirements.set_ragdoll_heavy_hit_trips(u, bool_val, error)
+                                                          : (error = "heavy-hit trip control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_heavy_hit_min_damage") == 0)
+        return r.requirements.set_ragdoll_heavy_hit_min_damage ? r.requirements.set_ragdoll_heavy_hit_min_damage(u, static_cast<float>(num_val), error)
+                                                               : (error = "heavy-hit min damage control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_heavy_hit_chance") == 0)
+        return r.requirements.set_ragdoll_heavy_hit_chance ? r.requirements.set_ragdoll_heavy_hit_chance(u, static_cast<float>(num_val), error)
+                                                           : (error = "heavy-hit chance control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_heavy_hit_cooldown") == 0)
+        return r.requirements.set_ragdoll_heavy_hit_cooldown ? r.requirements.set_ragdoll_heavy_hit_cooldown(u, static_cast<float>(num_val), error)
+                                                             : (error = "heavy-hit cooldown control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_heavy_hit_impulse") == 0)
+        return r.requirements.set_ragdoll_heavy_hit_impulse ? r.requirements.set_ragdoll_heavy_hit_impulse(u, static_cast<float>(num_val), error)
+                                                            : (error = "heavy-hit impulse control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_sprint_bump_trips") == 0)
+        return r.requirements.set_ragdoll_sprint_bump_trips ? r.requirements.set_ragdoll_sprint_bump_trips(u, bool_val, error)
+                                                            : (error = "sprint-bump trip control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_sprint_bump_target") == 0)
+        return r.requirements.set_ragdoll_sprint_bump_target ? r.requirements.set_ragdoll_sprint_bump_target(u, static_cast<int32_t>(std::lround(num_val)), error)
+                                                             : (error = "sprint-bump target control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_sprint_bump_min_speed") == 0)
+        return r.requirements.set_ragdoll_sprint_bump_min_speed ? r.requirements.set_ragdoll_sprint_bump_min_speed(u, static_cast<float>(num_val), error)
+                                                                : (error = "sprint-bump speed control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_sprint_bump_cooldown") == 0)
+        return r.requirements.set_ragdoll_sprint_bump_cooldown ? r.requirements.set_ragdoll_sprint_bump_cooldown(u, static_cast<float>(num_val), error)
+                                                               : (error = "sprint-bump cooldown control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_sprint_bump_impulse") == 0)
+        return r.requirements.set_ragdoll_sprint_bump_impulse ? r.requirements.set_ragdoll_sprint_bump_impulse(u, static_cast<float>(num_val), error)
+                                                              : (error = "sprint-bump impulse control unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_damage_scale") == 0)
+        return r.requirements.set_destruction_damage_scale ? r.requirements.set_destruction_damage_scale(u, static_cast<float>(num_val), error)
+                                                           : (error = "destruction damage scale control unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_one_hit") == 0)
+        return r.requirements.set_destruction_one_hit_destroy ? r.requirements.set_destruction_one_hit_destroy(u, bool_val, error)
+                                                              : (error = "destruction one-hit control unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_chain_scale") == 0)
+        return r.requirements.set_destruction_chain_reaction_scale ? r.requirements.set_destruction_chain_reaction_scale(u, static_cast<float>(num_val), error)
+                                                                   : (error = "destruction chain-reaction scale unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_debris_no_cull") == 0)
+        return r.requirements.set_destruction_debris_no_cull ? r.requirements.set_destruction_debris_no_cull(u, bool_val, error)
+                                                             : (error = "destruction debris no-cull control unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_debris_restit") == 0)
+        return r.requirements.set_destruction_debris_restitution ? r.requirements.set_destruction_debris_restitution(u, static_cast<float>(num_val), error)
+                                                                 : (error = "destruction debris restitution unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_debris_friction") == 0)
+        return r.requirements.set_destruction_debris_friction ? r.requirements.set_destruction_debris_friction(u, static_cast<float>(num_val), error)
+                                                              : (error = "destruction debris friction unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_debris_max_lin") == 0)
+        return r.requirements.set_destruction_debris_max_linear_speed ? r.requirements.set_destruction_debris_max_linear_speed(u, static_cast<float>(num_val), error)
+                                                                      : (error = "destruction debris max linear speed unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_debris_max_ang") == 0)
+        return r.requirements.set_destruction_debris_max_angular_speed ? r.requirements.set_destruction_debris_max_angular_speed(u, static_cast<float>(num_val), error)
+                                                                       : (error = "destruction debris max angular speed unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_debris_density") == 0)
+        return r.requirements.set_destruction_debris_density ? r.requirements.set_destruction_debris_density(u, static_cast<float>(num_val), error)
+                                                             : (error = "destruction debris density unavailable", false);
+    if (std::strcmp(sp.key, "physics_destruction_unlock_disabled") == 0)
+        return r.requirements.set_destruction_unlock_disabled ? r.requirements.set_destruction_unlock_disabled(u, static_cast<int32_t>(std::lround(num_val)), error)
+                                                              : (error = "disabled destructible unlock control unavailable", false);
+    if (std::strcmp(sp.key, "physics_air_density") == 0)
+        return r.requirements.set_air_density ? r.requirements.set_air_density(u, static_cast<float>(num_val), error)
+                                              : (error = "air density control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_hit_react_dur") == 0)
+        return r.requirements.set_ragdoll_hit_reaction_duration_scale ? r.requirements.set_ragdoll_hit_reaction_duration_scale(u, static_cast<float>(num_val), error)
+                                                                      : (error = "hit reaction duration scale unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_hit_pushback") == 0)
+        return r.requirements.set_ragdoll_hit_pushback_scale ? r.requirements.set_ragdoll_hit_pushback_scale(u, static_cast<float>(num_val), error)
+                                                             : (error = "hit pushback scale unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_disable_finishers") == 0)
+        return r.requirements.set_ragdoll_disable_finisher_grabs ? r.requirements.set_ragdoll_disable_finisher_grabs(u, static_cast<int32_t>(std::lround(num_val)), error)
+                                                                 : (error = "finisher grab disable control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_finisher_hp_thresh") == 0)
+        return r.requirements.set_ragdoll_finisher_hp_threshold ? r.requirements.set_ragdoll_finisher_hp_threshold(u, static_cast<float>(num_val), error)
+                                                                : (error = "finisher HP threshold control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_player_hitstop") == 0)
+        return r.requirements.set_ragdoll_player_hitstop_scale ? r.requirements.set_ragdoll_player_hitstop_scale(u, static_cast<float>(num_val), error)
+                                                               : (error = "player hitstop scale control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_npc_hitstop") == 0)
+        return r.requirements.set_ragdoll_npc_hitstop_scale ? r.requirements.set_ragdoll_npc_hitstop_scale(u, static_cast<float>(num_val), error)
+                                                            : (error = "NPC hitstop scale control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_player_atk_speed") == 0)
+        return r.requirements.set_ragdoll_player_attack_anim_speed ? r.requirements.set_ragdoll_player_attack_anim_speed(u, static_cast<float>(num_val), error)
+                                                                   : (error = "player attack anim speed control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_player_rec_speed") == 0)
+        return r.requirements.set_ragdoll_player_recovery_speed ? r.requirements.set_ragdoll_player_recovery_speed(u, static_cast<float>(num_val), error)
+                                                                : (error = "player recovery speed control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_npc_react_speed") == 0)
+        return r.requirements.set_ragdoll_npc_hit_reaction_speed ? r.requirements.set_ragdoll_npc_hit_reaction_speed(u, static_cast<float>(num_val), error)
+                                                                 : (error = "NPC hit reaction speed control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_cancel_window") == 0)
+        return r.requirements.set_ragdoll_attack_cancel_window_scale ? r.requirements.set_ragdoll_attack_cancel_window_scale(u, static_cast<float>(num_val), error)
+                                                                     : (error = "attack cancel window scale control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_suppress_cam_lock") == 0)
+        return r.requirements.set_ragdoll_suppress_combat_camera_lock ? r.requirements.set_ragdoll_suppress_combat_camera_lock(u, bool_val, error)
+                                                                      : (error = "combat camera lock suppression unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_suppress_atk_rot") == 0)
+        return r.requirements.set_ragdoll_suppress_forced_attack_rotation ? r.requirements.set_ragdoll_suppress_forced_attack_rotation(u, bool_val, error)
+                                                                          : (error = "forced attack rotation suppression unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_motor_tau") == 0)
+        return r.requirements.set_ragdoll_motor_tau_scale ? r.requirements.set_ragdoll_motor_tau_scale(u, static_cast<float>(num_val), error)
+                                                          : (error = "ragdoll motor tau scale unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_motor_damping") == 0)
+        return r.requirements.set_ragdoll_motor_damping_scale ? r.requirements.set_ragdoll_motor_damping_scale(u, static_cast<float>(num_val), error)
+                                                              : (error = "ragdoll motor damping scale unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_motor_max_force") == 0)
+        return r.requirements.set_ragdoll_motor_max_force_scale ? r.requirements.set_ragdoll_motor_max_force_scale(u, static_cast<float>(num_val), error)
+                                                                : (error = "ragdoll motor max force scale unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_hierarchy_gain") == 0)
+        return r.requirements.set_ragdoll_hierarchy_gain_scale ? r.requirements.set_ragdoll_hierarchy_gain_scale(u, static_cast<float>(num_val), error)
+                                                               : (error = "ragdoll hierarchy gain scale unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_impulse_mode") == 0)
+        return r.requirements.set_ragdoll_impulse_mode ? r.requirements.set_ragdoll_impulse_mode(u, static_cast<int32_t>(std::lround(num_val)), error)
+                                                       : (error = "ragdoll impulse mode control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_dir_falloff") == 0)
+        return r.requirements.set_ragdoll_directional_falloff ? r.requirements.set_ragdoll_directional_falloff(u, static_cast<float>(num_val), error)
+                                                              : (error = "ragdoll directional falloff control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_point_falloff") == 0)
+        return r.requirements.set_ragdoll_point_falloff ? r.requirements.set_ragdoll_point_falloff(u, static_cast<float>(num_val), error)
+                                                        : (error = "ragdoll point falloff control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_corpse_piling") == 0)
+        return r.requirements.set_ragdoll_corpse_piling ? r.requirements.set_ragdoll_corpse_piling(u, bool_val, error)
+                                                        : (error = "ragdoll corpse piling control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_debris_ragdolls") == 0)
+        return r.requirements.set_ragdoll_debris_hits_ragdolls ? r.requirements.set_ragdoll_debris_hits_ragdolls(u, bool_val, error)
+                                                               : (error = "debris-ragdoll collision control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_debris_npcs") == 0)
+        return r.requirements.set_ragdoll_debris_hits_npcs ? r.requirements.set_ragdoll_debris_hits_npcs(u, bool_val, error)
+                                                           : (error = "debris-NPC collision control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_corpses_npcs") == 0)
+        return r.requirements.set_ragdoll_corpses_hit_npcs ? r.requirements.set_ragdoll_corpses_hit_npcs(u, bool_val, error)
+                                                           : (error = "corpse-NPC collision control unavailable", false);
+    if (std::strcmp(sp.key, "physics_ragdoll_bowling_thresh") == 0)
+        return r.requirements.set_ragdoll_bowling_trip_threshold ? r.requirements.set_ragdoll_bowling_trip_threshold(u, static_cast<float>(num_val), error)
+                                                                 : (error = "human bowling trip threshold unavailable", false);
+    if (std::strcmp(sp.key, "world_pacify_enemies") == 0)
+        return r.requirements.set_pacify_enemies ? r.requirements.set_pacify_enemies(u, bool_val, error)
+                                                 : (error = "enemy pacification control unavailable", false);
     error = "unknown gameplay key";
     return false;
 }
@@ -3226,6 +4288,121 @@ bool reconcile_gameplay_tweak(Runtime& r, const std::string& key, std::string& e
         return ok;
     }
     return push_gameplay_value(r, *sp, true, winner->bool_val, winner->num_val, error);
+}
+
+void reconcile_gameplay_keys_logged(Runtime& r, const std::set<std::string>& keys, const char* reason) {
+    if (keys.empty()) return;
+    auto is_turning_off_bool = [&](const std::string& key) -> bool {
+        const auto orig_it = r.gameplay_tweak_originals.find(key);
+        if (orig_it == r.gameplay_tweak_originals.end() || !orig_it->second.is_bool) return false;
+        const Runtime::GameplayTweakOverride* winner = nullptr;
+        for (const auto& ov : r.gameplay_tweaks) {
+            if (ov.key == key && is_active_script_override(ov.script)) winner = &ov;
+        }
+        if (!winner) return !orig_it->second.orig_bool;
+        return !winner->bool_val;
+    };
+    std::vector<std::string> first_pass, second_pass;
+    first_pass.reserve(keys.size());
+    second_pass.reserve(keys.size());
+    for (const auto& key : keys) {
+        if (is_turning_off_bool(key)) first_pass.push_back(key);
+        else second_pass.push_back(key);
+    }
+    auto apply_pass = [&](const std::vector<std::string>& pass) {
+        for (const auto& key : pass) {
+            std::string err;
+            if (!reconcile_gameplay_tweak(r, key, err)) {
+                r.log(BSX_LOG_WARN, std::string("[gameplay_tweaks] ") + reason +
+                      " failed for '" + key + "': " + (err.empty() ? "unknown error" : err));
+            }
+        }
+    };
+    apply_pass(first_pass);
+    apply_pass(second_pass);
+}
+
+bool is_transient_save_load_tweak(std::string_view key) noexcept {
+    return key == "camera_roll" || key == "free_cam" || key == "free_cam_speed" ||
+           key == "free_fly" || key == "map_zoom_scale" || key == "craft_cost_scale";
+}
+
+void reconcile_all_active_gameplay_tweaks(Runtime& r, const char* reason) {
+    if (r.gameplay_tweaks.empty()) return;
+    std::set<std::string> active_keys;
+    for (const auto& ov : r.gameplay_tweaks) {
+        if (!is_active_script_override(ov.script)) continue;
+        if (std::strcmp(reason, "world_ready") == 0 && is_transient_save_load_tweak(ov.key)) continue;
+        active_keys.insert(ov.key);
+    }
+    reconcile_gameplay_keys_logged(r, active_keys, reason);
+}
+
+void cleanup_script_blood_and_physics_runtime(Script& s, const std::set<std::string>& released_keys,
+                                              bool clear_props, const char* reason) {
+    auto& r = s.owner;
+    auto starts_with = [](std::string_view sv, std::string_view prefix) noexcept {
+        return sv.size() >= prefix.size() && sv.compare(0, prefix.size(), prefix) == 0;
+    };
+    bool had_blood = false;
+    bool had_ragdoll = false;
+    bool had_physics = false;
+    for (const auto& k : released_keys) {
+        if (starts_with(k, "blood_")) had_blood = true;
+        if (starts_with(k, "physics_ragdoll_")) had_ragdoll = true;
+        if (starts_with(k, "physics_") || starts_with(k, "destruction_")) had_physics = true;
+    }
+    bool other_blood = false;
+    bool other_ragdoll = false;
+    bool other_physics = false;
+    for (const auto& ov : r.gameplay_tweaks) {
+        if (ov.script == &s || !is_active_script_override(ov.script)) continue;
+        if (starts_with(ov.key, "blood_")) other_blood = true;
+        if (starts_with(ov.key, "physics_ragdoll_")) other_ragdoll = true;
+        if (starts_with(ov.key, "physics_") || starts_with(ov.key, "destruction_")) other_physics = true;
+    }
+    if (had_blood && !other_blood) {
+        std::string err;
+        if (r.requirements.clear_spawned_blood &&
+            !r.requirements.clear_spawned_blood(r.requirements.user, err)) {
+            r.log(BSX_LOG_WARN, "[" + s.folder + "] " + reason + " clear_spawned_blood failed: " + err);
+        }
+        err.clear();
+        if (r.requirements.clean_player_blood &&
+            !r.requirements.clean_player_blood(r.requirements.user, err)) {
+            r.log(BSX_LOG_WARN, "[" + s.folder + "] " + reason + " clean_player_blood failed: " + err);
+        }
+    }
+    if (clear_props && s.spawned_props) {
+        bool other_props = false;
+        for (const auto& other : r.scripts) {
+            if (other && other.get() != &s && !other->stopping &&
+                !other->paused.load(std::memory_order_relaxed) && other->spawned_props) {
+                other_props = true;
+                break;
+            }
+        }
+        if (!other_props && r.requirements.clear_spawned_props) {
+            uint32_t cleared = 0;
+            std::string err;
+            if (!r.requirements.clear_spawned_props(r.requirements.user, cleared, err)) {
+                r.log(BSX_LOG_WARN, "[" + s.folder + "] " + reason + " clear_spawned_props failed: " + err);
+            }
+        }
+        s.spawned_props = false;
+    }
+    if ((had_physics || had_blood) && !other_physics && !other_blood) {
+        if (r.requirements.reset_physics_runtime) {
+            r.requirements.reset_physics_runtime(r.requirements.user);
+        }
+        if (r.requirements.reset_ragdoll_runtime) {
+            r.requirements.reset_ragdoll_runtime(r.requirements.user);
+        }
+    } else if (had_ragdoll && !other_ragdoll) {
+        if (r.requirements.reset_ragdoll_runtime) {
+            r.requirements.reset_ragdoll_runtime(r.requirements.user);
+        }
+    }
 }
 
 struct JsonDom {
@@ -3477,8 +4654,179 @@ void cleanup_gameplay_tweaks(Script& s) {
     if (affected.empty()) return;
     ovs.erase(std::remove_if(ovs.begin(), ovs.end(),
         [&](const auto& ov) { return ov.script == &s; }), ovs.end());
+    reconcile_gameplay_keys_logged(s.owner, affected, "cleanup");
+    cleanup_script_blood_and_physics_runtime(s, affected, false, "cleanup");
+}
+
+static bool reconcile_hud_element_visibility(Runtime& r, const std::string& elem, std::string& error) {
+    bool found_override = false;
+    bool desired_visible = true;
+    for (const auto& sc : r.scripts) {
+        if (!sc || !is_active_script_override(sc.get())) continue;
+        const auto it = sc->hud_element_overrides.find(elem);
+        if (it != sc->hud_element_overrides.end()) {
+            found_override = true;
+            desired_visible = it->second;
+        }
+    }
+    if (r.preview_script && is_active_script_override(r.preview_script.get())) {
+        const auto it = r.preview_script->hud_element_overrides.find(elem);
+        if (it != r.preview_script->hud_element_overrides.end()) {
+            found_override = true;
+            desired_visible = it->second;
+        }
+    }
+    void* u = r.requirements.user;
+    if (found_override) {
+        return r.requirements.hud_set_element
+            ? r.requirements.hud_set_element(u, elem.c_str(), desired_visible, error)
+            : (error = "hud element control unavailable", false);
+    }
+    return r.requirements.hud_clear_element
+        ? r.requirements.hud_clear_element(u, elem.c_str(), error)
+        : true;
+}
+
+bool tracked_hud_set_element(Script& s, std::string_view name, bool visible, std::string& error) {
+    if (name.empty()) {
+        error = "hud element name must not be empty";
+        return false;
+    }
+    auto& r = s.owner;
+    if (!r.requirements.hud_set_element) {
+        error = "hud element control unavailable";
+        return false;
+    }
+    std::string key(name);
+    const auto prev_it = s.hud_element_overrides.find(key);
+    const bool had_prev = (prev_it != s.hud_element_overrides.end());
+    const bool prev_val = had_prev ? prev_it->second : true;
+    s.hud_element_overrides[key] = visible;
+    if (!reconcile_hud_element_visibility(r, key, error)) {
+        if (had_prev) s.hud_element_overrides[key] = prev_val;
+        else s.hud_element_overrides.erase(key);
+        return false;
+    }
+    return true;
+}
+
+bool tracked_hud_add_class(Script& s, std::string_view name, std::string_view class_name, std::string& error) {
+    if (name.empty() || class_name.empty()) {
+        error = "element and class_name must not be empty";
+        return false;
+    }
+    auto& r = s.owner;
+    if (!r.requirements.hud_add_class) {
+        error = "hud class control unavailable";
+        return false;
+    }
+    std::string elem(name), cls(class_name);
+    if (!r.requirements.hud_add_class(r.requirements.user, elem.c_str(), cls.c_str(), error)) return false;
+    s.hud_class_overrides.push_back({std::move(elem), std::move(cls), true});
+    return true;
+}
+
+bool tracked_hud_remove_class(Script& s, std::string_view name, std::string_view class_name, std::string& error) {
+    if (name.empty() || class_name.empty()) {
+        error = "element and class_name must not be empty";
+        return false;
+    }
+    auto& r = s.owner;
+    if (!r.requirements.hud_remove_class) {
+        error = "hud class control unavailable";
+        return false;
+    }
+    std::string elem(name), cls(class_name);
+    if (!r.requirements.hud_remove_class(r.requirements.user, elem.c_str(), cls.c_str(), error)) return false;
+    s.hud_class_overrides.push_back({std::move(elem), std::move(cls), false});
+    return true;
+}
+
+bool tracked_hud_clear_overrides(Script& s, std::string& error) {
+    bool ok = true;
+    std::string first_err;
+    auto& r = s.owner;
+    void* u = r.requirements.user;
+    if (!s.hud_element_overrides.empty()) {
+        std::vector<std::string> elems;
+        elems.reserve(s.hud_element_overrides.size());
+        for (const auto& [k, v] : s.hud_element_overrides) {
+            (void)v;
+            elems.push_back(k);
+        }
+        s.hud_element_overrides.clear();
+        for (const auto& e : elems) {
+            std::string err;
+            if (!reconcile_hud_element_visibility(r, e, err) && ok) {
+                ok = false;
+                first_err = std::move(err);
+            }
+        }
+    }
+    if (!s.hud_classes_suspended) {
+        for (auto it = s.hud_class_overrides.rbegin(); it != s.hud_class_overrides.rend(); ++it) {
+            std::string err;
+            if (it->added) {
+                if (r.requirements.hud_remove_class &&
+                    !r.requirements.hud_remove_class(u, it->element.c_str(), it->class_name.c_str(), err) && ok) {
+                    ok = false;
+                    first_err = std::move(err);
+                }
+            } else {
+                if (r.requirements.hud_add_class &&
+                    !r.requirements.hud_add_class(u, it->element.c_str(), it->class_name.c_str(), err) && ok) {
+                    ok = false;
+                    first_err = std::move(err);
+                }
+            }
+        }
+    }
+    s.hud_class_overrides.clear();
+    s.hud_classes_suspended = false;
+    if (!ok) error = first_err;
+    return ok;
+}
+
+void cleanup_script_hud_overrides(Script& s) {
     std::string ignored;
-    for (const auto& k : affected) (void)reconcile_gameplay_tweak(s.owner, k, ignored);
+    (void)tracked_hud_clear_overrides(s, ignored);
+}
+
+void cleanup_script_pacified_actors(Script& s) {
+    if (s.pacified_actor_keys.empty()) return;
+    if (s.owner.requirements.set_actor_pacified) {
+        std::string ignored;
+        for (const uint32_t k : s.pacified_actor_keys) {
+            bool still_claimed = false;
+            for (const auto& other : s.owner.scripts) {
+                if (other && other.get() != &s && !other->stopping &&
+                    !other->paused.load(std::memory_order_relaxed) &&
+                    other->pacified_actor_keys.count(k) != 0u) {
+                    still_claimed = true;
+                    break;
+                }
+            }
+            if (!still_claimed) {
+                (void)s.owner.requirements.set_actor_pacified(s.owner.requirements.user, k, false, ignored);
+            }
+        }
+    }
+    s.pacified_actor_keys.clear();
+}
+
+void cleanup_script_spawned_props(Script& s) {
+    if (!s.spawned_props) return;
+    s.spawned_props = false;
+    if (!s.owner.requirements.clear_spawned_props) return;
+    for (const auto& other : s.owner.scripts) {
+        if (other && other.get() != &s && !other->stopping &&
+            !other->paused.load(std::memory_order_relaxed) && other->spawned_props) {
+            return;
+        }
+    }
+    uint32_t cleared = 0;
+    std::string ignored;
+    (void)s.owner.requirements.clear_spawned_props(s.owner.requirements.user, cleared, ignored);
 }
 
 bool sync_input_capture(Runtime& r, std::string& error) {
@@ -4496,8 +5844,8 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
     }
     if (const auto* ver = root.get("schema_version")) {
         if (ver->kind != JsonDom::Num ||
-            (ver->n != 1.0 && ver->n != 2.0 && ver->n != 3.0 && ver->n != 4.0 && ver->n != 5.0)) {
-            error = "unsupported schema_version in tweaks.json (expected 1, 2, 3, 4, or 5)";
+            (ver->n != 1.0 && ver->n != 2.0 && ver->n != 3.0 && ver->n != 4.0 && ver->n != 5.0 && ver->n != 6.0)) {
+            error = "unsupported schema_version in tweaks.json (expected 1, 2, 3, 4, 5, or 6)";
             return false;
         }
     }
@@ -4505,7 +5853,9 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
         (void)tv;
         if (tk != "schema_version" && tk != "description" && tk != "items" &&
             tk != "gameplay" && tk != "hooks" && tk != "stores" &&
-            tk != "buffs" && tk != "craft_tools" && tk != "recipes") {
+            tk != "buffs" && tk != "craft_tools" && tk != "recipes" &&
+            tk != "camera" && tk != "gamepad" && tk != "hud" &&
+            tk != "blood" && tk != "physics") {
             error = "unknown key '" + tk + "' in tweaks.json";
             return false;
         }
@@ -4772,6 +6122,295 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
                 ++applied_out;
             } else {
                 s.owner.log(BSX_LOG_WARN, "[" + s.folder + "] tweaks.json gameplay '" + gk + "': " + err);
+            }
+        }
+    }
+
+    auto apply_mapped_tweak_entry = [&](const char* block_name, std::string_view gk, const JsonDom& gv) {
+        std::string err;
+        bool ok = false;
+        if (gv.kind == JsonDom::Bool) ok = apply_gameplay_tweak_bool(s, gk, gv.b, err);
+        else if (gv.kind == JsonDom::Num) ok = apply_gameplay_tweak_num(s, gk, gv.n, err);
+        else err = "expected number or boolean";
+        if (ok) ++applied_out;
+        else s.owner.log(BSX_LOG_WARN, "[" + s.folder + "] tweaks.json " + std::string(block_name) + " '" + std::string(gk) + "': " + err);
+    };
+
+    if (const auto* cam = root.get("camera")) {
+        if (cam->kind != JsonDom::Obj) { error = "tweaks.json 'camera' must be an object"; return false; }
+        for (const auto& [ck, cv] : cam->obj) {
+            if (ck == "note") continue;
+            if (ck == "distance_scale") apply_mapped_tweak_entry("camera", "camera_distance_scale", cv);
+            else if (ck == "offset_x") apply_mapped_tweak_entry("camera", "camera_offset_x", cv);
+            else if (ck == "offset_y") apply_mapped_tweak_entry("camera", "camera_offset_y", cv);
+            else if (ck == "offset_z") apply_mapped_tweak_entry("camera", "camera_offset_z", cv);
+            else if (ck == "yaw_speed") apply_mapped_tweak_entry("camera", "camera_yaw_speed", cv);
+            else if (ck == "pitch_speed") apply_mapped_tweak_entry("camera", "camera_pitch_speed", cv);
+            else if (ck == "turn_speed" && cv.kind == JsonDom::Num) {
+                apply_mapped_tweak_entry("camera", "camera_yaw_speed", cv);
+                apply_mapped_tweak_entry("camera", "camera_pitch_speed", cv);
+            }
+            else if (ck == "input_damping") apply_mapped_tweak_entry("camera", "camera_input_damping", cv);
+            else if (ck == "pivot_smoothing") apply_mapped_tweak_entry("camera", "camera_pivot_smoothing", cv);
+            else if (ck == "sway_scale") apply_mapped_tweak_entry("camera", "camera_sway_scale", cv);
+            else if (ck == "pitch_zoom") apply_mapped_tweak_entry("camera", "camera_pitch_zoom", cv);
+            else if (ck == "camera_shake") apply_mapped_tweak_entry("camera", "camera_shake", cv);
+            else if (ck == "fov") apply_mapped_tweak_entry("camera", "camera_fov", cv);
+            else if (ck == "roll") apply_mapped_tweak_entry("camera", "camera_roll", cv);
+            else s.owner.log(BSX_LOG_WARN, "[" + s.folder + "] tweaks.json camera unknown key '" + ck + "'");
+        }
+    }
+
+    if (const auto* gp_pad = root.get("gamepad")) {
+        if (gp_pad->kind != JsonDom::Obj) { error = "tweaks.json 'gamepad' must be an object"; return false; }
+        for (const auto& [pk, pv] : gp_pad->obj) {
+            if (pk == "note") continue;
+            if (pk == "sensitivity" && pv.kind == JsonDom::Num) {
+                apply_mapped_tweak_entry("gamepad", "gamepad_sensitivity_x", pv);
+                apply_mapped_tweak_entry("gamepad", "gamepad_sensitivity_y", pv);
+            }
+            else if (pk == "sensitivity_x") apply_mapped_tweak_entry("gamepad", "gamepad_sensitivity_x", pv);
+            else if (pk == "sensitivity_y") apply_mapped_tweak_entry("gamepad", "gamepad_sensitivity_y", pv);
+            else if (pk == "inner_deadzone") apply_mapped_tweak_entry("gamepad", "gamepad_inner_deadzone", pv);
+            else if (pk == "outer_deadzone") apply_mapped_tweak_entry("gamepad", "gamepad_outer_deadzone", pv);
+            else if (pk == "curve") apply_mapped_tweak_entry("gamepad", "gamepad_curve", pv);
+            else s.owner.log(BSX_LOG_WARN, "[" + s.folder + "] tweaks.json gamepad unknown key '" + pk + "'");
+        }
+    }
+
+    cleanup_script_hud_overrides(s);
+    if (const auto* hud_obj = root.get("hud")) {
+        if (hud_obj->kind != JsonDom::Obj) { error = "tweaks.json 'hud' must be an object"; return false; }
+        for (const auto& [hk, hv] : hud_obj->obj) {
+            if (hk == "note") continue;
+            if (hk == "letterbox") apply_mapped_tweak_entry("hud", "hud_letterbox", hv);
+            else if (hk == "letterbox_scale") apply_mapped_tweak_entry("hud", "hud_letterbox_scale", hv);
+            else if (hk == "hide_elements" || hk == "show_elements") {
+                if (hv.kind != JsonDom::Arr) {
+                    s.owner.log(BSX_LOG_WARN, "[" + s.folder + "] tweaks.json hud." + hk + ": expected array of element names");
+                    continue;
+                }
+                const bool vis = (hk == "show_elements");
+                for (const auto& el : hv.arr) {
+                    if (el.kind != JsonDom::Str || el.s.empty()) continue;
+                    std::string err;
+                    if (!tracked_hud_set_element(s, el.s, vis, err)) {
+                        s.owner.log(BSX_LOG_WARN, "[" + s.folder + "] tweaks.json hud." + hk + " '" + el.s + "': " + err);
+                    } else {
+                        ++applied_out;
+                    }
+                }
+            } else {
+                s.owner.log(BSX_LOG_WARN, "[" + s.folder + "] tweaks.json hud unknown key '" + hk + "'");
+            }
+        }
+    }
+
+    if (const auto* blood_obj = root.get("blood")) {
+        if (blood_obj->kind != JsonDom::Obj) { error = "tweaks.json 'blood' must be an object"; return false; }
+        for (const auto& [bk, bv] : blood_obj->obj) {
+            if (bk == "note") continue;
+            if (bk == "decal_lifetime_scale") apply_mapped_tweak_entry("blood", "blood_decal_lifetime_scale", bv);
+            else if (bk == "decal_fade_scale") apply_mapped_tweak_entry("blood", "blood_decal_fade_scale", bv);
+            else if (bk == "splatter_scale") apply_mapped_tweak_entry("blood", "blood_splatter_scale", bv);
+            else if (bk == "splatter_lifetime_scale") apply_mapped_tweak_entry("blood", "blood_splatter_lifetime_scale", bv);
+            else if (bk == "pool_scale") apply_mapped_tweak_entry("blood", "blood_pool_scale", bv);
+            else if (bk == "pool_lifetime_scale" || bk == "pool_lifetime") apply_mapped_tweak_entry("blood", "blood_pool_lifetime_scale", bv);
+            else if (bk == "max_body_decals") apply_mapped_tweak_entry("blood", "blood_max_body_decals", bv);
+            else if (bk == "player_only") apply_mapped_tweak_entry("blood", "blood_player_only", bv);
+            else if (bk == "npc_only") apply_mapped_tweak_entry("blood", "blood_npc_only", bv);
+            else if (bk == "droplet_count_scale") apply_mapped_tweak_entry("blood", "blood_droplet_count_scale", bv);
+            else if (bk == "spray_velocity_scale") apply_mapped_tweak_entry("blood", "blood_spray_velocity_scale", bv);
+            else if (bk == "gravity_scale") apply_mapped_tweak_entry("blood", "blood_gravity_scale", bv);
+            else if (bk == "sim_speed_scale") apply_mapped_tweak_entry("blood", "blood_sim_speed_scale", bv);
+            else if (bk == "opacity_scale") apply_mapped_tweak_entry("blood", "blood_opacity_scale", bv);
+            else if (bk == "decal_all_surfaces") apply_mapped_tweak_entry("blood", "blood_decal_all_surfaces", bv);
+            else if (bk == "wetness_duration_scale") apply_mapped_tweak_entry("blood", "blood_wetness_duration_scale", bv);
+            else if (bk == "crisp_blood_decals") apply_mapped_tweak_entry("blood", "blood_crisp_decals", bv);
+            else if (bk == "blood_tint_r") apply_mapped_tweak_entry("blood", "blood_tint_r", bv);
+            else if (bk == "blood_tint_g") apply_mapped_tweak_entry("blood", "blood_tint_g", bv);
+            else if (bk == "blood_tint_b") apply_mapped_tweak_entry("blood", "blood_tint_b", bv);
+            else if (bk == "body_wet_gloss") apply_mapped_tweak_entry("blood", "blood_body_wet_gloss", bv);
+            else if (bk == "body_stain_opacity") apply_mapped_tweak_entry("blood", "blood_body_stain_opacity", bv);
+            else if (bk == "body_slope_sharpness") apply_mapped_tweak_entry("blood", "blood_body_slope_sharpness", bv);
+            else if (bk == "body_blood_scale") apply_mapped_tweak_entry("blood", "blood_body_scale", bv);
+            else if (bk == "unlimited_blood_pools") apply_mapped_tweak_entry("blood", "blood_unlimited_pools", bv);
+            else if (bk == "multi_hit_blood_count") apply_mapped_tweak_entry("blood", "blood_multi_hit_count", bv);
+            else if (bk == "weapon_blood_lifetime_scale") apply_mapped_tweak_entry("blood", "blood_weapon_lifetime_scale", bv);
+            else if (bk == "weapon_blood_opacity_scale") apply_mapped_tweak_entry("blood", "blood_weapon_opacity_scale", bv);
+            else if (bk == "player_attacker_spatter") apply_mapped_tweak_entry("blood", "blood_player_attacker_spatter", bv);
+            else if (bk == "player_spatter_intensity") apply_mapped_tweak_entry("blood", "blood_player_spatter_intensity", bv);
+            else if (bk == "player_blood_duration_sec") apply_mapped_tweak_entry("blood", "blood_player_duration_sec", bv);
+            else if (bk == "spawn_hit_blood_pools") apply_mapped_tweak_entry("blood", "blood_spawn_hit_pools", bv);
+            else if (bk == "corpse_bleed_pools") apply_mapped_tweak_entry("blood", "blood_corpse_bleed_pools", bv);
+            else if (bk == "arterial_spray_bursts") apply_mapped_tweak_entry("blood", "blood_arterial_spray_bursts", bv);
+            else if (bk == "bloody_footprints") apply_mapped_tweak_entry("blood", "blood_footprints", bv);
+            else if (bk == "max_spawned_blood_pools") apply_mapped_tweak_entry("blood", "blood_max_spawned_pools", bv);
+            else if (bk == "spawned_blood_scale") apply_mapped_tweak_entry("blood", "blood_spawned_scale", bv);
+            else s.owner.log(BSX_LOG_WARN, "[" + s.folder + "] tweaks.json blood unknown key '" + bk + "'");
+        }
+    }
+
+    if (const auto* phys_obj = root.get("physics")) {
+        if (phys_obj->kind != JsonDom::Obj) { error = "tweaks.json 'physics' must be an object"; return false; }
+        for (const auto& [pk, pv] : phys_obj->obj) {
+            if (pk == "note") continue;
+            if (pk == "destruction_lifetime_scale") apply_mapped_tweak_entry("physics", "physics_destruction_lifetime_scale", pv);
+            else if (pk == "destruction_distance_scale") apply_mapped_tweak_entry("physics", "physics_destruction_distance_scale", pv);
+            else if (pk == "destruction_max_pieces") apply_mapped_tweak_entry("physics", "physics_destruction_max_pieces", pv);
+            else if (pk == "debris_fade_scale") apply_mapped_tweak_entry("physics", "physics_debris_fade_scale", pv);
+            else if (pk == "destruction_persistent") apply_mapped_tweak_entry("physics", "physics_destruction_persistent", pv);
+            else if (pk == "destruction_full_physics_debris") apply_mapped_tweak_entry("physics", "physics_destruction_full_physics", pv);
+            else if (pk == "destruction_fragility") apply_mapped_tweak_entry("physics", "physics_destruction_fragility", pv);
+            else if (pk == "destruction_easy_shatter") apply_mapped_tweak_entry("physics", "physics_destruction_easy_shatter", pv);
+            else if (pk == "destruction_contact_break_scale") apply_mapped_tweak_entry("physics", "physics_destruction_contact_scale", pv);
+            else if (pk == "destruction_debris_scatter_scale") apply_mapped_tweak_entry("physics", "physics_destruction_scatter_scale", pv);
+            else if (pk == "destruction_debris_gravity_factor") apply_mapped_tweak_entry("physics", "physics_destruction_debris_gravity", pv);
+            else if (pk == "destruction_debris_linear_damping") apply_mapped_tweak_entry("physics", "physics_destruction_debris_lin_damp", pv);
+            else if (pk == "destruction_debris_angular_damping") apply_mapped_tweak_entry("physics", "physics_destruction_debris_ang_damp", pv);
+            else if (pk == "destruction_debris_mass") apply_mapped_tweak_entry("physics", "physics_destruction_debris_mass", pv);
+            else if (pk == "destruction_damage_scale") apply_mapped_tweak_entry("physics", "physics_destruction_damage_scale", pv);
+            else if (pk == "destruction_one_hit_destroy") apply_mapped_tweak_entry("physics", "physics_destruction_one_hit", pv);
+            else if (pk == "destruction_chain_reaction_scale") apply_mapped_tweak_entry("physics", "physics_destruction_chain_scale", pv);
+            else if (pk == "destruction_debris_no_cull") apply_mapped_tweak_entry("physics", "physics_destruction_debris_no_cull", pv);
+            else if (pk == "destruction_debris_restitution") apply_mapped_tweak_entry("physics", "physics_destruction_debris_restit", pv);
+            else if (pk == "destruction_debris_friction") apply_mapped_tweak_entry("physics", "physics_destruction_debris_friction", pv);
+            else if (pk == "destruction_debris_max_linear_speed") apply_mapped_tweak_entry("physics", "physics_destruction_debris_max_lin", pv);
+            else if (pk == "destruction_debris_max_angular_speed") apply_mapped_tweak_entry("physics", "physics_destruction_debris_max_ang", pv);
+            else if (pk == "destruction_debris_density") apply_mapped_tweak_entry("physics", "physics_destruction_debris_density", pv);
+            else if (pk == "unlock_disabled_destructibles" || pk == "destruction_unlock_disabled") {
+                if (pv.kind == JsonDom::Str) {
+                    JsonDom mapped; mapped.kind = JsonDom::Num;
+                    if (pv.s == "off") mapped.n = 0.0;
+                    else if (pv.s == "safe_world_props" || pv.s == "safe") mapped.n = 1.0;
+                    else if (pv.s == "all_fractured_sandbox" || pv.s == "all" || pv.s == "sandbox") mapped.n = 2.0;
+                    else mapped.n = -1.0;
+                    apply_mapped_tweak_entry("physics", "physics_destruction_unlock_disabled", mapped);
+                } else {
+                    apply_mapped_tweak_entry("physics", "physics_destruction_unlock_disabled", pv);
+                }
+            }
+            else if (pk == "air_density") apply_mapped_tweak_entry("physics", "physics_air_density", pv);
+            else if (pk == "world_gravity_scale") apply_mapped_tweak_entry("physics", "physics_world_gravity_scale", pv);
+            else if (pk == "npc_collision") apply_mapped_tweak_entry("physics", "physics_npc_collision", pv);
+            else if (pk == "ragdoll_impulse_scale") apply_mapped_tweak_entry("physics", "physics_ragdoll_impulse_scale", pv);
+            else if (pk == "ragdoll_horizontal_scale") apply_mapped_tweak_entry("physics", "physics_ragdoll_horizontal_scale", pv);
+            else if (pk == "ragdoll_upward_lift") apply_mapped_tweak_entry("physics", "physics_ragdoll_upward_lift", pv);
+            else if (pk == "ragdoll_velocity_scale") apply_mapped_tweak_entry("physics", "physics_ragdoll_velocity_scale", pv);
+            else if (pk == "ragdoll_transition_scale") apply_mapped_tweak_entry("physics", "physics_ragdoll_transition_scale", pv);
+            else if (pk == "corpse_lifetime_sec") apply_mapped_tweak_entry("physics", "physics_corpse_lifetime_sec", pv);
+            else if (pk == "max_dead_bodies") apply_mapped_tweak_entry("physics", "physics_max_dead_bodies", pv);
+            else if (pk == "ragdoll_instant_free_fall") apply_mapped_tweak_entry("physics", "physics_ragdoll_instant_free_fall", pv);
+            else if (pk == "ragdoll_motor_stiffness") apply_mapped_tweak_entry("physics", "physics_ragdoll_motor_stiffness", pv);
+            else if (pk == "ragdoll_never_freeze") apply_mapped_tweak_entry("physics", "physics_ragdoll_never_freeze", pv);
+            else if (pk == "ragdoll_unclamp_speed") apply_mapped_tweak_entry("physics", "physics_ragdoll_unclamp_speed", pv);
+            else if (pk == "ragdoll_death_launch_scale") apply_mapped_tweak_entry("physics", "physics_ragdoll_death_launch_scale", pv);
+            else if (pk == "ragdoll_gravity_factor") apply_mapped_tweak_entry("physics", "physics_ragdoll_gravity_factor", pv);
+            else if (pk == "ragdoll_linear_damping") apply_mapped_tweak_entry("physics", "physics_ragdoll_linear_damping", pv);
+            else if (pk == "ragdoll_angular_damping") apply_mapped_tweak_entry("physics", "physics_ragdoll_angular_damping", pv);
+            else if (pk == "ragdoll") {
+                if (pv.kind != JsonDom::Obj) { error = "tweaks.json 'physics.ragdoll' must be an object"; return false; }
+                for (const auto& [rk, rv] : pv.obj) {
+                    if (rk == "note") continue;
+                    if (rk == "impulse_scale") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_impulse_scale", rv);
+                    else if (rk == "horizontal_scale") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_horizontal_scale", rv);
+                    else if (rk == "upward_lift") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_upward_lift", rv);
+                    else if (rk == "velocity_scale") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_velocity_scale", rv);
+                    else if (rk == "transition_scale") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_transition_scale", rv);
+                    else if (rk == "corpse_lifetime_sec") apply_mapped_tweak_entry("physics.ragdoll", "physics_corpse_lifetime_sec", rv);
+                    else if (rk == "max_dead_bodies") apply_mapped_tweak_entry("physics.ragdoll", "physics_max_dead_bodies", rv);
+                    else if (rk == "instant_free_fall") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_instant_free_fall", rv);
+                    else if (rk == "motor_stiffness") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_motor_stiffness", rv);
+                    else if (rk == "never_freeze") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_never_freeze", rv);
+                    else if (rk == "unclamp_speed") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_unclamp_speed", rv);
+                    else if (rk == "death_launch_scale") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_death_launch_scale", rv);
+                    else if (rk == "gravity_factor") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_gravity_factor", rv);
+                    else if (rk == "linear_damping") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_linear_damping", rv);
+                    else if (rk == "angular_damping") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_angular_damping", rv);
+                    else if (rk == "frame0_death_ragdoll") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_frame0_death", rv);
+                    else if (rk == "no_kill_animations") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_no_kill_animations", rv);
+                    else if (rk == "bypass_fatal_bleedout") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_bypass_fatal", rv);
+                    else if (rk == "suppress_kill_slowmo") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_suppress_kill_slowmo", rv);
+                    else if (rk == "suppress_finisher_camera") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_suppress_finisher_camera", rv);
+                    else if (rk == "reduce_hit_reactions") {
+                        if (rv.kind == JsonDom::Str) {
+                            JsonDom mapped; mapped.kind = JsonDom::Num;
+                            if (rv.s == "off") mapped.n = 0.0;
+                            else if (rv.s == "reduce_pushback" || rv.s == "pushback") mapped.n = 1.0;
+                            else if (rv.s == "suppress_all" || rv.s == "suppress") mapped.n = 2.0;
+                            else if (rv.s == "full_strip" || rv.s == "full_server_and_anim_strip") mapped.n = 3.0;
+                            else mapped.n = -1.0;
+                            apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_reduce_hit_reactions", mapped);
+                        } else {
+                            apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_reduce_hit_reactions", rv);
+                        }
+                    }
+                    else if (rk == "hit_flinch_enabled") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_hit_flinch_enabled", rv);
+                    else if (rk == "hit_flinch_preset") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_hit_flinch_preset", rv);
+                    else if (rk == "hit_flinch_duration") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_hit_flinch_duration", rv);
+                    else if (rk == "hit_flinch_stiffness") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_hit_flinch_stiffness", rv);
+                    else if (rk == "hit_flinch_impulse") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_hit_flinch_impulse", rv);
+                    else if (rk == "hit_flinch_cooldown") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_hit_flinch_cooldown", rv);
+                    else if (rk == "heavy_hit_trips") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_heavy_hit_trips", rv);
+                    else if (rk == "heavy_hit_min_damage") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_heavy_hit_min_damage", rv);
+                    else if (rk == "heavy_hit_chance") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_heavy_hit_chance", rv);
+                    else if (rk == "heavy_hit_cooldown") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_heavy_hit_cooldown", rv);
+                    else if (rk == "heavy_hit_impulse") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_heavy_hit_impulse", rv);
+                    else if (rk == "sprint_bump_trips") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_sprint_bump_trips", rv);
+                    else if (rk == "sprint_bump_target") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_sprint_bump_target", rv);
+                    else if (rk == "sprint_bump_min_speed") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_sprint_bump_min_speed", rv);
+                    else if (rk == "sprint_bump_cooldown") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_sprint_bump_cooldown", rv);
+                    else if (rk == "sprint_bump_impulse") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_sprint_bump_impulse", rv);
+                    else if (rk == "hit_reaction_duration_scale") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_hit_react_dur", rv);
+                    else if (rk == "hit_pushback_scale") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_hit_pushback", rv);
+                    else if (rk == "disable_finisher_grabs") {
+                        if (rv.kind == JsonDom::Str) {
+                            JsonDom mapped; mapped.kind = JsonDom::Num;
+                            if (rv.s == "off") mapped.n = 0.0;
+                            else if (rv.s == "fatal_groggy") mapped.n = 1.0;
+                            else if (rv.s == "lethal_assassination") mapped.n = 2.0;
+                            else mapped.n = -1.0;
+                            apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_disable_finishers", mapped);
+                        } else {
+                            apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_disable_finishers", rv);
+                        }
+                    }
+                    else if (rk == "finisher_hp_threshold") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_finisher_hp_thresh", rv);
+                    else if (rk == "player_hitstop_scale") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_player_hitstop", rv);
+                    else if (rk == "npc_hitstop_scale") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_npc_hitstop", rv);
+                    else if (rk == "player_attack_anim_speed") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_player_atk_speed", rv);
+                    else if (rk == "player_recovery_speed") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_player_rec_speed", rv);
+                    else if (rk == "npc_hit_reaction_speed") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_npc_react_speed", rv);
+                    else if (rk == "attack_cancel_window_scale") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_cancel_window", rv);
+                    else if (rk == "suppress_combat_camera_lock") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_suppress_cam_lock", rv);
+                    else if (rk == "suppress_forced_attack_rotation") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_suppress_atk_rot", rv);
+                    else if (rk == "motor_tau_scale") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_motor_tau", rv);
+                    else if (rk == "motor_damping_scale") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_motor_damping", rv);
+                    else if (rk == "motor_max_force_scale") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_motor_max_force", rv);
+                    else if (rk == "hierarchy_gain_scale") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_hierarchy_gain", rv);
+                    else if (rk == "impulse_mode") {
+                        if (rv.kind == JsonDom::Str) {
+                            JsonDom mapped; mapped.kind = JsonDom::Num;
+                            if (rv.s == "directional") mapped.n = 0.0;
+                            else if (rv.s == "limb_whip") mapped.n = 1.0;
+                            else if (rv.s == "spinless") mapped.n = 2.0;
+                            else mapped.n = -1.0;
+                            apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_impulse_mode", mapped);
+                        } else {
+                            apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_impulse_mode", rv);
+                        }
+                    }
+                    else if (rk == "directional_falloff") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_dir_falloff", rv);
+                    else if (rk == "point_falloff") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_point_falloff", rv);
+                    else if (rk == "corpse_piling") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_corpse_piling", rv);
+                    else if (rk == "debris_hits_ragdolls") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_debris_ragdolls", rv);
+                    else if (rk == "debris_hits_npcs") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_debris_npcs", rv);
+                    else if (rk == "corpses_hit_npcs") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_corpses_npcs", rv);
+                    else if (rk == "bowling_trip_threshold") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_bowling_thresh", rv);
+                    else s.owner.log(BSX_LOG_WARN, "[" + s.folder + "] tweaks.json physics.ragdoll unknown key '" + rk + "'");
+                }
+            } else {
+                s.owner.log(BSX_LOG_WARN, "[" + s.folder + "] tweaks.json physics unknown key '" + pk + "'");
             }
         }
     }
@@ -5141,6 +6780,7 @@ void Runtime::set_script_paused(Script& s, bool pause) {
                 [&](const auto& d) { return d.script == &s; }), ui_draws.end());
             ui_draws_published.erase(std::remove_if(ui_draws_published.begin(), ui_draws_published.end(),
                 [&](const auto& d) { return d.script == &s; }), ui_draws_published.end());
+            s.draw_count = 0;
         }
     } else {
         policies->resume(&s);
@@ -5159,7 +6799,10 @@ void Runtime::set_script_paused(Script& s, bool pause) {
         for (const auto& ov : gameplay_tweaks) {
             if (ov.script == &s) affected_keys.insert(ov.key);
         }
-        for (const auto& key : affected_keys) (void)reconcile_gameplay_tweak(*this, key, ignored);
+        reconcile_gameplay_keys_logged(*this, affected_keys, pause ? "pause" : "resume");
+        if (pause) {
+            cleanup_script_blood_and_physics_runtime(s, affected_keys, true, "pause");
+        }
     }
     {
         std::vector<uint32_t> affected_stats;
@@ -5224,10 +6867,81 @@ void Runtime::set_script_paused(Script& s, bool pause) {
         }
         for (const uint32_t pk : part_keys) (void)reconcile_part_vis(*this, pk, ignored);
     }
+    if (!s.hud_element_overrides.empty()) {
+        for (const auto& [elem, vis] : s.hud_element_overrides) {
+            (void)vis;
+            (void)reconcile_hud_element_visibility(*this, elem, ignored);
+        }
+    }
+    if (!s.hud_class_overrides.empty()) {
+        void* u = requirements.user;
+        if (pause && !s.hud_classes_suspended) {
+            for (auto it = s.hud_class_overrides.rbegin(); it != s.hud_class_overrides.rend(); ++it) {
+                if (it->added) {
+                    if (requirements.hud_remove_class)
+                        (void)requirements.hud_remove_class(u, it->element.c_str(), it->class_name.c_str(), ignored);
+                } else {
+                    if (requirements.hud_add_class)
+                        (void)requirements.hud_add_class(u, it->element.c_str(), it->class_name.c_str(), ignored);
+                }
+            }
+            s.hud_classes_suspended = true;
+        } else if (!pause && s.hud_classes_suspended) {
+            for (const auto& op : s.hud_class_overrides) {
+                if (op.added) {
+                    if (requirements.hud_add_class)
+                        (void)requirements.hud_add_class(u, op.element.c_str(), op.class_name.c_str(), ignored);
+                } else {
+                    if (requirements.hud_remove_class)
+                        (void)requirements.hud_remove_class(u, op.element.c_str(), op.class_name.c_str(), ignored);
+                }
+            }
+            s.hud_classes_suspended = false;
+        }
+    }
     (void)sync_input_capture(*this, ignored);
+    if (!s.pacified_actor_keys.empty() && requirements.set_actor_pacified) {
+        for (const uint32_t k : s.pacified_actor_keys) {
+            if (pause) {
+                bool still_claimed = false;
+                for (const auto& other : scripts) {
+                    if (other && other.get() != &s && !other->stopping &&
+                        !other->paused.load(std::memory_order_relaxed) &&
+                        other->pacified_actor_keys.count(k) != 0u) {
+                        still_claimed = true;
+                        break;
+                    }
+                }
+                if (!still_claimed) {
+                    (void)requirements.set_actor_pacified(requirements.user, k, false, ignored);
+                }
+            } else {
+                (void)requirements.set_actor_pacified(requirements.user, k, true, ignored);
+            }
+        }
+    }
 
-    if (!pause && world_ready.load(std::memory_order_acquire) && s.state == "on" && !s.tweaks_json_attempted) {
-        apply_autoload_tweaks(s);
+    if (!pause && world_ready.load(std::memory_order_acquire) && s.state == "on") {
+        if (!s.tweaks_json_attempted) {
+            apply_autoload_tweaks(s);
+        }
+        PendingWorldReady pending_wr{};
+        bool has_pending_wr = false;
+        {
+            std::lock_guard<std::mutex> lock(g_lifecycle_mutex);
+            auto it = g_lifecycle_states.find(this);
+            if (it != g_lifecycle_states.end()) {
+                auto sit = it->second.paused_world_ready.find(&s);
+                if (sit != it->second.paused_world_ready.end()) {
+                    pending_wr = sit->second;
+                    it->second.paused_world_ready.erase(sit);
+                    has_pending_wr = true;
+                }
+            }
+        }
+        if (has_pending_wr && pending_wr.generation == s.generation.load(std::memory_order_acquire)) {
+            emit(s, pending_wr.event);
+        }
     }
     if (s.state == "on") {
         report_script_feature(s, !pause, pause ? "paused" : "");
@@ -5247,6 +6961,7 @@ void revert_tweaks_preview(Runtime& r) {
     cleanup_sublevel_cap_tweaks(*prev);
     cleanup_char_scale_tweaks(*prev);
     cleanup_minigame_ban_days_tweaks(*prev);
+    cleanup_script_hud_overrides(*prev);
 }
 
 bool apply_tweaks_preview(Runtime& r, std::string_view json_text, std::size_t& applied_out, std::string& error) {
@@ -5259,7 +6974,7 @@ bool apply_tweaks_preview(Runtime& r, std::string_view json_text, std::size_t& a
     Manifest mf;
     mf.name = "Studio Live Preview";
     mf.version = "1";
-    mf.lua_api = 8;
+    mf.lua_api = 9;
     mf.changes = true;
     auto prev = std::make_unique<Script>(r);
     prev->folder = "__studio_preview__";

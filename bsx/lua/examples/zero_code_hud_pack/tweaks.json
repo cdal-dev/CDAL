@@ -1,0 +1,10 @@
+{
+  "schema_version": 6,
+  "description": "Zero-code HUD tuning pack: disables cutscene letterbox bars and hides StatusGaugeView.",
+  "hud": {
+    "letterbox": false,
+    "letterbox_scale": 0.0,
+    "hide_elements": ["StatusGaugeView"],
+    "show_elements": []
+  }
+}

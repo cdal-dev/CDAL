@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "host.hpp"
 #include "cdal_adapter.hpp"
+#include "blood_physics_runtime.hpp"
 #include "service.h"
 #include <algorithm>
 #include <cstring>
@@ -8,8 +9,15 @@
 
 namespace {
 const bsx_plugin_info info{sizeof(bsx_plugin_info), BSX_API_VERSION,
-    "BSX.Lua", "0.4.0", "Ratty123", nullptr, 0, nullptr, nullptr, 0, 2};
+    "BSX.Lua", "0.5.0", "Ratty123", nullptr, 0, nullptr, nullptr, 0, 2};
 bsx::lua::Host* host = nullptr;
+bsx_interface g_plugin_api{};
+bool g_plugin_api_ready = false;
+void diagnostic_log_to_bsx(const char* msg) {
+    if (g_plugin_api_ready && g_plugin_api.log && msg && msg[0] != '\0') {
+        g_plugin_api.log(g_plugin_api.self, BSX_LOG_INFO, msg);
+    }
+}
 size_t status(char* out, size_t capacity) noexcept {
     try {
         const auto text = host ? host->summary() : "pending: host load";
@@ -95,6 +103,9 @@ extern "C" BSX_EXPORT int bsx_plugin_load(const bsx_interface* api) {
         }
         // BSX services borrow process-lifetime storage. Never run Lua or join
         // threads in DLL detach/loader lock; scripts still stop/reload normally.
+        g_plugin_api = *api;
+        g_plugin_api_ready = true;
+        bsx::lua::blood_physics_runtime::set_diagnostic_log_fn(&diagnostic_log_to_bsx);
         host = next.release();
         return 1;
     } catch (const std::exception& e) {

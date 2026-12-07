@@ -1139,7 +1139,8 @@ fn validate_script_manifest(root: &Path, s: &features::Script, api: u32) -> Opti
     ];
     const VALID_CAPS: &[&str] = &[
         "player", "snapshots", "positions", "inventory", "definitions", "world",
-        "bus", "ui", "combat", "server_stats", "server_commands",
+        "bus", "ui", "hud", "blood", "physics", "combat", "camera",
+        "server_stats", "server_commands",
     ];
     for (k, v) in obj {
         if !VALID_KEYS.contains(&k.as_str()) {
@@ -1152,8 +1153,8 @@ fn validate_script_manifest(root: &Path, s: &features::Script, api: u32) -> Opti
                 }
             }
             "lua_api" => {
-                if !v.as_u64().is_some_and(|n| (1..=8).contains(&n)) {
-                    return Some("script.json \"lua_api\" must be an integer 1..8.".into());
+                if !v.as_u64().is_some_and(|n| (1..=9).contains(&n)) {
+                    return Some("script.json \"lua_api\" must be an integer 1..9.".into());
                 }
             }
             "changes" | "native" | "data_only" => {
@@ -1396,6 +1397,30 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
         || lua_text.contains("game.audio.set_")
         || lua_text.contains("game.render.set_")
         || lua_text.contains("game.render.reset_")
+        || lua_text.contains("game.camera.reset_rig")
+        || lua_text.contains("game.input.set_gamepad_camera")
+        || lua_text.contains("game.input.reset_gamepad_camera")
+        || lua_text.contains("game.ui.set_")
+        || lua_text.contains("game.ui.add_class")
+        || lua_text.contains("game.ui.remove_class")
+        || lua_text.contains("game.ui.clear_hud_overrides")
+        || lua_text.contains("game.blood.set_")
+        || lua_text.contains("game.blood.configure")
+        || lua_text.contains("game.blood.reset")
+        || lua_text.contains("game.blood.clear_spawned_blood")
+        || lua_text.contains("game.blood.clean_player_blood")
+        || lua_text.contains("game.physics.set_")
+        || lua_text.contains("game.physics.reset")
+        || lua_text.contains("game.physics.trigger_ragdoll")
+        || lua_text.contains("game.physics.trigger_fall")
+        || lua_text.contains("game.physics.apply_ragdoll_impulse")
+        || lua_text.contains("game.physics.blast_ragdolls")
+        || lua_text.contains("game.physics.wake_area")
+        || lua_text.contains("game.physics.break_radius")
+        || lua_text.contains("game.physics.blast_bodies")
+        || lua_text.contains("game.physics.vortex_step")
+        || lua_text.contains("game.physics.antigrav_pulse")
+        || lua_text.contains("game.physics.apply_bone_impulse")
         || lua_text.contains("game.vfx.")
         || lua_text.contains("game.tweaks.set_")
         || lua_text.contains("game.tweaks.revert_")
@@ -1504,6 +1529,36 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
         ]
         .iter()
         .any(|ev| lua_text.contains(&format!("\"{ev}\"")) || lua_text.contains(&format!("'{ev}'")));
+    let uses_api9 = lua_text.contains("game.blood.")
+        || lua_text.contains("game.physics.")
+        || lua_text.contains("game.camera.distance_scale")
+        || lua_text.contains("game.camera.set_distance_scale")
+        || lua_text.contains("game.camera.offset")
+        || lua_text.contains("game.camera.set_offset")
+        || lua_text.contains("game.camera.turn_speed")
+        || lua_text.contains("game.camera.set_turn_speed")
+        || lua_text.contains("game.camera.rig")
+        || lua_text.contains("game.camera.set_rig")
+        || lua_text.contains("game.camera.reset_rig")
+        || lua_text.contains("game.input.gamepad_camera")
+        || lua_text.contains("game.input.set_gamepad_camera")
+        || lua_text.contains("game.input.reset_gamepad_camera")
+        || lua_text.contains("game.ui.letterbox")
+        || lua_text.contains("game.ui.set_letterbox")
+        || lua_text.contains("game.ui.hud_elements")
+        || lua_text.contains("game.ui.hud_element")
+        || lua_text.contains("game.ui.set_hud_element")
+        || lua_text.contains("game.ui.add_class")
+        || lua_text.contains("game.ui.remove_class")
+        || lua_text.contains("game.ui.set_float_property")
+        || lua_text.contains("game.ui.clear_hud_overrides")
+        || [
+            "on_camera_distance", "on_camera_turn_speed", "on_gamepad_sensitivity",
+            "on_blood_decal_lifetime", "on_blood_splatter_scale",
+            "on_destruction_lifetime",
+        ]
+        .iter()
+        .any(|ch| lua_text.contains(&format!("\"{ch}\"")) || lua_text.contains(&format!("'{ch}'")));
     let uses_changes = uses_server_cmd
         || lua_text.contains("game.input.set_capture")
         || lua_text.contains("game.appearance.apply_preset")
@@ -1521,6 +1576,24 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
     let mut api_locs: Vec<String> = vec!["script.json".into()];
     let mut tier_errs: Vec<String> = Vec::new();
     let mut tier_locs: Vec<String> = vec!["script.json".into()];
+    if uses_api9 && api < 9 {
+        api_errs.push("Lua API 9 helpers (game.blood, game.physics, camera rig/offset/turn_speed, gamepad_camera, native HUD controls, and API 9 hook channels) require \"lua_api\": 9".into());
+        api_locs.extend(find_lua_locs(&lua_sources, &[
+            "game.blood.", "game.physics.",
+            "game.camera.distance_scale", "game.camera.set_distance_scale",
+            "game.camera.offset", "game.camera.set_offset",
+            "game.camera.turn_speed", "game.camera.set_turn_speed",
+            "game.camera.rig", "game.camera.set_rig", "game.camera.reset_rig",
+            "game.input.gamepad_camera", "game.input.set_gamepad_camera", "game.input.reset_gamepad_camera",
+            "game.ui.letterbox", "game.ui.set_letterbox",
+            "game.ui.hud_elements", "game.ui.hud_element", "game.ui.set_hud_element",
+            "game.ui.add_class", "game.ui.remove_class", "game.ui.set_float_property",
+            "game.ui.clear_hud_overrides",
+            "on_camera_distance", "on_camera_turn_speed", "on_gamepad_sensitivity",
+            "on_blood_decal_lifetime", "on_blood_splatter_scale",
+            "on_destruction_lifetime",
+        ]));
+    }
     if uses_api8 && api < 8 {
         api_errs.push("Lua API 8 helpers (game.combat, game.audio, game.render, game.vfx, game.categories, game.ui.state, bsx.memory, bsx.system, game.buffs mutators, game.actors groggy/impulse/stat, regen scales, no_fall_damage, day_speed, fast_travel_anywhere, API 8 combat/buff events) require \"lua_api\": 8".into());
         api_locs.extend(find_lua_locs(&lua_sources, &[
@@ -1594,8 +1667,17 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
             "game.stats.add", "game.equipment.equip", "game.equipment.unequip",
             "game.world.set_", "game.world.reset_", "game.world.teleport",
             "game.gameplay.set_", "game.movement.set_", "game.camera.set_",
+            "game.camera.reset_rig", "game.input.set_gamepad_camera", "game.input.reset_gamepad_camera",
             "game.appearance.set_", "game.appearance.clear_", "game.ui.open_panel",
-            "game.ui.close_panel", "game.ui.set_menu_time_scale",
+            "game.ui.close_panel", "game.ui.set_", "game.ui.add_class", "game.ui.remove_class",
+            "game.ui.clear_hud_overrides",
+            "game.blood.set_", "game.blood.configure", "game.blood.reset",
+            "game.blood.clear_spawned_blood", "game.blood.clean_player_blood",
+            "game.physics.set_", "game.physics.reset", "game.physics.trigger_ragdoll",
+            "game.physics.trigger_fall",
+            "game.physics.apply_ragdoll_impulse", "game.physics.blast_ragdolls", "game.physics.wake_area",
+            "game.physics.break_radius", "game.physics.blast_bodies", "game.physics.vortex_step",
+            "game.physics.antigrav_pulse", "game.physics.apply_bone_impulse",
             "game.vfx.", "game.render.set_", "game.render.reset_",
             "game.inventory.add", "game.inventory.remove",
             "game.request.", "game.weather.scale_", "game.weather.reset_",
@@ -1607,8 +1689,17 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
             "game.stats.add", "game.equipment.equip", "game.equipment.unequip",
             "game.world.set_", "game.world.reset_", "game.world.teleport",
             "game.gameplay.set_", "game.movement.set_", "game.camera.set_",
+            "game.camera.reset_rig", "game.input.set_gamepad_camera", "game.input.reset_gamepad_camera",
             "game.appearance.set_", "game.appearance.clear_", "game.ui.open_panel",
-            "game.ui.close_panel", "game.ui.set_menu_time_scale",
+            "game.ui.close_panel", "game.ui.set_", "game.ui.add_class", "game.ui.remove_class",
+            "game.ui.clear_hud_overrides",
+            "game.blood.set_", "game.blood.configure", "game.blood.reset",
+            "game.blood.clear_spawned_blood", "game.blood.clean_player_blood",
+            "game.physics.set_", "game.physics.reset", "game.physics.trigger_ragdoll",
+            "game.physics.trigger_fall",
+            "game.physics.apply_ragdoll_impulse", "game.physics.blast_ragdolls", "game.physics.wake_area",
+            "game.physics.break_radius", "game.physics.blast_bodies", "game.physics.vortex_step",
+            "game.physics.antigrav_pulse", "game.physics.apply_bone_impulse",
             "game.vfx.", "game.render.set_", "game.render.reset_",
             "game.inventory.add", "game.inventory.remove",
         ]));
@@ -2097,6 +2188,30 @@ mod tests {
         assert_eq!(api8_ok.items.iter().find(|i| i.id == "manifest").map(|i| i.state), Some(State::Ok));
         assert_eq!(api8_ok.items.iter().find(|i| i.id == "lua_api").map(|i| i.state), Some(State::Ok));
         assert_eq!(api8_ok.items.iter().find(|i| i.id == "lua_tiers").map(|i| i.state), Some(State::Ok));
+
+        // Verify Lua API 9 check + missing changes approval.
+        std::fs::write(
+            dir.join("script.json"),
+            r#"{"name":"Api9Test","version":"1.0","lua_api":8,"changes":false,"uses":["camera","hud","blood","physics"],"needs_ids":[]}"#,
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("main.lua"),
+            "game.blood.set_decal_lifetime_scale(5.0)\ngame.physics.set_npc_collision(false)\ngame.ui.set_letterbox(false)\n",
+        )
+        .unwrap();
+        let api9_bad = run(&cat, &dir).unwrap();
+        assert_eq!(api9_bad.items.iter().find(|i| i.id == "lua_api").map(|i| i.state), Some(State::Fail));
+        assert_eq!(api9_bad.items.iter().find(|i| i.id == "lua_tiers").map(|i| i.state), Some(State::Fail));
+        std::fs::write(
+            dir.join("script.json"),
+            r#"{"name":"Api9Test","version":"1.0","lua_api":9,"changes":true,"uses":["camera","hud","blood","physics","server_commands"],"needs_ids":[]}"#,
+        )
+        .unwrap();
+        let api9_ok = run(&cat, &dir).unwrap();
+        assert_eq!(api9_ok.items.iter().find(|i| i.id == "manifest").map(|i| i.state), Some(State::Ok));
+        assert_eq!(api9_ok.items.iter().find(|i| i.id == "lua_api").map(|i| i.state), Some(State::Ok));
+        assert_eq!(api9_ok.items.iter().find(|i| i.id == "lua_tiers").map(|i| i.state), Some(State::Ok));
 
         // CRLF line continuation in Lua strings passes syntax check cleanly.
         std::fs::write(dir.join("main.lua"), "local s = \"hello\\\r\nworld\"\n").unwrap();

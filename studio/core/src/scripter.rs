@@ -638,6 +638,12 @@ pub struct OfflineTestOutcome {
 
 const FEATURED_EXAMPLES: &[(&str, &str)] = &[
     ("dps_meter", "Safe combat DPS meter, floating combat text, and 3D nameplates with manual exclusions & buff filters"),
+    ("camera_gamepad_studio", "API 9 interactive TPS camera rig, FOV, turn speed, and right-stick gamepad curve/deadzone studio"),
+    ("adaptive_hud_demo", "API 9 native HUD panel toggle, style class, float property, and letterbox controller"),
+    ("havok_physics_ragdoll_blood", "API 9 6-tab Havok physics, destruction, active ragdolls, blood/gore, combat & profile manager"),
+    ("zero_code_camera_pack", "Data-only tweaks.json v6 mod tuning TPS camera rig and right-stick gamepad feel with zero Lua"),
+    ("zero_code_hud_pack", "Data-only tweaks.json v6 mod configuring letterbox and hidden native HUD panels"),
+    ("zero_code_blood_physics_pack", "Data-only tweaks.json v6 mod for persistent blood decals, ground pools, ragdolls, and debris physics"),
     ("godmode_sandbox", "Standalone sandbox & invulnerability panel (God Mode, infinite stamina/MP, no fall damage, Free Fly)"),
     ("world_controller", "Time dial, volumetric weather presets & fine-tuning, time scale, waypoints, map pin, raycast TP, and Quick Menu"),
     ("auto_potion_lifesaver", "Searchable bag food/consumable picker with low-HP auto-eat and fallback"),
@@ -1006,15 +1012,16 @@ pub(crate) fn validate_tweaks_file(source_dir: &Path, warnings: &mut Vec<String>
         return;
     };
     if let Some(sv) = obj.get("schema_version") {
-        let ok = sv.as_u64().map(|n| (1..=5).contains(&n)).unwrap_or(false);
+        let ok = sv.as_u64().map(|n| (1..=6).contains(&n)).unwrap_or(false);
         if !ok {
-            warnings.push("[Warn] tweaks.json: schema_version must be 1, 2, 3, 4, or 5".into());
+            warnings.push("[Warn] tweaks.json: schema_version must be 1, 2, 3, 4, 5, or 6".into());
         }
     }
     for k in obj.keys() {
         if !matches!(
             k.as_str(),
-            "schema_version" | "description" | "items" | "gameplay" | "hooks" | "stores" | "buffs" | "craft_tools" | "recipes"
+            "schema_version" | "description" | "items" | "gameplay" | "hooks" | "stores"
+            | "buffs" | "craft_tools" | "recipes" | "camera" | "gamepad" | "hud" | "blood" | "physics"
         ) {
             warnings.push(format!("[Warn] tweaks.json: unknown key {k:?}"));
         }
@@ -1218,6 +1225,116 @@ pub(crate) fn validate_tweaks_file(source_dir: &Path, warnings: &mut Vec<String>
                     | "stamina_regen_scale" | "mp_regen_scale" =>
                         gv.as_f64().is_some_and(|n| (0.0..=10.0).contains(&n)),
                     "loot_drop_scale" => gv.as_f64().is_some_and(|n| (0.0..=20.0).contains(&n)),
+                    "camera_distance_scale" => gv.as_f64().is_some_and(|n| (0.25..=4.0).contains(&n)),
+                    "camera_offset_x" | "camera_offset_y" => gv.as_f64().is_some_and(|n| (-3.0..=3.0).contains(&n)),
+                    "camera_offset_z" => gv.as_f64().is_some_and(|n| (-5.0..=5.0).contains(&n)),
+                    "camera_yaw_speed" | "camera_pitch_speed" | "gamepad_sensitivity_x" | "gamepad_sensitivity_y" =>
+                        gv.as_f64().is_some_and(|n| (0.1..=5.0).contains(&n)),
+                    "camera_input_damping" => gv.as_f64().is_some_and(|n| (0.0..=1.0).contains(&n)),
+                    "camera_pivot_smoothing" => gv.as_f64().is_some_and(|n| (0.0..=100.0).contains(&n)),
+                    "camera_sway_scale" => gv.as_f64().is_some_and(|n| (0.0..=3.0).contains(&n)),
+                    "camera_pitch_zoom" | "camera_shake" | "hud_letterbox"
+                    | "blood_player_only" | "blood_npc_only" | "blood_decal_all_surfaces"
+                    | "blood_crisp_decals"
+                    | "physics_destruction_persistent"
+                    | "physics_destruction_easy_shatter"
+                    | "physics_npc_collision" | "physics_ragdoll_instant_free_fall"
+                    | "physics_ragdoll_never_freeze" | "physics_ragdoll_unclamp_speed"
+                    | "free_cam" | "free_fly" => gv.is_boolean(),
+                    "camera_fov" => gv.as_f64().is_some_and(|n| (30.0..=140.0).contains(&n)),
+                    "camera_roll" => gv.as_f64().is_some_and(|n| (-180.0..=180.0).contains(&n)),
+                    "free_cam_speed" => gv.as_f64().is_some_and(|n| (1.0..=200.0).contains(&n)),
+                    "map_zoom_scale" => gv.as_f64().is_some_and(|n| (0.2..=4.0).contains(&n)),
+                    "time_scale" => gv.as_f64().is_some_and(|n| (0.1..=3.0).contains(&n)),
+                    "gamepad_inner_deadzone" => gv.as_f64().is_some_and(|n| (0.0..=0.6).contains(&n)),
+                    "gamepad_outer_deadzone" => gv.as_f64().is_some_and(|n| (0.0..=0.5).contains(&n)),
+                    "gamepad_curve" => gv.as_f64().is_some_and(|n| (0.25..=4.0).contains(&n)),
+                    "hud_letterbox_scale" => gv.as_f64().is_some_and(|n| (0.0..=4.0).contains(&n)),
+                    "blood_decal_lifetime_scale" | "blood_splatter_lifetime_scale"
+                    | "blood_wetness_duration_scale"
+                    | "physics_destruction_lifetime_scale" | "physics_debris_fade_scale" =>
+                        gv.as_f64().is_some_and(|n| (0.05..=100.0).contains(&n)),
+                    "blood_decal_fade_scale" | "blood_droplet_count_scale" =>
+                        gv.as_f64().is_some_and(|n| (0.05..=20.0).contains(&n)),
+                    "blood_spray_velocity_scale" => gv.as_f64().is_some_and(|n| (0.0..=20.0).contains(&n)),
+                    "blood_gravity_scale" | "physics_ragdoll_gravity_factor" =>
+                        gv.as_f64().is_some_and(|n| (-5.0..=10.0).contains(&n)),
+                    "blood_sim_speed_scale" => gv.as_f64().is_some_and(|n| (0.05..=10.0).contains(&n)),
+                    "blood_opacity_scale" => gv.as_f64().is_some_and(|n| (0.0..=10.0).contains(&n)),
+                    "blood_splatter_scale" | "blood_pool_scale" =>
+                        gv.as_f64().is_some_and(|n| (0.05..=10.0).contains(&n)),
+                    "blood_pool_lifetime_scale" => gv.as_f64().is_some_and(|n| (0.1..=30.0).contains(&n)),
+                    "blood_max_body_decals" => gv.as_u64().is_some_and(|n| (6..=32).contains(&n)),
+                    "blood_tint_r" | "blood_tint_g" | "blood_tint_b" =>
+                        gv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.05..=2.0).contains(&n)),
+                    "blood_body_wet_gloss" | "blood_body_slope_sharpness" =>
+                        gv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.0..=1.0).contains(&n)),
+                    "blood_body_stain_opacity" =>
+                        gv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.2..=2.5).contains(&n)),
+                    "blood_body_scale" => gv.as_f64().is_some_and(|n| (0.25..=3.0).contains(&n)),
+                    "physics_destruction_distance_scale" => gv.as_f64().is_some_and(|n| (0.1..=20.0).contains(&n)),
+                    "physics_destruction_max_pieces" => gv.as_u64().is_some_and(|n| (100..=10_000_000).contains(&n)),
+                    "physics_destruction_full_physics" => gv.is_boolean(),
+                    "physics_destruction_fragility" => gv.as_u64().is_some_and(|n| n <= 10),
+                    "physics_destruction_contact_scale" => gv.as_f64().is_some_and(|n| (0.05..=20.0).contains(&n)),
+                    "physics_destruction_scatter_scale" => gv.as_f64().is_some_and(|n| (0.0..=10.0).contains(&n)),
+                    "physics_destruction_debris_gravity" => gv.as_f64().is_some_and(|n| (-5.0..=10.0).contains(&n)),
+                    "physics_destruction_debris_lin_damp" | "physics_destruction_debris_ang_damp" =>
+                        gv.as_f64().is_some_and(|n| (-1.0..=50.0).contains(&n)),
+                    "physics_destruction_debris_mass" =>
+                        gv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.5..=500.0).contains(&n)),
+                    "physics_destruction_damage_scale" => gv.as_f64().is_some_and(|n| (0.1..=100.0).contains(&n)),
+                    "physics_destruction_one_hit" | "physics_destruction_debris_no_cull"
+                    | "physics_ragdoll_suppress_cam_lock" | "physics_ragdoll_suppress_atk_rot"
+                    | "physics_ragdoll_corpse_piling" | "physics_ragdoll_debris_ragdolls"
+                    | "physics_ragdoll_debris_npcs" | "physics_ragdoll_corpses_npcs" => gv.is_boolean(),
+                    "physics_destruction_chain_scale" => gv.as_f64().is_some_and(|n| (0.1..=20.0).contains(&n)),
+                    "physics_destruction_debris_restit" =>
+                        gv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.0..=0.98).contains(&n)),
+                    "physics_destruction_debris_friction" =>
+                        gv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.0..=4.0).contains(&n)),
+                    "physics_destruction_debris_max_lin" | "physics_destruction_debris_max_ang" =>
+                        gv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (1.0..=500.0).contains(&n)),
+                    "physics_destruction_debris_density" =>
+                        gv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.01..=100.0).contains(&n)),
+                    "physics_destruction_unlock_disabled" =>
+                        gv.as_u64().is_some_and(|n| n <= 2)
+                            || gv.as_str().is_some_and(|s| matches!(s, "off" | "safe_world_props" | "all_fractured_sandbox")),
+                    "physics_air_density" =>
+                        gv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.0..=20.0).contains(&n)),
+                    "physics_world_gravity_scale" => gv.as_f64().is_some_and(|n| (0.0..=5.0).contains(&n)),
+                    "physics_ragdoll_impulse_scale" | "physics_ragdoll_horizontal_scale" =>
+                        gv.as_f64().is_some_and(|n| (0.0..=10.0).contains(&n)),
+                    "physics_ragdoll_death_launch_scale" => gv.as_f64().is_some_and(|n| (0.0..=50.0).contains(&n)),
+                    "physics_ragdoll_linear_damping" | "physics_ragdoll_angular_damping" =>
+                        gv.as_f64().is_some_and(|n| (-1.0..=50.0).contains(&n)),
+                    "physics_ragdoll_upward_lift" => gv.as_f64().is_some_and(|n| (-20.0..=25.0).contains(&n)),
+                    "physics_ragdoll_velocity_scale"
+                    | "physics_ragdoll_motor_tau" | "physics_ragdoll_motor_damping"
+                    | "physics_ragdoll_motor_max_force" | "physics_ragdoll_hierarchy_gain" =>
+                        gv.as_f64().is_some_and(|n| (0.0..=5.0).contains(&n)),
+                    "physics_ragdoll_transition_scale" => gv.as_f64().is_some_and(|n| (0.1..=5.0).contains(&n)),
+                    "physics_ragdoll_motor_stiffness" | "physics_ragdoll_hit_react_dur"
+                    | "physics_ragdoll_cancel_window" =>
+                        gv.as_f64().is_some_and(|n| (0.0..=1.0).contains(&n)),
+                    "physics_ragdoll_hit_pushback" | "physics_ragdoll_player_hitstop"
+                    | "physics_ragdoll_npc_hitstop" =>
+                        gv.as_f64().is_some_and(|n| (0.0..=2.0).contains(&n)),
+                    "physics_ragdoll_disable_finishers" =>
+                        gv.as_u64().is_some_and(|n| n <= 2)
+                            || gv.as_str().is_some_and(|s| matches!(s, "off" | "fatal_groggy" | "lethal_assassination")),
+                    "physics_ragdoll_finisher_hp_thresh" => gv.as_f64().is_some_and(|n| (0.0..=0.5).contains(&n)),
+                    "physics_ragdoll_player_atk_speed" => gv.as_f64().is_some_and(|n| (0.5..=3.0).contains(&n)),
+                    "physics_ragdoll_player_rec_speed" => gv.as_f64().is_some_and(|n| (1.0..=3.0).contains(&n)),
+                    "physics_ragdoll_npc_react_speed" => gv.as_f64().is_some_and(|n| (1.0..=4.0).contains(&n)),
+                    "physics_ragdoll_impulse_mode" =>
+                        gv.as_u64().is_some_and(|n| n <= 2)
+                            || gv.as_str().is_some_and(|s| matches!(s, "directional" | "limb_whip" | "spinless")),
+                    "physics_ragdoll_dir_falloff" | "physics_ragdoll_point_falloff" =>
+                        gv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.0..=1.0).contains(&n)),
+                    "physics_ragdoll_bowling_thresh" => gv.as_f64().is_some_and(|n| (0.0..=30.0).contains(&n)),
+                    "physics_corpse_lifetime_sec" => gv.as_f64().is_some_and(|n| (1.0..=3600.0).contains(&n)),
+                    "physics_max_dead_bodies" => gv.as_u64().is_some_and(|n| (5..=500).contains(&n)),
                     _ => false,
                 };
                 if !valid {
@@ -1226,6 +1343,234 @@ pub(crate) fn validate_tweaks_file(source_dir: &Path, warnings: &mut Vec<String>
             }
         } else {
             warnings.push("[Warn] tweaks.json: 'gameplay' must be an object".into());
+        }
+    }
+    if let Some(cam) = obj.get("camera") {
+        if let Some(map) = cam.as_object() {
+            for (ck, cv) in map {
+                if ck == "note" { continue; }
+                let valid = match ck.as_str() {
+                    "distance_scale" => cv.as_f64().is_some_and(|n| (0.25..=4.0).contains(&n)),
+                    "offset_x" | "offset_y" => cv.as_f64().is_some_and(|n| (-3.0..=3.0).contains(&n)),
+                    "offset_z" => cv.as_f64().is_some_and(|n| (-5.0..=5.0).contains(&n)),
+                    "yaw_speed" | "pitch_speed" | "turn_speed" => cv.as_f64().is_some_and(|n| (0.1..=5.0).contains(&n)),
+                    "input_damping" => cv.as_f64().is_some_and(|n| (0.0..=1.0).contains(&n)),
+                    "pivot_smoothing" => cv.as_f64().is_some_and(|n| (0.0..=100.0).contains(&n)),
+                    "sway_scale" => cv.as_f64().is_some_and(|n| (0.0..=3.0).contains(&n)),
+                    "pitch_zoom" | "camera_shake" => cv.is_boolean(),
+                    "fov" => cv.as_f64().is_some_and(|n| (30.0..=140.0).contains(&n)),
+                    "roll" => cv.as_f64().is_some_and(|n| (-180.0..=180.0).contains(&n)),
+                    _ => false,
+                };
+                if !valid {
+                    warnings.push(format!("[Warn] tweaks.json: camera key {ck:?} has unsupported key or out-of-range value"));
+                }
+            }
+        } else {
+            warnings.push("[Warn] tweaks.json: 'camera' must be an object".into());
+        }
+    }
+    if let Some(pad) = obj.get("gamepad") {
+        if let Some(map) = pad.as_object() {
+            for (pk, pv) in map {
+                if pk == "note" { continue; }
+                let valid = match pk.as_str() {
+                    "sensitivity" | "sensitivity_x" | "sensitivity_y" => pv.as_f64().is_some_and(|n| (0.1..=5.0).contains(&n)),
+                    "inner_deadzone" => pv.as_f64().is_some_and(|n| (0.0..=0.6).contains(&n)),
+                    "outer_deadzone" => pv.as_f64().is_some_and(|n| (0.0..=0.5).contains(&n)),
+                    "curve" => pv.as_f64().is_some_and(|n| (0.25..=4.0).contains(&n)),
+                    _ => false,
+                };
+                if !valid {
+                    warnings.push(format!("[Warn] tweaks.json: gamepad key {pk:?} has unsupported key or out-of-range value"));
+                }
+            }
+        } else {
+            warnings.push("[Warn] tweaks.json: 'gamepad' must be an object".into());
+        }
+    }
+    if let Some(hud) = obj.get("hud") {
+        if let Some(map) = hud.as_object() {
+            for (hk, hv) in map {
+                if hk == "note" { continue; }
+                let valid = match hk.as_str() {
+                    "letterbox" => hv.is_boolean(),
+                    "letterbox_scale" => hv.as_f64().is_some_and(|n| (0.0..=4.0).contains(&n)),
+                    "hide_elements" | "show_elements" => hv
+                        .as_array()
+                        .is_some_and(|arr| arr.iter().all(|v| v.as_str().is_some_and(|s| !s.trim().is_empty()))),
+                    _ => false,
+                };
+                if !valid {
+                    warnings.push(format!("[Warn] tweaks.json: hud key {hk:?} has unsupported key or out-of-range value"));
+                }
+            }
+        } else {
+            warnings.push("[Warn] tweaks.json: 'hud' must be an object".into());
+        }
+    }
+    if let Some(blood) = obj.get("blood") {
+        if let Some(map) = blood.as_object() {
+            for (bk, bv) in map {
+                if bk == "note" { continue; }
+                let valid = match bk.as_str() {
+                    "decal_lifetime_scale" | "splatter_lifetime_scale" | "wetness_duration_scale" => bv.as_f64().is_some_and(|n| (0.05..=100.0).contains(&n)),
+                    "decal_fade_scale" | "droplet_count_scale" => bv.as_f64().is_some_and(|n| (0.05..=20.0).contains(&n)),
+                    "spray_velocity_scale" => bv.as_f64().is_some_and(|n| (0.0..=20.0).contains(&n)),
+                    "gravity_scale" => bv.as_f64().is_some_and(|n| (-5.0..=10.0).contains(&n)),
+                    "sim_speed_scale" => bv.as_f64().is_some_and(|n| (0.05..=10.0).contains(&n)),
+                    "opacity_scale" => bv.as_f64().is_some_and(|n| (0.0..=10.0).contains(&n)),
+                    "splatter_scale" | "pool_scale" => bv.as_f64().is_some_and(|n| (0.05..=10.0).contains(&n)),
+                    "pool_lifetime_scale" | "pool_lifetime" => bv.as_f64().is_some_and(|n| (0.1..=30.0).contains(&n)),
+                    "max_body_decals" => bv.as_u64().is_some_and(|n| (6..=32).contains(&n)),
+                    "multi_hit_blood_count" => bv.as_u64().is_some_and(|n| (1..=5).contains(&n)),
+                    "max_spawned_blood_pools" => bv.as_u64().is_some_and(|n| (32..=256).contains(&n)),
+                    "spawned_blood_scale" => bv.as_f64().is_some_and(|n| (0.15..=2.5).contains(&n)),
+                    "weapon_blood_lifetime_scale" => bv.as_f64().is_some_and(|n| (0.5..=10.0).contains(&n)),
+                    "weapon_blood_opacity_scale" => bv.as_f64().is_some_and(|n| (0.5..=3.0).contains(&n)),
+                    "player_spatter_intensity" => bv.as_f64().is_some_and(|n| (0.2..=3.0).contains(&n)),
+                    "player_blood_duration_sec" => bv.as_f64().is_some_and(|n| (15.0..=300.0).contains(&n)),
+                    "player_only" | "npc_only" | "decal_all_surfaces" | "crisp_blood_decals"
+                    | "unlimited_blood_pools" | "player_attacker_spatter" | "spawn_hit_blood_pools"
+                    | "corpse_bleed_pools" | "arterial_spray_bursts" | "bloody_footprints" => bv.is_boolean(),
+                    "blood_tint_r" | "blood_tint_g" | "blood_tint_b" =>
+                        bv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.05..=2.0).contains(&n)),
+                    "body_wet_gloss" | "body_slope_sharpness" =>
+                        bv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.0..=1.0).contains(&n)),
+                    "body_stain_opacity" =>
+                        bv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.2..=2.5).contains(&n)),
+                    "body_blood_scale" => bv.as_f64().is_some_and(|n| (0.25..=3.0).contains(&n)),
+                    _ => false,
+                };
+                if !valid {
+                    warnings.push(format!("[Warn] tweaks.json: blood key {bk:?} has unsupported key or out-of-range value"));
+                }
+            }
+        } else {
+            warnings.push("[Warn] tweaks.json: 'blood' must be an object".into());
+        }
+    }
+    if let Some(phys) = obj.get("physics") {
+        if let Some(map) = phys.as_object() {
+            for (pk, pv) in map {
+                if pk == "note" { continue; }
+                if pk == "ragdoll" {
+                    if let Some(rmap) = pv.as_object() {
+                        for (rk, rv) in rmap {
+                            if rk == "note" { continue; }
+                            let rvalid = match rk.as_str() {
+                                "impulse_scale" | "horizontal_scale" => rv.as_f64().is_some_and(|n| (0.0..=10.0).contains(&n)),
+                                "upward_lift" => rv.as_f64().is_some_and(|n| (-20.0..=25.0).contains(&n)),
+                                "velocity_scale" | "motor_tau_scale" | "motor_damping_scale"
+                                | "motor_max_force_scale" | "hierarchy_gain_scale" =>
+                                    rv.as_f64().is_some_and(|n| (0.0..=5.0).contains(&n)),
+                                "transition_scale" => rv.as_f64().is_some_and(|n| (0.1..=5.0).contains(&n)),
+                                "corpse_lifetime_sec" => rv.as_f64().is_some_and(|n| (1.0..=3600.0).contains(&n)),
+                                "max_dead_bodies" => rv.as_u64().is_some_and(|n| (5..=500).contains(&n)),
+                                "instant_free_fall" | "never_freeze" | "unclamp_speed"
+                                | "frame0_death_ragdoll" | "no_kill_animations" | "bypass_fatal_bleedout"
+                                | "hit_flinch_enabled" | "heavy_hit_trips" | "sprint_bump_trips"
+                                | "suppress_combat_camera_lock" | "suppress_forced_attack_rotation"
+                                | "corpse_piling" | "debris_hits_ragdolls" | "debris_hits_npcs"
+                                | "corpses_hit_npcs" => rv.is_boolean(),
+                                "motor_stiffness" | "hit_flinch_stiffness" | "heavy_hit_chance"
+                                | "hit_reaction_duration_scale" | "attack_cancel_window_scale" =>
+                                    rv.as_f64().is_some_and(|n| (0.0..=1.0).contains(&n)),
+                                "death_launch_scale" => rv.as_f64().is_some_and(|n| (0.0..=50.0).contains(&n)),
+                                "gravity_factor" => rv.as_f64().is_some_and(|n| (-5.0..=10.0).contains(&n)),
+                                "linear_damping" | "angular_damping" => rv.as_f64().is_some_and(|n| (-1.0..=50.0).contains(&n)),
+                                "suppress_kill_slowmo" | "suppress_finisher_camera" =>
+                                    rv.as_u64().is_some_and(|n| n <= 2)
+                                        || rv.as_str().is_some_and(|s| matches!(s, "off" | "kills_only" | "all_combat")),
+                                "reduce_hit_reactions" =>
+                                    rv.as_u64().is_some_and(|n| n <= 3)
+                                        || rv.as_str().is_some_and(|s| matches!(s, "off" | "reduce_pushback" | "suppress_all" | "full_strip" | "full_server_and_anim_strip")),
+                                "disable_finisher_grabs" =>
+                                    rv.as_u64().is_some_and(|n| n <= 2)
+                                        || rv.as_str().is_some_and(|s| matches!(s, "off" | "fatal_groggy" | "lethal_assassination")),
+                                "finisher_hp_threshold" => rv.as_f64().is_some_and(|n| (0.0..=0.5).contains(&n)),
+                                "hit_pushback_scale" | "player_hitstop_scale" | "npc_hitstop_scale" =>
+                                    rv.as_f64().is_some_and(|n| (0.0..=2.0).contains(&n)),
+                                "player_attack_anim_speed" => rv.as_f64().is_some_and(|n| (0.5..=3.0).contains(&n)),
+                                "player_recovery_speed" => rv.as_f64().is_some_and(|n| (1.0..=3.0).contains(&n)),
+                                "npc_hit_reaction_speed" => rv.as_f64().is_some_and(|n| (1.0..=4.0).contains(&n)),
+                                "impulse_mode" =>
+                                    rv.as_u64().is_some_and(|n| n <= 2)
+                                        || rv.as_str().is_some_and(|s| matches!(s, "directional" | "limb_whip" | "spinless")),
+                                "directional_falloff" | "point_falloff" =>
+                                    rv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.0..=1.0).contains(&n)),
+                                "bowling_trip_threshold" | "heavy_hit_impulse" | "sprint_bump_impulse" =>
+                                    rv.as_f64().is_some_and(|n| (0.0..=30.0).contains(&n)),
+                                "hit_flinch_preset" => rv.as_u64().is_some_and(|n| n <= 16) || rv.is_string(),
+                                "hit_flinch_duration" => rv.as_f64().is_some_and(|n| (0.05..=3.0).contains(&n)),
+                                "hit_flinch_impulse" => rv.as_f64().is_some_and(|n| (0.0..=25.0).contains(&n)),
+                                "hit_flinch_cooldown" => rv.as_f64().is_some_and(|n| (0.05..=10.0).contains(&n)),
+                                "heavy_hit_min_damage" => rv.as_f64().is_some_and(|n| (1.0..=100000.0).contains(&n)),
+                                "heavy_hit_cooldown" | "sprint_bump_cooldown" => rv.as_f64().is_some_and(|n| (0.2..=30.0).contains(&n)),
+                                "sprint_bump_target" =>
+                                    rv.as_u64().is_some_and(|n| n <= 1)
+                                        || rv.as_str().is_some_and(|s| matches!(s, "enemies_only" | "all_npcs")),
+                                "sprint_bump_min_speed" => rv.as_f64().is_some_and(|n| (1.0..=30.0).contains(&n)),
+                                _ => false,
+                            };
+                            if !rvalid {
+                                warnings.push(format!("[Warn] tweaks.json: physics.ragdoll key {rk:?} has unsupported key or out-of-range value"));
+                            }
+                        }
+                    } else {
+                        warnings.push("[Warn] tweaks.json: 'physics.ragdoll' must be an object".into());
+                    }
+                    continue;
+                }
+                let valid = match pk.as_str() {
+                    "destruction_lifetime_scale" | "debris_fade_scale" => pv.as_f64().is_some_and(|n| (0.05..=100.0).contains(&n)),
+                    "destruction_distance_scale" => pv.as_f64().is_some_and(|n| (0.1..=20.0).contains(&n)),
+                    "destruction_max_pieces" => pv.as_u64().is_some_and(|n| (100..=10_000_000).contains(&n)),
+                    "destruction_fragility" => pv.as_u64().is_some_and(|n| n <= 10),
+                    "destruction_contact_break_scale" => pv.as_f64().is_some_and(|n| (0.05..=20.0).contains(&n)),
+                    "destruction_debris_scatter_scale" => pv.as_f64().is_some_and(|n| (0.0..=10.0).contains(&n)),
+                    "destruction_debris_gravity_factor" => pv.as_f64().is_some_and(|n| (-5.0..=10.0).contains(&n)),
+                    "destruction_debris_linear_damping" | "destruction_debris_angular_damping" =>
+                        pv.as_f64().is_some_and(|n| (-1.0..=50.0).contains(&n)),
+                    "destruction_debris_mass" =>
+                        pv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.5..=500.0).contains(&n)),
+                    "destruction_damage_scale" => pv.as_f64().is_some_and(|n| (0.1..=100.0).contains(&n)),
+                    "destruction_chain_reaction_scale" => pv.as_f64().is_some_and(|n| (0.1..=20.0).contains(&n)),
+                    "destruction_debris_restitution" =>
+                        pv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.0..=0.98).contains(&n)),
+                    "destruction_debris_friction" =>
+                        pv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.0..=4.0).contains(&n)),
+                    "destruction_debris_max_linear_speed" | "destruction_debris_max_angular_speed" =>
+                        pv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (1.0..=500.0).contains(&n)),
+                    "destruction_debris_density" =>
+                        pv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.01..=100.0).contains(&n)),
+                    "destruction_unlock_disabled" | "unlock_disabled_destructibles" =>
+                        pv.as_u64().is_some_and(|n| n <= 2)
+                            || pv.as_str().is_some_and(|s| matches!(s, "off" | "safe_world_props" | "all_fractured_sandbox")),
+                    "air_density" =>
+                        pv.as_f64().is_some_and(|n| (n - -1.0).abs() <= 1e-4 || (0.0..=20.0).contains(&n)),
+                    "world_gravity_scale" => pv.as_f64().is_some_and(|n| (0.0..=5.0).contains(&n)),
+                    "destruction_persistent" | "destruction_full_physics_debris" | "destruction_easy_shatter"
+                    | "destruction_one_hit_destroy" | "destruction_debris_no_cull"
+                    | "npc_collision" | "ragdoll_instant_free_fall" | "ragdoll_never_freeze" | "ragdoll_unclamp_speed" => pv.is_boolean(),
+                    "ragdoll_impulse_scale" | "ragdoll_horizontal_scale" => pv.as_f64().is_some_and(|n| (0.0..=10.0).contains(&n)),
+                    "ragdoll_death_launch_scale" => pv.as_f64().is_some_and(|n| (0.0..=50.0).contains(&n)),
+                    "ragdoll_gravity_factor" => pv.as_f64().is_some_and(|n| (-5.0..=10.0).contains(&n)),
+                    "ragdoll_linear_damping" | "ragdoll_angular_damping" => pv.as_f64().is_some_and(|n| (-1.0..=50.0).contains(&n)),
+                    "ragdoll_upward_lift" => pv.as_f64().is_some_and(|n| (-20.0..=25.0).contains(&n)),
+                    "ragdoll_velocity_scale" => pv.as_f64().is_some_and(|n| (0.0..=5.0).contains(&n)),
+                    "ragdoll_transition_scale" => pv.as_f64().is_some_and(|n| (0.1..=5.0).contains(&n)),
+                    "ragdoll_motor_stiffness" => pv.as_f64().is_some_and(|n| (0.0..=1.0).contains(&n)),
+                    "corpse_lifetime_sec" => pv.as_f64().is_some_and(|n| (1.0..=3600.0).contains(&n)),
+                    "max_dead_bodies" => pv.as_u64().is_some_and(|n| (5..=500).contains(&n)),
+                    _ => false,
+                };
+                if !valid {
+                    warnings.push(format!("[Warn] tweaks.json: physics key {pk:?} has unsupported key or out-of-range value"));
+                }
+            }
+        } else {
+            warnings.push("[Warn] tweaks.json: 'physics' must be an object".into());
         }
     }
     if let Some(hooks) = obj.get("hooks") {
@@ -1245,7 +1590,9 @@ pub(crate) fn validate_tweaks_file(source_dir: &Path, warnings: &mut Vec<String>
                     | "on_gather_mult" | "on_parry_window" | "on_move_speed" | "on_jump_scale"
                     | "on_skill_xp" | "on_durability_wear" | "on_item_cooldown" | "on_loot_drop"
                     | "on_catch_quantity" | "on_trap_chance" | "on_parry_range" | "on_wind"
-                    | "on_conquest_gauge" | "on_boss_rush_limit"
+                    | "on_conquest_gauge" | "on_boss_rush_limit" | "on_camera_distance"
+                    | "on_camera_turn_speed" | "on_gamepad_sensitivity"
+                    | "on_blood_decal_lifetime" | "on_blood_splatter_scale" | "on_destruction_lifetime"
                 ) {
                     warnings.push(format!("[Warn] tweaks.json: hooks[{idx}] unknown channel {ch:?}"));
                 }
@@ -1919,6 +2266,29 @@ pub fn deploy_preflight(source_dir: &Path, bin64: &Path) -> Result<PreflightRepo
         || lua_text.contains("game.ui.open_panel")
         || lua_text.contains("game.ui.close_panel")
         || lua_text.contains("game.ui.set_")
+        || lua_text.contains("game.ui.add_class")
+        || lua_text.contains("game.ui.remove_class")
+        || lua_text.contains("game.ui.clear_hud_overrides")
+        || lua_text.contains("game.camera.reset_rig")
+        || lua_text.contains("game.input.set_gamepad_camera")
+        || lua_text.contains("game.input.reset_gamepad_camera")
+        || lua_text.contains("game.blood.set_")
+        || lua_text.contains("game.blood.configure")
+        || lua_text.contains("game.blood.reset")
+        || lua_text.contains("game.blood.clear_spawned_blood")
+        || lua_text.contains("game.blood.clean_player_blood")
+        || lua_text.contains("game.physics.set_")
+        || lua_text.contains("game.physics.reset")
+        || lua_text.contains("game.physics.trigger_ragdoll")
+        || lua_text.contains("game.physics.trigger_fall")
+        || lua_text.contains("game.physics.apply_ragdoll_impulse")
+        || lua_text.contains("game.physics.blast_ragdolls")
+        || lua_text.contains("game.physics.wake_area")
+        || lua_text.contains("game.physics.break_radius")
+        || lua_text.contains("game.physics.blast_bodies")
+        || lua_text.contains("game.physics.vortex_step")
+        || lua_text.contains("game.physics.antigrav_pulse")
+        || lua_text.contains("game.physics.apply_bone_impulse")
         || lua_text.contains("game.audio.play")
         || lua_text.contains("game.audio.stop")
         || lua_text.contains("game.render.set_")
@@ -2339,6 +2709,32 @@ mod tests {
         let v5_zip = root.join("ok_v5.zip");
         let exp_v5 = export_mod_zip(&cat, &mod_dir, &v5_zip).unwrap();
         assert!(!exp_v5.warnings.iter().any(|w| w.contains("tweaks.json")), "{:?}", exp_v5.warnings);
+
+        // Valid v6 tweaks.json with camera/gamepad/hud/blood/physics sections and API 9 hooks produces zero warnings.
+        fs::write(
+            mod_dir.join("tweaks.json"),
+            br#"{"schema_version":6,"camera":{"distance_scale":1.35,"offset_x":0.4,"turn_speed":1.2,"pitch_zoom":false},"gamepad":{"sensitivity":1.4,"inner_deadzone":0.08,"curve":1.2},"hud":{"letterbox":false,"hide_elements":["CompassPanel"]},"blood":{"decal_lifetime_scale":10.0,"splatter_scale":1.5,"pool_scale":1.4,"pool_lifetime_scale":6.0,"max_body_decals":24},"physics":{"destruction_persistent":true,"npc_collision":false,"ragdoll":{"instant_free_fall":true,"motor_stiffness":0.5,"corpse_lifetime_sec":180.0,"max_dead_bodies":100}},"hooks":[{"channel":"on_camera_distance","mult":1.15,"add":0.0,"priority":0,"enabled":true}]}"#,
+        )
+        .unwrap();
+        let v6_zip = root.join("ok_v6.zip");
+        let exp_v6 = export_mod_zip(&cat, &mod_dir, &v6_zip).unwrap();
+        assert!(!exp_v6.warnings.iter().any(|w| w.contains("tweaks.json")), "{:?}", exp_v6.warnings);
+
+        // Invalid v6 ranges and removed keys warn cleanly.
+        let mut v6_bad_warn = Vec::new();
+        fs::write(
+            mod_dir.join("tweaks.json"),
+            br#"{"schema_version":6,"camera":{"distance_scale":9.0,"auto_follow":false},"hud":{"minimap_icon_scale":1.2},"blood":{"decal_fade_scale":99.0,"max_body_decals":64},"physics":{"ragdoll":{"motor_stiffness":2.5}},"hooks":[{"channel":"on_minimap_icon_scale","mult":1.2}]}"#,
+        )
+        .unwrap();
+        validate_tweaks_file(&mod_dir, &mut v6_bad_warn);
+        assert!(v6_bad_warn.iter().any(|w| w.contains("distance_scale")));
+        assert!(v6_bad_warn.iter().any(|w| w.contains("auto_follow")));
+        assert!(v6_bad_warn.iter().any(|w| w.contains("minimap_icon_scale")));
+        assert!(v6_bad_warn.iter().any(|w| w.contains("decal_fade_scale")));
+        assert!(v6_bad_warn.iter().any(|w| w.contains("max_body_decals")));
+        assert!(v6_bad_warn.iter().any(|w| w.contains("motor_stiffness")));
+        assert!(v6_bad_warn.iter().any(|w| w.contains("on_minimap_icon_scale")));
 
         // Invalid tweaks.json produces an export warning cleanly.
         fs::write(mod_dir.join("tweaks.json"), br#"{"items":{"99999":{"max_stack":0}}}"#).unwrap();

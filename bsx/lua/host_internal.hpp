@@ -151,6 +151,7 @@ struct Script {
     std::vector<Timer> timers;
     std::size_t slot = 0, queued_timers = 0;
     std::size_t queued_events = 0;
+    std::size_t draw_count = 0; // guarded by owner.ui_mutex
     uint64_t dropped_events = 0;
     bool queue_overflow_warn = false;
     bool keys_lost = false;
@@ -175,6 +176,16 @@ struct Script {
     bool capture_mouse = false;
     bool capture_camera = false;
     std::vector<uint32_t> preset_part_keys;
+    struct HudClassOp {
+        std::string element;
+        std::string class_name;
+        bool added = true;
+    };
+    std::map<std::string, bool> hud_element_overrides;
+    std::vector<HudClassOp> hud_class_overrides;
+    bool hud_classes_suspended = false;
+    std::set<uint32_t> pacified_actor_keys;
+    bool spawned_props = false;
     std::string changes_note, native_failure, pending_changes_sha256;
     uint32_t required_caps_mask = 0;
     uint32_t missing_caps_mask = 0;
@@ -799,6 +810,8 @@ void cleanup_sublevel_cap_tweaks(Script&);
 void cleanup_char_scale_tweaks(Script&);
 void cleanup_minigame_ban_days_tweaks(Script&);
 void cleanup_gameplay_tweaks(Script&);
+void cleanup_script_pacified_actors(Script&);
+void cleanup_script_spawned_props(Script&);
 void cleanup_stat_bonuses(Script&);
 bool sync_input_capture(Runtime&, std::string& error);
 void cleanup_input_capture(Script&);
@@ -850,4 +863,9 @@ std::string update_ini_entry(std::string_view bytes, std::string_view target_sec
                              std::string_view target_key, std::string_view target_value);
 bool guarded_read(std::uintptr_t, void*, std::size_t) noexcept;
 void push_event(lua_State*, const Event&);
+bool tracked_hud_set_element(Script&, std::string_view name, bool visible, std::string& error);
+bool tracked_hud_add_class(Script&, std::string_view name, std::string_view class_name, std::string& error);
+bool tracked_hud_remove_class(Script&, std::string_view name, std::string_view class_name, std::string& error);
+bool tracked_hud_clear_overrides(Script&, std::string& error);
+void cleanup_script_hud_overrides(Script&);
 } // namespace bsx::lua

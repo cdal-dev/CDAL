@@ -49,6 +49,7 @@ local stats = {
 }
 
 local cfg_dirty = false
+local labels_dirty = false
 
 local function flush_settings()
     if not cfg_dirty then return end
@@ -112,9 +113,9 @@ local function apply_values(vals, skip_damage_taken_zero)
         { game.combat.set_knockback_scale, vals.knockback_scale },
         { game.combat.set_life_steal, vals.life_steal },
         { game.combat.set_groggy_scale, vals.groggy_scale },
-        { game.gameplay.set_hp_regen_scale, vals.hp_regen },
-        { game.gameplay.set_stamina_regen_scale, vals.stam_regen },
-        { game.gameplay.set_mp_regen_scale, vals.mp_regen },
+        { game.gameplay and game.gameplay.set_hp_regen_scale, vals.hp_regen },
+        { game.gameplay and game.gameplay.set_stamina_regen_scale, vals.stam_regen },
+        { game.gameplay and game.gameplay.set_mp_regen_scale, vals.mp_regen },
     }
     if not (skip_damage_taken_zero and is_godmode_zero_damage()) then
         ops[#ops + 1] = { game.combat.set_damage_taken_scale, vals.damage_taken }
@@ -192,6 +193,7 @@ local function reset_defaults()
 end
 
 local function refresh_labels()
+    labels_dirty = false
     if not panel then return end
     if status_lbl then
         local mode = cfg.enabled and (stats.applied_changes and "ACTIVE" or "READY (ServerCommands=0 fallback)") or "PAUSED"
@@ -374,7 +376,7 @@ handles[#handles + 1] = bsx.on("attack_hit", function(e)
             pcall(game.combat.hitstop, cfg.hitstop_ms, cfg.hitstop_scale)
         end
     end
-    refresh_labels()
+    labels_dirty = true
 end)
 
 handles[#handles + 1] = bsx.on("kill", function(e)
@@ -385,7 +387,7 @@ handles[#handles + 1] = bsx.on("kill", function(e)
             pcall(game.audio.post, cfg.kill_audio_event)
         end
     end
-    refresh_labels()
+    labels_dirty = true
 end)
 
 handles[#handles + 1] = bsx.on("just_action", function(e)
@@ -394,31 +396,30 @@ handles[#handles + 1] = bsx.on("just_action", function(e)
     else
         stats.just_dodges = stats.just_dodges + 1
     end
-    refresh_labels()
+    labels_dirty = true
 end)
 
 handles[#handles + 1] = bsx.on("groggy_changed", function()
     stats.groggy_triggers = stats.groggy_triggers + 1
-    refresh_labels()
+    labels_dirty = true
 end)
 
 handles[#handles + 1] = bsx.on("buff_applied", function()
     stats.buffs_applied = stats.buffs_applied + 1
-    refresh_labels()
+    labels_dirty = true
 end)
 
 handles[#handles + 1] = bsx.on("buff_removed", function()
     stats.buffs_removed = stats.buffs_removed + 1
-    refresh_labels()
+    labels_dirty = true
 end)
 
-handles[#handles + 1] = bsx.on("world_ready", function()
+local function on_world_ready()
     local ok_apply = apply_all()
     local atk_id = nil
     if game and game.stats and game.stats.find_by_name then
-        local sid = select(1, pcall(game.stats.find_by_name, "AttackSpeedRate"))
-        if sid then
-            local val = game.stats.find_by_name("AttackSpeedRate")
+        local ok_sid, val = pcall(game.stats.find_by_name, "AttackSpeedRate")
+        if ok_sid then
             atk_id = val
         end
     end
@@ -430,9 +431,25 @@ handles[#handles + 1] = bsx.on("world_ready", function()
     refresh_labels()
     bsx.log(string.format("COMBAT_OVERHAUL_KIT_READY applied=%s atk_stat_id=%s wwise=%s",
         tostring(ok_apply), tostring(atk_id), tostring(wwise_ready)))
-end)
+end
 
-bsx.every(350, flush_settings)
+handles[#handles + 1] = bsx.on("world_ready", on_world_ready)
+
+local function periodic_flush()
+    flush_settings()
+    if labels_dirty then
+        refresh_labels()
+    end
+end
+
+bsx.every(350, periodic_flush)
+
+if game and game.player_state then
+    local ok_ps, ps_init = pcall(game.player_state)
+    if ok_ps and type(ps_init) == "table" and ps_init.world_ready == true then
+        on_world_ready()
+    end
+end
 
 function on_unload()
     flush_settings()

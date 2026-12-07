@@ -359,3 +359,39 @@ def test_require_needs_a_module_file_and_ffi_needs_native(tmp_path, monkeypatch)
     found = {(i["code"], i["location"]) for i in report["issues"]}
     assert found == {("module_missing", "main.lua:3"), ("tier", "main.lua:4"), ("module_name", "main.lua:5")}
     assert tools.require_path("lib.util") == "lib/util.lua" and tools.require_path("a.b.c.d") is None
+
+
+def test_api9_helpers_and_examples_pass_check(tmp_path, monkeypatch):
+    monkeypatch.setattr(tools.shutil, "which", lambda name: None)
+    assert tools.HELPERS["game.blood.status"] == (9, None, ())
+    assert tools.HELPERS["game.blood.set_pool_lifetime_scale"] == (9, "changes", ())
+    assert tools.HELPERS["game.blood.set_max_body_decals"] == (9, "changes", ())
+    for removed in (
+        "game.ui.minimap_icon_scale",
+        "game.ui.set_minimap_icon_scale",
+        "game.ui.minimap_transition_time",
+        "game.ui.set_minimap_transition_time",
+    ):
+        assert removed not in tools.HELPERS
+
+    old = write_script(
+        tmp_path / "old_api9",
+        "game.blood.set_pool_lifetime_scale(6.0)\ngame.blood.set_max_body_decals(24)\ngame.physics.set_npc_collision(false)\n",
+        lua_api=8,
+        changes=False,
+    )
+    rep_old = tools.check(old, DB)
+    assert not rep_old["ok"]
+    assert {"lua_api", "tier"} <= set(codes(rep_old))
+
+    for name in (
+        "camera_gamepad_studio",
+        "zero_code_camera_pack",
+        "adaptive_hud_demo",
+        "zero_code_hud_pack",
+        "havok_physics_ragdoll_blood",
+        "zero_code_blood_physics_pack",
+    ):
+        rep = tools.check(REPO / "bsx" / "lua" / "examples" / name, DB)
+        assert rep["ok"], f"{name}: {rep['issues']}"
+

@@ -1,4 +1,4 @@
-// Deterministic compiler from FlowDocument (flow.json) to clean BSX Lua (API 5-8) (`main.lua`) + script.json caps.
+// Deterministic compiler from FlowDocument (flow.json) to clean BSX Lua (API 5-9) (`main.lua`) + script.json caps.
 
 import {
   sanitizeIdent,
@@ -123,6 +123,27 @@ function collectActionDeps(a: FlowAction, caps: Set<string>): boolean {
     case "play_wwise_event":
     case "set_resolution_scale":
       addCap(caps, "world");
+      addCap(caps, "server_commands");
+      return true;
+    case "set_camera_rig":
+    case "set_gamepad_camera":
+      addCap(caps, "camera");
+      addCap(caps, "server_commands");
+      return true;
+    case "set_hud_letterbox":
+    case "set_hud_element":
+      addCap(caps, "hud");
+      addCap(caps, "server_commands");
+      return true;
+    case "set_blood":
+      addCap(caps, "blood");
+      addCap(caps, "server_commands");
+      return true;
+    case "set_destruction":
+    case "set_npc_collision":
+    case "set_ragdoll_tuning":
+    case "trigger_ragdoll":
+      addCap(caps, "physics");
       addCap(caps, "server_commands");
       return true;
     case "full_heal":
@@ -698,6 +719,102 @@ function renderActionLines(
     case "set_resolution_scale": {
       const sc = clampNum(finiteNum(a.scale, 1.0), 0.25, 2.0);
       return [`${indent}game.render.set_resolution_scale(${sc.toFixed(2)})`];
+    }
+    case "set_camera_rig": {
+      const fields: string[] = [];
+      if (a.distance_scale != null) fields.push(`distance_scale = ${clampNum(finiteNum(a.distance_scale, 1.0), 0.25, 4.0).toFixed(2)}`);
+      if (a.yaw_speed != null) fields.push(`yaw_speed = ${clampNum(finiteNum(a.yaw_speed, 1.0), 0.1, 5.0).toFixed(2)}`);
+      if (a.pitch_speed != null) fields.push(`pitch_speed = ${clampNum(finiteNum(a.pitch_speed, 1.0), 0.1, 5.0).toFixed(2)}`);
+      if (a.camera_shake != null) fields.push(`camera_shake = ${a.camera_shake ? "true" : "false"}`);
+      if (fields.length === 0) fields.push("distance_scale = 1.00");
+      return [`${indent}if game and game.camera and game.camera.set_rig then game.camera.set_rig({ ${fields.join(", ")} }) end`];
+    }
+    case "set_gamepad_camera": {
+      const fields: string[] = [];
+      if (a.sensitivity_x != null) fields.push(`sensitivity_x = ${clampNum(finiteNum(a.sensitivity_x, 1.0), 0.1, 5.0).toFixed(2)}`);
+      if (a.sensitivity_y != null) fields.push(`sensitivity_y = ${clampNum(finiteNum(a.sensitivity_y, 1.0), 0.1, 5.0).toFixed(2)}`);
+      if (a.inner_deadzone != null) fields.push(`inner_deadzone = ${clampNum(finiteNum(a.inner_deadzone, 0.15), 0.0, 0.6).toFixed(2)}`);
+      if (a.curve != null) fields.push(`curve = ${clampNum(finiteNum(a.curve, 1.0), 0.25, 4.0).toFixed(2)}`);
+      if (fields.length === 0) fields.push("sensitivity_x = 1.00");
+      return [`${indent}if game and game.input and game.input.set_gamepad_camera then game.input.set_gamepad_camera({ ${fields.join(", ")} }) end`];
+    }
+    case "set_hud_letterbox": {
+      const en = a.enabled ? "true" : "false";
+      const sc = a.scale != null ? `, ${clampNum(finiteNum(a.scale, 1.0), 0.0, 4.0).toFixed(2)}` : "";
+      return [`${indent}if game and game.ui and game.ui.set_letterbox then game.ui.set_letterbox(${en}${sc}) end`];
+    }
+    case "set_hud_element": {
+      const name = (a.name || "").trim();
+      if (!name) {
+        warnings.push(`Rule '${ruleName}' has set_hud_element with an empty panel name`);
+        return [`${indent}-- skipped set_hud_element: empty panel name`];
+      }
+      return [`${indent}if game and game.ui and game.ui.set_hud_element then game.ui.set_hud_element(${luaQuote(name)}, ${a.visible ? "true" : "false"}) end`];
+    }
+    case "set_blood": {
+      const fields: string[] = [];
+      if (a.decal_lifetime_scale != null) fields.push(`decal_lifetime_scale = ${clampNum(finiteNum(a.decal_lifetime_scale, 1.0), 0.05, 100.0).toFixed(2)}`);
+      if (a.splatter_scale != null) fields.push(`splatter_scale = ${clampNum(finiteNum(a.splatter_scale, 1.0), 0.05, 10.0).toFixed(2)}`);
+      if (a.pool_scale != null) fields.push(`pool_scale = ${clampNum(finiteNum(a.pool_scale, 1.0), 0.05, 10.0).toFixed(2)}`);
+      if (a.pool_lifetime_scale != null) fields.push(`pool_lifetime_scale = ${clampNum(finiteNum(a.pool_lifetime_scale, 1.0), 0.1, 30.0).toFixed(2)}`);
+      if (a.max_body_decals != null) fields.push(`max_body_decals = ${Math.round(clampNum(finiteNum(a.max_body_decals, 6), 6, 32))}`);
+      if (a.droplet_count_scale != null) fields.push(`droplet_count_scale = ${clampNum(finiteNum(a.droplet_count_scale, 1.0), 0.05, 20.0).toFixed(2)}`);
+      if (a.spray_velocity_scale != null) fields.push(`spray_velocity_scale = ${clampNum(finiteNum(a.spray_velocity_scale, 1.0), 0.0, 20.0).toFixed(2)}`);
+      if (a.gravity_scale != null) fields.push(`gravity_scale = ${clampNum(finiteNum(a.gravity_scale, 1.0), -5.0, 10.0).toFixed(2)}`);
+      if (a.sim_speed_scale != null) fields.push(`sim_speed_scale = ${clampNum(finiteNum(a.sim_speed_scale, 1.0), 0.05, 10.0).toFixed(2)}`);
+      if (a.opacity_scale != null) fields.push(`opacity_scale = ${clampNum(finiteNum(a.opacity_scale, 1.0), 0.0, 10.0).toFixed(2)}`);
+      if (a.decal_all_surfaces != null) fields.push(`decal_all_surfaces = ${a.decal_all_surfaces ? "true" : "false"}`);
+      if (a.wetness_duration_scale != null) fields.push(`wetness_duration_scale = ${clampNum(finiteNum(a.wetness_duration_scale, 1.0), 0.05, 100.0).toFixed(2)}`);
+      if (fields.length === 0) fields.push("decal_lifetime_scale = 1.00");
+      return [`${indent}if game and game.blood and game.blood.set_settings then game.blood.set_settings({ ${fields.join(", ")} }) end`];
+    }
+    case "set_destruction": {
+      const fields: string[] = [];
+      if (a.persistent != null) fields.push(`persistent = ${a.persistent ? "true" : "false"}`);
+      if (a.lifetime_scale != null) fields.push(`lifetime_scale = ${clampNum(finiteNum(a.lifetime_scale, 1.0), 0.05, 100.0).toFixed(2)}`);
+      if (a.max_pieces != null) fields.push(`max_pieces = ${Math.round(clampNum(finiteNum(a.max_pieces, 100000), 100, 10000000))}`);
+      if (a.fragility != null) fields.push(`fragility = ${Math.round(clampNum(finiteNum(a.fragility, 0), 0, 10))}`);
+      if (a.easy_shatter != null) fields.push(`easy_shatter = ${a.easy_shatter ? "true" : "false"}`);
+      if (a.world_gravity_scale != null) fields.push(`world_gravity_scale = ${clampNum(finiteNum(a.world_gravity_scale, 1.0), 0.0, 5.0).toFixed(2)}`);
+      if (fields.length === 0) fields.push("persistent = true");
+      return [`${indent}if game and game.physics and game.physics.set_destruction then game.physics.set_destruction({ ${fields.join(", ")} }) end`];
+    }
+    case "set_npc_collision":
+      return [`${indent}if game and game.physics and game.physics.set_npc_collision then game.physics.set_npc_collision(${a.enabled ? "true" : "false"}) end`];
+    case "set_ragdoll_tuning": {
+      const fields: string[] = [];
+      if (a.impulse_scale != null) fields.push(`impulse_scale = ${clampNum(finiteNum(a.impulse_scale, 1.0), 0.0, 10.0).toFixed(2)}`);
+      if (a.instant_free_fall != null) fields.push(`instant_free_fall = ${a.instant_free_fall ? "true" : "false"}`);
+      if (a.motor_stiffness != null) fields.push(`motor_stiffness = ${clampNum(finiteNum(a.motor_stiffness, 1.0), 0.0, 1.0).toFixed(2)}`);
+      if (a.never_freeze != null) fields.push(`never_freeze = ${a.never_freeze ? "true" : "false"}`);
+      if (a.unclamp_speed != null) fields.push(`unclamp_speed = ${a.unclamp_speed ? "true" : "false"}`);
+      if (a.death_launch_scale != null) fields.push(`death_launch_scale = ${clampNum(finiteNum(a.death_launch_scale, 1.0), 0.0, 50.0).toFixed(2)}`);
+      if (a.gravity_factor != null) fields.push(`gravity_factor = ${clampNum(finiteNum(a.gravity_factor, 1.0), -5.0, 10.0).toFixed(2)}`);
+      if (a.linear_damping != null) fields.push(`linear_damping = ${clampNum(finiteNum(a.linear_damping, -1.0), -1.0, 50.0).toFixed(2)}`);
+      if (a.angular_damping != null) fields.push(`angular_damping = ${clampNum(finiteNum(a.angular_damping, -1.0), -1.0, 50.0).toFixed(2)}`);
+      if (a.corpse_lifetime_sec != null) fields.push(`corpse_lifetime_sec = ${clampNum(finiteNum(a.corpse_lifetime_sec, 10.0), 1.0, 3600.0).toFixed(1)}`);
+      if (a.max_dead_bodies != null) fields.push(`max_dead_bodies = ${Math.round(clampNum(finiteNum(a.max_dead_bodies, 30), 5, 500))}`);
+      if (fields.length === 0) fields.push("instant_free_fall = true");
+      return [`${indent}if game and game.physics and game.physics.set_ragdoll_tuning then game.physics.set_ragdoll_tuning({ ${fields.join(", ")} }) end`];
+    }
+    case "trigger_ragdoll": {
+      const validPresets = new Set(["keyframed", "dynamic", "pulse", "spring", "die", "freezing", "off"]);
+      let presetExpr = "";
+      if (typeof a.preset === "string" && validPresets.has(a.preset.toLowerCase())) {
+        presetExpr = luaQuote(a.preset.toLowerCase());
+      } else if (typeof a.preset === "number" && Number.isFinite(a.preset)) {
+        presetExpr = String(Math.round(clampNum(a.preset, 0, 6)));
+      } else if (a.preset_id != null && Number.isFinite(Number(a.preset_id))) {
+        presetExpr = String(Math.round(clampNum(Number(a.preset_id), 0, 6)));
+      }
+      const hasActor = a.actor_key != null && Number.isFinite(Number(a.actor_key)) && Number(a.actor_key) > 0;
+      const hasDur = a.duration_sec != null && Number.isFinite(Number(a.duration_sec)) && Number(a.duration_sec) > 0;
+      const args: string[] = [];
+      if (presetExpr || hasActor || hasDur) args.push(presetExpr || luaQuote("dynamic"));
+      if (hasActor || hasDur) args.push(hasActor ? String(Math.max(0, Math.round(Number(a.actor_key)))) : "0");
+      if (hasDur) args.push(clampNum(Number(a.duration_sec), 0.1, 600.0).toFixed(2));
+      const callArgs = args.length > 0 ? ", " + args.join(", ") : "";
+      return [`${indent}if game and game.physics and game.physics.trigger_ragdoll then pcall(game.physics.trigger_ragdoll${callArgs}) end`];
     }
     case "full_heal":
       return [
@@ -1429,11 +1546,39 @@ export function compileFlow(doc: FlowDocument): CompiledFlowResult {
   lines.push("end");
   lines.push("");
 
-  const order = ["player", "snapshots", "positions", "inventory", "definitions", "world", "ui", "combat", "server_commands"];
+  const order = ["player", "snapshots", "positions", "inventory", "definitions", "world", "ui", "hud", "camera", "combat", "blood", "physics", "server_commands"];
   const uses = Array.from(caps).sort((a, b) => {
     const ia = order.indexOf(a);
     const ib = order.indexOf(b);
     return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b);
+  });
+
+  const API9_CHANNELS = new Set([
+    "on_camera_distance",
+    "on_camera_turn_speed",
+    "on_gamepad_sensitivity",
+    "on_blood_decal_lifetime",
+    "on_blood_splatter_scale",
+    "on_destruction_lifetime",
+  ]);
+  const API9_ACTIONS = new Set([
+    "set_camera_rig",
+    "set_gamepad_camera",
+    "set_hud_letterbox",
+    "set_hud_element",
+    "set_blood",
+    "set_destruction",
+    "set_npc_collision",
+    "set_ragdoll_tuning",
+    "trigger_ragdoll",
+  ]);
+  const needsApi9 = activeRules.some((r) => {
+    if (r.trigger.kind === "on_hook" && API9_CHANNELS.has(r.trigger.channel)) return true;
+    for (const a of r.actions) {
+      if (API9_ACTIONS.has(a.kind)) return true;
+      if (a.kind === "add_hook" && API9_CHANNELS.has(a.channel)) return true;
+    }
+    return false;
   });
 
   const API8_TRIGGERS = new Set([
@@ -1570,7 +1715,7 @@ export function compileFlow(doc: FlowDocument): CompiledFlowResult {
     lua: lines.join("\n"),
     uses,
     changes: needsChanges,
-    lua_api: needsApi8 ? 8 : needsApi7 ? 7 : needsApi6 ? 6 : 5,
+    lua_api: needsApi9 ? 9 : needsApi8 ? 8 : needsApi7 ? 7 : needsApi6 ? 6 : 5,
     warnings,
   };
 }

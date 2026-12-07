@@ -203,6 +203,56 @@ export type FlowAction =
   | { kind: "apply_impulse"; vx: number; vy: number; vz: number; scalar?: number }
   | { kind: "play_wwise_event"; event_name: string }
   | { kind: "set_resolution_scale"; scale: number }
+  | { kind: "set_camera_rig"; distance_scale?: number; yaw_speed?: number; pitch_speed?: number; camera_shake?: boolean }
+  | { kind: "set_gamepad_camera"; sensitivity_x?: number; sensitivity_y?: number; inner_deadzone?: number; curve?: number }
+  | { kind: "set_hud_letterbox"; enabled: boolean; scale?: number }
+  | { kind: "set_hud_element"; name: string; visible: boolean }
+  | {
+      kind: "set_blood";
+      decal_lifetime_scale?: number;
+      splatter_scale?: number;
+      pool_scale?: number;
+      pool_lifetime_scale?: number;
+      max_body_decals?: number;
+      droplet_count_scale?: number;
+      spray_velocity_scale?: number;
+      gravity_scale?: number;
+      sim_speed_scale?: number;
+      opacity_scale?: number;
+      decal_all_surfaces?: boolean;
+      wetness_duration_scale?: number;
+    }
+  | {
+      kind: "set_destruction";
+      persistent?: boolean;
+      lifetime_scale?: number;
+      max_pieces?: number;
+      fragility?: number;
+      easy_shatter?: boolean;
+      world_gravity_scale?: number;
+    }
+  | { kind: "set_npc_collision"; enabled: boolean }
+  | {
+      kind: "set_ragdoll_tuning";
+      impulse_scale?: number;
+      instant_free_fall?: boolean;
+      motor_stiffness?: number;
+      never_freeze?: boolean;
+      unclamp_speed?: boolean;
+      death_launch_scale?: number;
+      gravity_factor?: number;
+      linear_damping?: number;
+      angular_damping?: number;
+      corpse_lifetime_sec?: number;
+      max_dead_bodies?: number;
+    }
+  | {
+      kind: "trigger_ragdoll";
+      preset?: "dynamic" | "die" | "pulse" | "spring" | "keyframed" | "freezing" | "off" | number;
+      preset_id?: number;
+      actor_key?: number;
+      duration_sec?: number;
+    }
   | { kind: "full_heal" }
   | { kind: "reset_weather" }
   | { kind: "weather_preset"; preset: WeatherPresetKey }
@@ -248,6 +298,22 @@ export const HOOK_CHANNEL_LIST = [
   "on_wind",
   "on_conquest_gauge",
   "on_boss_rush_limit",
+  "on_camera_distance",
+  "on_camera_turn_speed",
+  "on_gamepad_sensitivity",
+  "on_blood_decal_lifetime",
+  "on_blood_splatter_scale",
+  "on_destruction_lifetime",
+] as const;
+
+export const RAGDOLL_PRESET_OPTIONS = [
+  { value: "dynamic", label: "dynamic (1)" },
+  { value: "die", label: "die (4)" },
+  { value: "pulse", label: "pulse (2)" },
+  { value: "spring", label: "spring (3)" },
+  { value: "keyframed", label: "keyframed (0)" },
+  { value: "freezing", label: "freezing (5)" },
+  { value: "off", label: "off (6)" },
 ] as const;
 
 export const GAMEPLAY_KEYS_META: { key: string; label: string; kind: "number" | "bool"; def: number | boolean }[] = [

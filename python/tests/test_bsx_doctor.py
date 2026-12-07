@@ -63,7 +63,7 @@ def test_plugin_and_lua_ini(tmp_path):
     root = install(tmp_path)
     script(root)
     (root / "BSX/plugins/BSX.Lua.dll.ini").write_text("[Lua]\nTimeBudgetMS=1\nMaxScriptMemoryMB=65\n[Native]\nhelo=1\n")
-    (root / "BSX/plugins/BSX.Overlay.dll.ini").write_text("[Overlay]\nEnabled=1\nEnabled=true\nToggleKey=F13\nDefaultTab=Mods\nHdrPaperWhiteNits=250\n")
+    (root / "BSX/plugins/BSX.Overlay.dll.ini").write_text("[Overlay]\nEnabled=1\nEnabled=true\nToggleKey=F13\nDefaultTab=Mods\nHdrPaperWhiteNits=250\nKeepVisible=1\nPinnedAlpha=65\n")
     (root / "BSX/plugins/Custom.dll.ini").write_text("[Custom]\nValidPrivateKey=42\n")
     report = doctor.diagnose(root)
     text = "\n".join(report.lines)
@@ -73,17 +73,21 @@ def test_plugin_and_lua_ini(tmp_path):
     assert "expected F1..F12 or Insert" in text
     assert "DefaultTab" not in text
     assert "HdrPaperWhiteNits" not in text
-    (root / "BSX/plugins/BSX.Overlay.dll.ini").write_text("[Overlay]\nDefaultTab=Bogus\nHdrPaperWhiteNits=9999\n")
+    assert "KeepVisible" not in text
+    assert "PinnedAlpha" not in text
+    (root / "BSX/plugins/BSX.Overlay.dll.ini").write_text("[Overlay]\nDefaultTab=Bogus\nHdrPaperWhiteNits=9999\nKeepVisible=2\nPinnedAlpha=10\n")
     overlay_text = "\n".join(doctor.diagnose(root).lines)
     assert "expected Mods, Status, Console, Log, All, or 0..4" in overlay_text
     assert "expected integer 80..1000" in overlay_text
+    assert "expected integer 0..1" in overlay_text
+    assert "expected integer 20..100" in overlay_text
     assert "third-party keys/ranges need the plugin's schema" in text
     assert "ValidPrivateKey" not in text
 
 
 @pytest.mark.parametrize("extra, expected", [
     ('"need_ids":[]', "nearest valid key is 'needs_ids'"),
-    ('"lua_api":9', "integer 1..8"), ('"lua_api":true', "integer 1..8"),
+    ('"lua_api":10', "integer 1..9"), ('"lua_api":true', "integer 1..9"),
     ('"changes":1', "boolean true or false"), ('"needs_ids":"x"', "128 unique"),
     ('"needs_ids":["x","x"]', "128 unique"), ('"packs":["../x.cdal"]', "safe relative"),
     ('"native":true', "requires lua_api 3"), ('"version":"2"', "duplicate manifest key"),
@@ -101,6 +105,10 @@ def test_uses_expands_ids_and_devmode_ini(tmp_path):
     doc = doctor.manifest(
         b'{"name":"x","version":"1","lua_api":4,"changes":true,"uses":["player","snapshots","bus","server_stats","server_commands"]}'
     )
+    doc9 = doctor.manifest(
+        b'{"name":"x9","version":"1","lua_api":9,"changes":true,"uses":["camera","hud","blood","physics","server_commands"]}'
+    )
+    assert doc9["lua_api"] == 9
     expanded = doctor.expanded_needs_ids(doc)
     assert "WorldSystem::sInstance" in expanded
     assert "ClientActorManager::FindActorScope" in expanded

@@ -709,6 +709,479 @@ int world_teleport(lua_State* L) {
     lua_pushboolean(L, 1);
     return 1;
 }
+int world_spawn_actor(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_type(L, 1) != LUA_TNUMBER)
+        return failure(L, "character_key must be a nonzero integer");
+    const double raw_ck = lua_tonumber(L, 1);
+    if (!std::isfinite(raw_ck) || raw_ck < 1.0 || raw_ck > 4294967295.0 || raw_ck != std::floor(raw_ck))
+        return failure(L, "character_key must be a nonzero integer");
+    SpawnActorRequest req{};
+    req.character_key = static_cast<uint32_t>(raw_ck);
+    if (!lua_isnoneornil(L, 2)) {
+        if (lua_type(L, 2) != LUA_TTABLE) return failure(L, "options must be a table or nil");
+        lua_getfield(L, 2, "mode");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TSTRING) { lua_pop(L, 1); return failure(L, "mode must be a string"); }
+            std::size_t len = 0;
+            const char* ms = lua_tolstring(L, -1, &len);
+            std::string m(ms ? ms : "", len);
+            for (char& ch : m) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            lua_pop(L, 1);
+            if (m == "passive" || m == "non_aggressive" || m == "punching_bag") {
+                req.ally_group = 1;
+                req.pacify = true;
+            } else if (m == "enemy" || m == "hostile") {
+                req.ally_group = 1;
+                req.pacify = false;
+            } else if (m == "friendly" || m == "ally") {
+                req.ally_group = 0;
+                req.pacify = false;
+            } else {
+                return failure(L, "mode must be 'passive', 'enemy', or 'friendly'");
+            }
+        } else {
+            lua_pop(L, 1);
+        }
+        lua_getfield(L, 2, "ally_group");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return failure(L, "ally_group must be 0 or 1"); }
+            const double ag = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+            if (ag != 0.0 && ag != 1.0) return failure(L, "ally_group must be 0 (friendly) or 1 (enemy)");
+            req.ally_group = static_cast<uint8_t>(ag);
+        } else {
+            lua_pop(L, 1);
+        }
+        lua_getfield(L, 2, "pacify");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TBOOLEAN) { lua_pop(L, 1); return failure(L, "pacify must be a boolean"); }
+            req.pacify = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
+        } else {
+            lua_pop(L, 1);
+        }
+        lua_getfield(L, 2, "distance");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return failure(L, "distance must be a number"); }
+            const double dist = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+            if (!std::isfinite(dist) || dist < 1.5 || dist > 30.0)
+                return failure(L, "distance must be a finite number in 1.5..30.0");
+            req.distance = static_cast<float>(dist);
+        } else {
+            lua_pop(L, 1);
+        }
+        lua_getfield(L, 2, "count");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return failure(L, "count must be an integer 1..4"); }
+            const double cnt = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+            if (!std::isfinite(cnt) || cnt < 1.0 || cnt > 4.0 || cnt != std::floor(cnt))
+                return failure(L, "count must be an integer 1..4");
+            req.count = static_cast<uint32_t>(cnt);
+        } else {
+            lua_pop(L, 1);
+        }
+        lua_getfield(L, 2, "yaw");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return failure(L, "yaw must be a finite number"); }
+            const double yw = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+            if (!std::isfinite(yw) || std::abs(yw) > 3600.0) return failure(L, "yaw out of range");
+            req.has_yaw = true;
+            req.yaw_deg = static_cast<float>(yw);
+        } else {
+            lua_pop(L, 1);
+        }
+        lua_getfield(L, 2, "x");
+        lua_getfield(L, 2, "y");
+        lua_getfield(L, 2, "z");
+        const bool has_x = !lua_isnil(L, -3);
+        const bool has_y = !lua_isnil(L, -2);
+        const bool has_z = !lua_isnil(L, -1);
+        if (has_x || has_y || has_z) {
+            if (!(has_x && has_y && has_z) ||
+                lua_type(L, -3) != LUA_TNUMBER || lua_type(L, -2) != LUA_TNUMBER || lua_type(L, -1) != LUA_TNUMBER) {
+                lua_pop(L, 3);
+                return failure(L, "x, y, and z must all be finite numbers when provided");
+            }
+            const double px = lua_tonumber(L, -3), py = lua_tonumber(L, -2), pz = lua_tonumber(L, -1);
+            lua_pop(L, 3);
+            if (!std::isfinite(px) || !std::isfinite(py) || !std::isfinite(pz) ||
+                std::abs(px) > 1e7 || std::abs(py) > 1e7 || std::abs(pz) > 1e7)
+                return failure(L, "coordinates must be finite numbers within world bounds");
+            req.has_pos = true;
+            req.x = static_cast<float>(px);
+            req.y = static_cast<float>(py);
+            req.z = static_cast<float>(pz);
+        } else {
+            lua_pop(L, 3);
+        }
+    }
+    if (!s.owner.requirements.spawn_actor)
+        return failure(L, "actor summon control unavailable");
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.spawn_actor(s.owner.requirements.user, req, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed to spawn actor" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int world_despawn_actor(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_type(L, 1) != LUA_TNUMBER)
+        return failure(L, "actor_key must be a nonzero integer");
+    const double raw = lua_tonumber(L, 1);
+    if (!std::isfinite(raw) || raw < 1.0 || raw > 4294967295.0 || raw != std::floor(raw))
+        return failure(L, "actor_key must be a nonzero integer");
+    if (!s.owner.requirements.despawn_actor)
+        return failure(L, "actor despawn control unavailable");
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.despawn_actor(s.owner.requirements.user, static_cast<uint32_t>(raw), reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed to despawn actor" : reason.c_str());
+    s.pacified_actor_keys.erase(static_cast<uint32_t>(raw));
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int world_clear_spawned_actors(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_gettop(L) != 0) return failure(L, "clear_spawned_actors takes no arguments");
+    if (!s.owner.requirements.clear_spawned_actors)
+        return failure(L, "actor despawn control unavailable");
+    uint32_t cleared = 0;
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.clear_spawned_actors(s.owner.requirements.user, cleared, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed to clear spawned actors" : reason.c_str());
+    lua_pushnumber(L, static_cast<double>(cleared));
+    return 1;
+}
+int world_spawned_actors(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "spawned_actors takes no arguments");
+    auto& s = script(L);
+    std::vector<SpawnedActorInfo> items;
+    if (s.owner.requirements.list_spawned_actors) {
+        (void)s.owner.requirements.list_spawned_actors(s.owner.requirements.user, items);
+    }
+    auto set_num = [&](const char* k, double v) { lua_pushnumber(L, v); lua_setfield(L, -2, k); };
+    lua_createtable(L, static_cast<int>(items.size()), 0);
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        const auto& r = items[i];
+        lua_createtable(L, 0, 9);
+        set_num("actor_key", static_cast<double>(r.actor_key));
+        set_num("summon_id", static_cast<double>(r.summon_id));
+        set_num("character_key", static_cast<double>(r.character_key));
+        const char* mode = (r.ally_group == 0) ? "friendly" : (r.pacified ? "passive" : "enemy");
+        lua_pushstring(L, mode); lua_setfield(L, -2, "mode");
+        set_num("ally_group", static_cast<double>(r.ally_group));
+        lua_pushboolean(L, r.pacified ? 1 : 0); lua_setfield(L, -2, "pacified");
+        set_num("x", r.x);
+        set_num("y", r.y);
+        set_num("z", r.z);
+        lua_rawseti(L, -2, static_cast<int>(i + 1));
+    }
+    return 1;
+}
+int world_spawn_prop(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    SpawnPropRequest req{};
+    const int t1 = lua_type(L, 1);
+    if (t1 == LUA_TSTRING) {
+        std::size_t len = 0;
+        const char* raw = lua_tolstring(L, 1, &len);
+        std::string_view p(raw ? raw : "", len);
+        if (p.empty()) return failure(L, "prefab_path must be a non-empty string");
+        if (p.size() > 256u) return failure(L, "prefab_path exceeds 256 bytes");
+        if (p.size() < 8u || p.substr(0, 8) != "/object/")
+            return failure(L, "prefab_path must start with '/object/'");
+        if (p.find("..") != std::string_view::npos)
+            return failure(L, "prefab_path must not contain '..'");
+        for (unsigned char c : p) {
+            if (c < 0x20u || c > 0x7Eu || c == '\\')
+                return failure(L, "prefab_path must contain only printable ASCII characters without backslashes");
+        }
+        req.prefab_path.assign(p);
+    } else if (t1 == LUA_TNUMBER) {
+        const double raw_gk = lua_tonumber(L, 1);
+        if (!std::isfinite(raw_gk) || raw_gk < 1.0 || raw_gk > 4294967295.0 || raw_gk != std::floor(raw_gk))
+            return failure(L, "gimmick_key must be a nonzero integer");
+        req.gimmick_key = static_cast<uint32_t>(raw_gk);
+    } else {
+        return failure(L, "first argument must be a '/object/...' prefab_path string or nonzero gimmick_key integer");
+    }
+
+    if (!lua_isnoneornil(L, 2)) {
+        if (lua_type(L, 2) != LUA_TTABLE) return failure(L, "options must be a table or nil");
+        lua_getfield(L, 2, "distance");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return failure(L, "distance must be a number"); }
+            const double dist = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+            if (!std::isfinite(dist) || dist < 1.5 || dist > 30.0)
+                return failure(L, "distance must be a finite number in 1.5..30.0");
+            req.distance = static_cast<float>(dist);
+        } else {
+            lua_pop(L, 1);
+        }
+        lua_getfield(L, 2, "scale");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return failure(L, "scale must be a number"); }
+            const double sc = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+            if (!std::isfinite(sc) || sc < 0.25 || sc > 3.0)
+                return failure(L, "scale must be a finite number in 0.25..3.0");
+            req.scale = static_cast<float>(sc);
+        } else {
+            lua_pop(L, 1);
+        }
+        lua_getfield(L, 2, "count");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return failure(L, "count must be an integer 1..16"); }
+            const double cnt = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+            if (!std::isfinite(cnt) || cnt < 1.0 || cnt > 16.0 || cnt != std::floor(cnt))
+                return failure(L, "count must be an integer 1..16");
+            req.count = static_cast<uint32_t>(cnt);
+        } else {
+            lua_pop(L, 1);
+        }
+        lua_getfield(L, 2, "spacing");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return failure(L, "spacing must be a number"); }
+            const double sp = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+            if (!std::isfinite(sp) || sp < 0.5 || sp > 10.0)
+                return failure(L, "spacing must be a finite number in 0.5..10.0");
+            req.spacing = static_cast<float>(sp);
+        } else {
+            lua_pop(L, 1);
+        }
+        lua_getfield(L, 2, "yaw_deg");
+        if (lua_isnil(L, -1)) {
+            lua_pop(L, 1);
+            lua_getfield(L, 2, "yaw");
+        }
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return failure(L, "yaw_deg must be a finite number"); }
+            const double yw = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+            if (!std::isfinite(yw) || std::abs(yw) > 3600.0) return failure(L, "yaw_deg out of range");
+            req.has_yaw = true;
+            req.yaw_deg = static_cast<float>(yw);
+        } else {
+            lua_pop(L, 1);
+        }
+        lua_getfield(L, 2, "x");
+        lua_getfield(L, 2, "y");
+        lua_getfield(L, 2, "z");
+        const bool has_x = !lua_isnil(L, -3);
+        const bool has_y = !lua_isnil(L, -2);
+        const bool has_z = !lua_isnil(L, -1);
+        if (has_x || has_y || has_z) {
+            if (!(has_x && has_y && has_z) ||
+                lua_type(L, -3) != LUA_TNUMBER || lua_type(L, -2) != LUA_TNUMBER || lua_type(L, -1) != LUA_TNUMBER) {
+                lua_pop(L, 3);
+                return failure(L, "x, y, and z must all be finite numbers when provided");
+            }
+            const double px = lua_tonumber(L, -3), py = lua_tonumber(L, -2), pz = lua_tonumber(L, -1);
+            lua_pop(L, 3);
+            if (!std::isfinite(px) || !std::isfinite(py) || !std::isfinite(pz) ||
+                std::abs(px) > 1e7 || std::abs(py) > 1e7 || std::abs(pz) > 1e7)
+                return failure(L, "coordinates must be finite numbers within world bounds");
+            req.has_pos = true;
+            req.x = static_cast<float>(px);
+            req.y = static_cast<float>(py);
+            req.z = static_cast<float>(pz);
+        } else {
+            lua_pop(L, 3);
+        }
+    }
+    if (!s.owner.requirements.spawn_prop)
+        return failure(L, "prop spawner control unavailable");
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.spawn_prop(s.owner.requirements.user, req, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed to spawn prop" : reason.c_str());
+    s.spawned_props = true;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int world_despawn_prop(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_type(L, 1) != LUA_TNUMBER)
+        return failure(L, "actor_key must be a nonzero integer");
+    const double raw = lua_tonumber(L, 1);
+    if (!std::isfinite(raw) || raw < 1.0 || raw > 4294967295.0 || raw != std::floor(raw))
+        return failure(L, "actor_key must be a nonzero integer");
+    if (!s.owner.requirements.despawn_prop)
+        return failure(L, "prop despawn control unavailable");
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.despawn_prop(s.owner.requirements.user, static_cast<uint32_t>(raw), reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed to despawn prop" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int world_clear_spawned_props(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_gettop(L) != 0) return failure(L, "clear_spawned_props takes no arguments");
+    if (!s.owner.requirements.clear_spawned_props)
+        return failure(L, "prop despawn control unavailable");
+    uint32_t cleared = 0;
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.clear_spawned_props(s.owner.requirements.user, cleared, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed to clear spawned props" : reason.c_str());
+    lua_pushnumber(L, static_cast<double>(cleared));
+    return 1;
+}
+int world_spawned_props(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "spawned_props takes no arguments");
+    auto& s = script(L);
+    std::vector<SpawnedPropInfo> items;
+    if (s.owner.requirements.list_spawned_props) {
+        (void)s.owner.requirements.list_spawned_props(s.owner.requirements.user, items);
+    }
+    auto set_num = [&](const char* k, double v) { lua_pushnumber(L, v); lua_setfield(L, -2, k); };
+    lua_createtable(L, static_cast<int>(items.size()), 0);
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        const auto& r = items[i];
+        lua_createtable(L, 0, 9);
+        set_num("actor_key", static_cast<double>(r.actor_key));
+        set_num("summon_id", static_cast<double>(r.summon_id));
+        set_num("gimmick_key", static_cast<double>(r.gimmick_key));
+        lua_pushlstring(L, r.prefab_path.data(), r.prefab_path.size()); lua_setfield(L, -2, "prefab_path");
+        set_num("x", r.x);
+        set_num("y", r.y);
+        set_num("z", r.z);
+        set_num("yaw_deg", r.yaw_deg);
+        set_num("scale", r.scale);
+        lua_rawseti(L, -2, static_cast<int>(i + 1));
+    }
+    return 1;
+}
+int world_list_destructible_props(lua_State* L) {
+    auto& s = script(L);
+    std::string filter;
+    uint32_t limit = 64u;
+    if (!lua_isnoneornil(L, 1)) {
+        if (lua_type(L, 1) != LUA_TSTRING) return failure(L, "filter must be a string or nil");
+        std::size_t len = 0;
+        const char* f = lua_tolstring(L, 1, &len);
+        if (len > 128u) return failure(L, "filter exceeds 128 bytes");
+        filter.assign(f ? f : "", len);
+    }
+    if (!lua_isnoneornil(L, 2)) {
+        if (lua_type(L, 2) != LUA_TNUMBER) return failure(L, "limit must be an integer 1..256");
+        const double lim = lua_tonumber(L, 2);
+        if (!std::isfinite(lim) || lim < 1.0 || lim > 256.0 || lim != std::floor(lim))
+            return failure(L, "limit must be an integer 1..256");
+        limit = static_cast<uint32_t>(lim);
+    }
+    if (!s.owner.requirements.list_destructible_props)
+        return failure(L, "destructible prop catalog unavailable");
+    std::vector<DestructiblePropEntry> entries;
+    uint32_t total = 0;
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.list_destructible_props(s.owner.requirements.user, filter, limit, entries, total, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed reading destructible props" : reason.c_str());
+    auto set_num = [&](const char* k, double v) { lua_pushnumber(L, v); lua_setfield(L, -2, k); };
+    lua_createtable(L, static_cast<int>(entries.size()), 0);
+    for (std::size_t i = 0; i < entries.size(); ++i) {
+        const auto& e = entries[i];
+        lua_createtable(L, 0, 7);
+        set_num("row", static_cast<double>(e.row));
+        set_num("gimmick_key", static_cast<double>(e.gimmick_key));
+        set_num("breakable_id", static_cast<double>(e.breakable_id));
+        set_num("break_level", static_cast<double>(e.break_level));
+        set_num("mass", e.mass);
+        set_num("init_scale", e.init_scale);
+        lua_pushlstring(L, e.prefab_path.data(), e.prefab_path.size()); lua_setfield(L, -2, "prefab_path");
+        lua_rawseti(L, -2, static_cast<int>(i + 1));
+    }
+    lua_pushnumber(L, static_cast<double>(total));
+    return 2;
+}
+int world_set_actor_pacified(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_type(L, 1) != LUA_TNUMBER)
+        return failure(L, "actor_key must be a nonzero integer");
+    if (lua_type(L, 2) != LUA_TBOOLEAN)
+        return failure(L, "enabled must be a boolean");
+    const double raw = lua_tonumber(L, 1);
+    if (!std::isfinite(raw) || raw < 1.0 || raw > 4294967295.0 || raw != std::floor(raw))
+        return failure(L, "actor_key must be a nonzero integer");
+    const uint32_t ak = static_cast<uint32_t>(raw);
+    const bool enabled = lua_toboolean(L, 2) != 0;
+    if (!s.owner.requirements.set_actor_pacified)
+        return failure(L, "actor pacification control unavailable");
+    std::string reason;
+    if (!s.owner.requirements.set_actor_pacified(s.owner.requirements.user, ak, enabled, reason))
+        return failure(L, reason.empty() ? "failed updating actor pacification" : reason.c_str());
+    if (enabled) s.pacified_actor_keys.insert(ak);
+    else s.pacified_actor_keys.erase(ak);
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int world_pacify_enemies(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "pacify_enemies takes no arguments");
+    auto& s = script(L);
+    const bool active = s.owner.requirements.get_pacify_enemies
+        ? s.owner.requirements.get_pacify_enemies(s.owner.requirements.user)
+        : false;
+    lua_pushboolean(L, active ? 1 : 0);
+    return 1;
+}
+int world_set_pacify_enemies(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_type(L, 1) != LUA_TBOOLEAN)
+        return failure(L, "enabled must be a boolean");
+    std::string reason;
+    if (!apply_gameplay_tweak_bool(s, "world_pacify_enemies", lua_toboolean(L, 1) != 0, reason))
+        return failure(L, reason.empty() ? "enemy pacification control unavailable" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
 int stats_call(lua_State* L) { lua_remove(L, 1); return game_stats(L); }
 
 #include "request_helpers.inc"
@@ -849,7 +1322,10 @@ int world_target(lua_State* L) {
         bool got_world = false;
         {
             Watchdog::HostPause pause(s.owner.watchdog);
-            got_world = s.owner.requirements.snapshot_world(s.owner.requirements.user, 256, snap, ignored);
+            const auto snap_fn = s.owner.requirements.snapshot_world_actors
+                ? s.owner.requirements.snapshot_world_actors
+                : s.owner.requirements.snapshot_world;
+            got_world = snap_fn(s.owner.requirements.user, 256, snap, ignored);
         }
         if (got_world) {
             for (const auto& a : snap.actors) {
@@ -1329,6 +1805,176 @@ int camera_set_dof(lua_State* L) {
     }
     if (!ok)
         return failure(L, reason.empty() ? "failed to set camera DOF" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int camera_distance_scale(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "distance_scale takes no arguments");
+    return push_float_getter(L, "distance_scale", script(L).owner.requirements.get_camera_distance_scale, 1.0f);
+}
+int camera_set_distance_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "camera_distance_scale", 0.25, 4.0, false,
+                                    "scale must be a finite number from 0.25 through 4.0");
+}
+int camera_offset(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "offset takes no arguments");
+    auto& s = script(L);
+    const float x = s.owner.requirements.get_camera_offset_x ? s.owner.requirements.get_camera_offset_x(s.owner.requirements.user) : 0.0f;
+    const float y = s.owner.requirements.get_camera_offset_y ? s.owner.requirements.get_camera_offset_y(s.owner.requirements.user) : 0.0f;
+    const float z = s.owner.requirements.get_camera_offset_z ? s.owner.requirements.get_camera_offset_z(s.owner.requirements.user) : 0.0f;
+    lua_createtable(L, 0, 3);
+    number_field(L, "x", x);
+    number_field(L, "y", y);
+    number_field(L, "z", z);
+    return 1;
+}
+int camera_set_offset(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_type(L, 1) != LUA_TNUMBER || lua_type(L, 2) != LUA_TNUMBER || lua_type(L, 3) != LUA_TNUMBER)
+        return failure(L, "x, y, z must be finite numbers");
+    const double x = lua_tonumber(L, 1);
+    const double y = lua_tonumber(L, 2);
+    const double z = lua_tonumber(L, 3);
+    if (!std::isfinite(x) || x < -3.0 || x > 3.0 ||
+        !std::isfinite(y) || y < -3.0 || y > 3.0 ||
+        !std::isfinite(z) || z < -5.0 || z > 5.0)
+        return failure(L, "offset out of range (x/y -3..3, z -5..5)");
+    std::string reason;
+    if (!apply_gameplay_tweak_num(s, "camera_offset_x", x, reason) ||
+        !apply_gameplay_tweak_num(s, "camera_offset_y", y, reason) ||
+        !apply_gameplay_tweak_num(s, "camera_offset_z", z, reason))
+        return failure(L, reason.empty() ? "camera offset control unavailable" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int camera_turn_speed(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "turn_speed takes no arguments");
+    auto& s = script(L);
+    const float yaw = s.owner.requirements.get_camera_yaw_speed ? s.owner.requirements.get_camera_yaw_speed(s.owner.requirements.user) : 1.0f;
+    const float pitch = s.owner.requirements.get_camera_pitch_speed ? s.owner.requirements.get_camera_pitch_speed(s.owner.requirements.user) : 1.0f;
+    lua_createtable(L, 0, 2);
+    number_field(L, "yaw", yaw);
+    number_field(L, "pitch", pitch);
+    return 1;
+}
+int camera_set_turn_speed(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_type(L, 1) != LUA_TNUMBER)
+        return failure(L, "yaw scale must be a finite number from 0.1 through 5.0");
+    const double yaw = lua_tonumber(L, 1);
+    const double pitch = lua_isnoneornil(L, 2) ? yaw : lua_tonumber(L, 2);
+    if (!lua_isnoneornil(L, 2) && lua_type(L, 2) != LUA_TNUMBER)
+        return failure(L, "pitch scale must be a finite number from 0.1 through 5.0");
+    if (!std::isfinite(yaw) || yaw < 0.1 || yaw > 5.0 ||
+        !std::isfinite(pitch) || pitch < 0.1 || pitch > 5.0)
+        return failure(L, "turn speed must be from 0.1 through 5.0");
+    std::string reason;
+    if (!apply_gameplay_tweak_num(s, "camera_yaw_speed", yaw, reason) ||
+        !apply_gameplay_tweak_num(s, "camera_pitch_speed", pitch, reason))
+        return failure(L, reason.empty() ? "camera turn speed control unavailable" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int camera_rig(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "rig takes no arguments");
+    auto& s = script(L);
+    if (!s.owner.requirements.get_camera_rig)
+        return failure(L, "camera rig observer unavailable");
+    CameraRigConfig cfg{};
+    if (!s.owner.requirements.get_camera_rig(s.owner.requirements.user, cfg))
+        return failure(L, "camera rig observer unavailable");
+    lua_createtable(L, 0, 13);
+    number_field(L, "distance_scale", cfg.distance_scale);
+    number_field(L, "offset_x", cfg.offset_x);
+    number_field(L, "offset_y", cfg.offset_y);
+    number_field(L, "offset_z", cfg.offset_z);
+    number_field(L, "yaw_speed", cfg.yaw_speed);
+    number_field(L, "pitch_speed", cfg.pitch_speed);
+    lua_pushboolean(L, cfg.has_input_damping ? 1 : 0); lua_setfield(L, -2, "has_input_damping");
+    if (cfg.has_input_damping) number_field(L, "input_damping", cfg.input_damping);
+    else { lua_pushnil(L); lua_setfield(L, -2, "input_damping"); }
+    lua_pushboolean(L, cfg.has_pivot_smoothing ? 1 : 0); lua_setfield(L, -2, "has_pivot_smoothing");
+    if (cfg.has_pivot_smoothing) number_field(L, "pivot_smoothing", cfg.pivot_smoothing);
+    else { lua_pushnil(L); lua_setfield(L, -2, "pivot_smoothing"); }
+    number_field(L, "sway_scale", cfg.sway_scale);
+    lua_pushboolean(L, cfg.pitch_zoom ? 1 : 0); lua_setfield(L, -2, "pitch_zoom");
+    lua_pushboolean(L, cfg.camera_shake ? 1 : 0); lua_setfield(L, -2, "camera_shake");
+    return 1;
+}
+int camera_reset_rig(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_gettop(L) != 0) return failure(L, "reset_rig takes no arguments");
+    static constexpr const char* kCamKeys[] = {
+        "camera_distance_scale", "camera_offset_x", "camera_offset_y", "camera_offset_z",
+        "camera_yaw_speed", "camera_pitch_speed", "camera_input_damping", "camera_pivot_smoothing",
+        "camera_sway_scale", "camera_pitch_zoom", "camera_shake"
+    };
+    std::string ignored;
+    for (const char* k : kCamKeys) (void)revert_gameplay_tweak(s, k, ignored);
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int camera_set_rig(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_isnoneornil(L, 1)) return camera_reset_rig(L);
+    if (lua_type(L, 1) != LUA_TTABLE) return failure(L, "options must be nil or a table");
+    auto opt_num = [&](const char* field, const char* gp_key, double lo, double hi) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return "camera rig field must be a number"; }
+        const double v = lua_tonumber(L, -1);
+        lua_pop(L, 1);
+        if (!std::isfinite(v) || v < lo || v > hi) return "camera rig numeric field out of range";
+        std::string err;
+        if (!apply_gameplay_tweak_num(s, gp_key, v, err)) return "camera rig control unavailable";
+        return nullptr;
+    };
+    auto opt_opt_num = [&](const char* field, const char* gp_key, double lo, double hi) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        if (lua_type(L, -1) == LUA_TBOOLEAN && lua_toboolean(L, -1) == 0) {
+            lua_pop(L, 1);
+            std::string err;
+            (void)apply_gameplay_tweak_optional_num(s, gp_key, false, 0.0, err);
+            return nullptr;
+        }
+        if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return "camera rig optional field must be number or false"; }
+        const double v = lua_tonumber(L, -1);
+        lua_pop(L, 1);
+        if (!std::isfinite(v) || v < lo || v > hi) return "camera rig field out of range";
+        std::string err;
+        if (!apply_gameplay_tweak_num(s, gp_key, v, err)) return "camera rig control unavailable";
+        return nullptr;
+    };
+    auto opt_bool = [&](const char* field, const char* gp_key) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        if (lua_type(L, -1) != LUA_TBOOLEAN) { lua_pop(L, 1); return "camera rig flag must be a boolean"; }
+        const bool b = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
+        std::string err;
+        if (!apply_gameplay_tweak_bool(s, gp_key, b, err)) return "camera rig control unavailable";
+        return nullptr;
+    };
+    if (const char* e = opt_num("distance_scale", "camera_distance_scale", 0.25, 4.0)) return failure(L, e);
+    if (const char* e = opt_num("offset_x", "camera_offset_x", -3.0, 3.0)) return failure(L, e);
+    if (const char* e = opt_num("offset_y", "camera_offset_y", -3.0, 3.0)) return failure(L, e);
+    if (const char* e = opt_num("offset_z", "camera_offset_z", -5.0, 5.0)) return failure(L, e);
+    if (const char* e = opt_num("yaw_speed", "camera_yaw_speed", 0.1, 5.0)) return failure(L, e);
+    if (const char* e = opt_num("pitch_speed", "camera_pitch_speed", 0.1, 5.0)) return failure(L, e);
+    if (const char* e = opt_opt_num("input_damping", "camera_input_damping", 0.0, 1.0)) return failure(L, e);
+    if (const char* e = opt_opt_num("pivot_smoothing", "camera_pivot_smoothing", 0.0, 100.0)) return failure(L, e);
+    if (const char* e = opt_num("sway_scale", "camera_sway_scale", 0.0, 3.0)) return failure(L, e);
+    if (const char* e = opt_bool("pitch_zoom", "camera_pitch_zoom")) return failure(L, e);
+    if (const char* e = opt_bool("camera_shake", "camera_shake")) return failure(L, e);
     lua_pushboolean(L, 1);
     return 1;
 }
@@ -1987,6 +2633,210 @@ int ui_state(lua_State* L) {
     number_field(L, "active_control_count", static_cast<double>(st.active_control_count));
     return 1;
 }
+int ui_letterbox(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "letterbox takes no arguments");
+    auto& s = script(L);
+    const bool en = s.owner.requirements.get_hud_letterbox ? s.owner.requirements.get_hud_letterbox(s.owner.requirements.user) : true;
+    const float sc = s.owner.requirements.get_hud_letterbox_scale ? s.owner.requirements.get_hud_letterbox_scale(s.owner.requirements.user) : 1.0f;
+    lua_createtable(L, 0, 2);
+    lua_pushboolean(L, en ? 1 : 0); lua_setfield(L, -2, "enabled");
+    number_field(L, "scale", sc);
+    return 1;
+}
+int ui_set_letterbox(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    std::string reason;
+    if (lua_type(L, 1) == LUA_TTABLE) {
+        bool touched = false;
+        lua_getfield(L, 1, "enabled");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TBOOLEAN) return failure(L, "enabled must be a boolean");
+            const bool en = lua_toboolean(L, -1) != 0;
+            lua_pop(L, 1);
+            if (!apply_gameplay_tweak_bool(s, "hud_letterbox", en, reason))
+                return failure(L, reason.empty() ? "hud letterbox control unavailable" : reason.c_str());
+            touched = true;
+        } else lua_pop(L, 1);
+        lua_getfield(L, 1, "scale");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TNUMBER) return failure(L, "scale must be a number");
+            const double sc = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+            if (!std::isfinite(sc) || sc < 0.0 || sc > 4.0) return failure(L, "scale must be from 0.0 through 4.0");
+            if (!apply_gameplay_tweak_num(s, "hud_letterbox_scale", sc, reason))
+                return failure(L, reason.empty() ? "hud letterbox scale control unavailable" : reason.c_str());
+            touched = true;
+        } else lua_pop(L, 1);
+        if (!touched) return failure(L, "set_letterbox options table has no valid fields");
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    if (lua_type(L, 1) != LUA_TBOOLEAN)
+        return failure(L, "enabled must be a boolean (or options table)");
+    const bool en = lua_toboolean(L, 1) != 0;
+    if (!apply_gameplay_tweak_bool(s, "hud_letterbox", en, reason))
+        return failure(L, reason.empty() ? "hud letterbox control unavailable" : reason.c_str());
+    if (!lua_isnoneornil(L, 2)) {
+        if (lua_type(L, 2) != LUA_TNUMBER) return failure(L, "scale must be a finite number from 0.0 through 4.0");
+        const double sc = lua_tonumber(L, 2);
+        if (!std::isfinite(sc) || sc < 0.0 || sc > 4.0) return failure(L, "scale must be from 0.0 through 4.0");
+        if (!apply_gameplay_tweak_num(s, "hud_letterbox_scale", sc, reason))
+            return failure(L, reason.empty() ? "hud letterbox scale control unavailable" : reason.c_str());
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int ui_hud_elements(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "hud_elements takes no arguments");
+    auto& s = script(L);
+    if (!s.owner.requirements.hud_list_elements)
+        return failure(L, "HUD element observer unavailable");
+    std::vector<HudElementState> list;
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.hud_list_elements(s.owner.requirements.user, list, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "HUD element observer unavailable" : reason.c_str());
+    lua_createtable(L, static_cast<int>(list.size()), 0);
+    for (std::size_t i = 0; i < list.size(); ++i) {
+        lua_createtable(L, 0, 4);
+        lua_pushlstring(L, list[i].name.data(), list[i].name.size()); lua_setfield(L, -2, "name");
+        lua_pushboolean(L, list[i].found ? 1 : 0); lua_setfield(L, -2, "found");
+        lua_pushboolean(L, list[i].has_override ? 1 : 0); lua_setfield(L, -2, "has_override");
+        lua_pushboolean(L, list[i].visible ? 1 : 0); lua_setfield(L, -2, "visible");
+        lua_rawseti(L, -2, static_cast<int>(i + 1));
+    }
+    return 1;
+}
+int ui_hud_element(lua_State* L) {
+    if (lua_type(L, 1) != LUA_TSTRING) return failure(L, "element name string required");
+    const std::string_view name(lua_tostring(L, 1), lua_objlen(L, 1));
+    if (name.empty()) return failure(L, "element name must not be empty");
+    auto& s = script(L);
+    if (!s.owner.requirements.hud_get_element)
+        return failure(L, "HUD element observer unavailable");
+    HudElementState st{};
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.hud_get_element(s.owner.requirements.user, std::string(name).c_str(), st, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "HUD element observer unavailable" : reason.c_str());
+    lua_createtable(L, 0, 4);
+    lua_pushlstring(L, st.name.data(), st.name.size()); lua_setfield(L, -2, "name");
+    lua_pushboolean(L, st.found ? 1 : 0); lua_setfield(L, -2, "found");
+    lua_pushboolean(L, st.has_override ? 1 : 0); lua_setfield(L, -2, "has_override");
+    lua_pushboolean(L, st.visible ? 1 : 0); lua_setfield(L, -2, "visible");
+    return 1;
+}
+int ui_set_hud_element(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_type(L, 1) != LUA_TSTRING || lua_type(L, 2) != LUA_TBOOLEAN)
+        return failure(L, "set_hud_element(name, visible) requires string and boolean");
+    const std::string_view name(lua_tostring(L, 1), lua_objlen(L, 1));
+    const bool visible = lua_toboolean(L, 2) != 0;
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = tracked_hud_set_element(s, name, visible, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed to set HUD element" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int ui_add_class(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_type(L, 1) != LUA_TSTRING || lua_type(L, 2) != LUA_TSTRING)
+        return failure(L, "add_class(name, class_name) requires two strings");
+    const std::string_view name(lua_tostring(L, 1), lua_objlen(L, 1));
+    const std::string_view cls(lua_tostring(L, 2), lua_objlen(L, 2));
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = tracked_hud_add_class(s, name, cls, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed to add HUD class" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int ui_remove_class(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_type(L, 1) != LUA_TSTRING || lua_type(L, 2) != LUA_TSTRING)
+        return failure(L, "remove_class(name, class_name) requires two strings");
+    const std::string_view name(lua_tostring(L, 1), lua_objlen(L, 1));
+    const std::string_view cls(lua_tostring(L, 2), lua_objlen(L, 2));
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = tracked_hud_remove_class(s, name, cls, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed to remove HUD class" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int ui_set_float_property(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_type(L, 1) != LUA_TSTRING || lua_type(L, 2) != LUA_TNUMBER || lua_type(L, 3) != LUA_TNUMBER)
+        return failure(L, "set_float_property(name, prop_id, value [, flag]) requires string, integer, number");
+    const std::string_view name(lua_tostring(L, 1), lua_objlen(L, 1));
+    const double pid_d = lua_tonumber(L, 2);
+    const double val_d = lua_tonumber(L, 3);
+    if (name.empty() || !std::isfinite(pid_d) || pid_d != std::floor(pid_d) || pid_d < 0.0 || pid_d > 255.0)
+        return failure(L, "prop_id must be an integer from 0 through 255");
+    if (!std::isfinite(val_d)) return failure(L, "value must be a finite number");
+    uint8_t flag = 1u;
+    if (!lua_isnoneornil(L, 4)) {
+        if (lua_type(L, 4) != LUA_TNUMBER) return failure(L, "flag must be an integer from 0 through 255");
+        const double fl_d = lua_tonumber(L, 4);
+        if (!std::isfinite(fl_d) || fl_d != std::floor(fl_d) || fl_d < 0.0 || fl_d > 255.0)
+            return failure(L, "flag must be an integer from 0 through 255");
+        flag = static_cast<uint8_t>(fl_d);
+    }
+    if (!s.owner.requirements.hud_set_float_property)
+        return failure(L, "HUD float property control unavailable");
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.hud_set_float_property(
+            s.owner.requirements.user, std::string(name).c_str(),
+            static_cast<uint8_t>(pid_d), static_cast<float>(val_d), flag, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed to set HUD float property" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int ui_clear_hud_overrides(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "clear_hud_overrides takes no arguments");
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = tracked_hud_clear_overrides(s, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed clearing HUD overrides" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
 int appearance_character_scale(lua_State* L) {
     uint32_t row = 0;
     if (!row_argument(L, 1, row)) return failure(L, "row must be an integer from 0 through 65534");
@@ -2375,6 +3225,2546 @@ int input_set_capture(lua_State* L) {
     if (!ok) {
         s.capture_kb = prev_kb; s.capture_mouse = prev_mouse; s.capture_camera = prev_cam;
         return failure(L, reason.empty() ? "failed applying input capture" : reason.c_str());
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int input_gamepad_camera(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "gamepad_camera takes no arguments");
+    auto& s = script(L);
+    if (!s.owner.requirements.get_gamepad_camera)
+        return failure(L, "gamepad camera observer unavailable");
+    GamepadCameraConfig cfg{};
+    if (!s.owner.requirements.get_gamepad_camera(s.owner.requirements.user, cfg))
+        return failure(L, "gamepad camera observer unavailable");
+    lua_createtable(L, 0, 7);
+    number_field(L, "sensitivity_x", cfg.sensitivity_x);
+    number_field(L, "sensitivity_y", cfg.sensitivity_y);
+    lua_pushboolean(L, cfg.has_inner_deadzone ? 1 : 0); lua_setfield(L, -2, "has_inner_deadzone");
+    number_field(L, "inner_deadzone", cfg.inner_deadzone);
+    number_field(L, "outer_deadzone", cfg.outer_deadzone);
+    number_field(L, "curve", cfg.curve);
+    lua_pushboolean(L, cfg.native_deadzone_available ? 1 : 0); lua_setfield(L, -2, "native_deadzone_available");
+    return 1;
+}
+int input_reset_gamepad_camera(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_gettop(L) != 0) return failure(L, "reset_gamepad_camera takes no arguments");
+    static constexpr const char* kPadKeys[] = {
+        "gamepad_sensitivity_x", "gamepad_sensitivity_y",
+        "gamepad_inner_deadzone", "gamepad_outer_deadzone", "gamepad_curve"
+    };
+    std::string ignored;
+    for (const char* k : kPadKeys) (void)revert_gameplay_tweak(s, k, ignored);
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int input_set_gamepad_camera(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_isnoneornil(L, 1)) return input_reset_gamepad_camera(L);
+    if (lua_type(L, 1) != LUA_TTABLE) return failure(L, "options must be nil or a table");
+    std::string err;
+    lua_getfield(L, 1, "sensitivity");
+    if (!lua_isnil(L, -1)) {
+        if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return failure(L, "sensitivity must be a number"); }
+        const double v = lua_tonumber(L, -1);
+        lua_pop(L, 1);
+        if (!std::isfinite(v) || v < 0.1 || v > 5.0) return failure(L, "sensitivity must be from 0.1 through 5.0");
+        if (!apply_gameplay_tweak_num(s, "gamepad_sensitivity_x", v, err) ||
+            !apply_gameplay_tweak_num(s, "gamepad_sensitivity_y", v, err))
+            return failure(L, err.empty() ? "gamepad camera control unavailable" : err.c_str());
+    } else {
+        lua_pop(L, 1);
+    }
+    auto opt_num = [&](const char* field, const char* gp_key, double lo, double hi) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return "gamepad option must be a number"; }
+        const double v = lua_tonumber(L, -1);
+        lua_pop(L, 1);
+        if (!std::isfinite(v) || v < lo || v > hi) return "gamepad option out of range";
+        std::string e;
+        if (!apply_gameplay_tweak_num(s, gp_key, v, e)) { err = std::move(e); return err.empty() ? "gamepad camera control unavailable" : err.c_str(); }
+        return nullptr;
+    };
+    if (const char* e = opt_num("sensitivity_x", "gamepad_sensitivity_x", 0.1, 5.0)) return failure(L, e);
+    if (const char* e = opt_num("sensitivity_y", "gamepad_sensitivity_y", 0.1, 5.0)) return failure(L, e);
+    lua_getfield(L, 1, "inner_deadzone");
+    if (!lua_isnil(L, -1)) {
+        if (lua_type(L, -1) == LUA_TBOOLEAN && lua_toboolean(L, -1) == 0) {
+            lua_pop(L, 1);
+            (void)apply_gameplay_tweak_optional_num(s, "gamepad_inner_deadzone", false, 0.15, err);
+        } else if (lua_type(L, -1) == LUA_TNUMBER) {
+            const double v = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+            if (!std::isfinite(v) || v < 0.0 || v > 0.6) return failure(L, "inner_deadzone must be from 0.0 through 0.6");
+            if (!apply_gameplay_tweak_num(s, "gamepad_inner_deadzone", v, err))
+                return failure(L, err.empty() ? "gamepad deadzone control unavailable" : err.c_str());
+        } else {
+            lua_pop(L, 1);
+            return failure(L, "inner_deadzone must be a number or false");
+        }
+    } else {
+        lua_pop(L, 1);
+    }
+    if (const char* e = opt_num("outer_deadzone", "gamepad_outer_deadzone", 0.0, 0.5)) return failure(L, e);
+    if (const char* e = opt_num("curve", "gamepad_curve", 0.25, 4.0)) return failure(L, e);
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int blood_settings(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "settings takes no arguments");
+    auto& s = script(L);
+    BloodSettingsConfig cfg{};
+    if (s.owner.requirements.get_blood_settings) {
+        if (!s.owner.requirements.get_blood_settings(s.owner.requirements.user, cfg))
+            return failure(L, "blood observer unavailable");
+    } else {
+        if (s.owner.requirements.get_blood_decal_lifetime_scale)
+            cfg.decal_lifetime_scale = s.owner.requirements.get_blood_decal_lifetime_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_decal_fade_scale)
+            cfg.decal_fade_scale = s.owner.requirements.get_blood_decal_fade_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_splatter_scale)
+            cfg.splatter_scale = s.owner.requirements.get_blood_splatter_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_splatter_lifetime_scale)
+            cfg.splatter_lifetime_scale = s.owner.requirements.get_blood_splatter_lifetime_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_pool_scale)
+            cfg.pool_scale = s.owner.requirements.get_blood_pool_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_pool_lifetime_scale)
+            cfg.pool_lifetime_scale = s.owner.requirements.get_blood_pool_lifetime_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_max_body_decals)
+            cfg.max_body_decals = s.owner.requirements.get_blood_max_body_decals(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_player_only)
+            cfg.player_only = s.owner.requirements.get_blood_player_only(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_npc_only)
+            cfg.npc_only = s.owner.requirements.get_blood_npc_only(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_droplet_count_scale)
+            cfg.droplet_count_scale = s.owner.requirements.get_blood_droplet_count_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_spray_velocity_scale)
+            cfg.spray_velocity_scale = s.owner.requirements.get_blood_spray_velocity_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_gravity_scale)
+            cfg.gravity_scale = s.owner.requirements.get_blood_gravity_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_sim_speed_scale)
+            cfg.sim_speed_scale = s.owner.requirements.get_blood_sim_speed_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_opacity_scale)
+            cfg.opacity_scale = s.owner.requirements.get_blood_opacity_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_decal_all_surfaces)
+            cfg.decal_all_surfaces = s.owner.requirements.get_blood_decal_all_surfaces(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_wetness_duration_scale)
+            cfg.wetness_duration_scale = s.owner.requirements.get_blood_wetness_duration_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_crisp_decals)
+            cfg.crisp_blood_decals = s.owner.requirements.get_blood_crisp_decals(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_tint_r)
+            cfg.blood_tint_r = s.owner.requirements.get_blood_tint_r(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_tint_g)
+            cfg.blood_tint_g = s.owner.requirements.get_blood_tint_g(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_tint_b)
+            cfg.blood_tint_b = s.owner.requirements.get_blood_tint_b(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_body_wet_gloss)
+            cfg.body_wet_gloss = s.owner.requirements.get_blood_body_wet_gloss(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_body_stain_opacity)
+            cfg.body_stain_opacity = s.owner.requirements.get_blood_body_stain_opacity(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_body_slope_sharpness)
+            cfg.body_slope_sharpness = s.owner.requirements.get_blood_body_slope_sharpness(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_body_scale)
+            cfg.body_blood_scale = s.owner.requirements.get_blood_body_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_unlimited_pools)
+            cfg.unlimited_blood_pools = s.owner.requirements.get_blood_unlimited_pools(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_multi_hit_count)
+            cfg.multi_hit_blood_count = s.owner.requirements.get_blood_multi_hit_count(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_weapon_lifetime_scale)
+            cfg.weapon_blood_lifetime_scale = s.owner.requirements.get_blood_weapon_lifetime_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_weapon_opacity_scale)
+            cfg.weapon_blood_opacity_scale = s.owner.requirements.get_blood_weapon_opacity_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_player_attacker_spatter)
+            cfg.player_attacker_spatter = s.owner.requirements.get_blood_player_attacker_spatter(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_player_spatter_intensity)
+            cfg.player_spatter_intensity = s.owner.requirements.get_blood_player_spatter_intensity(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_player_duration_sec)
+            cfg.player_blood_duration_sec = s.owner.requirements.get_blood_player_duration_sec(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_spawn_hit_pools)
+            cfg.spawn_hit_blood_pools = s.owner.requirements.get_blood_spawn_hit_pools(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_corpse_bleed_pools)
+            cfg.corpse_bleed_pools = s.owner.requirements.get_blood_corpse_bleed_pools(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_arterial_spray_bursts)
+            cfg.arterial_spray_bursts = s.owner.requirements.get_blood_arterial_spray_bursts(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_footprints)
+            cfg.bloody_footprints = s.owner.requirements.get_blood_footprints(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_max_spawned_pools)
+            cfg.max_spawned_blood_pools = s.owner.requirements.get_blood_max_spawned_pools(s.owner.requirements.user);
+        if (s.owner.requirements.get_blood_spawned_scale)
+            cfg.spawned_blood_scale = s.owner.requirements.get_blood_spawned_scale(s.owner.requirements.user);
+    }
+    lua_createtable(L, 0, 51);
+    number_field(L, "decal_lifetime_scale", cfg.decal_lifetime_scale);
+    number_field(L, "decal_fade_scale", cfg.decal_fade_scale);
+    number_field(L, "splatter_scale", cfg.splatter_scale);
+    number_field(L, "splatter_lifetime_scale", cfg.splatter_lifetime_scale);
+    number_field(L, "pool_scale", cfg.pool_scale);
+    number_field(L, "pool_lifetime_scale", cfg.pool_lifetime_scale);
+    number_field(L, "max_body_decals", static_cast<double>(cfg.max_body_decals));
+    number_field(L, "droplet_count_scale", cfg.droplet_count_scale);
+    number_field(L, "spray_velocity_scale", cfg.spray_velocity_scale);
+    number_field(L, "gravity_scale", cfg.gravity_scale);
+    number_field(L, "sim_speed_scale", cfg.sim_speed_scale);
+    number_field(L, "opacity_scale", cfg.opacity_scale);
+    lua_pushboolean(L, cfg.decal_all_surfaces ? 1 : 0); lua_setfield(L, -2, "decal_all_surfaces");
+    number_field(L, "wetness_duration_scale", cfg.wetness_duration_scale);
+    lua_pushboolean(L, cfg.crisp_blood_decals ? 1 : 0); lua_setfield(L, -2, "crisp_blood_decals");
+    number_field(L, "blood_tint_r", cfg.blood_tint_r);
+    number_field(L, "blood_tint_g", cfg.blood_tint_g);
+    number_field(L, "blood_tint_b", cfg.blood_tint_b);
+    number_field(L, "body_wet_gloss", cfg.body_wet_gloss);
+    number_field(L, "body_stain_opacity", cfg.body_stain_opacity);
+    number_field(L, "body_slope_sharpness", cfg.body_slope_sharpness);
+    number_field(L, "body_blood_scale", cfg.body_blood_scale);
+    lua_pushboolean(L, cfg.unlimited_blood_pools ? 1 : 0); lua_setfield(L, -2, "unlimited_blood_pools");
+    number_field(L, "multi_hit_blood_count", static_cast<double>(cfg.multi_hit_blood_count));
+    number_field(L, "weapon_blood_lifetime_scale", cfg.weapon_blood_lifetime_scale);
+    number_field(L, "weapon_blood_opacity_scale", cfg.weapon_blood_opacity_scale);
+    lua_pushboolean(L, cfg.player_attacker_spatter ? 1 : 0); lua_setfield(L, -2, "player_attacker_spatter");
+    number_field(L, "player_spatter_intensity", cfg.player_spatter_intensity);
+    number_field(L, "player_blood_duration_sec", cfg.player_blood_duration_sec);
+    lua_pushboolean(L, cfg.spawn_hit_blood_pools ? 1 : 0); lua_setfield(L, -2, "spawn_hit_blood_pools");
+    lua_pushboolean(L, cfg.corpse_bleed_pools ? 1 : 0); lua_setfield(L, -2, "corpse_bleed_pools");
+    lua_pushboolean(L, cfg.arterial_spray_bursts ? 1 : 0); lua_setfield(L, -2, "arterial_spray_bursts");
+    lua_pushboolean(L, cfg.bloody_footprints ? 1 : 0); lua_setfield(L, -2, "bloody_footprints");
+    number_field(L, "max_spawned_blood_pools", static_cast<double>(cfg.max_spawned_blood_pools));
+    number_field(L, "spawned_blood_scale", cfg.spawned_blood_scale);
+    lua_pushboolean(L, cfg.player_only ? 1 : 0); lua_setfield(L, -2, "player_only");
+    lua_pushboolean(L, cfg.npc_only ? 1 : 0); lua_setfield(L, -2, "npc_only");
+    lua_pushboolean(L, cfg.wash_off_enabled ? 1 : 0); lua_setfield(L, -2, "wash_off_enabled");
+    lua_pushboolean(L, cfg.wash_off_available ? 1 : 0); lua_setfield(L, -2, "wash_off_available");
+    number_field(L, "active_decals_observed", static_cast<double>(cfg.active_decals_observed));
+    number_field(L, "body_decals_created", static_cast<double>(cfg.body_decals_created));
+    number_field(L, "blood_effects_matched", static_cast<double>(cfg.blood_effects_matched));
+    number_field(L, "ground_decals_matched", static_cast<double>(cfg.ground_decals_matched));
+    number_field(L, "decal_emitters_extended", static_cast<double>(cfg.decal_emitters_extended));
+    number_field(L, "body_blood_instances_tuned", static_cast<double>(cfg.body_blood_instances_tuned));
+    number_field(L, "spawned_blood_active", static_cast<double>(cfg.spawned_blood_active));
+    number_field(L, "spawned_blood_total", static_cast<double>(cfg.spawned_blood_total));
+    number_field(L, "player_spatters_applied", static_cast<double>(cfg.player_spatters_applied));
+    number_field(L, "pool_evictions_blocked", static_cast<double>(cfg.pool_evictions_blocked));
+    number_field(L, "popin_refreshes", static_cast<double>(cfg.popin_refreshes));
+    number_field(L, "footprints_spawned", static_cast<double>(cfg.footprints_spawned));
+    return 1;
+}
+int blood_status(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "status takes no arguments");
+    auto& s = script(L);
+    BloodSettingsConfig cfg{};
+    if (s.owner.requirements.get_blood_settings) {
+        if (!s.owner.requirements.get_blood_settings(s.owner.requirements.user, cfg))
+            return failure(L, "blood observer unavailable");
+    }
+    lua_createtable(L, 0, 13);
+    lua_pushboolean(L, cfg.hooks_ready ? 1 : 0); lua_setfield(L, -2, "hooks_ready");
+    number_field(L, "active_decals_observed", static_cast<double>(cfg.active_decals_observed));
+    number_field(L, "body_decals_created", static_cast<double>(cfg.body_decals_created));
+    number_field(L, "blood_effects_matched", static_cast<double>(cfg.blood_effects_matched));
+    number_field(L, "ground_decals_matched", static_cast<double>(cfg.ground_decals_matched));
+    number_field(L, "decal_emitters_extended", static_cast<double>(cfg.decal_emitters_extended));
+    number_field(L, "body_blood_instances_tuned", static_cast<double>(cfg.body_blood_instances_tuned));
+    number_field(L, "spawned_blood_active", static_cast<double>(cfg.spawned_blood_active));
+    number_field(L, "spawned_blood_total", static_cast<double>(cfg.spawned_blood_total));
+    number_field(L, "player_spatters_applied", static_cast<double>(cfg.player_spatters_applied));
+    number_field(L, "pool_evictions_blocked", static_cast<double>(cfg.pool_evictions_blocked));
+    number_field(L, "popin_refreshes", static_cast<double>(cfg.popin_refreshes));
+    number_field(L, "footprints_spawned", static_cast<double>(cfg.footprints_spawned));
+    return 1;
+}
+int blood_decal_lifetime_scale(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "decal_lifetime_scale takes no arguments");
+    return push_float_getter(L, "decal_lifetime_scale", script(L).owner.requirements.get_blood_decal_lifetime_scale, 1.0f);
+}
+int blood_splatter_scale(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "splatter_scale takes no arguments");
+    return push_float_getter(L, "splatter_scale", script(L).owner.requirements.get_blood_splatter_scale, 1.0f);
+}
+int blood_set_decal_lifetime_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_decal_lifetime_scale", 0.05, 100.0, false,
+                                    "scale must be a finite number from 0.05 through 100.0");
+}
+int blood_set_decal_fade_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_decal_fade_scale", 0.05, 20.0, false,
+                                    "scale must be a finite number from 0.05 through 20.0");
+}
+int blood_set_splatter_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_splatter_scale", 0.05, 10.0, false,
+                                    "scale must be a finite number from 0.05 through 10.0");
+}
+int blood_set_splatter_lifetime_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_splatter_lifetime_scale", 0.05, 100.0, false,
+                                    "scale must be a finite number from 0.05 through 100.0");
+}
+int blood_set_pool_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_pool_scale", 0.05, 10.0, false,
+                                    "scale must be a finite number from 0.05 through 10.0");
+}
+int blood_set_pool_lifetime_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_pool_lifetime_scale", 0.1, 30.0, false,
+                                    "scale must be a finite number from 0.1 through 30.0");
+}
+int blood_set_max_body_decals(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_max_body_decals", 6.0, 32.0, true,
+                                    "count must be an integer from 6 through 32");
+}
+int blood_get_droplet_count_scale(lua_State* L) {
+    return push_float_getter(L, "get_droplet_count_scale", script(L).owner.requirements.get_blood_droplet_count_scale, 1.0f);
+}
+int blood_set_droplet_count_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_droplet_count_scale", 0.05, 20.0, false,
+                                    "scale must be a finite number from 0.05 through 20.0");
+}
+int blood_get_spray_velocity_scale(lua_State* L) {
+    return push_float_getter(L, "get_spray_velocity_scale", script(L).owner.requirements.get_blood_spray_velocity_scale, 1.0f);
+}
+int blood_set_spray_velocity_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_spray_velocity_scale", 0.0, 20.0, false,
+                                    "scale must be a finite number from 0.0 through 20.0");
+}
+int blood_get_gravity_scale(lua_State* L) {
+    return push_float_getter(L, "get_gravity_scale", script(L).owner.requirements.get_blood_gravity_scale, 1.0f);
+}
+int blood_set_gravity_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_gravity_scale", -5.0, 10.0, false,
+                                    "scale must be a finite number from -5.0 through 10.0");
+}
+int blood_get_sim_speed_scale(lua_State* L) {
+    return push_float_getter(L, "get_sim_speed_scale", script(L).owner.requirements.get_blood_sim_speed_scale, 1.0f);
+}
+int blood_set_sim_speed_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_sim_speed_scale", 0.05, 10.0, false,
+                                    "scale must be a finite number from 0.05 through 10.0");
+}
+int blood_get_opacity_scale(lua_State* L) {
+    return push_float_getter(L, "get_opacity_scale", script(L).owner.requirements.get_blood_opacity_scale, 1.0f);
+}
+int blood_set_opacity_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_opacity_scale", 0.0, 10.0, false,
+                                    "scale must be a finite number from 0.0 through 10.0");
+}
+int blood_get_decal_all_surfaces(lua_State* L) {
+    return push_bool_getter(L, "get_decal_all_surfaces", script(L).owner.requirements.get_blood_decal_all_surfaces, false);
+}
+int blood_set_decal_all_surfaces(lua_State* L) {
+    return apply_tracked_bool_setter(L, "blood_decal_all_surfaces");
+}
+int blood_get_wetness_duration_scale(lua_State* L) {
+    return push_float_getter(L, "get_wetness_duration_scale", script(L).owner.requirements.get_blood_wetness_duration_scale, 1.0f);
+}
+int blood_set_wetness_duration_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_wetness_duration_scale", 0.05, 100.0, false,
+                                    "scale must be a finite number from 0.05 through 100.0");
+}
+int apply_tracked_sentinel_num_setter(lua_State* L, const char* gp_key, double lo, double hi, const char* msg);
+int blood_get_crisp_blood_decals(lua_State* L) {
+    return push_bool_getter(L, "get_crisp_blood_decals", script(L).owner.requirements.get_blood_crisp_decals, false);
+}
+int blood_set_crisp_blood_decals(lua_State* L) {
+    return apply_tracked_bool_setter(L, "blood_crisp_decals");
+}
+int blood_get_tint_r(lua_State* L) {
+    return push_float_getter(L, "get_blood_tint_r", script(L).owner.requirements.get_blood_tint_r, -1.0f);
+}
+int blood_set_tint_r(lua_State* L) {
+    return apply_tracked_sentinel_num_setter(L, "blood_tint_r", 0.05, 2.0,
+                                             "blood_tint_r must be -1.0 (vanilla) or a finite number from 0.05 through 2.0");
+}
+int blood_get_tint_g(lua_State* L) {
+    return push_float_getter(L, "get_blood_tint_g", script(L).owner.requirements.get_blood_tint_g, -1.0f);
+}
+int blood_set_tint_g(lua_State* L) {
+    return apply_tracked_sentinel_num_setter(L, "blood_tint_g", 0.05, 2.0,
+                                             "blood_tint_g must be -1.0 (vanilla) or a finite number from 0.05 through 2.0");
+}
+int blood_get_tint_b(lua_State* L) {
+    return push_float_getter(L, "get_blood_tint_b", script(L).owner.requirements.get_blood_tint_b, -1.0f);
+}
+int blood_set_tint_b(lua_State* L) {
+    return apply_tracked_sentinel_num_setter(L, "blood_tint_b", 0.05, 2.0,
+                                             "blood_tint_b must be -1.0 (vanilla) or a finite number from 0.05 through 2.0");
+}
+int blood_get_body_wet_gloss(lua_State* L) {
+    return push_float_getter(L, "get_body_wet_gloss", script(L).owner.requirements.get_blood_body_wet_gloss, -1.0f);
+}
+int blood_set_body_wet_gloss(lua_State* L) {
+    return apply_tracked_sentinel_num_setter(L, "blood_body_wet_gloss", 0.0, 1.0,
+                                             "body_wet_gloss must be -1.0 (vanilla) or a finite number from 0.0 through 1.0");
+}
+int blood_get_body_stain_opacity(lua_State* L) {
+    return push_float_getter(L, "get_body_stain_opacity", script(L).owner.requirements.get_blood_body_stain_opacity, -1.0f);
+}
+int blood_set_body_stain_opacity(lua_State* L) {
+    return apply_tracked_sentinel_num_setter(L, "blood_body_stain_opacity", 0.2, 2.5,
+                                             "body_stain_opacity must be -1.0 (vanilla) or a finite number from 0.2 through 2.5");
+}
+int blood_get_body_slope_sharpness(lua_State* L) {
+    return push_float_getter(L, "get_body_slope_sharpness", script(L).owner.requirements.get_blood_body_slope_sharpness, -1.0f);
+}
+int blood_set_body_slope_sharpness(lua_State* L) {
+    return apply_tracked_sentinel_num_setter(L, "blood_body_slope_sharpness", 0.0, 1.0,
+                                             "body_slope_sharpness must be -1.0 (vanilla) or a finite number from 0.0 through 1.0");
+}
+int blood_get_body_blood_scale(lua_State* L) {
+    return push_float_getter(L, "get_body_blood_scale", script(L).owner.requirements.get_blood_body_scale, 1.0f);
+}
+int blood_set_body_blood_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_body_scale", 0.25, 3.0, false,
+                                    "body_blood_scale must be a finite number from 0.25 through 3.0");
+}
+int blood_get_unlimited_blood_pools(lua_State* L) {
+    return push_bool_getter(L, "get_unlimited_blood_pools", script(L).owner.requirements.get_blood_unlimited_pools, false);
+}
+int blood_set_unlimited_blood_pools(lua_State* L) {
+    return apply_tracked_bool_setter(L, "blood_unlimited_pools");
+}
+int blood_get_multi_hit_blood_count(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "get_multi_hit_blood_count takes no arguments");
+    auto& req = script(L).owner.requirements;
+    const int32_t v = req.get_blood_multi_hit_count ? req.get_blood_multi_hit_count(req.user) : 3;
+    lua_pushnumber(L, static_cast<double>(v));
+    return 1;
+}
+int blood_set_multi_hit_blood_count(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_multi_hit_count", 1.0, 5.0, true,
+                                    "multi_hit_blood_count must be an integer from 1 through 5");
+}
+int blood_get_weapon_blood_lifetime_scale(lua_State* L) {
+    return push_float_getter(L, "get_weapon_blood_lifetime_scale", script(L).owner.requirements.get_blood_weapon_lifetime_scale, 1.0f);
+}
+int blood_set_weapon_blood_lifetime_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_weapon_lifetime_scale", 0.5, 10.0, false,
+                                    "weapon_blood_lifetime_scale must be a finite number from 0.5 through 10.0");
+}
+int blood_get_weapon_blood_opacity_scale(lua_State* L) {
+    return push_float_getter(L, "get_weapon_blood_opacity_scale", script(L).owner.requirements.get_blood_weapon_opacity_scale, 1.0f);
+}
+int blood_set_weapon_blood_opacity_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_weapon_opacity_scale", 0.5, 3.0, false,
+                                    "weapon_blood_opacity_scale must be a finite number from 0.5 through 3.0");
+}
+int blood_get_player_attacker_spatter(lua_State* L) {
+    return push_bool_getter(L, "get_player_attacker_spatter", script(L).owner.requirements.get_blood_player_attacker_spatter, false);
+}
+int blood_set_player_attacker_spatter(lua_State* L) {
+    return apply_tracked_bool_setter(L, "blood_player_attacker_spatter");
+}
+int blood_get_player_spatter_intensity(lua_State* L) {
+    return push_float_getter(L, "get_player_spatter_intensity", script(L).owner.requirements.get_blood_player_spatter_intensity, 1.0f);
+}
+int blood_set_player_spatter_intensity(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_player_spatter_intensity", 0.2, 3.0, false,
+                                    "player_spatter_intensity must be a finite number from 0.2 through 3.0");
+}
+int blood_get_player_blood_duration_sec(lua_State* L) {
+    return push_float_getter(L, "get_player_blood_duration_sec", script(L).owner.requirements.get_blood_player_duration_sec, 90.0f);
+}
+int blood_set_player_blood_duration_sec(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_player_duration_sec", 15.0, 300.0, false,
+                                    "player_blood_duration_sec must be a finite number from 15.0 through 300.0");
+}
+int blood_get_spawn_hit_blood_pools(lua_State* L) {
+    return push_bool_getter(L, "get_spawn_hit_blood_pools", script(L).owner.requirements.get_blood_spawn_hit_pools, false);
+}
+int blood_set_spawn_hit_blood_pools(lua_State* L) {
+    return apply_tracked_bool_setter(L, "blood_spawn_hit_pools");
+}
+int blood_get_corpse_bleed_pools(lua_State* L) {
+    return push_bool_getter(L, "get_corpse_bleed_pools", script(L).owner.requirements.get_blood_corpse_bleed_pools, false);
+}
+int blood_set_corpse_bleed_pools(lua_State* L) {
+    return apply_tracked_bool_setter(L, "blood_corpse_bleed_pools");
+}
+int blood_get_arterial_spray_bursts(lua_State* L) {
+    return push_bool_getter(L, "get_arterial_spray_bursts", script(L).owner.requirements.get_blood_arterial_spray_bursts, false);
+}
+int blood_set_arterial_spray_bursts(lua_State* L) {
+    return apply_tracked_bool_setter(L, "blood_arterial_spray_bursts");
+}
+int blood_get_bloody_footprints(lua_State* L) {
+    return push_bool_getter(L, "get_bloody_footprints", script(L).owner.requirements.get_blood_footprints, false);
+}
+int blood_set_bloody_footprints(lua_State* L) {
+    return apply_tracked_bool_setter(L, "blood_footprints");
+}
+int blood_get_max_spawned_blood_pools(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "get_max_spawned_blood_pools takes no arguments");
+    auto& req = script(L).owner.requirements;
+    const int32_t v = req.get_blood_max_spawned_pools ? req.get_blood_max_spawned_pools(req.user) : 128;
+    lua_pushnumber(L, static_cast<double>(v));
+    return 1;
+}
+int blood_set_max_spawned_blood_pools(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_max_spawned_pools", 32.0, 256.0, true,
+                                    "max_spawned_blood_pools must be an integer from 32 through 256");
+}
+int blood_get_spawned_blood_scale(lua_State* L) {
+    return push_float_getter(L, "get_spawned_blood_scale", script(L).owner.requirements.get_blood_spawned_scale, 1.0f);
+}
+int blood_set_spawned_blood_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "blood_spawned_scale", 0.15, 2.5, false,
+                                    "spawned_blood_scale must be a finite number from 0.15 through 2.5");
+}
+int blood_clear_spawned_blood(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_gettop(L) != 0) return failure(L, "clear_spawned_blood takes no arguments");
+    if (!s.owner.requirements.clear_spawned_blood) return failure(L, "clear_spawned_blood unavailable");
+    std::string err;
+    if (!s.owner.requirements.clear_spawned_blood(s.owner.requirements.user, err))
+        return failure(L, err.empty() ? "clear_spawned_blood failed" : err.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int blood_clean_player_blood(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_gettop(L) != 0) return failure(L, "clean_player_blood takes no arguments");
+    if (!s.owner.requirements.clean_player_blood) return failure(L, "clean_player_blood unavailable");
+    std::string err;
+    if (!s.owner.requirements.clean_player_blood(s.owner.requirements.user, err))
+        return failure(L, err.empty() ? "clean_player_blood failed" : err.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int blood_reset(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_gettop(L) != 0) return failure(L, "reset takes no arguments");
+    static constexpr const char* kBloodKeys[] = {
+        "blood_decal_lifetime_scale", "blood_decal_fade_scale",
+        "blood_splatter_scale", "blood_splatter_lifetime_scale",
+        "blood_pool_scale", "blood_pool_lifetime_scale", "blood_max_body_decals",
+        "blood_droplet_count_scale", "blood_spray_velocity_scale",
+        "blood_gravity_scale", "blood_sim_speed_scale",
+        "blood_opacity_scale", "blood_decal_all_surfaces",
+        "blood_wetness_duration_scale",
+        "blood_crisp_decals", "blood_tint_r", "blood_tint_g", "blood_tint_b",
+        "blood_body_wet_gloss", "blood_body_stain_opacity",
+        "blood_body_slope_sharpness", "blood_body_scale",
+        "blood_unlimited_pools", "blood_multi_hit_count",
+        "blood_weapon_lifetime_scale", "blood_weapon_opacity_scale",
+        "blood_player_attacker_spatter", "blood_player_spatter_intensity",
+        "blood_player_duration_sec", "blood_spawn_hit_pools",
+        "blood_corpse_bleed_pools", "blood_arterial_spray_bursts",
+        "blood_footprints", "blood_max_spawned_pools", "blood_spawned_scale",
+        "blood_player_only", "blood_npc_only"
+    };
+    std::string ignored;
+    for (const char* k : kBloodKeys) (void)revert_gameplay_tweak(s, k, ignored);
+    if (s.owner.requirements.clear_spawned_blood)
+        (void)s.owner.requirements.clear_spawned_blood(s.owner.requirements.user, ignored);
+    if (s.owner.requirements.clean_player_blood)
+        (void)s.owner.requirements.clean_player_blood(s.owner.requirements.user, ignored);
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int blood_set_settings(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_isnoneornil(L, 1)) return blood_reset(L);
+    if (lua_type(L, 1) != LUA_TTABLE) return failure(L, "options must be nil or a table");
+    std::string err;
+    lua_getfield(L, 1, "wash_off_enabled");
+    if (!lua_isnil(L, -1)) {
+        if (lua_type(L, -1) != LUA_TBOOLEAN) { lua_pop(L, 1); return failure(L, "wash_off_enabled must be a boolean"); }
+        const bool wo = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
+        if (wo) {
+            if (s.owner.requirements.set_blood_wash_off) {
+                (void)s.owner.requirements.set_blood_wash_off(s.owner.requirements.user, true, err);
+            }
+            return failure(L, err.empty() ? "swim wash-off actor water state is unavailable on this build" : err.c_str());
+        }
+    } else {
+        lua_pop(L, 1);
+    }
+    struct ParsedTweak {
+        const char* key;
+        bool is_bool;
+        bool bval;
+        double dval;
+    };
+    std::vector<ParsedTweak> ops;
+    ops.reserve(40);
+    auto parse_num = [&](const char* field, const char* gp_key, double lo, double hi, bool int_only = false) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return "blood option must be a number"; }
+        const double v = lua_tonumber(L, -1);
+        lua_pop(L, 1);
+        if (!std::isfinite(v) || (int_only && v != std::floor(v)) || v < lo || v > hi) return "blood option out of range";
+        ops.push_back({gp_key, false, false, v});
+        return nullptr;
+    };
+    auto parse_bool = [&](const char* field, const char* gp_key) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        if (lua_type(L, -1) != LUA_TBOOLEAN) { lua_pop(L, 1); return "blood flag must be a boolean"; }
+        const bool b = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
+        ops.push_back({gp_key, true, b, 0.0});
+        return nullptr;
+    };
+    auto parse_sentinel_num = [&](const char* field, const char* gp_key, double lo, double hi, const char* range_msg) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return "blood option must be a number"; }
+        const double v = lua_tonumber(L, -1);
+        lua_pop(L, 1);
+        if (!std::isfinite(v) || (std::fabs(v + 1.0) > 1e-4 && (v < lo || v > hi)))
+            return range_msg;
+        const double norm = (std::fabs(v + 1.0) <= 1e-4) ? -1.0 : v;
+        ops.push_back({gp_key, false, false, norm});
+        return nullptr;
+    };
+    if (const char* e = parse_num("decal_lifetime_scale", "blood_decal_lifetime_scale", 0.05, 100.0)) return failure(L, e);
+    if (const char* e = parse_num("decal_fade_scale", "blood_decal_fade_scale", 0.05, 20.0)) return failure(L, e);
+    if (const char* e = parse_num("splatter_scale", "blood_splatter_scale", 0.05, 10.0)) return failure(L, e);
+    if (const char* e = parse_num("splatter_lifetime_scale", "blood_splatter_lifetime_scale", 0.05, 100.0)) return failure(L, e);
+    if (const char* e = parse_num("pool_scale", "blood_pool_scale", 0.05, 10.0)) return failure(L, e);
+    if (const char* e = parse_num("pool_lifetime", "blood_pool_lifetime_scale", 0.1, 30.0)) return failure(L, e);
+    if (const char* e = parse_num("pool_lifetime_scale", "blood_pool_lifetime_scale", 0.1, 30.0)) return failure(L, e);
+    if (const char* e = parse_num("max_body_decals", "blood_max_body_decals", 6.0, 32.0, true)) return failure(L, e);
+    if (const char* e = parse_num("droplet_count_scale", "blood_droplet_count_scale", 0.05, 20.0)) return failure(L, e);
+    if (const char* e = parse_num("spray_velocity_scale", "blood_spray_velocity_scale", 0.0, 20.0)) return failure(L, e);
+    if (const char* e = parse_num("gravity_scale", "blood_gravity_scale", -5.0, 10.0)) return failure(L, e);
+    if (const char* e = parse_num("sim_speed_scale", "blood_sim_speed_scale", 0.05, 10.0)) return failure(L, e);
+    if (const char* e = parse_num("opacity_scale", "blood_opacity_scale", 0.0, 10.0)) return failure(L, e);
+    if (const char* e = parse_bool("decal_all_surfaces", "blood_decal_all_surfaces")) return failure(L, e);
+    if (const char* e = parse_num("wetness_duration_scale", "blood_wetness_duration_scale", 0.05, 100.0)) return failure(L, e);
+    if (const char* e = parse_bool("crisp_blood_decals", "blood_crisp_decals")) return failure(L, e);
+    if (const char* e = parse_sentinel_num("blood_tint_r", "blood_tint_r", 0.05, 2.0,
+                                           "blood_tint_r must be -1.0 (vanilla) or a finite number from 0.05 through 2.0"))
+        return failure(L, e);
+    if (const char* e = parse_sentinel_num("blood_tint_g", "blood_tint_g", 0.05, 2.0,
+                                           "blood_tint_g must be -1.0 (vanilla) or a finite number from 0.05 through 2.0"))
+        return failure(L, e);
+    if (const char* e = parse_sentinel_num("blood_tint_b", "blood_tint_b", 0.05, 2.0,
+                                           "blood_tint_b must be -1.0 (vanilla) or a finite number from 0.05 through 2.0"))
+        return failure(L, e);
+    if (const char* e = parse_sentinel_num("body_wet_gloss", "blood_body_wet_gloss", 0.0, 1.0,
+                                           "body_wet_gloss must be -1.0 (vanilla) or a finite number from 0.0 through 1.0"))
+        return failure(L, e);
+    if (const char* e = parse_sentinel_num("body_stain_opacity", "blood_body_stain_opacity", 0.2, 2.5,
+                                           "body_stain_opacity must be -1.0 (vanilla) or a finite number from 0.2 through 2.5"))
+        return failure(L, e);
+    if (const char* e = parse_sentinel_num("body_slope_sharpness", "blood_body_slope_sharpness", 0.0, 1.0,
+                                           "body_slope_sharpness must be -1.0 (vanilla) or a finite number from 0.0 through 1.0"))
+        return failure(L, e);
+    if (const char* e = parse_num("body_blood_scale", "blood_body_scale", 0.25, 3.0)) return failure(L, e);
+    if (const char* e = parse_bool("unlimited_blood_pools", "blood_unlimited_pools")) return failure(L, e);
+    if (const char* e = parse_num("multi_hit_blood_count", "blood_multi_hit_count", 1.0, 5.0, true)) return failure(L, e);
+    if (const char* e = parse_num("weapon_blood_lifetime_scale", "blood_weapon_lifetime_scale", 0.5, 10.0)) return failure(L, e);
+    if (const char* e = parse_num("weapon_blood_opacity_scale", "blood_weapon_opacity_scale", 0.5, 3.0)) return failure(L, e);
+    if (const char* e = parse_bool("player_attacker_spatter", "blood_player_attacker_spatter")) return failure(L, e);
+    if (const char* e = parse_num("player_spatter_intensity", "blood_player_spatter_intensity", 0.2, 3.0)) return failure(L, e);
+    if (const char* e = parse_num("player_blood_duration_sec", "blood_player_duration_sec", 15.0, 300.0)) return failure(L, e);
+    if (const char* e = parse_bool("spawn_hit_blood_pools", "blood_spawn_hit_pools")) return failure(L, e);
+    if (const char* e = parse_bool("corpse_bleed_pools", "blood_corpse_bleed_pools")) return failure(L, e);
+    if (const char* e = parse_bool("arterial_spray_bursts", "blood_arterial_spray_bursts")) return failure(L, e);
+    if (const char* e = parse_bool("bloody_footprints", "blood_footprints")) return failure(L, e);
+    if (const char* e = parse_num("max_spawned_blood_pools", "blood_max_spawned_pools", 32.0, 256.0, true)) return failure(L, e);
+    if (const char* e = parse_num("spawned_blood_scale", "blood_spawned_scale", 0.15, 2.5, false)) return failure(L, e);
+
+    bool has_player_only = false, player_only_val = false;
+    bool has_npc_only = false, npc_only_val = false;
+    lua_getfield(L, 1, "player_only");
+    if (!lua_isnil(L, -1)) {
+        if (lua_type(L, -1) != LUA_TBOOLEAN) { lua_pop(L, 1); return failure(L, "blood flag must be a boolean"); }
+        has_player_only = true;
+        player_only_val = lua_toboolean(L, -1) != 0;
+    }
+    lua_pop(L, 1);
+    lua_getfield(L, 1, "npc_only");
+    if (!lua_isnil(L, -1)) {
+        if (lua_type(L, -1) != LUA_TBOOLEAN) { lua_pop(L, 1); return failure(L, "blood flag must be a boolean"); }
+        has_npc_only = true;
+        npc_only_val = lua_toboolean(L, -1) != 0;
+    }
+    lua_pop(L, 1);
+    if (has_player_only && player_only_val && has_npc_only && npc_only_val)
+        return failure(L, "player_only and npc_only cannot both be true");
+    // Apply false flags before true flags so swapping player_only <-> npc_only in one table succeeds.
+    if (has_player_only && !player_only_val) ops.push_back({"blood_player_only", true, false, 0.0});
+    if (has_npc_only && !npc_only_val) ops.push_back({"blood_npc_only", true, false, 0.0});
+    if (has_player_only && player_only_val) ops.push_back({"blood_player_only", true, true, 0.0});
+    if (has_npc_only && npc_only_val) ops.push_back({"blood_npc_only", true, true, 0.0});
+
+    std::string first_err;
+    for (const auto& op : ops) {
+        std::string e;
+        const bool ok = op.is_bool
+            ? apply_gameplay_tweak_bool(s, op.key, op.bval, e)
+            : apply_gameplay_tweak_num(s, op.key, op.dval, e);
+        if (!ok && first_err.empty()) {
+            first_err = e.empty() ? "blood control unavailable" : std::move(e);
+        }
+    }
+    if (!first_err.empty()) return failure(L, first_err.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int physics_destruction(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "destruction takes no arguments");
+    auto& s = script(L);
+    DestructionSettingsConfig cfg{};
+    if (s.owner.requirements.get_destruction_settings) {
+        if (!s.owner.requirements.get_destruction_settings(s.owner.requirements.user, cfg))
+            return failure(L, "destruction observer unavailable");
+    } else {
+        if (s.owner.requirements.get_destruction_persistent)
+            cfg.persistent = s.owner.requirements.get_destruction_persistent(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_full_physics_debris)
+            cfg.full_physics_debris = s.owner.requirements.get_destruction_full_physics_debris(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_lifetime_scale)
+            cfg.lifetime_scale = s.owner.requirements.get_destruction_lifetime_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_max_pieces)
+            cfg.max_pieces = s.owner.requirements.get_destruction_max_pieces(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_debris_fade_scale)
+            cfg.debris_fade_scale = s.owner.requirements.get_destruction_debris_fade_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_distance_scale)
+            cfg.distance_scale = s.owner.requirements.get_destruction_distance_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_fragility)
+            cfg.fragility = s.owner.requirements.get_destruction_fragility(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_easy_shatter)
+            cfg.easy_shatter = s.owner.requirements.get_destruction_easy_shatter(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_contact_break_scale)
+            cfg.contact_break_scale = s.owner.requirements.get_destruction_contact_break_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_debris_scatter_scale)
+            cfg.debris_scatter_scale = s.owner.requirements.get_destruction_debris_scatter_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_debris_gravity_factor)
+            cfg.debris_gravity_factor = s.owner.requirements.get_destruction_debris_gravity_factor(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_debris_linear_damping)
+            cfg.debris_linear_damping = s.owner.requirements.get_destruction_debris_linear_damping(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_debris_angular_damping)
+            cfg.debris_angular_damping = s.owner.requirements.get_destruction_debris_angular_damping(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_debris_mass)
+            cfg.debris_mass = s.owner.requirements.get_destruction_debris_mass(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_damage_scale)
+            cfg.destruction_damage_scale = s.owner.requirements.get_destruction_damage_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_one_hit_destroy)
+            cfg.one_hit_destroy = s.owner.requirements.get_destruction_one_hit_destroy(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_chain_reaction_scale)
+            cfg.chain_reaction_scale = s.owner.requirements.get_destruction_chain_reaction_scale(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_debris_no_cull)
+            cfg.debris_no_cull = s.owner.requirements.get_destruction_debris_no_cull(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_debris_restitution)
+            cfg.debris_restitution = s.owner.requirements.get_destruction_debris_restitution(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_debris_friction)
+            cfg.debris_friction = s.owner.requirements.get_destruction_debris_friction(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_debris_max_linear_speed)
+            cfg.debris_max_linear_speed = s.owner.requirements.get_destruction_debris_max_linear_speed(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_debris_max_angular_speed)
+            cfg.debris_max_angular_speed = s.owner.requirements.get_destruction_debris_max_angular_speed(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_debris_density)
+            cfg.debris_density = s.owner.requirements.get_destruction_debris_density(s.owner.requirements.user);
+        if (s.owner.requirements.get_destruction_unlock_disabled)
+            cfg.unlock_disabled_destructibles = s.owner.requirements.get_destruction_unlock_disabled(s.owner.requirements.user);
+        if (s.owner.requirements.get_air_density)
+            cfg.air_density = s.owner.requirements.get_air_density(s.owner.requirements.user);
+        if (s.owner.requirements.get_world_gravity_scale)
+            cfg.world_gravity_scale = s.owner.requirements.get_world_gravity_scale(s.owner.requirements.user);
+    }
+    lua_createtable(L, 0, 33);
+    lua_pushboolean(L, cfg.persistent ? 1 : 0); lua_setfield(L, -2, "persistent");
+    lua_pushboolean(L, cfg.full_physics_debris ? 1 : 0); lua_setfield(L, -2, "full_physics_debris");
+    number_field(L, "lifetime_scale", cfg.lifetime_scale);
+    number_field(L, "max_pieces", static_cast<double>(cfg.max_pieces));
+    number_field(L, "debris_fade_scale", cfg.debris_fade_scale);
+    number_field(L, "distance_scale", cfg.distance_scale);
+    number_field(L, "fragility", static_cast<double>(cfg.fragility));
+    lua_pushboolean(L, cfg.easy_shatter ? 1 : 0); lua_setfield(L, -2, "easy_shatter");
+    number_field(L, "contact_break_scale", cfg.contact_break_scale);
+    number_field(L, "debris_scatter_scale", cfg.debris_scatter_scale);
+    number_field(L, "debris_gravity_factor", cfg.debris_gravity_factor);
+    number_field(L, "debris_linear_damping", cfg.debris_linear_damping);
+    number_field(L, "debris_angular_damping", cfg.debris_angular_damping);
+    number_field(L, "debris_mass", cfg.debris_mass);
+    number_field(L, "debris_bodies_tuned", static_cast<double>(cfg.debris_bodies_tuned));
+    number_field(L, "world_gravity_scale", cfg.world_gravity_scale);
+    number_field(L, "breakable_checks_boosted", static_cast<double>(cfg.breakable_checks_boosted));
+    number_field(L, "breaks_triggered", static_cast<double>(cfg.breaks_triggered));
+    number_field(L, "contact_breaks_triggered", static_cast<double>(cfg.contact_breaks_triggered));
+    number_field(L, "destruction_damage_scale", cfg.destruction_damage_scale);
+    lua_pushboolean(L, cfg.one_hit_destroy ? 1 : 0); lua_setfield(L, -2, "one_hit_destroy");
+    number_field(L, "chain_reaction_scale", cfg.chain_reaction_scale);
+    lua_pushboolean(L, cfg.debris_no_cull ? 1 : 0); lua_setfield(L, -2, "debris_no_cull");
+    number_field(L, "debris_restitution", cfg.debris_restitution);
+    number_field(L, "debris_friction", cfg.debris_friction);
+    number_field(L, "debris_max_linear_speed", cfg.debris_max_linear_speed);
+    number_field(L, "debris_max_angular_speed", cfg.debris_max_angular_speed);
+    number_field(L, "debris_density", cfg.debris_density);
+    number_field(L, "air_density", cfg.air_density);
+    number_field(L, "attack_impulses_boosted", static_cast<double>(cfg.attack_impulses_boosted));
+    number_field(L, "radial_breaks_triggered", static_cast<double>(cfg.radial_breaks_triggered));
+    number_field(L, "unlock_disabled_destructibles", static_cast<double>(cfg.unlock_disabled_destructibles));
+    number_field(L, "disabled_destructibles_unlocked", static_cast<double>(cfg.disabled_destructibles_unlocked));
+    return 1;
+}
+int physics_reset_destruction(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_gettop(L) != 0) return failure(L, "reset_destruction takes no arguments");
+    static constexpr const char* kDestKeys[] = {
+        "physics_destruction_persistent", "physics_destruction_full_physics",
+        "physics_destruction_lifetime_scale", "physics_destruction_max_pieces",
+        "physics_debris_fade_scale", "physics_destruction_distance_scale",
+        "physics_destruction_fragility", "physics_destruction_easy_shatter",
+        "physics_destruction_contact_scale", "physics_destruction_scatter_scale",
+        "physics_destruction_debris_gravity", "physics_destruction_debris_lin_damp",
+        "physics_destruction_debris_ang_damp", "physics_destruction_debris_mass",
+        "physics_destruction_damage_scale", "physics_destruction_one_hit",
+        "physics_destruction_chain_scale", "physics_destruction_debris_no_cull",
+        "physics_destruction_debris_restit", "physics_destruction_debris_friction",
+        "physics_destruction_debris_max_lin", "physics_destruction_debris_max_ang",
+        "physics_destruction_debris_density", "physics_destruction_unlock_disabled",
+        "physics_air_density",
+        "physics_world_gravity_scale"
+    };
+    std::string ignored;
+    for (const char* k : kDestKeys) (void)revert_gameplay_tweak(s, k, ignored);
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int physics_set_destruction(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_isnoneornil(L, 1)) return physics_reset_destruction(L);
+    if (lua_type(L, 1) != LUA_TTABLE) return failure(L, "options must be nil or a table");
+    struct ParsedTweak {
+        const char* key;
+        bool is_bool;
+        bool bval;
+        double dval;
+    };
+    std::vector<ParsedTweak> ops;
+    ops.reserve(28);
+    auto parse_bool = [&](const char* field, const char* gp_key, const char* msg) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        if (lua_type(L, -1) != LUA_TBOOLEAN) { lua_pop(L, 1); return msg; }
+        const bool b = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
+        ops.push_back({gp_key, true, b, 0.0});
+        return nullptr;
+    };
+    auto parse_num = [&](const char* field, const char* gp_key, double lo, double hi, bool int_only = false) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return "destruction option must be a number"; }
+        const double v = lua_tonumber(L, -1);
+        lua_pop(L, 1);
+        if (!std::isfinite(v) || (int_only && v != std::floor(v)) || v < lo || v > hi) return "destruction option out of range";
+        ops.push_back({gp_key, false, false, v});
+        return nullptr;
+    };
+    auto parse_sentinel_num = [&](const char* field, const char* gp_key, double lo, double hi, const char* range_msg) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return "destruction option must be a number"; }
+        const double v = lua_tonumber(L, -1);
+        lua_pop(L, 1);
+        if (!std::isfinite(v) || (std::fabs(v + 1.0) > 1e-4 && (v < lo || v > hi)))
+            return range_msg;
+        const double norm = (std::fabs(v + 1.0) <= 1e-4) ? -1.0 : v;
+        ops.push_back({gp_key, false, false, norm});
+        return nullptr;
+    };
+    auto parse_unlock_disabled = [&](const char* field, const char* gp_key) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        int32_t mode = 0;
+        if (lua_type(L, -1) == LUA_TNUMBER) {
+            const double v = lua_tonumber(L, -1);
+            if (!std::isfinite(v) || v != std::floor(v) || v < 0.0 || v > 2.0) {
+                lua_pop(L, 1);
+                return "unlock_disabled_destructibles must be an integer 0..2 or 'off'/'safe_world_props'/'all_fractured_sandbox'";
+            }
+            mode = static_cast<int32_t>(v);
+        } else if (lua_type(L, -1) == LUA_TSTRING) {
+            std::size_t len = 0;
+            const char* raw = lua_tolstring(L, -1, &len);
+            std::string lower(raw ? raw : "", len);
+            for (char& ch : lower) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            if (lower == "off" || lower == "0") mode = 0;
+            else if (lower == "safe_world_props" || lower == "1") mode = 1;
+            else if (lower == "all_fractured_sandbox" || lower == "2") mode = 2;
+            else {
+                lua_pop(L, 1);
+                return "unlock_disabled_destructibles must be 'off', 'safe_world_props', 'all_fractured_sandbox', or integer 0..2";
+            }
+        } else {
+            lua_pop(L, 1);
+            return "unlock_disabled_destructibles must be an integer 0..2 or mode string";
+        }
+        lua_pop(L, 1);
+        ops.push_back({gp_key, false, false, static_cast<double>(mode)});
+        return nullptr;
+    };
+    if (const char* e = parse_bool("persistent", "physics_destruction_persistent", "persistent must be a boolean"))
+        return failure(L, e);
+    if (const char* e = parse_bool("full_physics_debris", "physics_destruction_full_physics", "full_physics_debris must be a boolean"))
+        return failure(L, e);
+    if (const char* e = parse_bool("easy_shatter", "physics_destruction_easy_shatter", "easy_shatter must be a boolean"))
+        return failure(L, e);
+    if (const char* e = parse_bool("one_hit_destroy", "physics_destruction_one_hit", "one_hit_destroy must be a boolean"))
+        return failure(L, e);
+    if (const char* e = parse_bool("debris_no_cull", "physics_destruction_debris_no_cull", "debris_no_cull must be a boolean"))
+        return failure(L, e);
+    if (const char* e = parse_num("lifetime_scale", "physics_destruction_lifetime_scale", 0.05, 100.0)) return failure(L, e);
+    if (const char* e = parse_num("max_pieces", "physics_destruction_max_pieces", 100.0, 10000000.0)) return failure(L, e);
+    if (const char* e = parse_num("debris_fade_scale", "physics_debris_fade_scale", 0.05, 100.0)) return failure(L, e);
+    if (const char* e = parse_num("distance_scale", "physics_destruction_distance_scale", 0.1, 20.0)) return failure(L, e);
+    if (const char* e = parse_num("fragility", "physics_destruction_fragility", 0.0, 10.0, true)) return failure(L, e);
+    if (const char* e = parse_num("contact_break_scale", "physics_destruction_contact_scale", 0.05, 20.0)) return failure(L, e);
+    if (const char* e = parse_num("debris_scatter_scale", "physics_destruction_scatter_scale", 0.0, 10.0)) return failure(L, e);
+    if (const char* e = parse_num("debris_gravity_factor", "physics_destruction_debris_gravity", -5.0, 10.0)) return failure(L, e);
+    if (const char* e = parse_num("debris_linear_damping", "physics_destruction_debris_lin_damp", -1.0, 50.0)) return failure(L, e);
+    if (const char* e = parse_num("debris_angular_damping", "physics_destruction_debris_ang_damp", -1.0, 50.0)) return failure(L, e);
+    if (const char* e = parse_sentinel_num("debris_mass", "physics_destruction_debris_mass", 0.5, 500.0,
+                                           "debris_mass must be -1.0 (vanilla) or a finite number from 0.5 through 500.0"))
+        return failure(L, e);
+    if (const char* e = parse_num("destruction_damage_scale", "physics_destruction_damage_scale", 0.1, 100.0)) return failure(L, e);
+    if (const char* e = parse_num("chain_reaction_scale", "physics_destruction_chain_scale", 0.1, 20.0)) return failure(L, e);
+    if (const char* e = parse_sentinel_num("debris_restitution", "physics_destruction_debris_restit", 0.0, 0.98,
+                                           "debris_restitution must be -1.0 (vanilla) or a finite number from 0.0 through 0.98"))
+        return failure(L, e);
+    if (const char* e = parse_sentinel_num("debris_friction", "physics_destruction_debris_friction", 0.0, 4.0,
+                                           "debris_friction must be -1.0 (vanilla) or a finite number from 0.0 through 4.0"))
+        return failure(L, e);
+    if (const char* e = parse_sentinel_num("debris_max_linear_speed", "physics_destruction_debris_max_lin", 1.0, 500.0,
+                                           "debris_max_linear_speed must be -1.0 (vanilla) or a finite number from 1.0 through 500.0"))
+        return failure(L, e);
+    if (const char* e = parse_sentinel_num("debris_max_angular_speed", "physics_destruction_debris_max_ang", 1.0, 500.0,
+                                           "debris_max_angular_speed must be -1.0 (vanilla) or a finite number from 1.0 through 500.0"))
+        return failure(L, e);
+    if (const char* e = parse_sentinel_num("debris_density", "physics_destruction_debris_density", 0.01, 100.0,
+                                           "debris_density must be -1.0 (vanilla) or a finite number from 0.01 through 100.0"))
+        return failure(L, e);
+    if (const char* e = parse_unlock_disabled("unlock_disabled_destructibles", "physics_destruction_unlock_disabled"))
+        return failure(L, e);
+    if (const char* e = parse_sentinel_num("air_density", "physics_air_density", 0.0, 20.0,
+                                           "air_density must be -1.0 (vanilla) or a finite number from 0.0 through 20.0"))
+        return failure(L, e);
+    if (const char* e = parse_num("world_gravity_scale", "physics_world_gravity_scale", 0.0, 5.0)) return failure(L, e);
+
+    std::string first_err;
+    for (const auto& op : ops) {
+        std::string e;
+        const bool ok = op.is_bool
+            ? apply_gameplay_tweak_bool(s, op.key, op.bval, e)
+            : apply_gameplay_tweak_num(s, op.key, op.dval, e);
+        if (!ok && first_err.empty()) {
+            first_err = e.empty() ? "destruction control unavailable" : std::move(e);
+        }
+    }
+    if (!first_err.empty()) return failure(L, first_err.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int physics_npc_collision(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "npc_collision takes no arguments");
+    auto& s = script(L);
+    const bool en = s.owner.requirements.get_npc_collision ? s.owner.requirements.get_npc_collision(s.owner.requirements.user) : true;
+    lua_pushboolean(L, en ? 1 : 0);
+    return 1;
+}
+int physics_set_npc_collision(lua_State* L) {
+    return apply_tracked_bool_setter(L, "physics_npc_collision");
+}
+int physics_ragdoll_state(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "ragdoll_state takes no arguments");
+    auto& s = script(L);
+    if (!s.owner.requirements.get_ragdoll_state)
+        return failure(L, "ragdoll observer unavailable");
+    RagdollStateConfig cfg{};
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.get_ragdoll_state(s.owner.requirements.user, cfg, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "ragdoll observer unavailable" : reason.c_str());
+    lua_createtable(L, 0, 3);
+    lua_pushboolean(L, cfg.available ? 1 : 0); lua_setfield(L, -2, "available");
+    number_field(L, "last_preset", static_cast<double>(cfg.last_preset));
+    lua_createtable(L, static_cast<int>(cfg.observed_presets.size()), 0);
+    for (std::size_t i = 0; i < cfg.observed_presets.size(); ++i) {
+        lua_pushnumber(L, static_cast<double>(cfg.observed_presets[i]));
+        lua_rawseti(L, -2, static_cast<int>(i + 1));
+    }
+    lua_setfield(L, -2, "observed_presets");
+    return 1;
+}
+bool parse_pa_ragdoll_state_name(std::string_view lower, int32_t& out_state) noexcept {
+    struct Entry { const char* name; int32_t state; };
+    static constexpr Entry kTable[] = {
+        {"keyframed_no_bodies", 0},
+        {"keyframed", 1},
+        {"pulse", 2},
+        {"spring", 3},
+        {"dynamic", 4},
+        {"die", 5},
+        {"freezing", 6},
+        {"upper_additive_pulse", 7},
+        {"upper_body_spring", 8},
+        {"lower_body_spring", 9},
+        {"limbs_spring", 10},
+        {"hold_pelvis_spring", 11},
+        {"hold_limbs_spring", 12},
+        {"hold_hands_spring", 13},
+        {"hold_left_hand_spring", 14},
+        {"hold_right_hand_spring", 15},
+        {"hold_rope_grip_dynamic", 16},
+    };
+    for (const auto& e : kTable) {
+        if (lower == e.name) {
+            out_state = e.state;
+            return true;
+        }
+    }
+    return false;
+}
+
+int physics_trigger_ragdoll(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    enum class Kind { Legacy, State, Named };
+    Kind kind = Kind::Legacy;
+    int32_t preset_id = 1; // default "dynamic" free-fall
+    int32_t pa_state = -1;
+    std::string raw_name;
+    if (!lua_isnoneornil(L, 1)) {
+        const int t = lua_type(L, 1);
+        if (t == LUA_TNUMBER) {
+            const double v = lua_tonumber(L, 1);
+            if (!std::isfinite(v) || v != std::floor(v) || v < 0.0 || v > 16.0)
+                return failure(L, "preset must be an integer 0..16 or a preset name");
+            const int32_t iv = static_cast<int32_t>(v);
+            if (iv <= 6) {
+                kind = Kind::Legacy;
+                preset_id = iv;
+            } else {
+                kind = Kind::State;
+                pa_state = iv;
+            }
+        } else if (t == LUA_TSTRING) {
+            std::size_t len = 0;
+            const char* raw = lua_tolstring(L, 1, &len);
+            if (!raw || len == 0u) return failure(L, "preset name must not be empty");
+            raw_name.assign(raw, len);
+            std::string lower(raw_name);
+            for (char& ch : lower) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            if (lower == "keyframed") { kind = Kind::Legacy; preset_id = 0; }
+            else if (lower == "dynamic") { kind = Kind::Legacy; preset_id = 1; }
+            else if (lower == "pulse") { kind = Kind::Legacy; preset_id = 2; }
+            else if (lower == "spring") { kind = Kind::Legacy; preset_id = 3; }
+            else if (lower == "die") { kind = Kind::Legacy; preset_id = 4; }
+            else if (lower == "freezing") { kind = Kind::Legacy; preset_id = 5; }
+            else if (lower == "off") { kind = Kind::Legacy; preset_id = 6; }
+            else if (parse_pa_ragdoll_state_name(lower, pa_state)) {
+                kind = Kind::State;
+            } else {
+                kind = Kind::Named;
+            }
+        } else {
+            return failure(L, "preset must be an integer 0..16 or a preset name");
+        }
+    }
+    uint32_t actor_key = 0;
+    if (!lua_isnoneornil(L, 2)) {
+        if (lua_type(L, 2) != LUA_TNUMBER) return failure(L, "actor_key must be a non-negative integer");
+        const double v = lua_tonumber(L, 2);
+        if (!std::isfinite(v) || v != std::floor(v) || v < 0.0 || v > 4294967295.0)
+            return failure(L, "actor_key must be a non-negative integer");
+        actor_key = static_cast<uint32_t>(v);
+    }
+    float duration_sec = -1.0f;
+    if (!lua_isnoneornil(L, 3)) {
+        if (lua_type(L, 3) != LUA_TNUMBER) return failure(L, "duration_sec must be a number");
+        const double v = lua_tonumber(L, 3);
+        if (!std::isfinite(v) || v > 600.0) return failure(L, "duration_sec must be finite and <= 600.0");
+        if (v > 0.0) duration_sec = static_cast<float>(std::clamp(v, 0.1, 600.0));
+    }
+    std::string reason;
+    bool ok = false;
+    if (kind == Kind::Named) {
+        if (!s.owner.requirements.trigger_ragdoll_named_actor)
+            return failure(L, "named ragdoll preset control unavailable");
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.trigger_ragdoll_named_actor(
+            s.owner.requirements.user, raw_name, actor_key, duration_sec, reason);
+    } else if (kind == Kind::State) {
+        if (!s.owner.requirements.trigger_ragdoll_state_actor)
+            return failure(L, "PARagdollState control unavailable");
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.trigger_ragdoll_state_actor(
+            s.owner.requirements.user, pa_state, actor_key, duration_sec, reason);
+    } else if (s.owner.requirements.trigger_ragdoll_actor_ex) {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.trigger_ragdoll_actor_ex(s.owner.requirements.user, preset_id, actor_key, duration_sec, reason);
+    } else if (actor_key != 0u) {
+        if (!s.owner.requirements.trigger_ragdoll_actor)
+            return failure(L, "targeted actor ragdoll control unavailable");
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.trigger_ragdoll_actor(s.owner.requirements.user, preset_id, actor_key, reason);
+    } else if (s.owner.requirements.trigger_ragdoll) {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.trigger_ragdoll(s.owner.requirements.user, preset_id, reason);
+    } else if (s.owner.requirements.trigger_ragdoll_actor) {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.trigger_ragdoll_actor(s.owner.requirements.user, preset_id, 0u, reason);
+    } else {
+        return failure(L, "ragdoll control unavailable");
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed triggering ragdoll preset" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int physics_ragdoll_tuning(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "ragdoll_tuning takes no arguments");
+    auto& s = script(L);
+    RagdollTuningConfig cfg{};
+    if (s.owner.requirements.get_ragdoll_tuning) {
+        if (!s.owner.requirements.get_ragdoll_tuning(s.owner.requirements.user, cfg))
+            return failure(L, "ragdoll tuning observer unavailable");
+    } else {
+        void* u = s.owner.requirements.user;
+        if (s.owner.requirements.get_ragdoll_impulse_scale) cfg.impulse_scale = s.owner.requirements.get_ragdoll_impulse_scale(u);
+        if (s.owner.requirements.get_ragdoll_horizontal_scale) cfg.horizontal_scale = s.owner.requirements.get_ragdoll_horizontal_scale(u);
+        if (s.owner.requirements.get_ragdoll_upward_lift) cfg.upward_lift = s.owner.requirements.get_ragdoll_upward_lift(u);
+        if (s.owner.requirements.get_ragdoll_velocity_scale) cfg.velocity_scale = s.owner.requirements.get_ragdoll_velocity_scale(u);
+        if (s.owner.requirements.get_ragdoll_transition_scale) cfg.transition_scale = s.owner.requirements.get_ragdoll_transition_scale(u);
+        if (s.owner.requirements.get_corpse_lifetime_sec) cfg.corpse_lifetime_sec = s.owner.requirements.get_corpse_lifetime_sec(u);
+        if (s.owner.requirements.get_max_dead_bodies) cfg.max_dead_bodies = s.owner.requirements.get_max_dead_bodies(u);
+        if (s.owner.requirements.get_ragdoll_instant_free_fall) cfg.instant_free_fall = s.owner.requirements.get_ragdoll_instant_free_fall(u);
+        if (s.owner.requirements.get_ragdoll_motor_stiffness) cfg.motor_stiffness = s.owner.requirements.get_ragdoll_motor_stiffness(u);
+        if (s.owner.requirements.get_ragdoll_never_freeze) cfg.never_freeze = s.owner.requirements.get_ragdoll_never_freeze(u);
+        if (s.owner.requirements.get_ragdoll_unclamp_speed) cfg.unclamp_speed = s.owner.requirements.get_ragdoll_unclamp_speed(u);
+        if (s.owner.requirements.get_ragdoll_death_launch_scale) cfg.death_launch_scale = s.owner.requirements.get_ragdoll_death_launch_scale(u);
+        if (s.owner.requirements.get_ragdoll_gravity_factor) cfg.gravity_factor = s.owner.requirements.get_ragdoll_gravity_factor(u);
+        if (s.owner.requirements.get_ragdoll_linear_damping) cfg.linear_damping = s.owner.requirements.get_ragdoll_linear_damping(u);
+        if (s.owner.requirements.get_ragdoll_angular_damping) cfg.angular_damping = s.owner.requirements.get_ragdoll_angular_damping(u);
+        if (s.owner.requirements.get_ragdoll_frame0_death) cfg.frame0_death_ragdoll = s.owner.requirements.get_ragdoll_frame0_death(u);
+        if (s.owner.requirements.get_ragdoll_no_kill_animations) cfg.no_kill_animations = s.owner.requirements.get_ragdoll_no_kill_animations(u);
+        if (s.owner.requirements.get_ragdoll_bypass_fatal) cfg.bypass_fatal_bleedout = s.owner.requirements.get_ragdoll_bypass_fatal(u);
+        if (s.owner.requirements.get_ragdoll_suppress_kill_slowmo) cfg.suppress_kill_slowmo = s.owner.requirements.get_ragdoll_suppress_kill_slowmo(u);
+        if (s.owner.requirements.get_ragdoll_suppress_finisher_camera) cfg.suppress_finisher_camera = s.owner.requirements.get_ragdoll_suppress_finisher_camera(u);
+        if (s.owner.requirements.get_ragdoll_reduce_hit_reactions) cfg.reduce_hit_reactions = s.owner.requirements.get_ragdoll_reduce_hit_reactions(u);
+        if (s.owner.requirements.get_ragdoll_hit_flinch_enabled) cfg.hit_flinch_enabled = s.owner.requirements.get_ragdoll_hit_flinch_enabled(u);
+        if (s.owner.requirements.get_ragdoll_hit_flinch_preset) cfg.hit_flinch_preset = s.owner.requirements.get_ragdoll_hit_flinch_preset(u);
+        if (s.owner.requirements.get_ragdoll_hit_flinch_duration) cfg.hit_flinch_duration = s.owner.requirements.get_ragdoll_hit_flinch_duration(u);
+        if (s.owner.requirements.get_ragdoll_hit_flinch_stiffness) cfg.hit_flinch_stiffness = s.owner.requirements.get_ragdoll_hit_flinch_stiffness(u);
+        if (s.owner.requirements.get_ragdoll_hit_flinch_impulse) cfg.hit_flinch_impulse = s.owner.requirements.get_ragdoll_hit_flinch_impulse(u);
+        if (s.owner.requirements.get_ragdoll_hit_flinch_cooldown) cfg.hit_flinch_cooldown = s.owner.requirements.get_ragdoll_hit_flinch_cooldown(u);
+        if (s.owner.requirements.get_ragdoll_heavy_hit_trips) cfg.heavy_hit_trips = s.owner.requirements.get_ragdoll_heavy_hit_trips(u);
+        if (s.owner.requirements.get_ragdoll_heavy_hit_min_damage) cfg.heavy_hit_min_damage = s.owner.requirements.get_ragdoll_heavy_hit_min_damage(u);
+        if (s.owner.requirements.get_ragdoll_heavy_hit_chance) cfg.heavy_hit_chance = s.owner.requirements.get_ragdoll_heavy_hit_chance(u);
+        if (s.owner.requirements.get_ragdoll_heavy_hit_cooldown) cfg.heavy_hit_cooldown = s.owner.requirements.get_ragdoll_heavy_hit_cooldown(u);
+        if (s.owner.requirements.get_ragdoll_heavy_hit_impulse) cfg.heavy_hit_impulse = s.owner.requirements.get_ragdoll_heavy_hit_impulse(u);
+        if (s.owner.requirements.get_ragdoll_sprint_bump_trips) cfg.sprint_bump_trips = s.owner.requirements.get_ragdoll_sprint_bump_trips(u);
+        if (s.owner.requirements.get_ragdoll_sprint_bump_target) cfg.sprint_bump_target = s.owner.requirements.get_ragdoll_sprint_bump_target(u);
+        if (s.owner.requirements.get_ragdoll_sprint_bump_min_speed) cfg.sprint_bump_min_speed = s.owner.requirements.get_ragdoll_sprint_bump_min_speed(u);
+        if (s.owner.requirements.get_ragdoll_sprint_bump_cooldown) cfg.sprint_bump_cooldown = s.owner.requirements.get_ragdoll_sprint_bump_cooldown(u);
+        if (s.owner.requirements.get_ragdoll_sprint_bump_impulse) cfg.sprint_bump_impulse = s.owner.requirements.get_ragdoll_sprint_bump_impulse(u);
+        if (s.owner.requirements.get_ragdoll_hit_reaction_duration_scale) cfg.hit_reaction_duration_scale = s.owner.requirements.get_ragdoll_hit_reaction_duration_scale(u);
+        if (s.owner.requirements.get_ragdoll_hit_pushback_scale) cfg.hit_pushback_scale = s.owner.requirements.get_ragdoll_hit_pushback_scale(u);
+        if (s.owner.requirements.get_ragdoll_disable_finisher_grabs) cfg.disable_finisher_grabs = s.owner.requirements.get_ragdoll_disable_finisher_grabs(u);
+        if (s.owner.requirements.get_ragdoll_finisher_hp_threshold) cfg.finisher_hp_threshold = s.owner.requirements.get_ragdoll_finisher_hp_threshold(u);
+        if (s.owner.requirements.get_ragdoll_player_hitstop_scale) cfg.player_hitstop_scale = s.owner.requirements.get_ragdoll_player_hitstop_scale(u);
+        if (s.owner.requirements.get_ragdoll_npc_hitstop_scale) cfg.npc_hitstop_scale = s.owner.requirements.get_ragdoll_npc_hitstop_scale(u);
+        if (s.owner.requirements.get_ragdoll_player_attack_anim_speed) cfg.player_attack_anim_speed = s.owner.requirements.get_ragdoll_player_attack_anim_speed(u);
+        if (s.owner.requirements.get_ragdoll_player_recovery_speed) cfg.player_recovery_speed = s.owner.requirements.get_ragdoll_player_recovery_speed(u);
+        if (s.owner.requirements.get_ragdoll_npc_hit_reaction_speed) cfg.npc_hit_reaction_speed = s.owner.requirements.get_ragdoll_npc_hit_reaction_speed(u);
+        if (s.owner.requirements.get_ragdoll_attack_cancel_window_scale) cfg.attack_cancel_window_scale = s.owner.requirements.get_ragdoll_attack_cancel_window_scale(u);
+        if (s.owner.requirements.get_ragdoll_suppress_combat_camera_lock) cfg.suppress_combat_camera_lock = s.owner.requirements.get_ragdoll_suppress_combat_camera_lock(u);
+        if (s.owner.requirements.get_ragdoll_suppress_forced_attack_rotation) cfg.suppress_forced_attack_rotation = s.owner.requirements.get_ragdoll_suppress_forced_attack_rotation(u);
+        if (s.owner.requirements.get_ragdoll_motor_tau_scale) cfg.motor_tau_scale = s.owner.requirements.get_ragdoll_motor_tau_scale(u);
+        if (s.owner.requirements.get_ragdoll_motor_damping_scale) cfg.motor_damping_scale = s.owner.requirements.get_ragdoll_motor_damping_scale(u);
+        if (s.owner.requirements.get_ragdoll_motor_max_force_scale) cfg.motor_max_force_scale = s.owner.requirements.get_ragdoll_motor_max_force_scale(u);
+        if (s.owner.requirements.get_ragdoll_hierarchy_gain_scale) cfg.hierarchy_gain_scale = s.owner.requirements.get_ragdoll_hierarchy_gain_scale(u);
+        if (s.owner.requirements.get_ragdoll_impulse_mode) cfg.impulse_mode = s.owner.requirements.get_ragdoll_impulse_mode(u);
+        if (s.owner.requirements.get_ragdoll_directional_falloff) cfg.directional_falloff = s.owner.requirements.get_ragdoll_directional_falloff(u);
+        if (s.owner.requirements.get_ragdoll_point_falloff) cfg.point_falloff = s.owner.requirements.get_ragdoll_point_falloff(u);
+        if (s.owner.requirements.get_ragdoll_corpse_piling) cfg.corpse_piling = s.owner.requirements.get_ragdoll_corpse_piling(u);
+        if (s.owner.requirements.get_ragdoll_debris_hits_ragdolls) cfg.debris_hits_ragdolls = s.owner.requirements.get_ragdoll_debris_hits_ragdolls(u);
+        if (s.owner.requirements.get_ragdoll_debris_hits_npcs) cfg.debris_hits_npcs = s.owner.requirements.get_ragdoll_debris_hits_npcs(u);
+        if (s.owner.requirements.get_ragdoll_corpses_hit_npcs) cfg.corpses_hit_npcs = s.owner.requirements.get_ragdoll_corpses_hit_npcs(u);
+        if (s.owner.requirements.get_ragdoll_bowling_trip_threshold) cfg.bowling_trip_threshold = s.owner.requirements.get_ragdoll_bowling_trip_threshold(u);
+        cfg.available = (s.owner.requirements.set_ragdoll_impulse_scale != nullptr ||
+                         s.owner.requirements.set_ragdoll_velocity_scale != nullptr ||
+                         s.owner.requirements.set_corpse_lifetime_sec != nullptr ||
+                         s.owner.requirements.set_ragdoll_instant_free_fall != nullptr ||
+                         s.owner.requirements.set_ragdoll_motor_stiffness != nullptr ||
+                         s.owner.requirements.set_ragdoll_never_freeze != nullptr ||
+                         s.owner.requirements.set_ragdoll_unclamp_speed != nullptr ||
+                         s.owner.requirements.set_ragdoll_death_launch_scale != nullptr ||
+                         s.owner.requirements.set_ragdoll_gravity_factor != nullptr ||
+                         s.owner.requirements.set_ragdoll_frame0_death != nullptr ||
+                         s.owner.requirements.set_ragdoll_no_kill_animations != nullptr ||
+                         s.owner.requirements.set_ragdoll_reduce_hit_reactions != nullptr ||
+                         s.owner.requirements.set_ragdoll_hit_flinch_enabled != nullptr ||
+                         s.owner.requirements.set_ragdoll_heavy_hit_trips != nullptr ||
+                         s.owner.requirements.set_ragdoll_hit_reaction_duration_scale != nullptr ||
+                         s.owner.requirements.set_ragdoll_motor_tau_scale != nullptr ||
+                         s.owner.requirements.set_ragdoll_corpse_piling != nullptr);
+    }
+    lua_createtable(L, 0, 84);
+    lua_pushboolean(L, cfg.available ? 1 : 0); lua_setfield(L, -2, "available");
+    number_field(L, "impulse_scale", cfg.impulse_scale);
+    number_field(L, "horizontal_scale", cfg.horizontal_scale);
+    number_field(L, "upward_lift", cfg.upward_lift);
+    number_field(L, "velocity_scale", cfg.velocity_scale);
+    number_field(L, "transition_scale", cfg.transition_scale);
+    number_field(L, "corpse_lifetime_sec", cfg.corpse_lifetime_sec);
+    number_field(L, "max_dead_bodies", static_cast<double>(cfg.max_dead_bodies));
+    lua_pushboolean(L, cfg.instant_free_fall ? 1 : 0); lua_setfield(L, -2, "instant_free_fall");
+    number_field(L, "motor_stiffness", cfg.motor_stiffness);
+    lua_pushboolean(L, cfg.never_freeze ? 1 : 0); lua_setfield(L, -2, "never_freeze");
+    lua_pushboolean(L, cfg.unclamp_speed ? 1 : 0); lua_setfield(L, -2, "unclamp_speed");
+    number_field(L, "death_launch_scale", cfg.death_launch_scale);
+    number_field(L, "gravity_factor", cfg.gravity_factor);
+    number_field(L, "linear_damping", cfg.linear_damping);
+    number_field(L, "angular_damping", cfg.angular_damping);
+    lua_pushboolean(L, cfg.physics_world_ready ? 1 : 0); lua_setfield(L, -2, "physics_world_ready");
+    number_field(L, "impulses_applied", static_cast<double>(cfg.impulses_applied));
+    number_field(L, "observed_impulses", static_cast<double>(cfg.observed_impulses));
+    number_field(L, "observed_ragdolls", static_cast<double>(cfg.observed_ragdolls));
+    lua_pushboolean(L, cfg.frame0_death_ragdoll ? 1 : 0); lua_setfield(L, -2, "frame0_death_ragdoll");
+    lua_pushboolean(L, cfg.no_kill_animations ? 1 : 0); lua_setfield(L, -2, "no_kill_animations");
+    lua_pushboolean(L, cfg.bypass_fatal_bleedout ? 1 : 0); lua_setfield(L, -2, "bypass_fatal_bleedout");
+    number_field(L, "suppress_kill_slowmo", static_cast<double>(cfg.suppress_kill_slowmo));
+    number_field(L, "suppress_finisher_camera", static_cast<double>(cfg.suppress_finisher_camera));
+    lua_pushboolean(L, cfg.hit_flinch_enabled ? 1 : 0); lua_setfield(L, -2, "hit_flinch_enabled");
+    number_field(L, "hit_flinch_preset", static_cast<double>(cfg.hit_flinch_preset));
+    number_field(L, "hit_flinch_duration", cfg.hit_flinch_duration);
+    number_field(L, "hit_flinch_stiffness", cfg.hit_flinch_stiffness);
+    number_field(L, "hit_flinch_impulse", cfg.hit_flinch_impulse);
+    number_field(L, "hit_flinch_cooldown", cfg.hit_flinch_cooldown);
+    lua_pushboolean(L, cfg.heavy_hit_trips ? 1 : 0); lua_setfield(L, -2, "heavy_hit_trips");
+    number_field(L, "heavy_hit_min_damage", cfg.heavy_hit_min_damage);
+    number_field(L, "heavy_hit_chance", cfg.heavy_hit_chance);
+    number_field(L, "heavy_hit_cooldown", cfg.heavy_hit_cooldown);
+    number_field(L, "heavy_hit_impulse", cfg.heavy_hit_impulse);
+    lua_pushboolean(L, cfg.sprint_bump_trips ? 1 : 0); lua_setfield(L, -2, "sprint_bump_trips");
+    number_field(L, "sprint_bump_target", static_cast<double>(cfg.sprint_bump_target));
+    number_field(L, "sprint_bump_min_speed", cfg.sprint_bump_min_speed);
+    number_field(L, "sprint_bump_cooldown", cfg.sprint_bump_cooldown);
+    number_field(L, "sprint_bump_impulse", cfg.sprint_bump_impulse);
+    number_field(L, "frame0_deaths_triggered", static_cast<double>(cfg.frame0_deaths_triggered));
+    number_field(L, "fatal_bypasses", static_cast<double>(cfg.fatal_bypasses));
+    number_field(L, "slowmo_suppressed", static_cast<double>(cfg.slowmo_suppressed));
+    number_field(L, "camera_cuts_suppressed", static_cast<double>(cfg.camera_cuts_suppressed));
+    number_field(L, "hit_flinches_triggered", static_cast<double>(cfg.hit_flinches_triggered));
+    number_field(L, "living_falls_triggered", static_cast<double>(cfg.living_falls_triggered));
+    number_field(L, "corpses_protected", static_cast<double>(cfg.corpses_protected));
+    number_field(L, "kill_anims_blocked", static_cast<double>(cfg.kill_anims_blocked));
+    number_field(L, "reduce_hit_reactions", static_cast<double>(cfg.reduce_hit_reactions));
+    number_field(L, "hit_reactions_reduced", static_cast<double>(cfg.hit_reactions_reduced));
+    number_field(L, "hit_reaction_duration_scale", cfg.hit_reaction_duration_scale);
+    number_field(L, "hit_pushback_scale", cfg.hit_pushback_scale);
+    number_field(L, "disable_finisher_grabs", static_cast<double>(cfg.disable_finisher_grabs));
+    number_field(L, "finisher_hp_threshold", cfg.finisher_hp_threshold);
+    number_field(L, "player_hitstop_scale", cfg.player_hitstop_scale);
+    number_field(L, "npc_hitstop_scale", cfg.npc_hitstop_scale);
+    number_field(L, "player_attack_anim_speed", cfg.player_attack_anim_speed);
+    number_field(L, "player_recovery_speed", cfg.player_recovery_speed);
+    number_field(L, "npc_hit_reaction_speed", cfg.npc_hit_reaction_speed);
+    number_field(L, "attack_cancel_window_scale", cfg.attack_cancel_window_scale);
+    lua_pushboolean(L, cfg.suppress_combat_camera_lock ? 1 : 0); lua_setfield(L, -2, "suppress_combat_camera_lock");
+    lua_pushboolean(L, cfg.suppress_forced_attack_rotation ? 1 : 0); lua_setfield(L, -2, "suppress_forced_attack_rotation");
+    number_field(L, "motor_tau_scale", cfg.motor_tau_scale);
+    number_field(L, "motor_damping_scale", cfg.motor_damping_scale);
+    number_field(L, "motor_max_force_scale", cfg.motor_max_force_scale);
+    number_field(L, "hierarchy_gain_scale", cfg.hierarchy_gain_scale);
+    number_field(L, "impulse_mode", static_cast<double>(cfg.impulse_mode));
+    number_field(L, "directional_falloff", cfg.directional_falloff);
+    number_field(L, "point_falloff", cfg.point_falloff);
+    lua_pushboolean(L, cfg.corpse_piling ? 1 : 0); lua_setfield(L, -2, "corpse_piling");
+    lua_pushboolean(L, cfg.debris_hits_ragdolls ? 1 : 0); lua_setfield(L, -2, "debris_hits_ragdolls");
+    lua_pushboolean(L, cfg.debris_hits_npcs ? 1 : 0); lua_setfield(L, -2, "debris_hits_npcs");
+    lua_pushboolean(L, cfg.corpses_hit_npcs ? 1 : 0); lua_setfield(L, -2, "corpses_hit_npcs");
+    number_field(L, "bowling_trip_threshold", cfg.bowling_trip_threshold);
+    number_field(L, "bodies_blasted", static_cast<double>(cfg.bodies_blasted));
+    number_field(L, "bowling_trips_triggered", static_cast<double>(cfg.bowling_trips_triggered));
+    number_field(L, "bone_impulses_applied", static_cast<double>(cfg.bone_impulses_applied));
+    number_field(L, "server_reactions_stripped", static_cast<double>(cfg.server_reactions_stripped));
+    number_field(L, "reaction_anims_blocked", static_cast<double>(cfg.reaction_anims_blocked));
+    number_field(L, "finisher_grabs_blocked", static_cast<double>(cfg.finisher_grabs_blocked));
+    number_field(L, "hitstops_scaled", static_cast<double>(cfg.hitstops_scaled));
+    number_field(L, "camera_locks_suppressed", static_cast<double>(cfg.camera_locks_suppressed));
+    number_field(L, "forced_rotations_suppressed", static_cast<double>(cfg.forced_rotations_suppressed));
+    return 1;
+}
+int physics_reset_ragdoll_tuning(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_gettop(L) != 0) return failure(L, "reset_ragdoll_tuning takes no arguments");
+    static constexpr const char* kRagKeys[] = {
+        "physics_ragdoll_impulse_scale", "physics_ragdoll_horizontal_scale",
+        "physics_ragdoll_upward_lift", "physics_ragdoll_velocity_scale",
+        "physics_ragdoll_transition_scale", "physics_corpse_lifetime_sec",
+        "physics_max_dead_bodies", "physics_ragdoll_instant_free_fall",
+        "physics_ragdoll_motor_stiffness", "physics_ragdoll_never_freeze",
+        "physics_ragdoll_unclamp_speed", "physics_ragdoll_death_launch_scale",
+        "physics_ragdoll_gravity_factor", "physics_ragdoll_linear_damping",
+        "physics_ragdoll_angular_damping",
+        "physics_ragdoll_frame0_death", "physics_ragdoll_no_kill_animations",
+        "physics_ragdoll_bypass_fatal",
+        "physics_ragdoll_suppress_kill_slowmo", "physics_ragdoll_suppress_finisher_camera",
+        "physics_ragdoll_reduce_hit_reactions",
+        "physics_ragdoll_hit_flinch_enabled", "physics_ragdoll_hit_flinch_preset",
+        "physics_ragdoll_hit_flinch_duration", "physics_ragdoll_hit_flinch_stiffness",
+        "physics_ragdoll_hit_flinch_impulse", "physics_ragdoll_hit_flinch_cooldown",
+        "physics_ragdoll_heavy_hit_trips", "physics_ragdoll_heavy_hit_min_damage",
+        "physics_ragdoll_heavy_hit_chance", "physics_ragdoll_heavy_hit_cooldown",
+        "physics_ragdoll_heavy_hit_impulse", "physics_ragdoll_sprint_bump_trips",
+        "physics_ragdoll_sprint_bump_target", "physics_ragdoll_sprint_bump_min_speed",
+        "physics_ragdoll_sprint_bump_cooldown", "physics_ragdoll_sprint_bump_impulse",
+        "physics_ragdoll_hit_react_dur", "physics_ragdoll_hit_pushback",
+        "physics_ragdoll_disable_finishers", "physics_ragdoll_finisher_hp_thresh",
+        "physics_ragdoll_player_hitstop", "physics_ragdoll_npc_hitstop",
+        "physics_ragdoll_player_atk_speed", "physics_ragdoll_player_rec_speed",
+        "physics_ragdoll_npc_react_speed", "physics_ragdoll_cancel_window",
+        "physics_ragdoll_suppress_cam_lock", "physics_ragdoll_suppress_atk_rot",
+        "physics_ragdoll_motor_tau", "physics_ragdoll_motor_damping",
+        "physics_ragdoll_motor_max_force", "physics_ragdoll_hierarchy_gain",
+        "physics_ragdoll_impulse_mode", "physics_ragdoll_dir_falloff",
+        "physics_ragdoll_point_falloff", "physics_ragdoll_corpse_piling",
+        "physics_ragdoll_debris_ragdolls", "physics_ragdoll_debris_npcs",
+        "physics_ragdoll_corpses_npcs", "physics_ragdoll_bowling_thresh"
+    };
+    std::string ignored;
+    for (const char* k : kRagKeys) (void)revert_gameplay_tweak(s, k, ignored);
+    auto starts_with = [](std::string_view sv, std::string_view prefix) noexcept {
+        return sv.size() >= prefix.size() && sv.compare(0, prefix.size(), prefix) == 0;
+    };
+    bool other_ragdoll = false;
+    for (const auto& ov : s.owner.gameplay_tweaks) {
+        if (!ov.script || ov.script->stopping || ov.script->paused.load(std::memory_order_relaxed)) continue;
+        if (starts_with(ov.key, "physics_ragdoll_") || starts_with(ov.key, "physics_corpse_") ||
+            starts_with(ov.key, "physics_max_dead_")) {
+            other_ragdoll = true;
+            break;
+        }
+    }
+    if (!other_ragdoll && s.owner.requirements.reset_ragdoll_runtime) {
+        s.owner.requirements.reset_ragdoll_runtime(s.owner.requirements.user);
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int physics_set_ragdoll_tuning(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_isnoneornil(L, 1)) return physics_reset_ragdoll_tuning(L);
+    if (lua_type(L, 1) != LUA_TTABLE) return failure(L, "options must be nil or a table");
+    struct ParsedTweak {
+        const char* key;
+        bool is_bool;
+        bool bval;
+        double dval;
+    };
+    std::vector<ParsedTweak> ops;
+    ops.reserve(64);
+    auto parse_num = [&](const char* field, const char* gp_key, double lo, double hi, bool int_only) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return "ragdoll tuning option must be a number"; }
+        const double v = lua_tonumber(L, -1);
+        lua_pop(L, 1);
+        if (!std::isfinite(v) || (int_only && v != std::floor(v)) || v < lo || v > hi)
+            return "ragdoll tuning option out of range";
+        ops.push_back({gp_key, false, false, v});
+        return nullptr;
+    };
+    auto parse_bool = [&](const char* field, const char* gp_key) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        if (lua_type(L, -1) != LUA_TBOOLEAN) { lua_pop(L, 1); return "ragdoll tuning flag must be a boolean"; }
+        const bool b = lua_toboolean(L, -1) != 0;
+        lua_pop(L, 1);
+        ops.push_back({gp_key, true, b, 0.0});
+        return nullptr;
+    };
+    auto parse_fx_mode = [&](const char* field, const char* gp_key) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        int32_t mode = -1;
+        if (lua_type(L, -1) == LUA_TNUMBER) {
+            const double v = lua_tonumber(L, -1);
+            if (!std::isfinite(v) || v != std::floor(v) || v < 0.0 || v > 2.0) {
+                lua_pop(L, 1);
+                return "suppression mode must be 0..2 or 'off'/'kills_only'/'all_combat'";
+            }
+            mode = static_cast<int32_t>(v);
+        } else if (lua_type(L, -1) == LUA_TSTRING) {
+            std::size_t len = 0;
+            const char* raw = lua_tolstring(L, -1, &len);
+            std::string lower(raw ? raw : "", len);
+            for (char& ch : lower) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            if (lower == "off") mode = 0;
+            else if (lower == "kills_only") mode = 1;
+            else if (lower == "all_combat") mode = 2;
+            else {
+                lua_pop(L, 1);
+                return "suppression mode must be 'off', 'kills_only', or 'all_combat'";
+            }
+        } else {
+            lua_pop(L, 1);
+            return "suppression mode must be a mode string or integer 0..2";
+        }
+        lua_pop(L, 1);
+        ops.push_back({gp_key, false, false, static_cast<double>(mode)});
+        return nullptr;
+    };
+    auto parse_bump_target = [&](const char* field, const char* gp_key) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        int32_t mode = -1;
+        if (lua_type(L, -1) == LUA_TNUMBER) {
+            const double v = lua_tonumber(L, -1);
+            if (!std::isfinite(v) || v != std::floor(v) || v < 0.0 || v > 1.0) {
+                lua_pop(L, 1);
+                return "sprint_bump_target must be 0..1 or 'enemies_only'/'all_npcs'";
+            }
+            mode = static_cast<int32_t>(v);
+        } else if (lua_type(L, -1) == LUA_TSTRING) {
+            std::size_t len = 0;
+            const char* raw = lua_tolstring(L, -1, &len);
+            std::string lower(raw ? raw : "", len);
+            for (char& ch : lower) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            if (lower == "enemies_only") mode = 0;
+            else if (lower == "all_npcs") mode = 1;
+            else {
+                lua_pop(L, 1);
+                return "sprint_bump_target must be 'enemies_only' or 'all_npcs'";
+            }
+        } else {
+            lua_pop(L, 1);
+            return "sprint_bump_target must be a string or integer 0..1";
+        }
+        lua_pop(L, 1);
+        ops.push_back({gp_key, false, false, static_cast<double>(mode)});
+        return nullptr;
+    };
+    auto parse_flinch_preset = [&](const char* field, const char* gp_key) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        int32_t st = -1;
+        if (lua_type(L, -1) == LUA_TNUMBER) {
+            const double v = lua_tonumber(L, -1);
+            if (!std::isfinite(v) || v != std::floor(v) || v < 0.0 || v > 16.0) {
+                lua_pop(L, 1);
+                return "hit_flinch_preset must be an integer 0..16 or PARagdollState name";
+            }
+            st = static_cast<int32_t>(v);
+        } else if (lua_type(L, -1) == LUA_TSTRING) {
+            std::size_t len = 0;
+            const char* raw = lua_tolstring(L, -1, &len);
+            std::string lower(raw ? raw : "", len);
+            for (char& ch : lower) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            if (!parse_pa_ragdoll_state_name(lower, st)) {
+                lua_pop(L, 1);
+                return "unknown hit_flinch_preset PARagdollState name";
+            }
+        } else {
+            lua_pop(L, 1);
+            return "hit_flinch_preset must be an integer 0..16 or PARagdollState name";
+        }
+        lua_pop(L, 1);
+        ops.push_back({gp_key, false, false, static_cast<double>(st)});
+        return nullptr;
+    };
+    auto parse_reduce_hit_mode = [&](const char* field, const char* gp_key) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        int32_t mode = -1;
+        if (lua_type(L, -1) == LUA_TNUMBER) {
+            const double v = lua_tonumber(L, -1);
+            if (!std::isfinite(v) || v != std::floor(v) || v < 0.0 || v > 3.0) {
+                lua_pop(L, 1);
+                return "reduce_hit_reactions must be 0..3 or 'off'/'reduce_pushback'/'suppress_all'/'full_strip'";
+            }
+            mode = static_cast<int32_t>(v);
+        } else if (lua_type(L, -1) == LUA_TSTRING) {
+            std::size_t len = 0;
+            const char* raw = lua_tolstring(L, -1, &len);
+            std::string lower(raw ? raw : "", len);
+            for (char& ch : lower) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            if (lower == "off") mode = 0;
+            else if (lower == "reduce_pushback" || lower == "pushback") mode = 1;
+            else if (lower == "suppress_all" || lower == "suppress") mode = 2;
+            else if (lower == "full_strip" || lower == "full_server_and_anim_strip") mode = 3;
+            else {
+                lua_pop(L, 1);
+                return "reduce_hit_reactions must be 'off', 'reduce_pushback', 'suppress_all', or 'full_strip'";
+            }
+        } else {
+            lua_pop(L, 1);
+            return "reduce_hit_reactions must be a mode string or integer 0..3";
+        }
+        lua_pop(L, 1);
+        ops.push_back({gp_key, false, false, static_cast<double>(mode)});
+        return nullptr;
+    };
+    auto parse_finisher_mode = [&](const char* field, const char* gp_key) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        int32_t mode = -1;
+        if (lua_type(L, -1) == LUA_TNUMBER) {
+            const double v = lua_tonumber(L, -1);
+            if (!std::isfinite(v) || v != std::floor(v) || v < 0.0 || v > 2.0) {
+                lua_pop(L, 1);
+                return "disable_finisher_grabs must be 0..2 or 'off'/'fatal_groggy'/'lethal_assassination'";
+            }
+            mode = static_cast<int32_t>(v);
+        } else if (lua_type(L, -1) == LUA_TSTRING) {
+            std::size_t len = 0;
+            const char* raw = lua_tolstring(L, -1, &len);
+            std::string lower(raw ? raw : "", len);
+            for (char& ch : lower) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            if (lower == "off") mode = 0;
+            else if (lower == "fatal_groggy") mode = 1;
+            else if (lower == "lethal_assassination") mode = 2;
+            else {
+                lua_pop(L, 1);
+                return "disable_finisher_grabs must be 'off', 'fatal_groggy', or 'lethal_assassination'";
+            }
+        } else {
+            lua_pop(L, 1);
+            return "disable_finisher_grabs must be a mode string or integer 0..2";
+        }
+        lua_pop(L, 1);
+        ops.push_back({gp_key, false, false, static_cast<double>(mode)});
+        return nullptr;
+    };
+    auto parse_impulse_mode = [&](const char* field, const char* gp_key) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        int32_t mode = -1;
+        if (lua_type(L, -1) == LUA_TNUMBER) {
+            const double v = lua_tonumber(L, -1);
+            if (!std::isfinite(v) || v != std::floor(v) || v < 0.0 || v > 2.0) {
+                lua_pop(L, 1);
+                return "impulse_mode must be 0..2 or 'directional'/'limb_whip'/'spinless'";
+            }
+            mode = static_cast<int32_t>(v);
+        } else if (lua_type(L, -1) == LUA_TSTRING) {
+            std::size_t len = 0;
+            const char* raw = lua_tolstring(L, -1, &len);
+            std::string lower(raw ? raw : "", len);
+            for (char& ch : lower) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            if (lower == "directional") mode = 0;
+            else if (lower == "limb_whip") mode = 1;
+            else if (lower == "spinless") mode = 2;
+            else {
+                lua_pop(L, 1);
+                return "impulse_mode must be 'directional', 'limb_whip', or 'spinless'";
+            }
+        } else {
+            lua_pop(L, 1);
+            return "impulse_mode must be a mode string or integer 0..2";
+        }
+        lua_pop(L, 1);
+        ops.push_back({gp_key, false, false, static_cast<double>(mode)});
+        return nullptr;
+    };
+    auto parse_sentinel_num = [&](const char* field, const char* gp_key, double lo, double hi, const char* range_msg) -> const char* {
+        lua_getfield(L, 1, field);
+        if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+        if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return "ragdoll tuning option must be a number"; }
+        const double v = lua_tonumber(L, -1);
+        lua_pop(L, 1);
+        if (!std::isfinite(v) || (std::fabs(v + 1.0) > 1e-4 && (v < lo || v > hi)))
+            return range_msg;
+        const double norm = (std::fabs(v + 1.0) <= 1e-4) ? -1.0 : v;
+        ops.push_back({gp_key, false, false, norm});
+        return nullptr;
+    };
+    if (const char* e = parse_num("impulse_scale", "physics_ragdoll_impulse_scale", 0.0, 10.0, false)) return failure(L, e);
+    if (const char* e = parse_num("horizontal_scale", "physics_ragdoll_horizontal_scale", 0.0, 10.0, false)) return failure(L, e);
+    if (const char* e = parse_num("upward_lift", "physics_ragdoll_upward_lift", -20.0, 25.0, false)) return failure(L, e);
+    if (const char* e = parse_num("velocity_scale", "physics_ragdoll_velocity_scale", 0.0, 5.0, false)) return failure(L, e);
+    if (const char* e = parse_num("transition_scale", "physics_ragdoll_transition_scale", 0.1, 5.0, false)) return failure(L, e);
+    if (const char* e = parse_num("corpse_lifetime_sec", "physics_corpse_lifetime_sec", 1.0, 3600.0, false)) return failure(L, e);
+    if (const char* e = parse_num("max_dead_bodies", "physics_max_dead_bodies", 5.0, 500.0, true)) return failure(L, e);
+    if (const char* e = parse_bool("instant_free_fall", "physics_ragdoll_instant_free_fall")) return failure(L, e);
+    if (const char* e = parse_num("motor_stiffness", "physics_ragdoll_motor_stiffness", 0.0, 1.0, false)) return failure(L, e);
+    if (const char* e = parse_bool("never_freeze", "physics_ragdoll_never_freeze")) return failure(L, e);
+    if (const char* e = parse_bool("unclamp_speed", "physics_ragdoll_unclamp_speed")) return failure(L, e);
+    if (const char* e = parse_num("death_launch_scale", "physics_ragdoll_death_launch_scale", 0.0, 50.0, false)) return failure(L, e);
+    if (const char* e = parse_num("gravity_factor", "physics_ragdoll_gravity_factor", -5.0, 10.0, false)) return failure(L, e);
+    if (const char* e = parse_num("linear_damping", "physics_ragdoll_linear_damping", -1.0, 50.0, false)) return failure(L, e);
+    if (const char* e = parse_num("angular_damping", "physics_ragdoll_angular_damping", -1.0, 50.0, false)) return failure(L, e);
+    if (const char* e = parse_bool("frame0_death_ragdoll", "physics_ragdoll_frame0_death")) return failure(L, e);
+    if (const char* e = parse_bool("no_kill_animations", "physics_ragdoll_no_kill_animations")) return failure(L, e);
+    if (const char* e = parse_bool("bypass_fatal_bleedout", "physics_ragdoll_bypass_fatal")) return failure(L, e);
+    if (const char* e = parse_fx_mode("suppress_kill_slowmo", "physics_ragdoll_suppress_kill_slowmo")) return failure(L, e);
+    if (const char* e = parse_fx_mode("suppress_finisher_camera", "physics_ragdoll_suppress_finisher_camera")) return failure(L, e);
+    if (const char* e = parse_reduce_hit_mode("reduce_hit_reactions", "physics_ragdoll_reduce_hit_reactions")) return failure(L, e);
+    if (const char* e = parse_flinch_preset("hit_flinch_preset", "physics_ragdoll_hit_flinch_preset")) return failure(L, e);
+    if (const char* e = parse_num("hit_flinch_duration", "physics_ragdoll_hit_flinch_duration", 0.05, 3.0, false)) return failure(L, e);
+    if (const char* e = parse_num("hit_flinch_stiffness", "physics_ragdoll_hit_flinch_stiffness", 0.0, 1.0, false)) return failure(L, e);
+    if (const char* e = parse_num("hit_flinch_impulse", "physics_ragdoll_hit_flinch_impulse", 0.0, 25.0, false)) return failure(L, e);
+    if (const char* e = parse_num("hit_flinch_cooldown", "physics_ragdoll_hit_flinch_cooldown", 0.05, 10.0, false)) return failure(L, e);
+    if (const char* e = parse_bool("hit_flinch_enabled", "physics_ragdoll_hit_flinch_enabled")) return failure(L, e);
+    if (const char* e = parse_num("heavy_hit_min_damage", "physics_ragdoll_heavy_hit_min_damage", 1.0, 100000.0, false)) return failure(L, e);
+    if (const char* e = parse_num("heavy_hit_chance", "physics_ragdoll_heavy_hit_chance", 0.0, 1.0, false)) return failure(L, e);
+    if (const char* e = parse_num("heavy_hit_cooldown", "physics_ragdoll_heavy_hit_cooldown", 0.2, 30.0, false)) return failure(L, e);
+    if (const char* e = parse_num("heavy_hit_impulse", "physics_ragdoll_heavy_hit_impulse", 0.0, 30.0, false)) return failure(L, e);
+    if (const char* e = parse_bool("heavy_hit_trips", "physics_ragdoll_heavy_hit_trips")) return failure(L, e);
+    if (const char* e = parse_bump_target("sprint_bump_target", "physics_ragdoll_sprint_bump_target")) return failure(L, e);
+    if (const char* e = parse_num("sprint_bump_min_speed", "physics_ragdoll_sprint_bump_min_speed", 1.0, 30.0, false)) return failure(L, e);
+    if (const char* e = parse_num("sprint_bump_cooldown", "physics_ragdoll_sprint_bump_cooldown", 0.2, 30.0, false)) return failure(L, e);
+    if (const char* e = parse_num("sprint_bump_impulse", "physics_ragdoll_sprint_bump_impulse", 0.0, 30.0, false)) return failure(L, e);
+    if (const char* e = parse_bool("sprint_bump_trips", "physics_ragdoll_sprint_bump_trips")) return failure(L, e);
+    if (const char* e = parse_num("hit_reaction_duration_scale", "physics_ragdoll_hit_react_dur", 0.0, 1.0, false)) return failure(L, e);
+    if (const char* e = parse_num("hit_pushback_scale", "physics_ragdoll_hit_pushback", 0.0, 2.0, false)) return failure(L, e);
+    if (const char* e = parse_finisher_mode("disable_finisher_grabs", "physics_ragdoll_disable_finishers")) return failure(L, e);
+    if (const char* e = parse_num("finisher_hp_threshold", "physics_ragdoll_finisher_hp_thresh", 0.0, 0.5, false)) return failure(L, e);
+    if (const char* e = parse_num("player_hitstop_scale", "physics_ragdoll_player_hitstop", 0.0, 2.0, false)) return failure(L, e);
+    if (const char* e = parse_num("npc_hitstop_scale", "physics_ragdoll_npc_hitstop", 0.0, 2.0, false)) return failure(L, e);
+    if (const char* e = parse_num("player_attack_anim_speed", "physics_ragdoll_player_atk_speed", 0.5, 3.0, false)) return failure(L, e);
+    if (const char* e = parse_num("player_recovery_speed", "physics_ragdoll_player_rec_speed", 1.0, 3.0, false)) return failure(L, e);
+    if (const char* e = parse_num("npc_hit_reaction_speed", "physics_ragdoll_npc_react_speed", 1.0, 4.0, false)) return failure(L, e);
+    if (const char* e = parse_num("attack_cancel_window_scale", "physics_ragdoll_cancel_window", 0.0, 1.0, false)) return failure(L, e);
+    if (const char* e = parse_bool("suppress_combat_camera_lock", "physics_ragdoll_suppress_cam_lock")) return failure(L, e);
+    if (const char* e = parse_bool("suppress_forced_attack_rotation", "physics_ragdoll_suppress_atk_rot")) return failure(L, e);
+    if (const char* e = parse_num("motor_tau_scale", "physics_ragdoll_motor_tau", 0.0, 5.0, false)) return failure(L, e);
+    if (const char* e = parse_num("motor_damping_scale", "physics_ragdoll_motor_damping", 0.0, 5.0, false)) return failure(L, e);
+    if (const char* e = parse_num("motor_max_force_scale", "physics_ragdoll_motor_max_force", 0.0, 5.0, false)) return failure(L, e);
+    if (const char* e = parse_num("hierarchy_gain_scale", "physics_ragdoll_hierarchy_gain", 0.0, 5.0, false)) return failure(L, e);
+    if (const char* e = parse_impulse_mode("impulse_mode", "physics_ragdoll_impulse_mode")) return failure(L, e);
+    if (const char* e = parse_sentinel_num("directional_falloff", "physics_ragdoll_dir_falloff", 0.0, 1.0,
+                                           "directional_falloff must be -1.0 (vanilla) or a finite number from 0.0 through 1.0"))
+        return failure(L, e);
+    if (const char* e = parse_sentinel_num("point_falloff", "physics_ragdoll_point_falloff", 0.0, 1.0,
+                                           "point_falloff must be -1.0 (vanilla) or a finite number from 0.0 through 1.0"))
+        return failure(L, e);
+    if (const char* e = parse_bool("corpse_piling", "physics_ragdoll_corpse_piling")) return failure(L, e);
+    if (const char* e = parse_bool("debris_hits_ragdolls", "physics_ragdoll_debris_ragdolls")) return failure(L, e);
+    if (const char* e = parse_bool("debris_hits_npcs", "physics_ragdoll_debris_npcs")) return failure(L, e);
+    if (const char* e = parse_bool("corpses_hit_npcs", "physics_ragdoll_corpses_npcs")) return failure(L, e);
+    if (const char* e = parse_num("bowling_trip_threshold", "physics_ragdoll_bowling_thresh", 0.0, 30.0, false)) return failure(L, e);
+
+    std::string first_err;
+    for (const auto& op : ops) {
+        std::string e;
+        const bool ok = op.is_bool
+            ? apply_gameplay_tweak_bool(s, op.key, op.bval, e)
+            : apply_gameplay_tweak_num(s, op.key, op.dval, e);
+        if (!ok && first_err.empty()) {
+            first_err = e.empty() ? "ragdoll tuning control unavailable" : std::move(e);
+        }
+    }
+    if (!first_err.empty()) return failure(L, first_err.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int physics_get_ragdoll_never_freeze(lua_State* L) {
+    return push_bool_getter(L, "get_ragdoll_never_freeze", script(L).owner.requirements.get_ragdoll_never_freeze, false);
+}
+int physics_set_ragdoll_never_freeze(lua_State* L) {
+    return apply_tracked_bool_setter(L, "physics_ragdoll_never_freeze");
+}
+int physics_get_ragdoll_unclamp_speed(lua_State* L) {
+    return push_bool_getter(L, "get_ragdoll_unclamp_speed", script(L).owner.requirements.get_ragdoll_unclamp_speed, false);
+}
+int physics_set_ragdoll_unclamp_speed(lua_State* L) {
+    return apply_tracked_bool_setter(L, "physics_ragdoll_unclamp_speed");
+}
+int physics_get_ragdoll_death_launch_scale(lua_State* L) {
+    return push_float_getter(L, "get_ragdoll_death_launch_scale", script(L).owner.requirements.get_ragdoll_death_launch_scale, 1.0f);
+}
+int physics_set_ragdoll_death_launch_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "physics_ragdoll_death_launch_scale", 0.0, 50.0, false,
+                                    "scale must be a finite number from 0.0 through 50.0");
+}
+int physics_get_ragdoll_gravity_factor(lua_State* L) {
+    return push_float_getter(L, "get_ragdoll_gravity_factor", script(L).owner.requirements.get_ragdoll_gravity_factor, 1.0f);
+}
+int physics_set_ragdoll_gravity_factor(lua_State* L) {
+    return apply_tracked_num_setter(L, "physics_ragdoll_gravity_factor", -5.0, 10.0, false,
+                                    "factor must be a finite number from -5.0 through 10.0");
+}
+int physics_get_ragdoll_linear_damping(lua_State* L) {
+    return push_float_getter(L, "get_ragdoll_linear_damping", script(L).owner.requirements.get_ragdoll_linear_damping, -1.0f);
+}
+int physics_set_ragdoll_linear_damping(lua_State* L) {
+    return apply_tracked_num_setter(L, "physics_ragdoll_linear_damping", -1.0, 50.0, false,
+                                    "damping must be a finite number from -1.0 through 50.0");
+}
+int physics_get_ragdoll_angular_damping(lua_State* L) {
+    return push_float_getter(L, "get_ragdoll_angular_damping", script(L).owner.requirements.get_ragdoll_angular_damping, -1.0f);
+}
+int physics_set_ragdoll_angular_damping(lua_State* L) {
+    return apply_tracked_num_setter(L, "physics_ragdoll_angular_damping", -1.0, 50.0, false,
+                                    "damping must be a finite number from -1.0 through 50.0");
+}
+int physics_apply_ragdoll_impulse(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (!s.owner.requirements.apply_ragdoll_impulse)
+        return failure(L, "ragdoll impulse control unavailable");
+    const int top = lua_gettop(L);
+    if (top != 3 && top != 4)
+        return failure(L, "apply_ragdoll_impulse expects (ix, iy, iz) or (actor_key_or_nil, ix, iy, iz)");
+    uint32_t actor_key = 0;
+    int arg_idx = 1;
+    if (top == 4) {
+        if (!lua_isnil(L, 1)) {
+            if (lua_type(L, 1) != LUA_TNUMBER) return failure(L, "actor_key must be nil or a non-negative integer");
+            const double v = lua_tonumber(L, 1);
+            if (!std::isfinite(v) || v != std::floor(v) || v < 0.0 || v > 4294967295.0)
+                return failure(L, "actor_key must be nil or a non-negative integer");
+            actor_key = static_cast<uint32_t>(v);
+        }
+        arg_idx = 2;
+    }
+    double vals[3]{};
+    for (int i = 0; i < 3; ++i) {
+        if (lua_type(L, arg_idx + i) != LUA_TNUMBER) return failure(L, "impulse components must be finite numbers");
+        vals[i] = lua_tonumber(L, arg_idx + i);
+        if (!std::isfinite(vals[i])) return failure(L, "impulse components must be finite numbers");
+    }
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.apply_ragdoll_impulse(
+            s.owner.requirements.user, actor_key,
+            static_cast<float>(vals[0]), static_cast<float>(vals[1]), static_cast<float>(vals[2]), reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed applying ragdoll impulse" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int physics_blast_ragdolls(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (!s.owner.requirements.blast_ragdolls)
+        return failure(L, "ragdoll blast control unavailable");
+    const int top = lua_gettop(L);
+    if (top < 5 || top > 6)
+        return failure(L, "blast_ragdolls expects (cx, cy, cz, radius, strength [, upward])");
+    double nums[5]{};
+    for (int i = 0; i < 5; ++i) {
+        if (lua_type(L, i + 1) != LUA_TNUMBER) return failure(L, "blast parameters must be finite numbers");
+        nums[i] = lua_tonumber(L, i + 1);
+        if (!std::isfinite(nums[i])) return failure(L, "blast parameters must be finite numbers");
+    }
+    if (nums[3] <= 0.0 || nums[3] > 100000.0)
+        return failure(L, "radius must be a positive finite number");
+    double upward = 0.0;
+    if (top == 6 && !lua_isnil(L, 6)) {
+        if (lua_type(L, 6) != LUA_TNUMBER) return failure(L, "upward impulse must be a finite number");
+        upward = lua_tonumber(L, 6);
+        if (!std::isfinite(upward)) return failure(L, "upward impulse must be a finite number");
+    }
+    uint32_t applied = 0;
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.blast_ragdolls(
+            s.owner.requirements.user,
+            static_cast<float>(nums[0]), static_cast<float>(nums[1]), static_cast<float>(nums[2]),
+            static_cast<float>(nums[3]), static_cast<float>(nums[4]), static_cast<float>(upward),
+            applied, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed blasting ragdolls" : reason.c_str());
+    lua_pushinteger(L, static_cast<lua_Integer>(applied));
+    return 1;
+}
+int physics_trigger_fall(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (!s.owner.requirements.trigger_living_fall)
+        return failure(L, "living fall control unavailable");
+    const int top = lua_gettop(L);
+    if (top > 2) return failure(L, "trigger_fall expects ([actor_key_or_nil [, options]])");
+    uint32_t actor_key = 0;
+    int opts_idx = 0;
+    if (top >= 1 && !lua_isnil(L, 1)) {
+        if (lua_type(L, 1) == LUA_TTABLE && top == 1) {
+            opts_idx = 1;
+        } else if (lua_type(L, 1) == LUA_TNUMBER) {
+            const double v = lua_tonumber(L, 1);
+            if (!std::isfinite(v) || v != std::floor(v) || v < 0.0 || v > 4294967295.0)
+                return failure(L, "actor_key must be nil or a non-negative integer");
+            actor_key = static_cast<uint32_t>(v);
+        } else {
+            return failure(L, "actor_key must be nil, a non-negative integer, or an options table");
+        }
+    }
+    if (top == 2 && !lua_isnil(L, 2)) {
+        if (opts_idx != 0 || lua_type(L, 2) != LUA_TTABLE)
+            return failure(L, "trigger_fall options must be a table");
+        opts_idx = 2;
+    }
+    float ix = 0.0f, iy = 0.0f, iz = 0.0f;
+    bool cliff_fall = true;
+    if (opts_idx != 0) {
+        auto read_opt_f = [&](const char* key, float& dst) -> const char* {
+            lua_getfield(L, opts_idx, key);
+            if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+            if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return "fall impulse must be a number"; }
+            const double v = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+            if (!std::isfinite(v) || v < -5000.0 || v > 5000.0) return "fall impulse out of range";
+            dst = static_cast<float>(v);
+            return nullptr;
+        };
+        if (const char* e = read_opt_f("ix", ix)) return failure(L, e);
+        if (const char* e = read_opt_f("iy", iy)) return failure(L, e);
+        if (const char* e = read_opt_f("iz", iz)) return failure(L, e);
+        lua_getfield(L, opts_idx, "cliff_fall");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TBOOLEAN) { lua_pop(L, 1); return failure(L, "cliff_fall must be a boolean"); }
+            cliff_fall = (lua_toboolean(L, -1) != 0);
+        }
+        lua_pop(L, 1);
+        lua_getfield(L, opts_idx, "impulse");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TTABLE) { lua_pop(L, 1); return failure(L, "impulse must be a table"); }
+            const int itbl = lua_gettop(L);
+            auto read_vec = [&](const char* k, int idx, float& dst) -> const char* {
+                lua_getfield(L, itbl, k);
+                if (lua_isnil(L, -1)) {
+                    lua_pop(L, 1);
+                    lua_rawgeti(L, itbl, idx);
+                }
+                if (lua_isnil(L, -1)) { lua_pop(L, 1); return nullptr; }
+                if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return "impulse components must be numbers"; }
+                const double v = lua_tonumber(L, -1);
+                lua_pop(L, 1);
+                if (!std::isfinite(v) || v < -5000.0 || v > 5000.0) return "impulse component out of range";
+                dst = static_cast<float>(v);
+                return nullptr;
+            };
+            if (const char* e = read_vec("x", 1, ix)) { lua_pop(L, 1); return failure(L, e); }
+            if (const char* e = read_vec("y", 2, iy)) { lua_pop(L, 1); return failure(L, e); }
+            if (const char* e = read_vec("z", 3, iz)) { lua_pop(L, 1); return failure(L, e); }
+        }
+        lua_pop(L, 1);
+    }
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.trigger_living_fall(
+            s.owner.requirements.user, actor_key, ix, iy, iz, cliff_fall, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed triggering living fall" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int physics_get_destruction_fragility(lua_State* L) {
+    return push_int_getter(L, "get_destruction_fragility", script(L).owner.requirements.get_destruction_fragility, 0);
+}
+int physics_set_destruction_fragility(lua_State* L) {
+    return apply_tracked_num_setter(L, "physics_destruction_fragility", 0.0, 10.0, true,
+                                    "fragility must be an integer from 0 through 10");
+}
+int physics_get_destruction_easy_shatter(lua_State* L) {
+    return push_bool_getter(L, "get_destruction_easy_shatter", script(L).owner.requirements.get_destruction_easy_shatter, false);
+}
+int physics_set_destruction_easy_shatter(lua_State* L) {
+    return apply_tracked_bool_setter(L, "physics_destruction_easy_shatter");
+}
+int physics_get_destruction_contact_break_scale(lua_State* L) {
+    return push_float_getter(L, "get_destruction_contact_break_scale", script(L).owner.requirements.get_destruction_contact_break_scale, 1.0f);
+}
+int physics_set_destruction_contact_break_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "physics_destruction_contact_scale", 0.05, 20.0, false,
+                                    "scale must be a finite number from 0.05 through 20.0");
+}
+int physics_get_destruction_debris_scatter_scale(lua_State* L) {
+    return push_float_getter(L, "get_destruction_debris_scatter_scale", script(L).owner.requirements.get_destruction_debris_scatter_scale, 1.0f);
+}
+int physics_set_destruction_debris_scatter_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "physics_destruction_scatter_scale", 0.0, 10.0, false,
+                                    "scale must be a finite number from 0.0 through 10.0");
+}
+int physics_get_destruction_debris_gravity_factor(lua_State* L) {
+    return push_float_getter(L, "get_destruction_debris_gravity_factor", script(L).owner.requirements.get_destruction_debris_gravity_factor, 1.0f);
+}
+int physics_set_destruction_debris_gravity_factor(lua_State* L) {
+    return apply_tracked_num_setter(L, "physics_destruction_debris_gravity", -5.0, 10.0, false,
+                                    "factor must be a finite number from -5.0 through 10.0");
+}
+int physics_get_destruction_debris_linear_damping(lua_State* L) {
+    return push_float_getter(L, "get_destruction_debris_linear_damping", script(L).owner.requirements.get_destruction_debris_linear_damping, -1.0f);
+}
+int physics_set_destruction_debris_linear_damping(lua_State* L) {
+    return apply_tracked_num_setter(L, "physics_destruction_debris_lin_damp", -1.0, 50.0, false,
+                                    "damping must be a finite number from -1.0 through 50.0");
+}
+int physics_get_destruction_debris_angular_damping(lua_State* L) {
+    return push_float_getter(L, "get_destruction_debris_angular_damping", script(L).owner.requirements.get_destruction_debris_angular_damping, -1.0f);
+}
+int physics_set_destruction_debris_angular_damping(lua_State* L) {
+    return apply_tracked_num_setter(L, "physics_destruction_debris_ang_damp", -1.0, 50.0, false,
+                                    "damping must be a finite number from -1.0 through 50.0");
+}
+int physics_get_destruction_debris_mass(lua_State* L) {
+    return push_float_getter(L, "get_destruction_debris_mass", script(L).owner.requirements.get_destruction_debris_mass, -1.0f);
+}
+int physics_set_destruction_debris_mass(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_gettop(L) == 1 && lua_type(L, 1) == LUA_TNUMBER) {
+        const double v = lua_tonumber(L, 1);
+        if (!std::isfinite(v) || (std::fabs(v + 1.0) > 1e-4 && (v < 0.5 || v > 500.0)))
+            return failure(L, "debris_mass must be -1.0 (vanilla) or a finite number from 0.5 through 500.0");
+    }
+    return apply_tracked_num_setter(L, "physics_destruction_debris_mass", -1.0, 500.0, false,
+                                    "debris_mass must be -1.0 (vanilla) or a finite number from 0.5 through 500.0");
+}
+int physics_wake_area(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (!s.owner.requirements.wake_physics_area)
+        return failure(L, "physics area wake unavailable");
+    const int top = lua_gettop(L);
+    bool has_center = false;
+    double cx = 0.0, cy = 0.0, cz = 0.0, radius = 12.0;
+    if (top == 0) {
+        has_center = false;
+    } else if (top == 1) {
+        if (!lua_isnil(L, 1)) {
+            if (lua_type(L, 1) != LUA_TNUMBER) return failure(L, "radius must be a finite number");
+            radius = lua_tonumber(L, 1);
+            if (!std::isfinite(radius) || radius < 0.5 || radius > 200.0)
+                return failure(L, "radius must be a finite number from 0.5 through 200.0");
+        }
+    } else if (top == 3 || top == 4) {
+        has_center = true;
+        double xyz[3]{};
+        for (int i = 0; i < 3; ++i) {
+            if (lua_type(L, i + 1) != LUA_TNUMBER) return failure(L, "center coordinates must be finite numbers");
+            xyz[i] = lua_tonumber(L, i + 1);
+            if (!std::isfinite(xyz[i])) return failure(L, "center coordinates must be finite numbers");
+        }
+        cx = xyz[0]; cy = xyz[1]; cz = xyz[2];
+        if (top == 4 && !lua_isnil(L, 4)) {
+            if (lua_type(L, 4) != LUA_TNUMBER) return failure(L, "radius must be a finite number");
+            radius = lua_tonumber(L, 4);
+            if (!std::isfinite(radius) || radius < 0.5 || radius > 200.0)
+                return failure(L, "radius must be a finite number from 0.5 through 200.0");
+        }
+    } else {
+        return failure(L, "wake_area expects ([radius]) or (x, y, z [, radius])");
+    }
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.wake_physics_area(
+            s.owner.requirements.user, has_center,
+            static_cast<float>(cx), static_cast<float>(cy), static_cast<float>(cz),
+            static_cast<float>(radius), reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed waking physics area" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int physics_get_world_gravity_scale(lua_State* L) {
+    return push_float_getter(L, "get_world_gravity_scale", script(L).owner.requirements.get_world_gravity_scale, 1.0f);
+}
+int physics_set_world_gravity_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "physics_world_gravity_scale", 0.0, 5.0, false,
+                                    "scale must be a finite number from 0.0 through 5.0");
+}
+int apply_tracked_sentinel_num_setter(lua_State* L, const char* gp_key, double lo, double hi, const char* msg) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_gettop(L) != 1 || lua_type(L, 1) != LUA_TNUMBER)
+        return failure(L, msg);
+    const double v = lua_tonumber(L, 1);
+    if (!std::isfinite(v) || (std::fabs(v + 1.0) > 1e-4 && (v < lo || v > hi)))
+        return failure(L, msg);
+    const double norm = (std::fabs(v + 1.0) <= 1e-4) ? -1.0 : v;
+    std::string err;
+    if (!apply_gameplay_tweak_num(s, gp_key, norm, err))
+        return failure(L, err.empty() ? "physics control unavailable" : err.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int physics_get_destruction_damage_scale(lua_State* L) {
+    return push_float_getter(L, "get_destruction_damage_scale", script(L).owner.requirements.get_destruction_damage_scale, 1.0f);
+}
+int physics_set_destruction_damage_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "physics_destruction_damage_scale", 0.1, 100.0, false,
+                                    "scale must be a finite number from 0.1 through 100.0");
+}
+int physics_get_destruction_one_hit_destroy(lua_State* L) {
+    return push_bool_getter(L, "get_destruction_one_hit_destroy", script(L).owner.requirements.get_destruction_one_hit_destroy, false);
+}
+int physics_set_destruction_one_hit_destroy(lua_State* L) {
+    return apply_tracked_bool_setter(L, "physics_destruction_one_hit");
+}
+int physics_get_destruction_chain_reaction_scale(lua_State* L) {
+    return push_float_getter(L, "get_destruction_chain_reaction_scale", script(L).owner.requirements.get_destruction_chain_reaction_scale, 1.0f);
+}
+int physics_set_destruction_chain_reaction_scale(lua_State* L) {
+    return apply_tracked_num_setter(L, "physics_destruction_chain_scale", 0.1, 20.0, false,
+                                    "scale must be a finite number from 0.1 through 20.0");
+}
+int physics_get_destruction_debris_no_cull(lua_State* L) {
+    return push_bool_getter(L, "get_destruction_debris_no_cull", script(L).owner.requirements.get_destruction_debris_no_cull, false);
+}
+int physics_set_destruction_debris_no_cull(lua_State* L) {
+    return apply_tracked_bool_setter(L, "physics_destruction_debris_no_cull");
+}
+int physics_get_destruction_debris_restitution(lua_State* L) {
+    return push_float_getter(L, "get_destruction_debris_restitution", script(L).owner.requirements.get_destruction_debris_restitution, -1.0f);
+}
+int physics_set_destruction_debris_restitution(lua_State* L) {
+    return apply_tracked_sentinel_num_setter(L, "physics_destruction_debris_restit", 0.0, 0.98,
+                                             "debris_restitution must be -1.0 (vanilla) or a finite number from 0.0 through 0.98");
+}
+int physics_get_destruction_debris_friction(lua_State* L) {
+    return push_float_getter(L, "get_destruction_debris_friction", script(L).owner.requirements.get_destruction_debris_friction, -1.0f);
+}
+int physics_set_destruction_debris_friction(lua_State* L) {
+    return apply_tracked_sentinel_num_setter(L, "physics_destruction_debris_friction", 0.0, 4.0,
+                                             "debris_friction must be -1.0 (vanilla) or a finite number from 0.0 through 4.0");
+}
+int physics_get_destruction_debris_max_linear_speed(lua_State* L) {
+    return push_float_getter(L, "get_destruction_debris_max_linear_speed", script(L).owner.requirements.get_destruction_debris_max_linear_speed, -1.0f);
+}
+int physics_set_destruction_debris_max_linear_speed(lua_State* L) {
+    return apply_tracked_sentinel_num_setter(L, "physics_destruction_debris_max_lin", 1.0, 500.0,
+                                             "debris_max_linear_speed must be -1.0 (vanilla) or a finite number from 1.0 through 500.0");
+}
+int physics_get_destruction_debris_max_angular_speed(lua_State* L) {
+    return push_float_getter(L, "get_destruction_debris_max_angular_speed", script(L).owner.requirements.get_destruction_debris_max_angular_speed, -1.0f);
+}
+int physics_set_destruction_debris_max_angular_speed(lua_State* L) {
+    return apply_tracked_sentinel_num_setter(L, "physics_destruction_debris_max_ang", 1.0, 500.0,
+                                             "debris_max_angular_speed must be -1.0 (vanilla) or a finite number from 1.0 through 500.0");
+}
+int physics_get_destruction_debris_density(lua_State* L) {
+    return push_float_getter(L, "get_destruction_debris_density", script(L).owner.requirements.get_destruction_debris_density, -1.0f);
+}
+int physics_set_destruction_debris_density(lua_State* L) {
+    return apply_tracked_sentinel_num_setter(L, "physics_destruction_debris_density", 0.01, 100.0,
+                                             "debris_density must be -1.0 (vanilla) or a finite number from 0.01 through 100.0");
+}
+int physics_get_destruction_unlock_disabled(lua_State* L) {
+    return push_int_getter(L, "get_destruction_unlock_disabled", script(L).owner.requirements.get_destruction_unlock_disabled, 0);
+}
+int physics_set_destruction_unlock_disabled(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_gettop(L) != 1)
+        return failure(L, "set_destruction_unlock_disabled takes one argument (0..2 or mode string)");
+    int32_t mode = 0;
+    if (lua_type(L, 1) == LUA_TNUMBER) {
+        const double v = lua_tonumber(L, 1);
+        if (!std::isfinite(v) || v != std::floor(v) || v < 0.0 || v > 2.0)
+            return failure(L, "unlock_disabled_destructibles must be an integer 0..2 or 'off'/'safe_world_props'/'all_fractured_sandbox'");
+        mode = static_cast<int32_t>(v);
+    } else if (lua_type(L, 1) == LUA_TSTRING) {
+        std::size_t len = 0;
+        const char* raw = lua_tolstring(L, 1, &len);
+        std::string lower(raw ? raw : "", len);
+        for (char& ch : lower) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        if (lower == "off" || lower == "0") mode = 0;
+        else if (lower == "safe_world_props" || lower == "1") mode = 1;
+        else if (lower == "all_fractured_sandbox" || lower == "2") mode = 2;
+        else
+            return failure(L, "unlock_disabled_destructibles must be 'off', 'safe_world_props', 'all_fractured_sandbox', or integer 0..2");
+    } else {
+        return failure(L, "unlock_disabled_destructibles must be an integer 0..2 or mode string");
+    }
+    std::string err;
+    if (!apply_gameplay_tweak_num(s, "physics_destruction_unlock_disabled", static_cast<double>(mode), err))
+        return failure(L, err.empty() ? "destruction control unavailable" : err.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int physics_get_air_density(lua_State* L) {
+    return push_float_getter(L, "get_air_density", script(L).owner.requirements.get_air_density, -1.0f);
+}
+int physics_set_air_density(lua_State* L) {
+    return apply_tracked_sentinel_num_setter(L, "physics_air_density", 0.0, 20.0,
+                                             "air_density must be -1.0 (vanilla) or a finite number from 0.0 through 20.0");
+}
+int physics_break_radius(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (!s.owner.requirements.break_radius)
+        return failure(L, "radial destruction control unavailable");
+    const int top = lua_gettop(L);
+    bool has_center = false;
+    double cx = 0.0, cy = 0.0, cz = 0.0, radius = 12.0;
+    int32_t attack_level = 10;
+    auto read_rad = [&](int idx) -> const char* {
+        if (lua_isnoneornil(L, idx)) return nullptr;
+        if (lua_type(L, idx) != LUA_TNUMBER) return "radius must be a finite number";
+        radius = lua_tonumber(L, idx);
+        if (!std::isfinite(radius) || radius < 0.5 || radius > 50.0)
+            return "radius must be a finite number from 0.5 through 50.0";
+        return nullptr;
+    };
+    auto read_lvl = [&](int idx) -> const char* {
+        if (lua_isnoneornil(L, idx)) return nullptr;
+        if (lua_type(L, idx) != LUA_TNUMBER) return "attack_level must be an integer from 1 through 10";
+        const double v = lua_tonumber(L, idx);
+        if (!std::isfinite(v) || v != std::floor(v) || v < 1.0 || v > 10.0)
+            return "attack_level must be an integer from 1 through 10";
+        attack_level = static_cast<int32_t>(v);
+        return nullptr;
+    };
+    if (top <= 2) {
+        has_center = false;
+        if (top >= 1) { if (const char* e = read_rad(1)) return failure(L, e); }
+        if (top >= 2) { if (const char* e = read_lvl(2)) return failure(L, e); }
+    } else if (top == 4 || top == 5) {
+        has_center = true;
+        double xyz[3]{};
+        for (int i = 0; i < 3; ++i) {
+            if (lua_type(L, i + 1) != LUA_TNUMBER) return failure(L, "center coordinates must be finite numbers");
+            xyz[i] = lua_tonumber(L, i + 1);
+            if (!std::isfinite(xyz[i])) return failure(L, "center coordinates must be finite numbers");
+        }
+        cx = xyz[0]; cy = xyz[1]; cz = xyz[2];
+        if (const char* e = read_rad(4)) return failure(L, e);
+        if (top == 5) { if (const char* e = read_lvl(5)) return failure(L, e); }
+    } else {
+        return failure(L, "break_radius expects ([radius [, attack_level]]) or (x, y, z, radius [, attack_level])");
+    }
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.break_radius(
+            s.owner.requirements.user, has_center,
+            static_cast<float>(cx), static_cast<float>(cy), static_cast<float>(cz),
+            static_cast<float>(radius), attack_level, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed triggering radial destruction" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int physics_blast_bodies(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (!s.owner.requirements.blast_bodies)
+        return failure(L, "body blast control unavailable");
+    const int top = lua_gettop(L);
+    bool has_center = false;
+    double cx = 0.0, cy = 0.0, cz = 0.0;
+    double radius = 16.0, strength = 18.0;
+    double upward = 0.35, max_vel = 45.0;
+    bool affect_debris = true, affect_ragdolls = true;
+    int opts_idx = 0;
+    auto read_rad = [&](int idx) -> const char* {
+        if (lua_isnoneornil(L, idx)) return nullptr;
+        if (lua_type(L, idx) != LUA_TNUMBER) return "radius must be a finite number";
+        radius = lua_tonumber(L, idx);
+        if (!std::isfinite(radius) || radius < 0.5 || radius > 100.0)
+            return "radius must be a finite number from 0.5 through 100.0";
+        return nullptr;
+    };
+    auto read_str = [&](int idx) -> const char* {
+        if (lua_isnoneornil(L, idx)) return nullptr;
+        if (lua_type(L, idx) != LUA_TNUMBER) return "strength must be a finite number";
+        strength = lua_tonumber(L, idx);
+        if (!std::isfinite(strength) || strength < 0.0 || strength > 200.0)
+            return "strength must be a finite number from 0.0 through 200.0";
+        return nullptr;
+    };
+    if (top <= 3) {
+        has_center = false;
+        if (top == 1 && lua_type(L, 1) == LUA_TTABLE) {
+            opts_idx = 1;
+        } else {
+            if (top >= 1) { if (const char* e = read_rad(1)) return failure(L, e); }
+            if (top == 2 && lua_type(L, 2) == LUA_TTABLE) {
+                opts_idx = 2;
+            } else {
+                if (top >= 2) { if (const char* e = read_str(2)) return failure(L, e); }
+                if (top == 3 && !lua_isnil(L, 3)) {
+                    if (lua_type(L, 3) != LUA_TTABLE) return failure(L, "blast_bodies opts must be a table");
+                    opts_idx = 3;
+                }
+            }
+        }
+    } else if (top == 5 || top == 6) {
+        has_center = true;
+        double xyz[3]{};
+        for (int i = 0; i < 3; ++i) {
+            if (lua_type(L, i + 1) != LUA_TNUMBER) return failure(L, "center coordinates must be finite numbers");
+            xyz[i] = lua_tonumber(L, i + 1);
+            if (!std::isfinite(xyz[i])) return failure(L, "center coordinates must be finite numbers");
+        }
+        cx = xyz[0]; cy = xyz[1]; cz = xyz[2];
+        if (const char* e = read_rad(4)) return failure(L, e);
+        if (const char* e = read_str(5)) return failure(L, e);
+        if (top == 6 && !lua_isnil(L, 6)) {
+            if (lua_type(L, 6) != LUA_TTABLE) return failure(L, "blast_bodies opts must be a table");
+            opts_idx = 6;
+        }
+    } else {
+        return failure(L, "blast_bodies expects ([radius [, strength [, opts]]]) or (x, y, z, radius, strength [, opts])");
+    }
+    if (opts_idx != 0) {
+        lua_getfield(L, opts_idx, "upward");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return failure(L, "upward must be a finite number"); }
+            upward = lua_tonumber(L, -1);
+            if (!std::isfinite(upward) || upward < -100.0 || upward > 150.0) { lua_pop(L, 1); return failure(L, "upward must be from -100.0 through 150.0"); }
+        }
+        lua_pop(L, 1);
+        lua_getfield(L, opts_idx, "max_vel");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return failure(L, "max_vel must be a finite number"); }
+            max_vel = lua_tonumber(L, -1);
+            if (!std::isfinite(max_vel) || max_vel < 1.0 || max_vel > 500.0) { lua_pop(L, 1); return failure(L, "max_vel must be from 1.0 through 500.0"); }
+        }
+        lua_pop(L, 1);
+        lua_getfield(L, opts_idx, "affect_debris");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TBOOLEAN) { lua_pop(L, 1); return failure(L, "affect_debris must be a boolean"); }
+            affect_debris = (lua_toboolean(L, -1) != 0);
+        }
+        lua_pop(L, 1);
+        lua_getfield(L, opts_idx, "affect_ragdolls");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TBOOLEAN) { lua_pop(L, 1); return failure(L, "affect_ragdolls must be a boolean"); }
+            affect_ragdolls = (lua_toboolean(L, -1) != 0);
+        }
+        lua_pop(L, 1);
+    }
+    uint32_t count = 0;
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.blast_bodies(
+            s.owner.requirements.user, has_center,
+            static_cast<float>(cx), static_cast<float>(cy), static_cast<float>(cz),
+            static_cast<float>(radius), static_cast<float>(strength),
+            static_cast<float>(upward), static_cast<float>(max_vel),
+            affect_debris, affect_ragdolls, count, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed blasting physics bodies" : reason.c_str());
+    lua_pushinteger(L, static_cast<lua_Integer>(count));
+    return 1;
+}
+int physics_vortex_step(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (!s.owner.requirements.vortex_step)
+        return failure(L, "vortex control unavailable");
+    const int top = lua_gettop(L);
+    bool has_center = false;
+    double cx = 0.0, cy = 0.0, cz = 0.0;
+    double radius = 16.0, pull = 14.0, swirl = 18.0, lift = 4.0, max_vel = 40.0;
+    int opts_idx = 0;
+    auto read_num = [&](int idx, double& dst, double lo, double hi, const char* msg) -> const char* {
+        if (lua_isnoneornil(L, idx)) return nullptr;
+        if (lua_type(L, idx) != LUA_TNUMBER) return msg;
+        const double v = lua_tonumber(L, idx);
+        if (!std::isfinite(v) || v < lo || v > hi) return msg;
+        dst = v;
+        return nullptr;
+    };
+    if (top <= 5) {
+        has_center = false;
+        if (top >= 1) { if (const char* e = read_num(1, radius, 0.5, 100.0, "radius must be a finite number from 0.5 through 100.0")) return failure(L, e); }
+        if (top >= 2) { if (const char* e = read_num(2, pull, -100.0, 200.0, "pull must be a finite number from -100.0 through 200.0")) return failure(L, e); }
+        if (top >= 3) { if (const char* e = read_num(3, swirl, -200.0, 200.0, "swirl must be a finite number from -200.0 through 200.0")) return failure(L, e); }
+        if (top >= 4) { if (const char* e = read_num(4, lift, -100.0, 200.0, "lift must be a finite number from -100.0 through 200.0")) return failure(L, e); }
+        if (top == 5 && !lua_isnil(L, 5)) {
+            if (lua_type(L, 5) != LUA_TTABLE) return failure(L, "vortex_step opts must be a table");
+            opts_idx = 5;
+        }
+    } else if (top == 7 || top == 8) {
+        has_center = true;
+        double xyz[3]{};
+        for (int i = 0; i < 3; ++i) {
+            if (lua_type(L, i + 1) != LUA_TNUMBER) return failure(L, "center coordinates must be finite numbers");
+            xyz[i] = lua_tonumber(L, i + 1);
+            if (!std::isfinite(xyz[i])) return failure(L, "center coordinates must be finite numbers");
+        }
+        cx = xyz[0]; cy = xyz[1]; cz = xyz[2];
+        if (const char* e = read_num(4, radius, 0.5, 100.0, "radius must be a finite number from 0.5 through 100.0")) return failure(L, e);
+        if (const char* e = read_num(5, pull, -100.0, 200.0, "pull must be a finite number from -100.0 through 200.0")) return failure(L, e);
+        if (const char* e = read_num(6, swirl, -200.0, 200.0, "swirl must be a finite number from -200.0 through 200.0")) return failure(L, e);
+        if (const char* e = read_num(7, lift, -100.0, 200.0, "lift must be a finite number from -100.0 through 200.0")) return failure(L, e);
+        if (top == 8 && !lua_isnil(L, 8)) {
+            if (lua_type(L, 8) != LUA_TTABLE) return failure(L, "vortex_step opts must be a table");
+            opts_idx = 8;
+        }
+    } else {
+        return failure(L, "vortex_step expects ([radius [, pull [, swirl [, lift [, opts]]]]]) or (x, y, z, radius, pull, swirl, lift [, opts])");
+    }
+    if (opts_idx != 0) {
+        lua_getfield(L, opts_idx, "max_vel");
+        if (!lua_isnil(L, -1)) {
+            if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return failure(L, "max_vel must be a finite number"); }
+            max_vel = lua_tonumber(L, -1);
+            if (!std::isfinite(max_vel) || max_vel < 1.0 || max_vel > 500.0) { lua_pop(L, 1); return failure(L, "max_vel must be from 1.0 through 500.0"); }
+        }
+        lua_pop(L, 1);
+    }
+    uint32_t count = 0;
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.vortex_step(
+            s.owner.requirements.user, has_center,
+            static_cast<float>(cx), static_cast<float>(cy), static_cast<float>(cz),
+            static_cast<float>(radius), static_cast<float>(pull),
+            static_cast<float>(swirl), static_cast<float>(lift),
+            static_cast<float>(max_vel), count, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed stepping physics vortex" : reason.c_str());
+    lua_pushinteger(L, static_cast<lua_Integer>(count));
+    return 1;
+}
+int physics_antigrav_pulse(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (!s.owner.requirements.antigrav_pulse)
+        return failure(L, "antigrav pulse control unavailable");
+    const int top = lua_gettop(L);
+    bool has_center = false;
+    double cx = 0.0, cy = 0.0, cz = 0.0;
+    double radius = 16.0, lift_vel = 6.0, duration_sec = 4.0, spin_vel = 1.5;
+    auto read_num = [&](int idx, double& dst, double lo, double hi, const char* msg) -> const char* {
+        if (lua_isnoneornil(L, idx)) return nullptr;
+        if (lua_type(L, idx) != LUA_TNUMBER) return msg;
+        const double v = lua_tonumber(L, idx);
+        if (!std::isfinite(v) || v < lo || v > hi) return msg;
+        dst = v;
+        return nullptr;
+    };
+    if (top <= 4) {
+        has_center = false;
+        if (top >= 1) { if (const char* e = read_num(1, radius, 0.5, 100.0, "radius must be a finite number from 0.5 through 100.0")) return failure(L, e); }
+        if (top >= 2) { if (const char* e = read_num(2, lift_vel, -100.0, 100.0, "lift_vel must be a finite number from -100.0 through 100.0")) return failure(L, e); }
+        if (top >= 3) { if (const char* e = read_num(3, duration_sec, 0.1, 60.0, "duration_sec must be a finite number from 0.1 through 60.0")) return failure(L, e); }
+        if (top >= 4) { if (const char* e = read_num(4, spin_vel, -50.0, 50.0, "spin_vel must be a finite number from -50.0 through 50.0")) return failure(L, e); }
+    } else if (top == 6 || top == 7) {
+        has_center = true;
+        double xyz[3]{};
+        for (int i = 0; i < 3; ++i) {
+            if (lua_type(L, i + 1) != LUA_TNUMBER) return failure(L, "center coordinates must be finite numbers");
+            xyz[i] = lua_tonumber(L, i + 1);
+            if (!std::isfinite(xyz[i])) return failure(L, "center coordinates must be finite numbers");
+        }
+        cx = xyz[0]; cy = xyz[1]; cz = xyz[2];
+        if (const char* e = read_num(4, radius, 0.5, 100.0, "radius must be a finite number from 0.5 through 100.0")) return failure(L, e);
+        if (const char* e = read_num(5, lift_vel, -100.0, 100.0, "lift_vel must be a finite number from -100.0 through 100.0")) return failure(L, e);
+        if (const char* e = read_num(6, duration_sec, 0.1, 60.0, "duration_sec must be a finite number from 0.1 through 60.0")) return failure(L, e);
+        if (top == 7) { if (const char* e = read_num(7, spin_vel, -50.0, 50.0, "spin_vel must be a finite number from -50.0 through 50.0")) return failure(L, e); }
+    } else {
+        return failure(L, "antigrav_pulse expects ([radius [, lift_vel [, duration_sec [, spin_vel]]]]) or (x, y, z, radius, lift_vel, duration_sec [, spin_vel])");
+    }
+    uint32_t count = 0;
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.antigrav_pulse(
+            s.owner.requirements.user, has_center,
+            static_cast<float>(cx), static_cast<float>(cy), static_cast<float>(cz),
+            static_cast<float>(radius), static_cast<float>(lift_vel),
+            static_cast<float>(duration_sec), static_cast<float>(spin_vel),
+            count, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed triggering antigrav pulse" : reason.c_str());
+    lua_pushinteger(L, static_cast<lua_Integer>(count));
+    return 1;
+}
+int physics_apply_bone_impulse(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (!s.owner.requirements.apply_bone_impulse)
+        return failure(L, "bone impulse control unavailable");
+    const int top = lua_gettop(L);
+    if (top != 6 && top != 7)
+        return failure(L, "apply_bone_impulse expects (actor_key_or_nil, bone_name_or_xyz, dx, dy, dz, mag [, opts])");
+    uint32_t actor_key = 0;
+    if (!lua_isnil(L, 1)) {
+        if (lua_type(L, 1) != LUA_TNUMBER) return failure(L, "actor_key must be nil or a non-negative integer");
+        const double v = lua_tonumber(L, 1);
+        if (!std::isfinite(v) || v != std::floor(v) || v < 0.0 || v > 4294967295.0)
+            return failure(L, "actor_key must be nil or a non-negative integer");
+        actor_key = static_cast<uint32_t>(v);
+    }
+    std::string bone_name;
+    bool has_world_point = false;
+    double px = 0.0, py = 0.0, pz = 0.0;
+    if (lua_type(L, 2) == LUA_TSTRING) {
+        std::size_t len = 0;
+        const char* raw = lua_tolstring(L, 2, &len);
+        if (!raw || len == 0 || len > 128) return failure(L, "bone_name must be a non-empty string");
+        bone_name.assign(raw, len);
+    } else if (lua_type(L, 2) == LUA_TTABLE) {
+        has_world_point = true;
+        auto read_pt = [&](const char* k, int idx, double& dst) -> bool {
+            lua_getfield(L, 2, k);
+            if (lua_isnil(L, -1)) {
+                lua_pop(L, 1);
+                lua_rawgeti(L, 2, idx);
+            }
+            if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return false; }
+            const double v = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+            if (!std::isfinite(v)) return false;
+            dst = v;
+            return true;
+        };
+        if (!read_pt("x", 1, px) || !read_pt("y", 2, py) || !read_pt("z", 3, pz))
+            return failure(L, "world point table must contain finite x, y, z (or [1], [2], [3]) numbers");
+    } else {
+        return failure(L, "bone_name_or_xyz must be a bone name string or {x, y, z} table");
+    }
+    double dir[3]{};
+    for (int i = 0; i < 3; ++i) {
+        if (lua_type(L, 3 + i) != LUA_TNUMBER) return failure(L, "direction components must be finite numbers");
+        dir[i] = lua_tonumber(L, 3 + i);
+        if (!std::isfinite(dir[i])) return failure(L, "direction components must be finite numbers");
+    }
+    if (lua_type(L, 6) != LUA_TNUMBER) return failure(L, "magnitude must be a finite number from 0.0 through 500.0");
+    const double mag = lua_tonumber(L, 6);
+    if (!std::isfinite(mag) || mag < 0.0 || mag > 500.0)
+        return failure(L, "magnitude must be a finite number from 0.0 through 500.0");
+    bool spinless = false;
+    if (top == 7 && !lua_isnil(L, 7)) {
+        if (lua_type(L, 7) == LUA_TBOOLEAN) {
+            spinless = (lua_toboolean(L, 7) != 0);
+        } else if (lua_type(L, 7) == LUA_TTABLE) {
+            lua_getfield(L, 7, "spinless");
+            if (!lua_isnil(L, -1)) {
+                if (lua_type(L, -1) != LUA_TBOOLEAN) { lua_pop(L, 1); return failure(L, "spinless must be a boolean"); }
+                spinless = (lua_toboolean(L, -1) != 0);
+            }
+            lua_pop(L, 1);
+        } else {
+            return failure(L, "apply_bone_impulse opts must be a table or boolean");
+        }
+    }
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.apply_bone_impulse(
+            s.owner.requirements.user, actor_key, bone_name, has_world_point,
+            static_cast<float>(px), static_cast<float>(py), static_cast<float>(pz),
+            static_cast<float>(dir[0]), static_cast<float>(dir[1]), static_cast<float>(dir[2]),
+            static_cast<float>(mag), spinless, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "failed applying bone impulse" : reason.c_str());
+    lua_pushboolean(L, 1);
+    return 1;
+}
+int physics_reset(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
+        return failure(L, why);
+    if (lua_gettop(L) != 0) return failure(L, "reset takes no arguments");
+    static constexpr const char* kPhysKeys[] = {
+        "physics_destruction_persistent", "physics_destruction_full_physics",
+        "physics_destruction_lifetime_scale", "physics_destruction_max_pieces",
+        "physics_debris_fade_scale", "physics_destruction_distance_scale",
+        "physics_destruction_fragility", "physics_destruction_easy_shatter",
+        "physics_destruction_contact_scale", "physics_destruction_scatter_scale",
+        "physics_destruction_debris_gravity", "physics_destruction_debris_lin_damp",
+        "physics_destruction_debris_ang_damp", "physics_destruction_debris_mass",
+        "physics_destruction_damage_scale", "physics_destruction_one_hit",
+        "physics_destruction_chain_scale", "physics_destruction_debris_no_cull",
+        "physics_destruction_debris_restit", "physics_destruction_debris_friction",
+        "physics_destruction_debris_max_lin", "physics_destruction_debris_max_ang",
+        "physics_destruction_debris_density", "physics_destruction_unlock_disabled",
+        "physics_air_density",
+        "physics_world_gravity_scale",
+        "physics_npc_collision",
+        "physics_ragdoll_impulse_scale", "physics_ragdoll_horizontal_scale",
+        "physics_ragdoll_upward_lift", "physics_ragdoll_velocity_scale",
+        "physics_ragdoll_transition_scale", "physics_corpse_lifetime_sec",
+        "physics_max_dead_bodies", "physics_ragdoll_instant_free_fall",
+        "physics_ragdoll_motor_stiffness", "physics_ragdoll_never_freeze",
+        "physics_ragdoll_unclamp_speed", "physics_ragdoll_death_launch_scale",
+        "physics_ragdoll_gravity_factor", "physics_ragdoll_linear_damping",
+        "physics_ragdoll_angular_damping",
+        "physics_ragdoll_frame0_death", "physics_ragdoll_no_kill_animations",
+        "physics_ragdoll_bypass_fatal",
+        "physics_ragdoll_suppress_kill_slowmo", "physics_ragdoll_suppress_finisher_camera",
+        "physics_ragdoll_reduce_hit_reactions",
+        "physics_ragdoll_hit_flinch_enabled", "physics_ragdoll_hit_flinch_preset",
+        "physics_ragdoll_hit_flinch_duration", "physics_ragdoll_hit_flinch_stiffness",
+        "physics_ragdoll_hit_flinch_impulse", "physics_ragdoll_hit_flinch_cooldown",
+        "physics_ragdoll_heavy_hit_trips", "physics_ragdoll_heavy_hit_min_damage",
+        "physics_ragdoll_heavy_hit_chance", "physics_ragdoll_heavy_hit_cooldown",
+        "physics_ragdoll_heavy_hit_impulse", "physics_ragdoll_sprint_bump_trips",
+        "physics_ragdoll_sprint_bump_target", "physics_ragdoll_sprint_bump_min_speed",
+        "physics_ragdoll_sprint_bump_cooldown", "physics_ragdoll_sprint_bump_impulse",
+        "physics_ragdoll_hit_react_dur", "physics_ragdoll_hit_pushback",
+        "physics_ragdoll_disable_finishers", "physics_ragdoll_finisher_hp_thresh",
+        "physics_ragdoll_player_hitstop", "physics_ragdoll_npc_hitstop",
+        "physics_ragdoll_player_atk_speed", "physics_ragdoll_player_rec_speed",
+        "physics_ragdoll_npc_react_speed", "physics_ragdoll_cancel_window",
+        "physics_ragdoll_suppress_cam_lock", "physics_ragdoll_suppress_atk_rot",
+        "physics_ragdoll_motor_tau", "physics_ragdoll_motor_damping",
+        "physics_ragdoll_motor_max_force", "physics_ragdoll_hierarchy_gain",
+        "physics_ragdoll_impulse_mode", "physics_ragdoll_dir_falloff",
+        "physics_ragdoll_point_falloff", "physics_ragdoll_corpse_piling",
+        "physics_ragdoll_debris_ragdolls", "physics_ragdoll_debris_npcs",
+        "physics_ragdoll_corpses_npcs", "physics_ragdoll_bowling_thresh"
+    };
+    std::string ignored;
+    for (const char* k : kPhysKeys) (void)revert_gameplay_tweak(s, k, ignored);
+    auto starts_with = [](std::string_view sv, std::string_view prefix) noexcept {
+        return sv.size() >= prefix.size() && sv.compare(0, prefix.size(), prefix) == 0;
+    };
+    bool other_physics = false;
+    bool other_ragdoll = false;
+    for (const auto& ov : s.owner.gameplay_tweaks) {
+        if (!ov.script || ov.script->stopping || ov.script->paused.load(std::memory_order_relaxed)) continue;
+        if (starts_with(ov.key, "physics_") || starts_with(ov.key, "destruction_")) other_physics = true;
+        if (starts_with(ov.key, "physics_ragdoll_") || starts_with(ov.key, "physics_corpse_") ||
+            starts_with(ov.key, "physics_max_dead_")) other_ragdoll = true;
+    }
+    if (!other_physics && s.owner.requirements.reset_physics_runtime) {
+        s.owner.requirements.reset_physics_runtime(s.owner.requirements.user);
+    } else if (!other_ragdoll && s.owner.requirements.reset_ragdoll_runtime) {
+        s.owner.requirements.reset_ragdoll_runtime(s.owner.requirements.user);
     }
     lua_pushboolean(L, 1);
     return 1;
@@ -6116,7 +9506,10 @@ int actors_stat(lua_State* L) {
         bool ok = false;
         {
             Watchdog::HostPause pause(s.owner.watchdog);
-            ok = s.owner.requirements.snapshot_world(s.owner.requirements.user, actor_key ? 256 : 1, snap, reason);
+            const auto snap_fn = s.owner.requirements.snapshot_world_actors
+                ? s.owner.requirements.snapshot_world_actors
+                : s.owner.requirements.snapshot_world;
+            ok = snap_fn(s.owner.requirements.user, actor_key ? 256 : 1, snap, reason);
         }
         if (!ok)
             return failure(L, reason.empty() ? "world snapshot unavailable" : reason.c_str());
@@ -6684,6 +10077,12 @@ void setup_modules(lua_State* L, int globals) {
                 lua_pushcfunction(L, world_day_speed); lua_setfield(L, -2, "day_speed");
                 lua_pushcfunction(L, world_fast_travel_anywhere); lua_setfield(L, -2, "fast_travel_anywhere");
             }
+            if (script(L).manifest.lua_api >= 9) {
+                lua_pushcfunction(L, world_spawned_actors); lua_setfield(L, -2, "spawned_actors");
+                lua_pushcfunction(L, world_pacify_enemies); lua_setfield(L, -2, "pacify_enemies");
+                lua_pushcfunction(L, world_spawned_props); lua_setfield(L, -2, "spawned_props");
+                lua_pushcfunction(L, world_list_destructible_props); lua_setfield(L, -2, "list_destructible_props");
+            }
             if (script(L).changes_allowed && !script(L).console) {
                 lua_pushcfunction(L, world_set_time); lua_setfield(L, -2, "set_time");
                 lua_pushcfunction(L, world_set_weather); lua_setfield(L, -2, "set_weather");
@@ -6701,6 +10100,16 @@ void setup_modules(lua_State* L, int globals) {
                 if (script(L).manifest.lua_api >= 8) {
                     lua_pushcfunction(L, world_set_day_speed); lua_setfield(L, -2, "set_day_speed");
                     lua_pushcfunction(L, world_set_fast_travel_anywhere); lua_setfield(L, -2, "set_fast_travel_anywhere");
+                }
+                if (script(L).manifest.lua_api >= 9) {
+                    lua_pushcfunction(L, world_spawn_actor); lua_setfield(L, -2, "spawn_actor");
+                    lua_pushcfunction(L, world_despawn_actor); lua_setfield(L, -2, "despawn_actor");
+                    lua_pushcfunction(L, world_clear_spawned_actors); lua_setfield(L, -2, "clear_spawned_actors");
+                    lua_pushcfunction(L, world_set_actor_pacified); lua_setfield(L, -2, "set_actor_pacified");
+                    lua_pushcfunction(L, world_set_pacify_enemies); lua_setfield(L, -2, "set_pacify_enemies");
+                    lua_pushcfunction(L, world_spawn_prop); lua_setfield(L, -2, "spawn_prop");
+                    lua_pushcfunction(L, world_despawn_prop); lua_setfield(L, -2, "despawn_prop");
+                    lua_pushcfunction(L, world_clear_spawned_props); lua_setfield(L, -2, "clear_spawned_props");
                 }
             }
             lua_setfield(L, -2, "world");
@@ -6798,6 +10207,12 @@ void setup_modules(lua_State* L, int globals) {
                 if (script(L).manifest.lua_api >= 5) {
                     lua_pushcfunction(L, camera_unproject_ray); lua_setfield(L, -2, "unproject_ray");
                 }
+                if (script(L).manifest.lua_api >= 9) {
+                    lua_pushcfunction(L, camera_distance_scale); lua_setfield(L, -2, "distance_scale");
+                    lua_pushcfunction(L, camera_offset); lua_setfield(L, -2, "offset");
+                    lua_pushcfunction(L, camera_turn_speed); lua_setfield(L, -2, "turn_speed");
+                    lua_pushcfunction(L, camera_rig); lua_setfield(L, -2, "rig");
+                }
                 if (script(L).changes_allowed && !script(L).console) {
                     lua_pushcfunction(L, camera_set_fov); lua_setfield(L, -2, "set_fov");
                     lua_pushcfunction(L, camera_set_roll); lua_setfield(L, -2, "set_roll");
@@ -6805,6 +10220,13 @@ void setup_modules(lua_State* L, int globals) {
                     lua_pushcfunction(L, camera_set_free_cam_speed); lua_setfield(L, -2, "set_free_cam_speed");
                     lua_pushcfunction(L, camera_set_free_cam_pos); lua_setfield(L, -2, "set_free_cam_pos");
                     lua_pushcfunction(L, camera_set_dof); lua_setfield(L, -2, "set_dof");
+                    if (script(L).manifest.lua_api >= 9) {
+                        lua_pushcfunction(L, camera_set_distance_scale); lua_setfield(L, -2, "set_distance_scale");
+                        lua_pushcfunction(L, camera_set_offset); lua_setfield(L, -2, "set_offset");
+                        lua_pushcfunction(L, camera_set_turn_speed); lua_setfield(L, -2, "set_turn_speed");
+                        lua_pushcfunction(L, camera_set_rig); lua_setfield(L, -2, "set_rig");
+                        lua_pushcfunction(L, camera_reset_rig); lua_setfield(L, -2, "reset_rig");
+                    }
                 }
                 lua_setfield(L, -2, "camera");
                 lua_newtable(L);
@@ -6837,8 +10259,15 @@ void setup_modules(lua_State* L, int globals) {
                 if (script(L).manifest.lua_api >= 5) {
                     lua_newtable(L);
                     lua_pushcfunction(L, input_block_flags); lua_setfield(L, -2, "block_flags");
+                    if (script(L).manifest.lua_api >= 9) {
+                        lua_pushcfunction(L, input_gamepad_camera); lua_setfield(L, -2, "gamepad_camera");
+                    }
                     if (script(L).changes_allowed && !script(L).console) {
                         lua_pushcfunction(L, input_set_capture); lua_setfield(L, -2, "set_capture");
+                        if (script(L).manifest.lua_api >= 9) {
+                            lua_pushcfunction(L, input_set_gamepad_camera); lua_setfield(L, -2, "set_gamepad_camera");
+                            lua_pushcfunction(L, input_reset_gamepad_camera); lua_setfield(L, -2, "reset_gamepad_camera");
+                        }
                     }
                     lua_setfield(L, -2, "input");
                 }
@@ -6847,13 +10276,181 @@ void setup_modules(lua_State* L, int globals) {
                 if (script(L).manifest.lua_api >= 8) {
                     lua_pushcfunction(L, ui_state); lua_setfield(L, -2, "state");
                 }
+                if (script(L).manifest.lua_api >= 9) {
+                    lua_pushcfunction(L, ui_letterbox); lua_setfield(L, -2, "letterbox");
+                    lua_pushcfunction(L, ui_hud_elements); lua_setfield(L, -2, "hud_elements");
+                    lua_pushcfunction(L, ui_hud_element); lua_setfield(L, -2, "hud_element");
+                }
                 if (script(L).changes_allowed && !script(L).console) {
                     lua_pushcfunction(L, ui_open_panel); lua_setfield(L, -2, "open_panel");
                     if (script(L).manifest.lua_api >= 7) {
                         lua_pushcfunction(L, ui_close_panel); lua_setfield(L, -2, "close_panel");
                     }
+                    if (script(L).manifest.lua_api >= 9) {
+                        lua_pushcfunction(L, ui_set_letterbox); lua_setfield(L, -2, "set_letterbox");
+                        lua_pushcfunction(L, ui_set_hud_element); lua_setfield(L, -2, "set_hud_element");
+                        lua_pushcfunction(L, ui_add_class); lua_setfield(L, -2, "add_class");
+                        lua_pushcfunction(L, ui_remove_class); lua_setfield(L, -2, "remove_class");
+                        lua_pushcfunction(L, ui_set_float_property); lua_setfield(L, -2, "set_float_property");
+                        lua_pushcfunction(L, ui_clear_hud_overrides); lua_setfield(L, -2, "clear_hud_overrides");
+                    }
                 }
                 lua_setfield(L, -2, "ui");
+                if (script(L).manifest.lua_api >= 9) {
+                    lua_newtable(L);
+                    lua_pushcfunction(L, blood_settings); lua_setfield(L, -2, "settings");
+                    lua_pushcfunction(L, blood_status); lua_setfield(L, -2, "status");
+                    lua_pushcfunction(L, blood_decal_lifetime_scale); lua_setfield(L, -2, "decal_lifetime_scale");
+                    lua_pushcfunction(L, blood_splatter_scale); lua_setfield(L, -2, "splatter_scale");
+                    lua_pushcfunction(L, blood_get_droplet_count_scale); lua_setfield(L, -2, "get_droplet_count_scale");
+                    lua_pushcfunction(L, blood_get_spray_velocity_scale); lua_setfield(L, -2, "get_spray_velocity_scale");
+                    lua_pushcfunction(L, blood_get_gravity_scale); lua_setfield(L, -2, "get_gravity_scale");
+                    lua_pushcfunction(L, blood_get_sim_speed_scale); lua_setfield(L, -2, "get_sim_speed_scale");
+                    lua_pushcfunction(L, blood_get_opacity_scale); lua_setfield(L, -2, "get_opacity_scale");
+                    lua_pushcfunction(L, blood_get_decal_all_surfaces); lua_setfield(L, -2, "get_decal_all_surfaces");
+                    lua_pushcfunction(L, blood_get_wetness_duration_scale); lua_setfield(L, -2, "get_wetness_duration_scale");
+                    lua_pushcfunction(L, blood_get_crisp_blood_decals); lua_setfield(L, -2, "get_crisp_blood_decals");
+                    lua_pushcfunction(L, blood_get_tint_r); lua_setfield(L, -2, "get_blood_tint_r");
+                    lua_pushcfunction(L, blood_get_tint_g); lua_setfield(L, -2, "get_blood_tint_g");
+                    lua_pushcfunction(L, blood_get_tint_b); lua_setfield(L, -2, "get_blood_tint_b");
+                    lua_pushcfunction(L, blood_get_body_wet_gloss); lua_setfield(L, -2, "get_body_wet_gloss");
+                    lua_pushcfunction(L, blood_get_body_stain_opacity); lua_setfield(L, -2, "get_body_stain_opacity");
+                    lua_pushcfunction(L, blood_get_body_slope_sharpness); lua_setfield(L, -2, "get_body_slope_sharpness");
+                    lua_pushcfunction(L, blood_get_body_blood_scale); lua_setfield(L, -2, "get_body_blood_scale");
+                    lua_pushcfunction(L, blood_get_unlimited_blood_pools); lua_setfield(L, -2, "get_unlimited_blood_pools");
+                    lua_pushcfunction(L, blood_get_multi_hit_blood_count); lua_setfield(L, -2, "get_multi_hit_blood_count");
+                    lua_pushcfunction(L, blood_get_weapon_blood_lifetime_scale); lua_setfield(L, -2, "get_weapon_blood_lifetime_scale");
+                    lua_pushcfunction(L, blood_get_weapon_blood_opacity_scale); lua_setfield(L, -2, "get_weapon_blood_opacity_scale");
+                    lua_pushcfunction(L, blood_get_player_attacker_spatter); lua_setfield(L, -2, "get_player_attacker_spatter");
+                    lua_pushcfunction(L, blood_get_player_spatter_intensity); lua_setfield(L, -2, "get_player_spatter_intensity");
+                    lua_pushcfunction(L, blood_get_player_blood_duration_sec); lua_setfield(L, -2, "get_player_blood_duration_sec");
+                    lua_pushcfunction(L, blood_get_spawn_hit_blood_pools); lua_setfield(L, -2, "get_spawn_hit_blood_pools");
+                    lua_pushcfunction(L, blood_get_corpse_bleed_pools); lua_setfield(L, -2, "get_corpse_bleed_pools");
+                    lua_pushcfunction(L, blood_get_arterial_spray_bursts); lua_setfield(L, -2, "get_arterial_spray_bursts");
+                    lua_pushcfunction(L, blood_get_bloody_footprints); lua_setfield(L, -2, "get_bloody_footprints");
+                    lua_pushcfunction(L, blood_get_max_spawned_blood_pools); lua_setfield(L, -2, "get_max_spawned_blood_pools");
+                    lua_pushcfunction(L, blood_get_spawned_blood_scale); lua_setfield(L, -2, "get_spawned_blood_scale");
+                    if (script(L).changes_allowed && !script(L).console) {
+                        lua_pushcfunction(L, blood_set_decal_lifetime_scale); lua_setfield(L, -2, "set_decal_lifetime_scale");
+                        lua_pushcfunction(L, blood_set_decal_fade_scale); lua_setfield(L, -2, "set_decal_fade_scale");
+                        lua_pushcfunction(L, blood_set_splatter_scale); lua_setfield(L, -2, "set_splatter_scale");
+                        lua_pushcfunction(L, blood_set_splatter_lifetime_scale); lua_setfield(L, -2, "set_splatter_lifetime_scale");
+                        lua_pushcfunction(L, blood_set_pool_scale); lua_setfield(L, -2, "set_pool_scale");
+                        lua_pushcfunction(L, blood_set_pool_lifetime_scale); lua_setfield(L, -2, "set_pool_lifetime_scale");
+                        lua_pushcfunction(L, blood_set_max_body_decals); lua_setfield(L, -2, "set_max_body_decals");
+                        lua_pushcfunction(L, blood_set_droplet_count_scale); lua_setfield(L, -2, "set_droplet_count_scale");
+                        lua_pushcfunction(L, blood_set_spray_velocity_scale); lua_setfield(L, -2, "set_spray_velocity_scale");
+                        lua_pushcfunction(L, blood_set_gravity_scale); lua_setfield(L, -2, "set_gravity_scale");
+                        lua_pushcfunction(L, blood_set_sim_speed_scale); lua_setfield(L, -2, "set_sim_speed_scale");
+                        lua_pushcfunction(L, blood_set_opacity_scale); lua_setfield(L, -2, "set_opacity_scale");
+                        lua_pushcfunction(L, blood_set_decal_all_surfaces); lua_setfield(L, -2, "set_decal_all_surfaces");
+                        lua_pushcfunction(L, blood_set_wetness_duration_scale); lua_setfield(L, -2, "set_wetness_duration_scale");
+                        lua_pushcfunction(L, blood_set_crisp_blood_decals); lua_setfield(L, -2, "set_crisp_blood_decals");
+                        lua_pushcfunction(L, blood_set_tint_r); lua_setfield(L, -2, "set_blood_tint_r");
+                        lua_pushcfunction(L, blood_set_tint_g); lua_setfield(L, -2, "set_blood_tint_g");
+                        lua_pushcfunction(L, blood_set_tint_b); lua_setfield(L, -2, "set_blood_tint_b");
+                        lua_pushcfunction(L, blood_set_body_wet_gloss); lua_setfield(L, -2, "set_body_wet_gloss");
+                        lua_pushcfunction(L, blood_set_body_stain_opacity); lua_setfield(L, -2, "set_body_stain_opacity");
+                        lua_pushcfunction(L, blood_set_body_slope_sharpness); lua_setfield(L, -2, "set_body_slope_sharpness");
+                        lua_pushcfunction(L, blood_set_body_blood_scale); lua_setfield(L, -2, "set_body_blood_scale");
+                        lua_pushcfunction(L, blood_set_unlimited_blood_pools); lua_setfield(L, -2, "set_unlimited_blood_pools");
+                        lua_pushcfunction(L, blood_set_multi_hit_blood_count); lua_setfield(L, -2, "set_multi_hit_blood_count");
+                        lua_pushcfunction(L, blood_set_weapon_blood_lifetime_scale); lua_setfield(L, -2, "set_weapon_blood_lifetime_scale");
+                        lua_pushcfunction(L, blood_set_weapon_blood_opacity_scale); lua_setfield(L, -2, "set_weapon_blood_opacity_scale");
+                        lua_pushcfunction(L, blood_set_player_attacker_spatter); lua_setfield(L, -2, "set_player_attacker_spatter");
+                        lua_pushcfunction(L, blood_set_player_spatter_intensity); lua_setfield(L, -2, "set_player_spatter_intensity");
+                        lua_pushcfunction(L, blood_set_player_blood_duration_sec); lua_setfield(L, -2, "set_player_blood_duration_sec");
+                        lua_pushcfunction(L, blood_set_spawn_hit_blood_pools); lua_setfield(L, -2, "set_spawn_hit_blood_pools");
+                        lua_pushcfunction(L, blood_set_corpse_bleed_pools); lua_setfield(L, -2, "set_corpse_bleed_pools");
+                        lua_pushcfunction(L, blood_set_arterial_spray_bursts); lua_setfield(L, -2, "set_arterial_spray_bursts");
+                        lua_pushcfunction(L, blood_set_bloody_footprints); lua_setfield(L, -2, "set_bloody_footprints");
+                        lua_pushcfunction(L, blood_set_max_spawned_blood_pools); lua_setfield(L, -2, "set_max_spawned_blood_pools");
+                        lua_pushcfunction(L, blood_set_spawned_blood_scale); lua_setfield(L, -2, "set_spawned_blood_scale");
+                        lua_pushcfunction(L, blood_clear_spawned_blood); lua_setfield(L, -2, "clear_spawned_blood");
+                        lua_pushcfunction(L, blood_clean_player_blood); lua_setfield(L, -2, "clean_player_blood");
+                        lua_pushcfunction(L, blood_set_settings); lua_setfield(L, -2, "set_settings");
+                        lua_pushcfunction(L, blood_set_settings); lua_setfield(L, -2, "configure");
+                        lua_pushcfunction(L, blood_reset); lua_setfield(L, -2, "reset");
+                    }
+                    lua_setfield(L, -2, "blood");
+
+                    lua_newtable(L);
+                    lua_pushcfunction(L, physics_destruction); lua_setfield(L, -2, "destruction");
+                    lua_pushcfunction(L, physics_npc_collision); lua_setfield(L, -2, "npc_collision");
+                    lua_pushcfunction(L, physics_ragdoll_state); lua_setfield(L, -2, "ragdoll_state");
+                    lua_pushcfunction(L, physics_ragdoll_tuning); lua_setfield(L, -2, "ragdoll_tuning");
+                    lua_pushcfunction(L, physics_get_ragdoll_never_freeze); lua_setfield(L, -2, "get_ragdoll_never_freeze");
+                    lua_pushcfunction(L, physics_get_ragdoll_unclamp_speed); lua_setfield(L, -2, "get_ragdoll_unclamp_speed");
+                    lua_pushcfunction(L, physics_get_ragdoll_death_launch_scale); lua_setfield(L, -2, "get_ragdoll_death_launch_scale");
+                    lua_pushcfunction(L, physics_get_ragdoll_gravity_factor); lua_setfield(L, -2, "get_ragdoll_gravity_factor");
+                    lua_pushcfunction(L, physics_get_ragdoll_linear_damping); lua_setfield(L, -2, "get_ragdoll_linear_damping");
+                    lua_pushcfunction(L, physics_get_ragdoll_angular_damping); lua_setfield(L, -2, "get_ragdoll_angular_damping");
+                    lua_pushcfunction(L, physics_get_destruction_fragility); lua_setfield(L, -2, "get_destruction_fragility");
+                    lua_pushcfunction(L, physics_get_destruction_easy_shatter); lua_setfield(L, -2, "get_destruction_easy_shatter");
+                    lua_pushcfunction(L, physics_get_destruction_contact_break_scale); lua_setfield(L, -2, "get_destruction_contact_break_scale");
+                    lua_pushcfunction(L, physics_get_destruction_debris_scatter_scale); lua_setfield(L, -2, "get_destruction_debris_scatter_scale");
+                    lua_pushcfunction(L, physics_get_destruction_debris_gravity_factor); lua_setfield(L, -2, "get_destruction_debris_gravity_factor");
+                    lua_pushcfunction(L, physics_get_destruction_debris_linear_damping); lua_setfield(L, -2, "get_destruction_debris_linear_damping");
+                    lua_pushcfunction(L, physics_get_destruction_debris_angular_damping); lua_setfield(L, -2, "get_destruction_debris_angular_damping");
+                    lua_pushcfunction(L, physics_get_destruction_debris_mass); lua_setfield(L, -2, "get_destruction_debris_mass");
+                    lua_pushcfunction(L, physics_get_destruction_damage_scale); lua_setfield(L, -2, "get_destruction_damage_scale");
+                    lua_pushcfunction(L, physics_get_destruction_one_hit_destroy); lua_setfield(L, -2, "get_destruction_one_hit_destroy");
+                    lua_pushcfunction(L, physics_get_destruction_chain_reaction_scale); lua_setfield(L, -2, "get_destruction_chain_reaction_scale");
+                    lua_pushcfunction(L, physics_get_destruction_debris_no_cull); lua_setfield(L, -2, "get_destruction_debris_no_cull");
+                    lua_pushcfunction(L, physics_get_destruction_debris_restitution); lua_setfield(L, -2, "get_destruction_debris_restitution");
+                    lua_pushcfunction(L, physics_get_destruction_debris_friction); lua_setfield(L, -2, "get_destruction_debris_friction");
+                    lua_pushcfunction(L, physics_get_destruction_debris_max_linear_speed); lua_setfield(L, -2, "get_destruction_debris_max_linear_speed");
+                    lua_pushcfunction(L, physics_get_destruction_debris_max_angular_speed); lua_setfield(L, -2, "get_destruction_debris_max_angular_speed");
+                    lua_pushcfunction(L, physics_get_destruction_debris_density); lua_setfield(L, -2, "get_destruction_debris_density");
+                    lua_pushcfunction(L, physics_get_destruction_unlock_disabled); lua_setfield(L, -2, "get_destruction_unlock_disabled");
+                    lua_pushcfunction(L, physics_get_air_density); lua_setfield(L, -2, "get_air_density");
+                    lua_pushcfunction(L, physics_get_world_gravity_scale); lua_setfield(L, -2, "get_world_gravity_scale");
+                    if (script(L).changes_allowed && !script(L).console) {
+                        lua_pushcfunction(L, physics_set_destruction); lua_setfield(L, -2, "set_destruction");
+                        lua_pushcfunction(L, physics_reset_destruction); lua_setfield(L, -2, "reset_destruction");
+                        lua_pushcfunction(L, physics_set_npc_collision); lua_setfield(L, -2, "set_npc_collision");
+                        lua_pushcfunction(L, physics_trigger_ragdoll); lua_setfield(L, -2, "trigger_ragdoll");
+                        lua_pushcfunction(L, physics_trigger_fall); lua_setfield(L, -2, "trigger_fall");
+                        lua_pushcfunction(L, physics_set_ragdoll_tuning); lua_setfield(L, -2, "set_ragdoll_tuning");
+                        lua_pushcfunction(L, physics_reset_ragdoll_tuning); lua_setfield(L, -2, "reset_ragdoll_tuning");
+                        lua_pushcfunction(L, physics_set_ragdoll_never_freeze); lua_setfield(L, -2, "set_ragdoll_never_freeze");
+                        lua_pushcfunction(L, physics_set_ragdoll_unclamp_speed); lua_setfield(L, -2, "set_ragdoll_unclamp_speed");
+                        lua_pushcfunction(L, physics_set_ragdoll_death_launch_scale); lua_setfield(L, -2, "set_ragdoll_death_launch_scale");
+                        lua_pushcfunction(L, physics_set_ragdoll_gravity_factor); lua_setfield(L, -2, "set_ragdoll_gravity_factor");
+                        lua_pushcfunction(L, physics_set_ragdoll_linear_damping); lua_setfield(L, -2, "set_ragdoll_linear_damping");
+                        lua_pushcfunction(L, physics_set_ragdoll_angular_damping); lua_setfield(L, -2, "set_ragdoll_angular_damping");
+                        lua_pushcfunction(L, physics_apply_ragdoll_impulse); lua_setfield(L, -2, "apply_ragdoll_impulse");
+                        lua_pushcfunction(L, physics_blast_ragdolls); lua_setfield(L, -2, "blast_ragdolls");
+                        lua_pushcfunction(L, physics_set_destruction_fragility); lua_setfield(L, -2, "set_destruction_fragility");
+                        lua_pushcfunction(L, physics_set_destruction_easy_shatter); lua_setfield(L, -2, "set_destruction_easy_shatter");
+                        lua_pushcfunction(L, physics_set_destruction_contact_break_scale); lua_setfield(L, -2, "set_destruction_contact_break_scale");
+                        lua_pushcfunction(L, physics_set_destruction_debris_scatter_scale); lua_setfield(L, -2, "set_destruction_debris_scatter_scale");
+                        lua_pushcfunction(L, physics_set_destruction_debris_gravity_factor); lua_setfield(L, -2, "set_destruction_debris_gravity_factor");
+                        lua_pushcfunction(L, physics_set_destruction_debris_linear_damping); lua_setfield(L, -2, "set_destruction_debris_linear_damping");
+                        lua_pushcfunction(L, physics_set_destruction_debris_angular_damping); lua_setfield(L, -2, "set_destruction_debris_angular_damping");
+                        lua_pushcfunction(L, physics_set_destruction_debris_mass); lua_setfield(L, -2, "set_destruction_debris_mass");
+                        lua_pushcfunction(L, physics_set_destruction_damage_scale); lua_setfield(L, -2, "set_destruction_damage_scale");
+                        lua_pushcfunction(L, physics_set_destruction_one_hit_destroy); lua_setfield(L, -2, "set_destruction_one_hit_destroy");
+                        lua_pushcfunction(L, physics_set_destruction_chain_reaction_scale); lua_setfield(L, -2, "set_destruction_chain_reaction_scale");
+                        lua_pushcfunction(L, physics_set_destruction_debris_no_cull); lua_setfield(L, -2, "set_destruction_debris_no_cull");
+                        lua_pushcfunction(L, physics_set_destruction_debris_restitution); lua_setfield(L, -2, "set_destruction_debris_restitution");
+                        lua_pushcfunction(L, physics_set_destruction_debris_friction); lua_setfield(L, -2, "set_destruction_debris_friction");
+                        lua_pushcfunction(L, physics_set_destruction_debris_max_linear_speed); lua_setfield(L, -2, "set_destruction_debris_max_linear_speed");
+                        lua_pushcfunction(L, physics_set_destruction_debris_max_angular_speed); lua_setfield(L, -2, "set_destruction_debris_max_angular_speed");
+                        lua_pushcfunction(L, physics_set_destruction_debris_density); lua_setfield(L, -2, "set_destruction_debris_density");
+                        lua_pushcfunction(L, physics_set_destruction_unlock_disabled); lua_setfield(L, -2, "set_destruction_unlock_disabled");
+                        lua_pushcfunction(L, physics_set_air_density); lua_setfield(L, -2, "set_air_density");
+                        lua_pushcfunction(L, physics_wake_area); lua_setfield(L, -2, "wake_area");
+                        lua_pushcfunction(L, physics_break_radius); lua_setfield(L, -2, "break_radius");
+                        lua_pushcfunction(L, physics_blast_bodies); lua_setfield(L, -2, "blast_bodies");
+                        lua_pushcfunction(L, physics_vortex_step); lua_setfield(L, -2, "vortex_step");
+                        lua_pushcfunction(L, physics_antigrav_pulse); lua_setfield(L, -2, "antigrav_pulse");
+                        lua_pushcfunction(L, physics_apply_bone_impulse); lua_setfield(L, -2, "apply_bone_impulse");
+                        lua_pushcfunction(L, physics_set_world_gravity_scale); lua_setfield(L, -2, "set_world_gravity_scale");
+                        lua_pushcfunction(L, physics_reset); lua_setfield(L, -2, "reset");
+                    }
+                    lua_setfield(L, -2, "physics");
+                }
                 lua_newtable(L);
                 lua_pushcfunction(L, hooks_list); lua_setfield(L, -2, "list");
                 if (script(L).changes_allowed && !script(L).console) {

@@ -44,8 +44,8 @@ std::string toggle_key_name(unsigned vk) {
     if (vk >= 0x70 && vk <= 0x7B) return "F" + std::to_string(vk - 0x6F);
     return "F10";
 }
-bool save_overlay_toggle_key(const std::string& ini_path, std::string_view key_name) {
-    if (ini_path.empty() || key_name.empty()) return false;
+bool save_overlay_ini_key(const std::string& ini_path, std::string_view key, std::string_view value) {
+    if (ini_path.empty() || key.empty() || value.empty()) return false;
     try {
         const auto target = std::filesystem::u8path(ini_path);
         const auto tmp = std::filesystem::u8path(ini_path + ".tmp");
@@ -90,10 +90,10 @@ bool save_overlay_toggle_key(const std::string& ini_path, std::string_view key_n
                 sec_end_idx = i + 1;
                 std::string_view k = sv.substr(0, eq);
                 while (!k.empty() && (k.back() == ' ' || k.back() == '\t')) k.remove_suffix(1);
-                if (k == "ToggleKey") match_idx = i;
+                if (k == key) match_idx = i;
             }
         }
-        const std::string entry = std::string("ToggleKey=") + std::string(key_name);
+        const std::string entry = std::string(key) + "=" + std::string(value);
         if (match_idx >= 0) {
             lines[static_cast<size_t>(match_idx)] = entry;
         } else if (seen_overlay) {
@@ -139,6 +139,9 @@ bool save_overlay_toggle_key(const std::string& ini_path, std::string_view key_n
         return false;
     }
 }
+bool save_overlay_toggle_key(const std::string& ini_path, std::string_view key_name) {
+    return save_overlay_ini_key(ini_path, "ToggleKey", key_name);
+}
 int parse_tab(std::string_view name) {
     std::string lower;
     lower.reserve(name.size());
@@ -169,6 +172,9 @@ Config configuration(const bsx_interface& api) {
         if (nits >= 80 && nits <= 1000) c.hdr_paper_white_nits = nits;
         c.debug = api.config_int(api.self, "Overlay", "Debug", 0) == 1;
         c.start_open = api.config_int(api.self, "Overlay", "StartOpen", 0) == 1;
+        c.keep_visible = api.config_int(api.self, "Overlay", "KeepVisible", 0) == 1;
+        const auto pa = api.config_int(api.self, "Overlay", "PinnedAlpha", 78);
+        if (pa >= 20 && pa <= 100) c.pinned_alpha = pa;
     }
     return c;
 }
@@ -335,23 +341,32 @@ bool copy_texture(const bsx_interface& api, uint64_t texture_id, uint32_t& width
     height_out = h;
     return true;
 }
-std::vector<bsx_lua_draw_primitive_v4> snapshot_draws(const bsx_interface& api) {
-    std::vector<bsx_lua_draw_primitive_v4> out;
+bool has_active_draws(const bsx_interface& api) {
+    if (const auto* ds4 = draw_service_v4(api)) return ds4->snapshot(ds4->context, nullptr, 0) > 0;
+    if (const auto* ds3 = draw_service_v3(api)) return ds3->snapshot(ds3->context, nullptr, 0) > 0;
+    if (const auto* ds2 = draw_service_v2(api)) return ds2->snapshot(ds2->context, nullptr, 0) > 0;
+    if (const auto* ds = draw_service(api)) return ds->snapshot(ds->context, nullptr, 0) > 0;
+    return false;
+}
+void snapshot_draws_into(const bsx_interface& api, std::vector<bsx_lua_draw_primitive_v4>& out) {
     if (const auto* ds4 = draw_service_v4(api)) {
-        std::vector<bsx_lua_draw_primitive_v4> buf(BSX_LUA_DRAW_V4_MAX_PRIMITIVES);
+        thread_local std::vector<bsx_lua_draw_primitive_v4> buf(BSX_LUA_DRAW_V4_MAX_PRIMITIVES);
+        if (buf.size() < BSX_LUA_DRAW_V4_MAX_PRIMITIVES) buf.resize(BSX_LUA_DRAW_V4_MAX_PRIMITIVES);
         const size_t active = ds4->snapshot(ds4->context, buf.data(), buf.size());
         const size_t n = (std::min)(active, buf.size());
         out.assign(buf.begin(), buf.begin() + static_cast<std::ptrdiff_t>(n));
-        return out;
+        return;
     }
     if (const auto* ds3 = draw_service_v3(api)) {
-        std::vector<bsx_lua_draw_primitive_v3> buf(BSX_LUA_DRAW_V3_MAX_PRIMITIVES);
+        thread_local std::vector<bsx_lua_draw_primitive_v3> buf(BSX_LUA_DRAW_V3_MAX_PRIMITIVES);
+        if (buf.size() < BSX_LUA_DRAW_V3_MAX_PRIMITIVES) buf.resize(BSX_LUA_DRAW_V3_MAX_PRIMITIVES);
         const size_t active = ds3->snapshot(ds3->context, buf.data(), buf.size());
         const size_t n = (std::min)(active, buf.size());
         out.resize(n);
         for (size_t i = 0; i < n; ++i) {
             const auto& src = buf[i];
             auto& dst = out[i];
+            dst = {};
             dst.kind = src.kind;
             dst.color = src.color;
             dst.filled = src.filled;
@@ -368,16 +383,18 @@ std::vector<bsx_lua_draw_primitive_v4> snapshot_draws(const bsx_interface& api) 
             std::memcpy(dst.owner, src.owner, sizeof(dst.owner));
             std::memcpy(dst.text, src.text, sizeof(dst.text));
         }
-        return out;
+        return;
     }
     if (const auto* ds2 = draw_service_v2(api)) {
-        std::vector<bsx_lua_draw_primitive_v2> buf(BSX_LUA_DRAW_V2_MAX_PRIMITIVES);
+        thread_local std::vector<bsx_lua_draw_primitive_v2> buf(BSX_LUA_DRAW_V2_MAX_PRIMITIVES);
+        if (buf.size() < BSX_LUA_DRAW_V2_MAX_PRIMITIVES) buf.resize(BSX_LUA_DRAW_V2_MAX_PRIMITIVES);
         const size_t active = ds2->snapshot(ds2->context, buf.data(), buf.size());
         const size_t n = (std::min)(active, buf.size());
         out.resize(n);
         for (size_t i = 0; i < n; ++i) {
             const auto& src = buf[i];
             auto& dst = out[i];
+            dst = {};
             dst.kind = src.kind;
             dst.color = src.color;
             dst.filled = src.filled;
@@ -391,17 +408,19 @@ std::vector<bsx_lua_draw_primitive_v4> snapshot_draws(const bsx_interface& api) 
             std::memcpy(dst.owner, src.owner, sizeof(dst.owner));
             std::memcpy(dst.text, src.text, sizeof(dst.text));
         }
-        return out;
+        return;
     }
     const auto* ds = draw_service(api);
-    if (!ds) return out;
-    std::vector<bsx_lua_draw_primitive_v1> buf(BSX_LUA_DRAW_MAX_PRIMITIVES);
+    if (!ds) { out.clear(); return; }
+    thread_local std::vector<bsx_lua_draw_primitive_v1> buf(BSX_LUA_DRAW_MAX_PRIMITIVES);
+    if (buf.size() < BSX_LUA_DRAW_MAX_PRIMITIVES) buf.resize(BSX_LUA_DRAW_MAX_PRIMITIVES);
     const size_t active = ds->snapshot(ds->context, buf.data(), buf.size());
     const size_t n = (std::min)(active, buf.size());
     out.resize(n);
     for (size_t i = 0; i < n; ++i) {
         const auto& src = buf[i];
         auto& dst = out[i];
+        dst = {};
         dst.kind = src.kind;
         dst.color = src.color;
         dst.filled = src.filled;
@@ -415,6 +434,10 @@ std::vector<bsx_lua_draw_primitive_v4> snapshot_draws(const bsx_interface& api) 
         std::memcpy(dst.owner, src.owner, sizeof(dst.owner));
         std::memcpy(dst.text, src.text, sizeof(dst.text));
     }
+}
+std::vector<bsx_lua_draw_primitive_v4> snapshot_draws(const bsx_interface& api) {
+    std::vector<bsx_lua_draw_primitive_v4> out;
+    snapshot_draws_into(api, out);
     return out;
 }
 void set_draw_viewport(const bsx_interface& api, float width, float height) {
@@ -1087,7 +1110,7 @@ Model snapshot(const bsx_interface& api, const Config& config, const std::string
     }
     if (full && api.plugin_dir_utf8) m.log = log_tail(std::filesystem::u8path(api.plugin_dir_utf8).parent_path() / "bsx.log", config.log_lines);
     m.toasts = snapshot_toasts(api);
-    m.draws = snapshot_draws(api);
+    snapshot_draws_into(api, m.draws);
     if (full) {
         m.pending_approvals = snapshot_pending_approvals(api);
         m.pending_approvals_v2 = snapshot_pending_approvals_v2(api);

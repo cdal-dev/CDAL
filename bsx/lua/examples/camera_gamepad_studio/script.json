@@ -1,0 +1,7 @@
+{
+  "name": "Camera & Gamepad Studio",
+  "version": "1.0.0",
+  "lua_api": 9,
+  "changes": true,
+  "uses": ["camera", "ui", "server_commands"]
+}

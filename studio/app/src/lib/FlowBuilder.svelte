@@ -8,6 +8,7 @@
     GAMEPLAY_KEYS_META,
     HOOK_CHANNEL_LIST,
     HUD_METRIC_OPTIONS,
+    RAGDOLL_PRESET_OPTIONS,
     WEATHER_PRESET_OPTIONS,
     defaultFlowDocument,
     parseFlowDocument,
@@ -283,6 +284,15 @@
       case "apply_impulse": return { kind: "apply_impulse", vx: 0, vy: 1, vz: 0, scalar: 3.0 };
       case "play_wwise_event": return { kind: "play_wwise_event", event_name: "Play_UI_Confirm" };
       case "set_resolution_scale": return { kind: "set_resolution_scale", scale: 1.0 };
+      case "set_camera_rig": return { kind: "set_camera_rig", distance_scale: 1.25, yaw_speed: 1.15, pitch_speed: 1.15, camera_shake: true };
+      case "set_gamepad_camera": return { kind: "set_gamepad_camera", sensitivity_x: 1.5, sensitivity_y: 1.5, inner_deadzone: 0.08, curve: 1.2 };
+      case "set_hud_letterbox": return { kind: "set_hud_letterbox", enabled: false, scale: 1.0 };
+      case "set_hud_element": return { kind: "set_hud_element", name: "MiniMapPanel", visible: false };
+      case "set_blood": return { kind: "set_blood", decal_lifetime_scale: 8.0, splatter_scale: 1.5, pool_scale: 1.3, pool_lifetime_scale: 6.0, max_body_decals: 24 };
+      case "set_destruction": return { kind: "set_destruction", persistent: true, lifetime_scale: 10.0, max_pieces: 250000 };
+      case "set_npc_collision": return { kind: "set_npc_collision", enabled: false };
+      case "set_ragdoll_tuning": return { kind: "set_ragdoll_tuning", instant_free_fall: true, motor_stiffness: 0.5, impulse_scale: 1.0, corpse_lifetime_sec: 120.0, max_dead_bodies: 80 };
+      case "trigger_ragdoll": return { kind: "trigger_ragdoll", preset: "dynamic", duration_sec: 5.0 };
       case "full_heal": return { kind: "full_heal" };
       case "reset_weather": return { kind: "reset_weather" };
       case "weather_preset": return { kind: "weather_preset", preset: "storm" };
@@ -727,6 +737,15 @@
                           <option value="apply_impulse">{t("Apply Actor Impulse")}</option>
                           <option value="play_wwise_event">{t("Post Wwise Audio Event")}</option>
                           <option value="set_resolution_scale">{t("Set Resolution Scale")}</option>
+                          <option value="set_camera_rig">{t("Set Camera Rig")}</option>
+                          <option value="set_gamepad_camera">{t("Set Gamepad Camera")}</option>
+                          <option value="set_hud_letterbox">{t("Set HUD Letterbox")}</option>
+                          <option value="set_hud_element">{t("Show/Hide Native HUD Element")}</option>
+                          <option value="set_blood">{t("Set Blood & Decals")}</option>
+                          <option value="set_destruction">{t("Set Physics Destruction")}</option>
+                          <option value="set_npc_collision">{t("Set NPC Collision")}</option>
+                          <option value="set_ragdoll_tuning">{t("Set Ragdoll Tuning")}</option>
+                          <option value="trigger_ragdoll">{t("Trigger Ragdoll Preset")}</option>
                           <option value="full_heal">{t("Full Heal Player")}</option>
                           <option value="weather_preset">{t("Apply Weather Preset")}</option>
                           <option value="reset_weather">{t("Reset Weather to Native")}</option>
@@ -968,6 +987,54 @@
                           <button type="button" class="mini-btn" disabled={!liveConnected} title={liveConnected ? t("Pick from Running Game") : t("Connect Live Game Inspector ([Lua] DevMode=1) to pick rows")} onclick={() => openPicker("audio_observed", t("Wwise Audio Events"), (h) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "play_wwise_event") a.event_name = h.internal_name || h.display_name || String(h.event_id ?? h.key); }))}>{t("Pick")}</button>
                         {:else if act.kind === "set_resolution_scale"}
                           <label class="tiny row">{t("Scale")} <input type="number" min="0.25" max="2" step="0.05" class="mono fb-num-sm" value={act.scale} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_resolution_scale") a.scale = Number((e.currentTarget as HTMLInputElement).value) || 1; })} /></label>
+                        {:else if act.kind === "set_camera_rig"}
+                          <label class="tiny row">Dist <input type="number" min="0.25" max="4" step="0.05" class="mono fb-num-sm" value={act.distance_scale ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_camera_rig") a.distance_scale = numOr((e.currentTarget as HTMLInputElement).value, 1); })} /></label>
+                          <label class="tiny row">Yaw <input type="number" min="0.1" max="5" step="0.05" class="mono fb-num-sm" value={act.yaw_speed ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_camera_rig") a.yaw_speed = numOr((e.currentTarget as HTMLInputElement).value, 1); })} /></label>
+                          <label class="tiny row">Pitch <input type="number" min="0.1" max="5" step="0.05" class="mono fb-num-sm" value={act.pitch_speed ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_camera_rig") a.pitch_speed = numOr((e.currentTarget as HTMLInputElement).value, 1); })} /></label>
+                          <label class="tiny row"><input type="checkbox" style="width: auto" checked={act.camera_shake !== false} onchange={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_camera_rig") a.camera_shake = (e.currentTarget as HTMLInputElement).checked; })} /> {t("Shake")}</label>
+                        {:else if act.kind === "set_gamepad_camera"}
+                          <label class="tiny row">SensX <input type="number" min="0.1" max="5" step="0.05" class="mono fb-num-sm" value={act.sensitivity_x ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_gamepad_camera") a.sensitivity_x = numOr((e.currentTarget as HTMLInputElement).value, 1); })} /></label>
+                          <label class="tiny row">SensY <input type="number" min="0.1" max="5" step="0.05" class="mono fb-num-sm" value={act.sensitivity_y ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_gamepad_camera") a.sensitivity_y = numOr((e.currentTarget as HTMLInputElement).value, 1); })} /></label>
+                          <label class="tiny row">DZ <input type="number" min="0" max="0.6" step="0.01" class="mono fb-num-sm" value={act.inner_deadzone ?? 0.15} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_gamepad_camera") a.inner_deadzone = numOr((e.currentTarget as HTMLInputElement).value, 0.15); })} /></label>
+                          <label class="tiny row">Curve <input type="number" min="0.25" max="4" step="0.05" class="mono fb-num-sm" value={act.curve ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_gamepad_camera") a.curve = numOr((e.currentTarget as HTMLInputElement).value, 1); })} /></label>
+                        {:else if act.kind === "set_hud_letterbox"}
+                          <label class="tiny row"><input type="checkbox" style="width: auto" checked={act.enabled} onchange={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_hud_letterbox") a.enabled = (e.currentTarget as HTMLInputElement).checked; })} /> {t("Enabled")}</label>
+                          <label class="tiny row">{t("Scale")} <input type="number" min="0" max="4" step="0.05" class="mono fb-num-sm" value={act.scale ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_hud_letterbox") a.scale = numOr((e.currentTarget as HTMLInputElement).value, 1); })} /></label>
+                        {:else if act.kind === "set_hud_element"}
+                          <input class="grow mono" value={act.name} placeholder="MiniMapPanel" oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_hud_element") a.name = (e.currentTarget as HTMLInputElement).value; })} />
+                          <label class="tiny row"><input type="checkbox" style="width: auto" checked={act.visible} onchange={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_hud_element") a.visible = (e.currentTarget as HTMLInputElement).checked; })} /> {t("Visible")}</label>
+                        {:else if act.kind === "set_blood"}
+                          <label class="tiny row">Decal <input type="number" min="0.05" max="100" step="0.5" class="mono fb-num-sm" value={act.decal_lifetime_scale ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_blood") a.decal_lifetime_scale = numOr((e.currentTarget as HTMLInputElement).value, 1); })} /></label>
+                          <label class="tiny row">Splat <input type="number" min="0.05" max="10" step="0.1" class="mono fb-num-sm" value={act.splatter_scale ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_blood") a.splatter_scale = numOr((e.currentTarget as HTMLInputElement).value, 1); })} /></label>
+                          <label class="tiny row">Pool <input type="number" min="0.05" max="10" step="0.1" class="mono fb-num-sm" value={act.pool_scale ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_blood") a.pool_scale = numOr((e.currentTarget as HTMLInputElement).value, 1); })} /></label>
+                          <label class="tiny row">PoolLife <input type="number" min="0.1" max="30" step="0.5" class="mono fb-num-sm" value={act.pool_lifetime_scale ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_blood") a.pool_lifetime_scale = numOr((e.currentTarget as HTMLInputElement).value, 1); })} /></label>
+                          <label class="tiny row">MaxBody <input type="number" min="6" max="32" step="1" class="mono fb-num-sm" value={act.max_body_decals ?? 6} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_blood") a.max_body_decals = Math.max(6, Math.min(32, Math.round(numOr((e.currentTarget as HTMLInputElement).value, 6)))); })} /></label>
+                          <label class="tiny row">Drops <input type="number" min="0.05" max="20" step="0.1" class="mono fb-num-sm" value={act.droplet_count_scale ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_blood") a.droplet_count_scale = numOr((e.currentTarget as HTMLInputElement).value, 1); })} /></label>
+                          <label class="tiny row">Wet <input type="number" min="0.05" max="100" step="0.25" class="mono fb-num-sm" value={act.wetness_duration_scale ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_blood") a.wetness_duration_scale = numOr((e.currentTarget as HTMLInputElement).value, 1); })} /></label>
+                          <label class="tiny row"><input type="checkbox" style="width: auto" checked={act.decal_all_surfaces === true} onchange={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_blood") a.decal_all_surfaces = (e.currentTarget as HTMLInputElement).checked; })} /> AllSurf</label>
+                        {:else if act.kind === "set_destruction"}
+                          <label class="tiny row"><input type="checkbox" style="width: auto" checked={act.persistent === true} onchange={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_destruction") a.persistent = (e.currentTarget as HTMLInputElement).checked; })} /> {t("Persistent")}</label>
+                          <label class="tiny row">Life <input type="number" min="0.05" max="100" step="0.5" class="mono fb-num-sm" value={act.lifetime_scale ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_destruction") a.lifetime_scale = numOr((e.currentTarget as HTMLInputElement).value, 1); })} /></label>
+                          <label class="tiny row">Max <input type="number" min="100" max="10000000" step="1000" class="mono fb-num-lg" value={act.max_pieces ?? 100000} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_destruction") a.max_pieces = Math.max(100, Math.round(numOr((e.currentTarget as HTMLInputElement).value, 100000))); })} /></label>
+                          <label class="tiny row">Frag <input type="number" min="0" max="10" step="1" class="mono fb-num-sm" value={act.fragility ?? 0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_destruction") a.fragility = Math.max(0, Math.min(10, Math.round(numOr((e.currentTarget as HTMLInputElement).value, 0)))); })} /></label>
+                          <label class="tiny row"><input type="checkbox" style="width: auto" checked={act.easy_shatter === true} onchange={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_destruction") a.easy_shatter = (e.currentTarget as HTMLInputElement).checked; })} /> Shatter</label>
+                          <label class="tiny row">WGrav <input type="number" min="0" max="5" step="0.1" class="mono fb-num-sm" value={act.world_gravity_scale ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_destruction") a.world_gravity_scale = numOr((e.currentTarget as HTMLInputElement).value, 1); })} /></label>
+                        {:else if act.kind === "set_npc_collision"}
+                          <label class="tiny row"><input type="checkbox" style="width: auto" checked={act.enabled} onchange={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_npc_collision") a.enabled = (e.currentTarget as HTMLInputElement).checked; })} /> {t("Enabled")}</label>
+                        {:else if act.kind === "set_ragdoll_tuning"}
+                          <label class="tiny row"><input type="checkbox" style="width: auto" checked={act.instant_free_fall === true} onchange={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_ragdoll_tuning") a.instant_free_fall = (e.currentTarget as HTMLInputElement).checked; })} /> {t("Instant Free-Fall")}</label>
+                          <label class="tiny row"><input type="checkbox" style="width: auto" checked={act.never_freeze === true} onchange={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_ragdoll_tuning") a.never_freeze = (e.currentTarget as HTMLInputElement).checked; })} /> NeverFreeze</label>
+                          <label class="tiny row"><input type="checkbox" style="width: auto" checked={act.unclamp_speed === true} onchange={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_ragdoll_tuning") a.unclamp_speed = (e.currentTarget as HTMLInputElement).checked; })} /> Unclamp</label>
+                          <label class="tiny row">Stiff <input type="number" min="0" max="1" step="0.05" class="mono fb-num-sm" value={act.motor_stiffness ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_ragdoll_tuning") a.motor_stiffness = Math.max(0, Math.min(1, numOr((e.currentTarget as HTMLInputElement).value, 1))); })} /></label>
+                          <label class="tiny row">Launch <input type="number" min="0" max="50" step="0.2" class="mono fb-num-sm" value={act.death_launch_scale ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_ragdoll_tuning") a.death_launch_scale = numOr((e.currentTarget as HTMLInputElement).value, 1); })} /></label>
+                          <label class="tiny row">RGrav <input type="number" min="-5" max="10" step="0.1" class="mono fb-num-sm" value={act.gravity_factor ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_ragdoll_tuning") a.gravity_factor = numOr((e.currentTarget as HTMLInputElement).value, 1); })} /></label>
+                          <label class="tiny row">Imp <input type="number" min="0" max="10" step="0.1" class="mono fb-num-sm" value={act.impulse_scale ?? 1.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_ragdoll_tuning") a.impulse_scale = Math.max(0, Math.min(10, numOr((e.currentTarget as HTMLInputElement).value, 1))); })} /></label>
+                          <label class="tiny row">Life(s) <input type="number" min="1" max="3600" step="10" class="mono fb-num-sm" value={act.corpse_lifetime_sec ?? 10.0} oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "set_ragdoll_tuning") a.corpse_lifetime_sec = Math.max(1, Math.min(3600, numOr((e.currentTarget as HTMLInputElement).value, 10))); })} /></label>
+                        {:else if act.kind === "trigger_ragdoll"}
+                          <label class="tiny row">Preset <select value={typeof act.preset === "string" ? act.preset : act.preset_id != null ? String(act.preset_id) : "dynamic"} onchange={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "trigger_ragdoll") { a.preset = (e.currentTarget as HTMLSelectElement).value as any; delete a.preset_id; } })}>
+                            {#each RAGDOLL_PRESET_OPTIONS as rp}<option value={rp.value}>{rp.label}</option>{/each}
+                          </select></label>
+                          <label class="tiny row">Dur(s) <input type="number" min="0" max="600" step="0.5" class="mono fb-num-sm" value={act.duration_sec ?? ""} placeholder="stay" oninput={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "trigger_ragdoll") { const raw = (e.currentTarget as HTMLInputElement).value.trim(); a.duration_sec = raw === "" ? undefined : Math.max(0, Math.min(600, numOr(raw, 0))); } })} /></label>
                         {:else if act.kind === "weather_preset"}
                           <select value={act.preset} onchange={(e) => commit((d) => { const a = d.rules[ri].actions[ai]; if (a.kind === "weather_preset") a.preset = (e.currentTarget as HTMLSelectElement).value as WeatherPresetKey; })}>
                             {#each WEATHER_PRESET_OPTIONS as wp}<option value={wp.value}>{wp.label}</option>{/each}

@@ -1,0 +1,8 @@
+{
+  "name": "Havok Physics, Ragdoll & Blood Control",
+  "version": "1.0.0",
+  "author": "CDAL",
+  "lua_api": 9,
+  "changes": true,
+  "uses": ["ui", "blood", "physics", "snapshots", "positions", "server_commands"]
+}

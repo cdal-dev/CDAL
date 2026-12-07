@@ -1,0 +1,7 @@
+{
+  "name": "Zero-Code Camera Pack",
+  "version": "1.0.0",
+  "lua_api": 9,
+  "changes": true,
+  "data_only": true
+}

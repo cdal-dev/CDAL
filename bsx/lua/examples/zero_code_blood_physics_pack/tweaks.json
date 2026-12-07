@@ -1,0 +1,58 @@
+{
+  "schema_version": 6,
+  "description": "Zero-code blood, ground decals, destruction, ragdoll, and NPC collision tuning pack.",
+  "blood": {
+    "decal_lifetime_scale": 5.0,
+    "decal_fade_scale": 0.65,
+    "max_body_decals": 24,
+    "pool_scale": 1.6,
+    "pool_lifetime_scale": 6.0,
+    "splatter_scale": 1.65,
+    "splatter_lifetime_scale": 1.75,
+    "droplet_count_scale": 1.8,
+    "spray_velocity_scale": 1.25,
+    "gravity_scale": 1.0,
+    "sim_speed_scale": 1.0,
+    "opacity_scale": 1.15,
+    "decal_all_surfaces": false,
+    "wetness_duration_scale": 4.0
+  },
+  "physics": {
+    "destruction_persistent": true,
+    "destruction_full_physics_debris": true,
+    "destruction_lifetime_scale": 4.0,
+    "destruction_max_pieces": 250000,
+    "debris_fade_scale": 3.0,
+    "destruction_distance_scale": 1.8,
+    "destruction_fragility": 0,
+    "destruction_easy_shatter": false,
+    "world_gravity_scale": 1.0,
+    "npc_collision": false,
+    "ragdoll": {
+      "instant_free_fall": true,
+      "motor_stiffness": 0.5,
+      "never_freeze": true,
+      "unclamp_speed": true,
+      "death_launch_scale": 1.25,
+      "gravity_factor": 1.0,
+      "linear_damping": -1.0,
+      "angular_damping": -1.0,
+      "corpse_lifetime_sec": 180.0,
+      "max_dead_bodies": 100
+    }
+  },
+  "hooks": [
+    {
+      "channel": "on_blood_decal_lifetime",
+      "mult": 1.2,
+      "add": 0.0,
+      "priority": 10
+    },
+    {
+      "channel": "on_destruction_lifetime",
+      "mult": 1.25,
+      "add": 0.0,
+      "priority": 10
+    }
+  ]
+}

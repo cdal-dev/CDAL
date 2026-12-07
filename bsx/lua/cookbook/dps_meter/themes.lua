@@ -1,4 +1,4 @@
--- Helper math, hex color utilities, nameplate themes/presets & INI persistence for dps_meter.
+-- Helper math, cached packed colors, nameplate themes/presets & INI persistence for dps_meter.
 local M = {}
 
 local function clamp(v, lo, hi)
@@ -156,7 +156,7 @@ function M.buff_accent(lo)
 end
 
 function M.format_hp_text(cfg, hp_cur, hp_max, stat_ok)
-    if cfg.np_hp_fmt == 5 then return "" end
+    if not cfg.np_show_hp_text or cfg.np_hp_fmt == 5 then return "" end
     if not stat_ok or not hp_max or hp_max <= 0 then return "--" end
     local cur_v = tonumber(hp_cur) or 0
     local div = (cfg.np_scale_hp and hp_max >= 1000) and 1000 or 1
@@ -169,8 +169,83 @@ function M.format_hp_text(cfg, hp_cur, hp_max, stat_ok)
     else return M.fmt_num(d_cur) end
 end
 
-function M.resolve_hp_fill_color(cfg, st)
-    if not st.stat_ok then return "#565E73FF" end
+-- Cached #RRGGBBAA parsing -> fast zero-allocation packed 0xRRGGBBAA integers for bsx.draw
+local hex_cache = {}
+local hex_cache_n = 0
+
+local function parse_hex_bytes(hex, fb)
+    local key = hex or fb or "#FFFFFFFF"
+    local c = hex_cache[key]
+    if c then return c[1], c[2], c[3], c[4] end
+    local s = tostring(key):gsub("^#", "")
+    if #s == 6 then s = s .. "FF" end
+    local r, g, b, a = 255, 255, 255, 255
+    if #s == 8 then
+        r = tonumber(s:sub(1, 2), 16) or 255
+        g = tonumber(s:sub(3, 4), 16) or 255
+        b = tonumber(s:sub(5, 6), 16) or 255
+        a = tonumber(s:sub(7, 8), 16) or 255
+    end
+    if hex_cache_n >= 256 then
+        hex_cache = {}
+        hex_cache_n = 0
+    end
+    hex_cache[key] = { r, g, b, a }
+    hex_cache_n = hex_cache_n + 1
+    return r, g, b, a
+end
+
+local function parse_hex(hex, fb)
+    local r, g, b, a = parse_hex_bytes(hex, fb)
+    return r / 255, g / 255, b / 255, a / 255
+end
+M.parse_hex = parse_hex
+
+local function to_hex(r, g, b, a)
+    local function ch(v) return math.max(0, math.min(255, math.floor(clamp(v, 0.0, 1.0) * 255 + 0.5))) end
+    return string.format("#%02X%02X%02X%02X", ch(r), ch(g), ch(b), ch(a))
+end
+M.to_hex = to_hex
+
+local function pack_rgba(r, g, b, a)
+    return r * 16777216 + g * 65536 + b * 256 + a
+end
+M.pack_rgba = pack_rgba
+
+-- Returns a packed uint32 0xRRGGBBAA accepted directly by bsx.draw (zero string allocs per frame).
+function M.scale_alpha(hex, a_mul)
+    local r, g, b, a = parse_hex_bytes(hex, "#FFFFFFFF")
+    local na = math.floor(a * clamp(a_mul or 1.0, 0.0, 1.0) + 0.5)
+    if na < 0 then na = 0 elseif na > 255 then na = 255 end
+    return r * 16777216 + g * 65536 + b * 256 + na
+end
+
+function M.lerp_rgba(hex_a, hex_b, t, a_mul)
+    local u = clamp(t, 0.0, 1.0)
+    local r1, g1, b1, a1 = parse_hex_bytes(hex_a, "#FFFFFFFF")
+    local r2, g2, b2, a2 = parse_hex_bytes(hex_b, "#FFFFFFFF")
+    local r = math.floor(r1 + (r2 - r1) * u + 0.5)
+    local g = math.floor(g1 + (g2 - g1) * u + 0.5)
+    local b = math.floor(b1 + (b2 - b1) * u + 0.5)
+    local a = math.floor((a1 + (a2 - a1) * u) * clamp(a_mul or 1.0, 0.0, 1.0) + 0.5)
+    if a < 0 then a = 0 elseif a > 255 then a = 255 end
+    return r * 16777216 + g * 65536 + b * 256 + a
+end
+
+function M.lerp_hex(hex_a, hex_b, t)
+    local u = clamp(t, 0.0, 1.0)
+    local r1, g1, b1, a1 = parse_hex(hex_a, "#FFFFFFFF")
+    local r2, g2, b2, a2 = parse_hex(hex_b, "#FFFFFFFF")
+    return to_hex(r1 + (r2 - r1) * u, g1 + (g2 - g1) * u, b1 + (b2 - b1) * u, a1 + (a2 - a1) * u)
+end
+
+function M.rgba_tbl(hex)
+    local r, g, b, a = parse_hex(hex, "#FFFFFFFF")
+    return { r = r, g = g, b = b, a = a }
+end
+
+function M.resolve_hp_fill_rgba(cfg, st, a_mul)
+    if not st.stat_ok then return M.scale_alpha("#565E73FF", a_mul) end
     local base_col
     if st.aggro then
         base_col = cfg.col_npag
@@ -183,24 +258,25 @@ function M.resolve_hp_fill_color(cfg, st)
     local thr = cfg.np_low_hp_thresh
     if cfg.np_dyn_hp_grad then
         if frac <= thr then
-            return cfg.col_nplow
+            return M.scale_alpha(cfg.col_nplow, a_mul)
         elseif frac < 0.72 then
             local t = (0.72 - frac) / math.max(0.05, 0.72 - thr)
-            return M.lerp_hex(base_col, cfg.col_nplow, t * 0.85)
+            return M.lerp_rgba(base_col, cfg.col_nplow, t * 0.85, a_mul)
         end
     elseif frac <= thr then
-        return cfg.col_nplow
+        return M.scale_alpha(cfg.col_nplow, a_mul)
     end
-    return base_col
+    return M.scale_alpha(base_col, a_mul)
 end
 
-function M.draw_debuff_strip(cfg, st_buffs, bw, bar_x, bar_y, bh, name_top_y, bot_bottom_y, outline, dfont, dscale, dgap, a_mul)
+function M.draw_debuff_strip(cfg, st_buffs, bw, bar_x, bar_y, bh, name_top_y, bot_bottom_y, outline, dfont, dscale, dgap, a_mul, measure_fn)
     if not cfg.np_show_debuffs or not st_buffs or #st_buffs == 0 then return end
     local count = math.min(#st_buffs, cfg.np_debuff_max)
     local pills, total_w, max_h = {}, 0, 14
+    local mfn = measure_fn or bsx.draw.measure_text
     for i = 1, count do
         local b = st_buffs[i]
-        local m = bsx.draw.measure_text(b.text, dscale, dfont)
+        local m = mfn(b.text, dscale, dfont)
         local pw = math.floor(m.w + 10)
         local ph = math.floor(math.max(14, m.h + 4))
         if ph > max_h then max_h = ph end
@@ -208,14 +284,18 @@ function M.draw_debuff_strip(cfg, st_buffs, bw, bar_x, bar_y, bh, name_top_y, bo
         total_w = total_w + pw + (i > 1 and 4 or 0)
     end
 
+    local dark_bg = M.scale_alpha("#0B0E16E6", a_mul)
+    local white_brd = M.scale_alpha("#FFFFFFDC", a_mul)
+    local light_txt = M.scale_alpha("#F8FAFCFF", a_mul)
+
     local function draw_pill(px, py, p)
         if cfg.np_debuff_style ~= 3 then
-            local bg = (cfg.np_debuff_style == 2) and M.scale_alpha(p.col, a_mul * 0.88) or M.scale_alpha("#0B0E16E6", a_mul)
-            local brd = (cfg.np_debuff_style == 2) and M.scale_alpha("#FFFFFFDC", a_mul) or M.scale_alpha(p.col, a_mul * 0.95)
+            local bg = (cfg.np_debuff_style == 2) and M.scale_alpha(p.col, a_mul * 0.88) or dark_bg
+            local brd = (cfg.np_debuff_style == 2) and white_brd or M.scale_alpha(p.col, a_mul * 0.95)
             bsx.draw.rect(px, py, p.w, p.h, bg, true)
             bsx.draw.rect(px, py, p.w, p.h, brd, false, 1.0)
         end
-        local tc = (cfg.np_debuff_style == 3) and M.scale_alpha(p.col, a_mul) or M.scale_alpha("#F8FAFCFF", a_mul)
+        local tc = (cfg.np_debuff_style == 3) and M.scale_alpha(p.col, a_mul) or light_txt
         bsx.draw.text(px + (p.w - p.tw) * 0.5, py + (p.h - p.th) * 0.5, p.text, tc, dscale, dfont, outline)
     end
 
@@ -238,42 +318,6 @@ function M.draw_debuff_strip(cfg, st_buffs, bw, bar_x, bar_y, bh, name_top_y, bo
     end
 end
 
--- Hex #RRGGBBAA <-> float rgba & color blending helpers
-local function parse_hex(hex, fb)
-    local s = tostring(hex or fb or "#FFFFFFFF"):gsub("^#", "")
-    if #s == 6 then s = s .. "FF" end
-    if #s ~= 8 then return 1, 1, 1, 1 end
-    local r = tonumber(s:sub(1, 2), 16) or 255
-    local g = tonumber(s:sub(3, 4), 16) or 255
-    local b = tonumber(s:sub(5, 6), 16) or 255
-    local a = tonumber(s:sub(7, 8), 16) or 255
-    return r / 255, g / 255, b / 255, a / 255
-end
-M.parse_hex = parse_hex
-
-local function to_hex(r, g, b, a)
-    local function ch(v) return math.max(0, math.min(255, math.floor(clamp(v, 0.0, 1.0) * 255 + 0.5))) end
-    return string.format("#%02X%02X%02X%02X", ch(r), ch(g), ch(b), ch(a))
-end
-M.to_hex = to_hex
-
-function M.scale_alpha(hex, a_mul)
-    local r, g, b, a = parse_hex(hex, "#FFFFFFFF")
-    return to_hex(r, g, b, a * clamp(a_mul or 1.0, 0.0, 1.0))
-end
-
-function M.lerp_hex(hex_a, hex_b, t)
-    local u = clamp(t, 0.0, 1.0)
-    local r1, g1, b1, a1 = parse_hex(hex_a, "#FFFFFFFF")
-    local r2, g2, b2, a2 = parse_hex(hex_b, "#FFFFFFFF")
-    return to_hex(r1 + (r2 - r1) * u, g1 + (g2 - g1) * u, b1 + (b2 - b1) * u, a1 + (a2 - a1) * u)
-end
-
-function M.rgba_tbl(hex)
-    local r, g, b, a = parse_hex(hex, "#FFFFFFFF")
-    return { r = r, g = g, b = b, a = a }
-end
-
 M.FCT_STYLES = { "3D Above Enemy", "WoW Arc", "Side Scroll", "Radial Burst", "Combo Stacker", "HUD Only" }
 M.FONT_LABELS = {
     "Impact", "Bold UI", "Serif", "Sans", "Mono",
@@ -289,7 +333,13 @@ M.FONT_NAMES = {
 }
 M.OUTLINE_LABELS = { "Heavy Outline", "Bold Outline", "Drop Shadow", "Clean (None)" }
 M.OUTLINE_NAMES = { "heavy", "outline", "shadow", "none" }
-M.FILTER_LABELS = { "Nearby Non-Allied", "Hostile / Aggro / Target", "Combat / Aggro Only", "All Living (Debug)" }
+M.FILTER_LABELS = {
+    "Nearby Non-Allied",
+    "Hostile / Aggro / Target",
+    "Combat / Aggro Only",
+    "All Living (Debug)",
+    "Target Only",
+}
 M.BAR_STYLE_LABELS = { "Clean Minimal", "Tactical Glass", "Soft Modern", "Framed Gloss", "Segmented (25%)", "Boss Bar" }
 M.NAME_POS_LABELS = { "Above Bar", "Below Bar", "Inside Left", "Hidden" }
 M.ALIGN_LABELS = { "Center", "Left", "Right" }
@@ -299,52 +349,130 @@ M.DEBUFF_POS_LABELS = { "Above Name", "Below Bar", "Left of Bar", "Right of Bar"
 M.DEBUFF_STYLE_LABELS = { "Dark Glass + Accent", "Vibrant Solid Pill", "Compact Tag" }
 M.PRESET_LABELS = { "Clean Modern", "Minimal Sleek", "Crimson Tactical", "RPG Classic", "Arcane Frost", "High Contrast" }
 
+-- 1-click Element Visibility & Compact Layout Presets
+M.LAYOUT_PRESETS = {
+    hp_only = {
+        label = "HP Bar Only (Minimal)",
+        np_show_name = false,
+        np_show_hp_bar = true,
+        np_show_hp_text = false,
+        np_show_stance = false,
+        np_show_debuffs = false,
+        np_show_dist = false,
+        np_target_badge = false,
+        np_name_bg = false,
+        np_bar_style = 1,
+        np_width = 104,
+        np_height = 7,
+        np_border = 1,
+    },
+    compact = {
+        label = "Compact (Name + HP)",
+        np_show_name = true,
+        np_show_hp_bar = true,
+        np_show_hp_text = false,
+        np_show_stance = false,
+        np_show_debuffs = false,
+        np_show_dist = false,
+        np_target_badge = false,
+        np_name_bg = false,
+        np_name_pos = 1,
+        np_name_scale = 0.92,
+        np_bar_style = 1,
+        np_width = 132,
+        np_height = 9,
+        np_border = 1,
+    },
+    combat = {
+        label = "Combat (Name + HP + Stance)",
+        np_show_name = true,
+        np_show_hp_bar = true,
+        np_show_hp_text = true,
+        np_hp_fmt = 3,
+        np_hp_pos = 3,
+        np_show_stance = true,
+        np_stance_height = 4,
+        np_show_debuffs = false,
+        np_show_dist = false,
+        np_target_badge = true,
+        np_name_bg = true,
+        np_name_pos = 1,
+        np_name_scale = 1.00,
+        np_bar_style = 1,
+        np_width = 156,
+        np_height = 11,
+        np_border = 1,
+    },
+    full = {
+        label = "Full (All Elements)",
+        np_show_name = true,
+        np_show_hp_bar = true,
+        np_show_hp_text = true,
+        np_hp_fmt = 2,
+        np_hp_pos = 3,
+        np_show_stance = true,
+        np_stance_height = 4,
+        np_show_debuffs = true,
+        np_show_dist = true,
+        np_target_badge = true,
+        np_name_bg = true,
+        np_name_pos = 1,
+        np_name_scale = 1.08,
+        np_bar_style = 1,
+        np_width = 164,
+        np_height = 12,
+        np_border = 1,
+    },
+}
+
 M.PRESETS = {
     { -- 1: Clean Modern
         bar_style = 1, border = 1, height = 12, width = 164, outline = 3, name_bg = true, non_tgt = 0.78,
         out = "#FFF5D6FF", crit = "#FFD100FF", inc = "#FF4757FF", heal = "#3BE87AFF",
         hp = "#D83848FF", neutral = "#788496FF", ag = "#F2A438FF", low = "#FF2E4CFF",
         tgt = "#FFF3B0FF", brd = "#2B3242E0", trail = "#FFE8B3C8", bg = "#0D1018CC",
-        backdrop = "#0A0D14B8", name = "#F8FAFCFF", hptxt = "#F1F5F9FF",
+        backdrop = "#0A0D14B8", name = "#F8FAFCFF", hptxt = "#F1F5F9FF", stance = "#F4C430FF",
     },
     { -- 2: Minimal Sleek
         bar_style = 1, border = 0, height = 8, width = 152, outline = 3, name_bg = false, non_tgt = 0.72,
         out = "#F8FAFCFF", crit = "#FBBF24FF", inc = "#FB7185FF", heal = "#34D399FF",
         hp = "#C93B4BFF", neutral = "#64748BFF", ag = "#F59E0BFF", low = "#F43F5EFF",
         tgt = "#FDE68AFF", brd = "#1E293B00", trail = "#FCA5A5AA", bg = "#090C12B8",
-        backdrop = "#090C1280", name = "#F8FAFCFF", hptxt = "#E2E8F0FF",
+        backdrop = "#090C1280", name = "#F8FAFCFF", hptxt = "#E2E8F0FF", stance = "#FBBF24FF",
     },
     { -- 3: Crimson Tactical
         bar_style = 2, border = 1, height = 13, width = 172, outline = 2, name_bg = true, non_tgt = 0.80,
         out = "#FFF5D6FF", crit = "#FFD100FF", inc = "#FF3B4EFF", heal = "#3BE87AFF",
         hp = "#C92434FF", neutral = "#7A8294FF", ag = "#FFB020FF", low = "#FF1736FF",
         tgt = "#FFFFFFFF", brd = "#38242CE6", trail = "#FFE2A8CC", bg = "#0B0C12DC",
-        backdrop = "#090A10D4", name = "#F8FAFCFF", hptxt = "#F8FAFCFF",
+        backdrop = "#090A10D4", name = "#F8FAFCFF", hptxt = "#F8FAFCFF", stance = "#FFB703FF",
     },
     { -- 4: RPG Classic
         bar_style = 5, border = 2, height = 16, width = 166, outline = 1, name_bg = true, non_tgt = 0.88,
         out = "#FFE64DFF", crit = "#FF7F11FF", inc = "#FF2222FF", heal = "#2EFF66FF",
         hp = "#C82020FF", neutral = "#94A3B8FF", ag = "#FFCC00FF", low = "#FF2222FF",
         tgt = "#FFD166FF", brd = "#1B1E28F2", trail = "#FFF2C2CC", bg = "#090B10DC",
-        backdrop = "#090B11A8", name = "#FFF3D1FF", hptxt = "#FFFFFFFF",
+        backdrop = "#090B11A8", name = "#FFF3D1FF", hptxt = "#FFFFFFFF", stance = "#E9C46AFF",
     },
     { -- 5: Arcane Frost
         bar_style = 3, border = 1, height = 12, width = 164, outline = 3, name_bg = true, non_tgt = 0.78,
         out = "#66E5FFFF", crit = "#FF4DFFFF", inc = "#FF3366FF", heal = "#4DFFB8FF",
         hp = "#38BDF8FF", neutral = "#94A3B8FF", ag = "#A78BFAFF", low = "#F43F5EFF",
         tgt = "#E0F2FEFF", brd = "#334155E6", trail = "#BAE6FDC8", bg = "#0B1120D8",
-        backdrop = "#090E1AC8", name = "#F0F9FFFF", hptxt = "#E0F2FEFF",
+        backdrop = "#090E1AC8", name = "#F0F9FFFF", hptxt = "#E0F2FEFF", stance = "#38E8D8FF",
     },
     { -- 6: High Contrast
         bar_style = 4, border = 2, height = 16, width = 176, outline = 1, name_bg = true, non_tgt = 0.92,
         out = "#FFFFFFFF", crit = "#FFFF00FF", inc = "#FF0033FF", heal = "#00FF66FF",
         hp = "#FF1E2DFF", neutral = "#CBD5E1FF", ag = "#FFE600FF", low = "#FF0055FF",
         tgt = "#00FFFFFF", brd = "#FFFFFFFF", trail = "#FFFFFFE0", bg = "#000000F2",
-        backdrop = "#000000E8", name = "#FFFFFFFF", hptxt = "#FFFFFFFF",
+        backdrop = "#000000E8", name = "#FFFFFFFF", hptxt = "#FFFFFFFF", stance = "#FFEE00FF",
     },
 }
 
 function M.load_cfg(cfg_api)
+    local name_pos = math.floor(clamp(cfg_api.int("Nameplates", "NamePos", 1), 1, #M.NAME_POS_LABELS))
+    local hp_fmt = math.floor(clamp(cfg_api.int("Nameplates", "HPFormat", 2), 1, #M.HP_FMT_LABELS))
     return {
         -- FCT & HUD
         fct_enabled = cfg_api.bool("FCT", "Enabled", true),
@@ -362,29 +490,35 @@ function M.load_cfg(cfg_api)
         include_nearby = cfg_api.bool("FCT", "IncludeNearby", false),
         merge_rapid = cfg_api.bool("FCT", "MergeRapid", true),
 
-        -- Nameplates & Visibility
+        -- Nameplates & Element Visibility
         np_enabled = cfg_api.bool("Nameplates", "Enabled", true),
         np_preview = cfg_api.bool("Nameplates", "LivePreview", false),
+        np_show_name = cfg_api.bool("Nameplates", "ShowName", name_pos ~= 4),
+        np_show_hp_bar = cfg_api.bool("Nameplates", "ShowHPBar", true),
+        np_show_hp_text = cfg_api.bool("Nameplates", "ShowHPText", hp_fmt ~= 5),
+        np_show_stance = cfg_api.bool("Nameplates", "ShowStanceBar", true),
+        np_show_debuffs = cfg_api.bool("Nameplates", "ShowDebuffs", true),
+        np_show_dist = cfg_api.bool("Nameplates", "ShowDistance", true),
         np_hide_map = cfg_api.bool("Nameplates", "HideOnWorldMap", true),
         np_hide_menus = cfg_api.bool("Nameplates", "HideOnMenus", true),
         np_hide_cutscenes = cfg_api.bool("Nameplates", "HideInCutscenes", true),
         np_hide_full_hp = cfg_api.bool("Nameplates", "HideFullHP", false),
         np_target_badge = cfg_api.bool("Nameplates", "ShowTargetBadge", true),
-        np_show_dist = cfg_api.bool("Nameplates", "ShowDistance", true),
         np_dist_fade = cfg_api.bool("Nameplates", "DistanceFade", true),
         np_filter = math.floor(clamp(cfg_api.int("Nameplates", "FilterMode", 3), 1, #M.FILTER_LABELS)),
         np_exclude_names = cfg_api.string("Nameplates", "ExcludeNames", "Shadow Harpy"),
         np_bar_style = math.floor(clamp(cfg_api.int("Nameplates", "BarStyle", 1), 1, #M.BAR_STYLE_LABELS)),
-        np_width = clamp(cfg_api.float("Nameplates", "BarWidth", 164), 70, 280),
-        np_height = clamp(cfg_api.float("Nameplates", "BarHeight", 12), 4, 30),
+        np_width = clamp(cfg_api.float("Nameplates", "BarWidth", 164), 40, 280),
+        np_height = clamp(cfg_api.float("Nameplates", "BarHeight", 12), 2, 30),
+        np_stance_height = clamp(cfg_api.float("Nameplates", "StanceHeight", 4), 2, 12),
         np_opacity = clamp(cfg_api.float("Nameplates", "Opacity", 0.95), 0.25, 1.0),
         np_non_target_opacity = clamp(cfg_api.float("Nameplates", "NonTargetOpacity", 0.78), 0.25, 1.0),
         np_border = clamp(cfg_api.float("Nameplates", "BorderSize", 1), 0, 4),
-        np_head_offset = clamp(cfg_api.float("Nameplates", "HeadOffset", 2.20), 0.8, 3.8),
+        np_head_offset = clamp(cfg_api.float("Nameplates", "HeadOffset", 2.20), 0.5, 3.8),
         np_max_dist = clamp(cfg_api.float("Nameplates", "MaxDistance", 50), 10, 90),
         np_max_bars = math.floor(clamp(cfg_api.int("Nameplates", "MaxBars", 12), 1, 20)),
         np_dist_scale = cfg_api.bool("Nameplates", "DistanceScale", true),
-        np_smooth = cfg_api.bool("Nameplates", "SmoothMotion", true),
+        np_smooth = cfg_api.bool("Nameplates", "SmoothMotion", false),
         np_scale_hp = cfg_api.bool("Nameplates", "ScaleHP1000", true),
         np_dyn_hp_grad = cfg_api.bool("Nameplates", "DynamicHPGradient", true),
         np_low_hp_thresh = clamp(cfg_api.float("Nameplates", "LowHPThreshold", 0.30), 0.10, 0.60),
@@ -393,21 +527,20 @@ function M.load_cfg(cfg_api)
 
         -- Fonts, Text & Debuffs
         np_outline = math.floor(clamp(cfg_api.int("Nameplates", "OutlineStyle", 3), 1, #M.OUTLINE_LABELS)),
-        np_name_pos = math.floor(clamp(cfg_api.int("Nameplates", "NamePos", 1), 1, #M.NAME_POS_LABELS)),
+        np_name_pos = name_pos,
         np_name_align = math.floor(clamp(cfg_api.int("Nameplates", "NameAlign", 1), 1, #M.ALIGN_LABELS)),
         np_name_font = math.floor(clamp(cfg_api.int("Nameplates", "NameFont", 4), 1, #M.FONT_LABELS)),
-        np_name_scale = clamp(cfg_api.float("Nameplates", "NameScale", 1.08), 0.65, 2.5),
+        np_name_scale = clamp(cfg_api.float("Nameplates", "NameScale", 1.08), 0.55, 2.5),
         np_name_gap = clamp(cfg_api.float("Nameplates", "NameGap", 5), 1, 24),
         np_name_bg = cfg_api.bool("Nameplates", "NameBackdrop", true),
-        np_hp_fmt = math.floor(clamp(cfg_api.int("Nameplates", "HPFormat", 2), 1, #M.HP_FMT_LABELS)),
+        np_hp_fmt = hp_fmt,
         np_hp_pos = math.floor(clamp(cfg_api.int("Nameplates", "HPPos", 3), 1, #M.HP_POS_LABELS)),
         np_hp_font = math.floor(clamp(cfg_api.int("Nameplates", "HPFont", 4), 1, #M.FONT_LABELS)),
-        np_hp_scale = clamp(cfg_api.float("Nameplates", "HPScale", 0.88), 0.60, 2.2),
-        np_show_debuffs = cfg_api.bool("Nameplates", "ShowDebuffs", true),
+        np_hp_scale = clamp(cfg_api.float("Nameplates", "HPScale", 0.88), 0.55, 2.2),
         np_debuff_pos = math.floor(clamp(cfg_api.int("Debuffs", "Position", 1), 1, #M.DEBUFF_POS_LABELS)),
         np_debuff_style = math.floor(clamp(cfg_api.int("Debuffs", "Style", 2), 1, #M.DEBUFF_STYLE_LABELS)),
         np_debuff_font = math.floor(clamp(cfg_api.int("Debuffs", "Font", 2), 1, #M.FONT_LABELS)),
-        np_debuff_scale = clamp(cfg_api.float("Debuffs", "Scale", 0.88), 0.60, 1.8),
+        np_debuff_scale = clamp(cfg_api.float("Debuffs", "Scale", 0.88), 0.55, 1.8),
         np_debuff_gap = clamp(cfg_api.float("Debuffs", "Gap", 6), 2, 24),
         np_debuff_max = math.floor(clamp(cfg_api.int("Debuffs", "MaxPills", 4), 1, 6)),
 
@@ -428,6 +561,7 @@ function M.load_cfg(cfg_api)
         col_npbackdrop = cfg_api.string("Colors", "NameplateBackdrop", "#0A0D14B8"),
         col_npname = cfg_api.string("Colors", "NameplateName", "#F8FAFCFF"),
         col_nptext = cfg_api.string("Colors", "NameplateText", "#F1F5F9FF"),
+        col_npstance = cfg_api.string("Colors", "NameplateStance", "#F4C430FF"),
     }
 end
 
@@ -449,18 +583,24 @@ function M.save_cfg(cfg_api, cfg)
 
     cfg_api.set("Nameplates", "Enabled", cfg.np_enabled)
     cfg_api.set("Nameplates", "LivePreview", cfg.np_preview)
+    cfg_api.set("Nameplates", "ShowName", cfg.np_show_name)
+    cfg_api.set("Nameplates", "ShowHPBar", cfg.np_show_hp_bar)
+    cfg_api.set("Nameplates", "ShowHPText", cfg.np_show_hp_text)
+    cfg_api.set("Nameplates", "ShowStanceBar", cfg.np_show_stance)
+    cfg_api.set("Nameplates", "ShowDebuffs", cfg.np_show_debuffs)
+    cfg_api.set("Nameplates", "ShowDistance", cfg.np_show_dist)
     cfg_api.set("Nameplates", "HideOnWorldMap", cfg.np_hide_map)
     cfg_api.set("Nameplates", "HideOnMenus", cfg.np_hide_menus)
     cfg_api.set("Nameplates", "HideInCutscenes", cfg.np_hide_cutscenes)
     cfg_api.set("Nameplates", "HideFullHP", cfg.np_hide_full_hp)
     cfg_api.set("Nameplates", "ShowTargetBadge", cfg.np_target_badge)
-    cfg_api.set("Nameplates", "ShowDistance", cfg.np_show_dist)
     cfg_api.set("Nameplates", "DistanceFade", cfg.np_dist_fade)
     cfg_api.set("Nameplates", "FilterMode", cfg.np_filter)
     cfg_api.set("Nameplates", "ExcludeNames", cfg.np_exclude_names or "")
     cfg_api.set("Nameplates", "BarStyle", cfg.np_bar_style)
     cfg_api.set("Nameplates", "BarWidth", cfg.np_width)
     cfg_api.set("Nameplates", "BarHeight", cfg.np_height)
+    cfg_api.set("Nameplates", "StanceHeight", cfg.np_stance_height)
     cfg_api.set("Nameplates", "Opacity", cfg.np_opacity)
     cfg_api.set("Nameplates", "NonTargetOpacity", cfg.np_non_target_opacity)
     cfg_api.set("Nameplates", "BorderSize", cfg.np_border)
@@ -486,7 +626,6 @@ function M.save_cfg(cfg_api, cfg)
     cfg_api.set("Nameplates", "HPPos", cfg.np_hp_pos)
     cfg_api.set("Nameplates", "HPFont", cfg.np_hp_font)
     cfg_api.set("Nameplates", "HPScale", cfg.np_hp_scale)
-    cfg_api.set("Nameplates", "ShowDebuffs", cfg.np_show_debuffs)
     cfg_api.set("Debuffs", "Position", cfg.np_debuff_pos)
     cfg_api.set("Debuffs", "Style", cfg.np_debuff_style)
     cfg_api.set("Debuffs", "Font", cfg.np_debuff_font)
@@ -510,6 +649,7 @@ function M.save_cfg(cfg_api, cfg)
     cfg_api.set("Colors", "NameplateBackdrop", cfg.col_npbackdrop)
     cfg_api.set("Colors", "NameplateName", cfg.col_npname)
     cfg_api.set("Colors", "NameplateText", cfg.col_nptext)
+    cfg_api.set("Colors", "NameplateStance", cfg.col_npstance)
     cfg_api.save()
 end
 

@@ -343,6 +343,61 @@ struct MockWorld {
     std::vector<bsx::lua::Wave21EventRecord> wave21_queue;
     bool cap_kb = false, cap_mouse = false, cap_cam = false;
     bool weapon_out = false;
+    bsx::lua::CameraRigConfig cam_rig{};
+    bsx::lua::GamepadCameraConfig gamepad_cam{1.0f, 1.0f, false, 0.15f, 0.0f, 1.0f, true};
+    float cam_dist_hook_scale = 1.0f;
+    float cam_turn_hook_scale = 1.0f;
+    float gamepad_sens_hook_scale = 1.0f;
+    bool hud_letterbox = true;
+    float hud_letterbox_scale = 1.0f;
+    std::vector<bsx::lua::HudElementState> hud_elements{
+        {"MiniMapPanel", true, false, true},
+        {"CompassPanel", true, false, true},
+        {"StatusGauge", true, false, true},
+        {"QuestTracker", true, false, true},
+        {"QuickSlotPanel", true, false, true},
+        {"BossGauge", true, false, true},
+    };
+    struct MockHudProp { std::string elem; uint8_t prop_id = 0; float val = 0.0f; uint8_t flag = 1; };
+    std::vector<std::pair<std::string, std::string>> hud_classes;
+    std::vector<MockHudProp> hud_props;
+    bsx::lua::BloodSettingsConfig blood{};
+    float blood_decal_hook_scale = 1.0f;
+    float blood_splatter_hook_scale = 1.0f;
+    bsx::lua::DestructionSettingsConfig destruction{};
+    float destruction_hook_scale = 1.0f;
+    bool npc_collision = true;
+    bsx::lua::RagdollStateConfig ragdoll{true, {0, 1, 2, 3, 4, 5, 6}, 1};
+    bool pacify_enemies = false;
+    uint32_t next_spawn_key = 9001;
+    std::vector<bsx::lua::SpawnedActorInfo> spawned_actors;
+    uint32_t next_prop_key = 9501;
+    std::vector<bsx::lua::SpawnedPropInfo> spawned_props;
+    std::vector<bsx::lua::DestructiblePropEntry> destructible_catalog{
+        {101u, 11001u, 1u, 1u, 25.0f, 1.0f, "/object/cd_gimmick/gmk_destruction_box_wood_a.prefab"},
+        {102u, 11002u, 2u, 1u, 30.0f, 1.0f, "/object/cd_gimmick/gmk_destruction_barrel_wood_a.prefab"},
+        {103u, 11003u, 3u, 1u, 12.0f, 1.0f, "/object/cd_gimmick/gmk_destruction_pot_clay_a.prefab"},
+        {104u, 11004u, 4u, 2u, 90.0f, 1.0f, "/object/cd_gimmick/gmk_destruction_fence_wood_a.prefab"},
+        {105u, 11005u, 5u, 3u, 220.0f, 1.0f, "/object/cd_gimmick/gmk_destruction_wagon_wood_a.prefab"},
+        {106u, 11006u, 6u, 3u, 180.0f, 1.0f, "/object/cd_gimmick/gmk_destruction_wall_wood_a.prefab"},
+        {107u, 11007u, 7u, 2u, 45.0f, 1.0f, "/object/cd_gimmick/gmk_destruction_table_wood_a.prefab"},
+        {108u, 11008u, 8u, 4u, 400.0f, 1.0f, "/object/cd_gimmick/gmk_destruction_pillar_stone_a.prefab"},
+    };
+    bsx::lua::RagdollTuningConfig ragdoll_tuning{
+        true, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 10.0f, 30, 0u, 0u, false, 1.0f,
+        false, false, 1.0f, 1.0f, -1.0f, -1.0f, true, 0u,
+        false, false, false, 0, 0, false, 7, 0.28f, 0.45f, 2.5f, 0.35f,
+        false, 120.0f, 0.35f, 3.0f, 4.5f, false, 0, 5.2f, 3.0f, 5.0f,
+        0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0, 0u
+    };
+    int32_t last_ragdoll_triggered = -1;
+    std::string last_ragdoll_named;
+    uint32_t last_ragdoll_actor = 0;
+    float last_ragdoll_duration = -1.0f;
+    bool last_fall_triggered = false;
+    uint32_t last_fall_actor = 0;
+    float last_fall_ix = 0.0f, last_fall_iy = 0.0f, last_fall_iz = 0.0f;
+    bool last_fall_cliff = false;
 
     struct MockVfxItem {
         uint64_t id = 0;
@@ -1986,6 +2041,1379 @@ struct MockWorld {
             static_cast<MockWorld*>(p)->active_vfx.clear();
         };
         r.vfx_take_errors = [](void*, std::vector<std::string>& out) { out.clear(); };
+        r.set_camera_distance_scale = [](void* p, float scale, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->cam_rig.distance_scale = scale; return true;
+        };
+        r.get_camera_distance_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->cam_rig.distance_scale;
+        };
+        r.set_camera_offset_x = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->cam_rig.offset_x = v; return true;
+        };
+        r.get_camera_offset_x = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->cam_rig.offset_x;
+        };
+        r.set_camera_offset_y = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->cam_rig.offset_y = v; return true;
+        };
+        r.get_camera_offset_y = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->cam_rig.offset_y;
+        };
+        r.set_camera_offset_z = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->cam_rig.offset_z = v; return true;
+        };
+        r.get_camera_offset_z = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->cam_rig.offset_z;
+        };
+        r.set_camera_yaw_speed = [](void* p, float scale, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->cam_rig.yaw_speed = scale; return true;
+        };
+        r.get_camera_yaw_speed = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->cam_rig.yaw_speed;
+        };
+        r.set_camera_pitch_speed = [](void* p, float scale, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->cam_rig.pitch_speed = scale; return true;
+        };
+        r.get_camera_pitch_speed = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->cam_rig.pitch_speed;
+        };
+        r.set_camera_input_damping = [](void* p, bool active, float v, std::string&) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            m.cam_rig.has_input_damping = active; m.cam_rig.input_damping = v; return true;
+        };
+        r.get_camera_input_damping = [](void* p, float& out_v) -> bool {
+            const auto& m = *static_cast<MockWorld*>(p);
+            out_v = m.cam_rig.input_damping; return m.cam_rig.has_input_damping;
+        };
+        r.set_camera_pivot_smoothing = [](void* p, bool active, float v, std::string&) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            m.cam_rig.has_pivot_smoothing = active; m.cam_rig.pivot_smoothing = v; return true;
+        };
+        r.get_camera_pivot_smoothing = [](void* p, float& out_v) -> bool {
+            const auto& m = *static_cast<MockWorld*>(p);
+            out_v = m.cam_rig.pivot_smoothing; return m.cam_rig.has_pivot_smoothing;
+        };
+        r.set_camera_sway_scale = [](void* p, float scale, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->cam_rig.sway_scale = scale; return true;
+        };
+        r.get_camera_sway_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->cam_rig.sway_scale;
+        };
+        r.set_camera_pitch_zoom = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->cam_rig.pitch_zoom = en; return true;
+        };
+        r.get_camera_pitch_zoom = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->cam_rig.pitch_zoom;
+        };
+        r.set_camera_shake = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->cam_rig.camera_shake = en; return true;
+        };
+        r.get_camera_shake = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->cam_rig.camera_shake;
+        };
+        r.get_camera_rig = [](void* p, bsx::lua::CameraRigConfig& out) -> bool {
+            out = static_cast<MockWorld*>(p)->cam_rig; return true;
+        };
+        r.set_gamepad_sensitivity_x = [](void* p, float scale, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->gamepad_cam.sensitivity_x = scale; return true;
+        };
+        r.get_gamepad_sensitivity_x = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->gamepad_cam.sensitivity_x;
+        };
+        r.set_gamepad_sensitivity_y = [](void* p, float scale, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->gamepad_cam.sensitivity_y = scale; return true;
+        };
+        r.get_gamepad_sensitivity_y = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->gamepad_cam.sensitivity_y;
+        };
+        r.set_gamepad_inner_deadzone = [](void* p, bool active, float dz, std::string&) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            m.gamepad_cam.has_inner_deadzone = active;
+            m.gamepad_cam.inner_deadzone = active ? dz : 0.15f;
+            return true;
+        };
+        r.get_gamepad_inner_deadzone = [](void* p, float& out_dz) -> bool {
+            const auto& m = *static_cast<MockWorld*>(p);
+            out_dz = m.gamepad_cam.inner_deadzone; return m.gamepad_cam.has_inner_deadzone;
+        };
+        r.set_gamepad_outer_deadzone = [](void* p, float dz, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->gamepad_cam.outer_deadzone = dz; return true;
+        };
+        r.get_gamepad_outer_deadzone = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->gamepad_cam.outer_deadzone;
+        };
+        r.set_gamepad_curve = [](void* p, float c, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->gamepad_cam.curve = c; return true;
+        };
+        r.get_gamepad_curve = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->gamepad_cam.curve;
+        };
+        r.get_gamepad_camera = [](void* p, bsx::lua::GamepadCameraConfig& out) -> bool {
+            out = static_cast<MockWorld*>(p)->gamepad_cam; return true;
+        };
+        r.set_camera_distance_hook_scale = [](void* p, float s, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->cam_dist_hook_scale = s; return true;
+        };
+        r.set_camera_turn_speed_hook_scale = [](void* p, float s, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->cam_turn_hook_scale = s; return true;
+        };
+        r.set_gamepad_sens_hook_scale = [](void* p, float s, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->gamepad_sens_hook_scale = s; return true;
+        };
+        r.set_hud_letterbox = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->hud_letterbox = en; return true;
+        };
+        r.get_hud_letterbox = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->hud_letterbox;
+        };
+        r.set_hud_letterbox_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->hud_letterbox_scale = sc; return true;
+        };
+        r.get_hud_letterbox_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->hud_letterbox_scale;
+        };
+        r.hud_set_element = [](void* p, const char* name, bool visible, std::string& error) -> bool {
+            if (!name || !*name) { error = "hud element name must not be empty"; return false; }
+            auto& m = *static_cast<MockWorld*>(p);
+            for (auto& e : m.hud_elements) {
+                if (e.name == name) { e.has_override = true; e.visible = visible; return true; }
+            }
+            m.hud_elements.push_back({name, false, true, visible});
+            return true;
+        };
+        r.hud_clear_element = [](void* p, const char* name, std::string&) -> bool {
+            if (!name || !*name) return true;
+            auto& m = *static_cast<MockWorld*>(p);
+            for (auto& e : m.hud_elements) {
+                if (e.name == name) { e.has_override = false; e.visible = true; break; }
+            }
+            return true;
+        };
+        r.hud_add_class = [](void* p, const char* name, const char* cls, std::string& error) -> bool {
+            if (!name || !*name || !cls || !*cls) { error = "element and class_name required"; return false; }
+            auto& m = *static_cast<MockWorld*>(p);
+            m.hud_classes.push_back({name, cls});
+            return true;
+        };
+        r.hud_remove_class = [](void* p, const char* name, const char* cls, std::string& error) -> bool {
+            if (!name || !*name || !cls || !*cls) { error = "element and class_name required"; return false; }
+            auto& m = *static_cast<MockWorld*>(p);
+            m.hud_classes.erase(std::remove_if(m.hud_classes.begin(), m.hud_classes.end(),
+                [&](const auto& kv) { return kv.first == name && kv.second == cls; }), m.hud_classes.end());
+            return true;
+        };
+        r.hud_set_float_property = [](void* p, const char* name, uint8_t prop_id, float value, uint8_t flag, std::string& error) -> bool {
+            if (!name || !*name) { error = "element name required"; return false; }
+            static_cast<MockWorld*>(p)->hud_props.push_back({name, prop_id, value, flag});
+            return true;
+        };
+        r.hud_clear_overrides = [](void* p, std::string&) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            for (auto& e : m.hud_elements) { e.has_override = false; e.visible = true; }
+            m.hud_classes.clear();
+            m.hud_props.clear();
+            return true;
+        };
+        r.hud_get_element = [](void* p, const char* name, bsx::lua::HudElementState& out, std::string& error) -> bool {
+            if (!name || !*name) { error = "element name required"; return false; }
+            auto& m = *static_cast<MockWorld*>(p);
+            for (const auto& e : m.hud_elements) {
+                if (e.name == name) { out = e; return true; }
+            }
+            out = {name, false, false, true};
+            m.hud_elements.push_back(out);
+            return true;
+        };
+        r.hud_list_elements = [](void* p, std::vector<bsx::lua::HudElementState>& out, std::string&) -> bool {
+            out = static_cast<MockWorld*>(p)->hud_elements;
+            return true;
+        };
+        r.set_blood_decal_lifetime_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.decal_lifetime_scale = sc; return true;
+        };
+        r.get_blood_decal_lifetime_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.decal_lifetime_scale;
+        };
+        r.set_blood_decal_fade_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.decal_fade_scale = sc; return true;
+        };
+        r.get_blood_decal_fade_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.decal_fade_scale;
+        };
+        r.set_blood_splatter_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.splatter_scale = sc; return true;
+        };
+        r.get_blood_splatter_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.splatter_scale;
+        };
+        r.set_blood_splatter_lifetime_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.splatter_lifetime_scale = sc; return true;
+        };
+        r.get_blood_splatter_lifetime_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.splatter_lifetime_scale;
+        };
+        r.set_blood_pool_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.pool_scale = sc; return true;
+        };
+        r.get_blood_pool_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.pool_scale;
+        };
+        r.set_blood_player_only = [](void* p, bool en, std::string& error) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            if (en && m.blood.npc_only) { error = "player_only and npc_only cannot both be true"; return false; }
+            m.blood.player_only = en; return true;
+        };
+        r.get_blood_player_only = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->blood.player_only;
+        };
+        r.set_blood_npc_only = [](void* p, bool en, std::string& error) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            if (en && m.blood.player_only) { error = "player_only and npc_only cannot both be true"; return false; }
+            m.blood.npc_only = en; return true;
+        };
+        r.get_blood_npc_only = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->blood.npc_only;
+        };
+        r.set_blood_wash_off = [](void*, bool en, std::string& error) -> bool {
+            if (en) { error = "swim wash-off actor water state is unavailable on this build"; return false; }
+            return true;
+        };
+        r.get_blood_settings = [](void* p, bsx::lua::BloodSettingsConfig& out) -> bool {
+            out = static_cast<MockWorld*>(p)->blood; return true;
+        };
+        r.set_blood_decal_lifetime_hook_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood_decal_hook_scale = sc; return true;
+        };
+        r.set_blood_splatter_hook_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood_splatter_hook_scale = sc; return true;
+        };
+        r.set_destruction_persistent = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.persistent = en; return true;
+        };
+        r.get_destruction_persistent = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->destruction.persistent;
+        };
+        r.set_destruction_lifetime_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.lifetime_scale = sc; return true;
+        };
+        r.get_destruction_lifetime_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.lifetime_scale;
+        };
+        r.set_destruction_max_pieces = [](void* p, int32_t v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.max_pieces = v; return true;
+        };
+        r.get_destruction_max_pieces = [](void* p) -> int32_t {
+            return static_cast<MockWorld*>(p)->destruction.max_pieces;
+        };
+        r.set_destruction_debris_fade_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.debris_fade_scale = sc; return true;
+        };
+        r.get_destruction_debris_fade_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.debris_fade_scale;
+        };
+        r.set_destruction_distance_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.distance_scale = sc; return true;
+        };
+        r.get_destruction_distance_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.distance_scale;
+        };
+        r.set_destruction_lifetime_hook_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction_hook_scale = sc; return true;
+        };
+        r.get_destruction_settings = [](void* p, bsx::lua::DestructionSettingsConfig& out) -> bool {
+            out = static_cast<MockWorld*>(p)->destruction; return true;
+        };
+        r.set_npc_collision = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->npc_collision = en; return true;
+        };
+        r.get_npc_collision = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->npc_collision;
+        };
+        r.get_ragdoll_state = [](void* p, bsx::lua::RagdollStateConfig& out, std::string&) -> bool {
+            out = static_cast<MockWorld*>(p)->ragdoll; return true;
+        };
+        r.trigger_ragdoll = [](void* p, int32_t id, std::string& error) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            if (!m.ragdoll.available) {
+                error = "ragdoll trigger CDAL IDs unavailable on this build";
+                return false;
+            }
+            const int32_t chosen = (id >= 0) ? id : 1;
+            m.last_ragdoll_triggered = chosen;
+            m.last_ragdoll_actor = 0u;
+            m.last_ragdoll_duration = -1.0f;
+            m.ragdoll.last_preset = chosen;
+            return true;
+        };
+        r.set_destruction_full_physics_debris = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.full_physics_debris = en; return true;
+        };
+        r.get_destruction_full_physics_debris = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->destruction.full_physics_debris;
+        };
+        r.set_ragdoll_impulse_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.impulse_scale = sc; return true;
+        };
+        r.get_ragdoll_impulse_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.impulse_scale;
+        };
+        r.set_ragdoll_horizontal_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.horizontal_scale = sc; return true;
+        };
+        r.get_ragdoll_horizontal_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.horizontal_scale;
+        };
+        r.set_ragdoll_upward_lift = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.upward_lift = v; return true;
+        };
+        r.get_ragdoll_upward_lift = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.upward_lift;
+        };
+        r.set_ragdoll_velocity_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.velocity_scale = sc; return true;
+        };
+        r.get_ragdoll_velocity_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.velocity_scale;
+        };
+        r.set_ragdoll_transition_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.transition_scale = sc; return true;
+        };
+        r.get_ragdoll_transition_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.transition_scale;
+        };
+        r.set_corpse_lifetime_sec = [](void* p, float sec, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.corpse_lifetime_sec = sec; return true;
+        };
+        r.get_corpse_lifetime_sec = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.corpse_lifetime_sec;
+        };
+        r.set_max_dead_bodies = [](void* p, int32_t c, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.max_dead_bodies = c; return true;
+        };
+        r.get_max_dead_bodies = [](void* p) -> int32_t {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.max_dead_bodies;
+        };
+        r.get_ragdoll_tuning = [](void* p, bsx::lua::RagdollTuningConfig& out) -> bool {
+            out = static_cast<MockWorld*>(p)->ragdoll_tuning; return true;
+        };
+        r.trigger_ragdoll_actor = [](void* p, int32_t id, uint32_t actor_key, std::string& error) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            if (!m.ragdoll.available) {
+                error = "ragdoll trigger CDAL IDs unavailable on this build";
+                return false;
+            }
+            const int32_t chosen = (id >= 0) ? id : 1;
+            m.last_ragdoll_triggered = chosen;
+            m.last_ragdoll_actor = actor_key;
+            m.last_ragdoll_duration = -1.0f;
+            m.ragdoll.last_preset = chosen;
+            return true;
+        };
+        r.set_blood_pool_lifetime_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.pool_lifetime_scale = sc; return true;
+        };
+        r.get_blood_pool_lifetime_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.pool_lifetime_scale;
+        };
+        r.set_blood_max_body_decals = [](void* p, int32_t c, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.max_body_decals = c; return true;
+        };
+        r.get_blood_max_body_decals = [](void* p) -> int32_t {
+            return static_cast<MockWorld*>(p)->blood.max_body_decals;
+        };
+        r.set_ragdoll_instant_free_fall = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.instant_free_fall = en; return true;
+        };
+        r.get_ragdoll_instant_free_fall = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.instant_free_fall;
+        };
+        r.set_ragdoll_motor_stiffness = [](void* p, float st, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.motor_stiffness = st; return true;
+        };
+        r.get_ragdoll_motor_stiffness = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.motor_stiffness;
+        };
+        r.trigger_ragdoll_actor_ex = [](void* p, int32_t id, uint32_t actor_key,
+                                        float duration_sec, std::string& error) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            if (!m.ragdoll.available) {
+                error = "ragdoll trigger CDAL IDs unavailable on this build";
+                return false;
+            }
+            const int32_t chosen = (id >= 0) ? id : 1;
+            m.last_ragdoll_triggered = chosen;
+            m.last_ragdoll_actor = actor_key;
+            m.last_ragdoll_duration = duration_sec;
+            m.ragdoll.last_preset = chosen;
+            return true;
+        };
+        r.set_blood_droplet_count_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.droplet_count_scale = sc; return true;
+        };
+        r.get_blood_droplet_count_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.droplet_count_scale;
+        };
+        r.set_blood_spray_velocity_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.spray_velocity_scale = sc; return true;
+        };
+        r.get_blood_spray_velocity_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.spray_velocity_scale;
+        };
+        r.set_blood_gravity_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.gravity_scale = sc; return true;
+        };
+        r.get_blood_gravity_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.gravity_scale;
+        };
+        r.set_blood_sim_speed_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.sim_speed_scale = sc; return true;
+        };
+        r.get_blood_sim_speed_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.sim_speed_scale;
+        };
+        r.set_blood_opacity_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.opacity_scale = sc; return true;
+        };
+        r.get_blood_opacity_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.opacity_scale;
+        };
+        r.set_blood_decal_all_surfaces = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.decal_all_surfaces = en; return true;
+        };
+        r.get_blood_decal_all_surfaces = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->blood.decal_all_surfaces;
+        };
+        r.set_blood_wetness_duration_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.wetness_duration_scale = sc; return true;
+        };
+        r.get_blood_wetness_duration_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.wetness_duration_scale;
+        };
+        r.set_blood_crisp_decals = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.crisp_blood_decals = en; return true;
+        };
+        r.get_blood_crisp_decals = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->blood.crisp_blood_decals;
+        };
+        r.set_blood_tint_r = [](void* p, float v, std::string& error) -> bool {
+            if (!std::isfinite(v) || (std::fabs(v + 1.0f) > 1e-4f && (v < 0.05f || v > 2.0f))) {
+                error = "blood_tint_r must be -1.0 (vanilla) or in range [0.05, 2.0]";
+                return false;
+            }
+            static_cast<MockWorld*>(p)->blood.blood_tint_r = (std::fabs(v + 1.0f) <= 1e-4f) ? -1.0f : v;
+            return true;
+        };
+        r.get_blood_tint_r = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.blood_tint_r;
+        };
+        r.set_blood_tint_g = [](void* p, float v, std::string& error) -> bool {
+            if (!std::isfinite(v) || (std::fabs(v + 1.0f) > 1e-4f && (v < 0.05f || v > 2.0f))) {
+                error = "blood_tint_g must be -1.0 (vanilla) or in range [0.05, 2.0]";
+                return false;
+            }
+            static_cast<MockWorld*>(p)->blood.blood_tint_g = (std::fabs(v + 1.0f) <= 1e-4f) ? -1.0f : v;
+            return true;
+        };
+        r.get_blood_tint_g = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.blood_tint_g;
+        };
+        r.set_blood_tint_b = [](void* p, float v, std::string& error) -> bool {
+            if (!std::isfinite(v) || (std::fabs(v + 1.0f) > 1e-4f && (v < 0.05f || v > 2.0f))) {
+                error = "blood_tint_b must be -1.0 (vanilla) or in range [0.05, 2.0]";
+                return false;
+            }
+            static_cast<MockWorld*>(p)->blood.blood_tint_b = (std::fabs(v + 1.0f) <= 1e-4f) ? -1.0f : v;
+            return true;
+        };
+        r.get_blood_tint_b = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.blood_tint_b;
+        };
+        r.set_blood_body_wet_gloss = [](void* p, float v, std::string& error) -> bool {
+            if (!std::isfinite(v) || (std::fabs(v + 1.0f) > 1e-4f && (v < 0.0f || v > 1.0f))) {
+                error = "body_wet_gloss must be -1.0 (vanilla) or in range [0.0, 1.0]";
+                return false;
+            }
+            static_cast<MockWorld*>(p)->blood.body_wet_gloss = (std::fabs(v + 1.0f) <= 1e-4f) ? -1.0f : v;
+            return true;
+        };
+        r.get_blood_body_wet_gloss = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.body_wet_gloss;
+        };
+        r.set_blood_body_stain_opacity = [](void* p, float v, std::string& error) -> bool {
+            if (!std::isfinite(v) || (std::fabs(v + 1.0f) > 1e-4f && (v < 0.2f || v > 2.5f))) {
+                error = "body_stain_opacity must be -1.0 (vanilla) or in range [0.2, 2.5]";
+                return false;
+            }
+            static_cast<MockWorld*>(p)->blood.body_stain_opacity = (std::fabs(v + 1.0f) <= 1e-4f) ? -1.0f : v;
+            return true;
+        };
+        r.get_blood_body_stain_opacity = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.body_stain_opacity;
+        };
+        r.set_blood_body_slope_sharpness = [](void* p, float v, std::string& error) -> bool {
+            if (!std::isfinite(v) || (std::fabs(v + 1.0f) > 1e-4f && (v < 0.0f || v > 1.0f))) {
+                error = "body_slope_sharpness must be -1.0 (vanilla) or in range [0.0, 1.0]";
+                return false;
+            }
+            static_cast<MockWorld*>(p)->blood.body_slope_sharpness = (std::fabs(v + 1.0f) <= 1e-4f) ? -1.0f : v;
+            return true;
+        };
+        r.get_blood_body_slope_sharpness = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.body_slope_sharpness;
+        };
+        r.set_blood_body_scale = [](void* p, float sc, std::string& error) -> bool {
+            if (!std::isfinite(sc) || sc < 0.25f || sc > 3.0f) {
+                error = "body_blood_scale out of range [0.25, 3.0]";
+                return false;
+            }
+            static_cast<MockWorld*>(p)->blood.body_blood_scale = sc;
+            return true;
+        };
+        r.get_blood_body_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.body_blood_scale;
+        };
+        r.set_blood_unlimited_pools = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.unlimited_blood_pools = en; return true;
+        };
+        r.get_blood_unlimited_pools = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->blood.unlimited_blood_pools;
+        };
+        r.set_blood_multi_hit_count = [](void* p, int32_t c, std::string& error) -> bool {
+            if (c < 1 || c > 5) { error = "multi_hit_blood_count out of range [1, 5]"; return false; }
+            static_cast<MockWorld*>(p)->blood.multi_hit_blood_count = c; return true;
+        };
+        r.get_blood_multi_hit_count = [](void* p) -> int32_t {
+            return static_cast<MockWorld*>(p)->blood.multi_hit_blood_count;
+        };
+        r.set_blood_weapon_lifetime_scale = [](void* p, float sc, std::string& error) -> bool {
+            if (!std::isfinite(sc) || sc < 0.5f || sc > 10.0f) { error = "weapon_blood_lifetime_scale out of range [0.5, 10.0]"; return false; }
+            static_cast<MockWorld*>(p)->blood.weapon_blood_lifetime_scale = sc; return true;
+        };
+        r.get_blood_weapon_lifetime_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.weapon_blood_lifetime_scale;
+        };
+        r.set_blood_weapon_opacity_scale = [](void* p, float sc, std::string& error) -> bool {
+            if (!std::isfinite(sc) || sc < 0.5f || sc > 3.0f) { error = "weapon_blood_opacity_scale out of range [0.5, 3.0]"; return false; }
+            static_cast<MockWorld*>(p)->blood.weapon_blood_opacity_scale = sc; return true;
+        };
+        r.get_blood_weapon_opacity_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.weapon_blood_opacity_scale;
+        };
+        r.set_blood_player_attacker_spatter = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.player_attacker_spatter = en; return true;
+        };
+        r.get_blood_player_attacker_spatter = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->blood.player_attacker_spatter;
+        };
+        r.set_blood_player_spatter_intensity = [](void* p, float v, std::string& error) -> bool {
+            if (!std::isfinite(v) || v < 0.2f || v > 3.0f) { error = "player_spatter_intensity out of range [0.2, 3.0]"; return false; }
+            static_cast<MockWorld*>(p)->blood.player_spatter_intensity = v; return true;
+        };
+        r.get_blood_player_spatter_intensity = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.player_spatter_intensity;
+        };
+        r.set_blood_player_duration_sec = [](void* p, float sec, std::string& error) -> bool {
+            if (!std::isfinite(sec) || sec < 15.0f || sec > 300.0f) { error = "player_blood_duration_sec out of range [15.0, 300.0]"; return false; }
+            static_cast<MockWorld*>(p)->blood.player_blood_duration_sec = sec; return true;
+        };
+        r.get_blood_player_duration_sec = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.player_blood_duration_sec;
+        };
+        r.set_blood_spawn_hit_pools = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.spawn_hit_blood_pools = en; return true;
+        };
+        r.get_blood_spawn_hit_pools = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->blood.spawn_hit_blood_pools;
+        };
+        r.set_blood_corpse_bleed_pools = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.corpse_bleed_pools = en; return true;
+        };
+        r.get_blood_corpse_bleed_pools = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->blood.corpse_bleed_pools;
+        };
+        r.set_blood_arterial_spray_bursts = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.arterial_spray_bursts = en; return true;
+        };
+        r.get_blood_arterial_spray_bursts = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->blood.arterial_spray_bursts;
+        };
+        r.set_blood_footprints = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.bloody_footprints = en; return true;
+        };
+        r.get_blood_footprints = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->blood.bloody_footprints;
+        };
+        r.set_blood_max_spawned_pools = [](void* p, int32_t c, std::string& error) -> bool {
+            if (c < 32 || c > 256) { error = "max_spawned_blood_pools out of range [32, 256]"; return false; }
+            static_cast<MockWorld*>(p)->blood.max_spawned_blood_pools = c; return true;
+        };
+        r.get_blood_max_spawned_pools = [](void* p) -> int32_t {
+            return static_cast<MockWorld*>(p)->blood.max_spawned_blood_pools;
+        };
+        r.set_blood_spawned_scale = [](void* p, float v, std::string& error) -> bool {
+            if (!std::isfinite(v) || v < 0.15f || v > 2.5f) { error = "spawned_blood_scale out of range [0.15, 2.5]"; return false; }
+            static_cast<MockWorld*>(p)->blood.spawned_blood_scale = v; return true;
+        };
+        r.get_blood_spawned_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->blood.spawned_blood_scale;
+        };
+        r.clear_spawned_blood = [](void* p, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->blood.spawned_blood_active = 0; return true;
+        };
+        r.clean_player_blood = [](void*, std::string&) -> bool {
+            return true;
+        };
+        r.set_ragdoll_never_freeze = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.never_freeze = en; return true;
+        };
+        r.get_ragdoll_never_freeze = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.never_freeze;
+        };
+        r.set_ragdoll_unclamp_speed = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.unclamp_speed = en; return true;
+        };
+        r.get_ragdoll_unclamp_speed = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.unclamp_speed;
+        };
+        r.set_ragdoll_death_launch_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.death_launch_scale = sc; return true;
+        };
+        r.get_ragdoll_death_launch_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.death_launch_scale;
+        };
+        r.set_ragdoll_gravity_factor = [](void* p, float f, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.gravity_factor = f; return true;
+        };
+        r.get_ragdoll_gravity_factor = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.gravity_factor;
+        };
+        r.set_ragdoll_linear_damping = [](void* p, float d, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.linear_damping = d; return true;
+        };
+        r.get_ragdoll_linear_damping = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.linear_damping;
+        };
+        r.set_ragdoll_angular_damping = [](void* p, float d, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.angular_damping = d; return true;
+        };
+        r.get_ragdoll_angular_damping = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.angular_damping;
+        };
+        r.apply_ragdoll_impulse = [](void* p, uint32_t, float, float, float, std::string&) -> bool {
+            ++static_cast<MockWorld*>(p)->ragdoll_tuning.impulses_applied;
+            return true;
+        };
+        r.blast_ragdolls = [](void* p, float, float, float, float radius, float, float,
+                              uint32_t& out_applied, std::string& error) -> bool {
+            if (radius <= 0.0f) { error = "radius must be > 0"; return false; }
+            auto& m = *static_cast<MockWorld*>(p);
+            out_applied = 1u;
+            m.ragdoll_tuning.impulses_applied += out_applied;
+            return true;
+        };
+        r.set_destruction_fragility = [](void* p, int32_t f, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.fragility = f; return true;
+        };
+        r.get_destruction_fragility = [](void* p) -> int32_t {
+            return static_cast<MockWorld*>(p)->destruction.fragility;
+        };
+        r.set_destruction_easy_shatter = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.easy_shatter = en; return true;
+        };
+        r.get_destruction_easy_shatter = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->destruction.easy_shatter;
+        };
+        r.set_destruction_contact_break_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.contact_break_scale = sc; return true;
+        };
+        r.get_destruction_contact_break_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.contact_break_scale;
+        };
+        r.set_destruction_debris_scatter_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.debris_scatter_scale = sc; return true;
+        };
+        r.get_destruction_debris_scatter_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.debris_scatter_scale;
+        };
+        r.set_destruction_debris_gravity_factor = [](void* p, float f, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.debris_gravity_factor = f; return true;
+        };
+        r.get_destruction_debris_gravity_factor = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.debris_gravity_factor;
+        };
+        r.set_destruction_debris_linear_damping = [](void* p, float d, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.debris_linear_damping = d; return true;
+        };
+        r.get_destruction_debris_linear_damping = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.debris_linear_damping;
+        };
+        r.set_destruction_debris_angular_damping = [](void* p, float d, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.debris_angular_damping = d; return true;
+        };
+        r.get_destruction_debris_angular_damping = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.debris_angular_damping;
+        };
+        r.set_destruction_debris_mass = [](void* p, float m, std::string& error) -> bool {
+            if (!std::isfinite(m) || (std::fabs(m + 1.0f) > 1e-4f && (m < 0.5f || m > 500.0f))) {
+                error = "debris_mass must be -1.0 (vanilla) or in range [0.5, 500.0]";
+                return false;
+            }
+            static_cast<MockWorld*>(p)->destruction.debris_mass = (m > 0.0f) ? m : -1.0f;
+            return true;
+        };
+        r.get_destruction_debris_mass = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.debris_mass;
+        };
+        r.wake_physics_area = [](void*, bool, float cx, float cy, float cz, float radius, std::string& error) -> bool {
+            if (!std::isfinite(cx) || !std::isfinite(cy) || !std::isfinite(cz) ||
+                !std::isfinite(radius) || radius < 0.5f || radius > 200.0f) {
+                error = "invalid wake area";
+                return false;
+            }
+            return true;
+        };
+        r.set_world_gravity_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.world_gravity_scale = sc; return true;
+        };
+        r.get_world_gravity_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.world_gravity_scale;
+        };
+        r.trigger_ragdoll_state_actor = [](void* p, int32_t pa_state, uint32_t actor_key,
+                                           float duration_sec, std::string& error) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            if (!m.ragdoll.available) {
+                error = "ragdoll trigger CDAL IDs unavailable on this build";
+                return false;
+            }
+            if (pa_state < 0 || pa_state > 16) {
+                error = "ragdoll state must be 0..16";
+                return false;
+            }
+            m.last_ragdoll_triggered = pa_state;
+            m.last_ragdoll_named.clear();
+            m.last_ragdoll_actor = actor_key;
+            m.last_ragdoll_duration = duration_sec;
+            m.ragdoll.last_preset = pa_state;
+            return true;
+        };
+        r.trigger_ragdoll_named_actor = [](void* p, const std::string& preset_name, uint32_t actor_key,
+                                           float duration_sec, std::string& error) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            if (!m.ragdoll.available) {
+                error = "ragdoll trigger CDAL IDs unavailable on this build";
+                return false;
+            }
+            std::string lower;
+            lower.reserve(preset_name.size());
+            for (char c : preset_name) {
+                lower.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+            }
+            if (lower != "ragdoll_default" && lower != "upperpulse" && lower != "customxmlpreset") {
+                error = "unknown ragdoll preset name: " + preset_name;
+                return false;
+            }
+            m.last_ragdoll_named = preset_name;
+            m.last_ragdoll_triggered = -1;
+            m.last_ragdoll_actor = actor_key;
+            m.last_ragdoll_duration = duration_sec;
+            return true;
+        };
+        r.trigger_living_fall = [](void* p, uint32_t actor_key, float ix, float iy, float iz,
+                                   bool cliff_fall, std::string& error) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            if (!m.ragdoll.available) {
+                error = "TransformSync RequestFall/ProcessFall CDAL IDs unavailable on this build";
+                return false;
+            }
+            m.last_fall_triggered = true;
+            m.last_fall_actor = actor_key;
+            m.last_fall_ix = ix;
+            m.last_fall_iy = iy;
+            m.last_fall_iz = iz;
+            m.last_fall_cliff = cliff_fall;
+            ++m.ragdoll_tuning.living_falls_triggered;
+            return true;
+        };
+        r.set_ragdoll_frame0_death = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.frame0_death_ragdoll = en; return true;
+        };
+        r.get_ragdoll_frame0_death = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.frame0_death_ragdoll;
+        };
+        r.set_ragdoll_no_kill_animations = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.no_kill_animations = en; return true;
+        };
+        r.get_ragdoll_no_kill_animations = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.no_kill_animations;
+        };
+        r.set_ragdoll_bypass_fatal = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.bypass_fatal_bleedout = en; return true;
+        };
+        r.get_ragdoll_bypass_fatal = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.bypass_fatal_bleedout;
+        };
+        r.set_ragdoll_suppress_kill_slowmo = [](void* p, int32_t m, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.suppress_kill_slowmo = m; return true;
+        };
+        r.get_ragdoll_suppress_kill_slowmo = [](void* p) -> int32_t {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.suppress_kill_slowmo;
+        };
+        r.set_ragdoll_suppress_finisher_camera = [](void* p, int32_t m, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.suppress_finisher_camera = m; return true;
+        };
+        r.get_ragdoll_suppress_finisher_camera = [](void* p) -> int32_t {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.suppress_finisher_camera;
+        };
+        r.set_ragdoll_reduce_hit_reactions = [](void* p, int32_t m, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.reduce_hit_reactions = m; return true;
+        };
+        r.get_ragdoll_reduce_hit_reactions = [](void* p) -> int32_t {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.reduce_hit_reactions;
+        };
+        r.set_ragdoll_hit_flinch_enabled = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.hit_flinch_enabled = en; return true;
+        };
+        r.get_ragdoll_hit_flinch_enabled = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.hit_flinch_enabled;
+        };
+        r.set_ragdoll_hit_flinch_preset = [](void* p, int32_t st, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.hit_flinch_preset = st; return true;
+        };
+        r.get_ragdoll_hit_flinch_preset = [](void* p) -> int32_t {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.hit_flinch_preset;
+        };
+        r.set_ragdoll_hit_flinch_duration = [](void* p, float sec, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.hit_flinch_duration = sec; return true;
+        };
+        r.get_ragdoll_hit_flinch_duration = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.hit_flinch_duration;
+        };
+        r.set_ragdoll_hit_flinch_stiffness = [](void* p, float st, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.hit_flinch_stiffness = st; return true;
+        };
+        r.get_ragdoll_hit_flinch_stiffness = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.hit_flinch_stiffness;
+        };
+        r.set_ragdoll_hit_flinch_impulse = [](void* p, float imp, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.hit_flinch_impulse = imp; return true;
+        };
+        r.get_ragdoll_hit_flinch_impulse = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.hit_flinch_impulse;
+        };
+        r.set_ragdoll_hit_flinch_cooldown = [](void* p, float sec, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.hit_flinch_cooldown = sec; return true;
+        };
+        r.get_ragdoll_hit_flinch_cooldown = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.hit_flinch_cooldown;
+        };
+        r.set_ragdoll_heavy_hit_trips = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.heavy_hit_trips = en; return true;
+        };
+        r.get_ragdoll_heavy_hit_trips = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.heavy_hit_trips;
+        };
+        r.set_ragdoll_heavy_hit_min_damage = [](void* p, float dmg, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.heavy_hit_min_damage = dmg; return true;
+        };
+        r.get_ragdoll_heavy_hit_min_damage = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.heavy_hit_min_damage;
+        };
+        r.set_ragdoll_heavy_hit_chance = [](void* p, float ch, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.heavy_hit_chance = ch; return true;
+        };
+        r.get_ragdoll_heavy_hit_chance = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.heavy_hit_chance;
+        };
+        r.set_ragdoll_heavy_hit_cooldown = [](void* p, float sec, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.heavy_hit_cooldown = sec; return true;
+        };
+        r.get_ragdoll_heavy_hit_cooldown = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.heavy_hit_cooldown;
+        };
+        r.set_ragdoll_heavy_hit_impulse = [](void* p, float imp, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.heavy_hit_impulse = imp; return true;
+        };
+        r.get_ragdoll_heavy_hit_impulse = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.heavy_hit_impulse;
+        };
+        r.set_ragdoll_sprint_bump_trips = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.sprint_bump_trips = en; return true;
+        };
+        r.get_ragdoll_sprint_bump_trips = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.sprint_bump_trips;
+        };
+        r.set_ragdoll_sprint_bump_target = [](void* p, int32_t m, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.sprint_bump_target = m; return true;
+        };
+        r.get_ragdoll_sprint_bump_target = [](void* p) -> int32_t {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.sprint_bump_target;
+        };
+        r.set_ragdoll_sprint_bump_min_speed = [](void* p, float spd, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.sprint_bump_min_speed = spd; return true;
+        };
+        r.get_ragdoll_sprint_bump_min_speed = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.sprint_bump_min_speed;
+        };
+        r.set_ragdoll_sprint_bump_cooldown = [](void* p, float sec, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.sprint_bump_cooldown = sec; return true;
+        };
+        r.get_ragdoll_sprint_bump_cooldown = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.sprint_bump_cooldown;
+        };
+        r.set_ragdoll_sprint_bump_impulse = [](void* p, float imp, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.sprint_bump_impulse = imp; return true;
+        };
+        r.get_ragdoll_sprint_bump_impulse = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.sprint_bump_impulse;
+        };
+        r.spawn_actor = [](void* p, const bsx::lua::SpawnActorRequest& req, std::string&) -> bool {
+            auto* m = static_cast<MockWorld*>(p);
+            const uint32_t cnt = req.count ? req.count : 1u;
+            for (uint32_t i = 0; i < cnt; ++i) {
+                bsx::lua::SpawnedActorInfo info{};
+                info.actor_key = m->next_spawn_key++;
+                info.summon_id = info.actor_key;
+                info.character_key = req.character_key;
+                info.ally_group = req.ally_group;
+                info.pacified = req.pacify;
+                info.x = req.has_pos ? req.x : 4.0f;
+                info.y = req.has_pos ? req.y : 0.0f;
+                info.z = req.has_pos ? req.z : 0.0f;
+                m->spawned_actors.push_back(info);
+            }
+            return true;
+        };
+        r.despawn_actor = [](void* p, uint32_t actor_key, std::string&) -> bool {
+            auto* m = static_cast<MockWorld*>(p);
+            m->spawned_actors.erase(
+                std::remove_if(m->spawned_actors.begin(), m->spawned_actors.end(),
+                               [actor_key](const bsx::lua::SpawnedActorInfo& r) { return r.actor_key == actor_key || r.summon_id == actor_key; }),
+                m->spawned_actors.end());
+            return true;
+        };
+        r.clear_spawned_actors = [](void* p, uint32_t& out_count, std::string&) -> bool {
+            auto* m = static_cast<MockWorld*>(p);
+            out_count = static_cast<uint32_t>(m->spawned_actors.size());
+            m->spawned_actors.clear();
+            return true;
+        };
+        r.list_spawned_actors = [](void* p, std::vector<bsx::lua::SpawnedActorInfo>& out) -> bool {
+            out = static_cast<MockWorld*>(p)->spawned_actors;
+            return true;
+        };
+        r.set_actor_pacified = [](void* p, uint32_t actor_key, bool en, std::string&) -> bool {
+            auto* m = static_cast<MockWorld*>(p);
+            for (auto& r : m->spawned_actors) {
+                if (r.actor_key == actor_key || r.summon_id == actor_key) r.pacified = en;
+            }
+            return true;
+        };
+        r.set_pacify_enemies = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->pacify_enemies = en; return true;
+        };
+        r.get_pacify_enemies = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->pacify_enemies;
+        };
+        r.spawn_prop = [](void* p, const bsx::lua::SpawnPropRequest& req, std::string& error) -> bool {
+            auto* m = static_cast<MockWorld*>(p);
+            std::string path = req.prefab_path;
+            if (path.empty()) {
+                for (const auto& e : m->destructible_catalog) {
+                    if (e.gimmick_key == req.gimmick_key) { path = e.prefab_path; break; }
+                }
+                if (path.empty()) { error = "unknown gimmick_key or missing prefab path"; return false; }
+            }
+            const uint32_t cnt = std::clamp<uint32_t>(req.count ? req.count : 1u, 1u, 16u);
+            const float spacing = std::clamp(req.spacing, 0.5f, 10.0f);
+            const float sc = std::clamp(req.scale, 0.25f, 3.0f);
+            const float bx = req.has_pos ? req.x : req.distance;
+            const float by = req.has_pos ? req.y : 0.0f;
+            const float bz = req.has_pos ? req.z : 0.0f;
+            for (uint32_t i = 0; i < cnt; ++i) {
+                const float side = (static_cast<float>(i) - 0.5f * static_cast<float>(cnt - 1u)) * spacing;
+                bsx::lua::SpawnedPropInfo info{};
+                info.actor_key = m->next_prop_key++;
+                info.summon_id = info.actor_key;
+                info.gimmick_key = req.gimmick_key;
+                info.prefab_path = path;
+                info.x = bx;
+                info.y = by;
+                info.z = bz + side;
+                info.yaw_deg = req.has_yaw ? req.yaw_deg : 0.0f;
+                info.scale = sc;
+                if (m->spawned_props.size() >= 128u) m->spawned_props.erase(m->spawned_props.begin());
+                m->spawned_props.push_back(std::move(info));
+            }
+            return true;
+        };
+        r.despawn_prop = [](void* p, uint32_t actor_key, std::string&) -> bool {
+            auto* m = static_cast<MockWorld*>(p);
+            m->spawned_props.erase(
+                std::remove_if(m->spawned_props.begin(), m->spawned_props.end(),
+                               [actor_key](const bsx::lua::SpawnedPropInfo& r) { return r.actor_key == actor_key || r.summon_id == actor_key; }),
+                m->spawned_props.end());
+            return true;
+        };
+        r.clear_spawned_props = [](void* p, uint32_t& out_count, std::string&) -> bool {
+            auto* m = static_cast<MockWorld*>(p);
+            out_count = static_cast<uint32_t>(m->spawned_props.size());
+            m->spawned_props.clear();
+            return true;
+        };
+        r.list_spawned_props = [](void* p, std::vector<bsx::lua::SpawnedPropInfo>& out) -> bool {
+            out = static_cast<MockWorld*>(p)->spawned_props;
+            return true;
+        };
+        r.list_destructible_props = [](void* p, std::string_view filter, uint32_t limit,
+                                       std::vector<bsx::lua::DestructiblePropEntry>& out,
+                                       uint32_t& out_total, std::string&) -> bool {
+            auto* m = static_cast<MockWorld*>(p);
+            out.clear();
+            out_total = 0;
+            const uint32_t cap = std::clamp<uint32_t>(limit == 0u ? 64u : limit, 1u, 256u);
+            std::string f_low(filter);
+            for (char& ch : f_low) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            for (const auto& e : m->destructible_catalog) {
+                std::string p_low = e.prefab_path;
+                for (char& ch : p_low) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+                const std::string k_str = std::to_string(e.gimmick_key);
+                if (!f_low.empty() && p_low.find(f_low) == std::string::npos && k_str.find(f_low) == std::string::npos) {
+                    continue;
+                }
+                ++out_total;
+                if (out.size() < cap) out.push_back(e);
+            }
+            return true;
+        };
+        r.set_destruction_damage_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.destruction_damage_scale = sc; return true;
+        };
+        r.get_destruction_damage_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.destruction_damage_scale;
+        };
+        r.set_destruction_one_hit_destroy = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.one_hit_destroy = en; return true;
+        };
+        r.get_destruction_one_hit_destroy = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->destruction.one_hit_destroy;
+        };
+        r.set_destruction_chain_reaction_scale = [](void* p, float sc, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.chain_reaction_scale = sc; return true;
+        };
+        r.get_destruction_chain_reaction_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.chain_reaction_scale;
+        };
+        r.set_destruction_debris_no_cull = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->destruction.debris_no_cull = en; return true;
+        };
+        r.get_destruction_debris_no_cull = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->destruction.debris_no_cull;
+        };
+        r.set_destruction_debris_restitution = [](void* p, float v, std::string& error) -> bool {
+            if (!std::isfinite(v) || (std::fabs(v + 1.0f) > 1e-4f && (v < 0.0f || v > 0.98f))) {
+                error = "debris_restitution must be -1.0 (vanilla) or in range [0.0, 0.98]";
+                return false;
+            }
+            static_cast<MockWorld*>(p)->destruction.debris_restitution = (std::fabs(v + 1.0f) <= 1e-4f) ? -1.0f : v;
+            return true;
+        };
+        r.get_destruction_debris_restitution = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.debris_restitution;
+        };
+        r.set_destruction_debris_friction = [](void* p, float v, std::string& error) -> bool {
+            if (!std::isfinite(v) || (std::fabs(v + 1.0f) > 1e-4f && (v < 0.0f || v > 4.0f))) {
+                error = "debris_friction must be -1.0 (vanilla) or in range [0.0, 4.0]";
+                return false;
+            }
+            static_cast<MockWorld*>(p)->destruction.debris_friction = (std::fabs(v + 1.0f) <= 1e-4f) ? -1.0f : v;
+            return true;
+        };
+        r.get_destruction_debris_friction = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.debris_friction;
+        };
+        r.set_destruction_debris_max_linear_speed = [](void* p, float v, std::string& error) -> bool {
+            if (!std::isfinite(v) || (std::fabs(v + 1.0f) > 1e-4f && (v < 1.0f || v > 500.0f))) {
+                error = "debris_max_linear_speed must be -1.0 (vanilla) or in range [1.0, 500.0]";
+                return false;
+            }
+            static_cast<MockWorld*>(p)->destruction.debris_max_linear_speed = (std::fabs(v + 1.0f) <= 1e-4f) ? -1.0f : v;
+            return true;
+        };
+        r.get_destruction_debris_max_linear_speed = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.debris_max_linear_speed;
+        };
+        r.set_destruction_debris_max_angular_speed = [](void* p, float v, std::string& error) -> bool {
+            if (!std::isfinite(v) || (std::fabs(v + 1.0f) > 1e-4f && (v < 1.0f || v > 500.0f))) {
+                error = "debris_max_angular_speed must be -1.0 (vanilla) or in range [1.0, 500.0]";
+                return false;
+            }
+            static_cast<MockWorld*>(p)->destruction.debris_max_angular_speed = (std::fabs(v + 1.0f) <= 1e-4f) ? -1.0f : v;
+            return true;
+        };
+        r.get_destruction_debris_max_angular_speed = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.debris_max_angular_speed;
+        };
+        r.set_destruction_debris_density = [](void* p, float v, std::string& error) -> bool {
+            if (!std::isfinite(v) || (std::fabs(v + 1.0f) > 1e-4f && (v < 0.01f || v > 100.0f))) {
+                error = "debris_density must be -1.0 (vanilla) or in range [0.01, 100.0]";
+                return false;
+            }
+            static_cast<MockWorld*>(p)->destruction.debris_density = (std::fabs(v + 1.0f) <= 1e-4f) ? -1.0f : v;
+            return true;
+        };
+        r.get_destruction_debris_density = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.debris_density;
+        };
+        r.set_destruction_unlock_disabled = [](void* p, int32_t mode, std::string& error) -> bool {
+            if (mode < 0 || mode > 2) {
+                error = "unlock_disabled_destructibles out of range [0, 2]";
+                return false;
+            }
+            auto* mw = static_cast<MockWorld*>(p);
+            mw->destruction.unlock_disabled_destructibles = mode;
+            if (mode > 0) ++mw->destruction.disabled_destructibles_unlocked;
+            return true;
+        };
+        r.get_destruction_unlock_disabled = [](void* p) -> int32_t {
+            return static_cast<MockWorld*>(p)->destruction.unlock_disabled_destructibles;
+        };
+        r.set_air_density = [](void* p, float v, std::string& error) -> bool {
+            if (!std::isfinite(v) || (std::fabs(v + 1.0f) > 1e-4f && (v < 0.0f || v > 20.0f))) {
+                error = "air_density must be -1.0 (vanilla) or in range [0.0, 20.0]";
+                return false;
+            }
+            static_cast<MockWorld*>(p)->destruction.air_density = (std::fabs(v + 1.0f) <= 1e-4f) ? -1.0f : v;
+            return true;
+        };
+        r.get_air_density = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->destruction.air_density;
+        };
+        r.break_radius = [](void* p, bool, float cx, float cy, float cz, float radius,
+                            int32_t attack_level, std::string& error) -> bool {
+            if (!std::isfinite(cx) || !std::isfinite(cy) || !std::isfinite(cz) ||
+                !std::isfinite(radius) || radius < 0.5f || radius > 50.0f ||
+                attack_level < 1 || attack_level > 10) {
+                error = "invalid break_radius parameters";
+                return false;
+            }
+            ++static_cast<MockWorld*>(p)->destruction.radial_breaks_triggered;
+            return true;
+        };
+        r.blast_bodies = [](void* p, bool, float cx, float cy, float cz, float radius,
+                            float strength, float upward, float max_vel,
+                            bool affect_debris, bool affect_ragdolls,
+                            uint32_t& out_count, std::string& error) -> bool {
+            if (!std::isfinite(cx) || !std::isfinite(cy) || !std::isfinite(cz) ||
+                !std::isfinite(radius) || radius < 0.5f || radius > 100.0f ||
+                !std::isfinite(strength) || strength < 0.0f || strength > 200.0f ||
+                !std::isfinite(upward) || upward < -5.0f || upward > 5.0f ||
+                !std::isfinite(max_vel) || max_vel < 1.0f || max_vel > 500.0f) {
+                error = "invalid blast_bodies parameters";
+                return false;
+            }
+            out_count = (affect_debris || affect_ragdolls) ? 3u : 0u;
+            static_cast<MockWorld*>(p)->ragdoll_tuning.bodies_blasted += out_count;
+            return true;
+        };
+        r.vortex_step = [](void* p, bool, float cx, float cy, float cz, float radius,
+                           float pull, float swirl, float lift, float max_vel,
+                           uint32_t& out_count, std::string& error) -> bool {
+            if (!std::isfinite(cx) || !std::isfinite(cy) || !std::isfinite(cz) ||
+                !std::isfinite(radius) || radius < 0.5f || radius > 100.0f ||
+                !std::isfinite(pull) || pull < -100.0f || pull > 200.0f ||
+                !std::isfinite(swirl) || swirl < -200.0f || swirl > 200.0f ||
+                !std::isfinite(lift) || lift < -100.0f || lift > 200.0f ||
+                !std::isfinite(max_vel) || max_vel < 1.0f || max_vel > 500.0f) {
+                error = "invalid vortex_step parameters";
+                return false;
+            }
+            out_count = 2u;
+            static_cast<MockWorld*>(p)->ragdoll_tuning.bodies_blasted += out_count;
+            return true;
+        };
+        r.antigrav_pulse = [](void* p, bool, float cx, float cy, float cz, float radius,
+                              float lift_vel, float duration_sec, float spin_vel,
+                              uint32_t& out_count, std::string& error) -> bool {
+            if (!std::isfinite(cx) || !std::isfinite(cy) || !std::isfinite(cz) ||
+                !std::isfinite(radius) || radius < 0.5f || radius > 100.0f ||
+                !std::isfinite(lift_vel) || lift_vel < -100.0f || lift_vel > 100.0f ||
+                !std::isfinite(duration_sec) || duration_sec < 0.1f || duration_sec > 60.0f ||
+                !std::isfinite(spin_vel) || spin_vel < -50.0f || spin_vel > 50.0f) {
+                error = "invalid antigrav_pulse parameters";
+                return false;
+            }
+            out_count = 2u;
+            static_cast<MockWorld*>(p)->ragdoll_tuning.bodies_blasted += out_count;
+            return true;
+        };
+        r.apply_bone_impulse = [](void* p, uint32_t, const std::string& bone_name,
+                                  bool has_world_point, float px, float py, float pz,
+                                  float dx, float dy, float dz, float mag,
+                                  bool, std::string& error) -> bool {
+            if ((!has_world_point && bone_name.empty()) ||
+                (has_world_point && (!std::isfinite(px) || !std::isfinite(py) || !std::isfinite(pz))) ||
+                !std::isfinite(dx) || !std::isfinite(dy) || !std::isfinite(dz) ||
+                !std::isfinite(mag) || mag < 0.0f || mag > 500.0f) {
+                error = "invalid apply_bone_impulse parameters";
+                return false;
+            }
+            ++static_cast<MockWorld*>(p)->ragdoll_tuning.bone_impulses_applied;
+            return true;
+        };
+        r.set_ragdoll_hit_reaction_duration_scale = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.hit_reaction_duration_scale = v; return true;
+        };
+        r.get_ragdoll_hit_reaction_duration_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.hit_reaction_duration_scale;
+        };
+        r.set_ragdoll_hit_pushback_scale = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.hit_pushback_scale = v; return true;
+        };
+        r.get_ragdoll_hit_pushback_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.hit_pushback_scale;
+        };
+        r.set_ragdoll_disable_finisher_grabs = [](void* p, int32_t m, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.disable_finisher_grabs = m; return true;
+        };
+        r.get_ragdoll_disable_finisher_grabs = [](void* p) -> int32_t {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.disable_finisher_grabs;
+        };
+        r.set_ragdoll_finisher_hp_threshold = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.finisher_hp_threshold = v; return true;
+        };
+        r.get_ragdoll_finisher_hp_threshold = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.finisher_hp_threshold;
+        };
+        r.set_ragdoll_player_hitstop_scale = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.player_hitstop_scale = v; return true;
+        };
+        r.get_ragdoll_player_hitstop_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.player_hitstop_scale;
+        };
+        r.set_ragdoll_npc_hitstop_scale = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.npc_hitstop_scale = v; return true;
+        };
+        r.get_ragdoll_npc_hitstop_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.npc_hitstop_scale;
+        };
+        r.set_ragdoll_player_attack_anim_speed = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.player_attack_anim_speed = v; return true;
+        };
+        r.get_ragdoll_player_attack_anim_speed = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.player_attack_anim_speed;
+        };
+        r.set_ragdoll_player_recovery_speed = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.player_recovery_speed = v; return true;
+        };
+        r.get_ragdoll_player_recovery_speed = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.player_recovery_speed;
+        };
+        r.set_ragdoll_npc_hit_reaction_speed = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.npc_hit_reaction_speed = v; return true;
+        };
+        r.get_ragdoll_npc_hit_reaction_speed = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.npc_hit_reaction_speed;
+        };
+        r.set_ragdoll_attack_cancel_window_scale = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.attack_cancel_window_scale = v; return true;
+        };
+        r.get_ragdoll_attack_cancel_window_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.attack_cancel_window_scale;
+        };
+        r.set_ragdoll_suppress_combat_camera_lock = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.suppress_combat_camera_lock = en; return true;
+        };
+        r.get_ragdoll_suppress_combat_camera_lock = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.suppress_combat_camera_lock;
+        };
+        r.set_ragdoll_suppress_forced_attack_rotation = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.suppress_forced_attack_rotation = en; return true;
+        };
+        r.get_ragdoll_suppress_forced_attack_rotation = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.suppress_forced_attack_rotation;
+        };
+        r.set_ragdoll_motor_tau_scale = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.motor_tau_scale = v; return true;
+        };
+        r.get_ragdoll_motor_tau_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.motor_tau_scale;
+        };
+        r.set_ragdoll_motor_damping_scale = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.motor_damping_scale = v; return true;
+        };
+        r.get_ragdoll_motor_damping_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.motor_damping_scale;
+        };
+        r.set_ragdoll_motor_max_force_scale = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.motor_max_force_scale = v; return true;
+        };
+        r.get_ragdoll_motor_max_force_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.motor_max_force_scale;
+        };
+        r.set_ragdoll_hierarchy_gain_scale = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.hierarchy_gain_scale = v; return true;
+        };
+        r.get_ragdoll_hierarchy_gain_scale = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.hierarchy_gain_scale;
+        };
+        r.set_ragdoll_impulse_mode = [](void* p, int32_t m, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.impulse_mode = m; return true;
+        };
+        r.get_ragdoll_impulse_mode = [](void* p) -> int32_t {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.impulse_mode;
+        };
+        r.set_ragdoll_directional_falloff = [](void* p, float v, std::string& error) -> bool {
+            if (!std::isfinite(v) || (std::fabs(v + 1.0f) > 1e-4f && (v < 0.0f || v > 1.0f))) {
+                error = "directional_falloff must be -1.0 (vanilla) or in range [0.0, 1.0]";
+                return false;
+            }
+            static_cast<MockWorld*>(p)->ragdoll_tuning.directional_falloff = (std::fabs(v + 1.0f) <= 1e-4f) ? -1.0f : v;
+            return true;
+        };
+        r.get_ragdoll_directional_falloff = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.directional_falloff;
+        };
+        r.set_ragdoll_point_falloff = [](void* p, float v, std::string& error) -> bool {
+            if (!std::isfinite(v) || (std::fabs(v + 1.0f) > 1e-4f && (v < 0.0f || v > 1.0f))) {
+                error = "point_falloff must be -1.0 (vanilla) or in range [0.0, 1.0]";
+                return false;
+            }
+            static_cast<MockWorld*>(p)->ragdoll_tuning.point_falloff = (std::fabs(v + 1.0f) <= 1e-4f) ? -1.0f : v;
+            return true;
+        };
+        r.get_ragdoll_point_falloff = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.point_falloff;
+        };
+        r.set_ragdoll_corpse_piling = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.corpse_piling = en; return true;
+        };
+        r.get_ragdoll_corpse_piling = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.corpse_piling;
+        };
+        r.set_ragdoll_debris_hits_ragdolls = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.debris_hits_ragdolls = en; return true;
+        };
+        r.get_ragdoll_debris_hits_ragdolls = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.debris_hits_ragdolls;
+        };
+        r.set_ragdoll_debris_hits_npcs = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.debris_hits_npcs = en; return true;
+        };
+        r.get_ragdoll_debris_hits_npcs = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.debris_hits_npcs;
+        };
+        r.set_ragdoll_corpses_hit_npcs = [](void* p, bool en, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.corpses_hit_npcs = en; return true;
+        };
+        r.get_ragdoll_corpses_hit_npcs = [](void* p) -> bool {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.corpses_hit_npcs;
+        };
+        r.set_ragdoll_bowling_trip_threshold = [](void* p, float v, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->ragdoll_tuning.bowling_trip_threshold = v; return true;
+        };
+        r.get_ragdoll_bowling_trip_threshold = [](void* p) -> float {
+            return static_cast<MockWorld*>(p)->ragdoll_tuning.bowling_trip_threshold;
+        };
         return r;
     }
 };

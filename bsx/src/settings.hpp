@@ -96,7 +96,9 @@ inline std::vector<Rule> schema(const std::string& file) {
     if (lower(file) == "bsx.overlay.dll.ini") return {
         {"Overlay", "Enabled", 0, 1, 0, ""}, {"Overlay", "Debug", 0, 1, 0, ""}, {"Overlay", "StartOpen", 0, 1, 0, ""},
         {"Overlay", "DefaultTab", 0, 0, 0, "tab"},
-        {"Overlay", "LogLines", 1, 1000, 200, ""}, {"Overlay", "ToggleKey", 0, 0, 0, "key"}};
+        {"Overlay", "LogLines", 1, 1000, 200, ""}, {"Overlay", "HdrPaperWhiteNits", 80, 1000, 200, ""},
+        {"Overlay", "KeepVisible", 0, 1, 0, ""}, {"Overlay", "PinnedAlpha", 20, 100, 78, ""},
+        {"Overlay", "ToggleKey", 0, 0, 0, "key"}};
     return {};
 }
 struct Document {

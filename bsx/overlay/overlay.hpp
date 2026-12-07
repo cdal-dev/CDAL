@@ -147,7 +147,11 @@ struct App {
     std::map<std::pair<uint64_t, uint64_t>, ListBoxCache> listbox_cache;
     std::map<std::pair<uint64_t, uint64_t>, std::array<char, BSX_LUA_UI_MAX_TEXT>> listbox_filters;
     std::map<std::pair<uint64_t, uint64_t>, int> listbox_cat_idx;
-    std::atomic<bool> open{false}, off{false}, has_hud{false}, has_toasts{false}, has_draws{false};
+    std::atomic<bool> open{false}, keep_visible{false}, play_through{false};
+    std::atomic<bool> off{false}, has_hud{false}, has_toasts{false}, has_draws{false};
+    bool is_interactive() const noexcept {
+        return open.load(std::memory_order_relaxed) && !play_through.load(std::memory_order_relaxed);
+    }
     std::atomic<bool> ui_hovered{false};
     std::atomic<float> mouse_x{0.0f}, mouse_y{0.0f};
     std::atomic<uint8_t> mouse_buttons{0};
@@ -172,6 +176,7 @@ struct App {
     bool capturing_hotkey = false, capture_is_overlay_toggle = false, capture_is_native = false;
     uint64_t capture_panel_id = 0, capture_widget_id = 0;
     std::string pending_toggle_key_name, toggle_key_notice;
+    std::atomic<bool> pending_keep_visible_save{false}, pending_pinned_alpha_save{false};
     bool console_enter = false, console_run = false;
     NativeUiStore native_ui;
     void init_native_ui();

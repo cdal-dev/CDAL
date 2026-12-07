@@ -15,7 +15,7 @@ CORE = {"Delay": (0, 3600), "SafeMode": (0, 1), "Keys": (0, 1), "Gamepad": (0, 1
         "WorldReady": (0, 1), "CoSave": (0, 1), "UncheckedBuild": (0, 1)}
 LUA = {"Lua": {"TimeBudgetMs": (1, 2000), "MaxScriptMemoryMB": (1, 64), "HotReload": (0, 1), "SnapshotProvider": (0, 1), "ServerCommands": (0, 1), "DevMode": (0, 1)},
        "Console": {"Changes": (0, 1)}}
-OVERLAY = {"Overlay": {"Enabled": (0, 1), "Debug": (0, 1), "StartOpen": (0, 1), "DefaultTab": "tab", "LogLines": (1, 1000), "HdrPaperWhiteNits": (80, 1000), "ToggleKey": "key"}}
+OVERLAY = {"Overlay": {"Enabled": (0, 1), "Debug": (0, 1), "StartOpen": (0, 1), "DefaultTab": "tab", "LogLines": (1, 1000), "HdrPaperWhiteNits": (80, 1000), "KeepVisible": (0, 1), "PinnedAlpha": (20, 100), "ToggleKey": "key"}}
 FIELDS = ("name", "version", "author", "needs_ids", "needs_plugins", "packs", "lua_api", "uses", "requires", "changes", "native", "data_only")
 CAPABILITIES = {
     "player": (
@@ -68,7 +68,11 @@ CAPABILITIES = {
     ),
     "bus": (),
     "ui": (),
+    "hud": (),
+    "blood": (),
+    "physics": (),
     "combat": (),
+    "camera": (),
     "server_stats": (),
     "server_commands": (),
 }
@@ -186,8 +190,8 @@ def manifest(data: bytes) -> dict:
             raise ValueError(f"{key}: expected a nonempty UTF-8 string, at most 256 bytes, no controls")
         if key in ("changes", "native", "data_only") and type(value) is not bool:
             raise ValueError(f"{key}: expected boolean true or false")
-        if key == "lua_api" and (type(value) is not int or value not in (1, 2, 3, 4, 5, 6, 7, 8)):
-            raise ValueError("lua_api: expected integer 1..8")
+        if key == "lua_api" and (type(value) is not int or value not in (1, 2, 3, 4, 5, 6, 7, 8, 9)):
+            raise ValueError("lua_api: expected integer 1..9")
         if key in ("needs_ids", "needs_plugins", "packs", "uses", "requires"):
             if (not isinstance(value, list) or len(value) > 128 or not all(string(v) for v in value)
                     or len(set(value)) != len(value)):

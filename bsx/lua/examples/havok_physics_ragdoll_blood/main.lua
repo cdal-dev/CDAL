@@ -1,0 +1,1157 @@
+-- Havok Physics, Ragdoll & Blood Control (Lua API 9)
+-- Modular 6-tab BSX Overlay workbench for blood, destruction, Havok world powers,
+-- active ragdoll motors/collisions, combat/death/anim control, test arena, and profiles.
+
+local P = require("presets")
+local profiles = require("profiles")
+local ui_blood = require("ui_blood")
+local ui_destruction = require("ui_destruction")
+local ui_ragdoll = require("ui_ragdoll")
+local ui_combat = require("ui_combat")
+local ui_arena = require("ui_arena")
+local ui_profiles = require("ui_profiles")
+
+local cfg = {
+    mod_enabled = true,
+
+    -- Tab 1: Body, Ground & Weapon Blood
+    decal_lifetime = 4.0,
+    decal_fade = 0.75,
+    max_body_decals = 24,
+    multi_hit_blood_count = 4,
+    wetness_duration = 1.0,
+    player_attacker_spatter = true,
+    player_spatter_intensity = 1.0,
+    player_blood_duration_sec = 90.0,
+    unlimited_blood_pools = true,
+    spawn_hit_blood_pools = true,
+    spawned_blood_scale = 0.75,
+    corpse_bleed_pools = true,
+    arterial_spray_bursts = true,
+    bloody_footprints = true,
+    max_spawned_blood_pools = 128,
+    weapon_blood_lifetime_scale = 3.0,
+    weapon_blood_opacity_scale = 1.3,
+    pool_scale = 1.0,
+    pool_lifetime = 6.0,
+    splatter_scale = 1.0,
+    splatter_lifetime = 1.5,
+    droplet_count = 1.5,
+    spray_velocity = 1.15,
+    blood_gravity = 1.0,
+    blood_sim_speed = 1.0,
+    blood_opacity = 1.1,
+    decal_all_surfaces = false,
+    player_only = false,
+    npc_only = false,
+    crisp_blood_decals = false,
+    body_blood_scale = 1.0,
+    body_wet_gloss = -1.0,
+    body_stain_opacity = -1.0,
+    body_slope_sharpness = -1.0,
+    blood_tint_r = -1.0,
+    blood_tint_g = -1.0,
+    blood_tint_b = -1.0,
+
+    -- Tab 2: Destruction & World Havok
+    persistent_destruction = true,
+    full_physics_debris = true,
+    one_hit_destroy = false,
+    unlock_disabled_destructibles = 0,
+    destruction_damage_scale = 1.0,
+    destruction_lifetime = 8.0,
+    debris_fade = 1.0,
+    destruction_distance = 2.0,
+    destruction_max_pieces = 100000,
+    destruction_fragility = 0,
+    easy_shatter = false,
+    chain_reaction_scale = 1.0,
+    contact_break_scale = 1.0,
+    debris_no_cull = false,
+    debris_scatter_scale = 1.0,
+    debris_gravity = 1.0,
+    debris_lin_damp = -1.0,
+    debris_ang_damp = -1.0,
+    debris_mass = -1.0,
+    debris_density = -1.0,
+    debris_restitution = -1.0,
+    debris_friction = -1.0,
+    debris_max_linear_speed = -1.0,
+    debris_max_angular_speed = -1.0,
+    world_gravity = 1.0,
+    npc_collision = true,
+
+    -- Tab 3: Ragdoll Physics, Motors & Collisions
+    ragdoll_impulse = 1.0,
+    ragdoll_horizontal = 1.0,
+    ragdoll_lift = 0.0,
+    ragdoll_velocity = 1.0,
+    ragdoll_transition = 1.0,
+    instant_free_fall = false,
+    motor_stiffness = 0.65,
+    motor_tau_scale = 1.0,
+    motor_damping_scale = 1.0,
+    motor_max_force_scale = 1.0,
+    hierarchy_gain_scale = 1.0,
+    impulse_mode = 0,
+    directional_falloff = -1.0,
+    point_falloff = -1.0,
+    never_freeze = true,
+    unclamp_speed = false,
+    death_launch = 1.0,
+    ragdoll_gravity = 1.0,
+    ragdoll_lin_damp = -1.0,
+    ragdoll_ang_damp = -1.0,
+    corpse_lifetime = 120.0,
+    max_dead_bodies = 80,
+    corpse_piling = false,
+    debris_hits_ragdolls = false,
+    debris_hits_npcs = false,
+    corpses_hit_npcs = false,
+    bowling_trip_threshold = 0.0,
+
+    -- Tab 4: Combat, Deaths & Anim Control
+    frame0_death_ragdoll = false,
+    no_kill_animations = false,
+    bypass_fatal_bleedout = false,
+    suppress_kill_slowmo = 0,
+    suppress_finisher_camera = 0,
+    reduce_hit_reactions = 0,
+    hit_reaction_duration_scale = 1.0,
+    hit_pushback_scale = 1.0,
+    disable_finisher_grabs = 0,
+    finisher_hp_threshold = 0.25,
+    player_hitstop_scale = 1.0,
+    npc_hitstop_scale = 1.0,
+    player_attack_anim_speed = 1.0,
+    player_recovery_speed = 1.0,
+    npc_hit_reaction_speed = 1.0,
+    attack_cancel_window_scale = 1.0,
+    suppress_combat_camera_lock = false,
+    suppress_forced_attack_rotation = false,
+    hit_flinch_enabled = false,
+    hit_flinch_preset = 7,
+    hit_flinch_duration = 0.28,
+    hit_flinch_stiffness = 0.45,
+    hit_flinch_impulse = 2.5,
+    hit_flinch_cooldown = 0.35,
+    heavy_hit_trips = false,
+    heavy_hit_min_damage = 40.0,
+    heavy_hit_chance = 0.35,
+    heavy_hit_cooldown = 3.0,
+    heavy_hit_impulse = 4.5,
+    sprint_bump_trips = false,
+    sprint_bump_target = 0,
+    sprint_bump_min_speed = 5.2,
+    sprint_bump_cooldown = 3.0,
+    sprint_bump_impulse = 5.0,
+
+    -- Tab 5: Test Arena & Spawner
+    spawn_preset_idx = 1,
+    spawn_mode_idx = 1,
+    spawn_count = 1,
+    spawn_distance = 4.5,
+    prop_cat_idx = 1,
+    prop_item_idx = 1,
+    prop_count = 1,
+    prop_scale = 1.0,
+    prop_distance = 6.0,
+    pacify_all_enemies = false,
+}
+
+local arena = {
+    FIELD_ARRIVAL = { x = -10297.0, y = 1303.0, z = -4246.0 },
+    FIELD_FLOOR_MIN_Y = 1295.0,
+    return_point = nil,
+    route_busy = false,
+    route_gen = 0,
+    route_msg = "Test Area: ready.",
+    spawner_msg = "Spawner: ready.",
+    prop_msg = "Prop Spawner: ready.",
+}
+
+local rt_obs = {
+    logged_body = false,
+    logged_fx = false,
+    logged_ground = false,
+    logged_spawned_pool = false,
+    logged_footprint = false,
+    logged_spatter = false,
+    logged_ragdoll = false,
+    logged_dest = false,
+    frame_counter = 0,
+    last_ragdolled_npc_key = nil,
+    vortex_active = false,
+    vortex_last_n = 0,
+    vortex_err_logged = false,
+    last_action_msg = nil,
+    last_action_frames = 0,
+    last_applied_mod_enabled = true,
+}
+
+local panels = {}
+local w = {}
+
+local prof_ui = {
+    selected_id = nil,
+    list_ids = {},
+    name_buf = "",
+    notes_buf = "",
+    last_dirty = false,
+    auto_load_on_click = true,
+    feedback = "Click a profile to load it (or turn off Auto-Load on Click to browse).",
+}
+
+local function snap_optional(v, min_active)
+    if v == nil or v < min_active then
+        return -1.0
+    end
+    return v
+end
+
+local function flinch_preset_to_index(val)
+    for i = 1, #P.flinch_preset_values do
+        if P.flinch_preset_values[i] == val then return i end
+    end
+    return 1
+end
+
+local function clip_str(s, max_len)
+    if #s <= max_len then return s end
+    return string.sub(s, 1, max_len - 3) .. "..."
+end
+
+local function is_read_only()
+    return not (game.blood and game.blood.set_settings and game.physics and game.physics.set_destruction)
+end
+
+local function mutator_missing_msg(label)
+    if is_read_only() then
+        return "Read-only mode: approve script changes in BSX Overlay"
+    end
+    return tostring(label or "Feature") .. " requires updated BSX.Lua.dll."
+end
+
+local function get_player_pos_safe()
+    if not game.player_position then return nil end
+    for _ = 1, 4 do
+        local pos = game.player_position()
+        if pos and pos.x then return pos end
+    end
+    return nil
+end
+
+local function check_first_hit_logs(st, d, rt)
+    if not bsx.log then return end
+    local body_n = st.body_decals_created or 0
+    local fx_n = st.blood_effects_matched or 0
+    local grd_n = st.ground_decals_matched or 0
+    local ext_n = st.decal_emitters_extended or 0
+    local pool_tot = st.spawned_blood_total or 0
+    local foot_n = st.footprints_spawned or 0
+    local spat_n = st.player_spatters_applied or 0
+    local rag_n = rt.observed_ragdolls or 0
+    local brk_n = d.breaks_triggered or 0
+    local atk_n = d.attack_impulses_boosted or 0
+    if not rt_obs.logged_body and body_n > 0 then
+        rt_obs.logged_body = true
+        bsx.log(string.format("havok_physics_ragdoll_blood: first body decal hook hit (created=%d)", body_n))
+    end
+    if not rt_obs.logged_fx and fx_n > 0 then
+        rt_obs.logged_fx = true
+        bsx.log(string.format("havok_physics_ragdoll_blood: first blood effect hook hit (matched=%d)", fx_n))
+    end
+    if not rt_obs.logged_ground and grd_n > 0 then
+        rt_obs.logged_ground = true
+        bsx.log(string.format("havok_physics_ragdoll_blood: first ground blood decal hit (matched=%d extended=%d)", grd_n, ext_n))
+    end
+    if not rt_obs.logged_spawned_pool and pool_tot > 0 then
+        rt_obs.logged_spawned_pool = true
+        bsx.log(string.format("havok_physics_ragdoll_blood: first spawned blood pool (active=%d total=%d)",
+            st.spawned_blood_active or 0, pool_tot))
+    end
+    if not rt_obs.logged_footprint and foot_n > 0 then
+        rt_obs.logged_footprint = true
+        bsx.log(string.format("havok_physics_ragdoll_blood: first bloody footprint (spawned=%d)", foot_n))
+    end
+    if not rt_obs.logged_spatter and spat_n > 0 then
+        rt_obs.logged_spatter = true
+        bsx.log(string.format("havok_physics_ragdoll_blood: first player attacker blood spatter (applied=%d)", spat_n))
+    end
+    if not rt_obs.logged_ragdoll and rag_n > 0 then
+        rt_obs.logged_ragdoll = true
+        bsx.log(string.format("havok_physics_ragdoll_blood: first ragdoll hook hit (observed=%d)", rag_n))
+    end
+    if not rt_obs.logged_dest and (brk_n > 0 or atk_n > 0) then
+        rt_obs.logged_dest = true
+        bsx.log(string.format("havok_physics_ragdoll_blood: first destruction hit (breaks=%d atkBoost=%d)", brk_n, atk_n))
+    end
+end
+
+local function refresh_status(extra)
+    local st = (game.blood and game.blood.status and game.blood.status())
+        or (game.blood and game.blood.settings and game.blood.settings())
+        or {}
+    local d = (game.physics and game.physics.destruction and game.physics.destruction()) or {}
+    local rt = (game.physics and game.physics.ragdoll_tuning and game.physics.ragdoll_tuning()) or {}
+    check_first_hit_logs(st, d, rt)
+
+    if extra and #extra > 0 then
+        rt_obs.last_action_msg = extra
+        rt_obs.last_action_frames = 180
+    end
+    local shown_extra = (extra and #extra > 0) and extra
+        or ((rt_obs.last_action_frames > 0 and rt_obs.last_action_msg) or nil)
+    local prefix = is_read_only() and "READ-ONLY" or (cfg.mod_enabled and "ON" or "OFF (Vanilla)")
+    local extra_sfx = (shown_extra and #shown_extra > 0) and (" | " .. shown_extra) or ""
+
+    local msg1 = clip_str(string.format(
+        "[%s] Wounds:%d Grd:%d Pool:%d Foot:%d Spat:%d | %s | Rag:%d F0:%d%s",
+        prefix,
+        st.body_decals_created or 0,
+        st.ground_decals_matched or 0,
+        st.spawned_blood_active or 0,
+        st.footprints_spawned or 0,
+        st.player_spatters_applied or 0,
+        d.persistent and "PERSIST" or "TIMED",
+        rt.observed_ragdolls or 0,
+        rt.frame0_deaths_triggered or 0,
+        extra_sfx
+    ), 124)
+
+    local vortex_str = rt_obs.vortex_active and string.format("ON(%d)", rt_obs.vortex_last_n or 0) or "OFF"
+    local msg2 = clip_str(string.format(
+        "[%s] %s | Vortex:%s | RadBrk:%d%s",
+        prefix,
+        d.one_hit_destroy and "1-HIT" or (d.persistent and "PERSIST" or "TIMED"),
+        vortex_str,
+        d.radial_breaks_triggered or 0,
+        extra_sfx
+    ), 124)
+
+    local d_msg = clip_str(string.format(
+        "Dest: brk=%d | cnt=%d | atk=%d | chk=%d | rad=%d | unl=%d | tuned=%d | cap=%d",
+        d.breaks_triggered or 0,
+        d.contact_breaks_triggered or 0,
+        d.attack_impulses_boosted or 0,
+        d.breakable_checks_boosted or 0,
+        d.radial_breaks_triggered or 0,
+        d.disabled_destructibles_unlocked or 0,
+        d.debris_bodies_tuned or 0,
+        d.max_pieces or math.floor(cfg.destruction_max_pieces + 0.5)
+    ), 124)
+
+    local msg3 = clip_str(string.format(
+        "[%s] Obs:%d Bodies:%d/%d Blast:%d Bowl:%d Bone:%d%s",
+        prefix,
+        rt.observed_ragdolls or 0,
+        rt.corpses_protected or 0,
+        rt.max_dead_bodies or math.floor(cfg.max_dead_bodies + 0.5),
+        rt.bodies_blasted or 0,
+        rt.bowling_trips_triggered or 0,
+        rt.bone_impulses_applied or 0,
+        extra_sfx
+    ), 124)
+
+    local msg4 = clip_str(string.format(
+        "[%s] F0:%d Blk:%d Red:%d Srv:%d Fin:%d HStp:%d Fl:%d Fal:%d%s",
+        prefix,
+        rt.frame0_deaths_triggered or 0,
+        rt.kill_anims_blocked or 0,
+        rt.hit_reactions_reduced or 0,
+        rt.server_reactions_stripped or 0,
+        rt.finisher_grabs_blocked or 0,
+        rt.hitstops_scaled or 0,
+        rt.hit_flinches_triggered or 0,
+        rt.living_falls_triggered or 0,
+        extra_sfx
+    ), 124)
+
+    if w.s1 and panels.p1 then panels.p1:set_text(w.s1, msg1) end
+    if w.s2 and panels.p2 then panels.p2:set_text(w.s2, msg2) end
+    if w.dest_lbl and panels.p2 then panels.p2:set_text(w.dest_lbl, d_msg) end
+    if w.s3 and panels.p3 then panels.p3:set_text(w.s3, msg3) end
+    if w.s4 and panels.p4 then panels.p4:set_text(w.s4, msg4) end
+
+    local spawned = (game.world and game.world.spawned_actors and game.world.spawned_actors()) or {}
+    local spawned_p = (game.world and game.world.spawned_props and game.world.spawned_props()) or {}
+    local pos = get_player_pos_safe()
+    local pos_str = (pos and pos.x) and string.format("%.0f, %.0f, %.0f", pos.x, pos.y, pos.z) or "unread"
+    local a_msg = string.format("Pos: %s | Actors:%d Props:%d | Pacify:%s",
+        pos_str, #spawned, #spawned_p, cfg.pacify_all_enemies and "ON" or "OFF")
+    if w.s5 and panels.p5 then panels.p5:set_text(w.s5, clip_str(a_msg, 124)) end
+    if w.route_lbl and panels.p5 then panels.p5:set_text(w.route_lbl, clip_str(arena.route_msg, 124)) end
+    if w.spawn_lbl and panels.p5 then panels.p5:set_text(w.spawn_lbl, clip_str(arena.spawner_msg, 124)) end
+    if w.prop_lbl and panels.p5 then panels.p5:set_text(w.prop_lbl, clip_str(arena.prop_msg, 124)) end
+    if ctx and ctx.update_profile_status_labels then
+        ctx.update_profile_status_labels()
+    end
+end
+
+local function stop_vortex()
+    rt_obs.vortex_active = false
+    rt_obs.vortex_last_n = 0
+    rt_obs.vortex_err_logged = false
+    if w.vortex and panels.p2 then
+        panels.p2:set_value(w.vortex, false)
+    end
+end
+
+local function log_lua_msg(msg)
+    if bsx and bsx.log then
+        pcall(bsx.log, "havok_physics_ragdoll_blood: " .. tostring(msg))
+    end
+end
+
+local function log_apply_err(section_name, err)
+    if not err then return end
+    log_lua_msg(string.format("%s error -> %s", tostring(section_name), tostring(err)))
+end
+
+local function revert_all_to_vanilla()
+    stop_vortex()
+    if game.blood and game.blood.clear_spawned_blood then
+        pcall(game.blood.clear_spawned_blood)
+    end
+    if game.blood and game.blood.clean_player_blood then
+        pcall(game.blood.clean_player_blood)
+    end
+    if game.blood and game.blood.reset then
+        local ok_b, res_b, err_b = pcall(game.blood.reset)
+        if not ok_b then
+            log_apply_err("blood.reset", res_b)
+        elseif res_b == false then
+            log_apply_err("blood.reset", err_b)
+        end
+    end
+    if game.physics and game.physics.reset then
+        local ok_p, res_p, err_p = pcall(game.physics.reset)
+        if not ok_p then
+            log_apply_err("physics.reset", res_p)
+        elseif res_p == false then
+            log_apply_err("physics.reset", err_p)
+        end
+    end
+    if game.world and game.world.set_pacify_enemies then
+        local ok_w, res_w, err_w = pcall(game.world.set_pacify_enemies, false)
+        if not ok_w then
+            log_apply_err("world.set_pacify_enemies(false)", res_w)
+        elseif res_w == false then
+            log_apply_err("world.set_pacify_enemies(false)", err_w)
+        end
+    end
+end
+
+local function apply_all()
+    if rt_obs.last_applied_mod_enabled ~= cfg.mod_enabled then
+        rt_obs.last_applied_mod_enabled = cfg.mod_enabled
+        log_lua_msg("mod_enabled -> " .. (cfg.mod_enabled and "ON (reapplying settings)" or "OFF (reverted to vanilla)"))
+    end
+    if not cfg.mod_enabled then
+        revert_all_to_vanilla()
+        refresh_status("Mod OFF: reverted to vanilla")
+        return
+    end
+    if is_read_only() then
+        refresh_status("Read-only mode: approve script changes in BSX Overlay")
+        return
+    end
+    local err_msg = nil
+    local ok, err = game.blood.set_settings({
+        decal_lifetime_scale = cfg.decal_lifetime,
+        decal_fade_scale = cfg.decal_fade,
+        max_body_decals = math.floor(cfg.max_body_decals + 0.5),
+        multi_hit_blood_count = math.floor(cfg.multi_hit_blood_count + 0.5),
+        wetness_duration_scale = cfg.wetness_duration,
+        player_attacker_spatter = cfg.player_attacker_spatter,
+        player_spatter_intensity = cfg.player_spatter_intensity,
+        player_blood_duration_sec = cfg.player_blood_duration_sec,
+        unlimited_blood_pools = cfg.unlimited_blood_pools,
+        spawn_hit_blood_pools = cfg.spawn_hit_blood_pools,
+        spawned_blood_scale = cfg.spawned_blood_scale,
+        corpse_bleed_pools = cfg.corpse_bleed_pools,
+        arterial_spray_bursts = cfg.arterial_spray_bursts,
+        bloody_footprints = cfg.bloody_footprints,
+        max_spawned_blood_pools = math.floor(cfg.max_spawned_blood_pools + 0.5),
+        weapon_blood_lifetime_scale = cfg.weapon_blood_lifetime_scale,
+        weapon_blood_opacity_scale = cfg.weapon_blood_opacity_scale,
+        pool_scale = cfg.pool_scale,
+        pool_lifetime_scale = cfg.pool_lifetime,
+        splatter_scale = cfg.splatter_scale,
+        splatter_lifetime_scale = cfg.splatter_lifetime,
+        droplet_count_scale = cfg.droplet_count,
+        spray_velocity_scale = cfg.spray_velocity,
+        gravity_scale = cfg.blood_gravity,
+        sim_speed_scale = cfg.blood_sim_speed,
+        opacity_scale = cfg.blood_opacity,
+        decal_all_surfaces = cfg.decal_all_surfaces,
+        player_only = cfg.player_only,
+        npc_only = cfg.npc_only,
+        crisp_blood_decals = cfg.crisp_blood_decals,
+        body_blood_scale = cfg.body_blood_scale,
+        body_wet_gloss = snap_optional(cfg.body_wet_gloss, 0.0),
+        body_stain_opacity = snap_optional(cfg.body_stain_opacity, 0.2),
+        body_slope_sharpness = snap_optional(cfg.body_slope_sharpness, 0.0),
+        blood_tint_r = snap_optional(cfg.blood_tint_r, 0.05),
+        blood_tint_g = snap_optional(cfg.blood_tint_g, 0.05),
+        blood_tint_b = snap_optional(cfg.blood_tint_b, 0.05),
+    })
+    if not ok then
+        log_apply_err("blood.set_settings", err)
+        err_msg = err
+    end
+
+    ok, err = game.physics.set_destruction({
+        persistent = cfg.persistent_destruction,
+        full_physics_debris = cfg.full_physics_debris,
+        one_hit_destroy = cfg.one_hit_destroy,
+        unlock_disabled_destructibles = math.floor(cfg.unlock_disabled_destructibles + 0.5),
+        destruction_damage_scale = cfg.destruction_damage_scale,
+        lifetime_scale = cfg.destruction_lifetime,
+        max_pieces = math.floor(cfg.destruction_max_pieces + 0.5),
+        debris_fade_scale = cfg.debris_fade,
+        distance_scale = cfg.destruction_distance,
+        fragility = math.floor(cfg.destruction_fragility + 0.5),
+        easy_shatter = cfg.easy_shatter,
+        chain_reaction_scale = cfg.chain_reaction_scale,
+        contact_break_scale = cfg.contact_break_scale,
+        debris_no_cull = cfg.debris_no_cull,
+        debris_scatter_scale = cfg.debris_scatter_scale,
+        debris_gravity_factor = cfg.debris_gravity,
+        debris_linear_damping = snap_optional(cfg.debris_lin_damp, 0.0),
+        debris_angular_damping = snap_optional(cfg.debris_ang_damp, 0.0),
+        debris_mass = snap_optional(cfg.debris_mass, 0.5),
+        debris_density = snap_optional(cfg.debris_density, 0.01),
+        debris_restitution = snap_optional(cfg.debris_restitution, 0.0),
+        debris_friction = snap_optional(cfg.debris_friction, 0.0),
+        debris_max_linear_speed = snap_optional(cfg.debris_max_linear_speed, 1.0),
+        debris_max_angular_speed = snap_optional(cfg.debris_max_angular_speed, 1.0),
+        world_gravity_scale = cfg.world_gravity,
+    })
+    if not ok then
+        log_apply_err("physics.set_destruction", err)
+        if not err_msg then err_msg = err end
+    end
+
+    if game.physics.set_npc_collision then
+        ok, err = game.physics.set_npc_collision(cfg.npc_collision)
+        if not ok then
+            log_apply_err("physics.set_npc_collision", err)
+            if not err_msg then err_msg = err end
+        end
+    end
+
+    if game.physics.set_ragdoll_tuning then
+        ok, err = game.physics.set_ragdoll_tuning({
+            impulse_scale = cfg.ragdoll_impulse,
+            horizontal_scale = cfg.ragdoll_horizontal,
+            upward_lift = cfg.ragdoll_lift,
+            velocity_scale = cfg.ragdoll_velocity,
+            transition_scale = cfg.ragdoll_transition,
+            instant_free_fall = cfg.instant_free_fall,
+            motor_stiffness = cfg.motor_stiffness,
+            motor_tau_scale = cfg.motor_tau_scale,
+            motor_damping_scale = cfg.motor_damping_scale,
+            motor_max_force_scale = cfg.motor_max_force_scale,
+            hierarchy_gain_scale = cfg.hierarchy_gain_scale,
+            impulse_mode = cfg.impulse_mode,
+            directional_falloff = snap_optional(cfg.directional_falloff, 0.0),
+            point_falloff = snap_optional(cfg.point_falloff, 0.0),
+            never_freeze = cfg.never_freeze,
+            unclamp_speed = cfg.unclamp_speed,
+            death_launch_scale = cfg.death_launch,
+            gravity_factor = cfg.ragdoll_gravity,
+            linear_damping = snap_optional(cfg.ragdoll_lin_damp, 0.0),
+            angular_damping = snap_optional(cfg.ragdoll_ang_damp, 0.0),
+            corpse_lifetime_sec = cfg.corpse_lifetime,
+            max_dead_bodies = math.floor(cfg.max_dead_bodies + 0.5),
+            corpse_piling = cfg.corpse_piling,
+            debris_hits_ragdolls = cfg.debris_hits_ragdolls,
+            debris_hits_npcs = cfg.debris_hits_npcs,
+            corpses_hit_npcs = cfg.corpses_hit_npcs,
+            bowling_trip_threshold = cfg.bowling_trip_threshold,
+            frame0_death_ragdoll = cfg.frame0_death_ragdoll,
+            no_kill_animations = cfg.no_kill_animations,
+            bypass_fatal_bleedout = cfg.bypass_fatal_bleedout,
+            suppress_kill_slowmo = cfg.suppress_kill_slowmo,
+            suppress_finisher_camera = cfg.suppress_finisher_camera,
+            reduce_hit_reactions = cfg.reduce_hit_reactions,
+            hit_reaction_duration_scale = cfg.hit_reaction_duration_scale,
+            hit_pushback_scale = cfg.hit_pushback_scale,
+            disable_finisher_grabs = cfg.disable_finisher_grabs,
+            finisher_hp_threshold = cfg.finisher_hp_threshold,
+            player_hitstop_scale = cfg.player_hitstop_scale,
+            npc_hitstop_scale = cfg.npc_hitstop_scale,
+            player_attack_anim_speed = cfg.player_attack_anim_speed,
+            player_recovery_speed = cfg.player_recovery_speed,
+            npc_hit_reaction_speed = cfg.npc_hit_reaction_speed,
+            attack_cancel_window_scale = cfg.attack_cancel_window_scale,
+            suppress_combat_camera_lock = cfg.suppress_combat_camera_lock,
+            suppress_forced_attack_rotation = cfg.suppress_forced_attack_rotation,
+            hit_flinch_enabled = cfg.hit_flinch_enabled,
+            hit_flinch_preset = cfg.hit_flinch_preset,
+            hit_flinch_duration = cfg.hit_flinch_duration,
+            hit_flinch_stiffness = cfg.hit_flinch_stiffness,
+            hit_flinch_impulse = cfg.hit_flinch_impulse,
+            hit_flinch_cooldown = cfg.hit_flinch_cooldown,
+            heavy_hit_trips = cfg.heavy_hit_trips,
+            heavy_hit_min_damage = cfg.heavy_hit_min_damage,
+            heavy_hit_chance = cfg.heavy_hit_chance,
+            heavy_hit_cooldown = cfg.heavy_hit_cooldown,
+            heavy_hit_impulse = cfg.heavy_hit_impulse,
+            sprint_bump_trips = cfg.sprint_bump_trips,
+            sprint_bump_target = cfg.sprint_bump_target,
+            sprint_bump_min_speed = cfg.sprint_bump_min_speed,
+            sprint_bump_cooldown = cfg.sprint_bump_cooldown,
+            sprint_bump_impulse = cfg.sprint_bump_impulse,
+        })
+        if not ok then
+            log_apply_err("physics.set_ragdoll_tuning", err)
+            if not err_msg then err_msg = err end
+        end
+    end
+
+    if game.world.set_pacify_enemies then
+        ok, err = game.world.set_pacify_enemies(cfg.pacify_all_enemies)
+        if not ok then
+            log_apply_err("world.set_pacify_enemies", err)
+            if not err_msg then err_msg = err end
+        end
+    end
+    refresh_status(err_msg)
+end
+
+local function reset_combat_cfg_to(t)
+    t.frame0_death_ragdoll = false
+    t.no_kill_animations = false
+    t.bypass_fatal_bleedout = false
+    t.suppress_kill_slowmo = 0
+    t.suppress_finisher_camera = 0
+    t.reduce_hit_reactions = 0
+    t.hit_reaction_duration_scale = 1.0
+    t.hit_pushback_scale = 1.0
+    t.disable_finisher_grabs = 0
+    t.finisher_hp_threshold = 0.25
+    t.player_hitstop_scale = 1.0
+    t.npc_hitstop_scale = 1.0
+    t.player_attack_anim_speed = 1.0
+    t.player_recovery_speed = 1.0
+    t.npc_hit_reaction_speed = 1.0
+    t.attack_cancel_window_scale = 1.0
+    t.suppress_combat_camera_lock = false
+    t.suppress_forced_attack_rotation = false
+    t.hit_flinch_enabled = false
+    t.hit_flinch_preset = 7
+    t.hit_flinch_duration = 0.28
+    t.hit_flinch_stiffness = 0.45
+    t.hit_flinch_impulse = 2.5
+    t.hit_flinch_cooldown = 0.35
+    t.heavy_hit_trips = false
+    t.heavy_hit_min_damage = 40.0
+    t.heavy_hit_chance = 0.35
+    t.heavy_hit_cooldown = 3.0
+    t.heavy_hit_impulse = 4.5
+    t.sprint_bump_trips = false
+    t.sprint_bump_target = 0
+    t.sprint_bump_min_speed = 5.2
+    t.sprint_bump_cooldown = 3.0
+    t.sprint_bump_impulse = 5.0
+end
+
+local function reset_ragdoll_to_vanilla_to(t)
+    t.instant_free_fall = false
+    t.motor_stiffness = 1.0
+    t.motor_tau_scale = 1.0
+    t.motor_damping_scale = 1.0
+    t.motor_max_force_scale = 1.0
+    t.hierarchy_gain_scale = 1.0
+    t.impulse_mode = 0
+    t.directional_falloff = -1.0
+    t.point_falloff = -1.0
+    t.never_freeze = false
+    t.unclamp_speed = false
+    t.death_launch = 1.0
+    t.ragdoll_gravity = 1.0
+    t.ragdoll_lin_damp = -1.0
+    t.ragdoll_ang_damp = -1.0
+    t.ragdoll_impulse = 1.0
+    t.ragdoll_horizontal = 1.0
+    t.ragdoll_lift = 0.0
+    t.ragdoll_velocity = 1.0
+    t.ragdoll_transition = 1.0
+    t.corpse_lifetime = 10.0
+    t.max_dead_bodies = 30
+    t.corpse_piling = false
+    t.debris_hits_ragdolls = false
+    t.debris_hits_npcs = false
+    t.corpses_hit_npcs = false
+    t.bowling_trip_threshold = 0.0
+    reset_combat_cfg_to(t)
+end
+
+local function apply_vanilla_defaults_to(t)
+    t.decal_lifetime = 1.0
+    t.decal_fade = 1.0
+    t.max_body_decals = 6
+    t.multi_hit_blood_count = 3
+    t.wetness_duration = 1.0
+    t.player_attacker_spatter = false
+    t.player_spatter_intensity = 1.0
+    t.player_blood_duration_sec = 90.0
+    t.unlimited_blood_pools = false
+    t.spawn_hit_blood_pools = false
+    t.spawned_blood_scale = 1.0
+    t.corpse_bleed_pools = false
+    t.arterial_spray_bursts = false
+    t.bloody_footprints = false
+    t.max_spawned_blood_pools = 128
+    t.weapon_blood_lifetime_scale = 1.0
+    t.weapon_blood_opacity_scale = 1.0
+    t.pool_scale = 1.0
+    t.pool_lifetime = 1.0
+    t.splatter_scale = 1.0
+    t.splatter_lifetime = 1.0
+    t.droplet_count = 1.0
+    t.spray_velocity = 1.0
+    t.blood_gravity = 1.0
+    t.blood_sim_speed = 1.0
+    t.blood_opacity = 1.0
+    t.decal_all_surfaces = false
+    t.player_only = false
+    t.npc_only = false
+    t.crisp_blood_decals = false
+    t.body_blood_scale = 1.0
+    t.body_wet_gloss = -1.0
+    t.body_stain_opacity = -1.0
+    t.body_slope_sharpness = -1.0
+    t.blood_tint_r = -1.0
+    t.blood_tint_g = -1.0
+    t.blood_tint_b = -1.0
+    t.persistent_destruction = false
+    t.full_physics_debris = false
+    t.one_hit_destroy = false
+    t.unlock_disabled_destructibles = 0
+    t.destruction_damage_scale = 1.0
+    t.destruction_lifetime = 1.0
+    t.debris_fade = 1.0
+    t.destruction_distance = 1.0
+    t.destruction_max_pieces = 100000
+    t.destruction_fragility = 0
+    t.easy_shatter = false
+    t.chain_reaction_scale = 1.0
+    t.contact_break_scale = 1.0
+    t.debris_no_cull = false
+    t.debris_scatter_scale = 1.0
+    t.debris_gravity = 1.0
+    t.debris_lin_damp = -1.0
+    t.debris_ang_damp = -1.0
+    t.debris_mass = -1.0
+    t.debris_density = -1.0
+    t.debris_restitution = -1.0
+    t.debris_friction = -1.0
+    t.debris_max_linear_speed = -1.0
+    t.debris_max_angular_speed = -1.0
+    t.world_gravity = 1.0
+    t.npc_collision = true
+    t.pacify_all_enemies = false
+    reset_ragdoll_to_vanilla_to(t)
+end
+
+local function reset_ragdoll_to_vanilla_cfg()
+    reset_ragdoll_to_vanilla_to(cfg)
+end
+
+local function reset_all_to_vanilla_cfg()
+    apply_vanilla_defaults_to(cfg)
+end
+
+local ctx
+
+local function sync_widgets()
+    ui_blood.sync(ctx)
+    ui_destruction.sync(ctx)
+    ui_ragdoll.sync(ctx)
+    ui_combat.sync(ctx)
+    ui_arena.sync(ctx)
+    ui_profiles.sync(ctx)
+end
+
+local function apply_preset(fields, msg)
+    cfg.mod_enabled = true
+    for k, v in pairs(fields) do cfg[k] = v end
+    apply_all()
+    sync_widgets()
+    refresh_status(msg)
+end
+
+local function reset_all_vanilla()
+    reset_all_to_vanilla_cfg()
+    revert_all_to_vanilla()
+    profiles.set_active_id(nil)
+    prof_ui.feedback = "Reset all tabs to vanilla defaults"
+    sync_widgets()
+    if ctx and ctx.sync_profile_views then
+        ctx.sync_profile_views(false)
+    end
+    refresh_status("Reset to vanilla defaults")
+end
+
+-- NPC Ragdoll, Bone Whip & Living Fall Test Helpers
+local function collect_nearby_npcs(radius)
+    local out = {}
+    local ok_list, nearby = pcall(game.actors.nearby, radius or 25.0, 32)
+    if ok_list and type(nearby) == "table" then
+        for i = 1, #nearby do
+            local a = nearby[i]
+            if a and not a.controlled and not a.dead and a.key and a.kind ~= "child" then
+                out[#out + 1] = a
+            end
+        end
+    end
+    return out
+end
+
+local function direction_away_from_player(actor)
+    local dx, dz = 1.0, 0.0
+    local ppos = get_player_pos_safe()
+    if ppos and ppos.x and ppos.z and actor and actor.x and actor.z then
+        local vx = actor.x - ppos.x
+        local vz = actor.z - ppos.z
+        local len = math.sqrt(vx * vx + vz * vz)
+        if len > 1e-4 then
+            dx = vx / len
+            dz = vz / len
+        end
+    end
+    return dx, dz
+end
+
+local function trigger_nearest_npc_ragdoll(preset_arg, dur_sec, label, whip_opts)
+    if not (game.physics and game.physics.trigger_ragdoll) then
+        refresh_status(mutator_missing_msg("trigger_ragdoll"))
+        return
+    end
+    local npcs = collect_nearby_npcs(25.0)
+    if #npcs == 0 then
+        refresh_status("No living NPC within 25m")
+        return
+    end
+    local ok, err = false, "no ragdollable NPC found"
+    local hit_key = nil
+    local hit_actor = nil
+    for i = 1, #npcs do
+        local a = npcs[i]
+        local k = a.key
+        local try_ok, try_err = game.physics.trigger_ragdoll(preset_arg, k, dur_sec)
+        if try_ok then
+            ok = true
+            err = nil
+            hit_key = k
+            hit_actor = a
+            rt_obs.last_ragdolled_npc_key = k
+            break
+        elseif try_err and not string.find(tostring(try_err), "unavailable", 1, true) then
+            ok = false
+            err = try_err
+            hit_key = k
+            hit_actor = a
+            break
+        end
+    end
+    local imp_note = ""
+    local imp_status = ""
+    if ok and whip_opts and game.physics.apply_bone_impulse then
+        local dx, dz = direction_away_from_player(hit_actor)
+        local bone = whip_opts.bone or "head"
+        local mag = whip_opts.mag or 45.0
+        local dy = whip_opts.dy or 0.25
+        local spinless = (cfg.impulse_mode == 2)
+        local imp_ok, imp_err = game.physics.apply_bone_impulse(
+            hit_key, bone, dx, dy, dz, mag, { spinless = spinless })
+        imp_note = string.format(" (impulse %s=%.0f: %s)", bone, mag, imp_ok and "ok" or tostring(imp_err))
+        imp_status = imp_ok and " (+whip)" or (" (whip: " .. tostring(imp_err) .. ")")
+        if bsx.after and whip_opts.followup_bone and whip_opts.followup_mag then
+            local fkey = hit_key
+            local fbone = whip_opts.followup_bone
+            local fmag = whip_opts.followup_mag
+            bsx.after(45, function()
+                if game.physics.apply_bone_impulse then
+                    local fok, ferr = pcall(game.physics.apply_bone_impulse, fkey, fbone, dx, dy, dz, fmag, { spinless = spinless })
+                    if bsx.log and (not fok) then
+                        bsx.log("havok_physics_ragdoll_blood: followup impulse err -> " .. tostring(ferr))
+                    end
+                end
+            end)
+        end
+    end
+    if bsx.log then
+        bsx.log(string.format("havok_physics_ragdoll_blood: %s %s -> %s%s",
+            label, tostring(hit_key or npcs[1].key), ok and "ok" or tostring(err), imp_note))
+    end
+    if ok then
+        refresh_status(string.format("%s NPC %d%s", label, hit_key, imp_status))
+    else
+        refresh_status(label .. " err: " .. tostring(err))
+    end
+end
+
+local function stand_up_nearest_npc()
+    if not (game.physics and game.physics.trigger_ragdoll) then
+        refresh_status(mutator_missing_msg("trigger_ragdoll"))
+        return
+    end
+    local ok, err = false, nil
+    local hit_key = nil
+    if rt_obs.last_ragdolled_npc_key then
+        local try_ok, try_err = game.physics.trigger_ragdoll("off", rt_obs.last_ragdolled_npc_key)
+        if try_ok then
+            ok = true
+            hit_key = rt_obs.last_ragdolled_npc_key
+            rt_obs.last_ragdolled_npc_key = nil
+        else
+            err = try_err
+        end
+    end
+    if not ok then
+        local npcs = collect_nearby_npcs(25.0)
+        if #npcs == 0 then
+            refresh_status("No living NPC within 25m")
+            return
+        end
+        err = err or "no ragdollable NPC found"
+        for i = 1, #npcs do
+            local k = npcs[i].key
+            local try_ok, try_err = game.physics.trigger_ragdoll("off", k)
+            if try_ok then
+                ok = true
+                err = nil
+                hit_key = k
+                if rt_obs.last_ragdolled_npc_key == k then rt_obs.last_ragdolled_npc_key = nil end
+                break
+            elseif try_err and not string.find(tostring(try_err), "unavailable", 1, true) then
+                err = try_err
+                hit_key = k
+                break
+            end
+        end
+    end
+    if bsx.log then
+        bsx.log(string.format("havok_physics_ragdoll_blood: Stand Up NPC %s -> %s",
+            tostring(hit_key), ok and "ok" or tostring(err)))
+    end
+    refresh_status(ok and string.format("Stood up NPC %d", hit_key) or ("NPC stand-up err: " .. tostring(err)))
+end
+
+local function blast_nearby_npcs()
+    if not (game.physics and game.physics.blast_ragdolls) then
+        refresh_status(mutator_missing_msg("blast_ragdolls"))
+        return
+    end
+    local pos = get_player_pos_safe()
+    if not pos or not pos.x then
+        refresh_status("Player position unavailable")
+        return
+    end
+    local npcs = collect_nearby_npcs(18.0)
+    if game.physics.trigger_ragdoll then
+        for i = 1, #npcs do
+            pcall(game.physics.trigger_ragdoll, "dynamic", npcs[i].key)
+        end
+    end
+    local n, err = game.physics.blast_ragdolls(pos.x, pos.y, pos.z, 18.0, 35.0, 18.0)
+    if bsx.log then
+        bsx.log(string.format("havok_physics_ragdoll_blood: Blast Nearby NPCs -> n=%s err=%s", tostring(n), tostring(err)))
+    end
+    refresh_status(n and string.format("Blasted %d actors", n) or ("Blast err: " .. tostring(err)))
+end
+
+local function test_head_limb_whip()
+    if not (game.physics and game.physics.apply_bone_impulse) then
+        refresh_status(mutator_missing_msg("apply_bone_impulse"))
+        return
+    end
+    local target_key = rt_obs.last_ragdolled_npc_key
+    if not target_key then
+        local npcs = collect_nearby_npcs(25.0)
+        if #npcs > 0 then
+            target_key = npcs[1].key
+            if game.physics.trigger_ragdoll then
+                pcall(game.physics.trigger_ragdoll, "upper_additive_pulse", target_key, 0.65)
+            end
+            rt_obs.last_ragdolled_npc_key = target_key
+        end
+    end
+    local ok, err = game.physics.apply_bone_impulse(target_key, "head", 1.0, 0.35, 0.0, 45.0, {
+        spinless = (cfg.impulse_mode == 2),
+    })
+    refresh_status(ok and ("Head whip applied to " .. tostring(target_key or "player")) or ("Whip err: " .. tostring(err)))
+end
+
+local function is_fall_actor_rejection(err)
+    if not err then return false end
+    local s = tostring(err)
+    return string.find(s, "rejected", 1, true) ~= nil
+        or string.find(s, "unavailable", 1, true) ~= nil
+        or string.find(s, "already falling", 1, true) ~= nil
+        or string.find(s, "mounted", 1, true) ~= nil
+        or string.find(s, "dead or fatal", 1, true) ~= nil
+        or string.find(s, "grab/catch", 1, true) ~= nil
+end
+
+local function trigger_nearest_npc_fall()
+    if not (game.physics and game.physics.trigger_fall) then
+        refresh_status(mutator_missing_msg("trigger_fall"))
+        return
+    end
+    local npcs = collect_nearby_npcs(25.0)
+    if #npcs == 0 then
+        refresh_status("No living NPC within 25m")
+        return
+    end
+    local ok, err = false, "no fallable NPC found"
+    local hit_key = nil
+    for i = 1, #npcs do
+        local a = npcs[i]
+        local k = a.key
+        local dx, dz = direction_away_from_player(a)
+        local try_ok, try_err = game.physics.trigger_fall(k, {
+            ix = dx * 4.5,
+            iy = 2.2,
+            iz = dz * 4.5,
+            cliff_fall = true,
+        })
+        if try_ok then
+            ok = true
+            err = nil
+            hit_key = k
+            break
+        elseif not is_fall_actor_rejection(try_err) then
+            ok = false
+            err = try_err
+            hit_key = k
+            break
+        else
+            err = try_err
+        end
+    end
+    local display_key = hit_key or npcs[1].key
+    if bsx.log then
+        bsx.log(string.format("havok_physics_ragdoll_blood: Trip / Fall NPC %s -> %s",
+            tostring(display_key), ok and "ok" or tostring(err)))
+    end
+    refresh_status(ok and string.format("Tripped NPC %d", display_key) or ("Trip err: " .. tostring(err)))
+end
+
+ctx = {
+    cfg = cfg,
+    P = P,
+    profiles = profiles,
+    prof_ui = prof_ui,
+    w = w,
+    arena = arena,
+    rt_obs = rt_obs,
+    panels = panels,
+    clip_str = clip_str,
+    is_read_only = is_read_only,
+    mutator_missing_msg = mutator_missing_msg,
+    snap_optional = snap_optional,
+    flinch_preset_to_index = flinch_preset_to_index,
+    get_player_pos_safe = get_player_pos_safe,
+    refresh_status = refresh_status,
+    stop_vortex = stop_vortex,
+    apply_all = apply_all,
+    sync_widgets = sync_widgets,
+    apply_preset = apply_preset,
+    reset_all_vanilla = reset_all_vanilla,
+    reset_ragdoll_to_vanilla_cfg = reset_ragdoll_to_vanilla_cfg,
+    trigger_nearest_npc_ragdoll = trigger_nearest_npc_ragdoll,
+    stand_up_nearest_npc = stand_up_nearest_npc,
+    blast_nearby_npcs = blast_nearby_npcs,
+    test_head_limb_whip = test_head_limb_whip,
+    trigger_nearest_npc_fall = trigger_nearest_npc_fall,
+}
+
+-- Initialize profile store and apply startup auto-load profile before building panels.
+local vanilla_cfg = {}
+apply_vanilla_defaults_to(vanilla_cfg)
+profiles.init(vanilla_cfg, P.builtin_profiles, P.BUILTIN_REVISION)
+
+local startup_id = profiles.get_startup_id()
+if startup_id then
+    local sp = profiles.load_profile(startup_id, cfg)
+    if sp then
+        cfg.mod_enabled = true
+        prof_ui.selected_id = sp.id
+        prof_ui.feedback = "Auto-loaded startup profile '" .. sp.name .. "'"
+        rt_obs.last_action_msg = "Startup: " .. sp.name
+        rt_obs.last_action_frames = 180
+        if bsx.log then
+            bsx.log("havok_physics_ragdoll_blood: auto-loaded startup profile '" .. sp.name .. "' (" .. sp.id .. ")")
+        end
+    end
+end
+if not prof_ui.selected_id then
+    local init_list = profiles.list()
+    if #init_list > 0 then
+        prof_ui.selected_id = init_list[1].id
+    end
+end
+
+ui_profiles.attach_controller(ctx)
+
+ui_blood.build(ctx)
+ui_destruction.build(ctx)
+ui_ragdoll.build(ctx)
+ui_combat.build(ctx)
+ui_arena.build(ctx)
+ui_profiles.build(ctx)
+ctx.update_profile_status_labels()
+
+bsx.on("world_ready", function()
+    apply_all()
+end)
+
+bsx.on("frame", function()
+    if cfg.mod_enabled and rt_obs.vortex_active and game.physics.vortex_step then
+        local ok, n_or_err, err2 = pcall(game.physics.vortex_step, 16.0, 18.0, 22.0, 5.0, { max_vel = 42.0 })
+        if ok and type(n_or_err) == "number" then
+            rt_obs.vortex_last_n = n_or_err
+            rt_obs.vortex_err_logged = false
+        else
+            rt_obs.vortex_last_n = 0
+            local verr = ok and tostring(err2 or n_or_err) or tostring(n_or_err)
+            if not rt_obs.vortex_err_logged then
+                rt_obs.vortex_err_logged = true
+                if bsx.log then
+                    bsx.log("havok_physics_ragdoll_blood: vortex_step error -> " .. verr)
+                end
+                refresh_status("Vortex err: " .. verr)
+            end
+        end
+    end
+    if rt_obs.last_action_frames > 0 then
+        rt_obs.last_action_frames = rt_obs.last_action_frames - 1
+        if rt_obs.last_action_frames == 0 then
+            rt_obs.last_action_msg = nil
+        end
+    end
+    rt_obs.frame_counter = rt_obs.frame_counter + 1
+    if rt_obs.frame_counter >= 30 then
+        rt_obs.frame_counter = 0
+        refresh_status()
+    end
+end)
+
+local ps = game.player_state and game.player_state()
+if ps and ps.world_ready then
+    apply_all()
+end
+
+function on_unload()
+    arena.route_gen = arena.route_gen + 1
+    arena.route_busy = false
+    if game.world and game.world.clear_spawned_props then
+        pcall(game.world.clear_spawned_props)
+    end
+    revert_all_to_vanilla()
+end

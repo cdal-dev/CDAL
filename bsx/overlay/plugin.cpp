@@ -5,10 +5,15 @@
 
 namespace bsx::overlay {
 App* app = nullptr;
+namespace {
+bool deferred_refresh = false;
+}
 void App::log(const char* text) { api.log(api.self, BSX_LOG_INFO, text); }
 void App::disable(const char* reason) {
     startup.cancel();
     open = false;
+    play_through = false;
+    deferred_refresh = false;
     if (!off.exchange(true)) {
         api.log(api.self, BSX_LOG_ERROR, reason);
         api.set_status(api.self, reason);
@@ -31,9 +36,11 @@ void App::frame() {
     if (!startup.ready()) return; // observation only while discovery is pending
     std::unique_lock<std::recursive_mutex> lock(mutex, std::try_to_lock);
     if (!lock || off) return;
+    bool submitted_to_lua = false;
     if (!pending.empty()) {
         console_notice = submit(api, pending.c_str()) ? "" : "Console unavailable or its input queue is full.";
-        pending.clear(); refreshed = {};
+        pending.clear();
+        submitted_to_lua = true;
     }
     if (!pending_commands.empty()) {
         size_t sent = 0;
@@ -46,28 +53,29 @@ void App::frame() {
         }
         if (sent > 0) {
             pending_commands.erase(pending_commands.begin(), pending_commands.begin() + static_cast<std::ptrdiff_t>(sent));
-            refreshed = {};
+            submitted_to_lua = true;
         }
     }
     if (!pending_ui.empty()) {
         for (const auto& act : pending_ui)
             submit_ui_action_v3(api, act.panel_id, act.widget_id, act.kind, act.bool_value,
                                 act.float_value, act.int_value, act.text_value.c_str(), act.color);
-        pending_ui.clear(); refreshed = {};
+        pending_ui.clear();
+        submitted_to_lua = true;
     }
     if (!pending_approvals.empty()) {
         for (const auto& folder : pending_approvals) {
             (void)approve_script_changes(api, folder, approval_notice);
         }
         pending_approvals.clear();
-        refreshed = {};
+        submitted_to_lua = true;
     }
     if (!pending_cap_approvals.empty()) {
         for (const auto& [folder, mask] : pending_cap_approvals) {
             (void)approve_script_with_caps(api, folder, mask, approval_notice);
         }
         pending_cap_approvals.clear();
-        refreshed = {};
+        submitted_to_lua = true;
     }
     if (!pending_conflicts.empty()) {
         for (const auto& ca : pending_conflicts) {
@@ -76,7 +84,7 @@ void App::frame() {
                                          ca.has_priority, ca.priority, ca.has_muted, ca.muted, conflict_notice);
         }
         pending_conflicts.clear();
-        refreshed = {};
+        submitted_to_lua = true;
     }
     if (!pending_settings.empty()) {
         bool all_ok = true;
@@ -98,7 +106,7 @@ void App::frame() {
         }
         pending_settings_reload = false;
         settings_refresh_requested = true;
-        refreshed = {};
+        deferred_refresh = true;
     }
     if (!pending_toggle_key_name.empty()) {
         const std::string key_name = std::move(pending_toggle_key_name);
@@ -133,7 +141,15 @@ void App::frame() {
                 toggle_key_notice = "BSX.Hotkeys/1 unavailable; toggle key unchanged.";
             }
         }
-        refreshed = {};
+        force_refresh.store(true, std::memory_order_release);
+    }
+    if (pending_keep_visible_save.exchange(false, std::memory_order_acq_rel)) {
+        (void)save_overlay_ini_key(overlay_ini_path, "KeepVisible",
+                                   keep_visible.load(std::memory_order_relaxed) ? "1" : "0");
+    }
+    if (pending_pinned_alpha_save.exchange(false, std::memory_order_acq_rel)) {
+        (void)save_overlay_ini_key(overlay_ini_path, "PinnedAlpha",
+                                   std::to_string(std::clamp(config.pinned_alpha, 20, 100)));
     }
     if (settings_refresh_requested && !settings_folder.empty()) {
         settings_rows = list_script_settings(api, settings_folder);
@@ -147,8 +163,7 @@ void App::frame() {
         settings_refresh_requested = false;
     }
     const auto now = std::chrono::steady_clock::now();
-    model.draws = snapshot_draws(api);
-    has_draws.store(!model.draws.empty(), std::memory_order_relaxed);
+    has_draws.store(has_active_draws(api), std::memory_order_relaxed);
     if (now - toasts_refreshed >= std::chrono::milliseconds(33)) {
         model.toasts = snapshot_toasts(api);
         toasts_refreshed = now;
@@ -164,7 +179,14 @@ void App::frame() {
     const bool is_open = open.load(std::memory_order_relaxed);
     const auto interval = (is_open || has_hud.load(std::memory_order_relaxed))
         ? std::chrono::milliseconds(250) : std::chrono::milliseconds(1000);
-    if (force_refresh.exchange(false, std::memory_order_acq_rel) || (now - refreshed >= interval)) {
+    if (submitted_to_lua) {
+        // BSX.Overlay runs FRAME before BSX.Lua; skip snapshot on this submission
+        // frame so local optimistic UI state holds until BSX.Lua processes the queue,
+        // then force an immediate refresh on the very next frame.
+        deferred_refresh = true;
+    } else if (const bool need_refresh = (deferred_refresh | force_refresh.exchange(false, std::memory_order_acq_rel));
+               need_refresh || (now - refreshed >= interval)) {
+        deferred_refresh = false;
         auto next_model = snapshot(api, config, cdal_library_version(), cdal_build_name(), is_open);
         if (!is_open) {
             next_model.plugins = std::move(model.plugins);
@@ -233,22 +255,63 @@ void toggle_callback(uint32_t, const void*, void*) {
     if (!app) return;
     ++app->toggle_matches;
     if (app->off || !app->startup.ready()) { ++app->toggle_ignored; return; }
-    const bool next_open = !app->open.load();
-    app->open = next_open;
-    if (next_open) app->force_refresh.store(true, std::memory_order_release);
+    if (!app->open.load(std::memory_order_relaxed)) {
+        app->play_through = false;
+        app->open = true;
+        app->force_refresh.store(true, std::memory_order_release);
+    } else if (app->keep_visible.load(std::memory_order_relaxed)) {
+        const bool next_play = !app->play_through.load(std::memory_order_relaxed);
+        app->play_through = next_play;
+        if (!next_play) {
+            app->force_refresh.store(true, std::memory_order_release);
+        } else {
+            app->capturing_hotkey = false;
+            app->capture_is_overlay_toggle = false;
+        }
+    } else {
+        app->open = false;
+        app->play_through = false;
+    }
     app->clear_input = true;
 }
 void key_reset_callback(uint32_t, const void* data, void*) {
     if (app) ++app->key_events;
     const auto* key = static_cast<const bsx_key_event*>(data);
-    if (app && key && key->struct_size >= sizeof(*key) && !key->virtual_key && (key->flags & BSX_KEY_RESET)) {
+    if (!app || !key || key->struct_size < sizeof(*key)) return;
+    if (!key->virtual_key && (key->flags & BSX_KEY_RESET)) {
         ++app->key_resets;
-        app->open = false; app->clear_input = true;
+        app->open = false;
+        app->play_through = false;
+        app->clear_input = true;
+        return;
+    }
+    if (key->virtual_key == app->config.toggle_key && key->down == 1 && key->repeat == 0 &&
+        key->modifiers == BSX_KEY_MOD_SHIFT && !(key->flags & (BSX_KEY_RESET | BSX_KEY_GAMEPAD))) {
+        if (app->off || !app->startup.ready() || app->capturing_hotkey) return;
+        if (!app->open.load(std::memory_order_relaxed)) {
+            app->keep_visible = true;
+            app->play_through = false;
+            app->open = true;
+            app->force_refresh.store(true, std::memory_order_release);
+            app->pending_keep_visible_save = true;
+        } else if (!app->keep_visible.load(std::memory_order_relaxed)) {
+            app->keep_visible = true;
+            app->play_through = true;
+            app->capturing_hotkey = false;
+            app->capture_is_overlay_toggle = false;
+            app->pending_keep_visible_save = true;
+        } else {
+            app->open = false;
+            app->play_through = false;
+            app->capturing_hotkey = false;
+            app->capture_is_overlay_toggle = false;
+        }
+        app->clear_input = true;
     }
 }
 namespace {
 // Capture swap-chain creation before the normal plugin delay when supported.
-const bsx_plugin_info info{sizeof(bsx_plugin_info), BSX_API_VERSION, "BSX.Overlay", "0.4.0", "Ratty123",
+const bsx_plugin_info info{sizeof(bsx_plugin_info), BSX_API_VERSION, "BSX.Overlay", "0.5.0", "Ratty123",
     nullptr, 0, nullptr, nullptr, BSX_PLUGIN_EARLY, 3};
 }
 }
@@ -273,6 +336,7 @@ extern "C" BSX_EXPORT int bsx_plugin_load(const bsx_interface* api) {
         // DXGI/D3D, hook installation, wait or join on the plugin-load thread.
         // BSX retains loaded/failed plugins; the worker pins before adding hooks.
         app = new App; app->api = *api;
+        deferred_refresh = false;
         app->hud_ini_path = (std::filesystem::u8path(api->plugin_dir_utf8) / "BSX.Overlay.hud.ini").u8string();
         app->overlay_ini_path = (std::filesystem::u8path(api->plugin_dir_utf8) / "BSX.Overlay.dll.ini").u8string();
         app->hud_positions = load_hud_positions(app->hud_ini_path);
@@ -283,7 +347,7 @@ extern "C" BSX_EXPORT int bsx_plugin_load(const bsx_interface* api) {
                 sizeof state_srv, BSX_OVERLAY_STATE_VERSION, nullptr,
                 [](void* ctx) -> uint8_t {
                     auto* a = static_cast<App*>(ctx);
-                    return (a && !a->off && a->open.load(std::memory_order_relaxed)) ? 1 : 0;
+                    return (a && !a->off && a->is_interactive()) ? 1 : 0;
                 }
             };
             state_srv.context = app;
@@ -292,7 +356,7 @@ extern "C" BSX_EXPORT int bsx_plugin_load(const bsx_interface* api) {
                 sizeof state_srv2, BSX_OVERLAY_STATE_V2_VERSION, nullptr,
                 [](void* ctx) -> uint8_t {
                     auto* a = static_cast<App*>(ctx);
-                    return (a && !a->off && a->open.load(std::memory_order_relaxed)) ? 1 : 0;
+                    return (a && !a->off && a->is_interactive()) ? 1 : 0;
                 },
                 [](void* ctx) -> uint8_t {
                     auto* a = static_cast<App*>(ctx);

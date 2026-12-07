@@ -101,7 +101,7 @@ public:
                 expected = "nonempty UTF-8 string, at most 256 bytes, no control characters";
                 if (key == "needs_ids" || key == "needs_plugins" || key == "packs" || key == "uses" || key == "requires")
                     expected = "array of at most 128 unique nonempty UTF-8 strings (256 bytes each)";
-                if (key == "lua_api") expected = "integer 1..8";
+                if (key == "lua_api") expected = "integer 1..9";
                 if (key == "changes" || key == "native" || key == "data_only") expected = "boolean true or false";
                 if (key == "name") m.name = string();
                 else if (key == "version") m.version = string();
@@ -120,6 +120,7 @@ public:
                     else if (take('6')) m.lua_api = 6;
                     else if (take('7')) m.lua_api = 7;
                     else if (take('8')) m.lua_api = 8;
+                    else if (take('9')) m.lua_api = 9;
                     else bad();
                 }
                 else if (key == "changes") {
@@ -217,7 +218,11 @@ public:
                 {"world", kWorld, std::size(kWorld), false},
                 {"bus", nullptr, 0, false},
                 {"ui", nullptr, 0, false},
+                {"hud", nullptr, 0, false},
+                {"blood", nullptr, 0, false},
+                {"physics", nullptr, 0, false},
                 {"combat", nullptr, 0, false},
+                {"camera", nullptr, 0, false},
                 {"server_stats", nullptr, 0, true},
                 {"server_commands", nullptr, 0, true},
             };
@@ -229,7 +234,7 @@ public:
                 }
                 if (!match) {
                     throw std::runtime_error("unknown uses capability '" + u + "'; nearest valid capability is '" +
-                        settings::nearest(u, {"player", "snapshots", "positions", "inventory", "definitions", "world", "bus", "ui", "combat", "server_stats", "server_commands"}) + "'");
+                        settings::nearest(u, {"player", "snapshots", "positions", "inventory", "definitions", "world", "bus", "ui", "hud", "blood", "physics", "combat", "camera", "server_stats", "server_commands"}) + "'");
                 }
                 if (match->needs_changes && !m.changes)
                     throw std::runtime_error("uses '" + u + "' requires changes: true");

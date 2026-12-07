@@ -899,6 +899,60 @@ try {
     assert.ok(cMig.lua.includes("ui_st and ui_st.menu_open == false"));
 
     runMock("Flow 2.0 HUD + Macros", cFlow2);
+
+    // 7. Verify API 9 actions + hook channels compile to lua_api=9 and execute in mock-world.
+    const api9Flow = {
+      version: 1,
+      mod_name: "API9 Flow Smoke",
+      mcm_controls: [],
+      rules: [
+        {
+          id: "r9_1",
+          name: "Apply API9",
+          enabled: true,
+          trigger: { kind: "on_world_ready" },
+          conditions: [],
+          actions: [
+            { kind: "set_camera_rig", distance_scale: 1.35, yaw_speed: 1.2, pitch_speed: 1.15, camera_shake: false },
+            { kind: "set_gamepad_camera", sensitivity_x: 1.6, sensitivity_y: 1.4, inner_deadzone: 0.08, curve: 1.25 },
+            { kind: "set_hud_letterbox", enabled: false, scale: 0.5 },
+            { kind: "set_hud_element", name: "MiniMapPanel", visible: false },
+            { kind: "set_blood", decal_lifetime_scale: 8.0, splatter_scale: 1.5, pool_scale: 1.3, pool_lifetime_scale: 6.0, max_body_decals: 24, droplet_count_scale: 2.0, spray_velocity_scale: 1.4, decal_all_surfaces: true, wetness_duration_scale: 4.0 },
+            { kind: "set_destruction", persistent: true, lifetime_scale: 10.0, max_pieces: 250000, fragility: 5, easy_shatter: true, world_gravity_scale: 0.75 },
+            { kind: "set_npc_collision", enabled: false },
+            { kind: "set_ragdoll_tuning", instant_free_fall: true, motor_stiffness: 0.5, never_freeze: true, unclamp_speed: true, death_launch_scale: 2.0, gravity_factor: 0.6, impulse_scale: 1.25, corpse_lifetime_sec: 120.0, max_dead_bodies: 80 },
+            { kind: "trigger_ragdoll", preset: "dynamic", duration_sec: 3.5 },
+          ],
+        },
+        {
+          id: "r9_hook",
+          name: "API9 Hook",
+          enabled: true,
+          trigger: { kind: "on_hook", channel: "on_blood_decal_lifetime", mult: 2.0, add: 0, priority: 0 },
+          conditions: [],
+          actions: [],
+        },
+      ],
+    };
+    const cApi9 = compileFlow(api9Flow);
+    assert.equal(cApi9.lua_api, 9);
+    assert.equal(cApi9.changes, true);
+    assert.ok(["camera", "hud", "blood", "physics", "server_commands"].every((u) => cApi9.uses.includes(u)));
+    assert.equal(cApi9.warnings.length, 0);
+    assert.ok(!schema.HOOK_CHANNEL_LIST.includes("on_minimap_icon_scale"));
+    assert.ok(cApi9.lua.includes("pool_lifetime_scale = 6.00"));
+    assert.ok(cApi9.lua.includes("max_body_decals = 24"));
+    assert.ok(cApi9.lua.includes("droplet_count_scale = 2.00"));
+    assert.ok(cApi9.lua.includes("decal_all_surfaces = true"));
+    assert.ok(cApi9.lua.includes("fragility = 5"));
+    assert.ok(cApi9.lua.includes("world_gravity_scale = 0.75"));
+    assert.ok(cApi9.lua.includes("instant_free_fall = true"));
+    assert.ok(cApi9.lua.includes("never_freeze = true"));
+    assert.ok(cApi9.lua.includes("unclamp_speed = true"));
+    assert.ok(cApi9.lua.includes("death_launch_scale = 2.00"));
+    assert.ok(cApi9.lua.includes("motor_stiffness = 0.50"));
+    assert.ok(cApi9.lua.includes("pcall(game.physics.trigger_ragdoll, 'dynamic', 0, 3.50)"));
+    runMock("API 9 Flow Actions", cApi9);
   } else {
     console.warn("Skipping bsx-lua-run.exe execution: binary not found at", runner);
   }

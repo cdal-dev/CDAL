@@ -1848,6 +1848,423 @@ function cdal.clock_rate(factor) end
 ---@field actor_key integer
 ---@field action string
 
+---@class BsxCameraOffset # Lua API 9+, active third-person camera pivot offset overrides in meters.
+---@field x number
+---@field y number
+---@field z number
+
+---@class BsxCameraTurnSpeed # Lua API 9+, third-person camera yaw and pitch rotation speed scales.
+---@field yaw number
+---@field pitch number
+
+---@class BsxCameraRig # Lua API 9+, third-person camera rig, damping, smoothing, and toggle state.
+---@field distance_scale number
+---@field offset_x number
+---@field offset_y number
+---@field offset_z number
+---@field yaw_speed number
+---@field pitch_speed number
+---@field has_input_damping boolean
+---@field input_damping? number
+---@field has_pivot_smoothing boolean
+---@field pivot_smoothing? number
+---@field sway_scale number
+---@field pitch_zoom boolean
+---@field camera_shake boolean
+
+---@class BsxCameraRigOpts # Lua API 9+, options for `game.camera.set_rig(options)`.
+---@field distance_scale? number # Finite `0.25..4.0`.
+---@field offset_x? number # Finite `-3.0..3.0`.
+---@field offset_y? number # Finite `-3.0..3.0`.
+---@field offset_z? number # Finite `-5.0..5.0`.
+---@field yaw_speed? number # Finite `0.1..5.0`.
+---@field pitch_speed? number # Finite `0.1..5.0`.
+---@field input_damping? number|false # Finite `0.0..1.0`, or `false` to restore native damping.
+---@field pivot_smoothing? number|false # Finite `0.0..100.0`, or `false` to restore native pivot smoothing.
+---@field sway_scale? number # Finite `0.0..3.0`.
+---@field pitch_zoom? boolean
+---@field camera_shake? boolean
+
+---@class BsxGamepadCamera # Lua API 9+, right-stick gamepad camera sensitivity, deadzone, and response curve state.
+---@field sensitivity_x number
+---@field sensitivity_y number
+---@field has_inner_deadzone boolean
+---@field inner_deadzone number
+---@field outer_deadzone number
+---@field curve number
+---@field native_deadzone_available boolean
+
+---@class BsxGamepadCameraOpts # Lua API 9+, options for `game.input.set_gamepad_camera(options)`.
+---@field sensitivity? number # Uniform X/Y multiplier `0.1..5.0`.
+---@field sensitivity_x? number # Horizontal multiplier `0.1..5.0`.
+---@field sensitivity_y? number # Vertical multiplier `0.1..5.0`.
+---@field inner_deadzone? number|false # Inner radial deadzone override `0.0..0.6`, or `false` to clear.
+---@field outer_deadzone? number # Outer radial ceiling `0.0..0.5`.
+---@field curve? number # Power response curve exponent `0.25..4.0`.
+
+---@class BsxHudLetterbox # Lua API 9+, cinematic letterbox state.
+---@field enabled boolean
+---@field scale number
+
+---@class BsxHudLetterboxOpts # Lua API 9+, options table for `game.ui.set_letterbox(opts)`.
+---@field enabled? boolean
+---@field scale? number # Finite `0.0..4.0`.
+
+---@class BsxHudElement # Lua API 9+, resolved native UI panel visibility state.
+---@field name string
+---@field found boolean
+---@field has_override boolean
+---@field visible boolean
+
+---@class BsxBlood # Lua API 9+, blood decal, splatter, pool, body decal cap, and actor-filter controls.
+
+---@class BsxBloodStatus # Lua API 9+, blood runtime hook readiness and live match counters.
+---@field hooks_ready boolean
+---@field active_decals_observed integer
+---@field body_decals_created integer
+---@field blood_effects_matched integer
+---@field ground_decals_matched integer
+---@field decal_emitters_extended integer
+---@field body_blood_instances_tuned integer
+---@field spawned_blood_active integer
+---@field spawned_blood_total integer
+---@field player_spatters_applied integer
+---@field pool_evictions_blocked integer
+---@field popin_refreshes integer
+---@field footprints_spawned integer
+
+---@class BsxBloodSettings # Lua API 9+, active blood decal, splatter, pool, body decal cap, visual crispness/tint, weapon blood, player spatter, native spawner, and filter settings.
+---@field decal_lifetime_scale number
+---@field decal_fade_scale number
+---@field splatter_scale number
+---@field splatter_lifetime_scale number
+---@field pool_scale number
+---@field pool_lifetime_scale number
+---@field max_body_decals integer
+---@field droplet_count_scale number
+---@field spray_velocity_scale number
+---@field gravity_scale number
+---@field sim_speed_scale number
+---@field opacity_scale number
+---@field decal_all_surfaces boolean
+---@field wetness_duration_scale number
+---@field crisp_blood_decals boolean
+---@field blood_tint_r number
+---@field blood_tint_g number
+---@field blood_tint_b number
+---@field body_wet_gloss number
+---@field body_stain_opacity number
+---@field body_slope_sharpness number
+---@field body_blood_scale number
+---@field unlimited_blood_pools boolean
+---@field multi_hit_blood_count integer
+---@field weapon_blood_lifetime_scale number
+---@field weapon_blood_opacity_scale number
+---@field player_attacker_spatter boolean
+---@field player_spatter_intensity number
+---@field player_blood_duration_sec number
+---@field spawn_hit_blood_pools boolean
+---@field corpse_bleed_pools boolean
+---@field arterial_spray_bursts boolean
+---@field bloody_footprints boolean
+---@field max_spawned_blood_pools integer
+---@field spawned_blood_scale number
+---@field player_only boolean
+---@field npc_only boolean
+---@field wash_off_enabled boolean
+---@field wash_off_available boolean
+---@field active_decals_observed integer
+---@field body_decals_created integer
+---@field blood_effects_matched integer
+---@field ground_decals_matched integer
+---@field decal_emitters_extended integer
+---@field body_blood_instances_tuned integer
+---@field spawned_blood_active integer
+---@field spawned_blood_total integer
+---@field player_spatters_applied integer
+---@field pool_evictions_blocked integer
+---@field popin_refreshes integer
+---@field footprints_spawned integer
+
+---@class BsxBloodSettingsOpts # Lua API 9+, options for `game.blood.set_settings(options)` / `game.blood.configure(options)`.
+---@field decal_lifetime_scale? number # Finite `0.05..100.0`.
+---@field decal_fade_scale? number # Finite `0.05..20.0`.
+---@field splatter_scale? number # Finite `0.05..10.0`.
+---@field splatter_lifetime_scale? number # Finite `0.05..100.0`.
+---@field pool_scale? number # Finite `0.05..10.0`.
+---@field pool_lifetime_scale? number # Finite `0.1..30.0`.
+---@field pool_lifetime? number # Alias for `pool_lifetime_scale` (`0.1..30.0`).
+---@field max_body_decals? integer # Integer `6..32` (native default `6`).
+---@field droplet_count_scale? number # Finite `0.05..20.0`.
+---@field spray_velocity_scale? number # Finite `0.0..20.0`.
+---@field gravity_scale? number # Finite `-5.0..10.0`.
+---@field sim_speed_scale? number # Finite `0.05..10.0`.
+---@field opacity_scale? number # Finite `0.0..10.0`.
+---@field decal_all_surfaces? boolean
+---@field wetness_duration_scale? number # Finite `0.05..100.0`.
+---@field crisp_blood_decals? boolean # Disable Variable Rate Shading blur on ground blood decals (`clone+0x3D0 = 0`, `clone+0x42E = 1`).
+---@field blood_tint_r? number # Red blood tint multiplier (`-1.0` = native, or `0.05..2.0`).
+---@field blood_tint_g? number # Green blood tint multiplier (`-1.0` = native, or `0.05..2.0`).
+---@field blood_tint_b? number # Blue blood tint multiplier (`-1.0` = native, or `0.05..2.0`).
+---@field body_wet_gloss? number # Minimum body-blood wetness gloss floor (`-1.0` = native, or `0.0..1.0`).
+---@field body_stain_opacity? number # Body-blood stain opacity multiplier (`-1.0` = native, or `0.2..2.5`).
+---@field body_slope_sharpness? number # Body-blood normal/slope sharpness (`-1.0` = native, or `0.0..1.0`).
+---@field body_blood_scale? number # Body-blood projection box XYZ scale (`0.25..3.0`, default `1.0`).
+---@field unlimited_blood_pools? boolean # Bypass `EffectLimitManager` (`6279`) 5-pool global eviction limit for blood effects.
+---@field multi_hit_blood_count? integer # Integer `1..5` (`SkinnedDecal::MultiHitBloodCount` `6281`, native default `3`).
+---@field weapon_blood_lifetime_scale? number # Finite `0.5..10.0` (blade blood stain and drip duration multiplier).
+---@field weapon_blood_opacity_scale? number # Finite `0.5..3.0` (blade blood stain opacity multiplier).
+---@field player_attacker_spatter? boolean # Project melee hit blood onto Kliff's body/armor via `AddSkinnedDecal` (`6280`).
+---@field player_spatter_intensity? number # Finite `0.2..3.0` (size and opacity scale for attacker blood spatter on Kliff).
+---@field player_blood_duration_sec? number # Finite `15.0..300.0` (fade duration in seconds for Kliff attacker blood spatter).
+---@field spawn_hit_blood_pools? boolean # Spawn dedicated raycast floor and wall blood decals on melee hits (`BloodVfxPool`).
+---@field corpse_bleed_pools? boolean # Spawn slowly expanding blood pools beneath settled dead NPC pelvises.
+---@field arterial_spray_bursts? boolean # Spawn directional arterial droplet sprays on melee hits and kills.
+---@field bloody_footprints? boolean # Leave fading bloody footprints when Kliff walks through fresh blood pools.
+---@field max_spawned_blood_pools? integer # Integer `32..256` (dedicated `BloodVfxPool` FIFO ring buffer capacity, default `128`).
+---@field spawned_blood_scale? number # Finite `0.15..2.5` (size multiplier for `BloodVfxPool` hit splatters, corpse pools, and sprays, default `1.0`).
+---@field player_only? boolean
+---@field npc_only? boolean
+---@field wash_off_enabled? boolean # Fails closed when swim wash-off state is unavailable on this build.
+
+---@class BsxPhysics # Lua API 9+, persistent destruction, NPC collision, and ragdoll controls.
+
+---@class BsxDestructionSettings # Lua API 9+, active Havok debris and destruction settings.
+---@field persistent boolean
+---@field full_physics_debris boolean
+---@field lifetime_scale number
+---@field max_pieces integer
+---@field debris_fade_scale number
+---@field distance_scale number
+---@field fragility integer
+---@field easy_shatter boolean
+---@field contact_break_scale number
+---@field debris_scatter_scale number
+---@field debris_gravity_factor number
+---@field debris_linear_damping number
+---@field debris_angular_damping number
+---@field debris_mass number
+---@field debris_bodies_tuned integer
+---@field world_gravity_scale number
+---@field breakable_checks_boosted integer
+---@field breaks_triggered integer
+---@field contact_breaks_triggered integer
+---@field destruction_damage_scale number
+---@field one_hit_destroy boolean
+---@field chain_reaction_scale number
+---@field debris_no_cull boolean
+---@field debris_restitution number
+---@field debris_friction number
+---@field debris_max_linear_speed number
+---@field debris_max_angular_speed number
+---@field debris_density number
+---@field air_density number
+---@field attack_impulses_boosted integer
+---@field radial_breaks_triggered integer
+---@field unlock_disabled_destructibles integer # `0` = off, `1` = safe_world_props, `2` = all_fractured_sandbox.
+---@field disabled_destructibles_unlocked integer
+
+---@class BsxDestructionOpts # Lua API 9+, options for `game.physics.set_destruction(options)`.
+---@field persistent? boolean
+---@field full_physics_debris? boolean
+---@field lifetime_scale? number # Finite `0.05..100.0`.
+---@field max_pieces? integer # Integer `100..10000000`.
+---@field debris_fade_scale? number # Finite `0.05..100.0`.
+---@field distance_scale? number # Finite `0.1..20.0`.
+---@field fragility? integer # Integer `0..10` (boost reducing required break level on breakable objects).
+---@field easy_shatter? boolean # Lower all breakable objects to minimum required break level 1.
+---@field contact_break_scale? number # Finite `0.05..20.0` (contact/impact breaking sensitivity).
+---@field debris_scatter_scale? number # Finite `0.0..10.0` (debris launch speed multiplier on break).
+---@field debris_gravity_factor? number # Finite `-5.0..10.0` per-debris Havok body gravity factor (`1.0` = native).
+---@field debris_linear_damping? number # Finite `-1.0..50.0` per-debris Havok linear damping (`< 0` = native).
+---@field debris_angular_damping? number # Finite `-1.0..50.0` per-debris Havok angular damping (`< 0` = native).
+---@field debris_mass? number # Per-debris Havok mass override in kg (`-1.0` = native, or `0.5..500.0`).
+---@field world_gravity_scale? number # Finite `0.0..5.0` (multiplies live Havok world gravity Y `-9.81`).
+---@field destruction_damage_scale? number # Finite `0.1..100.0` (scales prop durability damage and gimmick hit count).
+---@field one_hit_destroy? boolean # Break breakable props and gimmicks in one hit while preserving static 0xB geometry.
+---@field chain_reaction_scale? number # Finite `0.1..20.0` (lowers debris/collapse fracture thresholds for chain reactions).
+---@field debris_no_cull? boolean # Disable small-debris probabilistic culling (`ID 6021 + 0x38 = 1`).
+---@field debris_restitution? number # Per-debris bounciness (`-1.0` = native, or `0.0..0.98`).
+---@field debris_friction? number # Per-debris friction (`-1.0` = native, or `0.0..4.0`).
+---@field debris_max_linear_speed? number # Per-debris max linear speed m/s (`-1.0` = native, or `1.0..500.0`).
+---@field debris_max_angular_speed? number # Per-debris max angular speed rad/s (`-1.0` = native, or `1.0..500.0`).
+---@field debris_density? number # Per-debris Havok density (`-1.0` = native, or `0.01..100.0`).
+---@field unlock_disabled_destructibles? integer|string # Unlock `level == 0xB` objects with verified loaded fracture geometry: `0`/`'off'`, `1`/`'safe_world_props'`, or `2`/`'all_fractured_sandbox'`.
+---@field air_density? number # World Havok air drag density (`-1.0` = native, or `0.0..20.0`).
+
+---@class BsxRagdollState # Lua API 9+, observed native ragdoll preset availability and history.
+---@field available boolean
+---@field last_preset integer
+---@field observed_presets integer[]
+
+---@class BsxRagdollTuning # Lua API 9+, active ragdoll impulse, momentum, transition, free-fall, motor stiffness, and corpse GC settings.
+---@field available boolean
+---@field impulse_scale number
+---@field horizontal_scale number
+---@field upward_lift number
+---@field velocity_scale number
+---@field transition_scale number
+---@field corpse_lifetime_sec number
+---@field max_dead_bodies integer
+---@field instant_free_fall boolean
+---@field motor_stiffness number
+---@field never_freeze boolean
+---@field unclamp_speed boolean
+---@field death_launch_scale number
+---@field gravity_factor number
+---@field linear_damping number
+---@field angular_damping number
+---@field physics_world_ready boolean
+---@field impulses_applied integer
+---@field observed_impulses integer
+---@field observed_ragdolls integer
+---@field frame0_death_ragdoll boolean
+---@field no_kill_animations boolean
+---@field bypass_fatal_bleedout boolean
+---@field suppress_kill_slowmo integer
+---@field suppress_finisher_camera integer
+---@field hit_flinch_enabled boolean
+---@field hit_flinch_preset integer
+---@field hit_flinch_duration number
+---@field hit_flinch_stiffness number
+---@field hit_flinch_impulse number
+---@field hit_flinch_cooldown number
+---@field heavy_hit_trips boolean
+---@field heavy_hit_min_damage number
+---@field heavy_hit_chance number
+---@field heavy_hit_cooldown number
+---@field heavy_hit_impulse number
+---@field sprint_bump_trips boolean
+---@field sprint_bump_target integer
+---@field sprint_bump_min_speed number
+---@field sprint_bump_cooldown number
+---@field sprint_bump_impulse number
+---@field frame0_deaths_triggered integer
+---@field fatal_bypasses integer
+---@field slowmo_suppressed integer
+---@field camera_cuts_suppressed integer
+---@field hit_flinches_triggered integer
+---@field living_falls_triggered integer
+---@field corpses_protected integer
+---@field kill_anims_blocked integer
+---@field reduce_hit_reactions integer
+---@field hit_reactions_reduced integer
+---@field hit_reaction_duration_scale number
+---@field hit_pushback_scale number
+---@field disable_finisher_grabs integer
+---@field finisher_hp_threshold number
+---@field player_hitstop_scale number
+---@field npc_hitstop_scale number
+---@field player_attack_anim_speed number
+---@field player_recovery_speed number
+---@field npc_hit_reaction_speed number
+---@field attack_cancel_window_scale number
+---@field suppress_combat_camera_lock boolean
+---@field suppress_forced_attack_rotation boolean
+---@field motor_tau_scale number
+---@field motor_damping_scale number
+---@field motor_max_force_scale number
+---@field hierarchy_gain_scale number
+---@field impulse_mode integer
+---@field directional_falloff number
+---@field point_falloff number
+---@field corpse_piling boolean
+---@field debris_hits_ragdolls boolean
+---@field debris_hits_npcs boolean
+---@field corpses_hit_npcs boolean
+---@field bowling_trip_threshold number
+---@field bodies_blasted integer
+---@field bowling_trips_triggered integer
+---@field bone_impulses_applied integer
+---@field server_reactions_stripped integer
+---@field reaction_anims_blocked integer
+---@field finisher_grabs_blocked integer
+---@field hitstops_scaled integer
+---@field camera_locks_suppressed integer
+---@field forced_rotations_suppressed integer
+
+---@class BsxRagdollTuningOpts # Lua API 9+, options for `game.physics.set_ragdoll_tuning(options)`.
+---@field impulse_scale? number # Finite `0.0..10.0`.
+---@field horizontal_scale? number # Finite `0.0..10.0`.
+---@field upward_lift? number # Finite `-20.0..25.0`.
+---@field velocity_scale? number # Finite `0.0..5.0`.
+---@field transition_scale? number # Finite `0.1..5.0`.
+---@field corpse_lifetime_sec? number # Finite `1.0..3600.0`.
+---@field max_dead_bodies? integer # Integer `5..500`.
+---@field instant_free_fall? boolean # Force instant free-fall on death/ragdoll (`true` skips keyframed blend delay).
+---@field motor_stiffness? number # Ragdoll motor stiffness multiplier `0.0..1.0` (`0.0` = limp, `1.0` = native).
+---@field never_freeze? boolean # Disable velocity stabilizer and sleep/freeze timers on active ragdolls.
+---@field unclamp_speed? boolean # Lift linear and angular speed clamps on active ragdolls.
+---@field death_launch_scale? number # Finite `0.0..50.0` multiplier on death hit-direction launch speed.
+---@field gravity_factor? number # Finite `-5.0..10.0` per-ragdoll Havok body gravity factor.
+---@field linear_damping? number # Finite `-1.0..50.0` per-ragdoll Havok linear damping (`< 0` keeps native).
+---@field angular_damping? number # Finite `-1.0..50.0` per-ragdoll Havok angular damping (`< 0` keeps native).
+---@field frame0_death_ragdoll? boolean # Switch non-player NPC deaths directly to `"die"` ragdoll on frame 0 (default `false`).
+---@field no_kill_animations? boolean # Lock dead non-player NPCs into pure dynamic ragdoll and block death ActionChart animations/motors (default `false`).
+---@field bypass_fatal_bleedout? boolean # Skip non-boss NPC Fatal bleed-out knee state and die cleanly (default `false`).
+---@field suppress_kill_slowmo? integer|'off'|'kills_only'|'all_combat' # Suppress hitstop slow-mo frame events (`0`/`"off"`, `1`/`"kills_only"`, `2`/`"all_combat"`).
+---@field suppress_finisher_camera? integer|'off'|'kills_only'|'all_combat' # Suppress ActionChart finisher camera cuts (`0`/`"off"`, `1`/`"kills_only"`, `2`/`"all_combat"`).
+---@field reduce_hit_reactions? integer|'off'|'reduce_pushback'|'suppress_all'|'full_strip'|'full_server_and_anim_strip' # Mask canned hit reactions on living NPCs (`0`..`3`).
+---@field hit_flinch_enabled? boolean # Apply brief partial active-ragdoll flinches on non-lethal NPC hits (default `false`).
+---@field hit_flinch_preset? integer|'keyframed_no_bodies'|'keyframed'|'pulse'|'spring'|'dynamic'|'die'|'freezing'|'upper_additive_pulse'|'upper_body_spring'|'lower_body_spring'|'limbs_spring'|'hold_pelvis_spring'|'hold_limbs_spring'|'hold_hands_spring'|'hold_left_hand_spring'|'hold_right_hand_spring'|'hold_rope_grip_dynamic' # `PARagdollState` `0..16` (default `7` / `'upper_additive_pulse'`).
+---@field hit_flinch_duration? number # Flinch auto-recovery seconds `0.05..3.0` (default `0.28`).
+---@field hit_flinch_stiffness? number # Active-flinch motor stiffness `0.0..1.0` (default `0.45`).
+---@field hit_flinch_impulse? number # Directional hit-flinch impulse `0.0..25.0` (default `2.5`).
+---@field hit_flinch_cooldown? number # Per-actor flinch cooldown seconds `0.05..10.0` (default `0.35`).
+---@field heavy_hit_trips? boolean # Trigger living `ProcessFall` tumbles on high-damage non-lethal NPC hits (default `false`).
+---@field heavy_hit_min_damage? number # Minimum HP delta `1.0..100000.0` to roll a heavy-hit trip (default `120.0`).
+---@field heavy_hit_chance? number # Heavy-hit trip probability `0.0..1.0` (default `0.35`).
+---@field heavy_hit_cooldown? number # Per-actor heavy-hit trip cooldown seconds `0.2..30.0` (default `3.0`).
+---@field heavy_hit_impulse? number # Directional impulse added on heavy-hit trip `0.0..30.0` (default `4.5`).
+---@field sprint_bump_trips? boolean # Trigger living `ProcessFall` trips when player sprints into NPCs (default `false`).
+---@field sprint_bump_target? integer|'enemies_only'|'all_npcs' # Sprint-bump target filter (`0`/`"enemies_only"`, `1`/`"all_npcs"`).
+---@field sprint_bump_min_speed? number # Minimum horizontal player speed m/s `1.0..30.0` (default `5.2`).
+---@field sprint_bump_cooldown? number # Per-actor sprint-bump cooldown seconds `0.2..30.0` (default `3.0`).
+---@field sprint_bump_impulse? number # Directional push impulse added on sprint-bump trip `0.0..30.0` (default `5.0`).
+---@field hit_reaction_duration_scale? number # Finite `0.0..1.0` scale on NPC DamagedActionRestriction duration (default `1.0`).
+---@field hit_pushback_scale? number # Finite `0.0..2.0` scale on scripted CharCtrlSub48 hit pushback slide (default `1.0`).
+---@field disable_finisher_grabs? integer|'off'|'fatal_groggy'|'lethal_assassination' # Disable finisher grabs while preserving combat wrestling (`0`..`2`).
+---@field finisher_hp_threshold? number # Finite `0.0..0.5` target HP ratio cutoff for mode 2 finisher suppression (default `0.25`).
+---@field player_hitstop_scale? number # Finite `0.0..2.0` per-actor hitstop scale for player (default `1.0`).
+---@field npc_hitstop_scale? number # Finite `0.0..2.0` per-actor hitstop scale for NPCs (default `1.0`).
+---@field player_attack_anim_speed? number # Finite `0.5..3.0` synchronized client+server player attack anim speed (default `1.0`).
+---@field player_recovery_speed? number # Finite `1.0..3.0` player recovery/cancel tail anim speed (default `1.0`).
+---@field npc_hit_reaction_speed? number # Finite `1.0..4.0` NPC hit-reaction anim speed (default `1.0`).
+---@field attack_cancel_window_scale? number # Finite `0.0..1.0` attack cancel window scale (`1.0` = vanilla, `0.0` = up to 50% earlier cancel).
+---@field suppress_combat_camera_lock? boolean # Suppress lock-on/camera-rotate/input-block FrameEvents during combat (default `false`).
+---@field suppress_forced_attack_rotation? boolean # Suppress forced player attack auto-rotate FrameEvent in combat (default `false`).
+---@field motor_tau_scale? number # Finite `0.0..5.0` active ragdoll joint motor tau scale (default `1.0`).
+---@field motor_damping_scale? number # Finite `0.0..5.0` active ragdoll joint motor damping scale (default `1.0`).
+---@field motor_max_force_scale? number # Finite `0.0..5.0` active ragdoll joint motor max-force scale (default `1.0`).
+---@field hierarchy_gain_scale? number # Finite `0.0..5.0` active ragdoll keyframe hierarchy gain scale (default `1.0`).
+---@field impulse_mode? integer|'directional'|'limb_whip'|'spinless' # Ragdoll hit impulse mode (`0`..`2`).
+---@field directional_falloff? number # Directional bone-tree impulse falloff (`-1.0` = native, or `0.0..1.0`).
+---@field point_falloff? number # Localized point bone-tree impulse falloff (`-1.0` = native, or `0.0..1.0`).
+---@field corpse_piling? boolean # Enable ragdoll-vs-ragdoll collision layer bits so corpses stack (default `false`).
+---@field debris_hits_ragdolls? boolean # Enable debris-vs-ragdoll collision layer bits (default `false`).
+---@field debris_hits_npcs? boolean # Enable debris-vs-NPC collision layer bits (default `false`).
+---@field corpses_hit_npcs? boolean # Enable corpse-vs-NPC collision layer bits (default `false`).
+---@field bowling_trip_threshold? number # Finite `0.0..30.0` m/s impact speed threshold for human-bowling trips (`0.0` = off).
+
+---@class BsxBlastBodiesOpts # Lua API 9+, options for `game.physics.blast_bodies(...)`.
+---@field upward? number # Optional upward component ratio (default `0.35`).
+---@field max_vel? number # Optional speed clamp m/s (default `45.0`).
+---@field affect_debris? boolean # Include dynamic debris/prop bodies (default `true`).
+---@field affect_ragdolls? boolean # Include dynamic ragdoll bodies (default `true`).
+
+---@class BsxVortexStepOpts # Lua API 9+, options for `game.physics.vortex_step(...)`.
+---@field max_vel? number # Optional speed clamp m/s (default `40.0`).
+
+---@class BsxBoneImpulseOpts # Lua API 9+, options for `game.physics.apply_bone_impulse(...)`.
+---@field spinless? boolean # When `true`, suppresses rotational whip torque (default `false`).
+
+---@class BsxLivingFallOpts # Lua API 9+, options for `game.physics.trigger_fall(actor_key, options)`.
+---@field ix? number # Finite X impulse (`-5000.0..5000.0`).
+---@field iy? number # Finite Y impulse (`-5000.0..5000.0`).
+---@field iz? number # Finite Z impulse (`-5000.0..5000.0`).
+---@field impulse? number[]|{ x?: number, y?: number, z?: number } # Optional `{x, y, z}` or `{1, 2, 3}` vector shorthand.
+---@field cliff_fall? boolean # When `true`, triggers `CommonCliffFall` (flat-ground tumble + stand-up); default `true`. Set `false` for `CommonFalling`.
+
 ---@class BsxGame # Lua API 2+; helpers need the IDs documented in bsx/lua/README.md.
 ---@field equipment BsxEquipment # API 2 function; API 3 callable table with optional equip/unequip.
 ---@field stats BsxStats # API 2 function; API 3 callable table with read and optional add/add_actor.
@@ -1856,12 +2273,12 @@ function cdal.clock_rate(factor) end
 ---@field world BsxWorld # Lua API 3+, approved changes script only; requires ServerCommands=1.
 ---@field gameplay BsxGameplay # Lua API 4+, host-owned safe modifiers (write methods require approved changes + ServerCommands=1).
 ---@field movement BsxMovement # Lua API 4+, host-owned Free Fly, movement speed, and jump scale modifiers.
----@field camera BsxCamera # Lua API 4+, host-owned camera pose, roll, Free Cam, DOF, and FOV modifiers.
+---@field camera BsxCamera # Lua API 4+, host-owned camera pose, roll, Free Cam, DOF, FOV, and API 9+ rig/turn modifiers.
 ---@field appearance BsxAppearance # Lua API 4+, player part visibility overrides and customization observer.
----@field ui BsxUiGame # Lua API 4+, observed named UI panels and safe Quick Menu opener.
+---@field ui BsxUiGame # Lua API 4+, observed named UI panels, Quick Menu opener, and API 9+ HUD/letterbox controls.
 ---@field hooks BsxGameHooks # Lua API 4+, composable priority-ordered gameplay modifier hooks.
 ---@field tweaks BsxGameTweaks # Lua API 4+, reversible runtime ItemInfo/StoreInfo/BuffInfo/CraftToolInfo/RecipeInfo definition overrides.
----@field input BsxGameInput # Lua API 5+, input block observer and auto-reverting capture gate.
+---@field input BsxGameInput # Lua API 5+, input block observer, capture gate, and API 9+ gamepad camera tuning.
 ---@field items BsxItems # Lua API 3+ (`search` is Lua API 4+; `info` is Lua API 6+).
 ---@field categories BsxCategories # Lua API 4+.
 ---@field characters BsxCharacters # Lua API 6+.
@@ -1881,6 +2298,8 @@ function cdal.clock_rate(factor) end
 ---@field combat BsxCombat # Lua API 8+, combat multipliers, hitstop, knockback, life steal, groggy, and stat bonuses.
 ---@field audio BsxAudioGame # Lua API 8+, native Wwise AK::SoundEngine control and observed game objects.
 ---@field render BsxRender # Lua API 8+, RenderDevice resolution scaling.
+---@field blood BsxBlood # Lua API 9+, blood decal/splatter/pool lifetimes, body decal cap, and actor filters.
+---@field physics BsxPhysics # Lua API 9+, destruction persistence/lifetime, NPC collision, and ragdoll controls.
 ---@field request BsxRequest # Lua API 3, approved changes script only; absent from console.
 game = {}
 ---@type BsxEquipment
@@ -1944,6 +2363,10 @@ game.combat = {}
 game.audio = {}
 ---@type BsxRender
 game.render = {}
+---@type BsxBlood
+game.blood = {}
+---@type BsxPhysics
+game.physics = {}
 ---@type BsxRequest
 game.request = {}
 
@@ -2697,8 +3120,8 @@ function game_hook:active() end
 ---@class BsxGameHooks
 game.hooks = {}
 
----Register a composable priority-ordered gameplay multiplier hook (`on_damage`, `on_stamina_cost`, `on_mp_cost`, `on_shop_price`, `on_craft_cost`, `on_gather_mult`, `on_parry_window`, `on_move_speed`, `on_jump_scale`, `on_skill_xp`, `on_durability_wear`, `on_item_cooldown`, `on_loot_drop`, `on_catch_quantity`, `on_trap_chance`, `on_parry_range`, `on_wind`, `on_conquest_gauge`, `on_boss_rush_limit`) (`[Lua] ServerCommands=1`). Changes approval, Lua API 4+ (`on_item_cooldown`/`on_loot_drop` use API 6+; API 7 channels added in Lua API 7).
----@param channel 'on_damage'|'on_stamina_cost'|'on_mp_cost'|'on_shop_price'|'on_craft_cost'|'on_gather_mult'|'on_parry_window'|'on_move_speed'|'on_jump_scale'|'on_skill_xp'|'on_durability_wear'|'on_item_cooldown'|'on_loot_drop'|'on_catch_quantity'|'on_trap_chance'|'on_parry_range'|'on_wind'|'on_conquest_gauge'|'on_boss_rush_limit'
+---Register a composable priority-ordered gameplay multiplier hook (`on_damage`, `on_stamina_cost`, `on_mp_cost`, `on_shop_price`, `on_craft_cost`, `on_gather_mult`, `on_parry_window`, `on_move_speed`, `on_jump_scale`, `on_skill_xp`, `on_durability_wear`, `on_item_cooldown`, `on_loot_drop`, `on_catch_quantity`, `on_trap_chance`, `on_parry_range`, `on_wind`, `on_conquest_gauge`, `on_boss_rush_limit`, `on_camera_distance`, `on_camera_turn_speed`, `on_gamepad_sensitivity`, `on_blood_decal_lifetime`, `on_blood_splatter_scale`, `on_destruction_lifetime`) (`[Lua] ServerCommands=1`). Changes approval, Lua API 4+ (`on_item_cooldown`/`on_loot_drop` use API 6+; API 7 channels added in Lua API 7; camera/gamepad/blood/physics channels added in Lua API 9).
+---@param channel 'on_damage'|'on_stamina_cost'|'on_mp_cost'|'on_shop_price'|'on_craft_cost'|'on_gather_mult'|'on_parry_window'|'on_move_speed'|'on_jump_scale'|'on_skill_xp'|'on_durability_wear'|'on_item_cooldown'|'on_loot_drop'|'on_catch_quantity'|'on_trap_chance'|'on_parry_range'|'on_wind'|'on_conquest_gauge'|'on_boss_rush_limit'|'on_camera_distance'|'on_camera_turn_speed'|'on_gamepad_sensitivity'|'on_blood_decal_lifetime'|'on_blood_splatter_scale'|'on_destruction_lifetime'
 ---@param opts? BsxGameHookOpts
 ---@return BsxGameHookHandle? handle
 ---@return string? reason
@@ -3877,6 +4300,127 @@ function game.world.fast_travel_anywhere() end
 ---@return string? reason
 function game.world.set_fast_travel_anywhere(enabled) end
 
+---@class BsxSpawnActorOptions
+---@field mode? 'passive'|'enemy'|'friendly' # Spawn mode (default 'passive': hostile faction with AI aggro suppressed).
+---@field ally_group? integer # 0 = friendly (summoner side), 1 = enemy (character side).
+---@field pacify? boolean # Suppress AI detection and targeting on spawned enemies.
+---@field distance? number # Distance in meters ahead of the player (1.5..30.0, default 4.5).
+---@field count? integer # Number of actors to spawn side-by-side (1..4, default 1).
+---@field x? number # Explicit world X coordinate.
+---@field y? number # Explicit world Y coordinate.
+---@field z? number # Explicit world Z coordinate.
+---@field yaw? number # Optional facing yaw in degrees.
+
+---@class BsxSpawnedActorEntry
+---@field actor_key integer
+---@field summon_id integer
+---@field character_key integer
+---@field mode 'passive'|'enemy'|'friendly'
+---@field ally_group integer
+---@field pacified boolean
+---@field x number
+---@field y number
+---@field z number
+
+---List actors currently spawned by `game.world.spawn_actor`. Safe, Lua API 9+.
+---@return BsxSpawnedActorEntry[] items
+function game.world.spawned_actors() end
+
+---Return whether global enemy aggro suppression is enabled. Safe, Lua API 9+.
+---@return boolean enabled
+function game.world.pacify_enemies() end
+
+---Queue spawning test actors on the server thread (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param character_key integer # Nonzero character table key (e.g. 54104 for Bleed Bandit Sword, 1002198 for Training Dummy).
+---@param options? BsxSpawnActorOptions
+---@return boolean? ok
+---@return string? reason
+function game.world.spawn_actor(character_key, options) end
+
+---Queue logging out / despawning a specific actor by actor_key (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param actor_key integer
+---@return boolean? ok
+---@return string? reason
+function game.world.despawn_actor(actor_key) end
+
+---Queue logging out / despawning all actors created via `game.world.spawn_actor` (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@return integer? cleared
+---@return string? reason
+function game.world.clear_spawned_actors() end
+
+---Enable or disable AI detection/targeting suppression for one actor key (reverted on pause/unload) (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param actor_key integer
+---@param enabled boolean
+---@return boolean? ok
+---@return string? reason
+function game.world.set_actor_pacified(actor_key, enabled) end
+
+---Enable or disable global AI detection/targeting suppression for nearby enemies (reverted on pause/unload) (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param enabled boolean
+---@return boolean? ok
+---@return string? reason
+function game.world.set_pacify_enemies(enabled) end
+
+---@class BsxSpawnPropOptions
+---@field x? number # Explicit world X coordinate in meters (provide x, y, and z together).
+---@field y? number # Explicit world Y coordinate in meters.
+---@field z? number # Explicit world Z coordinate in meters.
+---@field distance? number # Distance in meters in front of the player camera when x/y/z are omitted (1.5..30.0, default 5.0).
+---@field yaw_deg? number # Yaw rotation around Y in degrees (-3600..3600; alias `yaw` also accepted).
+---@field yaw? number # Alias for `yaw_deg`.
+---@field scale? number # Uniform scale multiplier (0.25..3.0, default 1.0).
+---@field count? integer # Number of props to spawn in a row (1..16, default 1).
+---@field spacing? number # Spacing in meters between props when count > 1 (0.5..10.0, default 1.5).
+
+---@class BsxSpawnedPropEntry
+---@field actor_key integer
+---@field summon_id integer
+---@field gimmick_key integer
+---@field prefab_path string
+---@field x number
+---@field y number
+---@field z number
+---@field yaw_deg number
+---@field scale number
+
+---@class BsxDestructiblePropEntry
+---@field row integer
+---@field gimmick_key integer
+---@field breakable_id integer
+---@field break_level integer
+---@field mass number
+---@field init_scale number
+---@field prefab_path string
+
+---Queue spawning destructible gimmick props on the server thread via `CreateServerActorDesc_InstantGimmick` (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param prefab_path_or_gimmick_key string|integer # Printable `/object/...` prefab path (max 256 bytes, no `..`) or nonzero `GimmickInfo` key.
+---@param options? BsxSpawnPropOptions
+---@return boolean? ok
+---@return string? reason
+function game.world.spawn_prop(prefab_path_or_gimmick_key, options) end
+
+---Queue logging out / despawning a specific spawned prop by `actor_key` (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param actor_key integer
+---@return boolean? ok
+---@return string? reason
+function game.world.despawn_prop(actor_key) end
+
+---Queue logging out / despawning all tracked props created via `game.world.spawn_prop` (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@return integer? cleared
+---@return string? reason
+function game.world.clear_spawned_props() end
+
+---List tracked props currently spawned by `game.world.spawn_prop` (capped at 128). Safe, Lua API 9+.
+---@return BsxSpawnedPropEntry[] items
+function game.world.spawned_props() end
+
+---List destructible gimmick prefabs from `GimmickInfoManager` (`breakable_id ~= 0xFFFF`, `break_level < 11`). Safe, Lua API 9+.
+---@param filter? string # Case-insensitive substring filter against prefab path or gimmick key (max 128 bytes).
+---@param limit? integer # Maximum entries returned (1..256, default 64).
+---@return BsxDestructiblePropEntry[]? entries
+---@return integer|string total_or_reason
+function game.world.list_destructible_props(filter, limit) end
+
 ---Read active `RenderDevice` resolution scale (`0.25..2.0`). Safe, Lua API 8+.
 ---@return number? scale
 ---@return string? reason
@@ -3887,5 +4431,916 @@ function game.render.resolution_scale() end
 ---@return boolean? ok
 ---@return string? reason
 function game.render.set_resolution_scale(scale) end
+
+---Read active third-person camera distance multiplier (`0.25..4.0`). Safe, Lua API 9+.
+---@return number scale
+function game.camera.distance_scale() end
+
+---Scale third-person follow camera distance (`0.25..4.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.camera.set_distance_scale(scale) end
+
+---Read active third-person camera pivot offset overrides (`{ x, y, z }`). Safe, Lua API 9+.
+---@return BsxCameraOffset offset
+function game.camera.offset() end
+
+---Override third-person camera pivot offsets in meters (`x` and `y` in `-3..3`, `z` in `-5..5`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param x number
+---@param y number
+---@param z number
+---@return boolean? ok
+---@return string? reason
+function game.camera.set_offset(x, y, z) end
+
+---Read active third-person camera yaw and pitch rotation speed multipliers. Safe, Lua API 9+.
+---@return BsxCameraTurnSpeed speed
+function game.camera.turn_speed() end
+
+---Scale third-person camera yaw and optional pitch turn speeds (`0.1..5.0`; omitting `pitch` matches `yaw`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param yaw number
+---@param pitch? number
+---@return boolean? ok
+---@return string? reason
+function game.camera.set_turn_speed(yaw, pitch) end
+
+---Read full third-person camera rig configuration (distance, offsets, turn speed, damping, smoothing, sway, pitch zoom, and camera shake). Safe, Lua API 9+.
+---@return BsxCameraRig? rig
+---@return string? reason
+function game.camera.rig() end
+
+---Apply one or more third-person camera rig overrides (or `nil` to reset all rig fields), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param options? BsxCameraRigOpts
+---@return boolean? ok
+---@return string? reason
+function game.camera.set_rig(options) end
+
+---Revert all third-person camera rig overrides owned by this script (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@return boolean? ok
+---@return string? reason
+function game.camera.reset_rig() end
+
+---Read right-stick gamepad camera sensitivity, deadzone, and curve settings. Safe, Lua API 9+.
+---@return BsxGamepadCamera? config
+---@return string? reason
+function game.input.gamepad_camera() end
+
+---Configure right-stick gamepad camera sensitivity, deadzones, and curve (or `nil` to reset), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param options? BsxGamepadCameraOpts
+---@return boolean? ok
+---@return string? reason
+function game.input.set_gamepad_camera(options) end
+
+---Revert all gamepad camera overrides owned by this script (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@return boolean? ok
+---@return string? reason
+function game.input.reset_gamepad_camera() end
+
+---Read active cinematic letterbox toggle and bar height scale. Safe, Lua API 9+.
+---@return BsxHudLetterbox letterbox
+function game.ui.letterbox() end
+
+---Toggle or scale cinematic letterbox bars via `(enabled, scale?)` or `{ enabled?, scale? }`, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param enabled_or_opts boolean|BsxHudLetterboxOpts
+---@param scale? number # Finite `0.0..4.0` when first argument is boolean.
+---@return boolean? ok
+---@return string? reason
+function game.ui.set_letterbox(enabled_or_opts, scale) end
+
+---List tracked native HUD panel elements and their resolved visibility/override state. Safe, Lua API 9+.
+---@return BsxHudElement[]? elements
+---@return string? reason
+function game.ui.hud_elements() end
+
+---Inspect a single native HUD panel element by name (`UiControl::FindByName`). Safe, Lua API 9+.
+---@param name string
+---@return BsxHudElement? element
+---@return string? reason
+function game.ui.hud_element(name) end
+
+---Show or hide a named native HUD panel element on the UI thread, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param name string
+---@param visible boolean
+---@return boolean? ok
+---@return string? reason
+function game.ui.set_hud_element(name, visible) end
+
+---Add a UI style class to a named native HUD panel element on the UI thread, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param name string
+---@param class_name string
+---@return boolean? ok
+---@return string? reason
+function game.ui.add_class(name, class_name) end
+
+---Remove a UI style class from a named native HUD panel element on the UI thread, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param name string
+---@param class_name string
+---@return boolean? ok
+---@return string? reason
+function game.ui.remove_class(name, class_name) end
+
+---Set a float UI style property (`0..255`) on a named native HUD panel element on the UI thread (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param name string
+---@param prop_id integer # `0..255`.
+---@param value number
+---@param flag? integer # `0..255` (default `1`).
+---@return boolean? ok
+---@return string? reason
+function game.ui.set_float_property(name, prop_id, value, flag) end
+
+---Revert all native HUD element visibility and style class overrides owned by this script (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@return boolean? ok
+---@return string? reason
+function game.ui.clear_hud_overrides() end
+
+---Read active blood decal, splatter, pool, body decal cap, filter, and wash-off availability settings. Safe, Lua API 9+.
+---@return BsxBloodSettings? settings
+---@return string? reason
+function game.blood.settings() end
+
+---Read blood hook readiness and live body-decal, blood-effect, and ground-decal match counters. Safe, Lua API 9+.
+---@return BsxBloodStatus? status
+---@return string? reason
+function game.blood.status() end
+
+---Read active blood decal lifetime scale (`0.05..100.0`). Safe, Lua API 9+.
+---@return number scale
+function game.blood.decal_lifetime_scale() end
+
+---Read active blood splatter particle scale (`0.05..10.0`). Safe, Lua API 9+.
+---@return number scale
+function game.blood.splatter_scale() end
+
+---Read active blood droplet count multiplier (`0.05..20.0`). Safe, Lua API 9+.
+---@return number scale
+function game.blood.get_droplet_count_scale() end
+
+---Read active blood spray velocity multiplier (`0.0..20.0`). Safe, Lua API 9+.
+---@return number scale
+function game.blood.get_spray_velocity_scale() end
+
+---Read active blood emitter gravity multiplier (`-5.0..10.0`). Safe, Lua API 9+.
+---@return number scale
+function game.blood.get_gravity_scale() end
+
+---Read active blood particle simulation speed multiplier (`0.05..10.0`). Safe, Lua API 9+.
+---@return number scale
+function game.blood.get_sim_speed_scale() end
+
+---Read active blood emitter opacity multiplier (`0.0..10.0`). Safe, Lua API 9+.
+---@return number scale
+function game.blood.get_opacity_scale() end
+
+---Read whether ground blood decals project onto all surfaces (`+0x324` mask). Safe, Lua API 9+.
+---@return boolean enabled
+function game.blood.get_decal_all_surfaces() end
+
+---Read independent body blood wetness duration multiplier (`0.05..100.0`). Safe, Lua API 9+.
+---@return number scale
+function game.blood.get_wetness_duration_scale() end
+
+---Read whether Variable Rate Shading blur is disabled on ground blood decals (`clone+0x3D0 = 0`, `clone+0x42E = 1`). Safe, Lua API 9+.
+---@return boolean enabled
+function game.blood.get_crisp_blood_decals() end
+
+---Read red blood tint multiplier (`-1.0` = native, or `0.05..2.0`). Safe, Lua API 9+.
+---@return number value
+function game.blood.get_blood_tint_r() end
+
+---Read green blood tint multiplier (`-1.0` = native, or `0.05..2.0`). Safe, Lua API 9+.
+---@return number value
+function game.blood.get_blood_tint_g() end
+
+---Read blue blood tint multiplier (`-1.0` = native, or `0.05..2.0`). Safe, Lua API 9+.
+---@return number value
+function game.blood.get_blood_tint_b() end
+
+---Read body-blood wetness gloss floor (`-1.0` = native, or `0.0..1.0`). Safe, Lua API 9+.
+---@return number value
+function game.blood.get_body_wet_gloss() end
+
+---Read body-blood stain opacity multiplier (`-1.0` = native, or `0.2..2.5`). Safe, Lua API 9+.
+---@return number value
+function game.blood.get_body_stain_opacity() end
+
+---Read body-blood normal/slope sharpness (`-1.0` = native, or `0.0..1.0`). Safe, Lua API 9+.
+---@return number value
+function game.blood.get_body_slope_sharpness() end
+
+---Read body-blood decal box scale (`0.25..3.0`, default `1.0`). Safe, Lua API 9+.
+---@return number scale
+function game.blood.get_body_blood_scale() end
+
+---Read whether the global 5-pool `EffectLimitManager` (`6279`) eviction limit is bypassed for blood effects. Safe, Lua API 9+.
+---@return boolean enabled
+function game.blood.get_unlimited_blood_pools() end
+
+---Read `SkinnedDecal::MultiHitBloodCount` (`1..5`, native default `3`). Safe, Lua API 9+.
+---@return integer count
+function game.blood.get_multi_hit_blood_count() end
+
+---Read weapon blade blood stain and drip lifetime multiplier (`0.5..10.0`, default `1.0`). Safe, Lua API 9+.
+---@return number scale
+function game.blood.get_weapon_blood_lifetime_scale() end
+
+---Read weapon blade blood stain opacity multiplier (`0.5..3.0`, default `1.0`). Safe, Lua API 9+.
+---@return number scale
+function game.blood.get_weapon_blood_opacity_scale() end
+
+---Read whether melee hit blood spatter onto Kliff (`AddSkinnedDecal` `6280`) is enabled. Safe, Lua API 9+.
+---@return boolean enabled
+function game.blood.get_player_attacker_spatter() end
+
+---Read Kliff attacker blood spatter intensity multiplier (`0.2..3.0`, default `1.0`). Safe, Lua API 9+.
+---@return number scale
+function game.blood.get_player_spatter_intensity() end
+
+---Read Kliff attacker blood spatter fade duration in seconds (`15.0..300.0`, default `90.0`). Safe, Lua API 9+.
+---@return number seconds
+function game.blood.get_player_blood_duration_sec() end
+
+---Read whether dedicated raycast hit floor and wall blood decals (`BloodVfxPool`) are enabled. Safe, Lua API 9+.
+---@return boolean enabled
+function game.blood.get_spawn_hit_blood_pools() end
+
+---Read whether expanding blood pools under settled dead NPC corpses are enabled. Safe, Lua API 9+.
+---@return boolean enabled
+function game.blood.get_corpse_bleed_pools() end
+
+---Read whether directional arterial spray bursts on hits and kills are enabled. Safe, Lua API 9+.
+---@return boolean enabled
+function game.blood.get_arterial_spray_bursts() end
+
+---Read whether bloody footprints when walking through fresh blood pools are enabled. Safe, Lua API 9+.
+---@return boolean enabled
+function game.blood.get_bloody_footprints() end
+
+---Read the dedicated `BloodVfxPool` FIFO ring buffer capacity (`32..256`, default `128`). Safe, Lua API 9+.
+---@return integer count
+function game.blood.get_max_spawned_blood_pools() end
+
+---Read the `BloodVfxPool` spawned blood size multiplier (`0.15..2.5`, default `1.0`). Safe, Lua API 9+.
+---@return number scale
+function game.blood.get_spawned_blood_scale() end
+
+---Scale blood decal lifetime (`0.05..100.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_decal_lifetime_scale(scale) end
+
+---Scale blood decal fade duration (`0.05..20.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_decal_fade_scale(scale) end
+
+---Scale blood splatter burst size (`0.05..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_splatter_scale(scale) end
+
+---Scale blood splatter effect duration (`0.05..100.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_splatter_lifetime_scale(scale) end
+
+---Scale ground blood pool size (`0.05..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_pool_scale(scale) end
+
+---Scale ground blood pool and decal emitter lifetime (`0.1..30.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_pool_lifetime_scale(scale) end
+
+---Set per-actor maximum simultaneous character body blood decals (`6..32`, native default `6`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param count integer
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_max_body_decals(count) end
+
+---Scale blood droplet spawn count and pool cap (`0.05..20.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_droplet_count_scale(scale) end
+
+---Scale blood spray emission speed (`0.0..20.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_spray_velocity_scale(scale) end
+
+---Scale blood emitter gravity (`-5.0..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_gravity_scale(scale) end
+
+---Scale blood particle simulation speed (`0.05..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_sim_speed_scale(scale) end
+
+---Scale blood particle and decal opacity (`0.0..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_opacity_scale(scale) end
+
+---Allow ground blood decals on all surface masks (`+0x324 |= 0xDF` and cull-mask clear), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param enabled boolean
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_decal_all_surfaces(enabled) end
+
+---Scale body blood wetness duration (`0.05..100.0`) independently of stain lifetime, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_wetness_duration_scale(scale) end
+
+---Disable Variable Rate Shading blur on ground blood decals (`clone+0x3D0 = 0`, `clone+0x42E = 1`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param enabled boolean
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_crisp_blood_decals(enabled) end
+
+---Set red blood tint multiplier for ground and body blood (`-1.0` = native, or `0.05..2.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param value number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_blood_tint_r(value) end
+
+---Set green blood tint multiplier for ground and body blood (`-1.0` = native, or `0.05..2.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param value number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_blood_tint_g(value) end
+
+---Set blue blood tint multiplier for ground and body blood (`-1.0` = native, or `0.05..2.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param value number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_blood_tint_b(value) end
+
+---Set minimum body-blood wetness gloss floor (`-1.0` = native, or `0.0..1.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param value number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_body_wet_gloss(value) end
+
+---Set body-blood stain opacity multiplier (`-1.0` = native, or `0.2..2.5`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param value number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_body_stain_opacity(value) end
+
+---Set body-blood normal/slope sharpness (`-1.0` = native, or `0.0..1.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param value number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_body_slope_sharpness(value) end
+
+---Scale body-blood projection box XYZ size (`0.25..3.0`, default `1.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_body_blood_scale(scale) end
+
+---Bypass `EffectLimitManager::Register` (`6279`) 5-pool global eviction limit for blood effects, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param enabled boolean
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_unlimited_blood_pools(enabled) end
+
+---Set `SkinnedDecal::MultiHitBloodCount` (`1..5`, native default `3`, ID `6281`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param count integer
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_multi_hit_blood_count(count) end
+
+---Scale weapon blade blood stain and drip duration (`0.5..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_weapon_blood_lifetime_scale(scale) end
+
+---Scale weapon blade blood stain opacity (`0.5..3.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_weapon_blood_opacity_scale(scale) end
+
+---Enable or disable projecting melee hit blood onto Kliff's body/armor via `AddSkinnedDecal` (`6280`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param enabled boolean
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_player_attacker_spatter(enabled) end
+
+---Set Kliff attacker blood spatter size and opacity intensity (`0.2..3.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_player_spatter_intensity(scale) end
+
+---Set Kliff attacker blood spatter fade duration in seconds (`15.0..300.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param seconds number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_player_blood_duration_sec(seconds) end
+
+---Enable or disable spawning dedicated raycast floor and wall blood decals on melee hits (`BloodVfxPool`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param enabled boolean
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_spawn_hit_blood_pools(enabled) end
+
+---Enable or disable spawning expanding blood pools under settled dead NPC corpses (`BloodVfxPool`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param enabled boolean
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_corpse_bleed_pools(enabled) end
+
+---Enable or disable spawning directional arterial spray bursts on hits and kills (`BloodVfxPool`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param enabled boolean
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_arterial_spray_bursts(enabled) end
+
+---Enable or disable leaving fading bloody footprints when Kliff walks through fresh blood pools (`BloodVfxPool`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param enabled boolean
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_bloody_footprints(enabled) end
+
+---Set dedicated `BloodVfxPool` FIFO ring buffer capacity (`32..256`, default `128`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param count integer
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_max_spawned_blood_pools(count) end
+
+---Set `BloodVfxPool` spawned blood size multiplier (`0.15..2.5`, default `1.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_spawned_blood_scale(scale) end
+
+---Clear all active pools, sprays, and footprints spawned by the dedicated `BloodVfxPool` (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@return boolean? ok
+---@return string? reason
+function game.blood.clear_spawned_blood() end
+
+---Rapidly wash off active attacker blood decals injected onto Kliff (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@return boolean? ok
+---@return string? reason
+function game.blood.clean_player_blood() end
+
+---Apply one or more blood decal/splatter/visual/filter settings (or `nil` to reset), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param options? BsxBloodSettingsOpts
+---@return boolean? ok
+---@return string? reason
+function game.blood.set_settings(options) end
+
+---Alias for `game.blood.set_settings(options)`. Changes approval, Lua API 9+.
+---@param options? BsxBloodSettingsOpts
+---@return boolean? ok
+---@return string? reason
+function game.blood.configure(options) end
+
+---Revert all blood settings overrides owned by this script (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@return boolean? ok
+---@return string? reason
+function game.blood.reset() end
+
+---Read active destruction debris lifetime, max pieces, fade, distance, and persistence settings. Safe, Lua API 9+.
+---@return BsxDestructionSettings? settings
+---@return string? reason
+function game.physics.destruction() end
+
+---Read whether NPC-vs-player collision push/overlap is enabled (`true` = normal native collision). Safe, Lua API 9+.
+---@return boolean enabled
+function game.physics.npc_collision() end
+
+---Read observed native ragdoll preset IDs and availability. Safe, Lua API 9+.
+---@return BsxRagdollState? state
+---@return string? reason
+function game.physics.ragdoll_state() end
+
+---Configure Havok debris persistence, lifetime, max piece cap, fade, and draw distance (or `nil` to reset), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param options? BsxDestructionOpts
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction(options) end
+
+---Revert all destruction overrides owned by this script (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@return boolean? ok
+---@return string? reason
+function game.physics.reset_destruction() end
+
+---Toggle NPC-vs-player collision response (`false` disables pushback; dynamically resolved via `ClientActor`'s collision helper), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param enabled boolean
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_npc_collision(enabled) end
+
+---Trigger a native ragdoll preset (`0..6` legacy defaults, `7..16` `PARagdollState` values, enum state names such as `'upper_additive_pulse'` / `'upper_body_spring'` / `'limbs_spring'`, or any `ragdollpresets.xml` preset name, default `1` / `'dynamic'`) on the controlled player or target `actor_key` for an optional `duration_sec` (`0.1..600.0`; nil or `<= 0` stays active until `'off'`) (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param preset? integer|string # Built-in `0..6`, `PARagdollState` `0..16`, enum name, or `ragdollpresets.xml` preset name (default `1` / `'dynamic'`).
+---@param actor_key? integer # Optional actor key (0 or nil = controlled player).
+---@param duration_sec? number # Optional auto-recovery duration in seconds (`0.1..600.0`; nil or `<= 0` stays active until `'off'`).
+---@return boolean? ok
+---@return string? reason
+function game.physics.trigger_ragdoll(preset, actor_key, duration_sec) end
+
+---Trigger the engine's native living fall / tumble state (`ProcessFall` / `RequestFall` + AI stand-up recovery) on the controlled player (`actor_key` nil or `0`) or a living NPC (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@overload fun(options?: BsxLivingFallOpts): boolean?, string?
+---@param actor_key? integer # Optional actor key (0 or nil = controlled player).
+---@param options? BsxLivingFallOpts # Optional directional push impulse and cliff-fall flag.
+---@return boolean? ok
+---@return string? reason
+function game.physics.trigger_fall(actor_key, options) end
+
+---Read active ragdoll impulse, velocity, transition, free-fall, motor stiffness, and dead-body persistence tuning. Safe, Lua API 9+.
+---@return BsxRagdollTuning? tuning
+---@return string? reason
+function game.physics.ragdoll_tuning() end
+
+---Configure ragdoll impulse scaling, upward lift, inherited velocity, blend transition speed, instant free-fall, motor stiffness, and corpse persistence (or `nil` to reset), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param options? BsxRagdollTuningOpts
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_ragdoll_tuning(options) end
+
+---Revert all ragdoll and corpse persistence overrides owned by this script (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@return boolean? ok
+---@return string? reason
+function game.physics.reset_ragdoll_tuning() end
+
+---Read whether ragdoll velocity stabilizer and sleep/freeze timers are disabled. Safe, Lua API 9+.
+---@return boolean enabled
+function game.physics.get_ragdoll_never_freeze() end
+
+---Toggle never-freeze ragdolls (`true` disables velocity stabilizer and sleep/freeze timers), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param enabled boolean
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_ragdoll_never_freeze(enabled) end
+
+---Read whether ragdoll max linear/angular speed clamps are removed. Safe, Lua API 9+.
+---@return boolean enabled
+function game.physics.get_ragdoll_unclamp_speed() end
+
+---Toggle unclamp ragdoll speed limits (`true` disables speed clamps), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param enabled boolean
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_ragdoll_unclamp_speed(enabled) end
+
+---Read active death hit-direction launch speed multiplier (`0.0..50.0`). Safe, Lua API 9+.
+---@return number scale
+function game.physics.get_ragdoll_death_launch_scale() end
+
+---Scale death hit-direction launch speed (`0.0..50.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_ragdoll_death_launch_scale(scale) end
+
+---Read per-ragdoll Havok body gravity factor (`-5.0..10.0`). Safe, Lua API 9+.
+---@return number factor
+function game.physics.get_ragdoll_gravity_factor() end
+
+---Set per-ragdoll Havok body gravity factor (`-5.0..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param factor number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_ragdoll_gravity_factor(factor) end
+
+---Read per-ragdoll Havok linear damping (`-1.0..50.0`; `< 0` keeps native). Safe, Lua API 9+.
+---@return number damping
+function game.physics.get_ragdoll_linear_damping() end
+
+---Set per-ragdoll Havok linear damping (`-1.0..50.0`; `< 0` restores native), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param damping number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_ragdoll_linear_damping(damping) end
+
+---Read per-ragdoll Havok angular damping (`-1.0..50.0`; `< 0` keeps native). Safe, Lua API 9+.
+---@return number damping
+function game.physics.get_ragdoll_angular_damping() end
+
+---Set per-ragdoll Havok angular damping (`-1.0..50.0`; `< 0` restores native), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param damping number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_ragdoll_angular_damping(damping) end
+
+---Queue a Havok linear impulse vector on every bone body of an active ragdoll controller (`(ix, iy, iz)` targets the controlled player, or `(actor_key, ix, iy, iz)` targets a specific actor) (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@overload fun(ix: number, iy: number, iz: number): boolean?, string?
+---@param actor_key? integer
+---@param ix number
+---@param iy number
+---@param iz number
+---@return boolean? ok
+---@return string? reason
+function game.physics.apply_ragdoll_impulse(actor_key, ix, iy, iz) end
+
+---Blast active ragdoll controllers within `radius` meters of `(cx, cy, cz)` with radial `strength` and optional `upward` impulse (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param cx number
+---@param cy number
+---@param cz number
+---@param radius number # Positive finite meters.
+---@param strength number
+---@param upward? number # Optional vertical impulse (default `0.0`).
+---@return integer? applied_count
+---@return string? reason
+function game.physics.blast_ragdolls(cx, cy, cz, radius, strength, upward) end
+
+---Read destruction fragility boost (`0..10`). Safe, Lua API 9+.
+---@return integer fragility
+function game.physics.get_destruction_fragility() end
+
+---Set destruction fragility boost (`0..10`), reducing required break level on breakable objects (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param fragility integer
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_fragility(fragility) end
+
+---Read whether easy-shatter breakables mode is active. Safe, Lua API 9+.
+---@return boolean enabled
+function game.physics.get_destruction_easy_shatter() end
+
+---Toggle easy-shatter mode (lowers breakable required impulse levels to `1`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param enabled boolean
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_easy_shatter(enabled) end
+
+---Read contact-impulse breaking sensitivity scale (`0.05..20.0`). Safe, Lua API 9+.
+---@return number scale
+function game.physics.get_destruction_contact_break_scale() end
+
+---Scale contact-impulse threshold sensitivity when colliding props break (`0.05..20.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_contact_break_scale(scale) end
+
+---Read broken debris scatter launch velocity scale (`0.0..10.0`). Safe, Lua API 9+.
+---@return number scale
+function game.physics.get_destruction_debris_scatter_scale() end
+
+---Scale broken debris scatter launch velocity (`0.0..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_debris_scatter_scale(scale) end
+
+---Read per-debris Havok body gravity factor (`-5.0..10.0`). Safe, Lua API 9+.
+---@return number factor
+function game.physics.get_destruction_debris_gravity_factor() end
+
+---Set per-debris Havok body gravity factor (`-5.0..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param factor number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_debris_gravity_factor(factor) end
+
+---Read per-debris Havok linear damping (`-1.0..50.0`, `< 0` keeps native). Safe, Lua API 9+.
+---@return number damping
+function game.physics.get_destruction_debris_linear_damping() end
+
+---Set per-debris Havok linear damping (`-1.0..50.0`, `< 0` keeps native), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param damping number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_debris_linear_damping(damping) end
+
+---Read per-debris Havok angular damping (`-1.0..50.0`, `< 0` keeps native). Safe, Lua API 9+.
+---@return number damping
+function game.physics.get_destruction_debris_angular_damping() end
+
+---Set per-debris Havok angular damping (`-1.0..50.0`, `< 0` keeps native), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param damping number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_debris_angular_damping(damping) end
+
+---Read per-debris Havok mass override in kg (`-1.0` keeps native, otherwise `0.5..500.0`). Safe, Lua API 9+.
+---@return number mass
+function game.physics.get_destruction_debris_mass() end
+
+---Set per-debris Havok mass override in kg (`-1.0` keeps native, or `0.5..500.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param mass number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_debris_mass(mass) end
+
+---Wake sleeping Havok bodies inside a cubic region (`radius` meters around the player, or around `(x, y, z)`) (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@overload fun(radius?: number): boolean?, string?
+---@param x number
+---@param y number
+---@param z number
+---@param radius? number # Optional half-extent in meters (`0.5..200.0`, default `12.0`).
+---@return boolean? ok
+---@return string? reason
+function game.physics.wake_area(x, y, z, radius) end
+
+---Read Havok world gravity multiplier (`0.0..5.0`). Safe, Lua API 9+.
+---@return number scale
+function game.physics.get_world_gravity_scale() end
+
+---Scale Havok world gravity vector `{0, -9.81 * scale, 0}` (`0.0..5.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_world_gravity_scale(scale) end
+
+---Read destruction damage multiplier (`0.1..100.0`). Safe, Lua API 9+.
+---@return number scale
+function game.physics.get_destruction_damage_scale() end
+
+---Set destruction damage multiplier (`0.1..100.0`), scaling prop durability and gimmick hit accumulation, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_damage_scale(scale) end
+
+---Read whether one-hit destruction mode is enabled. Safe, Lua API 9+.
+---@return boolean enabled
+function game.physics.get_destruction_one_hit_destroy() end
+
+---Toggle one-hit destruction on breakable props and gimmicks while preserving static 0xB geometry, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param enabled boolean
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_one_hit_destroy(enabled) end
+
+---Read chain-reaction fracture threshold multiplier (`0.1..20.0`). Safe, Lua API 9+.
+---@return number scale
+function game.physics.get_destruction_chain_reaction_scale() end
+
+---Scale chain-reaction physics-break sensitivity (`0.1..20.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param scale number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_chain_reaction_scale(scale) end
+
+---Read whether small-debris probabilistic culling is disabled. Safe, Lua API 9+.
+---@return boolean enabled
+function game.physics.get_destruction_debris_no_cull() end
+
+---Toggle small-debris culling bypass (`ID 6021 + 0x38 = 1`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param enabled boolean
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_debris_no_cull(enabled) end
+
+---Read per-debris Havok restitution / bounciness (`-1.0` keeps native, otherwise `0.0..0.98`). Safe, Lua API 9+.
+---@return number restitution
+function game.physics.get_destruction_debris_restitution() end
+
+---Set per-debris Havok restitution / bounciness (`-1.0` keeps native, or `0.0..0.98`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param restitution number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_debris_restitution(restitution) end
+
+---Read per-debris Havok friction (`-1.0` keeps native, otherwise `0.0..4.0`). Safe, Lua API 9+.
+---@return number friction
+function game.physics.get_destruction_debris_friction() end
+
+---Set per-debris Havok friction (`-1.0` keeps native, or `0.0..4.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param friction number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_debris_friction(friction) end
+
+---Read per-debris Havok max linear speed clamp in m/s (`-1.0` keeps native, otherwise `1.0..500.0`). Safe, Lua API 9+.
+---@return number speed
+function game.physics.get_destruction_debris_max_linear_speed() end
+
+---Set per-debris Havok max linear speed clamp in m/s (`-1.0` keeps native, or `1.0..500.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param speed number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_debris_max_linear_speed(speed) end
+
+---Read per-debris Havok max angular speed clamp in rad/s (`-1.0` keeps native, otherwise `1.0..500.0`). Safe, Lua API 9+.
+---@return number speed
+function game.physics.get_destruction_debris_max_angular_speed() end
+
+---Set per-debris Havok max angular speed clamp in rad/s (`-1.0` keeps native, or `1.0..500.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param speed number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_debris_max_angular_speed(speed) end
+
+---Read per-debris Havok density override (`-1.0` keeps native, otherwise `0.01..100.0`). Safe, Lua API 9+.
+---@return number density
+function game.physics.get_destruction_debris_density() end
+
+---Set per-debris Havok density override (`-1.0` keeps native, or `0.01..100.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param density number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_debris_density(density) end
+
+---Read disabled-destructible unlock mode (`0` = off, `1` = safe_world_props, `2` = all_fractured_sandbox). Safe, Lua API 9+.
+---@return integer mode
+function game.physics.get_destruction_unlock_disabled() end
+
+---Set disabled-destructible unlock mode (`0`/`'off'`, `1`/`'safe_world_props'`, `2`/`'all_fractured_sandbox'`), unlocking `level == 0xB` objects that have verified loaded fracture geometry while keeping cutscene locks and `forceUnbreak` intact, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param mode integer|string
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_destruction_unlock_disabled(mode) end
+
+---Read live Havok world air drag density (`-1.0` keeps native, otherwise `0.0..20.0`). Safe, Lua API 9+.
+---@return number density
+function game.physics.get_air_density() end
+
+---Set live Havok world air drag density (`-1.0` restores native, or `0.0..20.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param density number
+---@return boolean? ok
+---@return string? reason
+function game.physics.set_air_density(density) end
+
+---Queue a radial prop-destruction pulse (`radius` `0.5..50.0` m, `attack_level` `1..10`) centered on the player or `(x, y, z)`, preserving static 0xB geometry (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@overload fun(radius?: number, attack_level?: integer): boolean?, string?
+---@param x number
+---@param y number
+---@param z number
+---@param radius? number # Radius in meters (`0.5..50.0`, default `12.0`).
+---@param attack_level? integer # Break attack level (`1..10`, default `10`).
+---@return boolean? ok
+---@return string? reason
+function game.physics.break_radius(x, y, z, radius, attack_level) end
+
+---Blast dynamic Havok bodies (debris and/or ragdolls) within `radius` meters around the player or `(x, y, z)` (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@overload fun(radius?: number, strength?: number, opts?: BsxBlastBodiesOpts): integer?, string?
+---@param x number
+---@param y number
+---@param z number
+---@param radius number # Radius in meters (`0.5..100.0`, default `16.0`).
+---@param strength number # Radial impulse velocity (`0.0..200.0`, default `18.0`).
+---@param opts? BsxBlastBodiesOpts
+---@return integer? affected_count
+---@return string? reason
+function game.physics.blast_bodies(x, y, z, radius, strength, opts) end
+
+---Apply one swirling physics vortex step to dynamic Havok bodies within `radius` meters around the player or `(x, y, z)` (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@overload fun(radius?: number, pull?: number, swirl?: number, lift?: number, opts?: BsxVortexStepOpts): integer?, string?
+---@param x number
+---@param y number
+---@param z number
+---@param radius number # Radius in meters (`0.5..100.0`, default `16.0`).
+---@param pull number # Inward pull speed (default `14.0`).
+---@param swirl number # Tangential swirl speed (default `18.0`).
+---@param lift number # Upward lift speed (default `4.0`).
+---@param opts? BsxVortexStepOpts
+---@return integer? affected_count
+---@return string? reason
+function game.physics.vortex_step(x, y, z, radius, pull, swirl, lift, opts) end
+
+---Trigger a timed anti-gravity lift and spin pulse on dynamic Havok bodies within `radius` meters around the player or `(x, y, z)` (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@overload fun(radius?: number, lift_vel?: number, duration_sec?: number, spin_vel?: number): integer?, string?
+---@param x number
+---@param y number
+---@param z number
+---@param radius number # Radius in meters (`0.5..100.0`, default `16.0`).
+---@param lift_vel? number # Upward lift velocity m/s (default `6.0`).
+---@param duration_sec? number # Zero-gravity duration in seconds (`0.1..60.0`, default `4.0`).
+---@param spin_vel? number # Angular spin speed rad/s (default `1.5`).
+---@return integer? affected_count
+---@return string? reason
+function game.physics.antigrav_pulse(x, y, z, radius, lift_vel, duration_sec, spin_vel) end
+
+---Apply a localized impulse to a named bone or world-space hit point on an actor's ragdoll (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@param actor_key? integer # Target actor key (nil or 0 = controlled player).
+---@param bone_or_point string|number[]|{ x?: number, y?: number, z?: number } # Bone name/region alias or world-space `{x, y, z}` / `{1, 2, 3}` point.
+---@param dx number # Impulse direction X.
+---@param dy number # Impulse direction Y.
+---@param dz number # Impulse direction Z.
+---@param mag number # Impulse magnitude (`0.0..500.0`).
+---@param opts? BsxBoneImpulseOpts|boolean # Optional `{ spinless = false }` table or boolean spinless flag.
+---@return boolean? ok
+---@return string? reason
+function game.physics.apply_bone_impulse(actor_key, bone_or_point, dx, dy, dz, mag, opts) end
+
+---Revert all destruction, NPC collision, and ragdoll overrides owned by this script (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.
+---@return boolean? ok
+---@return string? reason
+function game.physics.reset() end
+
 
 

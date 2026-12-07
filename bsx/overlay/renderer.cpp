@@ -20,6 +20,7 @@
 #include <set>
 #include <stdexcept>
 #include <cstdio>
+#include <cstring>
 #include <type_traits>
 
 namespace bsx::overlay {
@@ -246,6 +247,7 @@ struct Renderer {
     bool gpu_abandoned = false;
     std::vector<ComPtr<IUnknown>> abandoned_resources;
     std::vector<uint64_t> pending_texture_uploads;
+    std::vector<bsx_lua_draw_primitive_v4> present_draws;
     std::set<std::string> wrappers_logged; // modules already reported once by install()
     struct UploadedTexture {
         uint64_t texture_id = 0;
@@ -1024,6 +1026,31 @@ struct Renderer {
         }
         return true;
     }
+    static bool draws_equal(const std::vector<bsx_lua_draw_primitive_v4>& lhs,
+                            const std::vector<bsx_lua_draw_primitive_v4>& rhs) noexcept {
+        if (lhs.size() != rhs.size()) return false;
+        for (size_t i = 0; i < lhs.size(); ++i) {
+            const auto& x = lhs[i];
+            const auto& y = rhs[i];
+            if (x.kind != y.kind || x.color != y.color || x.filled != y.filled ||
+                x.font_id != y.font_id || x.text_style != y.text_style ||
+                x.x1 != y.x1 || x.y1 != y.y1 || x.x2 != y.x2 || x.y2 != y.y2 ||
+                x.x3 != y.x3 || x.y3 != y.y3 || x.radius != y.radius ||
+                x.thickness != y.thickness || x.font_scale != y.font_scale ||
+                x.texture_id != y.texture_id) {
+                return false;
+            }
+            if (x.text[0] != y.text[0] ||
+                (x.text[0] != '\0' && std::strncmp(x.text, y.text, sizeof(x.text)) != 0)) {
+                return false;
+            }
+            if (x.owner[0] != y.owner[0] ||
+                (x.owner[0] != '\0' && std::strncmp(x.owner, y.owner, sizeof(x.owner)) != 0)) {
+                return false;
+            }
+        }
+        return true;
+    }
     void render(IDXGISwapChain* swap, UINT flags, bool outer) {
         std::lock_guard<std::recursive_mutex> lock(a.mutex);
         auto* counter = count_present(swap, outer);
@@ -1033,12 +1060,28 @@ struct Renderer {
             observe_present(swap);
         }
         if (!outer || a.off || !a.startup.ready() || resizing || (flags & DXGI_PRESENT_TEST)) return;
+        const bool fresh_draws_active = (chain || ever_initialized) && has_active_draws(a.api);
+        if (fresh_draws_active) a.has_draws.store(true, std::memory_order_relaxed);
         const bool overlay_active = a.open.load() || a.has_hud.load() ||
-            ((chain || ever_initialized) && (a.has_toasts.load() || a.has_draws.load()));
+            ((chain || ever_initialized) && (a.has_toasts.load() || a.has_draws.load() || fresh_draws_active));
         if (!chain && !overlay_active) return; // discovery never creates overlay GPU objects; wait for F10 or HUD
         ComPtr<IDXGISwapChain3> live;
         if (FAILED(swap->QueryInterface(IID_PPV_ARGS(&live))) || !initialize(live.Get())) return;
         if (FAILED(device->GetDeviceRemovedReason())) { stop("off: DX12 device removed"); retire_gpu(); return; }
+        // Refresh script foreground primitives at Present time when the menu is not
+        // taking interactive input. BSX.Overlay (BSX_PLUGIN_EARLY) subscribes to FRAME
+        // before BSX.Lua and App::frame() skips under try_to_lock contention; rebuilding
+        // here removes both the 1-frame subscriber lag and dropped nameplate frames.
+        if (dx_ready && !resizing && !a.off && !a.is_interactive()) {
+            snapshot_draws_into(a.api, present_draws);
+            const bool has_fresh = !present_draws.empty();
+            a.has_draws.store(has_fresh, std::memory_order_relaxed);
+            const bool draws_changed = !draws_equal(a.model.draws, present_draws);
+            if (draws_changed || (!draw_ready && (overlay_active || has_fresh))) {
+                a.model.draws.swap(present_draws);
+                build_ui(true);
+            }
+        }
         if (!pending_texture_uploads.empty()) {
             const auto to_upload = std::move(pending_texture_uploads);
             pending_texture_uploads.clear();
@@ -1051,7 +1094,8 @@ struct Renderer {
             }
         }
         sync_lua_textures();
-        if (!draw_ready || !overlay_active) return;
+        const bool still_active = a.open.load() || a.has_hud.load() || a.has_toasts.load() || a.has_draws.load();
+        if (!draw_ready || !still_active) return;
         if (flags & DXGI_PRESENT_DO_NOT_WAIT) { stop("off: nonblocking Present cannot guarantee continuous overlay submission"); return; }
         Context current(context);
         const auto* data = ImGui::GetDrawData();
@@ -1154,10 +1198,9 @@ struct Renderer {
         if (counter) ++counter->drawn;
         });
     }
-    void build_ui() {
+    void build_ui(bool from_present = false) {
         if (!dx_ready || resizing || a.off) return;
         Context current(context);
-        if (a.clear_input.exchange(false)) input_events.reset();
         RECT rect{}; GetClientRect(window, &rect);
         if (rect.right > 64 && rect.bottom > 64) {
             set_draw_viewport(a.api, static_cast<float>(rect.right), static_cast<float>(rect.bottom));
@@ -1166,22 +1209,32 @@ struct Renderer {
         const float seconds = ui_time == std::chrono::steady_clock::time_point{} ? 1.0f / 60 : std::chrono::duration<float>(now - ui_time).count();
         ui_time = now;
         ImGui_ImplDX12_NewFrame();
-        // Query OS cursor visibility read-only so we never draw a second arrow
-        // when the game or desktop already displays the Windows cursor.
-        CURSORINFO ci{sizeof ci};
-        const bool os_cursor_visible = GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING) != 0;
-        POINT pt{};
-        const bool has_os_pos = GetCursorPos(&pt) && ScreenToClient(window, &pt);
         const bool menu_open = a.open.load();
+        const bool menu_play = menu_open && a.play_through.load(std::memory_order_relaxed);
+        const bool menu_interactive = !from_present && menu_open && !menu_play;
         const bool want_hud = a.has_hud.load();
         const bool want_toasts = a.has_toasts.load();
         const bool want_draws = a.has_draws.load();
-        if (!menu_open) {
-            a.capturing_hotkey = false;
-            a.capture_is_overlay_toggle = false;
+        if (from_present) {
+            auto& io = ImGui::GetIO();
+            io.DisplaySize = ImVec2((std::max)(float(rect.right), 0.0f), (std::max)(float(rect.bottom), 0.0f));
+            io.DeltaTime = std::isfinite(seconds) && seconds > 1e-5f ? (std::min)(seconds, 0.25f) : 1.0f / 60.0f;
+            io.MouseDrawCursor = false;
+        } else {
+            if (a.clear_input.exchange(false)) input_events.reset();
+            // Query OS cursor visibility read-only so no second arrow is drawn
+            // when the game or desktop already displays the Windows cursor.
+            CURSORINFO ci{sizeof ci};
+            const bool os_cursor_visible = GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING) != 0;
+            POINT pt{};
+            const bool has_os_pos = GetCursorPos(&pt) && ScreenToClient(window, &pt);
+            if (!menu_interactive) {
+                a.capturing_hotkey = false;
+                a.capture_is_overlay_toggle = false;
+            }
+            input_events.frame(ImGui::GetIO(), float(rect.right), float(rect.bottom), seconds, menu_interactive,
+                               os_cursor_visible, has_os_pos, float(pt.x), float(pt.y));
         }
-        input_events.frame(ImGui::GetIO(), float(rect.right), float(rect.bottom), seconds, menu_open,
-                           os_cursor_visible, has_os_pos, float(pt.x), float(pt.y));
         ImGui::NewFrame();
         if (menu_open || want_hud || want_toasts || want_draws) {
             const WidgetsV1 ui{[](const char* text) { ImGui::TextUnformatted(text); }, [] { ImGui::Separator(); },
@@ -1278,14 +1331,25 @@ struct Renderer {
                 [] { ImGui::EndCombo(); }};
             if (menu_open) {
                 bool open = true;
+                const float bg_alpha = menu_play
+                    ? (static_cast<float>(std::clamp(a.config.pinned_alpha, 20, 100)) / 100.0f)
+                    : 1.0f;
+                const ImGuiWindowFlags win_flags = menu_play
+                    ? (ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing)
+                    : 0;
                 ImGui::SetNextWindowSize(ImVec2(1080, 680), ImGuiCond_FirstUseEver);
-                ImGui::SetNextWindowBgAlpha(1.0f);
-                if (ImGui::Begin("BSX status", &open)) {
+                ImGui::SetNextWindowBgAlpha(bg_alpha);
+                if (ImGui::Begin("BSX status", menu_play ? nullptr : &open, win_flags)) {
                     ScopedItemWidthClamp clamp(true);
                     contents(a, ui);
                 }
                 ImGui::End();
-                if (!open) { a.open = false; a.clear_input = true; a.capturing_hotkey = false; }
+                if (!open) {
+                    a.open = false;
+                    a.play_through = false;
+                    a.clear_input = true;
+                    a.capturing_hotkey = false;
+                }
             }
             if (want_hud) {
                 auto begin_hud = [](const char* title, float alpha, float x, float y, bool interactive,
@@ -1329,7 +1393,7 @@ struct Renderer {
                 draw_toasts(a, begin_toast, text_line, end_toast, float(rect.right));
             }
             if (want_draws) {
-                a.model.draws = snapshot_draws(a.api);
+                if (!from_present) snapshot_draws_into(a.api, a.model.draws);
                 const ForegroundDrawApi fg{
                     [](float x1, float y1, float x2, float y2, uint32_t col, float th) {
                         if (auto* dl = ImGui::GetForegroundDrawList())
@@ -1436,16 +1500,18 @@ struct Renderer {
                 active_dx12_renderer = nullptr;
             }
         }
-        const auto& io = ImGui::GetIO();
-        const bool ui_hov = menu_open && (ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow) ||
-                                          ImGui::IsAnyItemHovered() || ImGui::IsAnyItemActive());
-        a.ui_hovered.store(ui_hov, std::memory_order_relaxed);
-        a.mouse_x.store(io.MousePos.x, std::memory_order_relaxed);
-        a.mouse_y.store(io.MousePos.y, std::memory_order_relaxed);
-        const uint8_t mb = static_cast<uint8_t>((io.MouseDown[0] ? 1u : 0u) |
-                                                (io.MouseDown[1] ? 2u : 0u) |
-                                                (io.MouseDown[2] ? 4u : 0u));
-        a.mouse_buttons.store(mb, std::memory_order_relaxed);
+        if (!from_present) {
+            const auto& io = ImGui::GetIO();
+            const bool ui_hov = menu_interactive && (ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow) ||
+                                                     ImGui::IsAnyItemHovered() || ImGui::IsAnyItemActive());
+            a.ui_hovered.store(ui_hov, std::memory_order_relaxed);
+            a.mouse_x.store(io.MousePos.x, std::memory_order_relaxed);
+            a.mouse_y.store(io.MousePos.y, std::memory_order_relaxed);
+            const uint8_t mb = static_cast<uint8_t>((io.MouseDown[0] ? 1u : 0u) |
+                                                    (io.MouseDown[1] ? 2u : 0u) |
+                                                    (io.MouseDown[2] ? 4u : 0u));
+            a.mouse_buttons.store(mb, std::memory_order_relaxed);
+        }
         ImGui::Render(); draw_ready = menu_open || want_hud || want_toasts || want_draws;
     }
     bool input(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam, intptr_t& result) {
@@ -1453,11 +1519,11 @@ struct Renderer {
             // Never take a.mutex here: Present may be waiting for GPU/driver
             // work, including messages dispatched on this very window thread.
             if (message == WM_KILLFOCUS || message == WM_NCDESTROY || (message == WM_ACTIVATEAPP && !wparam)) {
-                a.open = false; a.clear_input = true; input_events.reset();
+                a.open = false; a.play_through = false; a.clear_input = true; input_events.reset();
                 if (message == WM_NCDESTROY) { win_ready = false; a.disable("off: overlay window destroyed"); }
                 return false;
             }
-            if (a.off || !win_ready || !a.open || GetForegroundWindow() != hwnd) return false;
+            if (a.off || !win_ready || !a.open || a.play_through.load(std::memory_order_relaxed) || GetForegroundWindow() != hwnd) return false;
             bool queued = true;
             if (message == WM_INPUT) {
                 InputEvent e;
@@ -1468,7 +1534,7 @@ struct Renderer {
                 queued = input_events.push(copy_input_message(hwnd, message, wparam, lparam));
                 result = message == WM_UNICHAR || message == WM_XBUTTONDOWN || message == WM_XBUTTONUP || message == WM_XBUTTONDBLCLK ? TRUE : 0;
             } else return false;
-            if (!queued) { a.open = false; a.clear_input = true; a.log("Overlay input queue overflow; window closed and input reset."); }
+            if (!queued) { a.open = false; a.play_through = false; a.clear_input = true; a.log("Overlay input queue overflow; window closed and input reset."); }
             return true;
         } catch (...) { a.disable("off: overlay input exception"); }
         return false;

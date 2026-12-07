@@ -14,6 +14,7 @@
 namespace bsx::lua {
 namespace {
 constexpr std::size_t ui_max_panels_per_script = 4;
+constexpr std::size_t ui_max_panels_per_script_v9 = 8;
 constexpr std::size_t ui_max_text_bytes = 127;
 constexpr std::size_t ui_max_category_bytes = 63;
 constexpr std::size_t ui_action_queue_limit = 64;
@@ -385,7 +386,10 @@ __declspec(noinline) const char* create_panel_locked(Script& s, const CleanText&
     std::lock_guard<std::mutex> lock(s.owner.ui_mutex);
     const auto mine = std::count_if(s.owner.ui_panels.begin(), s.owner.ui_panels.end(),
         [&](const auto& p) { return p.script == &s; });
-    if (static_cast<std::size_t>(mine) >= ui_max_panels_per_script ||
+    const std::size_t max_per_script = (s.manifest.lua_api >= 9)
+        ? ui_max_panels_per_script_v9
+        : ui_max_panels_per_script;
+    if (static_cast<std::size_t>(mine) >= max_per_script ||
         s.owner.ui_panels.size() >= BSX_LUA_UI_V5_MAX_PANELS) {
         return "ui panel limit";
     }
@@ -745,6 +749,12 @@ __declspec(noinline) const char* set_value_locked(
             if (!have_color) return "color value must be #RRGGBBAA string or {r,g,b,a} table";
             for (int i = 0; i < 4; ++i) w.color[i] = color_val[i];
             updated_out = true;
+        }
+        if (updated_out) {
+            auto& q = s.owner.ui_actions;
+            q.erase(std::remove_if(q.begin(), q.end(), [&](const auto& a) {
+                return a.panel_id == p->panel_id && a.widget_id == widget_id;
+            }), q.end());
         }
         break;
     }
@@ -2257,11 +2267,9 @@ double check_coord(lua_State* L, int idx) {
 __declspec(noinline) bool push_draw_locked(Script& s, Runtime::UiDrawPrimitive prim) {
     std::lock_guard<std::mutex> lock(s.owner.ui_mutex);
     if (s.owner.ui_draws.size() >= BSX_LUA_DRAW_V4_MAX_PRIMITIVES) return false;
-    std::size_t owned = 0;
-    for (const auto& d : s.owner.ui_draws) {
-        if (d.script == &s && ++owned >= draw_max_per_script) return false;
-    }
+    if (s.draw_count >= draw_max_per_script) return false;
     s.owner.ui_draws.push_back(std::move(prim));
+    ++s.draw_count;
     if (!s.owner.in_frame_dispatch) s.owner.ui_draws_published = s.owner.ui_draws;
     return true;
 }
@@ -2442,6 +2450,7 @@ __declspec(noinline) void clear_draws_locked(Script& s) {
     std::lock_guard<std::mutex> lock(s.owner.ui_mutex);
     auto& d = s.owner.ui_draws;
     d.erase(std::remove_if(d.begin(), d.end(), [&](const auto& p) { return p.script == &s; }), d.end());
+    s.draw_count = 0;
     if (!s.owner.in_frame_dispatch) s.owner.ui_draws_published = d;
 }
 
@@ -3311,6 +3320,7 @@ void cleanup_ui(Script& s) {
         auto& draws = s.owner.ui_draws;
         draws.erase(std::remove_if(draws.begin(), draws.end(),
             [&](const Runtime::UiDrawPrimitive& d) { return d.script == &s; }), draws.end());
+        s.draw_count = 0;
         if (!s.owner.in_frame_dispatch) s.owner.ui_draws_published = draws;
         auto& texs = s.owner.ui_textures;
         texs.erase(std::remove_if(texs.begin(), texs.end(),

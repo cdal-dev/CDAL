@@ -1888,6 +1888,10 @@ std::uint32_t frame_thread_id() noexcept {
     return static_cast<std::uint32_t>(g_vfx.frame_tid.load(std::memory_order_acquire));
 }
 
+std::uintptr_t last_scene_ptr() noexcept {
+    return g_vfx.last_scene.load(std::memory_order_acquire);
+}
+
 VfxAvailability availability(void*) {
     std::lock_guard<std::mutex> lock(g_vfx.mutex);
     resolve_addrs_locked();
@@ -2754,6 +2758,7 @@ void take_errors(void*, std::vector<std::string>& out) {
 void reset() noexcept {}
 void ensure_hooks_installed() noexcept {}
 std::uint32_t frame_thread_id() noexcept { return 0; }
+std::uintptr_t last_scene_ptr() noexcept { return 0; }
 
 VfxAvailability availability(void*) {
     VfxAvailability out{};

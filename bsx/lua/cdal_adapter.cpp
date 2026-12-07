@@ -6,6 +6,11 @@
 #include "clock_rate.hpp"
 #include "transform_math.hpp"
 #include "vfx_runtime.hpp"
+#include "camera_input_runtime.hpp"
+#include "hud_runtime.hpp"
+#include "blood_physics_runtime.hpp"
+#include "havok_powers_runtime.hpp"
+#include "combat_anim_runtime.hpp"
 #include <cdal/cdal.h>
 #include <cdal/ids.hpp>
 #ifdef CDAL_HAS_HOOKS
@@ -745,6 +750,12 @@ struct State {
     uint32_t target_key = 0;
     uint64_t target_seq = 0;
     uint64_t target_tick_ms = 0;
+    SRWLOCK name_cache_lock = SRWLOCK_INIT;
+    std::uintptr_t cached_name_manager = 0;
+    std::uintptr_t cached_char_table = 0;
+    std::uintptr_t cached_text_pool = 0;
+    std::unordered_map<uint16_t, std::string> char_name_cache;
+    std::unordered_map<uint16_t, std::string> char_disp_cache;
     cdal::hooks::MidHook* list_hook = nullptr;
     cdal::hooks::MidHook* marker_hook = nullptr;
     cdal::hooks::MidHook* target_hook = nullptr;
@@ -1808,7 +1819,7 @@ void seh_read_weather_ctrl(WorldSnapshot& out) noexcept {
     out.weather_wind_speed = v[4];
 }
 
-bool snapshot_world(void*, uint32_t max_actors, WorldSnapshot& out, std::string& error) {
+bool snapshot_world_impl(uint32_t max_actors, bool include_env, WorldSnapshot& out, std::string& error) {
     out = {};
     if (!state.initialized) { error = "snapshot provider not installed"; return false; }
     CaptureBuffer copy{};
@@ -1827,21 +1838,65 @@ bool snapshot_world(void*, uint32_t max_actors, WorldSnapshot& out, std::string&
     out.controlled_key = copy.controlled_key;
     out.total_count = copy.total_count;
     out.truncated = copy.total_count > cap;
-    std::unordered_map<uint16_t, std::string> char_name_cache;
-    auto resolve_char_name = [&](uint16_t row_id) -> const std::string& {
-        auto it = char_name_cache.find(row_id);
-        if (it != char_name_cache.end()) return it->second;
+    std::uintptr_t live_char_table = 0, live_text_pool = 0;
+    if (state.has_char_name_lookup && state.addr_char_table) {
+        (void)seh_copy(&live_char_table, reinterpret_cast<const void*>(state.addr_char_table), sizeof live_char_table);
+    }
+    if (state.has_char_display_lookup && state.addr_text_pool) {
+        (void)seh_copy(&live_text_pool, reinterpret_cast<const void*>(state.addr_text_pool), sizeof live_text_pool);
+    }
+    const bool cache_tables_ready = (live_char_table != 0);
+    const bool disp_tables_ready = (live_char_table != 0 && live_text_pool != 0);
+    {
+        SrwExclusiveGuard guard(state.name_cache_lock);
+        if (state.cached_name_manager != copy.manager ||
+            state.cached_char_table != live_char_table ||
+            state.cached_text_pool != live_text_pool) {
+            state.char_name_cache.clear();
+            state.char_disp_cache.clear();
+            state.cached_name_manager = copy.manager;
+            state.cached_char_table = live_char_table;
+            state.cached_text_pool = live_text_pool;
+        }
+    }
+    auto resolve_char_name = [&](uint16_t row_id) -> std::string {
+        if (!state.has_char_name_lookup) return {};
+        if (cache_tables_ready) {
+            SrwSharedGuard guard(state.name_cache_lock);
+            auto it = state.char_name_cache.find(row_id);
+            if (it != state.char_name_cache.end()) return it->second;
+        }
         std::string resolved;
         (void)seh_read_character_name(row_id, resolved);
-        return char_name_cache.emplace(row_id, std::move(resolved)).first->second;
+        if (cache_tables_ready) {
+            SrwExclusiveGuard guard(state.name_cache_lock);
+            if (state.cached_name_manager == copy.manager &&
+                state.cached_char_table == live_char_table &&
+                state.char_name_cache.size() < 4096) {
+                state.char_name_cache.emplace(row_id, resolved);
+            }
+        }
+        return resolved;
     };
-    std::unordered_map<uint16_t, std::string> char_disp_cache;
-    auto resolve_char_display_name = [&](uint16_t row_id) -> const std::string& {
-        auto it = char_disp_cache.find(row_id);
-        if (it != char_disp_cache.end()) return it->second;
+    auto resolve_char_display_name = [&](uint16_t row_id) -> std::string {
+        if (!state.has_char_display_lookup) return {};
+        if (disp_tables_ready) {
+            SrwSharedGuard guard(state.name_cache_lock);
+            auto it = state.char_disp_cache.find(row_id);
+            if (it != state.char_disp_cache.end()) return it->second;
+        }
         std::string resolved;
         (void)seh_read_character_display_name(row_id, resolved);
-        return char_disp_cache.emplace(row_id, std::move(resolved)).first->second;
+        if (disp_tables_ready) {
+            SrwExclusiveGuard guard(state.name_cache_lock);
+            if (state.cached_name_manager == copy.manager &&
+                state.cached_char_table == live_char_table &&
+                state.cached_text_pool == live_text_pool &&
+                state.char_disp_cache.size() < 4096) {
+                state.char_disp_cache.emplace(row_id, resolved);
+            }
+        }
+        return resolved;
     };
     for (uint32_t i = 0; i < copy.copied_count; ++i) {
         if (copy.actors[i].controlled) {
@@ -1852,15 +1907,15 @@ bool snapshot_world(void*, uint32_t max_actors, WorldSnapshot& out, std::string&
             if (copy.actors[i].has_char_row) {
                 out.has_controlled_character_row = true;
                 out.controlled_character_row = copy.actors[i].char_row;
-                const auto& cname = resolve_char_name(copy.actors[i].char_row);
+                auto cname = resolve_char_name(copy.actors[i].char_row);
                 if (!cname.empty()) {
                     out.has_controlled_character_name = true;
-                    out.controlled_character_name = cname;
+                    out.controlled_character_name = std::move(cname);
                 }
-                const auto& dname = resolve_char_display_name(copy.actors[i].char_row);
+                auto dname = resolve_char_display_name(copy.actors[i].char_row);
                 if (!dname.empty()) {
                     out.has_controlled_display_name = true;
-                    out.controlled_display_name = dname;
+                    out.controlled_display_name = std::move(dname);
                 }
             }
             if (copy.actors[i].has_faction) {
@@ -1888,15 +1943,15 @@ bool snapshot_world(void*, uint32_t max_actors, WorldSnapshot& out, std::string&
         a.has_character_row = src.has_char_row != 0;
         a.character_row = src.char_row;
         if (a.has_character_row) {
-            const auto& cname = resolve_char_name(a.character_row);
+            auto cname = resolve_char_name(a.character_row);
             if (!cname.empty()) {
                 a.has_character_name = true;
-                a.character_name = cname;
+                a.character_name = std::move(cname);
             }
-            const auto& dname = resolve_char_display_name(a.character_row);
+            auto dname = resolve_char_display_name(a.character_row);
             if (!dname.empty()) {
                 a.has_display_name = true;
-                a.display_name = dname;
+                a.display_name = std::move(dname);
             }
         }
         a.has_faction = src.has_faction != 0;
@@ -1904,17 +1959,27 @@ bool snapshot_world(void*, uint32_t max_actors, WorldSnapshot& out, std::string&
         a.kind = src.kind;
         out.actors.push_back(std::move(a));
     }
-    if (copy.controlled_key) {
-        uint64_t handle = 0;
-        if (seh_probe_cutscene(copy.manager, copy.controlled_key, handle)) {
-            out.has_cutscene = true;
-            out.cutscene_handle = handle;
-            out.in_cutscene = (handle & 0x1FFFFFFFull) != 0;
+    if (include_env) {
+        if (copy.controlled_key) {
+            uint64_t handle = 0;
+            if (seh_probe_cutscene(copy.manager, copy.controlled_key, handle)) {
+                out.has_cutscene = true;
+                out.cutscene_handle = handle;
+                out.in_cutscene = (handle & 0x1FFFFFFFull) != 0;
+            }
+            seh_probe_controlled_env(copy.manager, copy.controlled_key, copy.controlled, out);
         }
-        seh_probe_controlled_env(copy.manager, copy.controlled_key, copy.controlled, out);
+        seh_read_weather_ctrl(out);
     }
-    seh_read_weather_ctrl(out);
     return true;
+}
+
+bool snapshot_world(void*, uint32_t max_actors, WorldSnapshot& out, std::string& error) {
+    return snapshot_world_impl(max_actors, true, out, error);
+}
+
+bool snapshot_world_actors(void*, uint32_t max_actors, WorldSnapshot& out, std::string& error) {
+    return snapshot_world_impl(max_actors, false, out, error);
 }
 
 bool snapshot_stat(void*, std::uintptr_t actor, uint32_t stat_id, StatSnapshot& out, std::string& error) {
@@ -1991,6 +2056,14 @@ void reset_map_marker(void*) {
         SrwExclusiveGuard guard(state.target_lock);
         state.target_key = 0;
         state.target_tick_ms = 0;
+    }
+    {
+        SrwExclusiveGuard guard(state.name_cache_lock);
+        state.char_name_cache.clear();
+        state.char_disp_cache.clear();
+        state.cached_name_manager = 0;
+        state.cached_char_table = 0;
+        state.cached_text_pool = 0;
     }
 }
 
@@ -2265,7 +2338,7 @@ void push_groggy_changed(uint32_t actor_key, bool groggy, bool add_mode, uint16_
 }
 
 namespace server_queue {
-constexpr uint32_t max_queued_commands = 32;
+constexpr uint32_t max_queued_commands = 128;
 
 enum class CmdKind : uint8_t {
     StatAdd = 0,
@@ -2278,6 +2351,11 @@ enum class CmdKind : uint8_t {
     AddGroggy = 7,
     SyncFallDamage = 8,
     SyncStatBonuses = 9,
+    SpawnActor = 10,
+    DespawnActor = 11,
+    ServerTeleport = 12,
+    SpawnProp = 13,
+    DespawnProp = 14,
 };
 
 enum class TickKind : uint8_t {
@@ -2316,6 +2394,13 @@ struct Command {
     uint32_t buff_uid = 0;
     int32_t groggy_amount = 0;
     uint16_t groggy_selector = 0xFFFFu;
+    uint32_t character_key = 0;
+    uint8_t ally_group = 1;
+    uint8_t spawn_count = 1;
+    bool pacify = false;
+    uint32_t gimmick_key = 0;
+    float prop_scale = 1.0f;
+    char prefab_path[260]{};
 };
 
 struct TickCommand {
@@ -2390,6 +2475,8 @@ struct State {
     using EnqueueImpulseHook = cdal::hooks::FunctionHook<void* (*)(void*, const void*)>;
     using UpdateGroggyHook = cdal::hooks::FunctionHook<void (*)(void*, uint8_t, uint16_t, int32_t)>;
     using SetResScaleHook = cdal::hooks::FunctionHook<void (*)(void*, float)>;
+    using PropagateTargetRecordsHook = cdal::hooks::FunctionHook<void (*)(void*, uint64_t, uint64_t, uint64_t, uint64_t, uint64_t)>;
+    using UpdateTargetKeyHook = cdal::hooks::FunctionHook<int32_t* (*)(void*, int32_t*, uint32_t, uint64_t, uint64_t)>;
     DrainHook* drain_hook = nullptr;
     TimeTickHook* time_hook = nullptr;
     WeatherSimHook* weather_cloud_sim_hook = nullptr;
@@ -2734,12 +2821,90 @@ struct State {
 
     // Optional Phase 2 teleport IDs.
     bool teleport_ready = false;
+    bool server_teleport_3850_ready = false;
     bool ground_snap_ready = false;
     std::uintptr_t addr_init_teleport_desc = 0;
     std::uintptr_t addr_teleport = 0;
+    std::uintptr_t addr_teleport_3850 = 0;
+    std::uintptr_t addr_teleport_ctor_3850 = 0;
+    std::uintptr_t vt_server_tsync = 0;
     std::uintptr_t addr_req_packed_pos = 0;
     std::uintptr_t vt_client_tsync = 0;
     std::uintptr_t off_comp_tsync = 0;
+    // Summon / despawn & non-aggression state
+    bool spawn_ready = false;
+    std::uintptr_t addr_spawn_actor = 0;
+    std::uintptr_t addr_field_guard = 0;
+    std::uintptr_t addr_actor_logout = 0;
+    std::uintptr_t addr_spawn_results_free = 0;
+    std::uintptr_t addr_acquire_ref = 0;
+    std::uintptr_t addr_scope_release = 0;
+    std::uintptr_t addr_char_mgr_instance = 0;
+    std::uintptr_t addr_summon_container = 0;
+    std::uintptr_t addr_summon_container_alt = 0;
+    std::uintptr_t off_summon_tls_alt = 0;
+    std::uintptr_t addr_summon_logout_err = 0;
+    std::uintptr_t addr_empty_string = 0;
+    std::uintptr_t addr_empty_name_hash = 0;
+    std::uintptr_t vt_scope_attacher_base = 0;
+    std::uintptr_t vt_field_guard_base = 0;
+    std::uintptr_t vt_field_attacher_actor = 0;
+    std::atomic<bool> pacify_all_enemies{false};
+    std::atomic<uint32_t> pacified_actor_count{0};
+    SRWLOCK pacify_lock = SRWLOCK_INIT;
+    std::vector<uint32_t> pacified_actor_keys;
+    PropagateTargetRecordsHook* propagate_target_hook = nullptr;
+    UpdateTargetKeyHook* update_target_key_hook = nullptr;
+    struct SpawnedActorRecord {
+        uint32_t actor_key = 0;
+        uint32_t summon_id = 0;
+        uint32_t character_key = 0;
+        uint8_t ally_group = 1;
+        bool pacified = false;
+        float x = 0.0f;
+        float y = 0.0f;
+        float z = 0.0f;
+        bool has_yaw = false;
+        float yaw_deg = 0.0f;
+        uint64_t spawn_ms = 0;
+        bool reposition_pending = false;
+    };
+    SRWLOCK spawned_lock = SRWLOCK_INIT;
+    std::vector<SpawnedActorRecord> spawned_actors;
+    std::atomic<uint32_t> pending_reposition_count{0};
+    // Destructible prop / instant gimmick spawner state
+    bool prop_spawn_ready = false;
+    std::atomic<bool> gimmick_addrs_resolved{false};
+    bool gimmick_info_ready = false;
+    bool breakable_info_ready = false;
+    std::uintptr_t addr_prepare_context = 0;
+    std::uintptr_t addr_instant_gimmick_ctor = 0;
+    std::uintptr_t addr_instant_gimmick_dtor = 0;
+    std::uintptr_t addr_scene_uid_generate = 0;
+    std::uintptr_t addr_gimmick_mgr_instance = 0;
+    std::uintptr_t addr_gimmick_get_by_row = 0;
+    std::uintptr_t addr_gimmick_empty_row = 0;
+    std::uintptr_t addr_breakable_mgr_instance = 0;
+    std::uintptr_t addr_breakable_lookup = 0;
+    std::uintptr_t addr_breakable_empty_row = 0;
+    struct SpawnedPropRecord {
+        uint32_t actor_key = 0;
+        uint32_t summon_id = 0;
+        uint32_t gimmick_key = 0;
+        char prefab_path[260]{};
+        float x = 0.0f;
+        float y = 0.0f;
+        float z = 0.0f;
+        float yaw_deg = 0.0f;
+        float scale = 1.0f;
+        uint64_t spawn_ms = 0;
+    };
+    static constexpr std::size_t max_tracked_props = 128u;
+    std::vector<SpawnedPropRecord> spawned_props;
+    SRWLOCK destructible_catalog_lock = SRWLOCK_INIT;
+    bool destructible_catalog_loaded = false;
+    uint32_t destructible_catalog_cursor = 0;
+    std::vector<DestructiblePropEntry> destructible_catalog_cache;
     std::uintptr_t addr_ground_root_global = 0;
     std::uintptr_t addr_ground_height_fn = 0;
     std::atomic<bool> snap_cancel{false};
@@ -3683,6 +3848,1091 @@ bool seh_apply_inventory_remove(uint32_t target_key, uint16_t bucket, int16_t sl
         enqueue_tick_best_effort(mirror);
     }
     return removed;
+}
+
+bool is_canonical_ptr(std::uintptr_t p) noexcept;
+
+bool seh_move_server_actor_3850(std::uintptr_t actor, float x, float y, float z,
+                                bool has_yaw, float yaw_deg) noexcept {
+    if (!state.server_teleport_3850_ready || !is_canonical_ptr(actor)) return false;
+    using ctor_fn = void* (*)(void* block);
+    using teleport_fn = int32_t* (*)(void* tsync, int32_t* out_err, const void* block);
+
+    float qy = 0.0f, qw = 1.0f;
+    if (has_yaw) {
+        constexpr double deg_to_rad = 0.017453292519943295769;
+        const double half = static_cast<double>(yaw_deg) * deg_to_rad * 0.5;
+        qy = static_cast<float>(std::sin(half));
+        qw = static_cast<float>(std::cos(half));
+    }
+    __try {
+        std::uintptr_t comps = 0, tsync = 0, tsync_vt = 0, tsync_owner = 0;
+        if (!seh_copy(&comps, reinterpret_cast<const void*>(actor + state.off_actor_components), sizeof comps) ||
+            !is_canonical_ptr(comps) ||
+            !seh_copy(&tsync, reinterpret_cast<const void*>(comps + state.off_comp_tsync), sizeof tsync) ||
+            !is_canonical_ptr(tsync) ||
+            !seh_copy(&tsync_vt, reinterpret_cast<const void*>(tsync), sizeof tsync_vt) ||
+            tsync_vt != state.vt_server_tsync ||
+            !seh_copy(&tsync_owner, reinterpret_cast<const void*>(tsync + 8), sizeof tsync_owner) ||
+            tsync_owner != actor) {
+            return false;
+        }
+        alignas(16) unsigned char block[0x100]{};
+        if (reinterpret_cast<ctor_fn>(state.addr_teleport_ctor_3850)(block) != block) return false;
+        const float rot[4]{0.0f, qy, 0.0f, qw};
+        const float pos[3]{x, y, z};
+        const uint64_t zero = 0;
+        std::memcpy(block + 0xB0, rot, sizeof rot);
+        std::memcpy(block + 0xC0, pos, sizeof pos);
+        block[0xE0] = 0;
+        std::memcpy(block + 0xE4, &zero, sizeof zero);
+        block[0xEC] = 1;
+        int32_t err = -1;
+        (void)reinterpret_cast<teleport_fn>(state.addr_teleport_3850)(
+            reinterpret_cast<void*>(tsync), &err, block);
+        return err == 0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+bool seh_apply_server_teleport_3850(uint32_t target_key, float x, float y, float z,
+                                    bool has_yaw, float yaw_deg) noexcept {
+    if (!state.server_teleport_3850_ready || !state.addr_char_mgr_instance ||
+        !state.addr_acquire_ref || !state.addr_scope_release || target_key == 0) {
+        return false;
+    }
+    using lookup_fn = std::uintptr_t (*)(std::uintptr_t, void*, uint32_t);
+    using release_fn = void (*)(void*);
+
+    alignas(8) unsigned char guard[0x20]{};
+    bool held = false;
+    bool moved = false;
+    __try {
+        std::uintptr_t wrapper = 0, char_mgr = 0;
+        if (!seh_copy(&wrapper, reinterpret_cast<const void*>(state.addr_char_mgr_instance), sizeof wrapper) ||
+            !is_canonical_ptr(wrapper) ||
+            !seh_copy(&char_mgr, reinterpret_cast<const void*>(wrapper), sizeof char_mgr) ||
+            !is_canonical_ptr(char_mgr)) {
+            return false;
+        }
+        const auto ret = reinterpret_cast<lookup_fn>(state.addr_acquire_ref)(char_mgr, guard, target_key);
+        held = (ret == reinterpret_cast<std::uintptr_t>(guard)) && (guard[0x10] != 0);
+        std::uintptr_t actor = 0;
+        if (held) std::memcpy(&actor, guard + 8, sizeof actor);
+        std::uintptr_t vt = 0;
+        if (held && is_canonical_ptr(actor) &&
+            seh_copy(&vt, reinterpret_cast<const void*>(actor), sizeof vt) &&
+            (vt == state.vt_server_normal || vt == state.vt_server_child)) {
+            moved = seh_move_server_actor_3850(actor, x, y, z, has_yaw, yaw_deg);
+        }
+        if (held) {
+            held = false;
+            reinterpret_cast<release_fn>(state.addr_scope_release)(guard);
+        }
+        return moved;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        if (held) {
+            __try { reinterpret_cast<release_fn>(state.addr_scope_release)(guard); }
+            __except (EXCEPTION_EXECUTE_HANDLER) {}
+        }
+        return false;
+    }
+}
+
+std::uintptr_t resolve_summon_container_server() noexcept {
+    if (!state.addr_summon_container || !state.addr_summon_container_alt || !state.off_summon_tls_alt) {
+        return 0;
+    }
+    __try {
+        uint8_t alt = 0;
+        const auto tls_arr = reinterpret_cast<const std::uintptr_t*>(__readgsqword(0x58));
+        std::uintptr_t tls_slot = 0;
+        if (tls_arr && seh_copy(&tls_slot, tls_arr, sizeof tls_slot) && is_canonical_ptr(tls_slot)) {
+            (void)seh_copy(&alt, reinterpret_cast<const void*>(tls_slot + state.off_summon_tls_alt), sizeof alt);
+        }
+        std::uintptr_t holder = 0, container = 0;
+        const std::uintptr_t g = alt ? state.addr_summon_container_alt : state.addr_summon_container;
+        if (!seh_copy(&holder, reinterpret_cast<const void*>(g), sizeof holder) || !is_canonical_ptr(holder) ||
+            !seh_copy(&container, reinterpret_cast<const void*>(holder), sizeof container) || !is_canonical_ptr(container)) {
+            return 0;
+        }
+        return container;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return 0;
+    }
+}
+
+void add_pacified_key_locked_internal(uint32_t actor_key) noexcept {
+    if (!actor_key) return;
+    AcquireSRWLockExclusive(&state.pacify_lock);
+    if (std::find(state.pacified_actor_keys.begin(), state.pacified_actor_keys.end(), actor_key) ==
+        state.pacified_actor_keys.end()) {
+        state.pacified_actor_keys.push_back(actor_key);
+        state.pacified_actor_count.store(static_cast<uint32_t>(state.pacified_actor_keys.size()),
+                                         std::memory_order_release);
+    }
+    ReleaseSRWLockExclusive(&state.pacify_lock);
+}
+
+void remove_pacified_key_internal(uint32_t actor_key) noexcept {
+    if (!actor_key) return;
+    AcquireSRWLockExclusive(&state.pacify_lock);
+    auto it = std::find(state.pacified_actor_keys.begin(), state.pacified_actor_keys.end(), actor_key);
+    if (it != state.pacified_actor_keys.end()) {
+        *it = state.pacified_actor_keys.back();
+        state.pacified_actor_keys.pop_back();
+        state.pacified_actor_count.store(static_cast<uint32_t>(state.pacified_actor_keys.size()),
+                                         std::memory_order_release);
+    }
+    ReleaseSRWLockExclusive(&state.pacify_lock);
+}
+
+bool is_actor_key_pacified(uint32_t actor_key) noexcept {
+    if (!actor_key) return false;
+    const uint32_t pkey = state.player_actor_key.load(std::memory_order_acquire);
+    if (pkey != 0 && actor_key == pkey) return false;
+    if (state.pacify_all_enemies.load(std::memory_order_acquire)) return true;
+    if (state.pacified_actor_count.load(std::memory_order_acquire) == 0) return false;
+    AcquireSRWLockShared(&state.pacify_lock);
+    const bool found = std::find(state.pacified_actor_keys.begin(), state.pacified_actor_keys.end(), actor_key) !=
+        state.pacified_actor_keys.end();
+    ReleaseSRWLockShared(&state.pacify_lock);
+    return found;
+}
+
+bool is_actor_ptr_pacified(std::uintptr_t actor_ptr) noexcept {
+    if (!is_canonical_ptr(actor_ptr) || !state.off_actor_key) return false;
+    const auto c_actor = state.client_player_actor.load(std::memory_order_acquire);
+    const auto s_actor = state.server_player_actor.load(std::memory_order_acquire);
+    if ((c_actor && actor_ptr == c_actor) || (s_actor && actor_ptr == s_actor)) return false;
+    uint32_t ak = 0;
+    if (!seh_copy(&ak, reinterpret_cast<const void*>(actor_ptr + state.off_actor_key), sizeof ak) || !ak) {
+        return false;
+    }
+    return is_actor_key_pacified(ak);
+}
+
+bool seh_spawn_actor_server(uint32_t summoner_key, uint32_t character_key, uint8_t ally_group,
+                            bool pacify, float x, float y, float z, bool has_yaw, float yaw_deg) noexcept {
+    if (!state.spawn_ready || summoner_key == 0 || character_key == 0) return false;
+    struct SummonList { void* entries; uint32_t count; uint32_t spare; };
+    struct alignas(16) SummonResults {
+        unsigned char* data;
+        uint32_t count;
+        uint32_t capacity;
+        unsigned char inline_slots[8 * 0x20];
+    };
+    using lookup_fn = std::uintptr_t (*)(std::uintptr_t, void*, uint32_t);
+    using field_guard_fn = void* (*)(std::uintptr_t, void*);
+    using spawn_fn = int32_t* (*)(int32_t*, std::uintptr_t, const uint32_t*, const SummonList*,
+                                  uint32_t, uint32_t, const char*, SummonResults*);
+    using free_fn = void (*)(void*);
+    using unlock_fn = void (*)(std::uintptr_t);
+    using release_fn = void (*)(void*);
+
+    alignas(8) unsigned char guard[0x20]{};
+    alignas(16) unsigned char field[0x80]{};
+    bool held = false;
+    bool field_acquired = false;
+    bool ok = false;
+    __try {
+        std::uintptr_t wrapper = 0, char_mgr = 0;
+        if (!seh_copy(&wrapper, reinterpret_cast<const void*>(state.addr_char_mgr_instance), sizeof wrapper) ||
+            !is_canonical_ptr(wrapper) ||
+            !seh_copy(&char_mgr, reinterpret_cast<const void*>(wrapper), sizeof char_mgr) ||
+            !is_canonical_ptr(char_mgr)) {
+            return false;
+        }
+        const auto ret = reinterpret_cast<lookup_fn>(state.addr_acquire_ref)(char_mgr, guard, summoner_key);
+        held = (ret == reinterpret_cast<std::uintptr_t>(guard)) && (guard[0x10] != 0);
+        std::uintptr_t actor = 0;
+        if (held) std::memcpy(&actor, guard + 8, sizeof actor);
+        std::uintptr_t vt = 0;
+        uint32_t child_id = 0;
+        if (held && is_canonical_ptr(actor) &&
+            seh_copy(&vt, reinterpret_cast<const void*>(actor), sizeof vt) &&
+            vt == state.vt_server_child &&
+            seh_copy(&child_id, reinterpret_cast<const void*>(actor + 0x60), sizeof child_id) && child_id != 0) {
+            if (reinterpret_cast<field_guard_fn>(state.addr_field_guard)(actor, field) == field) {
+                field_acquired = true;
+                const bool field_held = (field[0x10] != 0);
+                std::uintptr_t spawner = 0;
+                std::memcpy(&spawner, field + 8, sizeof spawner);
+                if (field_held && is_canonical_ptr(spawner)) {
+                    uint32_t empty_name_hash = 0;
+                    if (seh_copy(&empty_name_hash, reinterpret_cast<const void*>(state.addr_empty_name_hash), sizeof empty_name_hash)) {
+                        alignas(16) unsigned char entry[0x128]{};
+                        auto put_u8 = [&](std::size_t off, uint8_t v) { entry[off] = v; };
+                        auto put_u16 = [&](std::size_t off, uint16_t v) { std::memcpy(entry + off, &v, sizeof v); };
+                        auto put_u32 = [&](std::size_t off, uint32_t v) { std::memcpy(entry + off, &v, sizeof v); };
+                        auto put_u64 = [&](std::size_t off, uint64_t v) { std::memcpy(entry + off, &v, sizeof v); };
+                        auto put_f32 = [&](std::size_t off, float v) { std::memcpy(entry + off, &v, sizeof v); };
+
+                        put_u64(0x38, state.addr_empty_string);
+                        put_u16(0x40, 0x0401u);
+                        put_u32(0x64, empty_name_hash);
+                        put_u32(0x68, empty_name_hash);
+                        put_u32(0x90, 0xFFFFFFFFu);
+                        put_u64(0xB0, state.addr_empty_string);
+                        put_u32(0xD4, 0xC0A00000u); // -5.0f
+                        put_u64(0xD8, 0x41200000u); // +10.0f
+                        put_u32(0xE4, 0xFFFFu);
+                        put_u8(0xE8, 0);
+                        put_u8(0xF8, 1);            // _logoutDistanceType (entry_3576)
+                        put_u8(0xF9, 2);
+                        // 3576+ DLC default fields:
+                        put_u32(0x34, 0);
+                        put_u8(0xE9, 3);
+                        put_u32(0xEC, 0);
+                        put_u8(0xF0, 0x22);
+                        put_u32(0xF4, 0xFFFFFFFFu);
+
+                        put_u32(0x18, character_key);
+                        put_u8(0x40, 2);            // DeadType TimeLimit
+                        put_u8(0x41, 2);            // RotateType Custom
+                        put_f32(0x2C, 3.14159265f); // face summoner
+                        put_u64(0x48, 600000ULL);
+                        put_u8(0xF9, ally_group);   // 0 = friendly, 1 = enemy
+
+                        float qy = 0.0f, qw = 1.0f;
+                        if (has_yaw) {
+                            constexpr double deg_to_rad = 0.017453292519943295769;
+                            const double half = static_cast<double>(yaw_deg) * deg_to_rad * 0.5;
+                            qy = static_cast<float>(std::sin(half));
+                            qw = static_cast<float>(std::cos(half));
+                        }
+                        const float scale[3]{1.0f, 1.0f, 1.0f};
+                        const float rot[4]{0.0f, qy, 0.0f, qw};
+                        const float pos[3]{x, y, z};
+                        std::memcpy(entry + 0x100, scale, sizeof scale);
+                        std::memcpy(entry + 0x10C, rot, sizeof rot);
+                        std::memcpy(entry + 0x11C, pos, sizeof pos);
+
+                        SummonList list{entry, 1u, 0u};
+                        SummonResults results{};
+                        results.data = results.inline_slots;
+                        results.capacity = 8u;
+                        int32_t spawn_res = -1;
+                        (void)reinterpret_cast<spawn_fn>(state.addr_spawn_actor)(
+                            &spawn_res, spawner, &child_id, &list, 0u, 0u, "BSX.Lua Spawn", &results);
+
+                        const uint64_t now_ms = GetTickCount64();
+                        for (uint32_t i = 0; i < results.count && i < 64u; ++i) {
+                            const auto slot_ptr = reinterpret_cast<std::uintptr_t>(results.data) +
+                                static_cast<std::uintptr_t>(i) * 0x20u;
+                            std::uintptr_t spawned_actor = 0;
+                            if (!seh_copy(&spawned_actor, reinterpret_cast<const void*>(slot_ptr + 8u), sizeof spawned_actor) ||
+                                !is_canonical_ptr(spawned_actor)) {
+                                continue;
+                            }
+                            uint32_t ak = 0, sid = 0;
+                            (void)seh_copy(&ak, reinterpret_cast<const void*>(spawned_actor + state.off_actor_key), sizeof ak);
+                            (void)seh_copy(&sid, reinterpret_cast<const void*>(spawned_actor + 0x60), sizeof sid);
+                            if (ak == 0) ak = sid;
+                            if (sid == 0) sid = ak;
+                            if (ak == 0) continue;
+
+                            if (pacify) {
+                                add_pacified_key_locked_internal(ak);
+                            }
+                            (void)seh_move_server_actor_3850(spawned_actor, x, y, z, has_yaw, yaw_deg);
+
+                            State::SpawnedActorRecord rec{};
+                            rec.actor_key = ak;
+                            rec.summon_id = sid;
+                            rec.character_key = character_key;
+                            rec.ally_group = ally_group;
+                            rec.pacified = pacify;
+                            rec.x = x;
+                            rec.y = y;
+                            rec.z = z;
+                            rec.has_yaw = has_yaw;
+                            rec.yaw_deg = yaw_deg;
+                            rec.spawn_ms = now_ms;
+                            rec.reposition_pending = true;
+                            AcquireSRWLockExclusive(&state.spawned_lock);
+                            state.spawned_actors.push_back(rec);
+                            if (state.spawned_actors.size() > 512u) {
+                                state.spawned_actors.erase(state.spawned_actors.begin());
+                            }
+                            ReleaseSRWLockExclusive(&state.spawned_lock);
+                            state.pending_reposition_count.fetch_add(1u, std::memory_order_release);
+                            ok = true;
+                        }
+                        reinterpret_cast<free_fn>(state.addr_spawn_results_free)(&results);
+                    }
+                }
+                if (field_acquired) {
+                    field_acquired = false;
+                    std::memcpy(field, &state.vt_field_attacher_actor, sizeof(std::uintptr_t));
+                    if (field_held) {
+                        std::uintptr_t lock_obj = 0, lock_vt = 0, unlock_fn_addr = 0;
+                        std::memcpy(&lock_obj, field + 0x28, sizeof lock_obj);
+                        if (is_canonical_ptr(lock_obj) &&
+                            seh_copy(&lock_vt, reinterpret_cast<const void*>(lock_obj), sizeof lock_vt) &&
+                            is_canonical_ptr(lock_vt) &&
+                            seh_copy(&unlock_fn_addr, reinterpret_cast<const void*>(lock_vt + 0x148), sizeof unlock_fn_addr) &&
+                            is_canonical_ptr(unlock_fn_addr)) {
+                            reinterpret_cast<unlock_fn>(unlock_fn_addr)(lock_obj);
+                        }
+                    }
+                    std::memcpy(field, &state.vt_field_guard_base, sizeof(std::uintptr_t));
+                    std::memcpy(field, &state.vt_scope_attacher_base, sizeof(std::uintptr_t));
+                    reinterpret_cast<release_fn>(state.addr_scope_release)(field);
+                }
+            }
+        }
+        if (held) {
+            held = false;
+            reinterpret_cast<release_fn>(state.addr_scope_release)(guard);
+        }
+        return ok;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        if (field_acquired) {
+            __try {
+                std::memcpy(field, &state.vt_scope_attacher_base, sizeof(std::uintptr_t));
+                reinterpret_cast<release_fn>(state.addr_scope_release)(field);
+            } __except (EXCEPTION_EXECUTE_HANDLER) {}
+        }
+        if (held) {
+            __try { reinterpret_cast<release_fn>(state.addr_scope_release)(guard); }
+            __except (EXCEPTION_EXECUTE_HANDLER) {}
+        }
+        return ok;
+    }
+}
+
+bool seh_despawn_one_server(uint32_t key_or_sid) noexcept {
+    if (!state.spawn_ready || key_or_sid == 0) return false;
+    uint32_t target_sid = key_or_sid;
+    uint32_t matched_ak = key_or_sid;
+    AcquireSRWLockShared(&state.spawned_lock);
+    for (const auto& r : state.spawned_actors) {
+        if (r.actor_key == key_or_sid || r.summon_id == key_or_sid) {
+            target_sid = r.summon_id ? r.summon_id : r.actor_key;
+            matched_ak = r.actor_key ? r.actor_key : target_sid;
+            break;
+        }
+    }
+    ReleaseSRWLockShared(&state.spawned_lock);
+
+    const std::uintptr_t container = resolve_summon_container_server();
+    if (!container) return false;
+
+    using summon_lookup_fn = void* (*)(std::uintptr_t, void*, uint32_t);
+    using logout_fn = void (*)(std::uintptr_t, int32_t*, uint8_t, uint32_t);
+    using release_fn = void (*)(void*);
+
+    alignas(16) unsigned char guard[0x40]{};
+    bool held = false;
+    bool logged_out = false;
+    bool logout_guard_active = false;
+    bool prev_allow_logout = false;
+    __try {
+        std::uintptr_t vt = 0, lookup_addr = 0;
+        if (!seh_copy(&vt, reinterpret_cast<const void*>(container), sizeof vt) || !is_canonical_ptr(vt) ||
+            !seh_copy(&lookup_addr, reinterpret_cast<const void*>(vt + 0x20), sizeof lookup_addr) ||
+            !is_canonical_ptr(lookup_addr)) {
+            return false;
+        }
+        void* ret = reinterpret_cast<summon_lookup_fn>(lookup_addr)(container, guard, target_sid);
+        held = (ret == guard) && (guard[0x10] != 0);
+        std::uintptr_t actor = 0;
+        if (held) std::memcpy(&actor, guard + 8, sizeof actor);
+        uint32_t sid_read = 0, ak_read = 0;
+        if (held && is_canonical_ptr(actor) &&
+            seh_copy(&sid_read, reinterpret_cast<const void*>(actor + 0x60), sizeof sid_read) &&
+            sid_read == target_sid) {
+            (void)seh_copy(&ak_read, reinterpret_cast<const void*>(actor + state.off_actor_key), sizeof ak_read);
+            if (ak_read) matched_ak = ak_read;
+            uint32_t err_code = 0;
+            (void)seh_copy(&err_code, reinterpret_cast<const void*>(state.addr_summon_logout_err), sizeof err_code);
+            int32_t out_err = -1;
+            prev_allow_logout = blood_physics_runtime::set_allow_explicit_logout(true);
+            logout_guard_active = true;
+            reinterpret_cast<logout_fn>(state.addr_actor_logout)(actor, &out_err, 0x29u, err_code);
+            (void)blood_physics_runtime::set_allow_explicit_logout(prev_allow_logout);
+            logout_guard_active = false;
+            logged_out = true;
+        }
+        if (held) {
+            held = false;
+            std::memcpy(guard, &state.vt_scope_attacher_base, sizeof(std::uintptr_t));
+            reinterpret_cast<release_fn>(state.addr_scope_release)(guard);
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        if (logout_guard_active) {
+            (void)blood_physics_runtime::set_allow_explicit_logout(prev_allow_logout);
+            logout_guard_active = false;
+        }
+        if (held) {
+            __try {
+                std::memcpy(guard, &state.vt_scope_attacher_base, sizeof(std::uintptr_t));
+                reinterpret_cast<release_fn>(state.addr_scope_release)(guard);
+            } __except (EXCEPTION_EXECUTE_HANDLER) {}
+        }
+    }
+
+    if (logged_out) {
+        remove_pacified_key_internal(matched_ak);
+        AcquireSRWLockExclusive(&state.spawned_lock);
+        state.spawned_actors.erase(
+            std::remove_if(state.spawned_actors.begin(), state.spawned_actors.end(),
+                           [&](const State::SpawnedActorRecord& r) {
+                               return r.actor_key == matched_ak || r.summon_id == target_sid || r.actor_key == key_or_sid;
+                           }),
+            state.spawned_actors.end());
+        ReleaseSRWLockExclusive(&state.spawned_lock);
+    }
+    return logged_out;
+}
+
+void ensure_gimmick_info_addrs() noexcept {
+    if (state.gimmick_addrs_resolved.load(std::memory_order_acquire)) return;
+    auto grab = [](uint32_t id, std::uintptr_t& out) {
+        out = 0;
+        if (cdal_build_supports(id, 0)) out = cdal_address(id);
+        return out != 0;
+    };
+    const bool have_gimmick =
+        grab(cdal::ids::GimmickInfoManager::sInstance, state.addr_gimmick_mgr_instance) &&
+        grab(cdal::ids::GimmickInfo::GetByRow, state.addr_gimmick_get_by_row) &&
+        grab(cdal::ids::GimmickInfo::sEmptyRow, state.addr_gimmick_empty_row);
+    const bool have_breakable =
+        grab(cdal::ids::BreakableObjectInfoManager::sInstance, state.addr_breakable_mgr_instance) &&
+        grab(cdal::ids::BreakableObjectInfoManager::Lookup, state.addr_breakable_lookup) &&
+        grab(cdal::ids::BreakableObjectInfo::sEmptyRow, state.addr_breakable_empty_row);
+    state.gimmick_info_ready = have_gimmick;
+    state.breakable_info_ready = have_breakable;
+    state.gimmick_addrs_resolved.store(true, std::memory_order_release);
+}
+
+bool validate_prop_prefab_path(std::string_view path, std::string& error) {
+    if (path.empty()) {
+        error = "prefab_path must be a non-empty string";
+        return false;
+    }
+    if (path.size() > 256u) {
+        error = "prefab_path exceeds 256 bytes";
+        return false;
+    }
+    if (path.size() < 8u || path.substr(0, 8) != "/object/") {
+        error = "prefab_path must start with '/object/'";
+        return false;
+    }
+    if (path.find("..") != std::string_view::npos) {
+        error = "prefab_path must not contain '..'";
+        return false;
+    }
+    for (unsigned char c : path) {
+        if (c < 0x20u || c > 0x7Eu || c == '\\') {
+            error = "prefab_path must contain only printable ASCII characters without backslashes";
+            return false;
+        }
+    }
+    return true;
+}
+
+bool seh_copy_cstr_prop(std::uintptr_t src_addr, char* dst, std::size_t cap) noexcept {
+    if (!dst || cap == 0u) return false;
+    dst[0] = '\0';
+    if (!is_canonical_ptr(src_addr)) return false;
+    __try {
+        const auto* p = reinterpret_cast<const unsigned char*>(src_addr);
+        std::size_t n = 0;
+        while (n + 1u < cap) {
+            const unsigned char ch = p[n];
+            if (ch == 0u) {
+                dst[n] = '\0';
+                return n > 0u;
+            }
+            if (ch < 0x20u || ch > 0x7Eu) {
+                dst[0] = '\0';
+                return false;
+            }
+            dst[n++] = static_cast<char>(ch);
+        }
+        dst[0] = '\0';
+        return false;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        dst[0] = '\0';
+        return false;
+    }
+}
+
+bool seh_lookup_gimmick_prefab_by_key(uint32_t gimmick_key, char out_path[260]) noexcept {
+    out_path[0] = '\0';
+    if (!state.gimmick_info_ready || gimmick_key == 0u) return false;
+    using get_by_row_fn = const void* (*)(std::uintptr_t, uint32_t);
+    __try {
+        std::uintptr_t mgr = 0;
+        if (!seh_copy(&mgr, reinterpret_cast<const void*>(state.addr_gimmick_mgr_instance), sizeof mgr) ||
+            !is_canonical_ptr(mgr)) {
+            return false;
+        }
+        uint32_t entry_count = 0, bucket_count = 0;
+        std::uintptr_t buckets_ptr = 0, entries_ptr = 0;
+        if (!seh_copy(&bucket_count, reinterpret_cast<const void*>(mgr + 0x48u), sizeof bucket_count) ||
+            !seh_copy(&entry_count, reinterpret_cast<const void*>(mgr + 0x4Cu), sizeof entry_count) ||
+            entry_count == 0u || bucket_count == 0u ||
+            !seh_copy(&buckets_ptr, reinterpret_cast<const void*>(mgr + 0x58u), sizeof buckets_ptr) ||
+            !seh_copy(&entries_ptr, reinterpret_cast<const void*>(mgr + 0x60u), sizeof entries_ptr) ||
+            !is_canonical_ptr(buckets_ptr) || !is_canonical_ptr(entries_ptr)) {
+            return false;
+        }
+        const uint32_t bidx = gimmick_key % bucket_count;
+        const std::uintptr_t bucket = buckets_ptr + (static_cast<std::uintptr_t>(bidx) << 8u);
+        uint32_t bcount = 0;
+        if (!seh_copy(&bcount, reinterpret_cast<const void*>(bucket), sizeof bcount) ||
+            bcount == 0u || bcount > 31u) {
+            return false;
+        }
+        uint16_t found_row = 0xFFFFu;
+        for (uint32_t i = 0; i < bcount; ++i) {
+            uint32_t pair[2]{};
+            if (!seh_copy(pair, reinterpret_cast<const void*>(bucket + 8u + static_cast<std::uintptr_t>(i) * 8u), sizeof pair))
+                break;
+            if (pair[0] != gimmick_key) continue;
+            std::uintptr_t ent = 0;
+            if (!seh_copy(&ent, reinterpret_cast<const void*>(entries_ptr + static_cast<std::uintptr_t>(pair[1]) * 8u), sizeof ent) ||
+                !is_canonical_ptr(ent)) {
+                continue;
+            }
+            uint32_t ent_key = 0;
+            uint16_t ent_row = 0xFFFFu;
+            if (seh_copy(&ent_key, reinterpret_cast<const void*>(ent + 4u), sizeof ent_key) &&
+                ent_key == gimmick_key &&
+                seh_copy(&ent_row, reinterpret_cast<const void*>(ent + 8u), sizeof ent_row)) {
+                found_row = ent_row;
+                break;
+            }
+        }
+        if (found_row == 0xFFFFu) return false;
+        const void* row_ptr = reinterpret_cast<get_by_row_fn>(state.addr_gimmick_get_by_row)(mgr, found_row);
+        const void* empty_ptr = nullptr;
+        (void)seh_copy(&empty_ptr, reinterpret_cast<const void*>(state.addr_gimmick_empty_row), sizeof empty_ptr);
+        const auto row_addr = reinterpret_cast<std::uintptr_t>(row_ptr);
+        if (!is_canonical_ptr(row_addr) || row_ptr == empty_ptr) return false;
+        std::uintptr_t str_slot = 0, cstr_addr = 0;
+        if (!seh_copy(&str_slot, reinterpret_cast<const void*>(row_addr + 0x18u), sizeof str_slot) ||
+            !is_canonical_ptr(str_slot) ||
+            !seh_copy(&cstr_addr, reinterpret_cast<const void*>(str_slot), sizeof cstr_addr)) {
+            return false;
+        }
+        return seh_copy_cstr_prop(cstr_addr, out_path, 260u);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        out_path[0] = '\0';
+        return false;
+    }
+}
+
+struct DestructibleRowPod {
+    uint32_t row = 0;
+    uint32_t gimmick_key = 0;
+    uint16_t breakable_id = 0xFFFFu;
+    uint8_t break_level = 0xBu;
+    float mass = 0.0f;
+    float init_scale = 1.0f;
+    char prefab_path[260]{};
+};
+
+bool seh_read_gimmick_row_count(uint32_t& out_count) noexcept {
+    out_count = 0;
+    if (!state.gimmick_info_ready) return false;
+    __try {
+        std::uintptr_t mgr = 0;
+        if (!seh_copy(&mgr, reinterpret_cast<const void*>(state.addr_gimmick_mgr_instance), sizeof mgr) ||
+            !is_canonical_ptr(mgr)) {
+            return false;
+        }
+        uint32_t cnt = 0;
+        if (!seh_copy(&cnt, reinterpret_cast<const void*>(mgr + 0x20u), sizeof cnt) || cnt == 0u || cnt > 65535u) {
+            return false;
+        }
+        out_count = cnt;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        out_count = 0;
+        return false;
+    }
+}
+
+bool seh_read_destructible_gimmick_row(uint32_t row, DestructibleRowPod& out) noexcept {
+    out = {};
+    if (!state.gimmick_info_ready) return false;
+    using get_by_row_fn = const void* (*)(std::uintptr_t, uint32_t);
+    using breakable_lookup_fn = const void* (*)(std::uintptr_t, uint16_t);
+    __try {
+        std::uintptr_t mgr = 0;
+        if (!seh_copy(&mgr, reinterpret_cast<const void*>(state.addr_gimmick_mgr_instance), sizeof mgr) ||
+            !is_canonical_ptr(mgr)) {
+            return false;
+        }
+        const void* row_ptr = reinterpret_cast<get_by_row_fn>(state.addr_gimmick_get_by_row)(mgr, row);
+        const void* empty_ptr = nullptr;
+        (void)seh_copy(&empty_ptr, reinterpret_cast<const void*>(state.addr_gimmick_empty_row), sizeof empty_ptr);
+        const auto row_addr = reinterpret_cast<std::uintptr_t>(row_ptr);
+        if (!is_canonical_ptr(row_addr) || row_ptr == empty_ptr) return false;
+
+        uint8_t is_blocked = 1u;
+        if (!seh_copy(&is_blocked, reinterpret_cast<const void*>(row_addr + 0x10u), sizeof is_blocked) || is_blocked != 0u) {
+            return false;
+        }
+        uint16_t breakable_id = 0xFFFFu;
+        if (!seh_copy(&breakable_id, reinterpret_cast<const void*>(row_addr + 0x2DAu), sizeof breakable_id) ||
+            breakable_id == 0xFFFFu) {
+            return false;
+        }
+        uint8_t break_lv = 1u;
+        if (state.breakable_info_ready) {
+            std::uintptr_t bmgr = 0;
+            if (!seh_copy(&bmgr, reinterpret_cast<const void*>(state.addr_breakable_mgr_instance), sizeof bmgr) ||
+                !is_canonical_ptr(bmgr)) {
+                return false;
+            }
+            const void* brow = reinterpret_cast<breakable_lookup_fn>(state.addr_breakable_lookup)(bmgr, breakable_id);
+            if (!brow) {
+                (void)seh_copy(&brow, reinterpret_cast<const void*>(state.addr_breakable_empty_row), sizeof brow);
+            }
+            const auto brow_addr = reinterpret_cast<std::uintptr_t>(brow);
+            if (!is_canonical_ptr(brow_addr)) return false;
+            if (!seh_copy(&break_lv, reinterpret_cast<const void*>(brow_addr + 0x09u), sizeof break_lv) || break_lv >= 0xBu) {
+                return false;
+            }
+        }
+        std::uintptr_t str_slot = 0, cstr_addr = 0;
+        if (!seh_copy(&str_slot, reinterpret_cast<const void*>(row_addr + 0x18u), sizeof str_slot) ||
+            !is_canonical_ptr(str_slot) ||
+            !seh_copy(&cstr_addr, reinterpret_cast<const void*>(str_slot), sizeof cstr_addr) ||
+            !seh_copy_cstr_prop(cstr_addr, out.prefab_path, sizeof out.prefab_path)) {
+            return false;
+        }
+        if (std::strncmp(out.prefab_path, "/object/", 8) != 0) return false;
+
+        uint32_t gkey = 0;
+        float mass = 0.0f, iscale = 1.0f;
+        (void)seh_copy(&gkey, reinterpret_cast<const void*>(row_addr + 0x08u), sizeof gkey);
+        (void)seh_copy(&mass, reinterpret_cast<const void*>(row_addr + 0x284u), sizeof mass);
+        (void)seh_copy(&iscale, reinterpret_cast<const void*>(row_addr + 0x2CCu), sizeof iscale);
+        out.row = row;
+        out.gimmick_key = gkey;
+        out.breakable_id = breakable_id;
+        out.break_level = break_lv;
+        out.mass = std::isfinite(mass) ? mass : 0.0f;
+        out.init_scale = (std::isfinite(iscale) && iscale > 0.0f) ? iscale : 1.0f;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        out = {};
+        return false;
+    }
+}
+
+bool seh_spawn_prop_core(uint32_t summoner_key, const char* prefab_path,
+                         float x, float y, float z, bool has_yaw, float yaw_deg,
+                         float scale, uint32_t& out_ak, uint32_t& out_sid) noexcept {
+    out_ak = 0;
+    out_sid = 0;
+    if (!state.prop_spawn_ready || summoner_key == 0u || !prefab_path || prefab_path[0] == '\0') return false;
+
+    struct Transform40 {
+        float scale[3];
+        float rot[4];
+        float pos[3];
+    };
+    static_assert(sizeof(Transform40) == 0x28u);
+    struct DescList {
+        void** data;
+        uint32_t count;
+        uint32_t pad;
+    };
+    struct alignas(16) OutActors {
+        void* data;
+        uint32_t count;
+        uint32_t cap;
+        unsigned char buf[0x40];
+    };
+
+    using lookup_fn = std::uintptr_t (*)(std::uintptr_t, void*, uint32_t);
+    using field_guard_fn = void* (*)(std::uintptr_t, void*);
+    using desc_ctor_fn = void* (*)(void*, uint64_t, uint8_t);
+    using desc_dtor_fn = void (*)(void*);
+    using gen_uid_fn = uint64_t* (*)(uint64_t*);
+    using prepare_ctx_fn = int32_t* (*)(void*, int32_t*, std::uintptr_t, const char*,
+                                        const uint64_t*, const void*, uint32_t,
+                                        const Transform40*, const char*);
+    using validate_fn = int32_t* (*)(void*, int32_t*);
+    using spawner_spawn_fn = int32_t* (*)(std::uintptr_t, int32_t*, const DescList*, OutActors*);
+    using unlock_fn = void (*)(std::uintptr_t);
+    using release_fn = void (*)(void*);
+
+    alignas(8) unsigned char guard[0x20]{};
+    alignas(16) unsigned char field[0x80]{};
+    alignas(16) unsigned char desc[0x600]{};
+    bool held = false;
+    bool field_acquired = false;
+    bool field_held = false;
+    bool desc_constructed = false;
+    bool ok = false;
+
+    __try {
+        std::uintptr_t wrapper = 0, char_mgr = 0;
+        if (!seh_copy(&wrapper, reinterpret_cast<const void*>(state.addr_char_mgr_instance), sizeof wrapper) ||
+            !is_canonical_ptr(wrapper) ||
+            !seh_copy(&char_mgr, reinterpret_cast<const void*>(wrapper), sizeof char_mgr) ||
+            !is_canonical_ptr(char_mgr)) {
+            return false;
+        }
+        const auto ret = reinterpret_cast<lookup_fn>(state.addr_acquire_ref)(char_mgr, guard, summoner_key);
+        held = (ret == reinterpret_cast<std::uintptr_t>(guard)) && (guard[0x10] != 0);
+        std::uintptr_t actor = 0;
+        if (held) std::memcpy(&actor, guard + 8, sizeof actor);
+        std::uintptr_t vt = 0;
+        uint32_t child_id = 0;
+        if (held && is_canonical_ptr(actor) &&
+            seh_copy(&vt, reinterpret_cast<const void*>(actor), sizeof vt) &&
+            vt == state.vt_server_child &&
+            seh_copy(&child_id, reinterpret_cast<const void*>(actor + 0x60), sizeof child_id) && child_id != 0) {
+            if (reinterpret_cast<field_guard_fn>(state.addr_field_guard)(actor, field) == field) {
+                field_acquired = true;
+                field_held = (field[0x10] != 0);
+                std::uintptr_t spawner = 0;
+                std::memcpy(&spawner, field + 8, sizeof spawner);
+                uint32_t empty_name_hash = 0;
+                if (field_held && is_canonical_ptr(spawner) &&
+                    seh_copy(&empty_name_hash, reinterpret_cast<const void*>(state.addr_empty_name_hash), sizeof empty_name_hash)) {
+                    (void)reinterpret_cast<desc_ctor_fn>(state.addr_instant_gimmick_ctor)(desc, 0ULL, 0x0Fu);
+                    desc_constructed = true;
+
+                    alignas(16) uint64_t scene_uid[2]{};
+                    uint64_t* uid_ptr = reinterpret_cast<gen_uid_fn>(state.addr_scene_uid_generate)(scene_uid);
+                    if (!uid_ptr) uid_ptr = scene_uid;
+
+                    const float clamped_scale = std::clamp(scale, 0.25f, 3.0f);
+                    float qy = 0.0f, qw = 1.0f;
+                    if (has_yaw) {
+                        constexpr double deg_to_rad = 0.017453292519943295769;
+                        const double half = static_cast<double>(yaw_deg) * deg_to_rad * 0.5;
+                        qy = static_cast<float>(std::sin(half));
+                        qw = static_cast<float>(std::cos(half));
+                    }
+                    Transform40 tf{};
+                    tf.scale[0] = clamped_scale;
+                    tf.scale[1] = clamped_scale;
+                    tf.scale[2] = clamped_scale;
+                    tf.rot[0] = 0.0f;
+                    tf.rot[1] = qy;
+                    tf.rot[2] = 0.0f;
+                    tf.rot[3] = qw;
+                    tf.pos[0] = x;
+                    tf.pos[1] = y;
+                    tf.pos[2] = z;
+                    alignas(16) unsigned char zero_guid16[16]{};
+
+                    int32_t prep_err = -1;
+                    int32_t* prep_ret = reinterpret_cast<prepare_ctx_fn>(state.addr_prepare_context)(
+                        desc + 0xD8u, &prep_err, spawner, prefab_path,
+                        uid_ptr, zero_guid16, 0u, &tf, "");
+                    if (prep_ret && *prep_ret == 0 && prep_err == 0) {
+                        std::memcpy(desc + 0x4F0u, &empty_name_hash, sizeof empty_name_hash);
+                        // PF-108: leave CreateServerActorDesc_InstantGimmick + 0x52C (summonerActorId) at 0 so spawned
+                        // world props stay neutral instead of inheriting the player as summoner (which forces
+                        // GimmickComponent + 0x412 check_ally_to_break = 1 and causes ClientBreakDispatch AllyCheck
+                        // to reject all player melee and radial-break attacks).
+                        const uint32_t neutral_summoner_id = 0u;
+                        std::memcpy(desc + 0x52Cu, &neutral_summoner_id, sizeof neutral_summoner_id);
+                        std::uintptr_t sub = 0;
+                        std::memcpy(&sub, desc + 0xF0u, sizeof sub);
+                        if (is_canonical_ptr(sub)) {
+                            std::memcpy(reinterpret_cast<void*>(sub + 0x390u), &empty_name_hash, sizeof empty_name_hash);
+                        }
+
+                        std::uintptr_t desc_vt = 0, val_addr = 0;
+                        if (seh_copy(&desc_vt, desc, sizeof desc_vt) && is_canonical_ptr(desc_vt) &&
+                            seh_copy(&val_addr, reinterpret_cast<const void*>(desc_vt + 0x30u), sizeof val_addr) &&
+                            is_canonical_ptr(val_addr)) {
+                            int32_t val_err = -1;
+                            (void)reinterpret_cast<validate_fn>(val_addr)(desc, &val_err);
+                            if (val_err == 0) {
+                                std::uintptr_t spawner_vt = 0, spawn_addr = 0;
+                                if (seh_copy(&spawner_vt, reinterpret_cast<const void*>(spawner), sizeof spawner_vt) &&
+                                    is_canonical_ptr(spawner_vt) &&
+                                    seh_copy(&spawn_addr, reinterpret_cast<const void*>(spawner_vt + 0x88u), sizeof spawn_addr) &&
+                                    is_canonical_ptr(spawn_addr)) {
+                                    void* desc_ptr = desc;
+                                    DescList dlist{&desc_ptr, 1u, 0u};
+                                    OutActors out_actors{};
+                                    out_actors.data = out_actors.buf;
+                                    out_actors.cap = 8u;
+                                    int32_t spawn_err = -1;
+                                    int32_t* spawn_ret = reinterpret_cast<spawner_spawn_fn>(spawn_addr)(
+                                        spawner, &spawn_err, &dlist, &out_actors);
+                                    if (spawn_ret && *spawn_ret == 0) {
+                                        if (desc[0x20] != 0) {
+                                            std::uintptr_t spawned_actor = 0;
+                                            std::memcpy(&spawned_actor, desc + 0x18u, sizeof spawned_actor);
+                                            if (is_canonical_ptr(spawned_actor)) {
+                                                uint32_t ak = 0, sid = 0;
+                                                (void)seh_copy(&ak, reinterpret_cast<const void*>(spawned_actor + state.off_actor_key), sizeof ak);
+                                                (void)seh_copy(&sid, reinterpret_cast<const void*>(spawned_actor + 0x60u), sizeof sid);
+                                                if (ak == 0u) ak = sid;
+                                                if (sid == 0u) sid = ak;
+                                                if (ak != 0u) {
+                                                    out_ak = ak;
+                                                    out_sid = sid;
+                                                    ok = true;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (desc_constructed) {
+                        desc_constructed = false;
+                        reinterpret_cast<desc_dtor_fn>(state.addr_instant_gimmick_dtor)(desc);
+                    }
+                }
+                if (field_acquired) {
+                    field_acquired = false;
+                    std::memcpy(field, &state.vt_field_attacher_actor, sizeof(std::uintptr_t));
+                    if (field_held) {
+                        std::uintptr_t lock_obj = 0, lock_vt = 0, unlock_fn_addr = 0;
+                        std::memcpy(&lock_obj, field + 0x28, sizeof lock_obj);
+                        if (is_canonical_ptr(lock_obj) &&
+                            seh_copy(&lock_vt, reinterpret_cast<const void*>(lock_obj), sizeof lock_vt) &&
+                            is_canonical_ptr(lock_vt) &&
+                            seh_copy(&unlock_fn_addr, reinterpret_cast<const void*>(lock_vt + 0x148), sizeof unlock_fn_addr) &&
+                            is_canonical_ptr(unlock_fn_addr)) {
+                            reinterpret_cast<unlock_fn>(unlock_fn_addr)(lock_obj);
+                        }
+                    }
+                    std::memcpy(field, &state.vt_field_guard_base, sizeof(std::uintptr_t));
+                    std::memcpy(field, &state.vt_scope_attacher_base, sizeof(std::uintptr_t));
+                    reinterpret_cast<release_fn>(state.addr_scope_release)(field);
+                }
+            }
+        }
+        if (held) {
+            held = false;
+            reinterpret_cast<release_fn>(state.addr_scope_release)(guard);
+        }
+        return ok;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        if (desc_constructed) {
+            desc_constructed = false;
+            __try { reinterpret_cast<desc_dtor_fn>(state.addr_instant_gimmick_dtor)(desc); }
+            __except (EXCEPTION_EXECUTE_HANDLER) {}
+        }
+        if (field_acquired) {
+            field_acquired = false;
+            __try {
+                std::memcpy(field, &state.vt_field_attacher_actor, sizeof(std::uintptr_t));
+                if (field_held) {
+                    std::uintptr_t lock_obj = 0, lock_vt = 0, unlock_fn_addr = 0;
+                    std::memcpy(&lock_obj, field + 0x28, sizeof lock_obj);
+                    if (is_canonical_ptr(lock_obj) &&
+                        seh_copy(&lock_vt, reinterpret_cast<const void*>(lock_obj), sizeof lock_vt) &&
+                        is_canonical_ptr(lock_vt) &&
+                        seh_copy(&unlock_fn_addr, reinterpret_cast<const void*>(lock_vt + 0x148), sizeof unlock_fn_addr) &&
+                        is_canonical_ptr(unlock_fn_addr)) {
+                        reinterpret_cast<unlock_fn>(unlock_fn_addr)(lock_obj);
+                    }
+                }
+                std::memcpy(field, &state.vt_field_guard_base, sizeof(std::uintptr_t));
+                std::memcpy(field, &state.vt_scope_attacher_base, sizeof(std::uintptr_t));
+                reinterpret_cast<release_fn>(state.addr_scope_release)(field);
+            } __except (EXCEPTION_EXECUTE_HANDLER) {}
+        }
+        if (held) {
+            held = false;
+            __try { reinterpret_cast<release_fn>(state.addr_scope_release)(guard); }
+            __except (EXCEPTION_EXECUTE_HANDLER) {}
+        }
+        return ok;
+    }
+}
+
+bool seh_despawn_prop_one_server(uint32_t key_or_sid) noexcept {
+    if (!state.prop_spawn_ready || key_or_sid == 0u) return false;
+    uint32_t target_sid = key_or_sid;
+    uint32_t matched_ak = key_or_sid;
+    AcquireSRWLockShared(&state.spawned_lock);
+    for (const auto& r : state.spawned_props) {
+        if (r.actor_key == key_or_sid || r.summon_id == key_or_sid) {
+            target_sid = r.summon_id ? r.summon_id : r.actor_key;
+            matched_ak = r.actor_key ? r.actor_key : target_sid;
+            break;
+        }
+    }
+    ReleaseSRWLockShared(&state.spawned_lock);
+
+    const std::uintptr_t container = resolve_summon_container_server();
+    bool logged_out = false;
+    if (container) {
+        using summon_lookup_fn = void* (*)(std::uintptr_t, void*, uint32_t);
+        using logout_fn = void (*)(std::uintptr_t, int32_t*, uint8_t, uint32_t);
+        using release_fn = void (*)(void*);
+
+        alignas(16) unsigned char guard[0x40]{};
+        bool held = false;
+        bool logout_guard_active = false;
+        bool prev_allow_logout = false;
+        __try {
+            std::uintptr_t vt = 0, lookup_addr = 0;
+            if (seh_copy(&vt, reinterpret_cast<const void*>(container), sizeof vt) && is_canonical_ptr(vt) &&
+                seh_copy(&lookup_addr, reinterpret_cast<const void*>(vt + 0x20), sizeof lookup_addr) &&
+                is_canonical_ptr(lookup_addr)) {
+                void* ret = reinterpret_cast<summon_lookup_fn>(lookup_addr)(container, guard, target_sid);
+                held = (ret == guard) && (guard[0x10] != 0);
+                std::uintptr_t actor = 0;
+                if (held) std::memcpy(&actor, guard + 8, sizeof actor);
+                uint32_t sid_read = 0, ak_read = 0;
+                if (held && is_canonical_ptr(actor) &&
+                    seh_copy(&sid_read, reinterpret_cast<const void*>(actor + 0x60), sizeof sid_read) &&
+                    sid_read == target_sid) {
+                    (void)seh_copy(&ak_read, reinterpret_cast<const void*>(actor + state.off_actor_key), sizeof ak_read);
+                    if (ak_read) matched_ak = ak_read;
+                    uint32_t err_code = 0;
+                    (void)seh_copy(&err_code, reinterpret_cast<const void*>(state.addr_summon_logout_err), sizeof err_code);
+                    int32_t out_err = -1;
+                    prev_allow_logout = blood_physics_runtime::set_allow_explicit_logout(true);
+                    logout_guard_active = true;
+                    reinterpret_cast<logout_fn>(state.addr_actor_logout)(actor, &out_err, 0x29u, err_code);
+                    (void)blood_physics_runtime::set_allow_explicit_logout(prev_allow_logout);
+                    logout_guard_active = false;
+                    logged_out = true;
+                }
+                if (held) {
+                    held = false;
+                    std::memcpy(guard, &state.vt_scope_attacher_base, sizeof(std::uintptr_t));
+                    reinterpret_cast<release_fn>(state.addr_scope_release)(guard);
+                }
+            }
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            if (logout_guard_active) {
+                (void)blood_physics_runtime::set_allow_explicit_logout(prev_allow_logout);
+                logout_guard_active = false;
+            }
+            if (held) {
+                __try {
+                    std::memcpy(guard, &state.vt_scope_attacher_base, sizeof(std::uintptr_t));
+                    reinterpret_cast<release_fn>(state.addr_scope_release)(guard);
+                } __except (EXCEPTION_EXECUTE_HANDLER) {}
+            }
+        }
+    }
+
+    // Always remove from tracking even if the prop was already broken or destroyed by gameplay.
+    AcquireSRWLockExclusive(&state.spawned_lock);
+    state.spawned_props.erase(
+        std::remove_if(state.spawned_props.begin(), state.spawned_props.end(),
+                       [&](const State::SpawnedPropRecord& r) {
+                           return r.actor_key == matched_ak || r.summon_id == target_sid || r.actor_key == key_or_sid;
+                       }),
+        state.spawned_props.end());
+    ReleaseSRWLockExclusive(&state.spawned_lock);
+    return logged_out;
+}
+
+bool spawn_prop_server(uint32_t summoner_key, uint32_t gimmick_key, const char* prefab_path,
+                       float x, float y, float z, bool has_yaw, float yaw_deg, float scale) noexcept {
+    uint32_t ak = 0, sid = 0;
+    if (!seh_spawn_prop_core(summoner_key, prefab_path, x, y, z, has_yaw, yaw_deg, scale, ak, sid)) {
+        return false;
+    }
+    uint32_t evict_sid = 0;
+    State::SpawnedPropRecord rec{};
+    rec.actor_key = ak;
+    rec.summon_id = sid;
+    rec.gimmick_key = gimmick_key;
+    std::strncpy(rec.prefab_path, prefab_path, sizeof(rec.prefab_path) - 1u);
+    rec.prefab_path[sizeof(rec.prefab_path) - 1u] = '\0';
+    rec.x = x;
+    rec.y = y;
+    rec.z = z;
+    rec.yaw_deg = has_yaw ? yaw_deg : 0.0f;
+    rec.scale = std::clamp(scale, 0.25f, 3.0f);
+    rec.spawn_ms = GetTickCount64();
+    AcquireSRWLockExclusive(&state.spawned_lock);
+    if (state.spawned_props.size() >= State::max_tracked_props) {
+        evict_sid = state.spawned_props.front().summon_id ? state.spawned_props.front().summon_id
+                                                          : state.spawned_props.front().actor_key;
+        state.spawned_props.erase(state.spawned_props.begin());
+    }
+    state.spawned_props.push_back(rec);
+    ReleaseSRWLockExclusive(&state.spawned_lock);
+    if (evict_sid != 0u) {
+        (void)seh_despawn_prop_one_server(evict_sid);
+    }
+    return true;
+}
+
+void seh_reposition_summoned_3850(std::uintptr_t container, uint32_t sid,
+                                  float x, float y, float z,
+                                  bool has_yaw, float yaw_deg) noexcept {
+    using summon_lookup_fn = void* (*)(std::uintptr_t, void*, uint32_t);
+    using release_fn = void (*)(void*);
+    alignas(16) unsigned char guard[0x40]{};
+    bool held = false;
+    __try {
+        std::uintptr_t vt = 0, lookup_addr = 0;
+        if (seh_copy(&vt, reinterpret_cast<const void*>(container), sizeof vt) && is_canonical_ptr(vt) &&
+            seh_copy(&lookup_addr, reinterpret_cast<const void*>(vt + 0x20), sizeof lookup_addr) &&
+            is_canonical_ptr(lookup_addr)) {
+            void* ret = reinterpret_cast<summon_lookup_fn>(lookup_addr)(container, guard, sid);
+            held = (ret == guard) && (guard[0x10] != 0);
+            std::uintptr_t actor = 0;
+            if (held) std::memcpy(&actor, guard + 8, sizeof actor);
+            uint32_t sid_read = 0;
+            if (held && is_canonical_ptr(actor) &&
+                seh_copy(&sid_read, reinterpret_cast<const void*>(actor + 0x60), sizeof sid_read) &&
+                sid_read == sid) {
+                (void)seh_move_server_actor_3850(actor, x, y, z, has_yaw, yaw_deg);
+            }
+            if (held) {
+                held = false;
+                std::memcpy(guard, &state.vt_scope_attacher_base, sizeof(std::uintptr_t));
+                reinterpret_cast<release_fn>(state.addr_scope_release)(guard);
+            }
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        if (held) {
+            __try {
+                std::memcpy(guard, &state.vt_scope_attacher_base, sizeof(std::uintptr_t));
+                reinterpret_cast<release_fn>(state.addr_scope_release)(guard);
+            } __except (EXCEPTION_EXECUTE_HANDLER) {}
+        }
+    }
+}
+
+void process_spawn_repositions_server() noexcept {
+    if (state.pending_reposition_count.load(std::memory_order_acquire) == 0u || !state.spawn_ready) return;
+    const uint64_t now_ms = GetTickCount64();
+    std::vector<State::SpawnedActorRecord> due;
+    uint32_t remaining_pending = 0;
+    AcquireSRWLockExclusive(&state.spawned_lock);
+    for (auto& r : state.spawned_actors) {
+        if (!r.reposition_pending) continue;
+        if (now_ms >= r.spawn_ms + 1500ULL) {
+            r.reposition_pending = false;
+            due.push_back(r);
+        } else {
+            ++remaining_pending;
+        }
+    }
+    state.pending_reposition_count.store(remaining_pending, std::memory_order_release);
+    ReleaseSRWLockExclusive(&state.spawned_lock);
+
+    if (due.empty()) return;
+    const std::uintptr_t container = resolve_summon_container_server();
+    if (!container) return;
+
+    for (const auto& r : due) {
+        const uint32_t sid = r.summon_id ? r.summon_id : r.actor_key;
+        seh_reposition_summoned_3850(container, sid, r.x, r.y, r.z, r.has_yaw, r.yaw_deg);
+    }
 }
 
 bool seh_apply_teleport(uint32_t target_key, float x, float y, float z, bool has_yaw, float yaw_deg) noexcept {
@@ -4930,21 +6180,85 @@ void seh_resync_all_part_overrides(std::uintptr_t mesh_set) noexcept {
     if (show_cnt > 0) (void)seh_call_part_vis_keys(mesh_set, show_keys, show_cnt, 1);
 }
 
+struct SavedAttackBreakFloats {
+    float orig_84 = 0.0f;
+    float orig_ac = 0.0f;
+    float orig_b0 = 0.0f;
+    bool mod_84 = false;
+    bool mod_ac = false;
+    bool mod_b0 = false;
+};
+
+// ClientPhysicsActorComponent::EnqueueImpulse (ID 6146) takes a non-POD 0x110-byte
+// AttackBreakDesc whose +0x04..+0x0C is the physics-world-space hitbox origin
+// (pos - worldOrigin) and +0xA8 is the radial break radius / >0 dispatch gate.
+// Never shallow-copy the struct and never mutate +0x04..+0x0C or +0xA8; scale only
+// the positive finite impulse-strength scalars (+0x84, +0xAC, +0xB0) in place under
+// SEH and restore them immediately after orig() deep-copies the request.
+void seh_restore_attack_break_impulses(const void* req, const SavedAttackBreakFloats& saved) noexcept {
+    if (!saved.mod_84 && !saved.mod_ac && !saved.mod_b0) return;
+    const auto base = reinterpret_cast<std::uintptr_t>(req);
+    if (!is_canonical_ptr(base)) return;
+    __try {
+        if (saved.mod_84) *reinterpret_cast<float*>(base + 0x84u) = saved.orig_84;
+        if (saved.mod_ac) *reinterpret_cast<float*>(base + 0xACu) = saved.orig_ac;
+        if (saved.mod_b0) *reinterpret_cast<float*>(base + 0xB0u) = saved.orig_b0;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    }
+}
+
+void seh_scale_attack_break_impulses(const void* req, float ks, SavedAttackBreakFloats& saved) noexcept {
+    saved = {};
+    const auto base = reinterpret_cast<std::uintptr_t>(req);
+    if (!is_canonical_ptr(base) || !std::isfinite(ks) || ks < 0.0f) return;
+    __try {
+        auto* p84 = reinterpret_cast<float*>(base + 0x84u);
+        const float v84 = *p84;
+        if (std::isfinite(v84) && v84 > 0.0f) {
+            const float s84 = v84 * ks;
+            if (std::isfinite(s84)) {
+                saved.orig_84 = v84;
+                *p84 = s84 < 0.0f ? 0.0f : (s84 > 1.0e7f ? 1.0e7f : s84);
+                saved.mod_84 = true;
+            }
+        }
+        auto* pac = reinterpret_cast<float*>(base + 0xACu);
+        const float vac = *pac;
+        if (std::isfinite(vac) && vac > 0.0f) {
+            const float sac = vac * ks;
+            if (std::isfinite(sac)) {
+                saved.orig_ac = vac;
+                *pac = sac < 0.0f ? 0.0f : (sac > 1.0e7f ? 1.0e7f : sac);
+                saved.mod_ac = true;
+            }
+        }
+        auto* pb0 = reinterpret_cast<float*>(base + 0xB0u);
+        const float vb0 = *pb0;
+        if (std::isfinite(vb0) && vb0 > 0.0f) {
+            const float sb0 = vb0 * ks;
+            if (std::isfinite(sb0)) {
+                saved.orig_b0 = vb0;
+                *pb0 = sb0 < 0.0f ? 0.0f : (sb0 > 1.0e7f ? 1.0e7f : sb0);
+                saved.mod_b0 = true;
+            }
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        seh_restore_attack_break_impulses(req, saved);
+        saved = {};
+    }
+}
+
 void* __cdecl enqueue_impulse_detour(void* comp, const void* req) {
     auto* orig = state.impulse_hook ? state.impulse_hook->original() : nullptr;
     if (!orig) return nullptr;
     const float ks = state.knockback_scale.load(std::memory_order_acquire);
-    if (!g_in_bsx_impulse && req && std::isfinite(ks) && std::fabs(ks - 1.0f) > 1e-4f) {
-        alignas(16) uint8_t buf[0x180]{};
-        if (seh_copy(buf, req, sizeof buf)) {
-            auto* fvec = reinterpret_cast<float*>(buf + 0x04);
-            fvec[0] *= ks;
-            fvec[1] *= ks;
-            fvec[2] *= ks;
-            return orig(comp, buf);
-        }
+    SavedAttackBreakFloats saved{};
+    if (!g_in_bsx_impulse && req && std::isfinite(ks) && ks >= 0.0f && std::fabs(ks - 1.0f) > 1e-4f) {
+        seh_scale_attack_break_impulses(req, ks, saved);
     }
-    return orig(comp, req);
+    void* const ret = orig(comp, req);
+    seh_restore_attack_break_impulses(req, saved);
+    return ret;
 }
 
 bool ensure_impulse_hook(std::string& error) {
@@ -5635,7 +6949,8 @@ void __cdecl execute_queued_detour(void* reserved, void* event, uint8_t reserved
     thread_local bool in_drain = false;
     if (in_drain) return;
     if (state.queued_count.load(std::memory_order_acquire) == 0 &&
-        state.pending_lifesteal_hp.load(std::memory_order_acquire) <= 0) return;
+        state.pending_lifesteal_hp.load(std::memory_order_acquire) <= 0 &&
+        state.pending_reposition_count.load(std::memory_order_acquire) == 0) return;
     if (!continue_loop || *continue_loop == 0) return;
     in_drain = true;
     for (int budget = 0; budget < 4; ++budget) {
@@ -5685,8 +7000,51 @@ void __cdecl execute_queued_detour(void* reserved, void* event, uint8_t reserved
         case CmdKind::SyncStatBonuses:
             sync_stat_bonuses_server();
             break;
+        case CmdKind::SpawnActor:
+            (void)seh_spawn_actor_server(cmd.target_key, cmd.character_key, cmd.ally_group,
+                                         cmd.pacify, cmd.x, cmd.y, cmd.z, cmd.has_yaw, cmd.yaw_deg);
+            break;
+        case CmdKind::DespawnActor:
+            if (cmd.target_key != 0) {
+                (void)seh_despawn_one_server(cmd.target_key);
+            } else {
+                std::vector<uint32_t> sids;
+                AcquireSRWLockShared(&state.spawned_lock);
+                for (const auto& r : state.spawned_actors) {
+                    sids.push_back(r.summon_id ? r.summon_id : r.actor_key);
+                }
+                ReleaseSRWLockShared(&state.spawned_lock);
+                for (const uint32_t sid : sids) {
+                    (void)seh_despawn_one_server(sid);
+                }
+            }
+            break;
+        case CmdKind::ServerTeleport:
+            (void)seh_apply_server_teleport_3850(cmd.target_key, cmd.x, cmd.y, cmd.z, cmd.has_yaw, cmd.yaw_deg);
+            break;
+        case CmdKind::SpawnProp:
+            (void)spawn_prop_server(cmd.target_key, cmd.gimmick_key, cmd.prefab_path,
+                                    cmd.x, cmd.y, cmd.z, cmd.has_yaw, cmd.yaw_deg, cmd.prop_scale);
+            break;
+        case CmdKind::DespawnProp:
+            if (cmd.target_key != 0) {
+                (void)seh_despawn_prop_one_server(cmd.target_key);
+            } else {
+                std::vector<uint32_t> sids;
+                AcquireSRWLockShared(&state.spawned_lock);
+                sids.reserve(state.spawned_props.size());
+                for (const auto& r : state.spawned_props) {
+                    sids.push_back(r.summon_id ? r.summon_id : r.actor_key);
+                }
+                ReleaseSRWLockShared(&state.spawned_lock);
+                for (const uint32_t sid : sids) {
+                    (void)seh_despawn_prop_one_server(sid);
+                }
+            }
+            break;
         }
     }
+    process_spawn_repositions_server();
     const int64_t ls_heal = state.pending_lifesteal_hp.exchange(0, std::memory_order_acq_rel);
     if (ls_heal > 0) {
         (void)seh_apply_stat_command(0, 0, ls_heal);
@@ -5710,6 +7068,15 @@ uint8_t __cdecl above_road_detour(void* a1, void* a2) {
 
 uint8_t __cdecl stealth_eval_detour(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4,
                                     uint64_t a5, uint64_t a6, uint64_t a7, uint64_t a8) {
+    if ((state.pacify_all_enemies.load(std::memory_order_acquire) ||
+         state.pacified_actor_count.load(std::memory_order_acquire) != 0) && a1 != 0) {
+        std::uintptr_t observer_actor = 0;
+        if (seh_copy(&observer_actor, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(a1) + 8u),
+                     sizeof observer_actor) &&
+            is_actor_ptr_pacified(observer_actor)) {
+            return 0;
+        }
+    }
     if (state.stealth_enabled.load(std::memory_order_acquire) && a3 != 0) {
         const auto c_actor = state.client_player_actor.load(std::memory_order_acquire);
         const auto s_actor = state.server_player_actor.load(std::memory_order_acquire);
@@ -5729,6 +7096,41 @@ uint8_t __cdecl stealth_eval_detour(uint64_t a1, uint64_t a2, uint64_t a3, uint6
     return (state.stealth_hook && state.stealth_hook->original())
         ? state.stealth_hook->original()(a1, a2, a3, a4, a5, a6, a7, a8)
         : 0;
+}
+
+void __cdecl propagate_target_records_detour(void* target_comp, uint64_t a2, uint64_t a3,
+                                             uint64_t a4, uint64_t a5, uint64_t a6) {
+    if ((state.pacify_all_enemies.load(std::memory_order_acquire) ||
+         state.pacified_actor_count.load(std::memory_order_acquire) != 0) && target_comp) {
+        std::uintptr_t owner_actor = 0;
+        if (seh_copy(&owner_actor, reinterpret_cast<const unsigned char*>(target_comp) + 8u,
+                     sizeof owner_actor) &&
+            is_actor_ptr_pacified(owner_actor)) {
+            return;
+        }
+    }
+    if (state.propagate_target_hook && state.propagate_target_hook->original()) {
+        state.propagate_target_hook->original()(target_comp, a2, a3, a4, a5, a6);
+    }
+}
+
+int32_t* __cdecl update_target_key_detour(void* target_comp, int32_t* result, uint32_t target_key,
+                                          uint64_t a4, uint64_t a5) {
+    if ((state.pacify_all_enemies.load(std::memory_order_acquire) ||
+         state.pacified_actor_count.load(std::memory_order_acquire) != 0) &&
+        target_comp && result && target_key != 0) {
+        std::uintptr_t owner_actor = 0;
+        if (seh_copy(&owner_actor, reinterpret_cast<const unsigned char*>(target_comp) + 8u,
+                     sizeof owner_actor) &&
+            is_actor_ptr_pacified(owner_actor)) {
+            int32_t zero = 0;
+            __try { *result = zero; } __except (EXCEPTION_EXECUTE_HANDLER) {}
+            return result;
+        }
+    }
+    return (state.update_target_key_hook && state.update_target_key_hook->original())
+        ? state.update_target_key_hook->original()(target_comp, result, target_key, a4, a5)
+        : result;
 }
 
 uint8_t __cdecl wanted_eval_detour(void* a1, uint64_t a2) {
@@ -7006,6 +8408,37 @@ bool install_server_queue(void*, std::string& error) {
         opt_addr(cdal::ids::ClientTransformSyncActorComponent::RequestPackedPosition, state.addr_req_packed_pos) &&
         opt_addr(cdal::ids::pa::ClientTransformSyncActorComponent::vftable, state.vt_client_tsync) &&
         opt_off(cdal::ids::ActorComponents::TransformSync, state.off_comp_tsync);
+    const bool have_server_teleport_3850 =
+        opt_addr(cdal::ids::ServerTransformSyncActorComponent::Teleport, state.addr_teleport_3850) &&
+        opt_addr(cdal::ids::TeleportInfo::DefaultCtor, state.addr_teleport_ctor_3850) &&
+        opt_addr(cdal::ids::pa::ServerTransformSyncActorComponent::vftable, state.vt_server_tsync) &&
+        opt_addr(cdal::ids::CharacterManager::sInstance, state.addr_char_mgr_instance) &&
+        opt_addr(cdal::ids::TransferActorKey::AcquireReference, state.addr_acquire_ref) &&
+        opt_addr(cdal::ids::ActorScope::Release, state.addr_scope_release) &&
+        (state.off_comp_tsync != 0 || opt_off(cdal::ids::ActorComponents::TransformSync, state.off_comp_tsync));
+    const bool have_spawn_ids =
+        opt_addr(cdal::ids::Unclassified::SpawnActorFromServerEvent, state.addr_spawn_actor) &&
+        opt_addr(cdal::ids::Actor::CallTransformSyncSlot40, state.addr_field_guard) &&
+        opt_addr(cdal::ids::ServerActor::Logout, state.addr_actor_logout) &&
+        opt_addr(cdal::ids::SpawnActorResults::Free, state.addr_spawn_results_free) &&
+        opt_addr(cdal::ids::TransferActorKey::AcquireReference, state.addr_acquire_ref) &&
+        opt_addr(cdal::ids::ActorScope::Release, state.addr_scope_release) &&
+        opt_addr(cdal::ids::CharacterManager::sInstance, state.addr_char_mgr_instance) &&
+        opt_addr(cdal::ids::SummonContainer::sInstance, state.addr_summon_container) &&
+        opt_addr(cdal::ids::SummonContainer::sAlternateInstance, state.addr_summon_container_alt) &&
+        opt_off(cdal::ids::Summon::TlsAlternateOffset, state.off_summon_tls_alt) &&
+        opt_addr(cdal::ids::Summon::LogoutErrorCode, state.addr_summon_logout_err) &&
+        opt_addr(cdal::ids::StringStorage::sEmptyString, state.addr_empty_string) &&
+        opt_addr(cdal::ids::StringStorage::sDefaultEmptyNameHash, state.addr_empty_name_hash) &&
+        opt_addr(cdal::ids::pa::ScopeAttacherBase::vftable, state.vt_scope_attacher_base) &&
+        opt_addr(cdal::ids::pa::DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX_0::vftable, state.vt_field_guard_base) &&
+        opt_addr(cdal::ids::pa::FieldAttacherForActor::vftable, state.vt_field_attacher_actor);
+    const bool have_prop_spawn_ids =
+        opt_addr(cdal::ids::ServerActorSpawn::PrepareContext, state.addr_prepare_context) &&
+        opt_addr(cdal::ids::CreateServerActorDesc_InstantGimmick::Ctor, state.addr_instant_gimmick_ctor) &&
+        opt_addr(cdal::ids::CreateServerActorDesc_InstantGimmick::Dtor, state.addr_instant_gimmick_dtor) &&
+        opt_addr(cdal::ids::SceneObjectUid::Generate, state.addr_scene_uid_generate);
+    ensure_gimmick_info_addrs();
 
     state.addr_ground_root_global = 0;
     state.addr_ground_height_fn = 0;
@@ -8505,7 +9938,11 @@ bool install_server_queue(void*, std::string& error) {
         state.addr_inv_get_bucket != 0 &&
         state.vt_client_equip != 0 &&
         state.off_comp_equip != 0;
-    state.teleport_ready = state.time_hook != nullptr && have_client_teleport;
+    state.teleport_ready = state.time_hook != nullptr && (have_client_teleport || have_server_teleport_3850);
+    state.server_teleport_3850_ready = have_server_teleport_3850;
+    state.spawn_ready = have_spawn_ids && have_server_teleport_3850;
+    state.prop_spawn_ready = have_prop_spawn_ids && have_spawn_ids &&
+        state.vt_server_child != 0 && state.off_actor_key != 0;
     state.ground_snap_ready =
         state.time_hook != nullptr &&
         state.addr_ground_root_global != 0 &&
@@ -8723,12 +10160,22 @@ bool queue_reset_weather(void*, std::string& error) {
 
 bool queue_teleport(void*, float x, float y, float z, bool has_yaw, float yaw_deg,
                     bool snap_ground, std::string& error) {
-    (void)has_yaw;
-    (void)yaw_deg;
     if (!state.initialized) { error = "server command queue not installed"; return false; }
     if (!state.teleport_ready) { error = "teleport IDs unavailable on this build"; return false; }
     uint32_t key = 0;
     if (!read_key_or_error(key, error)) return false;
+    if (!snap_ground && state.server_teleport_3850_ready) {
+        arm_temp_no_fall_damage(10000ULL);
+        Command cmd{};
+        cmd.kind = CmdKind::ServerTeleport;
+        cmd.target_key = key;
+        cmd.x = x;
+        cmd.y = y;
+        cmd.z = z;
+        cmd.has_yaw = has_yaw;
+        cmd.yaw_deg = yaw_deg;
+        return enqueue_server(cmd, error);
+    }
     TickCommand cmd{};
     cmd.kind = TickKind::ClientTeleport;
     cmd.target_key = key;
@@ -8737,6 +10184,354 @@ bool queue_teleport(void*, float x, float y, float z, bool has_yaw, float yaw_de
     cmd.z = z;
     cmd.snap_ground = snap_ground;
     return enqueue_tick(cmd, error);
+}
+
+bool ensure_pacify_hooks(std::string& error) {
+    if (!state.initialized) { error = "server command queue not installed"; return false; }
+    if (!state.stealth_hook && cdal_build_supports(cdal::ids::Detection::EvaluateTarget, 0)) {
+        std::string h_err;
+        (void)publish_and_install(state.stealth_hook, cdal::ids::Detection::EvaluateTarget,
+                                  &stealth_eval_detour, "BSX.Lua.Server", h_err);
+    }
+    if (!state.propagate_target_hook && cdal_build_supports(cdal::ids::Targeting::PropagateTargetRecords, 0)) {
+        std::string h_err;
+        (void)publish_and_install(state.propagate_target_hook, cdal::ids::Targeting::PropagateTargetRecords,
+                                  &propagate_target_records_detour, "BSX.Lua.Pacify", h_err);
+    }
+    if (!state.update_target_key_hook && cdal_build_supports(cdal::ids::CommonTargetActorComponent::UpdateTargetKey, 0)) {
+        std::string h_err;
+        (void)publish_and_install(state.update_target_key_hook, cdal::ids::CommonTargetActorComponent::UpdateTargetKey,
+                                  &update_target_key_detour, "BSX.Lua.Pacify", h_err);
+    }
+    if (!state.stealth_hook && !state.propagate_target_hook && !state.update_target_key_hook) {
+        error = "aggro suppression CDAL IDs unavailable on this build";
+        return false;
+    }
+    return true;
+}
+
+bool spawn_actor(void*, const SpawnActorRequest& req, std::string& error) {
+    if (!state.initialized) { error = "server command queue not installed"; return false; }
+    if (!state.spawn_ready) { error = "actor summon CDAL IDs unavailable on this build"; return false; }
+    if (req.character_key == 0) { error = "character_key must be a nonzero integer"; return false; }
+    if (req.pacify) {
+        std::string ignored;
+        (void)ensure_pacify_hooks(ignored);
+    }
+    uint32_t player_key = 0;
+    if (!read_key_or_error(player_key, error)) return false;
+
+    float base_x = req.x, base_y = req.y, base_z = req.z;
+    float fwd_x = 0.0f, fwd_z = 1.0f, right_x = 1.0f, right_z = 0.0f;
+    float fx = 0.0f, fy = 0.0f, fz = 0.0f, rx = 0.0f, ry = 0.0f, rz = 0.0f;
+    float ux = 0.0f, uy = 0.0f, uz = 0.0f, fov = 0.0f, roll = 0.0f;
+    float cx = 0.0f, cy = 0.0f, cz = 0.0f;
+    if (read_camera_pose_atomics(cx, cy, cz, fx, fy, fz, rx, ry, rz, ux, uy, uz, fov, roll)) {
+        const float flen = std::sqrt(fx * fx + fz * fz);
+        const float rlen = std::sqrt(rx * rx + rz * rz);
+        if (flen > 0.2f && rlen > 0.2f) {
+            fwd_x = fx / flen;
+            fwd_z = fz / flen;
+            right_x = rx / rlen;
+            right_z = rz / rlen;
+        }
+    }
+    if (!req.has_pos) {
+        float px = 0.0f, py = 0.0f, pz = 0.0f;
+        if (!seh_read_client_player_pos(px, py, pz)) {
+            error = "player position unavailable";
+            return false;
+        }
+        const float dist = std::clamp(req.distance, 1.5f, 30.0f);
+        base_x = px + fwd_x * dist;
+        base_y = py;
+        base_z = pz + fwd_z * dist;
+    }
+
+    const uint32_t count = std::clamp<uint32_t>(req.count, 1u, 4u);
+    const float spacing = 1.8f;
+    for (uint32_t i = 0; i < count; ++i) {
+        const float side = (static_cast<float>(i) - 0.5f * static_cast<float>(count - 1u)) * spacing;
+        Command cmd{};
+        cmd.kind = CmdKind::SpawnActor;
+        cmd.target_key = player_key;
+        cmd.character_key = req.character_key;
+        cmd.ally_group = req.ally_group;
+        cmd.pacify = req.pacify;
+        cmd.x = base_x + right_x * side;
+        cmd.y = base_y;
+        cmd.z = base_z + right_z * side;
+        cmd.has_yaw = req.has_yaw;
+        cmd.yaw_deg = req.yaw_deg;
+        if (!enqueue_server(cmd, error)) return false;
+    }
+    return true;
+}
+
+bool despawn_actor(void*, uint32_t actor_key, std::string& error) {
+    if (!state.initialized) { error = "server command queue not installed"; return false; }
+    if (!state.spawn_ready) { error = "actor summon CDAL IDs unavailable on this build"; return false; }
+    if (actor_key == 0) { error = "actor_key must be a nonzero integer"; return false; }
+    Command cmd{};
+    cmd.kind = CmdKind::DespawnActor;
+    cmd.target_key = actor_key;
+    return enqueue_server(cmd, error);
+}
+
+bool clear_spawned_actors(void*, uint32_t& out_count, std::string& error) {
+    out_count = 0;
+    if (!state.initialized) { error = "server command queue not installed"; return false; }
+    if (!state.spawn_ready) { error = "actor summon CDAL IDs unavailable on this build"; return false; }
+    AcquireSRWLockShared(&state.spawned_lock);
+    out_count = static_cast<uint32_t>(state.spawned_actors.size());
+    ReleaseSRWLockShared(&state.spawned_lock);
+    if (out_count == 0) return true;
+    Command cmd{};
+    cmd.kind = CmdKind::DespawnActor;
+    cmd.target_key = 0;
+    return enqueue_server(cmd, error);
+}
+
+bool list_spawned_actors(void*, std::vector<SpawnedActorInfo>& out) {
+    out.clear();
+    AcquireSRWLockShared(&state.spawned_lock);
+    out.reserve(state.spawned_actors.size());
+    for (const auto& r : state.spawned_actors) {
+        SpawnedActorInfo info{};
+        info.actor_key = r.actor_key;
+        info.summon_id = r.summon_id;
+        info.character_key = r.character_key;
+        info.ally_group = r.ally_group;
+        info.pacified = r.pacified;
+        info.x = r.x;
+        info.y = r.y;
+        info.z = r.z;
+        out.push_back(info);
+    }
+    ReleaseSRWLockShared(&state.spawned_lock);
+    return true;
+}
+
+bool prop_icontains(std::string_view hay, std::string_view needle) noexcept {
+    if (needle.empty()) return true;
+    if (needle.size() > hay.size()) return false;
+    for (std::size_t i = 0; i + needle.size() <= hay.size(); ++i) {
+        bool match = true;
+        for (std::size_t j = 0; j < needle.size(); ++j) {
+            const int a = std::tolower(static_cast<unsigned char>(hay[i + j]));
+            const int b = std::tolower(static_cast<unsigned char>(needle[j]));
+            if (a != b) { match = false; break; }
+        }
+        if (match) return true;
+    }
+    return false;
+}
+
+bool spawn_prop(void*, const SpawnPropRequest& req, std::string& error) {
+    if (!state.initialized) { error = "server command queue not installed"; return false; }
+    if (!state.prop_spawn_ready) { error = "prop spawner CDAL IDs unavailable on this build"; return false; }
+
+    std::string resolved_path = req.prefab_path;
+    uint32_t gkey = req.gimmick_key;
+    if (resolved_path.empty()) {
+        if (gkey == 0u) {
+            error = "prefab_path or nonzero gimmick_key is required";
+            return false;
+        }
+        ensure_gimmick_info_addrs();
+        if (!state.gimmick_info_ready) {
+            error = "GimmickInfo CDAL IDs unavailable on this build";
+            return false;
+        }
+        char buf[260]{};
+        if (!seh_lookup_gimmick_prefab_by_key(gkey, buf)) {
+            error = "unknown gimmick_key or missing prefab path";
+            return false;
+        }
+        resolved_path = buf;
+    }
+    if (!validate_prop_prefab_path(resolved_path, error)) return false;
+
+    uint32_t player_key = 0;
+    if (!read_key_or_error(player_key, error)) return false;
+
+    float base_x = req.x, base_y = req.y, base_z = req.z;
+    float fwd_x = 0.0f, fwd_z = 1.0f, right_x = 1.0f, right_z = 0.0f;
+    float fx = 0.0f, fy = 0.0f, fz = 0.0f, rx = 0.0f, ry = 0.0f, rz = 0.0f;
+    float ux = 0.0f, uy = 0.0f, uz = 0.0f, fov = 0.0f, roll = 0.0f;
+    float cx = 0.0f, cy = 0.0f, cz = 0.0f;
+    if (read_camera_pose_atomics(cx, cy, cz, fx, fy, fz, rx, ry, rz, ux, uy, uz, fov, roll)) {
+        const float flen = std::sqrt(fx * fx + fz * fz);
+        const float rlen = std::sqrt(rx * rx + rz * rz);
+        if (flen > 0.2f && rlen > 0.2f) {
+            fwd_x = fx / flen;
+            fwd_z = fz / flen;
+            right_x = rx / rlen;
+            right_z = rz / rlen;
+        }
+    }
+    if (!req.has_pos) {
+        float px = 0.0f, py = 0.0f, pz = 0.0f;
+        if (!seh_read_client_player_pos(px, py, pz)) {
+            error = "player position unavailable";
+            return false;
+        }
+        const float dist = std::clamp(req.distance, 1.5f, 30.0f);
+        base_x = px + fwd_x * dist;
+        base_y = py;
+        base_z = pz + fwd_z * dist;
+    }
+
+    const uint32_t count = std::clamp<uint32_t>(req.count, 1u, 16u);
+    const float spacing = std::clamp(req.spacing, 0.5f, 10.0f);
+    const float clamped_scale = std::clamp(req.scale, 0.25f, 3.0f);
+    for (uint32_t i = 0; i < count; ++i) {
+        const float side = (static_cast<float>(i) - 0.5f * static_cast<float>(count - 1u)) * spacing;
+        Command cmd{};
+        cmd.kind = CmdKind::SpawnProp;
+        cmd.target_key = player_key;
+        cmd.gimmick_key = gkey;
+        cmd.prop_scale = clamped_scale;
+        std::memcpy(cmd.prefab_path, resolved_path.data(), resolved_path.size());
+        cmd.prefab_path[resolved_path.size()] = '\0';
+        cmd.x = base_x + right_x * side;
+        cmd.y = base_y;
+        cmd.z = base_z + right_z * side;
+        cmd.has_yaw = req.has_yaw;
+        cmd.yaw_deg = req.yaw_deg;
+        if (!enqueue_server(cmd, error)) return false;
+    }
+    return true;
+}
+
+bool despawn_prop(void*, uint32_t actor_key, std::string& error) {
+    if (!state.initialized) { error = "server command queue not installed"; return false; }
+    if (!state.prop_spawn_ready) { error = "prop spawner CDAL IDs unavailable on this build"; return false; }
+    if (actor_key == 0u) { error = "actor_key must be a nonzero integer"; return false; }
+    Command cmd{};
+    cmd.kind = CmdKind::DespawnProp;
+    cmd.target_key = actor_key;
+    return enqueue_server(cmd, error);
+}
+
+bool clear_spawned_props(void*, uint32_t& out_count, std::string& error) {
+    out_count = 0;
+    if (!state.initialized) { error = "server command queue not installed"; return false; }
+    if (!state.prop_spawn_ready) { error = "prop spawner CDAL IDs unavailable on this build"; return false; }
+    AcquireSRWLockShared(&state.spawned_lock);
+    out_count = static_cast<uint32_t>(state.spawned_props.size());
+    ReleaseSRWLockShared(&state.spawned_lock);
+    if (out_count == 0u) return true;
+    Command cmd{};
+    cmd.kind = CmdKind::DespawnProp;
+    cmd.target_key = 0;
+    return enqueue_server(cmd, error);
+}
+
+bool list_spawned_props(void*, std::vector<SpawnedPropInfo>& out) {
+    out.clear();
+    AcquireSRWLockShared(&state.spawned_lock);
+    out.reserve(state.spawned_props.size());
+    for (const auto& r : state.spawned_props) {
+        SpawnedPropInfo info{};
+        info.actor_key = r.actor_key;
+        info.summon_id = r.summon_id;
+        info.gimmick_key = r.gimmick_key;
+        info.prefab_path = r.prefab_path;
+        info.x = r.x;
+        info.y = r.y;
+        info.z = r.z;
+        info.yaw_deg = r.yaw_deg;
+        info.scale = r.scale;
+        out.push_back(std::move(info));
+    }
+    ReleaseSRWLockShared(&state.spawned_lock);
+    return true;
+}
+
+bool list_destructible_props(void*, std::string_view filter, uint32_t limit,
+                             std::vector<DestructiblePropEntry>& out,
+                             uint32_t& out_total, std::string& error) {
+    out.clear();
+    out_total = 0;
+    ensure_gimmick_info_addrs();
+    if (!state.gimmick_info_ready) {
+        error = "GimmickInfo CDAL IDs unavailable on this build";
+        return false;
+    }
+    const uint32_t cap = std::clamp<uint32_t>(limit == 0u ? 64u : limit, 1u, 256u);
+
+    AcquireSRWLockExclusive(&state.destructible_catalog_lock);
+    if (!state.destructible_catalog_loaded) {
+        uint32_t row_count = 0;
+        if (!seh_read_gimmick_row_count(row_count)) {
+            ReleaseSRWLockExclusive(&state.destructible_catalog_lock);
+            error = "GimmickInfo table not loaded yet";
+            return false;
+        }
+        const ULONGLONG t_start = GetTickCount64();
+        DestructibleRowPod pod{};
+        uint32_t i = state.destructible_catalog_cursor;
+        for (; i < row_count; ++i) {
+            if (((i - state.destructible_catalog_cursor) & 63u) == 0u &&
+                i > state.destructible_catalog_cursor &&
+                (GetTickCount64() - t_start) > 250ULL) {
+                break;
+            }
+            if (seh_read_destructible_gimmick_row(i, pod)) {
+                DestructiblePropEntry e{};
+                e.row = pod.row;
+                e.gimmick_key = pod.gimmick_key;
+                e.breakable_id = pod.breakable_id;
+                e.break_level = pod.break_level;
+                e.mass = pod.mass;
+                e.init_scale = pod.init_scale;
+                e.prefab_path = pod.prefab_path;
+                state.destructible_catalog_cache.push_back(std::move(e));
+            }
+        }
+        state.destructible_catalog_cursor = i;
+        if (i >= row_count) state.destructible_catalog_loaded = true;
+    }
+
+    while (!filter.empty() && (filter.front() == ' ' || filter.front() == '\t')) filter.remove_prefix(1);
+    while (!filter.empty() && (filter.back() == ' ' || filter.back() == '\t')) filter.remove_suffix(1);
+    for (const auto& e : state.destructible_catalog_cache) {
+        bool match = filter.empty() || prop_icontains(e.prefab_path, filter);
+        if (!match && e.gimmick_key != 0u) {
+            char kbuf[32]{};
+            std::snprintf(kbuf, sizeof kbuf, "%u", e.gimmick_key);
+            match = prop_icontains(kbuf, filter);
+        }
+        if (!match) continue;
+        ++out_total;
+        if (out.size() < cap) out.push_back(e);
+    }
+    ReleaseSRWLockExclusive(&state.destructible_catalog_lock);
+    return true;
+}
+
+bool set_actor_pacified(void*, uint32_t actor_key, bool enabled, std::string& error) {
+    if (actor_key == 0) { error = "actor_key must be a nonzero integer"; return false; }
+    if (enabled && !ensure_pacify_hooks(error)) return false;
+    if (enabled) add_pacified_key_locked_internal(actor_key);
+    else remove_pacified_key_internal(actor_key);
+    AcquireSRWLockExclusive(&state.spawned_lock);
+    for (auto& r : state.spawned_actors) {
+        if (r.actor_key == actor_key || r.summon_id == actor_key) r.pacified = enabled;
+    }
+    ReleaseSRWLockExclusive(&state.spawned_lock);
+    return true;
+}
+
+bool set_pacify_enemies(void*, bool enabled, std::string& error) {
+    if (enabled && !ensure_pacify_hooks(error)) return false;
+    state.pacify_all_enemies.store(enabled, std::memory_order_release);
+    return true;
+}
+
+bool get_pacify_enemies(void*) {
+    return state.pacify_all_enemies.load(std::memory_order_acquire);
 }
 
 bool set_time_scale(void*, float scale, std::string& error) {
@@ -10584,6 +12379,8 @@ void reset_server_queue(void*) {
     state.cam_proj_x.store(0.0f, std::memory_order_relaxed);
     state.cam_proj_y.store(0.0f, std::memory_order_relaxed);
     vfx_runtime::reset();
+    camera_input_runtime::reset();
+    hud_runtime::reset();
     state.dof_override_active.store(false, std::memory_order_release);
     state.dof_enabled.store(false, std::memory_order_relaxed);
     state.dof_focus_dist.store(5.0f, std::memory_order_relaxed);
@@ -10696,6 +12493,23 @@ void reset_server_queue(void*) {
         Command fc{};
         fc.kind = CmdKind::SyncFallDamage;
         state.queue[state.count++] = fc;
+    }
+    bool has_props = false;
+    AcquireSRWLockShared(&state.spawned_lock);
+    has_props = !state.spawned_props.empty();
+    ReleaseSRWLockShared(&state.spawned_lock);
+    if (has_props) {
+        if (state.initialized && state.prop_spawn_ready && old_pkey != 0 && old_server_actor != 0 &&
+            state.count < max_queued_commands) {
+            Command pc{};
+            pc.kind = CmdKind::DespawnProp;
+            pc.target_key = 0;
+            state.queue[state.count++] = pc;
+        } else {
+            AcquireSRWLockExclusive(&state.spawned_lock);
+            state.spawned_props.clear();
+            ReleaseSRWLockExclusive(&state.spawned_lock);
+        }
     }
     state.queued_count.store(state.count, std::memory_order_release);
     state.tick_head = 0;
@@ -12691,7 +14505,7 @@ bool set_knockback_scale(void*, float scale, std::string& error) {
         error = "scale must be a finite number in 0.0..5.0";
         return false;
     }
-    if (!ensure_impulse_hook(error)) return false;
+    if (std::fabs(scale - 1.0f) > 1e-4f && !ensure_impulse_hook(error)) return false;
     state.knockback_scale.store(scale, std::memory_order_release);
     return true;
 }
@@ -16863,6 +18677,7 @@ Requirements cdal_requirements() {
     out.install_policy = install_policy;
     out.install_snapshot = snapshot_provider::install_snapshot;
     out.snapshot_world = snapshot_provider::snapshot_world;
+    out.snapshot_world_actors = snapshot_provider::snapshot_world_actors;
     out.snapshot_stat = snapshot_provider::snapshot_stat;
     out.read_map_marker = snapshot_provider::read_map_marker;
     out.reset_map_marker = snapshot_provider::reset_map_marker;
@@ -17101,8 +18916,1513 @@ Requirements cdal_requirements() {
     out.reset_server_queue = server_queue::reset_server_queue;
     out.reset_world_observers = +[](void*) {
         vfx_runtime::reset();
+        camera_input_runtime::reset();
+        hud_runtime::reset();
+        blood_physics_runtime::reset();
         ui_state_observer::reset();
         audio_api::reset();
+    };
+    out.set_camera_distance_scale = +[](void*, float scale, std::string& error) {
+        return camera_input_runtime::set_distance_scale(scale, error);
+    };
+    out.get_camera_distance_scale = +[](void*) -> float {
+        return camera_input_runtime::get_distance_scale();
+    };
+    out.set_camera_offset_x = +[](void*, float v, std::string& error) {
+        return camera_input_runtime::set_offset_x(v, error);
+    };
+    out.get_camera_offset_x = +[](void*) -> float {
+        return camera_input_runtime::get_offset_x();
+    };
+    out.set_camera_offset_y = +[](void*, float v, std::string& error) {
+        return camera_input_runtime::set_offset_y(v, error);
+    };
+    out.get_camera_offset_y = +[](void*) -> float {
+        return camera_input_runtime::get_offset_y();
+    };
+    out.set_camera_offset_z = +[](void*, float v, std::string& error) {
+        return camera_input_runtime::set_offset_z(v, error);
+    };
+    out.get_camera_offset_z = +[](void*) -> float {
+        return camera_input_runtime::get_offset_z();
+    };
+    out.set_camera_yaw_speed = +[](void*, float scale, std::string& error) {
+        return camera_input_runtime::set_yaw_speed(scale, error);
+    };
+    out.get_camera_yaw_speed = +[](void*) -> float {
+        return camera_input_runtime::get_yaw_speed();
+    };
+    out.set_camera_pitch_speed = +[](void*, float scale, std::string& error) {
+        return camera_input_runtime::set_pitch_speed(scale, error);
+    };
+    out.get_camera_pitch_speed = +[](void*) -> float {
+        return camera_input_runtime::get_pitch_speed();
+    };
+    out.set_camera_input_damping = +[](void*, bool active, float v, std::string& error) {
+        return camera_input_runtime::set_input_damping(active, v, error);
+    };
+    out.get_camera_input_damping = +[](void*, float& out_v) {
+        return camera_input_runtime::get_input_damping(out_v);
+    };
+    out.set_camera_pivot_smoothing = +[](void*, bool active, float v, std::string& error) {
+        return camera_input_runtime::set_pivot_smoothing(active, v, error);
+    };
+    out.get_camera_pivot_smoothing = +[](void*, float& out_v) {
+        return camera_input_runtime::get_pivot_smoothing(out_v);
+    };
+    out.set_camera_sway_scale = +[](void*, float scale, std::string& error) {
+        return camera_input_runtime::set_sway_scale(scale, error);
+    };
+    out.get_camera_sway_scale = +[](void*) -> float {
+        return camera_input_runtime::get_sway_scale();
+    };
+    out.set_camera_pitch_zoom = +[](void*, bool enabled, std::string& error) {
+        return camera_input_runtime::set_pitch_zoom(enabled, error);
+    };
+    out.get_camera_pitch_zoom = +[](void*) -> bool {
+        return camera_input_runtime::get_pitch_zoom();
+    };
+    out.set_camera_shake = +[](void*, bool enabled, std::string& error) {
+        return camera_input_runtime::set_camera_shake(enabled, error);
+    };
+    out.get_camera_shake = +[](void*) -> bool {
+        return camera_input_runtime::get_camera_shake();
+    };
+    out.get_camera_rig = +[](void*, CameraRigConfig& cfg) -> bool {
+        camera_input_runtime::CameraRigSnapshot snap{};
+        if (!camera_input_runtime::get_camera_rig(snap)) return false;
+        cfg.distance_scale = snap.distance_scale;
+        cfg.offset_x = snap.offset_x;
+        cfg.offset_y = snap.offset_y;
+        cfg.offset_z = snap.offset_z;
+        cfg.yaw_speed = snap.yaw_speed_scale;
+        cfg.pitch_speed = snap.pitch_speed_scale;
+        cfg.has_input_damping = snap.has_input_damping;
+        cfg.input_damping = snap.input_damping;
+        cfg.has_pivot_smoothing = snap.has_pivot_smoothing;
+        cfg.pivot_smoothing = snap.pivot_smoothing;
+        cfg.sway_scale = snap.sway_scale;
+        cfg.pitch_zoom = snap.pitch_zoom;
+        cfg.camera_shake = snap.camera_shake;
+        return true;
+    };
+    out.set_gamepad_sensitivity_x = +[](void*, float scale, std::string& error) {
+        return camera_input_runtime::set_gamepad_sensitivity_x(scale, error);
+    };
+    out.get_gamepad_sensitivity_x = +[](void*) -> float {
+        return camera_input_runtime::get_gamepad_sensitivity_x();
+    };
+    out.set_gamepad_sensitivity_y = +[](void*, float scale, std::string& error) {
+        return camera_input_runtime::set_gamepad_sensitivity_y(scale, error);
+    };
+    out.get_gamepad_sensitivity_y = +[](void*) -> float {
+        return camera_input_runtime::get_gamepad_sensitivity_y();
+    };
+    out.set_gamepad_inner_deadzone = +[](void*, bool active, float dz, std::string& error) {
+        return camera_input_runtime::set_gamepad_inner_deadzone(active, dz, error);
+    };
+    out.get_gamepad_inner_deadzone = +[](void*, float& out_dz) {
+        return camera_input_runtime::get_gamepad_inner_deadzone(out_dz);
+    };
+    out.set_gamepad_outer_deadzone = +[](void*, float dz, std::string& error) {
+        return camera_input_runtime::set_gamepad_outer_deadzone(dz, error);
+    };
+    out.get_gamepad_outer_deadzone = +[](void*) -> float {
+        return camera_input_runtime::get_gamepad_outer_deadzone();
+    };
+    out.set_gamepad_curve = +[](void*, float curve, std::string& error) {
+        return camera_input_runtime::set_gamepad_curve(curve, error);
+    };
+    out.get_gamepad_curve = +[](void*) -> float {
+        return camera_input_runtime::get_gamepad_curve();
+    };
+    out.get_gamepad_camera = +[](void*, GamepadCameraConfig& cfg) -> bool {
+        camera_input_runtime::GamepadCameraSnapshot snap{};
+        if (!camera_input_runtime::get_gamepad_camera(snap)) return false;
+        cfg.sensitivity_x = snap.sensitivity_x;
+        cfg.sensitivity_y = snap.sensitivity_y;
+        cfg.has_inner_deadzone = snap.has_inner_deadzone;
+        cfg.inner_deadzone = snap.inner_deadzone;
+        cfg.outer_deadzone = snap.outer_deadzone;
+        cfg.curve = snap.curve;
+        cfg.native_deadzone_available = snap.native_deadzone_available;
+        return true;
+    };
+    out.set_camera_distance_hook_scale = +[](void*, float scale, std::string& error) {
+        return camera_input_runtime::set_distance_hook_scale(scale, error);
+    };
+    out.set_camera_turn_speed_hook_scale = +[](void*, float scale, std::string& error) {
+        return camera_input_runtime::set_turn_speed_hook_scale(scale, error);
+    };
+    out.set_gamepad_sens_hook_scale = +[](void*, float scale, std::string& error) {
+        return camera_input_runtime::set_gamepad_sens_hook_scale(scale, error);
+    };
+    out.set_hud_letterbox = +[](void*, bool enabled, std::string& error) {
+        bool cur_en = true;
+        float cur_sc = 1.0f;
+        hud_runtime::get_letterbox(cur_en, cur_sc);
+        return hud_runtime::set_letterbox(enabled, cur_sc, error);
+    };
+    out.get_hud_letterbox = +[](void*) -> bool {
+        bool cur_en = true;
+        float cur_sc = 1.0f;
+        hud_runtime::get_letterbox(cur_en, cur_sc);
+        return cur_en;
+    };
+    out.set_hud_letterbox_scale = +[](void*, float scale, std::string& error) {
+        bool cur_en = true;
+        float cur_sc = 1.0f;
+        hud_runtime::get_letterbox(cur_en, cur_sc);
+        return hud_runtime::set_letterbox(cur_en, scale, error);
+    };
+    out.get_hud_letterbox_scale = +[](void*) -> float {
+        bool cur_en = true;
+        float cur_sc = 1.0f;
+        hud_runtime::get_letterbox(cur_en, cur_sc);
+        return cur_sc;
+    };
+    out.hud_set_element = +[](void*, const char* name, bool visible, std::string& error) {
+        return hud_runtime::set_hud_element(name, visible, error);
+    };
+    out.hud_clear_element = +[](void*, const char* name, std::string& error) {
+        return hud_runtime::clear_hud_element(name, error);
+    };
+    out.hud_add_class = +[](void*, const char* name, const char* class_name, std::string& error) {
+        return hud_runtime::add_class(name, class_name, error);
+    };
+    out.hud_remove_class = +[](void*, const char* name, const char* class_name, std::string& error) {
+        return hud_runtime::remove_class(name, class_name, error);
+    };
+    out.hud_set_float_property = +[](void*, const char* name, uint8_t prop_id, float value, uint8_t flag, std::string& error) {
+        return hud_runtime::set_float_property(name, prop_id, value, flag, error);
+    };
+    out.hud_clear_overrides = +[](void*, std::string& error) {
+        return hud_runtime::clear_hud_overrides(error);
+    };
+    out.hud_get_element = +[](void*, const char* name, HudElementState& out_st, std::string& error) {
+        hud_runtime::HudElementInfo info{};
+        if (!hud_runtime::get_hud_element(name, info, error)) return false;
+        out_st.name = info.name;
+        out_st.found = info.found;
+        out_st.has_override = info.has_visibility_override;
+        out_st.visible = info.visible;
+        return true;
+    };
+    out.hud_list_elements = +[](void*, std::vector<HudElementState>& out_vec, std::string& error) {
+        out_vec.clear();
+        const auto list = hud_runtime::list_hud_elements(error);
+        if (!error.empty() && list.empty()) return false;
+        out_vec.reserve(list.size());
+        for (const auto& info : list) {
+            out_vec.push_back({info.name, info.found, info.has_visibility_override, info.visible});
+        }
+        return true;
+    };
+    out.set_blood_decal_lifetime_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_decal_lifetime_scale(scale, error);
+    };
+    out.get_blood_decal_lifetime_scale = +[](void*) -> float {
+        blood_physics_runtime::BloodSettingsSnapshot s{};
+        blood_physics_runtime::get_blood_settings(s);
+        return s.decal_lifetime_scale;
+    };
+    out.set_blood_decal_fade_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_decal_fade_scale(scale, error);
+    };
+    out.get_blood_decal_fade_scale = +[](void*) -> float {
+        blood_physics_runtime::BloodSettingsSnapshot s{};
+        blood_physics_runtime::get_blood_settings(s);
+        return s.decal_fade_scale;
+    };
+    out.set_blood_splatter_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_splatter_scale(scale, error);
+    };
+    out.get_blood_splatter_scale = +[](void*) -> float {
+        blood_physics_runtime::BloodSettingsSnapshot s{};
+        blood_physics_runtime::get_blood_settings(s);
+        return s.splatter_scale;
+    };
+    out.set_blood_splatter_lifetime_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_splatter_lifetime_scale(scale, error);
+    };
+    out.get_blood_splatter_lifetime_scale = +[](void*) -> float {
+        blood_physics_runtime::BloodSettingsSnapshot s{};
+        blood_physics_runtime::get_blood_settings(s);
+        return s.splatter_lifetime_scale;
+    };
+    out.set_blood_pool_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_pool_scale(scale, error);
+    };
+    out.get_blood_pool_scale = +[](void*) -> float {
+        blood_physics_runtime::BloodSettingsSnapshot s{};
+        blood_physics_runtime::get_blood_settings(s);
+        return s.pool_scale;
+    };
+    out.set_blood_player_only = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_blood_player_only(enabled, error);
+    };
+    out.get_blood_player_only = +[](void*) -> bool {
+        blood_physics_runtime::BloodSettingsSnapshot s{};
+        blood_physics_runtime::get_blood_settings(s);
+        return s.player_only;
+    };
+    out.set_blood_npc_only = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_blood_npc_only(enabled, error);
+    };
+    out.get_blood_npc_only = +[](void*) -> bool {
+        blood_physics_runtime::BloodSettingsSnapshot s{};
+        blood_physics_runtime::get_blood_settings(s);
+        return s.npc_only;
+    };
+    out.set_blood_wash_off = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_blood_wash_off(enabled, error);
+    };
+    out.get_blood_settings = +[](void*, BloodSettingsConfig& cfg) -> bool {
+        blood_physics_runtime::BloodSettingsSnapshot s{};
+        blood_physics_runtime::get_blood_settings(s);
+        cfg.decal_lifetime_scale = s.decal_lifetime_scale;
+        cfg.decal_fade_scale = s.decal_fade_scale;
+        cfg.splatter_scale = s.splatter_scale;
+        cfg.splatter_lifetime_scale = s.splatter_lifetime_scale;
+        cfg.pool_scale = s.pool_scale;
+        cfg.pool_lifetime_scale = s.pool_lifetime_scale;
+        cfg.max_body_decals = s.max_body_decals;
+        cfg.player_only = s.player_only;
+        cfg.npc_only = s.npc_only;
+        cfg.wash_off_enabled = s.wash_off_enabled;
+        cfg.wash_off_available = s.wash_off_available;
+        cfg.hooks_ready = s.hooks_ready;
+        cfg.active_decals_observed = s.active_decals_observed;
+        cfg.body_decals_created = s.body_decals_created;
+        cfg.blood_effects_matched = s.blood_effects_matched;
+        cfg.ground_decals_matched = s.ground_decals_matched;
+        cfg.decal_emitters_extended = s.decal_emitters_extended;
+        cfg.droplet_count_scale = s.droplet_count_scale;
+        cfg.spray_velocity_scale = s.spray_velocity_scale;
+        cfg.gravity_scale = s.gravity_scale;
+        cfg.sim_speed_scale = s.sim_speed_scale;
+        cfg.opacity_scale = s.opacity_scale;
+        cfg.decal_all_surfaces = s.decal_all_surfaces;
+        cfg.wetness_duration_scale = s.wetness_duration_scale;
+        cfg.crisp_blood_decals = s.crisp_blood_decals;
+        cfg.blood_tint_r = s.blood_tint_r;
+        cfg.blood_tint_g = s.blood_tint_g;
+        cfg.blood_tint_b = s.blood_tint_b;
+        cfg.body_wet_gloss = s.body_wet_gloss;
+        cfg.body_stain_opacity = s.body_stain_opacity;
+        cfg.body_slope_sharpness = s.body_slope_sharpness;
+        cfg.body_blood_scale = s.body_blood_scale;
+        cfg.body_blood_instances_tuned = s.body_blood_instances_tuned;
+        cfg.unlimited_blood_pools = s.unlimited_blood_pools;
+        cfg.multi_hit_blood_count = s.multi_hit_blood_count;
+        cfg.weapon_blood_lifetime_scale = s.weapon_blood_lifetime_scale;
+        cfg.weapon_blood_opacity_scale = s.weapon_blood_opacity_scale;
+        cfg.player_attacker_spatter = s.player_attacker_spatter;
+        cfg.player_spatter_intensity = s.player_spatter_intensity;
+        cfg.player_blood_duration_sec = s.player_blood_duration_sec;
+        cfg.spawn_hit_blood_pools = s.spawn_hit_blood_pools;
+        cfg.corpse_bleed_pools = s.corpse_bleed_pools;
+        cfg.arterial_spray_bursts = s.arterial_spray_bursts;
+        cfg.bloody_footprints = s.bloody_footprints;
+        cfg.max_spawned_blood_pools = s.max_spawned_blood_pools;
+        cfg.spawned_blood_scale = s.spawned_blood_scale;
+        cfg.spawned_blood_active = s.spawned_blood_active;
+        cfg.spawned_blood_total = s.spawned_blood_total;
+        cfg.player_spatters_applied = s.player_spatters_applied;
+        cfg.pool_evictions_blocked = s.pool_evictions_blocked;
+        cfg.popin_refreshes = s.popin_refreshes;
+        cfg.footprints_spawned = s.footprints_spawned;
+        return true;
+    };
+    out.set_blood_decal_lifetime_hook_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_decal_lifetime_hook_scale(scale, error);
+    };
+    out.set_blood_splatter_hook_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_splatter_hook_scale(scale, error);
+    };
+    out.set_destruction_persistent = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_destruction_persistent(enabled, error);
+    };
+    out.get_destruction_persistent = +[](void*) -> bool {
+        blood_physics_runtime::DestructionSettingsSnapshot d{};
+        blood_physics_runtime::get_destruction(d);
+        return d.persistent;
+    };
+    out.set_destruction_lifetime_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_destruction_lifetime_scale(scale, error);
+    };
+    out.get_destruction_lifetime_scale = +[](void*) -> float {
+        blood_physics_runtime::DestructionSettingsSnapshot d{};
+        blood_physics_runtime::get_destruction(d);
+        return d.lifetime_scale;
+    };
+    out.set_destruction_max_pieces = +[](void*, int32_t max_pieces, std::string& error) {
+        return blood_physics_runtime::set_destruction_max_pieces(max_pieces, error);
+    };
+    out.get_destruction_max_pieces = +[](void*) -> int32_t {
+        blood_physics_runtime::DestructionSettingsSnapshot d{};
+        blood_physics_runtime::get_destruction(d);
+        return d.max_pieces;
+    };
+    out.set_destruction_debris_fade_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_destruction_debris_fade_scale(scale, error);
+    };
+    out.get_destruction_debris_fade_scale = +[](void*) -> float {
+        blood_physics_runtime::DestructionSettingsSnapshot d{};
+        blood_physics_runtime::get_destruction(d);
+        return d.debris_fade_scale;
+    };
+    out.set_destruction_distance_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_destruction_distance_scale(scale, error);
+    };
+    out.get_destruction_distance_scale = +[](void*) -> float {
+        blood_physics_runtime::DestructionSettingsSnapshot d{};
+        blood_physics_runtime::get_destruction(d);
+        return d.distance_scale;
+    };
+    out.set_destruction_lifetime_hook_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_destruction_lifetime_hook_scale(scale, error);
+    };
+    out.get_destruction_settings = +[](void*, DestructionSettingsConfig& cfg) -> bool {
+        blood_physics_runtime::DestructionSettingsSnapshot d{};
+        blood_physics_runtime::get_destruction(d);
+        cfg.persistent = d.persistent;
+        cfg.full_physics_debris = d.full_physics_debris;
+        cfg.lifetime_scale = d.lifetime_scale;
+        cfg.max_pieces = d.max_pieces;
+        cfg.debris_fade_scale = d.debris_fade_scale;
+        cfg.distance_scale = d.distance_scale;
+        cfg.fragility = d.fragility;
+        cfg.easy_shatter = d.easy_shatter;
+        cfg.world_gravity_scale = d.world_gravity_scale;
+        cfg.breakable_checks_boosted = d.breakable_checks_boosted;
+        cfg.contact_break_scale = d.contact_break_scale;
+        cfg.debris_scatter_scale = d.debris_scatter_scale;
+        cfg.breaks_triggered = d.breaks_triggered;
+        cfg.contact_breaks_triggered = d.contact_breaks_triggered;
+        cfg.debris_gravity_factor = d.debris_gravity_factor;
+        cfg.debris_linear_damping = d.debris_linear_damping;
+        cfg.debris_angular_damping = d.debris_angular_damping;
+        cfg.debris_bodies_tuned = d.debris_bodies_tuned;
+        cfg.debris_mass = d.debris_mass;
+        cfg.destruction_damage_scale = d.destruction_damage_scale;
+        cfg.one_hit_destroy = d.one_hit_destroy;
+        cfg.chain_reaction_scale = d.chain_reaction_scale;
+        cfg.debris_no_cull = d.debris_no_cull;
+        cfg.debris_restitution = d.debris_restitution;
+        cfg.debris_friction = d.debris_friction;
+        cfg.debris_max_linear_speed = d.debris_max_linear_speed;
+        cfg.debris_max_angular_speed = d.debris_max_angular_speed;
+        cfg.debris_density = d.debris_density;
+        cfg.air_density = havok_powers_runtime::get_air_density();
+        cfg.attack_impulses_boosted = d.attack_impulses_boosted;
+        cfg.radial_breaks_triggered = d.radial_breaks_triggered;
+        cfg.unlock_disabled_destructibles = d.unlock_disabled_destructibles;
+        cfg.disabled_destructibles_unlocked = d.disabled_destructibles_unlocked;
+        return true;
+    };
+    out.set_npc_collision = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_npc_collision(enabled, error);
+    };
+    out.get_npc_collision = +[](void*) -> bool {
+        return blood_physics_runtime::get_npc_collision();
+    };
+    out.get_ragdoll_state = +[](void*, RagdollStateConfig& cfg, std::string& error) -> bool {
+        blood_physics_runtime::RagdollStateSnapshot rs{};
+        blood_physics_runtime::get_ragdoll_state(rs, error);
+        cfg.available = rs.available;
+        cfg.observed_presets = std::move(rs.observed_presets);
+        cfg.last_preset = rs.last_preset;
+        return error.empty();
+    };
+    out.trigger_ragdoll = +[](void*, int32_t preset_id, std::string& error) {
+        return blood_physics_runtime::trigger_ragdoll(preset_id, error);
+    };
+    out.set_destruction_full_physics_debris = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_destruction_full_physics_debris(enabled, error);
+    };
+    out.get_destruction_full_physics_debris = +[](void*) -> bool {
+        blood_physics_runtime::DestructionSettingsSnapshot d{};
+        blood_physics_runtime::get_destruction(d);
+        return d.full_physics_debris;
+    };
+    out.set_ragdoll_impulse_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_impulse_scale(scale, error);
+    };
+    out.get_ragdoll_impulse_scale = +[](void*) -> float {
+        blood_physics_runtime::RagdollTuningSnapshot rt{};
+        blood_physics_runtime::get_ragdoll_tuning(rt);
+        return rt.impulse_scale;
+    };
+    out.set_ragdoll_horizontal_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_horizontal_scale(scale, error);
+    };
+    out.get_ragdoll_horizontal_scale = +[](void*) -> float {
+        blood_physics_runtime::RagdollTuningSnapshot rt{};
+        blood_physics_runtime::get_ragdoll_tuning(rt);
+        return rt.horizontal_scale;
+    };
+    out.set_ragdoll_upward_lift = +[](void*, float lift, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_upward_lift(lift, error);
+    };
+    out.get_ragdoll_upward_lift = +[](void*) -> float {
+        blood_physics_runtime::RagdollTuningSnapshot rt{};
+        blood_physics_runtime::get_ragdoll_tuning(rt);
+        return rt.upward_lift;
+    };
+    out.set_ragdoll_velocity_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_velocity_scale(scale, error);
+    };
+    out.get_ragdoll_velocity_scale = +[](void*) -> float {
+        blood_physics_runtime::RagdollTuningSnapshot rt{};
+        blood_physics_runtime::get_ragdoll_tuning(rt);
+        return rt.velocity_scale;
+    };
+    out.set_ragdoll_transition_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_transition_scale(scale, error);
+    };
+    out.get_ragdoll_transition_scale = +[](void*) -> float {
+        blood_physics_runtime::RagdollTuningSnapshot rt{};
+        blood_physics_runtime::get_ragdoll_tuning(rt);
+        return rt.transition_scale;
+    };
+    out.set_corpse_lifetime_sec = +[](void*, float sec, std::string& error) {
+        return blood_physics_runtime::set_corpse_lifetime_sec(sec, error);
+    };
+    out.get_corpse_lifetime_sec = +[](void*) -> float {
+        blood_physics_runtime::RagdollTuningSnapshot rt{};
+        blood_physics_runtime::get_ragdoll_tuning(rt);
+        return rt.corpse_lifetime_sec;
+    };
+    out.set_max_dead_bodies = +[](void*, int32_t count, std::string& error) {
+        return blood_physics_runtime::set_max_dead_bodies(count, error);
+    };
+    out.get_max_dead_bodies = +[](void*) -> int32_t {
+        blood_physics_runtime::RagdollTuningSnapshot rt{};
+        blood_physics_runtime::get_ragdoll_tuning(rt);
+        return rt.max_dead_bodies;
+    };
+    out.get_ragdoll_tuning = +[](void*, RagdollTuningConfig& cfg) -> bool {
+        blood_physics_runtime::RagdollTuningSnapshot rt{};
+        blood_physics_runtime::get_ragdoll_tuning(rt);
+        cfg.available = rt.available;
+        cfg.impulse_scale = rt.impulse_scale;
+        cfg.horizontal_scale = rt.horizontal_scale;
+        cfg.upward_lift = rt.upward_lift;
+        cfg.velocity_scale = rt.velocity_scale;
+        cfg.transition_scale = rt.transition_scale;
+        cfg.corpse_lifetime_sec = rt.corpse_lifetime_sec;
+        cfg.max_dead_bodies = rt.max_dead_bodies;
+        cfg.instant_free_fall = rt.instant_free_fall;
+        cfg.motor_stiffness = rt.motor_stiffness;
+        cfg.never_freeze = rt.never_freeze;
+        cfg.unclamp_speed = rt.unclamp_speed;
+        cfg.death_launch_scale = rt.death_launch_scale;
+        cfg.gravity_factor = rt.gravity_factor;
+        cfg.linear_damping = rt.linear_damping;
+        cfg.angular_damping = rt.angular_damping;
+        cfg.physics_world_ready = rt.physics_world_ready;
+        cfg.impulses_applied = rt.impulses_applied;
+        cfg.observed_impulses = rt.observed_impulses;
+        cfg.observed_ragdolls = rt.observed_ragdolls;
+        cfg.frame0_death_ragdoll = rt.frame0_death_ragdoll;
+        cfg.no_kill_animations = rt.no_kill_animations;
+        cfg.bypass_fatal_bleedout = rt.bypass_fatal_bleedout;
+        cfg.suppress_kill_slowmo = rt.suppress_kill_slowmo;
+        cfg.suppress_finisher_camera = rt.suppress_finisher_camera;
+        cfg.hit_flinch_enabled = rt.hit_flinch_enabled;
+        cfg.hit_flinch_preset = rt.hit_flinch_preset;
+        cfg.hit_flinch_duration = rt.hit_flinch_duration;
+        cfg.hit_flinch_stiffness = rt.hit_flinch_stiffness;
+        cfg.hit_flinch_impulse = rt.hit_flinch_impulse;
+        cfg.hit_flinch_cooldown = rt.hit_flinch_cooldown;
+        cfg.heavy_hit_trips = rt.heavy_hit_trips;
+        cfg.heavy_hit_min_damage = rt.heavy_hit_min_damage;
+        cfg.heavy_hit_chance = rt.heavy_hit_chance;
+        cfg.heavy_hit_cooldown = rt.heavy_hit_cooldown;
+        cfg.heavy_hit_impulse = rt.heavy_hit_impulse;
+        cfg.sprint_bump_trips = rt.sprint_bump_trips;
+        cfg.sprint_bump_target = rt.sprint_bump_target;
+        cfg.sprint_bump_min_speed = rt.sprint_bump_min_speed;
+        cfg.sprint_bump_cooldown = rt.sprint_bump_cooldown;
+        cfg.sprint_bump_impulse = rt.sprint_bump_impulse;
+        cfg.frame0_deaths_triggered = rt.frame0_deaths_triggered;
+        cfg.fatal_bypasses = rt.fatal_bypasses;
+        cfg.slowmo_suppressed = rt.slowmo_suppressed;
+        cfg.camera_cuts_suppressed = rt.camera_cuts_suppressed;
+        cfg.hit_flinches_triggered = rt.hit_flinches_triggered;
+        cfg.living_falls_triggered = rt.living_falls_triggered;
+        cfg.corpses_protected = rt.corpses_protected;
+        cfg.kill_anims_blocked = rt.kill_anims_blocked;
+        cfg.reduce_hit_reactions = rt.reduce_hit_reactions;
+        cfg.hit_reactions_reduced = rt.hit_reactions_reduced;
+        havok_powers_runtime::HavokRagdollExtSnapshot hs{};
+        havok_powers_runtime::get_snapshot(hs);
+        cfg.motor_tau_scale = hs.motor_tau_scale;
+        cfg.motor_damping_scale = hs.motor_damping_scale;
+        cfg.motor_max_force_scale = hs.motor_max_force_scale;
+        cfg.hierarchy_gain_scale = hs.hierarchy_gain_scale;
+        cfg.impulse_mode = hs.impulse_mode;
+        cfg.directional_falloff = hs.directional_falloff;
+        cfg.point_falloff = hs.point_falloff;
+        cfg.corpse_piling = hs.corpse_piling;
+        cfg.debris_hits_ragdolls = hs.debris_hits_ragdolls;
+        cfg.debris_hits_npcs = hs.debris_hits_npcs;
+        cfg.corpses_hit_npcs = hs.corpses_hit_npcs;
+        cfg.bowling_trip_threshold = hs.bowling_trip_threshold;
+        cfg.bodies_blasted = hs.bodies_blasted;
+        cfg.bowling_trips_triggered = hs.bowling_trips_triggered;
+        cfg.bone_impulses_applied = hs.bone_impulses_applied;
+        combat_anim_runtime::CombatAnimSnapshot ca{};
+        combat_anim_runtime::get_snapshot(ca);
+        cfg.hit_reaction_duration_scale = ca.hit_reaction_duration_scale;
+        cfg.hit_pushback_scale = ca.hit_pushback_scale;
+        cfg.disable_finisher_grabs = ca.disable_finisher_grabs;
+        cfg.finisher_hp_threshold = ca.finisher_hp_threshold;
+        cfg.player_hitstop_scale = ca.player_hitstop_scale;
+        cfg.npc_hitstop_scale = ca.npc_hitstop_scale;
+        cfg.player_attack_anim_speed = ca.player_attack_anim_speed;
+        cfg.player_recovery_speed = ca.player_recovery_speed;
+        cfg.npc_hit_reaction_speed = ca.npc_hit_reaction_speed;
+        cfg.attack_cancel_window_scale = ca.attack_cancel_window_scale;
+        cfg.suppress_combat_camera_lock = ca.suppress_combat_camera_lock;
+        cfg.suppress_forced_attack_rotation = ca.suppress_forced_attack_rotation;
+        cfg.server_reactions_stripped = ca.server_reactions_stripped;
+        cfg.reaction_anims_blocked = ca.reaction_anims_blocked;
+        cfg.finisher_grabs_blocked = ca.finisher_grabs_blocked;
+        cfg.hitstops_scaled = ca.hitstops_scaled;
+        cfg.camera_locks_suppressed = ca.camera_locks_suppressed;
+        cfg.forced_rotations_suppressed = ca.forced_rotations_suppressed;
+        return true;
+    };
+    out.trigger_ragdoll_actor = +[](void*, int32_t preset_id, uint32_t actor_key, std::string& error) {
+        std::uintptr_t target_addr = 0;
+        if (actor_key != 0u) {
+            if (!snapshot_provider::state.initialized) {
+                error = "snapshot provider not installed";
+                return false;
+            }
+            snapshot_provider::CaptureBuffer copy{};
+            {
+                SrwSharedGuard guard(snapshot_provider::state.lock);
+                copy = snapshot_provider::state.latest;
+            }
+            for (uint32_t i = 0; i < copy.copied_count; ++i) {
+                if (copy.actors[i].key == actor_key) {
+                    target_addr = copy.actors[i].address;
+                    break;
+                }
+            }
+            if (!target_addr) {
+                error = "target actor key not found in current world snapshot";
+                return false;
+            }
+        }
+        return blood_physics_runtime::trigger_ragdoll_actor(preset_id, target_addr, error);
+    };
+    out.set_blood_pool_lifetime_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_pool_lifetime_scale(scale, error);
+    };
+    out.get_blood_pool_lifetime_scale = +[](void*) -> float {
+        blood_physics_runtime::BloodSettingsSnapshot s{};
+        blood_physics_runtime::get_blood_settings(s);
+        return s.pool_lifetime_scale;
+    };
+    out.set_blood_max_body_decals = +[](void*, int32_t count, std::string& error) {
+        return blood_physics_runtime::set_max_body_decals(count, error);
+    };
+    out.get_blood_max_body_decals = +[](void*) -> int32_t {
+        blood_physics_runtime::BloodSettingsSnapshot s{};
+        blood_physics_runtime::get_blood_settings(s);
+        return s.max_body_decals;
+    };
+    out.set_ragdoll_instant_free_fall = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_instant_free_fall(enabled, error);
+    };
+    out.get_ragdoll_instant_free_fall = +[](void*) -> bool {
+        blood_physics_runtime::RagdollTuningSnapshot rt{};
+        blood_physics_runtime::get_ragdoll_tuning(rt);
+        return rt.instant_free_fall;
+    };
+    out.set_ragdoll_motor_stiffness = +[](void*, float stiffness, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_motor_stiffness(stiffness, error);
+    };
+    out.get_ragdoll_motor_stiffness = +[](void*) -> float {
+        blood_physics_runtime::RagdollTuningSnapshot rt{};
+        blood_physics_runtime::get_ragdoll_tuning(rt);
+        return rt.motor_stiffness;
+    };
+    out.trigger_ragdoll_actor_ex = +[](void*, int32_t preset_id, uint32_t actor_key,
+                                       float duration_sec, std::string& error) {
+        std::uintptr_t target_addr = 0;
+        if (actor_key != 0u) {
+            if (!snapshot_provider::state.initialized) {
+                error = "snapshot provider not installed";
+                return false;
+            }
+            snapshot_provider::CaptureBuffer copy{};
+            {
+                SrwSharedGuard guard(snapshot_provider::state.lock);
+                copy = snapshot_provider::state.latest;
+            }
+            for (uint32_t i = 0; i < copy.copied_count; ++i) {
+                if (copy.actors[i].key == actor_key) {
+                    target_addr = copy.actors[i].address;
+                    break;
+                }
+            }
+            if (!target_addr) {
+                error = "target actor key not found in current world snapshot";
+                return false;
+            }
+        }
+        return blood_physics_runtime::trigger_ragdoll_actor_ex(preset_id, target_addr, duration_sec, error);
+    };
+    out.set_blood_droplet_count_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_blood_droplet_count_scale(scale, error);
+    };
+    out.get_blood_droplet_count_scale = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_droplet_count_scale();
+    };
+    out.set_blood_spray_velocity_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_blood_spray_velocity_scale(scale, error);
+    };
+    out.get_blood_spray_velocity_scale = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_spray_velocity_scale();
+    };
+    out.set_blood_gravity_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_blood_gravity_scale(scale, error);
+    };
+    out.get_blood_gravity_scale = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_gravity_scale();
+    };
+    out.set_blood_sim_speed_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_blood_sim_speed_scale(scale, error);
+    };
+    out.get_blood_sim_speed_scale = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_sim_speed_scale();
+    };
+    out.set_blood_opacity_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_blood_opacity_scale(scale, error);
+    };
+    out.get_blood_opacity_scale = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_opacity_scale();
+    };
+    out.set_blood_decal_all_surfaces = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_blood_decal_all_surfaces(enabled, error);
+    };
+    out.get_blood_decal_all_surfaces = +[](void*) -> bool {
+        return blood_physics_runtime::get_blood_decal_all_surfaces();
+    };
+    out.set_blood_wetness_duration_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_blood_wetness_duration_scale(scale, error);
+    };
+    out.get_blood_wetness_duration_scale = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_wetness_duration_scale();
+    };
+    out.set_ragdoll_never_freeze = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_never_freeze(enabled, error);
+    };
+    out.get_ragdoll_never_freeze = +[](void*) -> bool {
+        blood_physics_runtime::RagdollTuningSnapshot rt{};
+        blood_physics_runtime::get_ragdoll_tuning(rt);
+        return rt.never_freeze;
+    };
+    out.set_ragdoll_unclamp_speed = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_unclamp_speed(enabled, error);
+    };
+    out.get_ragdoll_unclamp_speed = +[](void*) -> bool {
+        blood_physics_runtime::RagdollTuningSnapshot rt{};
+        blood_physics_runtime::get_ragdoll_tuning(rt);
+        return rt.unclamp_speed;
+    };
+    out.set_ragdoll_death_launch_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_death_launch_scale(scale, error);
+    };
+    out.get_ragdoll_death_launch_scale = +[](void*) -> float {
+        blood_physics_runtime::RagdollTuningSnapshot rt{};
+        blood_physics_runtime::get_ragdoll_tuning(rt);
+        return rt.death_launch_scale;
+    };
+    out.set_ragdoll_gravity_factor = +[](void*, float factor, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_gravity_factor(factor, error);
+    };
+    out.get_ragdoll_gravity_factor = +[](void*) -> float {
+        blood_physics_runtime::RagdollTuningSnapshot rt{};
+        blood_physics_runtime::get_ragdoll_tuning(rt);
+        return rt.gravity_factor;
+    };
+    out.set_ragdoll_linear_damping = +[](void*, float damping, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_linear_damping(damping, error);
+    };
+    out.get_ragdoll_linear_damping = +[](void*) -> float {
+        blood_physics_runtime::RagdollTuningSnapshot rt{};
+        blood_physics_runtime::get_ragdoll_tuning(rt);
+        return rt.linear_damping;
+    };
+    out.set_ragdoll_angular_damping = +[](void*, float damping, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_angular_damping(damping, error);
+    };
+    out.get_ragdoll_angular_damping = +[](void*) -> float {
+        blood_physics_runtime::RagdollTuningSnapshot rt{};
+        blood_physics_runtime::get_ragdoll_tuning(rt);
+        return rt.angular_damping;
+    };
+    out.apply_ragdoll_impulse = +[](void*, uint32_t actor_key, float ix, float iy, float iz,
+                                    std::string& error) {
+        std::uintptr_t target_addr = 0;
+        if (actor_key != 0u) {
+            if (!snapshot_provider::state.initialized) {
+                error = "snapshot provider not installed";
+                return false;
+            }
+            snapshot_provider::CaptureBuffer copy{};
+            {
+                SrwSharedGuard guard(snapshot_provider::state.lock);
+                copy = snapshot_provider::state.latest;
+            }
+            for (uint32_t i = 0; i < copy.copied_count; ++i) {
+                if (copy.actors[i].key == actor_key) {
+                    target_addr = copy.actors[i].address;
+                    break;
+                }
+            }
+            if (!target_addr) {
+                error = "target actor key not found in current world snapshot";
+                return false;
+            }
+        }
+        return blood_physics_runtime::apply_ragdoll_impulse(target_addr, ix, iy, iz, error);
+    };
+    out.blast_ragdolls = +[](void*, float cx, float cy, float cz, float radius,
+                             float strength, float upward, uint32_t& out_applied,
+                             std::string& error) -> bool {
+        out_applied = 0;
+        if (!std::isfinite(cx) || !std::isfinite(cy) || !std::isfinite(cz) ||
+            !std::isfinite(radius) || radius <= 0.0f ||
+            !std::isfinite(strength) || !std::isfinite(upward)) {
+            error = "blast parameters must be finite and radius > 0";
+            return false;
+        }
+        if (!snapshot_provider::state.initialized) {
+            error = "snapshot provider not installed";
+            return false;
+        }
+        snapshot_provider::CaptureBuffer copy{};
+        {
+            SrwSharedGuard guard(snapshot_provider::state.lock);
+            copy = snapshot_provider::state.latest;
+        }
+        std::vector<blood_physics_runtime::RagdollBlastTarget> targets;
+        targets.reserve(copy.copied_count);
+        for (uint32_t i = 0; i < copy.copied_count; ++i) {
+            const auto& a = copy.actors[i];
+            if (!a.address) continue;
+            const float dx = static_cast<float>(a.position[0]) - cx;
+            const float dy = static_cast<float>(a.position[1]) - cy;
+            const float dz = static_cast<float>(a.position[2]) - cz;
+            const float dist = std::sqrt(dx * dx + dy * dy + dz * dz);
+            if (!std::isfinite(dist) || dist > radius) continue;
+            const float falloff = strength * (1.0f - 0.5f * (dist / radius));
+            float ux = 0.0f, uy = 0.0f, uz = 0.0f;
+            if (dist > 1e-4f) {
+                ux = dx / dist;
+                uy = dy / dist;
+                uz = dz / dist;
+            }
+            targets.push_back(blood_physics_runtime::RagdollBlastTarget{
+                a.address, ux * falloff, uy * falloff + upward, uz * falloff});
+        }
+        return blood_physics_runtime::blast_ragdolls(targets, out_applied, error);
+    };
+    out.set_destruction_fragility = +[](void*, int32_t fragility, std::string& error) {
+        return blood_physics_runtime::set_destruction_fragility(fragility, error);
+    };
+    out.get_destruction_fragility = +[](void*) -> int32_t {
+        return blood_physics_runtime::get_destruction_fragility();
+    };
+    out.set_destruction_easy_shatter = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_destruction_easy_shatter(enabled, error);
+    };
+    out.get_destruction_easy_shatter = +[](void*) -> bool {
+        return blood_physics_runtime::get_destruction_easy_shatter();
+    };
+    out.set_destruction_contact_break_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_destruction_contact_break_scale(scale, error);
+    };
+    out.get_destruction_contact_break_scale = +[](void*) -> float {
+        return blood_physics_runtime::get_destruction_contact_break_scale();
+    };
+    out.set_destruction_debris_scatter_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_destruction_debris_scatter_scale(scale, error);
+    };
+    out.get_destruction_debris_scatter_scale = +[](void*) -> float {
+        return blood_physics_runtime::get_destruction_debris_scatter_scale();
+    };
+    out.set_world_gravity_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_world_gravity_scale(scale, error);
+    };
+    out.get_world_gravity_scale = +[](void*) -> float {
+        return blood_physics_runtime::get_world_gravity_scale();
+    };
+    struct SnapshotLookup {
+        static bool resolve_addr(uint32_t actor_key, std::uintptr_t& target_addr, std::string& error) {
+            target_addr = 0;
+            if (actor_key == 0u) return true;
+            if (!snapshot_provider::state.initialized) {
+                error = "snapshot provider not installed";
+                return false;
+            }
+            snapshot_provider::CaptureBuffer copy{};
+            {
+                SrwSharedGuard guard(snapshot_provider::state.lock);
+                copy = snapshot_provider::state.latest;
+            }
+            for (uint32_t i = 0; i < copy.copied_count; ++i) {
+                if (copy.actors[i].key == actor_key) {
+                    target_addr = copy.actors[i].address;
+                    break;
+                }
+            }
+            if (!target_addr) {
+                error = "target actor key not found in current world snapshot";
+                return false;
+            }
+            return true;
+        }
+    };
+    out.on_physics_frame = +[](void*) {
+        float px = 0.0f, py = 0.0f, pz = 0.0f;
+        bool has_pos = false;
+        if (blood_physics_runtime::get_ragdoll_sprint_bump_trips() ||
+            blood_physics_runtime::get_blood_footprints()) {
+            has_pos = server_queue::seh_read_client_player_pos(px, py, pz);
+        }
+        blood_physics_runtime::on_game_frame(has_pos, px, py, pz);
+    };
+    out.trigger_ragdoll_state_actor = +[](void*, int32_t pa_state, uint32_t actor_key,
+                                          float duration_sec, std::string& error) {
+        std::uintptr_t target_addr = 0;
+        if (!SnapshotLookup::resolve_addr(actor_key, target_addr, error)) return false;
+        return blood_physics_runtime::trigger_ragdoll_state_actor(pa_state, target_addr, duration_sec, error);
+    };
+    out.trigger_ragdoll_named_actor = +[](void*, const std::string& preset_name, uint32_t actor_key,
+                                          float duration_sec, std::string& error) {
+        std::uintptr_t target_addr = 0;
+        if (!SnapshotLookup::resolve_addr(actor_key, target_addr, error)) return false;
+        return blood_physics_runtime::trigger_ragdoll_named_actor(preset_name, target_addr, duration_sec, error);
+    };
+    out.trigger_living_fall = +[](void*, uint32_t actor_key, float ix, float iy, float iz,
+                                  bool cliff_fall, std::string& error) {
+        blood_physics_runtime::LivingFallRequest req{};
+        req.actor_key = actor_key;
+        if (actor_key != 0u) {
+            std::uintptr_t target_addr = 0;
+            if (!SnapshotLookup::resolve_addr(actor_key, target_addr, error)) return false;
+            req.client_actor = target_addr;
+        }
+        req.ix = ix;
+        req.iy = iy;
+        req.iz = iz;
+        req.cliff_fall = cliff_fall;
+        return blood_physics_runtime::trigger_living_fall(req, error);
+    };
+    out.set_ragdoll_frame0_death = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_frame0_death(enabled, error);
+    };
+    out.get_ragdoll_frame0_death = +[](void*) -> bool {
+        return blood_physics_runtime::get_ragdoll_frame0_death();
+    };
+    out.set_ragdoll_no_kill_animations = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_no_kill_animations(enabled, error);
+    };
+    out.get_ragdoll_no_kill_animations = +[](void*) -> bool {
+        return blood_physics_runtime::get_ragdoll_no_kill_animations();
+    };
+    out.set_ragdoll_bypass_fatal = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_bypass_fatal(enabled, error);
+    };
+    out.get_ragdoll_bypass_fatal = +[](void*) -> bool {
+        return blood_physics_runtime::get_ragdoll_bypass_fatal();
+    };
+    out.set_ragdoll_suppress_kill_slowmo = +[](void*, int32_t mode, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_suppress_kill_slowmo(mode, error);
+    };
+    out.get_ragdoll_suppress_kill_slowmo = +[](void*) -> int32_t {
+        return blood_physics_runtime::get_ragdoll_suppress_kill_slowmo();
+    };
+    out.set_ragdoll_suppress_finisher_camera = +[](void*, int32_t mode, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_suppress_finisher_camera(mode, error);
+    };
+    out.get_ragdoll_suppress_finisher_camera = +[](void*) -> int32_t {
+        return blood_physics_runtime::get_ragdoll_suppress_finisher_camera();
+    };
+    out.set_ragdoll_hit_flinch_enabled = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_hit_flinch_enabled(enabled, error);
+    };
+    out.get_ragdoll_hit_flinch_enabled = +[](void*) -> bool {
+        return blood_physics_runtime::get_ragdoll_hit_flinch_enabled();
+    };
+    out.set_ragdoll_hit_flinch_preset = +[](void*, int32_t pa_state, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_hit_flinch_preset(pa_state, error);
+    };
+    out.get_ragdoll_hit_flinch_preset = +[](void*) -> int32_t {
+        return blood_physics_runtime::get_ragdoll_hit_flinch_preset();
+    };
+    out.set_ragdoll_hit_flinch_duration = +[](void*, float sec, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_hit_flinch_duration(sec, error);
+    };
+    out.get_ragdoll_hit_flinch_duration = +[](void*) -> float {
+        return blood_physics_runtime::get_ragdoll_hit_flinch_duration();
+    };
+    out.set_ragdoll_hit_flinch_stiffness = +[](void*, float stiffness, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_hit_flinch_stiffness(stiffness, error);
+    };
+    out.get_ragdoll_hit_flinch_stiffness = +[](void*) -> float {
+        return blood_physics_runtime::get_ragdoll_hit_flinch_stiffness();
+    };
+    out.set_ragdoll_hit_flinch_impulse = +[](void*, float impulse, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_hit_flinch_impulse(impulse, error);
+    };
+    out.get_ragdoll_hit_flinch_impulse = +[](void*) -> float {
+        return blood_physics_runtime::get_ragdoll_hit_flinch_impulse();
+    };
+    out.set_ragdoll_hit_flinch_cooldown = +[](void*, float sec, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_hit_flinch_cooldown(sec, error);
+    };
+    out.get_ragdoll_hit_flinch_cooldown = +[](void*) -> float {
+        return blood_physics_runtime::get_ragdoll_hit_flinch_cooldown();
+    };
+    out.set_ragdoll_heavy_hit_trips = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_heavy_hit_trips(enabled, error);
+    };
+    out.get_ragdoll_heavy_hit_trips = +[](void*) -> bool {
+        return blood_physics_runtime::get_ragdoll_heavy_hit_trips();
+    };
+    out.set_ragdoll_heavy_hit_min_damage = +[](void*, float dmg, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_heavy_hit_min_damage(dmg, error);
+    };
+    out.get_ragdoll_heavy_hit_min_damage = +[](void*) -> float {
+        return blood_physics_runtime::get_ragdoll_heavy_hit_min_damage();
+    };
+    out.set_ragdoll_heavy_hit_chance = +[](void*, float chance, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_heavy_hit_chance(chance, error);
+    };
+    out.get_ragdoll_heavy_hit_chance = +[](void*) -> float {
+        return blood_physics_runtime::get_ragdoll_heavy_hit_chance();
+    };
+    out.set_ragdoll_heavy_hit_cooldown = +[](void*, float sec, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_heavy_hit_cooldown(sec, error);
+    };
+    out.get_ragdoll_heavy_hit_cooldown = +[](void*) -> float {
+        return blood_physics_runtime::get_ragdoll_heavy_hit_cooldown();
+    };
+    out.set_ragdoll_heavy_hit_impulse = +[](void*, float impulse, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_heavy_hit_impulse(impulse, error);
+    };
+    out.get_ragdoll_heavy_hit_impulse = +[](void*) -> float {
+        return blood_physics_runtime::get_ragdoll_heavy_hit_impulse();
+    };
+    out.set_ragdoll_sprint_bump_trips = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_sprint_bump_trips(enabled, error);
+    };
+    out.get_ragdoll_sprint_bump_trips = +[](void*) -> bool {
+        return blood_physics_runtime::get_ragdoll_sprint_bump_trips();
+    };
+    out.set_ragdoll_sprint_bump_target = +[](void*, int32_t target_mode, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_sprint_bump_target(target_mode, error);
+    };
+    out.get_ragdoll_sprint_bump_target = +[](void*) -> int32_t {
+        return blood_physics_runtime::get_ragdoll_sprint_bump_target();
+    };
+    out.set_ragdoll_sprint_bump_min_speed = +[](void*, float speed_mps, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_sprint_bump_min_speed(speed_mps, error);
+    };
+    out.get_ragdoll_sprint_bump_min_speed = +[](void*) -> float {
+        return blood_physics_runtime::get_ragdoll_sprint_bump_min_speed();
+    };
+    out.set_ragdoll_sprint_bump_cooldown = +[](void*, float sec, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_sprint_bump_cooldown(sec, error);
+    };
+    out.get_ragdoll_sprint_bump_cooldown = +[](void*) -> float {
+        return blood_physics_runtime::get_ragdoll_sprint_bump_cooldown();
+    };
+    out.set_ragdoll_sprint_bump_impulse = +[](void*, float impulse, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_sprint_bump_impulse(impulse, error);
+    };
+    out.get_ragdoll_sprint_bump_impulse = +[](void*) -> float {
+        return blood_physics_runtime::get_ragdoll_sprint_bump_impulse();
+    };
+    out.spawn_actor = server_queue::spawn_actor;
+    out.despawn_actor = server_queue::despawn_actor;
+    out.clear_spawned_actors = server_queue::clear_spawned_actors;
+    out.list_spawned_actors = server_queue::list_spawned_actors;
+    out.spawn_prop = server_queue::spawn_prop;
+    out.despawn_prop = server_queue::despawn_prop;
+    out.clear_spawned_props = server_queue::clear_spawned_props;
+    out.list_spawned_props = server_queue::list_spawned_props;
+    out.list_destructible_props = server_queue::list_destructible_props;
+    out.set_actor_pacified = server_queue::set_actor_pacified;
+    out.set_pacify_enemies = server_queue::set_pacify_enemies;
+    out.get_pacify_enemies = server_queue::get_pacify_enemies;
+    out.set_destruction_debris_gravity_factor = +[](void*, float factor, std::string& error) {
+        return blood_physics_runtime::set_destruction_debris_gravity_factor(factor, error);
+    };
+    out.get_destruction_debris_gravity_factor = +[](void*) -> float {
+        return blood_physics_runtime::get_destruction_debris_gravity_factor();
+    };
+    out.set_destruction_debris_linear_damping = +[](void*, float damping, std::string& error) {
+        return blood_physics_runtime::set_destruction_debris_linear_damping(damping, error);
+    };
+    out.get_destruction_debris_linear_damping = +[](void*) -> float {
+        return blood_physics_runtime::get_destruction_debris_linear_damping();
+    };
+    out.set_destruction_debris_angular_damping = +[](void*, float damping, std::string& error) {
+        return blood_physics_runtime::set_destruction_debris_angular_damping(damping, error);
+    };
+    out.get_destruction_debris_angular_damping = +[](void*) -> float {
+        return blood_physics_runtime::get_destruction_debris_angular_damping();
+    };
+    out.set_ragdoll_reduce_hit_reactions = +[](void*, int32_t mode, std::string& error) {
+        return blood_physics_runtime::set_ragdoll_reduce_hit_reactions(mode, error);
+    };
+    out.get_ragdoll_reduce_hit_reactions = +[](void*) -> int32_t {
+        return blood_physics_runtime::get_ragdoll_reduce_hit_reactions();
+    };
+    out.set_destruction_debris_mass = +[](void*, float mass, std::string& error) {
+        return blood_physics_runtime::set_destruction_debris_mass(mass, error);
+    };
+    out.get_destruction_debris_mass = +[](void*) -> float {
+        return blood_physics_runtime::get_destruction_debris_mass();
+    };
+    out.wake_physics_area = +[](void*, bool has_center, float cx, float cy, float cz, float radius, std::string& error) {
+        float wx = cx, wy = cy, wz = cz;
+        if (!has_center) {
+            if (!server_queue::seh_read_client_player_pos(wx, wy, wz) ||
+                !std::isfinite(wx) || !std::isfinite(wy) || !std::isfinite(wz)) {
+                error = "player position unavailable (enter world first)";
+                return false;
+            }
+        }
+        return blood_physics_runtime::wake_physics_area(wx, wy, wz, radius, error);
+    };
+    out.set_destruction_damage_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_destruction_damage_scale(scale, error);
+    };
+    out.get_destruction_damage_scale = +[](void*) -> float {
+        return blood_physics_runtime::get_destruction_damage_scale();
+    };
+    out.set_destruction_one_hit_destroy = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_destruction_one_hit_destroy(enabled, error);
+    };
+    out.get_destruction_one_hit_destroy = +[](void*) -> bool {
+        return blood_physics_runtime::get_destruction_one_hit_destroy();
+    };
+    out.set_destruction_chain_reaction_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_destruction_chain_reaction_scale(scale, error);
+    };
+    out.get_destruction_chain_reaction_scale = +[](void*) -> float {
+        return blood_physics_runtime::get_destruction_chain_reaction_scale();
+    };
+    out.set_destruction_debris_no_cull = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_destruction_debris_no_cull(enabled, error);
+    };
+    out.get_destruction_debris_no_cull = +[](void*) -> bool {
+        return blood_physics_runtime::get_destruction_debris_no_cull();
+    };
+    out.set_destruction_debris_restitution = +[](void*, float restitution, std::string& error) {
+        return blood_physics_runtime::set_destruction_debris_restitution(restitution, error);
+    };
+    out.get_destruction_debris_restitution = +[](void*) -> float {
+        return blood_physics_runtime::get_destruction_debris_restitution();
+    };
+    out.set_destruction_debris_friction = +[](void*, float friction, std::string& error) {
+        return blood_physics_runtime::set_destruction_debris_friction(friction, error);
+    };
+    out.get_destruction_debris_friction = +[](void*) -> float {
+        return blood_physics_runtime::get_destruction_debris_friction();
+    };
+    out.set_destruction_debris_max_linear_speed = +[](void*, float speed, std::string& error) {
+        return blood_physics_runtime::set_destruction_debris_max_linear_speed(speed, error);
+    };
+    out.get_destruction_debris_max_linear_speed = +[](void*) -> float {
+        return blood_physics_runtime::get_destruction_debris_max_linear_speed();
+    };
+    out.set_destruction_debris_max_angular_speed = +[](void*, float speed, std::string& error) {
+        return blood_physics_runtime::set_destruction_debris_max_angular_speed(speed, error);
+    };
+    out.get_destruction_debris_max_angular_speed = +[](void*) -> float {
+        return blood_physics_runtime::get_destruction_debris_max_angular_speed();
+    };
+    out.set_destruction_debris_density = +[](void*, float density, std::string& error) {
+        return blood_physics_runtime::set_destruction_debris_density(density, error);
+    };
+    out.get_destruction_debris_density = +[](void*) -> float {
+        return blood_physics_runtime::get_destruction_debris_density();
+    };
+    out.set_air_density = +[](void*, float density, std::string& error) {
+        return havok_powers_runtime::set_air_density(density, error);
+    };
+    out.get_air_density = +[](void*) -> float {
+        return havok_powers_runtime::get_air_density();
+    };
+    out.break_radius = +[](void*, bool has_center, float cx, float cy, float cz,
+                           float radius, int32_t attack_level, std::string& error) {
+        float wx = cx, wy = cy, wz = cz;
+        if (!has_center) {
+            if (!server_queue::seh_read_client_player_pos(wx, wy, wz) ||
+                !std::isfinite(wx) || !std::isfinite(wy) || !std::isfinite(wz)) {
+                error = "player position unavailable (enter world first)";
+                return false;
+            }
+        }
+        return blood_physics_runtime::break_radius(wx, wy, wz, radius, attack_level, error);
+    };
+    out.blast_bodies = +[](void*, bool has_center, float cx, float cy, float cz,
+                           float radius, float strength, float upward, float max_vel,
+                           bool affect_debris, bool affect_ragdolls,
+                           uint32_t& out_count, std::string& error) {
+        float wx = cx, wy = cy, wz = cz;
+        if (!has_center) {
+            if (!server_queue::seh_read_client_player_pos(wx, wy, wz) ||
+                !std::isfinite(wx) || !std::isfinite(wy) || !std::isfinite(wz)) {
+                error = "player position unavailable (enter world first)";
+                return false;
+            }
+        }
+        return havok_powers_runtime::blast_bodies(
+            wx, wy, wz, radius, strength, upward, max_vel,
+            affect_debris, affect_ragdolls, out_count, error);
+    };
+    out.vortex_step = +[](void*, bool has_center, float cx, float cy, float cz,
+                          float radius, float pull, float swirl, float lift, float max_vel,
+                          uint32_t& out_count, std::string& error) {
+        float wx = cx, wy = cy, wz = cz;
+        if (!has_center) {
+            if (!server_queue::seh_read_client_player_pos(wx, wy, wz) ||
+                !std::isfinite(wx) || !std::isfinite(wy) || !std::isfinite(wz)) {
+                error = "player position unavailable (enter world first)";
+                return false;
+            }
+        }
+        return havok_powers_runtime::vortex_step(
+            wx, wy, wz, radius, pull, swirl, lift, max_vel, out_count, error);
+    };
+    out.antigrav_pulse = +[](void*, bool has_center, float cx, float cy, float cz,
+                             float radius, float lift_vel, float duration_sec, float spin_vel,
+                             uint32_t& out_count, std::string& error) {
+        float wx = cx, wy = cy, wz = cz;
+        if (!has_center) {
+            if (!server_queue::seh_read_client_player_pos(wx, wy, wz) ||
+                !std::isfinite(wx) || !std::isfinite(wy) || !std::isfinite(wz)) {
+                error = "player position unavailable (enter world first)";
+                return false;
+            }
+        }
+        return havok_powers_runtime::antigrav_pulse(
+            wx, wy, wz, radius, lift_vel, duration_sec, spin_vel, out_count, error);
+    };
+    out.apply_bone_impulse = +[](void*, uint32_t actor_key, const std::string& bone_name,
+                                 bool has_world_point, float px, float py, float pz,
+                                 float dx, float dy, float dz, float mag,
+                                 bool spinless, std::string& error) {
+        std::uintptr_t target_addr = 0;
+        if (actor_key != 0u) {
+            std::string ignored;
+            (void)SnapshotLookup::resolve_addr(actor_key, target_addr, ignored);
+        }
+        return havok_powers_runtime::apply_bone_impulse(
+            actor_key, target_addr, bone_name, has_world_point,
+            px, py, pz, dx, dy, dz, mag, spinless, error);
+    };
+    out.set_ragdoll_hit_reaction_duration_scale = +[](void*, float scale, std::string& error) {
+        return combat_anim_runtime::set_hit_reaction_duration_scale(scale, error);
+    };
+    out.get_ragdoll_hit_reaction_duration_scale = +[](void*) -> float {
+        return combat_anim_runtime::get_hit_reaction_duration_scale();
+    };
+    out.set_ragdoll_hit_pushback_scale = +[](void*, float scale, std::string& error) {
+        return combat_anim_runtime::set_hit_pushback_scale(scale, error);
+    };
+    out.get_ragdoll_hit_pushback_scale = +[](void*) -> float {
+        return combat_anim_runtime::get_hit_pushback_scale();
+    };
+    out.set_ragdoll_disable_finisher_grabs = +[](void*, int32_t mode, std::string& error) {
+        return combat_anim_runtime::set_disable_finisher_grabs(mode, error);
+    };
+    out.get_ragdoll_disable_finisher_grabs = +[](void*) -> int32_t {
+        return combat_anim_runtime::get_disable_finisher_grabs();
+    };
+    out.set_ragdoll_finisher_hp_threshold = +[](void*, float threshold, std::string& error) {
+        return combat_anim_runtime::set_finisher_hp_threshold(threshold, error);
+    };
+    out.get_ragdoll_finisher_hp_threshold = +[](void*) -> float {
+        return combat_anim_runtime::get_finisher_hp_threshold();
+    };
+    out.set_ragdoll_player_hitstop_scale = +[](void*, float scale, std::string& error) {
+        return combat_anim_runtime::set_player_hitstop_scale(scale, error);
+    };
+    out.get_ragdoll_player_hitstop_scale = +[](void*) -> float {
+        return combat_anim_runtime::get_player_hitstop_scale();
+    };
+    out.set_ragdoll_npc_hitstop_scale = +[](void*, float scale, std::string& error) {
+        return combat_anim_runtime::set_npc_hitstop_scale(scale, error);
+    };
+    out.get_ragdoll_npc_hitstop_scale = +[](void*) -> float {
+        return combat_anim_runtime::get_npc_hitstop_scale();
+    };
+    out.set_ragdoll_player_attack_anim_speed = +[](void*, float speed, std::string& error) {
+        return combat_anim_runtime::set_player_attack_anim_speed(speed, error);
+    };
+    out.get_ragdoll_player_attack_anim_speed = +[](void*) -> float {
+        return combat_anim_runtime::get_player_attack_anim_speed();
+    };
+    out.set_ragdoll_player_recovery_speed = +[](void*, float speed, std::string& error) {
+        return combat_anim_runtime::set_player_recovery_speed(speed, error);
+    };
+    out.get_ragdoll_player_recovery_speed = +[](void*) -> float {
+        return combat_anim_runtime::get_player_recovery_speed();
+    };
+    out.set_ragdoll_npc_hit_reaction_speed = +[](void*, float speed, std::string& error) {
+        return combat_anim_runtime::set_npc_hit_reaction_speed(speed, error);
+    };
+    out.get_ragdoll_npc_hit_reaction_speed = +[](void*) -> float {
+        return combat_anim_runtime::get_npc_hit_reaction_speed();
+    };
+    out.set_ragdoll_attack_cancel_window_scale = +[](void*, float scale, std::string& error) {
+        return combat_anim_runtime::set_attack_cancel_window_scale(scale, error);
+    };
+    out.get_ragdoll_attack_cancel_window_scale = +[](void*) -> float {
+        return combat_anim_runtime::get_attack_cancel_window_scale();
+    };
+    out.set_ragdoll_suppress_combat_camera_lock = +[](void*, bool enabled, std::string& error) {
+        return combat_anim_runtime::set_suppress_combat_camera_lock(enabled, error);
+    };
+    out.get_ragdoll_suppress_combat_camera_lock = +[](void*) -> bool {
+        return combat_anim_runtime::get_suppress_combat_camera_lock();
+    };
+    out.set_ragdoll_suppress_forced_attack_rotation = +[](void*, bool enabled, std::string& error) {
+        return combat_anim_runtime::set_suppress_forced_attack_rotation(enabled, error);
+    };
+    out.get_ragdoll_suppress_forced_attack_rotation = +[](void*) -> bool {
+        return combat_anim_runtime::get_suppress_forced_attack_rotation();
+    };
+    out.set_ragdoll_motor_tau_scale = +[](void*, float scale, std::string& error) {
+        return havok_powers_runtime::set_motor_tau_scale(scale, error);
+    };
+    out.get_ragdoll_motor_tau_scale = +[](void*) -> float {
+        return havok_powers_runtime::get_motor_tau_scale();
+    };
+    out.set_ragdoll_motor_damping_scale = +[](void*, float scale, std::string& error) {
+        return havok_powers_runtime::set_motor_damping_scale(scale, error);
+    };
+    out.get_ragdoll_motor_damping_scale = +[](void*) -> float {
+        return havok_powers_runtime::get_motor_damping_scale();
+    };
+    out.set_ragdoll_motor_max_force_scale = +[](void*, float scale, std::string& error) {
+        return havok_powers_runtime::set_motor_max_force_scale(scale, error);
+    };
+    out.get_ragdoll_motor_max_force_scale = +[](void*) -> float {
+        return havok_powers_runtime::get_motor_max_force_scale();
+    };
+    out.set_ragdoll_hierarchy_gain_scale = +[](void*, float scale, std::string& error) {
+        return havok_powers_runtime::set_hierarchy_gain_scale(scale, error);
+    };
+    out.get_ragdoll_hierarchy_gain_scale = +[](void*) -> float {
+        return havok_powers_runtime::get_hierarchy_gain_scale();
+    };
+    out.set_ragdoll_impulse_mode = +[](void*, int32_t mode, std::string& error) {
+        return havok_powers_runtime::set_impulse_mode(mode, error);
+    };
+    out.get_ragdoll_impulse_mode = +[](void*) -> int32_t {
+        return havok_powers_runtime::get_impulse_mode();
+    };
+    out.set_ragdoll_directional_falloff = +[](void*, float falloff, std::string& error) {
+        return havok_powers_runtime::set_directional_falloff(falloff, error);
+    };
+    out.get_ragdoll_directional_falloff = +[](void*) -> float {
+        return havok_powers_runtime::get_directional_falloff();
+    };
+    out.set_ragdoll_point_falloff = +[](void*, float falloff, std::string& error) {
+        return havok_powers_runtime::set_point_falloff(falloff, error);
+    };
+    out.get_ragdoll_point_falloff = +[](void*) -> float {
+        return havok_powers_runtime::get_point_falloff();
+    };
+    out.set_ragdoll_corpse_piling = +[](void*, bool enabled, std::string& error) {
+        return havok_powers_runtime::set_corpse_piling(enabled, error);
+    };
+    out.get_ragdoll_corpse_piling = +[](void*) -> bool {
+        return havok_powers_runtime::get_corpse_piling();
+    };
+    out.set_ragdoll_debris_hits_ragdolls = +[](void*, bool enabled, std::string& error) {
+        return havok_powers_runtime::set_debris_hits_ragdolls(enabled, error);
+    };
+    out.get_ragdoll_debris_hits_ragdolls = +[](void*) -> bool {
+        return havok_powers_runtime::get_debris_hits_ragdolls();
+    };
+    out.set_ragdoll_debris_hits_npcs = +[](void*, bool enabled, std::string& error) {
+        return havok_powers_runtime::set_debris_hits_npcs(enabled, error);
+    };
+    out.get_ragdoll_debris_hits_npcs = +[](void*) -> bool {
+        return havok_powers_runtime::get_debris_hits_npcs();
+    };
+    out.set_ragdoll_corpses_hit_npcs = +[](void*, bool enabled, std::string& error) {
+        return havok_powers_runtime::set_corpses_hit_npcs(enabled, error);
+    };
+    out.get_ragdoll_corpses_hit_npcs = +[](void*) -> bool {
+        return havok_powers_runtime::get_corpses_hit_npcs();
+    };
+    out.set_ragdoll_bowling_trip_threshold = +[](void*, float speed_mps, std::string& error) {
+        return havok_powers_runtime::set_bowling_trip_threshold(speed_mps, error);
+    };
+    out.get_ragdoll_bowling_trip_threshold = +[](void*) -> float {
+        return havok_powers_runtime::get_bowling_trip_threshold();
+    };
+    out.set_blood_crisp_decals = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_blood_crisp_decals(enabled, error);
+    };
+    out.get_blood_crisp_decals = +[](void*) -> bool {
+        return blood_physics_runtime::get_blood_crisp_decals();
+    };
+    out.set_blood_tint_r = +[](void*, float value, std::string& error) {
+        return blood_physics_runtime::set_blood_tint_r(value, error);
+    };
+    out.get_blood_tint_r = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_tint_r();
+    };
+    out.set_blood_tint_g = +[](void*, float value, std::string& error) {
+        return blood_physics_runtime::set_blood_tint_g(value, error);
+    };
+    out.get_blood_tint_g = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_tint_g();
+    };
+    out.set_blood_tint_b = +[](void*, float value, std::string& error) {
+        return blood_physics_runtime::set_blood_tint_b(value, error);
+    };
+    out.get_blood_tint_b = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_tint_b();
+    };
+    out.set_blood_body_wet_gloss = +[](void*, float value, std::string& error) {
+        return blood_physics_runtime::set_blood_body_wet_gloss(value, error);
+    };
+    out.get_blood_body_wet_gloss = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_body_wet_gloss();
+    };
+    out.set_blood_body_stain_opacity = +[](void*, float value, std::string& error) {
+        return blood_physics_runtime::set_blood_body_stain_opacity(value, error);
+    };
+    out.get_blood_body_stain_opacity = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_body_stain_opacity();
+    };
+    out.set_blood_body_slope_sharpness = +[](void*, float value, std::string& error) {
+        return blood_physics_runtime::set_blood_body_slope_sharpness(value, error);
+    };
+    out.get_blood_body_slope_sharpness = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_body_slope_sharpness();
+    };
+    out.set_blood_body_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_blood_body_scale(scale, error);
+    };
+    out.get_blood_body_scale = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_body_scale();
+    };
+    out.set_destruction_unlock_disabled = +[](void*, int32_t mode, std::string& error) {
+        return blood_physics_runtime::set_destruction_unlock_disabled(mode, error);
+    };
+    out.get_destruction_unlock_disabled = +[](void*) -> int32_t {
+        return blood_physics_runtime::get_destruction_unlock_disabled();
+    };
+    out.set_blood_unlimited_pools = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_blood_unlimited_pools(enabled, error);
+    };
+    out.get_blood_unlimited_pools = +[](void*) -> bool {
+        return blood_physics_runtime::get_blood_unlimited_pools();
+    };
+    out.set_blood_multi_hit_count = +[](void*, int32_t count, std::string& error) {
+        return blood_physics_runtime::set_blood_multi_hit_count(count, error);
+    };
+    out.get_blood_multi_hit_count = +[](void*) -> int32_t {
+        return blood_physics_runtime::get_blood_multi_hit_count();
+    };
+    out.set_blood_weapon_lifetime_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_blood_weapon_lifetime_scale(scale, error);
+    };
+    out.get_blood_weapon_lifetime_scale = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_weapon_lifetime_scale();
+    };
+    out.set_blood_weapon_opacity_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_blood_weapon_opacity_scale(scale, error);
+    };
+    out.get_blood_weapon_opacity_scale = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_weapon_opacity_scale();
+    };
+    out.set_blood_player_attacker_spatter = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_blood_player_attacker_spatter(enabled, error);
+    };
+    out.get_blood_player_attacker_spatter = +[](void*) -> bool {
+        return blood_physics_runtime::get_blood_player_attacker_spatter();
+    };
+    out.set_blood_player_spatter_intensity = +[](void*, float intensity, std::string& error) {
+        return blood_physics_runtime::set_blood_player_spatter_intensity(intensity, error);
+    };
+    out.get_blood_player_spatter_intensity = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_player_spatter_intensity();
+    };
+    out.set_blood_player_duration_sec = +[](void*, float sec, std::string& error) {
+        return blood_physics_runtime::set_blood_player_duration_sec(sec, error);
+    };
+    out.get_blood_player_duration_sec = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_player_duration_sec();
+    };
+    out.set_blood_spawn_hit_pools = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_blood_spawn_hit_pools(enabled, error);
+    };
+    out.get_blood_spawn_hit_pools = +[](void*) -> bool {
+        return blood_physics_runtime::get_blood_spawn_hit_pools();
+    };
+    out.set_blood_corpse_bleed_pools = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_blood_corpse_bleed_pools(enabled, error);
+    };
+    out.get_blood_corpse_bleed_pools = +[](void*) -> bool {
+        return blood_physics_runtime::get_blood_corpse_bleed_pools();
+    };
+    out.set_blood_arterial_spray_bursts = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_blood_arterial_spray_bursts(enabled, error);
+    };
+    out.get_blood_arterial_spray_bursts = +[](void*) -> bool {
+        return blood_physics_runtime::get_blood_arterial_spray_bursts();
+    };
+    out.set_blood_footprints = +[](void*, bool enabled, std::string& error) {
+        return blood_physics_runtime::set_blood_footprints(enabled, error);
+    };
+    out.get_blood_footprints = +[](void*) -> bool {
+        return blood_physics_runtime::get_blood_footprints();
+    };
+    out.set_blood_max_spawned_pools = +[](void*, int32_t count, std::string& error) {
+        return blood_physics_runtime::set_blood_max_spawned_pools(count, error);
+    };
+    out.get_blood_max_spawned_pools = +[](void*) -> int32_t {
+        return blood_physics_runtime::get_blood_max_spawned_pools();
+    };
+    out.set_blood_spawned_scale = +[](void*, float scale, std::string& error) {
+        return blood_physics_runtime::set_blood_spawned_scale(scale, error);
+    };
+    out.get_blood_spawned_scale = +[](void*) -> float {
+        return blood_physics_runtime::get_blood_spawned_scale();
+    };
+    out.clear_spawned_blood = +[](void*, std::string& error) {
+        return blood_physics_runtime::clear_spawned_blood(error);
+    };
+    out.clean_player_blood = +[](void*, std::string& error) {
+        return blood_physics_runtime::clean_player_blood(error);
+    };
+    out.reset_ragdoll_runtime = +[](void*) {
+        std::string ignored;
+        (void)blood_physics_runtime::reset_ragdoll_tuning(ignored);
+    };
+    out.reset_physics_runtime = +[](void*) {
+        blood_physics_runtime::reset_physics_runtime();
     };
 #endif
     out.report_feature = [](void*, const char* owner, const char* feature, bool on,

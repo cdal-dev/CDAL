@@ -196,7 +196,7 @@
       "name": "ClientActorScope::Release",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. void fn(Scope* rcx); no other arguments and no usable return. Cleanup for the 0x20-byte scope returned by ClientActorManager::FindActorScope. Checks +0x10 valid and +0x11 mode, releases the native actor reference, may invoke actor destruction, then clears valid. Does not clear actor+8. Call exactly once per constructed scope, including failed lookups; never on fabricated, copied or already-destroyed storage.",
+      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. void fn(Scope* rcx); no other arguments and no usable return. Cleanup for the 0x20-byte scope returned by ClientActorManager::FindActorScope. Checks +0x10 valid and +0x11 mode, releases the native actor reference, may invoke actor destruction, then clears valid. Does not clear actor+8. Call exactly once per constructed scope, including failed lookups; never on fabricated, copied or already-destroyed storage. Same function as ActorScope::Release (6213).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {

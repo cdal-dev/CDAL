@@ -1,0 +1,8 @@
+{
+  "name": "Adaptive HUD Studio",
+  "version": "1.0.0",
+  "author": "CDAL",
+  "lua_api": 9,
+  "changes": true,
+  "uses": ["ui", "hud"]
+}

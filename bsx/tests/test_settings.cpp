@@ -43,14 +43,19 @@ int main(int argc, char** argv) {
         const auto policies = bsx::settings::read(lua);
         CHECK(policies.warnings.empty() && policies.get("Policies", "precipitation", 0) == 1);
         const auto overlay = root / "plugins/BSX.Overlay.dll.ini";
-        { std::ofstream f(overlay); f << "[Overlay]\nEnabled=1\nEnabled=true\nToggleKey=F13\nDefaultTab=Mods\n"; }
+        { std::ofstream f(overlay); f << "[Overlay]\nEnabled=1\nEnabled=true\nToggleKey=F13\nDefaultTab=Mods\nHdrPaperWhiteNits=250\nKeepVisible=1\nPinnedAlpha=65\n"; }
         const auto o = bsx::settings::read(overlay);
         CHECK(o.get("Overlay", "Enabled", 0) == 0);
+        CHECK(o.get("Overlay", "KeepVisible", 0) == 1);
+        CHECK(o.get("Overlay", "PinnedAlpha", 78) == 65);
         CHECK(o.warnings.size() == 2);
         CHECK(o.warnings[0].find("expected integer 0..1") != std::string::npos);
-        { std::ofstream f(overlay); f << "[Overlay]\nDefaultTab=Bogus\n"; }
+        { std::ofstream f(overlay); f << "[Overlay]\nDefaultTab=Bogus\nKeepVisible=2\nPinnedAlpha=10\n"; }
         const auto o2 = bsx::settings::read(overlay);
-        CHECK(o2.warnings.size() == 1 && o2.warnings[0].find("expected Mods, Status, Console, Log, All, or 0..4") != std::string::npos);
+        CHECK(o2.warnings.size() == 3);
+        CHECK(o2.warnings[0].find("expected Mods, Status, Console, Log, All, or 0..4") != std::string::npos);
+        CHECK(o2.warnings[1].find("expected integer 0..1") != std::string::npos);
+        CHECK(o2.warnings[2].find("expected integer 20..100") != std::string::npos);
         std::cout << "PASS settings: nearest keys, ranges, approval keys, invalid opt-in fallback\n";
         return 0;
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

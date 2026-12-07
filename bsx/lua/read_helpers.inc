@@ -683,7 +683,10 @@ int game_actors(lua_State* L) {
     bool got_world = false;
     {
         Watchdog::HostPause pause(s.owner.watchdog);
-        got_world = s.owner.requirements.snapshot_world(s.owner.requirements.user, static_cast<uint32_t>(max), snap, reason);
+        const auto snap_fn = s.owner.requirements.snapshot_world_actors
+            ? s.owner.requirements.snapshot_world_actors
+            : s.owner.requirements.snapshot_world;
+        got_world = snap_fn(s.owner.requirements.user, static_cast<uint32_t>(max), snap, reason);
     }
     if (!got_world)
         return failure(L, reason.c_str());
@@ -766,7 +769,10 @@ int actors_nearby(lua_State* L) {
     if (!snapshot_ready(s, false, "actor enumeration requires native ownership and read locks", reason))
         return failure(L, reason.c_str());
     WorldSnapshot snap;
-    if (!s.owner.requirements.snapshot_world(s.owner.requirements.user, 256, snap, reason))
+    const auto snap_fn = s.owner.requirements.snapshot_world_actors
+        ? s.owner.requirements.snapshot_world_actors
+        : s.owner.requirements.snapshot_world;
+    if (!snap_fn(s.owner.requirements.user, 256, snap, reason))
         return failure(L, reason.c_str());
     bool have_ctrl_pos = false;
     double ctrl_pos[3]{};
@@ -844,7 +850,10 @@ int actors_screen_bounds(lua_State* L) {
     if (!snapshot_ready(s, false, "actor bounds require SnapshotProvider=1", reason))
         return failure(L, reason.c_str());
     WorldSnapshot snap;
-    if (!s.owner.requirements.snapshot_world(s.owner.requirements.user, 256, snap, reason))
+    const auto snap_fn = s.owner.requirements.snapshot_world_actors
+        ? s.owner.requirements.snapshot_world_actors
+        : s.owner.requirements.snapshot_world;
+    if (!snap_fn(s.owner.requirements.user, 256, snap, reason))
         return failure(L, reason.c_str());
     const uint32_t target_key = static_cast<uint32_t>(raw_key);
     const SnapshotActor* match = nullptr;
@@ -888,7 +897,10 @@ int game_position(lua_State* L) {
     if (!snapshot_ready(s, false, "position requires native ownership and a relative-transform snapshot; bounded acquisition and FRAME lock phase are not verified", reason))
         return failure(L, reason.c_str());
     WorldSnapshot snap;
-    if (!s.owner.requirements.snapshot_world(s.owner.requirements.user, 256, snap, reason))
+    const auto snap_fn = s.owner.requirements.snapshot_world_actors
+        ? s.owner.requirements.snapshot_world_actors
+        : s.owner.requirements.snapshot_world;
+    if (!snap_fn(s.owner.requirements.user, 256, snap, reason))
         return failure(L, reason.c_str());
     for (const auto& a : snap.actors) {
         if (a.address == actor) {

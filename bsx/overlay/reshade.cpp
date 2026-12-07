@@ -72,10 +72,12 @@ void draw(reshade::api::effect_runtime* runtime) {
             set_draw_viewport(app->api, io.DisplaySize.x, io.DisplaySize.y);
         }
         const bool menu_open = app->open.load();
+        const bool menu_play = menu_open && app->play_through.load(std::memory_order_relaxed);
+        const bool menu_interactive = menu_open && !menu_play;
         const bool want_hud = app->has_hud.load();
         const bool want_toasts = app->has_toasts.load();
-        const bool want_draws = app->has_draws.load();
-        if (!menu_open) {
+        const bool want_draws = app->has_draws.load() || has_active_draws(app->api);
+        if (!menu_interactive) {
             app->capturing_hotkey = false;
             app->capture_is_overlay_toggle = false;
             if (we_forced_cursor) {
@@ -84,7 +86,7 @@ void draw(reshade::api::effect_runtime* runtime) {
             }
         }
         if (!menu_open && !want_hud && !want_toasts && !want_draws) return;
-        if (menu_open) {
+        if (menu_interactive) {
             runtime->block_input_next_frame();
             CURSORINFO ci{sizeof ci};
             const bool want_cursor = !(GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING) != 0);
@@ -240,12 +242,18 @@ void draw(reshade::api::effect_runtime* runtime) {
             }};
         if (menu_open) {
             bool open = true;
+            const float bg_alpha = menu_play
+                ? (static_cast<float>(std::clamp(app->config.pinned_alpha, 20, 100)) / 100.0f)
+                : 1.0f;
+            const ImGuiWindowFlags win_flags = menu_play
+                ? (ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing)
+                : 0;
             table->SetNextWindowSize(ImVec2(1080, 680), ImGuiCond_FirstUseEver);
-            table->SetNextWindowBgAlpha(1.0f);
+            table->SetNextWindowBgAlpha(bg_alpha);
             ScopedStylePop style_guard;
             if (table->PushStyleColor2 && table->PopStyleColor) {
-                table->PushStyleColor2(ImGuiCol_WindowBg, ImVec4(0.075f, 0.082f, 0.102f, 0.96f));
-                table->PushStyleColor2(ImGuiCol_ChildBg, ImVec4(0.095f, 0.104f, 0.128f, 0.94f));
+                table->PushStyleColor2(ImGuiCol_WindowBg, ImVec4(0.075f, 0.082f, 0.102f, bg_alpha * 0.96f));
+                table->PushStyleColor2(ImGuiCol_ChildBg, ImVec4(0.095f, 0.104f, 0.128f, bg_alpha * 0.94f));
                 table->PushStyleColor2(ImGuiCol_FrameBg, ImVec4(0.135f, 0.148f, 0.180f, 1.00f));
                 table->PushStyleColor2(ImGuiCol_Button, ImVec4(0.175f, 0.190f, 0.232f, 1.00f));
                 table->PushStyleColor2(ImGuiCol_Header, ImVec4(0.200f, 0.215f, 0.260f, 0.90f));
@@ -254,12 +262,17 @@ void draw(reshade::api::effect_runtime* runtime) {
             }
             {
                 ScopedWindowEnd win_guard{true};
-                if (table->Begin("BSX status", &open, 0)) {
+                if (table->Begin("BSX status", menu_play ? nullptr : &open, win_flags)) {
                     ScopedItemWidthClamp clamp(true);
                     replay_ui(*app, widgets);
                 }
             }
-            if (!open) { app->open = false; app->clear_input = true; app->capturing_hotkey = false; }
+            if (!open) {
+                app->open = false;
+                app->play_through = false;
+                app->clear_input = true;
+                app->capturing_hotkey = false;
+            }
         }
         if (want_hud) {
             auto begin_hud = [](const char* title, float alpha, float x, float y, bool interactive,
@@ -308,7 +321,8 @@ void draw(reshade::api::effect_runtime* runtime) {
             draw_toasts(*app, begin_toast, text_line, end_toast, vw);
         }
         if (want_draws && table->GetForegroundDrawList) {
-            app->model.draws = snapshot_draws(app->api);
+            snapshot_draws_into(app->api, app->model.draws);
+            app->has_draws.store(!app->model.draws.empty(), std::memory_order_relaxed);
             const ForegroundDrawApi fg{
                 [](float x1, float y1, float x2, float y2, uint32_t col, float th) {
                     auto* dl = table->GetForegroundDrawList(nullptr);

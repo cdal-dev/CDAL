@@ -99,7 +99,10 @@
 ---| '"ActionPointInfoManager::LoadMiscBinary"'
 ---| '"ActionPointInfoManager::sInstance"'
 ---| '"ActionPointQueryResult::ReadBinary"'
+---| '"ActionRestriction::CalcDuration"'
+---| '"ActionRestriction::ShouldPlayReactionAnim"'
 ---| '"ActionRestrictionOrderInfo::ReadBinary"'
+---| '"ActionRestrictionOrderInfoManager::Lookup"'
 ---| '"ActionRestrictionOrderInfoManager::sInstance"'
 ---| '"ActiveHousingTriggerData::ReadBinary"'
 ---| '"ActivityPresetInfo::ReadBinary"'
@@ -159,6 +162,7 @@
 ---| '"ActorEquipment::RequestEquipItem_Site2"'
 ---| '"ActorEquipment::RequestUnequipItem"'
 ---| '"ActorGarbageCollection::DeadBodyMinAgeMs"'
+---| '"ActorGarbageCollection::MarkedDeadBodyGraceMs"'
 ---| '"ActorGarbageCollection::MaxDeadBodyCount"'
 ---| '"ActorGarbageCollection::Run"'
 ---| '"ActorGarbageCollection::Run_ActorExclusionTest"'
@@ -170,6 +174,7 @@
 ---| '"ActorRecordState::UpdateIndexedEntry"'
 ---| '"ActorRegistry::FindScopeByKey"'
 ---| '"ActorRegistry::FindScopeByKey_DelegateCache"'
+---| '"ActorScope::Release"'
 ---| '"ActorState::TestOtherEntriesOrFlag"'
 ---| '"ActorTargetState::ContainsAggroKey"'
 ---| '"ActorTargetState::RemoveMatchingKey"'
@@ -254,6 +259,7 @@
 ---| '"AppearanceTableDataAsyncLoadingTask::LoadTable_Read"'
 ---| '"AppearanceTableDataAsyncLoadingTask::LoadTable_Store"'
 ---| '"ApproachMovementMethod::ResolveTarget"'
+---| '"AttackImpulse::GetRequiredBreakLevel"'
 ---| '"AttackImpulse::IsLevelBreakable"'
 ---| '"AudioCookieOwner::InsertObjectReference"'
 ---| '"AudioCookieOwner::OnUnloadBankResult"'
@@ -319,7 +325,16 @@
 ---| '"BoardInfoManager::sInstance"'
 ---| '"BossRushPlay::RoundLimitCompare"'
 ---| '"BreakableObjectInfo::ReadBinary"'
+---| '"BreakableObjectInfo::sEmptyRow"'
+---| '"BreakableObjectInfoManager::Lookup"'
 ---| '"BreakableObjectInfoManager::sInstance"'
+---| '"BreakableSceneObject::AddAttackImpulseCount"'
+---| '"BreakableSceneObject::CheckBreakableGimmick"'
+---| '"BreakableSceneObject::IsUnbreakableOrBlocked"'
+---| '"BreakableSceneObject::TryApplyAttackImpulse"'
+---| '"BreakableSceneObject::TryApplyPhysicsBreak"'
+---| '"BreakableSceneObject::TryApplyPhysicsBreakByPreset"'
+---| '"BreakableSceneObjectManager::TriggerRadialBreak"'
 ---| '"Breath::StatusNameReference"'
 ---| '"Breath::StatusRead_Call"'
 ---| '"BuffInfo::GetByRow"'
@@ -363,6 +378,9 @@
 ---| '"CategoryInfo::ReadBinary"'
 ---| '"CategoryInfoManager::sInstance"'
 ---| '"ChallengeEventData::ReadBinary"'
+---| '"CharCtrlSub48::BuildHitstopWindow"'
+---| '"CharCtrlSub48::BuildPushback"'
+---| '"CharCtrlSub48::ConsumePushback"'
 ---| '"Character::IsInstantlyDeadable"'
 ---| '"Character::IsMarriageable"'
 ---| '"CharacterAppearanceIndexInfo::CharacterScale"'
@@ -439,6 +457,8 @@
 ---| '"CharacterSceneAsyncLoadingData::CreateMemberBlock"'
 ---| '"CharacterSceneAsyncLoadingData::CreateMemberBlock_Call"'
 ---| '"CharacterSpawnData::ReadBinary"'
+---| '"CharacterStaticStatus::Lookup"'
+---| '"CharacterStaticStatus::Table"'
 ---| '"CharacterSwitchValidation::BlockerCheck"'
 ---| '"CharacterSwitchValidation::ResultStore"'
 ---| '"CharacterSwitchValidation::VirtualCheck230_Result"'
@@ -462,6 +482,7 @@
 ---| '"ClientActorManager::ActorRegistry"'
 ---| '"ClientActorManager::ControlledActor"'
 ---| '"ClientActorManager::FindActorScope"'
+---| '"ClientActorManager::MaxDeadActorCount"'
 ---| '"ClientActorManager::PopulateActorComponents"'
 ---| '"ClientActorManager::PopulateEquipmentComponents"'
 ---| '"ClientActorManager::PopulateStatusComponents"'
@@ -484,9 +505,11 @@
 ---| '"ClientCharacterControlActorComponent::CheckConditionExtend_Call"'
 ---| '"ClientCharacterControlActorComponent::ConditionExtend505"'
 ---| '"ClientCharacterControlActorComponent::ConditionExtend505_DistanceModeBranch"'
+---| '"ClientCharacterControlActorComponent::GetEffectiveAnimSpeed"'
 ---| '"ClientCharacterControlActorComponent::MovementController"'
 ---| '"ClientCharacterControlActorComponent::PartVisibility"'
 ---| '"ClientDetectActorComponent::ConstructWithTask"'
+---| '"ClientEffectActorComponent::AddSkinnedDecal"'
 ---| '"ClientEquipSlotActorComponent::ApplyPendingVisualEquip_BuildPartsCall"'
 ---| '"ClientEquipSlotActorComponent::ApplyRepair"'
 ---| '"ClientEquipSlotActorComponent::EquipAck"'
@@ -512,9 +535,14 @@
 ---| '"ClientEquipment::Unequip_Callee"'
 ---| '"ClientEquipment::Unequip_Site"'
 ---| '"ClientField::Slot12"'
+---| '"ClientFrameEventBlockCameraInputUntilNeutral::Slot1"'
 ---| '"ClientFrameEventCallMercenaryReservedSlot::Slot1"'
 ---| '"ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"'
+---| '"ClientFrameEventCameraAnimationEffect::Slot1"'
+---| '"ClientFrameEventCameraLockOn::Slot1"'
 ---| '"ClientFrameEventEaseAnimationSpeed::Slot1"'
+---| '"ClientFrameEventFollowTargetCameraEffect::Slot1"'
+---| '"ClientFrameEventGamePlayCameraEffect::Slot1"'
 ---| '"ClientFrameEventIllusionEffect::Apply_ApplyParametersCall"'
 ---| '"ClientFrameEventIllusionEffect::Apply_CollectEffectsCall"'
 ---| '"ClientFrameEventModelAttachmentSocket::Process"'
@@ -533,12 +561,15 @@
 ---| '"ClientFrameEventProcessor::DispatchEvent"'
 ---| '"ClientFrameEventProcessor::ReleaseEventTableBody"'
 ---| '"ClientFrameEventRemoteCatch::Slot1_ApplyCall"'
+---| '"ClientFrameEventRotate::Slot1"'
+---| '"ClientFrameEventRotateCamera::Slot1"'
 ---| '"ClientFrameEventSetRagdollPreset::Slot1_ApplyCallStub"'
 ---| '"ClientFrameEventSetVisualEquipItem::Slot1"'
 ---| '"ClientFrameEventSoundEvent::Dispatch"'
 ---| '"ClientFrameEventSoundEvent::Dispatch_Call"'
 ---| '"ClientFrameEventSoundEvent::Dispatch_Callee_Call"'
 ---| '"ClientFrameEventSoundEvent::Dispatch_Callee_Call2"'
+---| '"ClientFrameEventTimeScale::Slot1"'
 ---| '"ClientFrameUpdate::BuildActorLists_Site"'
 ---| '"ClientFrameUpdate::UpdateActorBatch_Site"'
 ---| '"ClientGimmickActorComponent::HasAttachableGimmick"'
@@ -561,6 +592,7 @@
 ---| '"ClientNet::OnRecvPacket"'
 ---| '"ClientNudePrefabData::Parse"'
 ---| '"ClientPhysicsActorComponent::EnqueueImpulse"'
+---| '"ClientRagdollSubComp::ApplyHitDirectionImpulse"'
 ---| '"ClientRemoteCatchActorComponent::EnterIndexedState5"'
 ---| '"ClientRemoteCatchActorComponent::EnterIndexedState5_Branch"'
 ---| '"ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare"'
@@ -604,6 +636,7 @@
 ---| '"ClientSkillActorComponent::ApplyBuffAck"'
 ---| '"ClientSkillActorComponent::UnapplyBuffAck"'
 ---| '"ClientStatusActorComponent::HandleDeadNotification"'
+---| '"ClientStatusActorComponent::NotifyDead"'
 ---| '"ClientStatusActorComponent::Revive"'
 ---| '"ClientSubLevelActorComponent::ProcessExperienceDelta"'
 ---| '"ClientTargetActorComponent::Owner"'
@@ -620,9 +653,11 @@
 ---| '"ClientTransformSyncActorComponent::ConsumePendingTransform"'
 ---| '"ClientTransformSyncActorComponent::EnterFieldSuccess"'
 ---| '"ClientTransformSyncActorComponent::Owner"'
+---| '"ClientTransformSyncActorComponent::RequestFall"'
 ---| '"ClientTransformSyncActorComponent::RequestPackedPosition"'
 ---| '"ClientUserActor::ControlledActorOffset"'
 ---| '"ClientWeatherEffectState::AdjustReferenceCount"'
+---| '"ClientWorldManager::sInstance"'
 ---| '"Climate::DustTermA"'
 ---| '"Climate::DustTermB"'
 ---| '"Climate::RainBase"'
@@ -642,8 +677,10 @@
 ---| '"CommonAddDamageBonusFromComboBuffProcessor::Apply"'
 ---| '"CommonBlockRegenerateStatBuffProcessor::ApplyDifference"'
 ---| '"CommonBlockRegenerateStatBuffProcessor::CanApply"'
+---| '"CommonCatchActorComponent::CanCatchTarget"'
 ---| '"CommonChangeWeatherBuffProcessor::AcceptsActorType1"'
 ---| '"CommonChangeWeatherBuffProcessor::ValidateTransition"'
+---| '"CommonCharacterControlActorComponent::GetEffectiveAnimSpeed"'
 ---| '"CommonCharacterControlActorComponent::Slot89_ApplyFloatCallee"'
 ---| '"CommonCharacterControlActorComponent::Slot89_Read"'
 ---| '"CommonCharacterControlActorComponent::Slot89_UpdateValueCallee"'
@@ -678,6 +715,7 @@
 ---| '"CommonStatusActorComponent::BaseFaction"'
 ---| '"CommonStatusActorComponent::CharacterInfoRow"'
 ---| '"CommonStatusActorComponent::DeadFlag"'
+---| '"CommonStatusActorComponent::DispatchDeadActionAndReleaseCatch"'
 ---| '"CommonStatusActorComponent::FactionOverrideCount"'
 ---| '"CommonStatusActorComponent::FactionOverrides"'
 ---| '"CommonStatusActorComponent::HandleDead"'
@@ -1365,6 +1403,8 @@
 ---| '"Crafting::MaterialReductionBuffGate"'
 ---| '"Crafting::SelectedMaterialLimit"'
 ---| '"Crafting::SelectedMaterialLimitCompare"'
+---| '"CreateServerActorDesc_InstantGimmick::Ctor"'
+---| '"CreateServerActorDesc_InstantGimmick::Dtor"'
 ---| '"CurrentTargetChangedAck::SerializeAndSubmit"'
 ---| '"CustomProgress::FloatValueCopyA"'
 ---| '"CustomProgress::FloatValueCopyB"'
@@ -1401,6 +1441,12 @@
 ---| '"DemoPlayTimer::Update"'
 ---| '"DependentRecordList::ClearMatchingEntry"'
 ---| '"DerivedTarget::ProcessIndexedEntry"'
+---| '"Destruction::CompoundFractureSpreadDivisor"'
+---| '"Destruction::CompoundFractureSpreadEnabled"'
+---| '"Destruction::ContactImpulseBreaking_ThresholdCheck"'
+---| '"Destruction::PhysicsBreakDeltaVelThreshold"'
+---| '"Destruction::RegisterDebrisBody"'
+---| '"Destruction::TriggerBreak"'
 ---| '"DetectInfo::ReadBinary"'
 ---| '"DetectInfoManager::sInstance"'
 ---| '"DetectReactionInfo::ReadBinary"'
@@ -1446,8 +1492,12 @@
 ---| '"DyeMercenaryItem::Process_Check"'
 ---| '"DyeingUI::ProcessControlValue"'
 ---| '"EaseTarget::UpdateEntries"'
+---| '"EffectComponent::ApplySpawnParameters"'
+---| '"EffectEmitterInstance::Init"'
+---| '"EffectEmitterInstance::InitRenderBucket"'
 ---| '"EffectInfoManager::InitDisplayParams"'
 ---| '"EffectInfoManager::sInstance"'
+---| '"EffectLimitManager::Register"'
 ---| '"EffectParameterMap::ApplyOverrides"'
 ---| '"EffectParameterMap::CopyNamedPresetRecord"'
 ---| '"EffectParameters::ApplyMeshParameter_ApplyToObjectCall"'
@@ -1783,7 +1833,9 @@
 ---| '"GimmickGateInfo::ReadBinary"'
 ---| '"GimmickGateInfoManager::sInstance"'
 ---| '"GimmickGroupInfoManager::sInstance"'
+---| '"GimmickInfo::GetByRow"'
 ---| '"GimmickInfo::ReadBinary"'
+---| '"GimmickInfo::sEmptyRow"'
 ---| '"GimmickInfoManager::ValidateRows"'
 ---| '"GimmickInfoManager::sInstance"'
 ---| '"GimmickInfo_CombinationLinkData::ReadBinary"'
@@ -2228,6 +2280,7 @@
 ---| '"MercenaryInfoManager::sInstance"'
 ---| '"MercenaryQuickSlotUi::SwapCheck_ResultBranch"'
 ---| '"MercenaryTimedProgress::Update_RecordRead"'
+---| '"MeshComponent::GetActiveMeshData"'
 ---| '"MiniGameBan::DurationDays"'
 ---| '"MiniGameDataInfoManager::sInstance"'
 ---| '"MiniGamePhaseData_BossRush_Lose::HandleNamedEvent"'
@@ -2407,6 +2460,9 @@
 ---| '"PhysicsQuery::ShapeBufferQuery"'
 ---| '"PhysicsQuery::WorldCastRay"'
 ---| '"PhysicsQuery::WorldCastShape"'
+---| '"PhysicsWorld::Instance"'
+---| '"PhysicsWorld::Manager"'
+---| '"PhysicsWorld::ReaderInstance"'
 ---| '"PinMarker::HandleCreateOrChange"'
 ---| '"PinMarker::HandleRemove"'
 ---| '"PlatformAchievementInfo::ReadDefinition"'
@@ -2477,6 +2533,28 @@
 ---| '"QuickSlotInfoManager::sInstance"'
 ---| '"QuickTimeEventInfoManager::sInstance"'
 ---| '"RadialCursor::CheckActionB"'
+---| '"Ragdoll::DieImpulseMaxSpeed"'
+---| '"Ragdoll::DieImpulseMinSpeed"'
+---| '"Ragdoll::DirectionalImpulseFalloff"'
+---| '"Ragdoll::EnableEarlyFreeze"'
+---| '"Ragdoll::EnablePenetrationCheck"'
+---| '"Ragdoll::EnableVelocityStabilizer"'
+---| '"Ragdoll::GetDefaultPresetName"'
+---| '"Ragdoll::MaxActiveSimSeconds"'
+---| '"Ragdoll::MaxAngularSpeedClamp"'
+---| '"Ragdoll::MaxLinearSpeedClamp"'
+---| '"Ragdoll::OnContactImpulseSetup"'
+---| '"Ragdoll::PointImpulseFalloff"'
+---| '"Ragdoll::PresetDataSetHolder"'
+---| '"Ragdoll::SettledFreezeDelaySeconds"'
+---| '"Ragdoll::StaticFreezeTimeoutSeconds"'
+---| '"Ragdoll::UseBakedDiePose"'
+---| '"RagdollController::ApplyCollisionLayerBodies"'
+---| '"RagdollController::ApplyImpulse"'
+---| '"RagdollController::SetCollisionLayer"'
+---| '"RagdollImpulse::Execute"'
+---| '"RagdollPresetDataSet::ApplyPreset"'
+---| '"RagdollPresetDataSet::BuildStateSpecs"'
 ---| '"RawShareValueString::ReadBinary"'
 ---| '"ReadLockScope::Acquire"'
 ---| '"ReadLockScope::Acquire_Site"'
@@ -2594,6 +2672,7 @@
 ---| '"SaveRequest::ValidateCurrentPlayerSlot_SlotRangeCheck"'
 ---| '"SaveRequest::WriteSlotGuarded"'
 ---| '"SaveSerializer::SerializeAndCommit"'
+---| '"SceneNode::GetMeshComponent"'
 ---| '"SceneObject::FindByKey128"'
 ---| '"SceneObject::PrepareDispatchAndCollectKeys"'
 ---| '"SceneObject::SetCustomRenderPassTree"'
@@ -2602,6 +2681,7 @@
 ---| '"SceneObjectActor::CreateInner"'
 ---| '"SceneObjectManager::CreateObjectFrom"'
 ---| '"SceneObjectServer::ReflectionCreate"'
+---| '"SceneObjectUid::Generate"'
 ---| '"SceneResolveQueues::CopyBlocksCall"'
 ---| '"ScheduleCompleteConditionData::VisitSerializedFields"'
 ---| '"ScreenProjection::UnprojectRay"'
@@ -2618,9 +2698,11 @@
 ---| '"SequencerStageTrackChangeDataList::ReadBinary"'
 ---| '"SequencerStageTrackChangeData_Character::ReadBinary"'
 ---| '"ServerActor::Construct"'
+---| '"ServerActor::DoLogout"'
 ---| '"ServerActor::HasStateCounter"'
 ---| '"ServerActor::HasStateCounter_ActorInfoRead"'
 ---| '"ServerActor::InitializeComponentListenerSnapshot"'
+---| '"ServerActor::Logout"'
 ---| '"ServerActor::Slot16"'
 ---| '"ServerActor::Slot49"'
 ---| '"ServerActor::StateCounterSourceLoad"'
@@ -2636,6 +2718,7 @@
 ---| '"ServerActorSpawn::PrepareContext"'
 ---| '"ServerActorSpawn::SubmitRecord"'
 ---| '"ServerAiActorComponent::Slot66"'
+---| '"ServerAttackActorComponent::PostProcessTargetHitEffects"'
 ---| '"ServerAttackActorComponent::PostProcessTargets"'
 ---| '"ServerChangeEquipItemEnduranceBuffProcessor::ApplyChange"'
 ---| '"ServerContentsMiscActorComponent::HandleGameEvent"'
@@ -2674,6 +2757,9 @@
 ---| '"ServerSubLevelActorComponent::ProcessExperienceDelta"'
 ---| '"ServerTargetActorComponent::SendCurrentTargetChangedAck"'
 ---| '"ServerTransformSyncActorComponent::MoveWithDescriptor"'
+---| '"ServerTransformSyncActorComponent::ProcessFall"'
+---| '"ServerTransformSyncActorComponent::RequestFall"'
+---| '"ServerTransformSyncActorComponent::Teleport"'
 ---| '"ServerTransformSyncActorComponent::TeleportWithDescriptor"'
 ---| '"ServerUserActor::ClearDependentEntries"'
 ---| '"ServerUserActor::ReleaseCleanup"'
@@ -2698,8 +2784,10 @@
 ---| '"SkillTreeGroupInfoManager::sInstance"'
 ---| '"SkillTreeInfo::IsNodeLearnable"'
 ---| '"SkillTreeInfoManager::sInstance"'
+---| '"SkinnedDecal::MultiHitBloodCount"'
 ---| '"SkinnedDecalList::TryCreateElement"'
 ---| '"SkinnedDecalList::Update"'
+---| '"SkinnedDecalManager::BuildInstanceData"'
 ---| '"SkinnedMeshComponentCustomGameData::vftable"'
 ---| '"SkinnedMeshObjectInfoContext::vftable"'
 ---| '"SlipMovement::Update"'
@@ -2709,6 +2797,7 @@
 ---| '"SocketInfoManager::sInstance"'
 ---| '"SoundEngine::LoadBankById"'
 ---| '"SoundEngine::LoadBankMemoryCopyWithTwoRefs"'
+---| '"SpawnActorResults::Free"'
 ---| '"SpawningPoolAutoSpawnInfoManager::sInstance"'
 ---| '"SpecialModeInfo::ReadBinary"'
 ---| '"SpecialModeInfoManager::sInstance"'
@@ -2794,6 +2883,7 @@
 ---| '"StatusComponent::ApplyStatDelta_Prologue5"'
 ---| '"StatusComponent::ApplyStatDelta_Site"'
 ---| '"StatusComponent::ApplyStatDelta_TlsRead"'
+---| '"StatusComponent::ApplyStatValue"'
 ---| '"StatusComponent::CanChangeStat"'
 ---| '"StatusComponent::ComboDamageBonus"'
 ---| '"StatusComponent::GetBaseMaximumByKey"'
@@ -2849,6 +2939,7 @@
 ---| '"StringStorage::FromNulTerminated"'
 ---| '"StringStorage::FromNulTerminated_StrlenLoop"'
 ---| '"StringStorage::Release"'
+---| '"StringStorage::sDefaultEmptyNameHash"'
 ---| '"StringStorage::sEmptyPayload"'
 ---| '"StringStorage::sEmptyString"'
 ---| '"SubLevelDefinition::ExpDataList"'
@@ -2862,14 +2953,19 @@
 ---| '"SubLevelExpData::ExperienceAmount"'
 ---| '"SubLevelExpData::ReadBinary"'
 ---| '"SubTimelineBreakDescList::ReadBinary"'
+---| '"Summon::LogoutErrorCode"'
+---| '"Summon::TlsAlternateOffset"'
 ---| '"SummonCharacterData::ReadBinary"'
 ---| '"SummonCharacterData_TerrainRegionAutoSpawn::ReadBinary"'
+---| '"SummonContainer::sAlternateInstance"'
+---| '"SummonContainer::sInstance"'
 ---| '"SummonGimmickData::ReadBinary"'
 ---| '"Targeting::PropagateTargetRecords"'
 ---| '"Targeting::UpdateKeyBuckets"'
 ---| '"Targeting::UpdateKeyBuckets_Callee"'
 ---| '"TaskManager::Initialize"'
 ---| '"TaskManager::WorkerCountOverride"'
+---| '"TeleportInfo::DefaultCtor"'
 ---| '"TerrainRegionAutoSpawnInfoManager::sInstance"'
 ---| '"TerrainRegionNaviInfo::ReadBinary"'
 ---| '"TerrainRegionNaviInfoManager::sInstance"'
@@ -4158,6 +4254,11 @@
 ---| '"XmlLoader::Load"'
 ---| '"hkcdSimdTreeUtils::Build::EmptyRunnable::Slot1"'
 ---| '"hknpHeightFieldShape::Construct"'
+---| '"hknpMaterial::DefaultCtor"'
+---| '"hkpa::RagdollStateHierarchicalDynamicAnimation::Enter"'
+---| '"hkpa::RagdollStateHierarchicalDynamicAnimation::SetStrength"'
+---| '"hkpa::RagdollStatePoweredDynamicAnimation::Enter"'
+---| '"hkpa::RagdollStatePoweredDynamicAnimation::SetStrength"'
 ---| '"icu_78::CollationKeys::LevelCallback::Slot1"'
 ---| '"pa::AIBranch_Normal::Slot7"'
 ---| '"pa::AICondition_CheckLandingPosition::vftable"'
@@ -4320,6 +4421,7 @@
 ---| '"pa::DriverMovementMethod::Slot1_Helper_ScaleCall_B"'
 ---| '"pa::DriverMovementMethod::Slot1_Helper_ScaleCall_C"'
 ---| '"pa::EquipTypeInfoManager::Slot14_Callee"'
+---| '"pa::FieldAttacherForActor::vftable"'
 ---| '"pa::FixedConstraintCreateDesc::Slot1"'
 ---| '"pa::FreeCamCamera::vftable"'
 ---| '"pa::GameAudioEffectBuffData::vftable"'
@@ -4363,6 +4465,7 @@
 ---| '"pa::GlobalVariableFloat::vftable"'
 ---| '"pa::GlobalVariableInt::Instance_585869AF"'
 ---| '"pa::GlobalVariableInt::Instance_585869AF_Value"'
+---| '"pa::GlobalVariableInt::Instance_74B0B9F0"'
 ---| '"pa::GlobalVariableInt::Instance_AE5BFBA3"'
 ---| '"pa::GlobalVariableInt::Instance_B08B6C0B"'
 ---| '"pa::GlobalVariableInt::Instance_B08B6C0B_Value"'
@@ -4467,7 +4570,9 @@
 ---| '"pa::ServerStatusActorComponent::Slot4"'
 ---| '"pa::ServerStatusActorComponent::Slot52"'
 ---| '"pa::ServerStatusActorComponent::Slot99"'
+---| '"pa::ServerStatusActorComponent::vftable"'
 ---| '"pa::ServerSubLevelActorComponent::vftable"'
+---| '"pa::ServerTransformSyncActorComponent::vftable"'
 ---| '"pa::ServerUserActor::vftable"'
 ---| '"pa::ServerVaryElementalStatBuffProcessor::Slot2"'
 ---| '"pa::ServerWantedActorComponent::vftable"'
@@ -5097,7 +5202,10 @@ local ids = {
     ["ActionPointInfoManager::LoadMiscBinary"] = "ActionPointInfoManager::LoadMiscBinary",
     ["ActionPointInfoManager::sInstance"] = "ActionPointInfoManager::sInstance",
     ["ActionPointQueryResult::ReadBinary"] = "ActionPointQueryResult::ReadBinary",
+    ["ActionRestriction::CalcDuration"] = "ActionRestriction::CalcDuration",
+    ["ActionRestriction::ShouldPlayReactionAnim"] = "ActionRestriction::ShouldPlayReactionAnim",
     ["ActionRestrictionOrderInfo::ReadBinary"] = "ActionRestrictionOrderInfo::ReadBinary",
+    ["ActionRestrictionOrderInfoManager::Lookup"] = "ActionRestrictionOrderInfoManager::Lookup",
     ["ActionRestrictionOrderInfoManager::sInstance"] = "ActionRestrictionOrderInfoManager::sInstance",
     ["ActiveHousingTriggerData::ReadBinary"] = "ActiveHousingTriggerData::ReadBinary",
     ["ActivityPresetInfo::ReadBinary"] = "ActivityPresetInfo::ReadBinary",
@@ -5157,6 +5265,7 @@ local ids = {
     ["ActorEquipment::RequestEquipItem_Site2"] = "ActorEquipment::RequestEquipItem_Site2",
     ["ActorEquipment::RequestUnequipItem"] = "ActorEquipment::RequestUnequipItem",
     ["ActorGarbageCollection::DeadBodyMinAgeMs"] = "ActorGarbageCollection::DeadBodyMinAgeMs",
+    ["ActorGarbageCollection::MarkedDeadBodyGraceMs"] = "ActorGarbageCollection::MarkedDeadBodyGraceMs",
     ["ActorGarbageCollection::MaxDeadBodyCount"] = "ActorGarbageCollection::MaxDeadBodyCount",
     ["ActorGarbageCollection::Run"] = "ActorGarbageCollection::Run",
     ["ActorGarbageCollection::Run_ActorExclusionTest"] = "ActorGarbageCollection::Run_ActorExclusionTest",
@@ -5168,6 +5277,7 @@ local ids = {
     ["ActorRecordState::UpdateIndexedEntry"] = "ActorRecordState::UpdateIndexedEntry",
     ["ActorRegistry::FindScopeByKey"] = "ActorRegistry::FindScopeByKey",
     ["ActorRegistry::FindScopeByKey_DelegateCache"] = "ActorRegistry::FindScopeByKey_DelegateCache",
+    ["ActorScope::Release"] = "ActorScope::Release",
     ["ActorState::TestOtherEntriesOrFlag"] = "ActorState::TestOtherEntriesOrFlag",
     ["ActorTargetState::ContainsAggroKey"] = "ActorTargetState::ContainsAggroKey",
     ["ActorTargetState::RemoveMatchingKey"] = "ActorTargetState::RemoveMatchingKey",
@@ -5252,6 +5362,7 @@ local ids = {
     ["AppearanceTableDataAsyncLoadingTask::LoadTable_Read"] = "AppearanceTableDataAsyncLoadingTask::LoadTable_Read",
     ["AppearanceTableDataAsyncLoadingTask::LoadTable_Store"] = "AppearanceTableDataAsyncLoadingTask::LoadTable_Store",
     ["ApproachMovementMethod::ResolveTarget"] = "ApproachMovementMethod::ResolveTarget",
+    ["AttackImpulse::GetRequiredBreakLevel"] = "AttackImpulse::GetRequiredBreakLevel",
     ["AttackImpulse::IsLevelBreakable"] = "AttackImpulse::IsLevelBreakable",
     ["AudioCookieOwner::InsertObjectReference"] = "AudioCookieOwner::InsertObjectReference",
     ["AudioCookieOwner::OnUnloadBankResult"] = "AudioCookieOwner::OnUnloadBankResult",
@@ -5317,7 +5428,16 @@ local ids = {
     ["BoardInfoManager::sInstance"] = "BoardInfoManager::sInstance",
     ["BossRushPlay::RoundLimitCompare"] = "BossRushPlay::RoundLimitCompare",
     ["BreakableObjectInfo::ReadBinary"] = "BreakableObjectInfo::ReadBinary",
+    ["BreakableObjectInfo::sEmptyRow"] = "BreakableObjectInfo::sEmptyRow",
+    ["BreakableObjectInfoManager::Lookup"] = "BreakableObjectInfoManager::Lookup",
     ["BreakableObjectInfoManager::sInstance"] = "BreakableObjectInfoManager::sInstance",
+    ["BreakableSceneObject::AddAttackImpulseCount"] = "BreakableSceneObject::AddAttackImpulseCount",
+    ["BreakableSceneObject::CheckBreakableGimmick"] = "BreakableSceneObject::CheckBreakableGimmick",
+    ["BreakableSceneObject::IsUnbreakableOrBlocked"] = "BreakableSceneObject::IsUnbreakableOrBlocked",
+    ["BreakableSceneObject::TryApplyAttackImpulse"] = "BreakableSceneObject::TryApplyAttackImpulse",
+    ["BreakableSceneObject::TryApplyPhysicsBreak"] = "BreakableSceneObject::TryApplyPhysicsBreak",
+    ["BreakableSceneObject::TryApplyPhysicsBreakByPreset"] = "BreakableSceneObject::TryApplyPhysicsBreakByPreset",
+    ["BreakableSceneObjectManager::TriggerRadialBreak"] = "BreakableSceneObjectManager::TriggerRadialBreak",
     ["Breath::StatusNameReference"] = "Breath::StatusNameReference",
     ["Breath::StatusRead_Call"] = "Breath::StatusRead_Call",
     ["BuffInfo::GetByRow"] = "BuffInfo::GetByRow",
@@ -5361,6 +5481,9 @@ local ids = {
     ["CategoryInfo::ReadBinary"] = "CategoryInfo::ReadBinary",
     ["CategoryInfoManager::sInstance"] = "CategoryInfoManager::sInstance",
     ["ChallengeEventData::ReadBinary"] = "ChallengeEventData::ReadBinary",
+    ["CharCtrlSub48::BuildHitstopWindow"] = "CharCtrlSub48::BuildHitstopWindow",
+    ["CharCtrlSub48::BuildPushback"] = "CharCtrlSub48::BuildPushback",
+    ["CharCtrlSub48::ConsumePushback"] = "CharCtrlSub48::ConsumePushback",
     ["Character::IsInstantlyDeadable"] = "Character::IsInstantlyDeadable",
     ["Character::IsMarriageable"] = "Character::IsMarriageable",
     ["CharacterAppearanceIndexInfo::CharacterScale"] = "CharacterAppearanceIndexInfo::CharacterScale",
@@ -5437,6 +5560,8 @@ local ids = {
     ["CharacterSceneAsyncLoadingData::CreateMemberBlock"] = "CharacterSceneAsyncLoadingData::CreateMemberBlock",
     ["CharacterSceneAsyncLoadingData::CreateMemberBlock_Call"] = "CharacterSceneAsyncLoadingData::CreateMemberBlock_Call",
     ["CharacterSpawnData::ReadBinary"] = "CharacterSpawnData::ReadBinary",
+    ["CharacterStaticStatus::Lookup"] = "CharacterStaticStatus::Lookup",
+    ["CharacterStaticStatus::Table"] = "CharacterStaticStatus::Table",
     ["CharacterSwitchValidation::BlockerCheck"] = "CharacterSwitchValidation::BlockerCheck",
     ["CharacterSwitchValidation::ResultStore"] = "CharacterSwitchValidation::ResultStore",
     ["CharacterSwitchValidation::VirtualCheck230_Result"] = "CharacterSwitchValidation::VirtualCheck230_Result",
@@ -5460,6 +5585,7 @@ local ids = {
     ["ClientActorManager::ActorRegistry"] = "ClientActorManager::ActorRegistry",
     ["ClientActorManager::ControlledActor"] = "ClientActorManager::ControlledActor",
     ["ClientActorManager::FindActorScope"] = "ClientActorManager::FindActorScope",
+    ["ClientActorManager::MaxDeadActorCount"] = "ClientActorManager::MaxDeadActorCount",
     ["ClientActorManager::PopulateActorComponents"] = "ClientActorManager::PopulateActorComponents",
     ["ClientActorManager::PopulateEquipmentComponents"] = "ClientActorManager::PopulateEquipmentComponents",
     ["ClientActorManager::PopulateStatusComponents"] = "ClientActorManager::PopulateStatusComponents",
@@ -5482,9 +5608,11 @@ local ids = {
     ["ClientCharacterControlActorComponent::CheckConditionExtend_Call"] = "ClientCharacterControlActorComponent::CheckConditionExtend_Call",
     ["ClientCharacterControlActorComponent::ConditionExtend505"] = "ClientCharacterControlActorComponent::ConditionExtend505",
     ["ClientCharacterControlActorComponent::ConditionExtend505_DistanceModeBranch"] = "ClientCharacterControlActorComponent::ConditionExtend505_DistanceModeBranch",
+    ["ClientCharacterControlActorComponent::GetEffectiveAnimSpeed"] = "ClientCharacterControlActorComponent::GetEffectiveAnimSpeed",
     ["ClientCharacterControlActorComponent::MovementController"] = "ClientCharacterControlActorComponent::MovementController",
     ["ClientCharacterControlActorComponent::PartVisibility"] = "ClientCharacterControlActorComponent::PartVisibility",
     ["ClientDetectActorComponent::ConstructWithTask"] = "ClientDetectActorComponent::ConstructWithTask",
+    ["ClientEffectActorComponent::AddSkinnedDecal"] = "ClientEffectActorComponent::AddSkinnedDecal",
     ["ClientEquipSlotActorComponent::ApplyPendingVisualEquip_BuildPartsCall"] = "ClientEquipSlotActorComponent::ApplyPendingVisualEquip_BuildPartsCall",
     ["ClientEquipSlotActorComponent::ApplyRepair"] = "ClientEquipSlotActorComponent::ApplyRepair",
     ["ClientEquipSlotActorComponent::EquipAck"] = "ClientEquipSlotActorComponent::EquipAck",
@@ -5510,9 +5638,14 @@ local ids = {
     ["ClientEquipment::Unequip_Callee"] = "ClientEquipment::Unequip_Callee",
     ["ClientEquipment::Unequip_Site"] = "ClientEquipment::Unequip_Site",
     ["ClientField::Slot12"] = "ClientField::Slot12",
+    ["ClientFrameEventBlockCameraInputUntilNeutral::Slot1"] = "ClientFrameEventBlockCameraInputUntilNeutral::Slot1",
     ["ClientFrameEventCallMercenaryReservedSlot::Slot1"] = "ClientFrameEventCallMercenaryReservedSlot::Slot1",
     ["ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"] = "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+    ["ClientFrameEventCameraAnimationEffect::Slot1"] = "ClientFrameEventCameraAnimationEffect::Slot1",
+    ["ClientFrameEventCameraLockOn::Slot1"] = "ClientFrameEventCameraLockOn::Slot1",
     ["ClientFrameEventEaseAnimationSpeed::Slot1"] = "ClientFrameEventEaseAnimationSpeed::Slot1",
+    ["ClientFrameEventFollowTargetCameraEffect::Slot1"] = "ClientFrameEventFollowTargetCameraEffect::Slot1",
+    ["ClientFrameEventGamePlayCameraEffect::Slot1"] = "ClientFrameEventGamePlayCameraEffect::Slot1",
     ["ClientFrameEventIllusionEffect::Apply_ApplyParametersCall"] = "ClientFrameEventIllusionEffect::Apply_ApplyParametersCall",
     ["ClientFrameEventIllusionEffect::Apply_CollectEffectsCall"] = "ClientFrameEventIllusionEffect::Apply_CollectEffectsCall",
     ["ClientFrameEventModelAttachmentSocket::Process"] = "ClientFrameEventModelAttachmentSocket::Process",
@@ -5531,12 +5664,15 @@ local ids = {
     ["ClientFrameEventProcessor::DispatchEvent"] = "ClientFrameEventProcessor::DispatchEvent",
     ["ClientFrameEventProcessor::ReleaseEventTableBody"] = "ClientFrameEventProcessor::ReleaseEventTableBody",
     ["ClientFrameEventRemoteCatch::Slot1_ApplyCall"] = "ClientFrameEventRemoteCatch::Slot1_ApplyCall",
+    ["ClientFrameEventRotate::Slot1"] = "ClientFrameEventRotate::Slot1",
+    ["ClientFrameEventRotateCamera::Slot1"] = "ClientFrameEventRotateCamera::Slot1",
     ["ClientFrameEventSetRagdollPreset::Slot1_ApplyCallStub"] = "ClientFrameEventSetRagdollPreset::Slot1_ApplyCallStub",
     ["ClientFrameEventSetVisualEquipItem::Slot1"] = "ClientFrameEventSetVisualEquipItem::Slot1",
     ["ClientFrameEventSoundEvent::Dispatch"] = "ClientFrameEventSoundEvent::Dispatch",
     ["ClientFrameEventSoundEvent::Dispatch_Call"] = "ClientFrameEventSoundEvent::Dispatch_Call",
     ["ClientFrameEventSoundEvent::Dispatch_Callee_Call"] = "ClientFrameEventSoundEvent::Dispatch_Callee_Call",
     ["ClientFrameEventSoundEvent::Dispatch_Callee_Call2"] = "ClientFrameEventSoundEvent::Dispatch_Callee_Call2",
+    ["ClientFrameEventTimeScale::Slot1"] = "ClientFrameEventTimeScale::Slot1",
     ["ClientFrameUpdate::BuildActorLists_Site"] = "ClientFrameUpdate::BuildActorLists_Site",
     ["ClientFrameUpdate::UpdateActorBatch_Site"] = "ClientFrameUpdate::UpdateActorBatch_Site",
     ["ClientGimmickActorComponent::HasAttachableGimmick"] = "ClientGimmickActorComponent::HasAttachableGimmick",
@@ -5559,6 +5695,7 @@ local ids = {
     ["ClientNet::OnRecvPacket"] = "ClientNet::OnRecvPacket",
     ["ClientNudePrefabData::Parse"] = "ClientNudePrefabData::Parse",
     ["ClientPhysicsActorComponent::EnqueueImpulse"] = "ClientPhysicsActorComponent::EnqueueImpulse",
+    ["ClientRagdollSubComp::ApplyHitDirectionImpulse"] = "ClientRagdollSubComp::ApplyHitDirectionImpulse",
     ["ClientRemoteCatchActorComponent::EnterIndexedState5"] = "ClientRemoteCatchActorComponent::EnterIndexedState5",
     ["ClientRemoteCatchActorComponent::EnterIndexedState5_Branch"] = "ClientRemoteCatchActorComponent::EnterIndexedState5_Branch",
     ["ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare"] = "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare",
@@ -5602,6 +5739,7 @@ local ids = {
     ["ClientSkillActorComponent::ApplyBuffAck"] = "ClientSkillActorComponent::ApplyBuffAck",
     ["ClientSkillActorComponent::UnapplyBuffAck"] = "ClientSkillActorComponent::UnapplyBuffAck",
     ["ClientStatusActorComponent::HandleDeadNotification"] = "ClientStatusActorComponent::HandleDeadNotification",
+    ["ClientStatusActorComponent::NotifyDead"] = "ClientStatusActorComponent::NotifyDead",
     ["ClientStatusActorComponent::Revive"] = "ClientStatusActorComponent::Revive",
     ["ClientSubLevelActorComponent::ProcessExperienceDelta"] = "ClientSubLevelActorComponent::ProcessExperienceDelta",
     ["ClientTargetActorComponent::Owner"] = "ClientTargetActorComponent::Owner",
@@ -5618,9 +5756,11 @@ local ids = {
     ["ClientTransformSyncActorComponent::ConsumePendingTransform"] = "ClientTransformSyncActorComponent::ConsumePendingTransform",
     ["ClientTransformSyncActorComponent::EnterFieldSuccess"] = "ClientTransformSyncActorComponent::EnterFieldSuccess",
     ["ClientTransformSyncActorComponent::Owner"] = "ClientTransformSyncActorComponent::Owner",
+    ["ClientTransformSyncActorComponent::RequestFall"] = "ClientTransformSyncActorComponent::RequestFall",
     ["ClientTransformSyncActorComponent::RequestPackedPosition"] = "ClientTransformSyncActorComponent::RequestPackedPosition",
     ["ClientUserActor::ControlledActorOffset"] = "ClientUserActor::ControlledActorOffset",
     ["ClientWeatherEffectState::AdjustReferenceCount"] = "ClientWeatherEffectState::AdjustReferenceCount",
+    ["ClientWorldManager::sInstance"] = "ClientWorldManager::sInstance",
     ["Climate::DustTermA"] = "Climate::DustTermA",
     ["Climate::DustTermB"] = "Climate::DustTermB",
     ["Climate::RainBase"] = "Climate::RainBase",
@@ -5640,8 +5780,10 @@ local ids = {
     ["CommonAddDamageBonusFromComboBuffProcessor::Apply"] = "CommonAddDamageBonusFromComboBuffProcessor::Apply",
     ["CommonBlockRegenerateStatBuffProcessor::ApplyDifference"] = "CommonBlockRegenerateStatBuffProcessor::ApplyDifference",
     ["CommonBlockRegenerateStatBuffProcessor::CanApply"] = "CommonBlockRegenerateStatBuffProcessor::CanApply",
+    ["CommonCatchActorComponent::CanCatchTarget"] = "CommonCatchActorComponent::CanCatchTarget",
     ["CommonChangeWeatherBuffProcessor::AcceptsActorType1"] = "CommonChangeWeatherBuffProcessor::AcceptsActorType1",
     ["CommonChangeWeatherBuffProcessor::ValidateTransition"] = "CommonChangeWeatherBuffProcessor::ValidateTransition",
+    ["CommonCharacterControlActorComponent::GetEffectiveAnimSpeed"] = "CommonCharacterControlActorComponent::GetEffectiveAnimSpeed",
     ["CommonCharacterControlActorComponent::Slot89_ApplyFloatCallee"] = "CommonCharacterControlActorComponent::Slot89_ApplyFloatCallee",
     ["CommonCharacterControlActorComponent::Slot89_Read"] = "CommonCharacterControlActorComponent::Slot89_Read",
     ["CommonCharacterControlActorComponent::Slot89_UpdateValueCallee"] = "CommonCharacterControlActorComponent::Slot89_UpdateValueCallee",
@@ -5676,6 +5818,7 @@ local ids = {
     ["CommonStatusActorComponent::BaseFaction"] = "CommonStatusActorComponent::BaseFaction",
     ["CommonStatusActorComponent::CharacterInfoRow"] = "CommonStatusActorComponent::CharacterInfoRow",
     ["CommonStatusActorComponent::DeadFlag"] = "CommonStatusActorComponent::DeadFlag",
+    ["CommonStatusActorComponent::DispatchDeadActionAndReleaseCatch"] = "CommonStatusActorComponent::DispatchDeadActionAndReleaseCatch",
     ["CommonStatusActorComponent::FactionOverrideCount"] = "CommonStatusActorComponent::FactionOverrideCount",
     ["CommonStatusActorComponent::FactionOverrides"] = "CommonStatusActorComponent::FactionOverrides",
     ["CommonStatusActorComponent::HandleDead"] = "CommonStatusActorComponent::HandleDead",
@@ -6363,6 +6506,8 @@ local ids = {
     ["Crafting::MaterialReductionBuffGate"] = "Crafting::MaterialReductionBuffGate",
     ["Crafting::SelectedMaterialLimit"] = "Crafting::SelectedMaterialLimit",
     ["Crafting::SelectedMaterialLimitCompare"] = "Crafting::SelectedMaterialLimitCompare",
+    ["CreateServerActorDesc_InstantGimmick::Ctor"] = "CreateServerActorDesc_InstantGimmick::Ctor",
+    ["CreateServerActorDesc_InstantGimmick::Dtor"] = "CreateServerActorDesc_InstantGimmick::Dtor",
     ["CurrentTargetChangedAck::SerializeAndSubmit"] = "CurrentTargetChangedAck::SerializeAndSubmit",
     ["CustomProgress::FloatValueCopyA"] = "CustomProgress::FloatValueCopyA",
     ["CustomProgress::FloatValueCopyB"] = "CustomProgress::FloatValueCopyB",
@@ -6399,6 +6544,12 @@ local ids = {
     ["DemoPlayTimer::Update"] = "DemoPlayTimer::Update",
     ["DependentRecordList::ClearMatchingEntry"] = "DependentRecordList::ClearMatchingEntry",
     ["DerivedTarget::ProcessIndexedEntry"] = "DerivedTarget::ProcessIndexedEntry",
+    ["Destruction::CompoundFractureSpreadDivisor"] = "Destruction::CompoundFractureSpreadDivisor",
+    ["Destruction::CompoundFractureSpreadEnabled"] = "Destruction::CompoundFractureSpreadEnabled",
+    ["Destruction::ContactImpulseBreaking_ThresholdCheck"] = "Destruction::ContactImpulseBreaking_ThresholdCheck",
+    ["Destruction::PhysicsBreakDeltaVelThreshold"] = "Destruction::PhysicsBreakDeltaVelThreshold",
+    ["Destruction::RegisterDebrisBody"] = "Destruction::RegisterDebrisBody",
+    ["Destruction::TriggerBreak"] = "Destruction::TriggerBreak",
     ["DetectInfo::ReadBinary"] = "DetectInfo::ReadBinary",
     ["DetectInfoManager::sInstance"] = "DetectInfoManager::sInstance",
     ["DetectReactionInfo::ReadBinary"] = "DetectReactionInfo::ReadBinary",
@@ -6444,8 +6595,12 @@ local ids = {
     ["DyeMercenaryItem::Process_Check"] = "DyeMercenaryItem::Process_Check",
     ["DyeingUI::ProcessControlValue"] = "DyeingUI::ProcessControlValue",
     ["EaseTarget::UpdateEntries"] = "EaseTarget::UpdateEntries",
+    ["EffectComponent::ApplySpawnParameters"] = "EffectComponent::ApplySpawnParameters",
+    ["EffectEmitterInstance::Init"] = "EffectEmitterInstance::Init",
+    ["EffectEmitterInstance::InitRenderBucket"] = "EffectEmitterInstance::InitRenderBucket",
     ["EffectInfoManager::InitDisplayParams"] = "EffectInfoManager::InitDisplayParams",
     ["EffectInfoManager::sInstance"] = "EffectInfoManager::sInstance",
+    ["EffectLimitManager::Register"] = "EffectLimitManager::Register",
     ["EffectParameterMap::ApplyOverrides"] = "EffectParameterMap::ApplyOverrides",
     ["EffectParameterMap::CopyNamedPresetRecord"] = "EffectParameterMap::CopyNamedPresetRecord",
     ["EffectParameters::ApplyMeshParameter_ApplyToObjectCall"] = "EffectParameters::ApplyMeshParameter_ApplyToObjectCall",
@@ -6781,7 +6936,9 @@ local ids = {
     ["GimmickGateInfo::ReadBinary"] = "GimmickGateInfo::ReadBinary",
     ["GimmickGateInfoManager::sInstance"] = "GimmickGateInfoManager::sInstance",
     ["GimmickGroupInfoManager::sInstance"] = "GimmickGroupInfoManager::sInstance",
+    ["GimmickInfo::GetByRow"] = "GimmickInfo::GetByRow",
     ["GimmickInfo::ReadBinary"] = "GimmickInfo::ReadBinary",
+    ["GimmickInfo::sEmptyRow"] = "GimmickInfo::sEmptyRow",
     ["GimmickInfoManager::ValidateRows"] = "GimmickInfoManager::ValidateRows",
     ["GimmickInfoManager::sInstance"] = "GimmickInfoManager::sInstance",
     ["GimmickInfo_CombinationLinkData::ReadBinary"] = "GimmickInfo_CombinationLinkData::ReadBinary",
@@ -7226,6 +7383,7 @@ local ids = {
     ["MercenaryInfoManager::sInstance"] = "MercenaryInfoManager::sInstance",
     ["MercenaryQuickSlotUi::SwapCheck_ResultBranch"] = "MercenaryQuickSlotUi::SwapCheck_ResultBranch",
     ["MercenaryTimedProgress::Update_RecordRead"] = "MercenaryTimedProgress::Update_RecordRead",
+    ["MeshComponent::GetActiveMeshData"] = "MeshComponent::GetActiveMeshData",
     ["MiniGameBan::DurationDays"] = "MiniGameBan::DurationDays",
     ["MiniGameDataInfoManager::sInstance"] = "MiniGameDataInfoManager::sInstance",
     ["MiniGamePhaseData_BossRush_Lose::HandleNamedEvent"] = "MiniGamePhaseData_BossRush_Lose::HandleNamedEvent",
@@ -7405,6 +7563,9 @@ local ids = {
     ["PhysicsQuery::ShapeBufferQuery"] = "PhysicsQuery::ShapeBufferQuery",
     ["PhysicsQuery::WorldCastRay"] = "PhysicsQuery::WorldCastRay",
     ["PhysicsQuery::WorldCastShape"] = "PhysicsQuery::WorldCastShape",
+    ["PhysicsWorld::Instance"] = "PhysicsWorld::Instance",
+    ["PhysicsWorld::Manager"] = "PhysicsWorld::Manager",
+    ["PhysicsWorld::ReaderInstance"] = "PhysicsWorld::ReaderInstance",
     ["PinMarker::HandleCreateOrChange"] = "PinMarker::HandleCreateOrChange",
     ["PinMarker::HandleRemove"] = "PinMarker::HandleRemove",
     ["PlatformAchievementInfo::ReadDefinition"] = "PlatformAchievementInfo::ReadDefinition",
@@ -7475,6 +7636,28 @@ local ids = {
     ["QuickSlotInfoManager::sInstance"] = "QuickSlotInfoManager::sInstance",
     ["QuickTimeEventInfoManager::sInstance"] = "QuickTimeEventInfoManager::sInstance",
     ["RadialCursor::CheckActionB"] = "RadialCursor::CheckActionB",
+    ["Ragdoll::DieImpulseMaxSpeed"] = "Ragdoll::DieImpulseMaxSpeed",
+    ["Ragdoll::DieImpulseMinSpeed"] = "Ragdoll::DieImpulseMinSpeed",
+    ["Ragdoll::DirectionalImpulseFalloff"] = "Ragdoll::DirectionalImpulseFalloff",
+    ["Ragdoll::EnableEarlyFreeze"] = "Ragdoll::EnableEarlyFreeze",
+    ["Ragdoll::EnablePenetrationCheck"] = "Ragdoll::EnablePenetrationCheck",
+    ["Ragdoll::EnableVelocityStabilizer"] = "Ragdoll::EnableVelocityStabilizer",
+    ["Ragdoll::GetDefaultPresetName"] = "Ragdoll::GetDefaultPresetName",
+    ["Ragdoll::MaxActiveSimSeconds"] = "Ragdoll::MaxActiveSimSeconds",
+    ["Ragdoll::MaxAngularSpeedClamp"] = "Ragdoll::MaxAngularSpeedClamp",
+    ["Ragdoll::MaxLinearSpeedClamp"] = "Ragdoll::MaxLinearSpeedClamp",
+    ["Ragdoll::OnContactImpulseSetup"] = "Ragdoll::OnContactImpulseSetup",
+    ["Ragdoll::PointImpulseFalloff"] = "Ragdoll::PointImpulseFalloff",
+    ["Ragdoll::PresetDataSetHolder"] = "Ragdoll::PresetDataSetHolder",
+    ["Ragdoll::SettledFreezeDelaySeconds"] = "Ragdoll::SettledFreezeDelaySeconds",
+    ["Ragdoll::StaticFreezeTimeoutSeconds"] = "Ragdoll::StaticFreezeTimeoutSeconds",
+    ["Ragdoll::UseBakedDiePose"] = "Ragdoll::UseBakedDiePose",
+    ["RagdollController::ApplyCollisionLayerBodies"] = "RagdollController::ApplyCollisionLayerBodies",
+    ["RagdollController::ApplyImpulse"] = "RagdollController::ApplyImpulse",
+    ["RagdollController::SetCollisionLayer"] = "RagdollController::SetCollisionLayer",
+    ["RagdollImpulse::Execute"] = "RagdollImpulse::Execute",
+    ["RagdollPresetDataSet::ApplyPreset"] = "RagdollPresetDataSet::ApplyPreset",
+    ["RagdollPresetDataSet::BuildStateSpecs"] = "RagdollPresetDataSet::BuildStateSpecs",
     ["RawShareValueString::ReadBinary"] = "RawShareValueString::ReadBinary",
     ["ReadLockScope::Acquire"] = "ReadLockScope::Acquire",
     ["ReadLockScope::Acquire_Site"] = "ReadLockScope::Acquire_Site",
@@ -7592,6 +7775,7 @@ local ids = {
     ["SaveRequest::ValidateCurrentPlayerSlot_SlotRangeCheck"] = "SaveRequest::ValidateCurrentPlayerSlot_SlotRangeCheck",
     ["SaveRequest::WriteSlotGuarded"] = "SaveRequest::WriteSlotGuarded",
     ["SaveSerializer::SerializeAndCommit"] = "SaveSerializer::SerializeAndCommit",
+    ["SceneNode::GetMeshComponent"] = "SceneNode::GetMeshComponent",
     ["SceneObject::FindByKey128"] = "SceneObject::FindByKey128",
     ["SceneObject::PrepareDispatchAndCollectKeys"] = "SceneObject::PrepareDispatchAndCollectKeys",
     ["SceneObject::SetCustomRenderPassTree"] = "SceneObject::SetCustomRenderPassTree",
@@ -7600,6 +7784,7 @@ local ids = {
     ["SceneObjectActor::CreateInner"] = "SceneObjectActor::CreateInner",
     ["SceneObjectManager::CreateObjectFrom"] = "SceneObjectManager::CreateObjectFrom",
     ["SceneObjectServer::ReflectionCreate"] = "SceneObjectServer::ReflectionCreate",
+    ["SceneObjectUid::Generate"] = "SceneObjectUid::Generate",
     ["SceneResolveQueues::CopyBlocksCall"] = "SceneResolveQueues::CopyBlocksCall",
     ["ScheduleCompleteConditionData::VisitSerializedFields"] = "ScheduleCompleteConditionData::VisitSerializedFields",
     ["ScreenProjection::UnprojectRay"] = "ScreenProjection::UnprojectRay",
@@ -7616,9 +7801,11 @@ local ids = {
     ["SequencerStageTrackChangeDataList::ReadBinary"] = "SequencerStageTrackChangeDataList::ReadBinary",
     ["SequencerStageTrackChangeData_Character::ReadBinary"] = "SequencerStageTrackChangeData_Character::ReadBinary",
     ["ServerActor::Construct"] = "ServerActor::Construct",
+    ["ServerActor::DoLogout"] = "ServerActor::DoLogout",
     ["ServerActor::HasStateCounter"] = "ServerActor::HasStateCounter",
     ["ServerActor::HasStateCounter_ActorInfoRead"] = "ServerActor::HasStateCounter_ActorInfoRead",
     ["ServerActor::InitializeComponentListenerSnapshot"] = "ServerActor::InitializeComponentListenerSnapshot",
+    ["ServerActor::Logout"] = "ServerActor::Logout",
     ["ServerActor::Slot16"] = "ServerActor::Slot16",
     ["ServerActor::Slot49"] = "ServerActor::Slot49",
     ["ServerActor::StateCounterSourceLoad"] = "ServerActor::StateCounterSourceLoad",
@@ -7634,6 +7821,7 @@ local ids = {
     ["ServerActorSpawn::PrepareContext"] = "ServerActorSpawn::PrepareContext",
     ["ServerActorSpawn::SubmitRecord"] = "ServerActorSpawn::SubmitRecord",
     ["ServerAiActorComponent::Slot66"] = "ServerAiActorComponent::Slot66",
+    ["ServerAttackActorComponent::PostProcessTargetHitEffects"] = "ServerAttackActorComponent::PostProcessTargetHitEffects",
     ["ServerAttackActorComponent::PostProcessTargets"] = "ServerAttackActorComponent::PostProcessTargets",
     ["ServerChangeEquipItemEnduranceBuffProcessor::ApplyChange"] = "ServerChangeEquipItemEnduranceBuffProcessor::ApplyChange",
     ["ServerContentsMiscActorComponent::HandleGameEvent"] = "ServerContentsMiscActorComponent::HandleGameEvent",
@@ -7672,6 +7860,9 @@ local ids = {
     ["ServerSubLevelActorComponent::ProcessExperienceDelta"] = "ServerSubLevelActorComponent::ProcessExperienceDelta",
     ["ServerTargetActorComponent::SendCurrentTargetChangedAck"] = "ServerTargetActorComponent::SendCurrentTargetChangedAck",
     ["ServerTransformSyncActorComponent::MoveWithDescriptor"] = "ServerTransformSyncActorComponent::MoveWithDescriptor",
+    ["ServerTransformSyncActorComponent::ProcessFall"] = "ServerTransformSyncActorComponent::ProcessFall",
+    ["ServerTransformSyncActorComponent::RequestFall"] = "ServerTransformSyncActorComponent::RequestFall",
+    ["ServerTransformSyncActorComponent::Teleport"] = "ServerTransformSyncActorComponent::Teleport",
     ["ServerTransformSyncActorComponent::TeleportWithDescriptor"] = "ServerTransformSyncActorComponent::TeleportWithDescriptor",
     ["ServerUserActor::ClearDependentEntries"] = "ServerUserActor::ClearDependentEntries",
     ["ServerUserActor::ReleaseCleanup"] = "ServerUserActor::ReleaseCleanup",
@@ -7696,8 +7887,10 @@ local ids = {
     ["SkillTreeGroupInfoManager::sInstance"] = "SkillTreeGroupInfoManager::sInstance",
     ["SkillTreeInfo::IsNodeLearnable"] = "SkillTreeInfo::IsNodeLearnable",
     ["SkillTreeInfoManager::sInstance"] = "SkillTreeInfoManager::sInstance",
+    ["SkinnedDecal::MultiHitBloodCount"] = "SkinnedDecal::MultiHitBloodCount",
     ["SkinnedDecalList::TryCreateElement"] = "SkinnedDecalList::TryCreateElement",
     ["SkinnedDecalList::Update"] = "SkinnedDecalList::Update",
+    ["SkinnedDecalManager::BuildInstanceData"] = "SkinnedDecalManager::BuildInstanceData",
     ["SkinnedMeshComponentCustomGameData::vftable"] = "SkinnedMeshComponentCustomGameData::vftable",
     ["SkinnedMeshObjectInfoContext::vftable"] = "SkinnedMeshObjectInfoContext::vftable",
     ["SlipMovement::Update"] = "SlipMovement::Update",
@@ -7707,6 +7900,7 @@ local ids = {
     ["SocketInfoManager::sInstance"] = "SocketInfoManager::sInstance",
     ["SoundEngine::LoadBankById"] = "SoundEngine::LoadBankById",
     ["SoundEngine::LoadBankMemoryCopyWithTwoRefs"] = "SoundEngine::LoadBankMemoryCopyWithTwoRefs",
+    ["SpawnActorResults::Free"] = "SpawnActorResults::Free",
     ["SpawningPoolAutoSpawnInfoManager::sInstance"] = "SpawningPoolAutoSpawnInfoManager::sInstance",
     ["SpecialModeInfo::ReadBinary"] = "SpecialModeInfo::ReadBinary",
     ["SpecialModeInfoManager::sInstance"] = "SpecialModeInfoManager::sInstance",
@@ -7792,6 +7986,7 @@ local ids = {
     ["StatusComponent::ApplyStatDelta_Prologue5"] = "StatusComponent::ApplyStatDelta_Prologue5",
     ["StatusComponent::ApplyStatDelta_Site"] = "StatusComponent::ApplyStatDelta_Site",
     ["StatusComponent::ApplyStatDelta_TlsRead"] = "StatusComponent::ApplyStatDelta_TlsRead",
+    ["StatusComponent::ApplyStatValue"] = "StatusComponent::ApplyStatValue",
     ["StatusComponent::CanChangeStat"] = "StatusComponent::CanChangeStat",
     ["StatusComponent::ComboDamageBonus"] = "StatusComponent::ComboDamageBonus",
     ["StatusComponent::GetBaseMaximumByKey"] = "StatusComponent::GetBaseMaximumByKey",
@@ -7847,6 +8042,7 @@ local ids = {
     ["StringStorage::FromNulTerminated"] = "StringStorage::FromNulTerminated",
     ["StringStorage::FromNulTerminated_StrlenLoop"] = "StringStorage::FromNulTerminated_StrlenLoop",
     ["StringStorage::Release"] = "StringStorage::Release",
+    ["StringStorage::sDefaultEmptyNameHash"] = "StringStorage::sDefaultEmptyNameHash",
     ["StringStorage::sEmptyPayload"] = "StringStorage::sEmptyPayload",
     ["StringStorage::sEmptyString"] = "StringStorage::sEmptyString",
     ["SubLevelDefinition::ExpDataList"] = "SubLevelDefinition::ExpDataList",
@@ -7860,14 +8056,19 @@ local ids = {
     ["SubLevelExpData::ExperienceAmount"] = "SubLevelExpData::ExperienceAmount",
     ["SubLevelExpData::ReadBinary"] = "SubLevelExpData::ReadBinary",
     ["SubTimelineBreakDescList::ReadBinary"] = "SubTimelineBreakDescList::ReadBinary",
+    ["Summon::LogoutErrorCode"] = "Summon::LogoutErrorCode",
+    ["Summon::TlsAlternateOffset"] = "Summon::TlsAlternateOffset",
     ["SummonCharacterData::ReadBinary"] = "SummonCharacterData::ReadBinary",
     ["SummonCharacterData_TerrainRegionAutoSpawn::ReadBinary"] = "SummonCharacterData_TerrainRegionAutoSpawn::ReadBinary",
+    ["SummonContainer::sAlternateInstance"] = "SummonContainer::sAlternateInstance",
+    ["SummonContainer::sInstance"] = "SummonContainer::sInstance",
     ["SummonGimmickData::ReadBinary"] = "SummonGimmickData::ReadBinary",
     ["Targeting::PropagateTargetRecords"] = "Targeting::PropagateTargetRecords",
     ["Targeting::UpdateKeyBuckets"] = "Targeting::UpdateKeyBuckets",
     ["Targeting::UpdateKeyBuckets_Callee"] = "Targeting::UpdateKeyBuckets_Callee",
     ["TaskManager::Initialize"] = "TaskManager::Initialize",
     ["TaskManager::WorkerCountOverride"] = "TaskManager::WorkerCountOverride",
+    ["TeleportInfo::DefaultCtor"] = "TeleportInfo::DefaultCtor",
     ["TerrainRegionAutoSpawnInfoManager::sInstance"] = "TerrainRegionAutoSpawnInfoManager::sInstance",
     ["TerrainRegionNaviInfo::ReadBinary"] = "TerrainRegionNaviInfo::ReadBinary",
     ["TerrainRegionNaviInfoManager::sInstance"] = "TerrainRegionNaviInfoManager::sInstance",
@@ -9156,6 +9357,11 @@ local ids = {
     ["XmlLoader::Load"] = "XmlLoader::Load",
     ["hkcdSimdTreeUtils::Build::EmptyRunnable::Slot1"] = "hkcdSimdTreeUtils::Build::EmptyRunnable::Slot1",
     ["hknpHeightFieldShape::Construct"] = "hknpHeightFieldShape::Construct",
+    ["hknpMaterial::DefaultCtor"] = "hknpMaterial::DefaultCtor",
+    ["hkpa::RagdollStateHierarchicalDynamicAnimation::Enter"] = "hkpa::RagdollStateHierarchicalDynamicAnimation::Enter",
+    ["hkpa::RagdollStateHierarchicalDynamicAnimation::SetStrength"] = "hkpa::RagdollStateHierarchicalDynamicAnimation::SetStrength",
+    ["hkpa::RagdollStatePoweredDynamicAnimation::Enter"] = "hkpa::RagdollStatePoweredDynamicAnimation::Enter",
+    ["hkpa::RagdollStatePoweredDynamicAnimation::SetStrength"] = "hkpa::RagdollStatePoweredDynamicAnimation::SetStrength",
     ["icu_78::CollationKeys::LevelCallback::Slot1"] = "icu_78::CollationKeys::LevelCallback::Slot1",
     ["pa::AIBranch_Normal::Slot7"] = "pa::AIBranch_Normal::Slot7",
     ["pa::AICondition_CheckLandingPosition::vftable"] = "pa::AICondition_CheckLandingPosition::vftable",
@@ -9318,6 +9524,7 @@ local ids = {
     ["pa::DriverMovementMethod::Slot1_Helper_ScaleCall_B"] = "pa::DriverMovementMethod::Slot1_Helper_ScaleCall_B",
     ["pa::DriverMovementMethod::Slot1_Helper_ScaleCall_C"] = "pa::DriverMovementMethod::Slot1_Helper_ScaleCall_C",
     ["pa::EquipTypeInfoManager::Slot14_Callee"] = "pa::EquipTypeInfoManager::Slot14_Callee",
+    ["pa::FieldAttacherForActor::vftable"] = "pa::FieldAttacherForActor::vftable",
     ["pa::FixedConstraintCreateDesc::Slot1"] = "pa::FixedConstraintCreateDesc::Slot1",
     ["pa::FreeCamCamera::vftable"] = "pa::FreeCamCamera::vftable",
     ["pa::GameAudioEffectBuffData::vftable"] = "pa::GameAudioEffectBuffData::vftable",
@@ -9361,6 +9568,7 @@ local ids = {
     ["pa::GlobalVariableFloat::vftable"] = "pa::GlobalVariableFloat::vftable",
     ["pa::GlobalVariableInt::Instance_585869AF"] = "pa::GlobalVariableInt::Instance_585869AF",
     ["pa::GlobalVariableInt::Instance_585869AF_Value"] = "pa::GlobalVariableInt::Instance_585869AF_Value",
+    ["pa::GlobalVariableInt::Instance_74B0B9F0"] = "pa::GlobalVariableInt::Instance_74B0B9F0",
     ["pa::GlobalVariableInt::Instance_AE5BFBA3"] = "pa::GlobalVariableInt::Instance_AE5BFBA3",
     ["pa::GlobalVariableInt::Instance_B08B6C0B"] = "pa::GlobalVariableInt::Instance_B08B6C0B",
     ["pa::GlobalVariableInt::Instance_B08B6C0B_Value"] = "pa::GlobalVariableInt::Instance_B08B6C0B_Value",
@@ -9465,7 +9673,9 @@ local ids = {
     ["pa::ServerStatusActorComponent::Slot4"] = "pa::ServerStatusActorComponent::Slot4",
     ["pa::ServerStatusActorComponent::Slot52"] = "pa::ServerStatusActorComponent::Slot52",
     ["pa::ServerStatusActorComponent::Slot99"] = "pa::ServerStatusActorComponent::Slot99",
+    ["pa::ServerStatusActorComponent::vftable"] = "pa::ServerStatusActorComponent::vftable",
     ["pa::ServerSubLevelActorComponent::vftable"] = "pa::ServerSubLevelActorComponent::vftable",
+    ["pa::ServerTransformSyncActorComponent::vftable"] = "pa::ServerTransformSyncActorComponent::vftable",
     ["pa::ServerUserActor::vftable"] = "pa::ServerUserActor::vftable",
     ["pa::ServerVaryElementalStatBuffProcessor::Slot2"] = "pa::ServerVaryElementalStatBuffProcessor::Slot2",
     ["pa::ServerWantedActorComponent::vftable"] = "pa::ServerWantedActorComponent::vftable",

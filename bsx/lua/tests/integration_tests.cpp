@@ -116,7 +116,7 @@ int main(int argc, char** argv) {
         console->output(console->context, console_output, sizeof console_output);
         CHECK(std::strstr(console_output, "console integration hi") && std::strstr(console_output, "42"));
         auto log = (loader.flush_log(), read(root / "bsx.log"));
-        CHECK(log.find("loading BSX.Lua 0.4.0 (BSX.Lua.dll)") != std::string::npos);
+        CHECK(log.find("loading BSX.Lua " BSX_VERSION_STRING " (BSX.Lua.dll)") != std::string::npos);
         CHECK(log.find("off: needs Unknown::ID") != std::string::npos);
         CHECK(log.find("off: memory cap reached") != std::string::npos);
         CHECK(log.find("off: callback time limit exceeded") != std::string::npos);

@@ -20168,6 +20168,426 @@
     "6179": {
       "name": "Unclassified::SetTaggedText",
       "kind": "function"
+    },
+    "6180": {
+      "name": "EffectComponent::ApplySpawnParameters",
+      "kind": "function"
+    },
+    "6181": {
+      "name": "EffectEmitterInstance::Init",
+      "kind": "function"
+    },
+    "6182": {
+      "name": "Ragdoll::GetDefaultPresetName",
+      "kind": "function"
+    },
+    "6183": {
+      "name": "RagdollPresetDataSet::ApplyPreset",
+      "kind": "function"
+    },
+    "6184": {
+      "name": "Ragdoll::UseBakedDiePose",
+      "kind": "data"
+    },
+    "6185": {
+      "name": "Ragdoll::EnablePenetrationCheck",
+      "kind": "data"
+    },
+    "6186": {
+      "name": "Ragdoll::DieImpulseMinSpeed",
+      "kind": "data"
+    },
+    "6187": {
+      "name": "Ragdoll::DieImpulseMaxSpeed",
+      "kind": "data"
+    },
+    "6188": {
+      "name": "hkpa::RagdollStateHierarchicalDynamicAnimation::SetStrength",
+      "kind": "function"
+    },
+    "6189": {
+      "name": "hkpa::RagdollStatePoweredDynamicAnimation::SetStrength",
+      "kind": "function"
+    },
+    "6190": {
+      "name": "Ragdoll::EnableVelocityStabilizer",
+      "kind": "data"
+    },
+    "6191": {
+      "name": "Ragdoll::EnableEarlyFreeze",
+      "kind": "data"
+    },
+    "6192": {
+      "name": "Ragdoll::MaxActiveSimSeconds",
+      "kind": "data"
+    },
+    "6193": {
+      "name": "Ragdoll::SettledFreezeDelaySeconds",
+      "kind": "data"
+    },
+    "6194": {
+      "name": "Ragdoll::StaticFreezeTimeoutSeconds",
+      "kind": "data"
+    },
+    "6195": {
+      "name": "Ragdoll::MaxLinearSpeedClamp",
+      "kind": "data"
+    },
+    "6196": {
+      "name": "Ragdoll::MaxAngularSpeedClamp",
+      "kind": "data"
+    },
+    "6197": {
+      "name": "ClientRagdollSubComp::ApplyHitDirectionImpulse",
+      "kind": "function"
+    },
+    "6198": {
+      "name": "PhysicsWorld::Instance",
+      "kind": "data"
+    },
+    "6199": {
+      "name": "PhysicsWorld::Manager",
+      "kind": "data"
+    },
+    "6200": {
+      "name": "AttackImpulse::GetRequiredBreakLevel",
+      "kind": "function"
+    },
+    "6201": {
+      "name": "ClientStatusActorComponent::NotifyDead",
+      "kind": "function"
+    },
+    "6202": {
+      "name": "ClientFrameEventTimeScale::Slot1",
+      "kind": "function"
+    },
+    "6203": {
+      "name": "ClientFrameEventCameraAnimationEffect::Slot1",
+      "kind": "function"
+    },
+    "6204": {
+      "name": "ClientFrameEventGamePlayCameraEffect::Slot1",
+      "kind": "function"
+    },
+    "6205": {
+      "name": "CharacterStaticStatus::Table",
+      "kind": "data"
+    },
+    "6206": {
+      "name": "CharacterStaticStatus::Lookup",
+      "kind": "function"
+    },
+    "6207": {
+      "name": "pa::ServerStatusActorComponent::vftable",
+      "kind": "vtable"
+    },
+    "6208": {
+      "name": "RagdollPresetDataSet::BuildStateSpecs",
+      "kind": "function"
+    },
+    "6209": {
+      "name": "Ragdoll::PresetDataSetHolder",
+      "kind": "data"
+    },
+    "6210": {
+      "name": "ServerTransformSyncActorComponent::RequestFall",
+      "kind": "function"
+    },
+    "6211": {
+      "name": "ServerTransformSyncActorComponent::ProcessFall",
+      "kind": "function"
+    },
+    "6212": {
+      "name": "ClientTransformSyncActorComponent::RequestFall",
+      "kind": "function"
+    },
+    "6213": {
+      "name": "ActorScope::Release",
+      "kind": "function"
+    },
+    "6214": {
+      "name": "ServerActor::Logout",
+      "kind": "function"
+    },
+    "6215": {
+      "name": "SpawnActorResults::Free",
+      "kind": "function"
+    },
+    "6216": {
+      "name": "SummonContainer::sInstance",
+      "kind": "data"
+    },
+    "6217": {
+      "name": "SummonContainer::sAlternateInstance",
+      "kind": "data"
+    },
+    "6218": {
+      "name": "Summon::TlsAlternateOffset",
+      "kind": "offset"
+    },
+    "6219": {
+      "name": "Summon::LogoutErrorCode",
+      "kind": "data"
+    },
+    "6220": {
+      "name": "StringStorage::sDefaultEmptyNameHash",
+      "kind": "data"
+    },
+    "6221": {
+      "name": "pa::FieldAttacherForActor::vftable",
+      "kind": "vtable"
+    },
+    "6222": {
+      "name": "pa::ServerTransformSyncActorComponent::vftable",
+      "kind": "vtable"
+    },
+    "6223": {
+      "name": "ServerTransformSyncActorComponent::Teleport",
+      "kind": "function"
+    },
+    "6224": {
+      "name": "TeleportInfo::DefaultCtor",
+      "kind": "function"
+    },
+    "6225": {
+      "name": "ActorGarbageCollection::MarkedDeadBodyGraceMs",
+      "kind": "data"
+    },
+    "6226": {
+      "name": "Destruction::TriggerBreak",
+      "kind": "function"
+    },
+    "6227": {
+      "name": "Destruction::ContactImpulseBreaking_ThresholdCheck",
+      "kind": "code"
+    },
+    "6228": {
+      "name": "Destruction::RegisterDebrisBody",
+      "kind": "function"
+    },
+    "6229": {
+      "name": "BreakableObjectInfoManager::Lookup",
+      "kind": "function"
+    },
+    "6230": {
+      "name": "BreakableObjectInfo::sEmptyRow",
+      "kind": "data"
+    },
+    "6231": {
+      "name": "BreakableSceneObject::TryApplyAttackImpulse",
+      "kind": "function"
+    },
+    "6232": {
+      "name": "BreakableSceneObject::AddAttackImpulseCount",
+      "kind": "function"
+    },
+    "6233": {
+      "name": "BreakableSceneObject::IsUnbreakableOrBlocked",
+      "kind": "function"
+    },
+    "6234": {
+      "name": "BreakableSceneObject::CheckBreakableGimmick",
+      "kind": "function"
+    },
+    "6235": {
+      "name": "BreakableSceneObject::TryApplyPhysicsBreak",
+      "kind": "function"
+    },
+    "6236": {
+      "name": "BreakableSceneObject::TryApplyPhysicsBreakByPreset",
+      "kind": "function"
+    },
+    "6237": {
+      "name": "Destruction::PhysicsBreakDeltaVelThreshold",
+      "kind": "data"
+    },
+    "6238": {
+      "name": "Destruction::CompoundFractureSpreadEnabled",
+      "kind": "data"
+    },
+    "6239": {
+      "name": "Destruction::CompoundFractureSpreadDivisor",
+      "kind": "data"
+    },
+    "6240": {
+      "name": "BreakableSceneObjectManager::TriggerRadialBreak",
+      "kind": "function"
+    },
+    "6241": {
+      "name": "ClientWorldManager::sInstance",
+      "kind": "data"
+    },
+    "6242": {
+      "name": "hknpMaterial::DefaultCtor",
+      "kind": "function"
+    },
+    "6243": {
+      "name": "PhysicsWorld::ReaderInstance",
+      "kind": "data"
+    },
+    "6244": {
+      "name": "RagdollImpulse::Execute",
+      "kind": "function"
+    },
+    "6245": {
+      "name": "Ragdoll::DirectionalImpulseFalloff",
+      "kind": "data"
+    },
+    "6246": {
+      "name": "Ragdoll::PointImpulseFalloff",
+      "kind": "data"
+    },
+    "6247": {
+      "name": "RagdollController::ApplyImpulse",
+      "kind": "function"
+    },
+    "6248": {
+      "name": "RagdollController::SetCollisionLayer",
+      "kind": "function"
+    },
+    "6249": {
+      "name": "RagdollController::ApplyCollisionLayerBodies",
+      "kind": "function"
+    },
+    "6250": {
+      "name": "hkpa::RagdollStatePoweredDynamicAnimation::Enter",
+      "kind": "function"
+    },
+    "6251": {
+      "name": "hkpa::RagdollStateHierarchicalDynamicAnimation::Enter",
+      "kind": "function"
+    },
+    "6252": {
+      "name": "Ragdoll::OnContactImpulseSetup",
+      "kind": "function"
+    },
+    "6253": {
+      "name": "ServerAttackActorComponent::PostProcessTargetHitEffects",
+      "kind": "function"
+    },
+    "6254": {
+      "name": "ActionRestriction::ShouldPlayReactionAnim",
+      "kind": "function"
+    },
+    "6255": {
+      "name": "ActionRestriction::CalcDuration",
+      "kind": "function"
+    },
+    "6256": {
+      "name": "CharCtrlSub48::BuildPushback",
+      "kind": "function"
+    },
+    "6257": {
+      "name": "CharCtrlSub48::ConsumePushback",
+      "kind": "function"
+    },
+    "6258": {
+      "name": "CommonCatchActorComponent::CanCatchTarget",
+      "kind": "function"
+    },
+    "6259": {
+      "name": "CommonStatusActorComponent::DispatchDeadActionAndReleaseCatch",
+      "kind": "function"
+    },
+    "6260": {
+      "name": "ClientCharacterControlActorComponent::GetEffectiveAnimSpeed",
+      "kind": "function"
+    },
+    "6261": {
+      "name": "CommonCharacterControlActorComponent::GetEffectiveAnimSpeed",
+      "kind": "function"
+    },
+    "6262": {
+      "name": "ClientFrameEventCameraLockOn::Slot1",
+      "kind": "function"
+    },
+    "6263": {
+      "name": "ClientFrameEventRotateCamera::Slot1",
+      "kind": "function"
+    },
+    "6264": {
+      "name": "ClientFrameEventFollowTargetCameraEffect::Slot1",
+      "kind": "function"
+    },
+    "6265": {
+      "name": "ClientFrameEventBlockCameraInputUntilNeutral::Slot1",
+      "kind": "function"
+    },
+    "6266": {
+      "name": "ClientFrameEventRotate::Slot1",
+      "kind": "function"
+    },
+    "6267": {
+      "name": "CharCtrlSub48::BuildHitstopWindow",
+      "kind": "function"
+    },
+    "6268": {
+      "name": "CreateServerActorDesc_InstantGimmick::Ctor",
+      "kind": "function"
+    },
+    "6269": {
+      "name": "CreateServerActorDesc_InstantGimmick::Dtor",
+      "kind": "function"
+    },
+    "6270": {
+      "name": "SceneObjectUid::Generate",
+      "kind": "function"
+    },
+    "6271": {
+      "name": "GimmickInfo::GetByRow",
+      "kind": "function"
+    },
+    "6272": {
+      "name": "GimmickInfo::sEmptyRow",
+      "kind": "data"
+    },
+    "6273": {
+      "name": "SceneNode::GetMeshComponent",
+      "kind": "function"
+    },
+    "6274": {
+      "name": "MeshComponent::GetActiveMeshData",
+      "kind": "function"
+    },
+    "6275": {
+      "name": "SkinnedDecalManager::BuildInstanceData",
+      "kind": "function"
+    },
+    "6276": {
+      "name": "pa::GlobalVariableInt::Instance_74B0B9F0",
+      "kind": "data"
+    },
+    "6277": {
+      "name": "ClientActorManager::MaxDeadActorCount",
+      "kind": "data"
+    },
+    "6278": {
+      "name": "ServerActor::DoLogout",
+      "kind": "function"
+    },
+    "6279": {
+      "name": "EffectLimitManager::Register",
+      "kind": "function"
+    },
+    "6280": {
+      "name": "ClientEffectActorComponent::AddSkinnedDecal",
+      "kind": "function"
+    },
+    "6281": {
+      "name": "SkinnedDecal::MultiHitBloodCount",
+      "kind": "data"
+    },
+    "6282": {
+      "name": "StatusComponent::ApplyStatValue",
+      "kind": "function"
+    },
+    "6283": {
+      "name": "ActionRestrictionOrderInfoManager::Lookup",
+      "kind": "function"
+    },
+    "6284": {
+      "name": "EffectEmitterInstance::InitRenderBucket",
+      "kind": "function"
     }
   }
 }

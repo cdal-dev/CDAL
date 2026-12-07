@@ -64,7 +64,7 @@ enable_language(ASM_MASM)
 add_library(bsx_lua_policy_detours STATIC policy_detours.cpp policy_detours.asm)
 target_link_libraries(bsx_lua_policy_detours PUBLIC bsx_lua_host)
 set_target_properties(bsx_lua_policy_detours PROPERTIES MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
-add_library(bsx_lua MODULE plugin.cpp cdal_adapter.cpp vfx_runtime.cpp)
+add_library(bsx_lua MODULE plugin.cpp cdal_adapter.cpp vfx_runtime.cpp camera_input_runtime.cpp hud_runtime.cpp blood_physics_runtime.cpp havok_powers_runtime.cpp combat_anim_runtime.cpp)
 target_link_libraries(bsx_lua PRIVATE bsx_lua_policy_detours)
 target_link_libraries(bsx_lua PRIVATE bsx_lua_host cdal_runtime)
 target_compile_options(bsx_lua PRIVATE ${CDAL_WARNINGS})
@@ -117,6 +117,24 @@ if(CDAL_BUILD_TESTS)
     add_test(NAME bsx_lua_run_mock_api7_showcase COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/api7_showcase" --mock-world --fast --seconds 1)
     set_tests_properties(bsx_lua_run_mock_api7_showcase PROPERTIES TIMEOUT 20
         PASS_REGULAR_EXPRESSION "api7_showcase \\(API 7 Showcase\\): on")
+    add_test(NAME bsx_lua_run_mock_camera_gamepad_studio COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/camera_gamepad_studio" --mock-world --fast --seconds 1)
+    set_tests_properties(bsx_lua_run_mock_camera_gamepad_studio PROPERTIES TIMEOUT 20
+        PASS_REGULAR_EXPRESSION "camera_gamepad_studio \\(Camera & Gamepad Studio\\): on")
+    add_test(NAME bsx_lua_run_mock_zero_code_camera_pack COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/zero_code_camera_pack" --mock-world --fast --seconds 1)
+    set_tests_properties(bsx_lua_run_mock_zero_code_camera_pack PROPERTIES TIMEOUT 20
+        PASS_REGULAR_EXPRESSION "zero_code_camera_pack \\(Zero-Code Camera Pack\\): on")
+    add_test(NAME bsx_lua_run_mock_adaptive_hud_demo COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/adaptive_hud_demo" --mock-world --fast --seconds 1)
+    set_tests_properties(bsx_lua_run_mock_adaptive_hud_demo PROPERTIES TIMEOUT 20
+        PASS_REGULAR_EXPRESSION "adaptive_hud_demo \\(Adaptive HUD Studio\\): on")
+    add_test(NAME bsx_lua_run_mock_zero_code_hud_pack COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/zero_code_hud_pack" --mock-world --fast --seconds 1)
+    set_tests_properties(bsx_lua_run_mock_zero_code_hud_pack PROPERTIES TIMEOUT 20
+        PASS_REGULAR_EXPRESSION "zero_code_hud_pack \\(Zero-Code HUD Pack\\): on")
+    add_test(NAME bsx_lua_run_mock_havok_physics_ragdoll_blood COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/havok_physics_ragdoll_blood" --mock-world --fast --seconds 1)
+    set_tests_properties(bsx_lua_run_mock_havok_physics_ragdoll_blood PROPERTIES TIMEOUT 20
+        PASS_REGULAR_EXPRESSION "havok_physics_ragdoll_blood \\(Havok Physics, Ragdoll & Blood Control\\): on")
+    add_test(NAME bsx_lua_run_mock_zero_code_blood_physics_pack COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/zero_code_blood_physics_pack" --mock-world --fast --seconds 1)
+    set_tests_properties(bsx_lua_run_mock_zero_code_blood_physics_pack PROPERTIES TIMEOUT 20
+        PASS_REGULAR_EXPRESSION "zero_code_blood_physics_pack \\(Zero-Code Blood & Physics Pack\\): on")
     add_executable(bsx_lua_tests tests/host_tests.cpp tests/policy_registers.asm)
     target_link_libraries(bsx_lua_tests PRIVATE bsx_lua_host bsx_luajit_static bsx_lua_policy_detours)
     target_compile_options(bsx_lua_tests PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CDAL_WARNINGS}>")
@@ -128,7 +146,7 @@ if(CDAL_BUILD_TESTS)
                  use_item use_item_after quick_potion
                  stat_requests heal_hotkey policies policy_chain weather_dial
                  inventory_snapshots inventory_snapshot_races outfits inventory_dump
-                 native_permissions native_memory native_patches native_faults native_limits native_finalizers rules_engine native_rules rule_examples rule_examples_more rule_examples_gap api8 console dev_bridge keys cosave diagnostics)
+                 native_permissions native_memory native_patches native_faults native_limits native_finalizers rules_engine native_rules rule_examples rule_examples_more rule_examples_gap api8 api9 console dev_bridge keys cosave diagnostics)
         add_test(NAME bsx_lua_${case} COMMAND bsx_lua_tests ${case}
             "${CMAKE_CURRENT_BINARY_DIR}/test-data/${case}")
         set_tests_properties(bsx_lua_${case} PROPERTIES TIMEOUT 20)

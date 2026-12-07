@@ -138,7 +138,9 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     "game.vfx",
     "game.combat",
     "game.audio",
-    "game.render"
+    "game.render",
+    "game.blood",
+    "game.physics"
   ],
   "events": [
     {
@@ -526,8 +528,24 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "doc": "Retained BSX Overlay panels, pinned HUDs, corner toasts, draw calls, and MCM settings."
     },
     {
+      "name": "hud",
+      "doc": "Native UI panel visibility, style classes, float properties, and letterbox controls (Lua API 9+)."
+    },
+    {
+      "name": "blood",
+      "doc": "Blood decal lifetime/fade, body decal cap, splatter scale/duration, ground pool scale/lifetime, and actor filters (Lua API 9+)."
+    },
+    {
+      "name": "physics",
+      "doc": "Havok destruction debris persistence/limits, NPC collision toggle, ragdoll tuning, and direct ragdoll presets (Lua API 9+)."
+    },
+    {
       "name": "combat",
       "doc": "Combat speed/damage/hitstop/groggy/buff/audio/render APIs (Lua API 8+)."
+    },
+    {
+      "name": "camera",
+      "doc": "Third-person camera rig distance, offsets, turn speed, damping, smoothing, sway, and toggles (Lua API 9+)."
     },
     {
       "name": "server_stats",
@@ -680,7 +698,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     {
       "name": "game.camera",
       "type": "BsxCamera",
-      "doc": "Lua API 4+, host-owned camera pose, roll, Free Cam, DOF, and FOV modifiers.",
+      "doc": "Lua API 4+, host-owned camera pose, roll, Free Cam, DOF, FOV, and API 9+ rig/turn modifiers.",
       "category": "game"
     },
     {
@@ -692,7 +710,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     {
       "name": "game.ui",
       "type": "BsxUiGame",
-      "doc": "Lua API 4+, observed named UI panels and safe Quick Menu opener.",
+      "doc": "Lua API 4+, observed named UI panels, Quick Menu opener, and API 9+ HUD/letterbox controls.",
       "category": "game"
     },
     {
@@ -710,7 +728,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     {
       "name": "game.input",
       "type": "BsxGameInput",
-      "doc": "Lua API 5+, input block observer and auto-reverting capture gate.",
+      "doc": "Lua API 5+, input block observer, capture gate, and API 9+ gamepad camera tuning.",
       "category": "game"
     },
     {
@@ -825,6 +843,18 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.render",
       "type": "BsxRender",
       "doc": "Lua API 8+, RenderDevice resolution scaling.",
+      "category": "game"
+    },
+    {
+      "name": "game.blood",
+      "type": "BsxBlood",
+      "doc": "Lua API 9+, blood decal/splatter/pool lifetimes, body decal cap, and actor filters.",
+      "category": "game"
+    },
+    {
+      "name": "game.physics",
+      "type": "BsxPhysics",
+      "doc": "Lua API 9+, destruction persistence/lifetime, NPC collision, and ragdoll controls.",
       "category": "game"
     },
     {
@@ -10740,7 +10770,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.hooks.add",
       "category": "game.hooks",
       "detail": "(channel, opts?) -> BsxGameHookHandle?, string?",
-      "doc": "Register a composable priority-ordered gameplay multiplier hook (`on_damage`, `on_stamina_cost`, `on_mp_cost`, `on_shop_price`, `on_craft_cost`, `on_gather_mult`, `on_parry_window`, `on_move_speed`, `on_jump_scale`, `on_skill_xp`, `on_durability_wear`, `on_item_cooldown`, `on_loot_drop`, `on_catch_quantity`, `on_trap_chance`, `on_parry_range`, `on_wind`, `on_conquest_gauge`, `on_boss_rush_limit`) (`[Lua] ServerCommands=1`). Changes approval, Lua API 4+ (`on_item_cooldown`/`on_loot_drop` use API 6+; API 7 channels added in Lua API 7).",
+      "doc": "Register a composable priority-ordered gameplay multiplier hook (`on_damage`, `on_stamina_cost`, `on_mp_cost`, `on_shop_price`, `on_craft_cost`, `on_gather_mult`, `on_parry_window`, `on_move_speed`, `on_jump_scale`, `on_skill_xp`, `on_durability_wear`, `on_item_cooldown`, `on_loot_drop`, `on_catch_quantity`, `on_trap_chance`, `on_parry_range`, `on_wind`, `on_conquest_gauge`, `on_boss_rush_limit`, `on_camera_distance`, `on_camera_turn_speed`, `on_gamepad_sensitivity`, `on_blood_decal_lifetime`, `on_blood_splatter_scale`, `on_destruction_lifetime`) (`[Lua] ServerCommands=1`). Changes approval, Lua API 4+ (`on_item_cooldown`/`on_loot_drop` use API 6+; API 7 channels added in Lua API 7; camera/gamepad/blood/physics channels added in Lua API 9).",
       "insert": "game.hooks.add(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
@@ -10760,7 +10790,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "params": [
         {
           "name": "channel",
-          "type": "'on_damage'|'on_stamina_cost'|'on_mp_cost'|'on_shop_price'|'on_craft_cost'|'on_gather_mult'|'on_parry_window'|'on_move_speed'|'on_jump_scale'|'on_skill_xp'|'on_durability_wear'|'on_item_cooldown'|'on_loot_drop'|'on_catch_quantity'|'on_trap_chance'|'on_parry_range'|'on_wind'|'on_conquest_gauge'|'on_boss_rush_limit'",
+          "type": "'on_damage'|'on_stamina_cost'|'on_mp_cost'|'on_shop_price'|'on_craft_cost'|'on_gather_mult'|'on_parry_window'|'on_move_speed'|'on_jump_scale'|'on_skill_xp'|'on_durability_wear'|'on_item_cooldown'|'on_loot_drop'|'on_catch_quantity'|'on_trap_chance'|'on_parry_range'|'on_wind'|'on_conquest_gauge'|'on_boss_rush_limit'|'on_camera_distance'|'on_camera_turn_speed'|'on_gamepad_sensitivity'|'on_blood_decal_lifetime'|'on_blood_splatter_scale'|'on_destruction_lifetime'",
           "doc": ""
         },
         {
@@ -17043,6 +17073,473 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       ]
     },
     {
+      "name": "game.world.spawned_actors",
+      "category": "game.world",
+      "detail": "() -> BsxSpawnedActorEntry[]",
+      "doc": "List actors currently spawned by `game.world.spawn_actor`. Safe, Lua API 9+.",
+      "insert": "game.world.spawned_actors()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "world"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxSpawnedActorEntry[]",
+          "name": "items",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.world.pacify_enemies",
+      "category": "game.world",
+      "detail": "() -> boolean",
+      "doc": "Return whether global enemy aggro suppression is enabled. Safe, Lua API 9+.",
+      "insert": "game.world.pacify_enemies()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "world"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "enabled",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.world.spawn_actor",
+      "category": "game.world",
+      "detail": "(character_key, options?) -> boolean?, string?",
+      "doc": "Queue spawning test actors on the server thread (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.world.spawn_actor(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "world",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "character_key",
+          "type": "integer",
+          "doc": "Nonzero character table key (e.g. 54104 for Bleed Bandit Sword, 1002198 for Training Dummy)."
+        },
+        {
+          "name": "options?",
+          "type": "BsxSpawnActorOptions",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.world.despawn_actor",
+      "category": "game.world",
+      "detail": "(actor_key) -> boolean?, string?",
+      "doc": "Queue logging out / despawning a specific actor by actor_key (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.world.despawn_actor(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "world",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.world.clear_spawned_actors",
+      "category": "game.world",
+      "detail": "() -> integer?, string?",
+      "doc": "Queue logging out / despawning all actors created via `game.world.spawn_actor` (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.world.clear_spawned_actors()",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "world",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "integer?",
+          "name": "cleared",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.world.set_actor_pacified",
+      "category": "game.world",
+      "detail": "(actor_key, enabled) -> boolean?, string?",
+      "doc": "Enable or disable AI detection/targeting suppression for one actor key (reverted on pause/unload) (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.world.set_actor_pacified(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "world",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.world.set_pacify_enemies",
+      "category": "game.world",
+      "detail": "(enabled) -> boolean?, string?",
+      "doc": "Enable or disable global AI detection/targeting suppression for nearby enemies (reverted on pause/unload) (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.world.set_pacify_enemies(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "world",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.world.spawn_prop",
+      "category": "game.world",
+      "detail": "(prefab_path_or_gimmick_key, options?) -> boolean?, string?",
+      "doc": "Queue spawning destructible gimmick props on the server thread via `CreateServerActorDesc_InstantGimmick` (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.world.spawn_prop(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "world",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "prefab_path_or_gimmick_key",
+          "type": "string|integer",
+          "doc": "Printable `/object/...` prefab path (max 256 bytes, no `..`) or nonzero `GimmickInfo` key."
+        },
+        {
+          "name": "options?",
+          "type": "BsxSpawnPropOptions",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.world.despawn_prop",
+      "category": "game.world",
+      "detail": "(actor_key) -> boolean?, string?",
+      "doc": "Queue logging out / despawning a specific spawned prop by `actor_key` (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.world.despawn_prop(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "world",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.world.clear_spawned_props",
+      "category": "game.world",
+      "detail": "() -> integer?, string?",
+      "doc": "Queue logging out / despawning all tracked props created via `game.world.spawn_prop` (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.world.clear_spawned_props()",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "world",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "integer?",
+          "name": "cleared",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.world.spawned_props",
+      "category": "game.world",
+      "detail": "() -> BsxSpawnedPropEntry[]",
+      "doc": "List tracked props currently spawned by `game.world.spawn_prop` (capped at 128). Safe, Lua API 9+.",
+      "insert": "game.world.spawned_props()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "world"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxSpawnedPropEntry[]",
+          "name": "items",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.world.list_destructible_props",
+      "category": "game.world",
+      "detail": "(filter?, limit?) -> BsxDestructiblePropEntry[]?, integer|string",
+      "doc": "List destructible gimmick prefabs from `GimmickInfoManager` (`breakable_id ~= 0xFFFF`, `break_level < 11`). Safe, Lua API 9+.",
+      "insert": "game.world.list_destructible_props(",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "world"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "filter?",
+          "type": "string",
+          "doc": "Case-insensitive substring filter against prefab path or gimmick key (max 128 bytes)."
+        },
+        {
+          "name": "limit?",
+          "type": "integer",
+          "doc": "Maximum entries returned (1..256, default 64)."
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxDestructiblePropEntry[]?",
+          "name": "entries",
+          "doc": ""
+        },
+        {
+          "type": "integer|string",
+          "name": "total_or_reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
       "name": "game.render.resolution_scale",
       "category": "game.render",
       "detail": "() -> number?, string?",
@@ -17101,6 +17598,6206 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "doc": ""
         }
       ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.camera.distance_scale",
+      "category": "game.camera",
+      "detail": "() -> number",
+      "doc": "Read active third-person camera distance multiplier (`0.25..4.0`). Safe, Lua API 9+.",
+      "insert": "game.camera.distance_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "camera"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.camera.set_distance_scale",
+      "category": "game.camera",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale third-person follow camera distance (`0.25..4.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.camera.set_distance_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "camera",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.camera.offset",
+      "category": "game.camera",
+      "detail": "() -> BsxCameraOffset",
+      "doc": "Read active third-person camera pivot offset overrides (`{ x, y, z }`). Safe, Lua API 9+.",
+      "insert": "game.camera.offset()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "camera"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxCameraOffset",
+          "name": "offset",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.camera.set_offset",
+      "category": "game.camera",
+      "detail": "(x, y, z) -> boolean?, string?",
+      "doc": "Override third-person camera pivot offsets in meters (`x` and `y` in `-3..3`, `z` in `-5..5`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.camera.set_offset(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "camera",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "x",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.camera.turn_speed",
+      "category": "game.camera",
+      "detail": "() -> BsxCameraTurnSpeed",
+      "doc": "Read active third-person camera yaw and pitch rotation speed multipliers. Safe, Lua API 9+.",
+      "insert": "game.camera.turn_speed()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "camera"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxCameraTurnSpeed",
+          "name": "speed",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.camera.set_turn_speed",
+      "category": "game.camera",
+      "detail": "(yaw, pitch?) -> boolean?, string?",
+      "doc": "Scale third-person camera yaw and optional pitch turn speeds (`0.1..5.0`; omitting `pitch` matches `yaw`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.camera.set_turn_speed(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "camera",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "yaw",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "pitch?",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.camera.rig",
+      "category": "game.camera",
+      "detail": "() -> BsxCameraRig?, string?",
+      "doc": "Read full third-person camera rig configuration (distance, offsets, turn speed, damping, smoothing, sway, pitch zoom, and camera shake). Safe, Lua API 9+.",
+      "insert": "game.camera.rig()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "camera"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxCameraRig?",
+          "name": "rig",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.camera.set_rig",
+      "category": "game.camera",
+      "detail": "(options?) -> boolean?, string?",
+      "doc": "Apply one or more third-person camera rig overrides (or `nil` to reset all rig fields), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.camera.set_rig(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "camera",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "options?",
+          "type": "BsxCameraRigOpts",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.camera.reset_rig",
+      "category": "game.camera",
+      "detail": "() -> boolean?, string?",
+      "doc": "Revert all third-person camera rig overrides owned by this script (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.camera.reset_rig()",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "camera",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.input.gamepad_camera",
+      "category": "game.input",
+      "detail": "() -> BsxGamepadCamera?, string?",
+      "doc": "Read right-stick gamepad camera sensitivity, deadzone, and curve settings. Safe, Lua API 9+.",
+      "insert": "game.input.gamepad_camera()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxGamepadCamera?",
+          "name": "config",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.input.set_gamepad_camera",
+      "category": "game.input",
+      "detail": "(options?) -> boolean?, string?",
+      "doc": "Configure right-stick gamepad camera sensitivity, deadzones, and curve (or `nil` to reset), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.input.set_gamepad_camera(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "options?",
+          "type": "BsxGamepadCameraOpts",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.input.reset_gamepad_camera",
+      "category": "game.input",
+      "detail": "() -> boolean?, string?",
+      "doc": "Revert all gamepad camera overrides owned by this script (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.input.reset_gamepad_camera()",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.ui.letterbox",
+      "category": "game.ui",
+      "detail": "() -> BsxHudLetterbox",
+      "doc": "Read active cinematic letterbox toggle and bar height scale. Safe, Lua API 9+.",
+      "insert": "game.ui.letterbox()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "hud"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxHudLetterbox",
+          "name": "letterbox",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.ui.set_letterbox",
+      "category": "game.ui",
+      "detail": "(enabled_or_opts, scale?) -> boolean?, string?",
+      "doc": "Toggle or scale cinematic letterbox bars via `(enabled, scale?)` or `{ enabled?, scale? }`, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.ui.set_letterbox(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "hud",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "enabled_or_opts",
+          "type": "boolean|BsxHudLetterboxOpts",
+          "doc": ""
+        },
+        {
+          "name": "scale?",
+          "type": "number",
+          "doc": "Finite `0.0..4.0` when first argument is boolean."
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.ui.hud_elements",
+      "category": "game.ui",
+      "detail": "() -> BsxHudElement[]?, string?",
+      "doc": "List tracked native HUD panel elements and their resolved visibility/override state. Safe, Lua API 9+.",
+      "insert": "game.ui.hud_elements()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "hud"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxHudElement[]?",
+          "name": "elements",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.ui.hud_element",
+      "category": "game.ui",
+      "detail": "(name) -> BsxHudElement?, string?",
+      "doc": "Inspect a single native HUD panel element by name (`UiControl::FindByName`). Safe, Lua API 9+.",
+      "insert": "game.ui.hud_element(\"",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "hud"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxHudElement?",
+          "name": "element",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.ui.set_hud_element",
+      "category": "game.ui",
+      "detail": "(name, visible) -> boolean?, string?",
+      "doc": "Show or hide a named native HUD panel element on the UI thread, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.ui.set_hud_element(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "hud",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "visible",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.ui.add_class",
+      "category": "game.ui",
+      "detail": "(name, class_name) -> boolean?, string?",
+      "doc": "Add a UI style class to a named native HUD panel element on the UI thread, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.ui.add_class(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "hud",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "class_name",
+          "type": "string",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.ui.remove_class",
+      "category": "game.ui",
+      "detail": "(name, class_name) -> boolean?, string?",
+      "doc": "Remove a UI style class from a named native HUD panel element on the UI thread, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.ui.remove_class(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "hud",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "class_name",
+          "type": "string",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.ui.set_float_property",
+      "category": "game.ui",
+      "detail": "(name, prop_id, value, flag?) -> boolean?, string?",
+      "doc": "Set a float UI style property (`0..255`) on a named native HUD panel element on the UI thread (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.ui.set_float_property(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "hud",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "prop_id",
+          "type": "integer",
+          "doc": "`0..255`."
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "flag?",
+          "type": "integer",
+          "doc": "`0..255` (default `1`)."
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.ui.clear_hud_overrides",
+      "category": "game.ui",
+      "detail": "() -> boolean?, string?",
+      "doc": "Revert all native HUD element visibility and style class overrides owned by this script (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.ui.clear_hud_overrides()",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "hud",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.settings",
+      "category": "game.blood",
+      "detail": "() -> BsxBloodSettings?, string?",
+      "doc": "Read active blood decal, splatter, pool, body decal cap, filter, and wash-off availability settings. Safe, Lua API 9+.",
+      "insert": "game.blood.settings()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxBloodSettings?",
+          "name": "settings",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.status",
+      "category": "game.blood",
+      "detail": "() -> BsxBloodStatus?, string?",
+      "doc": "Read blood hook readiness and live body-decal, blood-effect, and ground-decal match counters. Safe, Lua API 9+.",
+      "insert": "game.blood.status()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxBloodStatus?",
+          "name": "status",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.decal_lifetime_scale",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read active blood decal lifetime scale (`0.05..100.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.decal_lifetime_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.splatter_scale",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read active blood splatter particle scale (`0.05..10.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.splatter_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_droplet_count_scale",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read active blood droplet count multiplier (`0.05..20.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_droplet_count_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_spray_velocity_scale",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read active blood spray velocity multiplier (`0.0..20.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_spray_velocity_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_gravity_scale",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read active blood emitter gravity multiplier (`-5.0..10.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_gravity_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_sim_speed_scale",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read active blood particle simulation speed multiplier (`0.05..10.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_sim_speed_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_opacity_scale",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read active blood emitter opacity multiplier (`0.0..10.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_opacity_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_decal_all_surfaces",
+      "category": "game.blood",
+      "detail": "() -> boolean",
+      "doc": "Read whether ground blood decals project onto all surfaces (`+0x324` mask). Safe, Lua API 9+.",
+      "insert": "game.blood.get_decal_all_surfaces()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "enabled",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_wetness_duration_scale",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read independent body blood wetness duration multiplier (`0.05..100.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_wetness_duration_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_crisp_blood_decals",
+      "category": "game.blood",
+      "detail": "() -> boolean",
+      "doc": "Read whether Variable Rate Shading blur is disabled on ground blood decals (`clone+0x3D0 = 0`, `clone+0x42E = 1`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_crisp_blood_decals()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "enabled",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_blood_tint_r",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read red blood tint multiplier (`-1.0` = native, or `0.05..2.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_blood_tint_r()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "value",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_blood_tint_g",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read green blood tint multiplier (`-1.0` = native, or `0.05..2.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_blood_tint_g()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "value",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_blood_tint_b",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read blue blood tint multiplier (`-1.0` = native, or `0.05..2.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_blood_tint_b()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "value",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_body_wet_gloss",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read body-blood wetness gloss floor (`-1.0` = native, or `0.0..1.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_body_wet_gloss()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "value",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_body_stain_opacity",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read body-blood stain opacity multiplier (`-1.0` = native, or `0.2..2.5`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_body_stain_opacity()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "value",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_body_slope_sharpness",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read body-blood normal/slope sharpness (`-1.0` = native, or `0.0..1.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_body_slope_sharpness()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "value",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_body_blood_scale",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read body-blood decal box scale (`0.25..3.0`, default `1.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_body_blood_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_unlimited_blood_pools",
+      "category": "game.blood",
+      "detail": "() -> boolean",
+      "doc": "Read whether the global 5-pool `EffectLimitManager` (`6279`) eviction limit is bypassed for blood effects. Safe, Lua API 9+.",
+      "insert": "game.blood.get_unlimited_blood_pools()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "enabled",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_multi_hit_blood_count",
+      "category": "game.blood",
+      "detail": "() -> integer",
+      "doc": "Read `SkinnedDecal::MultiHitBloodCount` (`1..5`, native default `3`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_multi_hit_blood_count()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "integer",
+          "name": "count",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_weapon_blood_lifetime_scale",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read weapon blade blood stain and drip lifetime multiplier (`0.5..10.0`, default `1.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_weapon_blood_lifetime_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_weapon_blood_opacity_scale",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read weapon blade blood stain opacity multiplier (`0.5..3.0`, default `1.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_weapon_blood_opacity_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_player_attacker_spatter",
+      "category": "game.blood",
+      "detail": "() -> boolean",
+      "doc": "Read whether melee hit blood spatter onto Kliff (`AddSkinnedDecal` `6280`) is enabled. Safe, Lua API 9+.",
+      "insert": "game.blood.get_player_attacker_spatter()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "enabled",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_player_spatter_intensity",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read Kliff attacker blood spatter intensity multiplier (`0.2..3.0`, default `1.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_player_spatter_intensity()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_player_blood_duration_sec",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read Kliff attacker blood spatter fade duration in seconds (`15.0..300.0`, default `90.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_player_blood_duration_sec()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "seconds",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_spawn_hit_blood_pools",
+      "category": "game.blood",
+      "detail": "() -> boolean",
+      "doc": "Read whether dedicated raycast hit floor and wall blood decals (`BloodVfxPool`) are enabled. Safe, Lua API 9+.",
+      "insert": "game.blood.get_spawn_hit_blood_pools()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "enabled",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_corpse_bleed_pools",
+      "category": "game.blood",
+      "detail": "() -> boolean",
+      "doc": "Read whether expanding blood pools under settled dead NPC corpses are enabled. Safe, Lua API 9+.",
+      "insert": "game.blood.get_corpse_bleed_pools()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "enabled",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_arterial_spray_bursts",
+      "category": "game.blood",
+      "detail": "() -> boolean",
+      "doc": "Read whether directional arterial spray bursts on hits and kills are enabled. Safe, Lua API 9+.",
+      "insert": "game.blood.get_arterial_spray_bursts()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "enabled",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_bloody_footprints",
+      "category": "game.blood",
+      "detail": "() -> boolean",
+      "doc": "Read whether bloody footprints when walking through fresh blood pools are enabled. Safe, Lua API 9+.",
+      "insert": "game.blood.get_bloody_footprints()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "enabled",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_max_spawned_blood_pools",
+      "category": "game.blood",
+      "detail": "() -> integer",
+      "doc": "Read the dedicated `BloodVfxPool` FIFO ring buffer capacity (`32..256`, default `128`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_max_spawned_blood_pools()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "integer",
+          "name": "count",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.get_spawned_blood_scale",
+      "category": "game.blood",
+      "detail": "() -> number",
+      "doc": "Read the `BloodVfxPool` spawned blood size multiplier (`0.15..2.5`, default `1.0`). Safe, Lua API 9+.",
+      "insert": "game.blood.get_spawned_blood_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_decal_lifetime_scale",
+      "category": "game.blood",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale blood decal lifetime (`0.05..100.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_decal_lifetime_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_decal_fade_scale",
+      "category": "game.blood",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale blood decal fade duration (`0.05..20.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_decal_fade_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_splatter_scale",
+      "category": "game.blood",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale blood splatter burst size (`0.05..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_splatter_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_splatter_lifetime_scale",
+      "category": "game.blood",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale blood splatter effect duration (`0.05..100.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_splatter_lifetime_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_pool_scale",
+      "category": "game.blood",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale ground blood pool size (`0.05..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_pool_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_pool_lifetime_scale",
+      "category": "game.blood",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale ground blood pool and decal emitter lifetime (`0.1..30.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_pool_lifetime_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_max_body_decals",
+      "category": "game.blood",
+      "detail": "(count) -> boolean?, string?",
+      "doc": "Set per-actor maximum simultaneous character body blood decals (`6..32`, native default `6`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_max_body_decals(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "count",
+          "type": "integer",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_droplet_count_scale",
+      "category": "game.blood",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale blood droplet spawn count and pool cap (`0.05..20.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_droplet_count_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_spray_velocity_scale",
+      "category": "game.blood",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale blood spray emission speed (`0.0..20.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_spray_velocity_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_gravity_scale",
+      "category": "game.blood",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale blood emitter gravity (`-5.0..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_gravity_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_sim_speed_scale",
+      "category": "game.blood",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale blood particle simulation speed (`0.05..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_sim_speed_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_opacity_scale",
+      "category": "game.blood",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale blood particle and decal opacity (`0.0..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_opacity_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_decal_all_surfaces",
+      "category": "game.blood",
+      "detail": "(enabled) -> boolean?, string?",
+      "doc": "Allow ground blood decals on all surface masks (`+0x324 |= 0xDF` and cull-mask clear), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_decal_all_surfaces(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_wetness_duration_scale",
+      "category": "game.blood",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale body blood wetness duration (`0.05..100.0`) independently of stain lifetime, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_wetness_duration_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_crisp_blood_decals",
+      "category": "game.blood",
+      "detail": "(enabled) -> boolean?, string?",
+      "doc": "Disable Variable Rate Shading blur on ground blood decals (`clone+0x3D0 = 0`, `clone+0x42E = 1`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_crisp_blood_decals(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_blood_tint_r",
+      "category": "game.blood",
+      "detail": "(value) -> boolean?, string?",
+      "doc": "Set red blood tint multiplier for ground and body blood (`-1.0` = native, or `0.05..2.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_blood_tint_r(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "value",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_blood_tint_g",
+      "category": "game.blood",
+      "detail": "(value) -> boolean?, string?",
+      "doc": "Set green blood tint multiplier for ground and body blood (`-1.0` = native, or `0.05..2.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_blood_tint_g(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "value",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_blood_tint_b",
+      "category": "game.blood",
+      "detail": "(value) -> boolean?, string?",
+      "doc": "Set blue blood tint multiplier for ground and body blood (`-1.0` = native, or `0.05..2.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_blood_tint_b(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "value",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_body_wet_gloss",
+      "category": "game.blood",
+      "detail": "(value) -> boolean?, string?",
+      "doc": "Set minimum body-blood wetness gloss floor (`-1.0` = native, or `0.0..1.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_body_wet_gloss(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "value",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_body_stain_opacity",
+      "category": "game.blood",
+      "detail": "(value) -> boolean?, string?",
+      "doc": "Set body-blood stain opacity multiplier (`-1.0` = native, or `0.2..2.5`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_body_stain_opacity(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "value",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_body_slope_sharpness",
+      "category": "game.blood",
+      "detail": "(value) -> boolean?, string?",
+      "doc": "Set body-blood normal/slope sharpness (`-1.0` = native, or `0.0..1.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_body_slope_sharpness(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "value",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_body_blood_scale",
+      "category": "game.blood",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale body-blood projection box XYZ size (`0.25..3.0`, default `1.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_body_blood_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_unlimited_blood_pools",
+      "category": "game.blood",
+      "detail": "(enabled) -> boolean?, string?",
+      "doc": "Bypass `EffectLimitManager::Register` (`6279`) 5-pool global eviction limit for blood effects, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_unlimited_blood_pools(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_multi_hit_blood_count",
+      "category": "game.blood",
+      "detail": "(count) -> boolean?, string?",
+      "doc": "Set `SkinnedDecal::MultiHitBloodCount` (`1..5`, native default `3`, ID `6281`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_multi_hit_blood_count(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "count",
+          "type": "integer",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_weapon_blood_lifetime_scale",
+      "category": "game.blood",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale weapon blade blood stain and drip duration (`0.5..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_weapon_blood_lifetime_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_weapon_blood_opacity_scale",
+      "category": "game.blood",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale weapon blade blood stain opacity (`0.5..3.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_weapon_blood_opacity_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_player_attacker_spatter",
+      "category": "game.blood",
+      "detail": "(enabled) -> boolean?, string?",
+      "doc": "Enable or disable projecting melee hit blood onto Kliff's body/armor via `AddSkinnedDecal` (`6280`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_player_attacker_spatter(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_player_spatter_intensity",
+      "category": "game.blood",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Set Kliff attacker blood spatter size and opacity intensity (`0.2..3.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_player_spatter_intensity(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_player_blood_duration_sec",
+      "category": "game.blood",
+      "detail": "(seconds) -> boolean?, string?",
+      "doc": "Set Kliff attacker blood spatter fade duration in seconds (`15.0..300.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_player_blood_duration_sec(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "seconds",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_spawn_hit_blood_pools",
+      "category": "game.blood",
+      "detail": "(enabled) -> boolean?, string?",
+      "doc": "Enable or disable spawning dedicated raycast floor and wall blood decals on melee hits (`BloodVfxPool`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_spawn_hit_blood_pools(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_corpse_bleed_pools",
+      "category": "game.blood",
+      "detail": "(enabled) -> boolean?, string?",
+      "doc": "Enable or disable spawning expanding blood pools under settled dead NPC corpses (`BloodVfxPool`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_corpse_bleed_pools(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_arterial_spray_bursts",
+      "category": "game.blood",
+      "detail": "(enabled) -> boolean?, string?",
+      "doc": "Enable or disable spawning directional arterial spray bursts on hits and kills (`BloodVfxPool`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_arterial_spray_bursts(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_bloody_footprints",
+      "category": "game.blood",
+      "detail": "(enabled) -> boolean?, string?",
+      "doc": "Enable or disable leaving fading bloody footprints when Kliff walks through fresh blood pools (`BloodVfxPool`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_bloody_footprints(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_max_spawned_blood_pools",
+      "category": "game.blood",
+      "detail": "(count) -> boolean?, string?",
+      "doc": "Set dedicated `BloodVfxPool` FIFO ring buffer capacity (`32..256`, default `128`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_max_spawned_blood_pools(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "count",
+          "type": "integer",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_spawned_blood_scale",
+      "category": "game.blood",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Set `BloodVfxPool` spawned blood size multiplier (`0.15..2.5`, default `1.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_spawned_blood_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.clear_spawned_blood",
+      "category": "game.blood",
+      "detail": "() -> boolean?, string?",
+      "doc": "Clear all active pools, sprays, and footprints spawned by the dedicated `BloodVfxPool` (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.clear_spawned_blood()",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.clean_player_blood",
+      "category": "game.blood",
+      "detail": "() -> boolean?, string?",
+      "doc": "Rapidly wash off active attacker blood decals injected onto Kliff (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.clean_player_blood()",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.set_settings",
+      "category": "game.blood",
+      "detail": "(options?) -> boolean?, string?",
+      "doc": "Apply one or more blood decal/splatter/visual/filter settings (or `nil` to reset), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.set_settings(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "Setting wash_off_enabled=true fails closed when swim wash-off actor water state is unavailable; tunes ground/body blood, unlimited blood pools (6279), multi-hit blood count (6281), weapon blood, Kliff attacker spatter (6280), and BloodVfxPool spawning.",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "options?",
+          "type": "BsxBloodSettingsOpts",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.configure",
+      "category": "game.blood",
+      "detail": "(options?) -> boolean?, string?",
+      "doc": "Alias for `game.blood.set_settings(options)`. Changes approval, Lua API 9+.",
+      "insert": "game.blood.configure(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "Setting wash_off_enabled=true fails closed when swim wash-off actor water state is unavailable; tunes ground/body blood, unlimited blood pools (6279), multi-hit blood count (6281), weapon blood, Kliff attacker spatter (6280), and BloodVfxPool spawning.",
+      "requires": {
+        "uses": [
+          "blood"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "options?",
+          "type": "BsxBloodSettingsOpts",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.blood.reset",
+      "category": "game.blood",
+      "detail": "() -> boolean?, string?",
+      "doc": "Revert all blood settings overrides owned by this script (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.blood.reset()",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "blood",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.destruction",
+      "category": "game.physics",
+      "detail": "() -> BsxDestructionSettings?, string?",
+      "doc": "Read active destruction debris lifetime, max pieces, fade, distance, and persistence settings. Safe, Lua API 9+.",
+      "insert": "game.physics.destruction()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxDestructionSettings?",
+          "name": "settings",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.npc_collision",
+      "category": "game.physics",
+      "detail": "() -> boolean",
+      "doc": "Read whether NPC-vs-player collision push/overlap is enabled (`true` = normal native collision). Safe, Lua API 9+.",
+      "insert": "game.physics.npc_collision()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "enabled",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.ragdoll_state",
+      "category": "game.physics",
+      "detail": "() -> BsxRagdollState?, string?",
+      "doc": "Read observed native ragdoll preset IDs and availability. Safe, Lua API 9+.",
+      "insert": "game.physics.ragdoll_state()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxRagdollState?",
+          "name": "state",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction",
+      "category": "game.physics",
+      "detail": "(options?) -> boolean?, string?",
+      "doc": "Configure Havok debris persistence, lifetime, max piece cap, fade, and draw distance (or `nil` to reset), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "options?",
+          "type": "BsxDestructionOpts",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.reset_destruction",
+      "category": "game.physics",
+      "detail": "() -> boolean?, string?",
+      "doc": "Revert all destruction overrides owned by this script (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.reset_destruction()",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_npc_collision",
+      "category": "game.physics",
+      "detail": "(enabled) -> boolean?, string?",
+      "doc": "Toggle NPC-vs-player collision response (`false` disables pushback; dynamically resolved via `ClientActor`'s collision helper), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_npc_collision(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.trigger_ragdoll",
+      "category": "game.physics",
+      "detail": "(preset?, actor_key?, duration_sec?) -> boolean?, string?",
+      "doc": "Trigger a native ragdoll preset (`0..6` legacy defaults, `7..16` `PARagdollState` values, enum state names such as `'upper_additive_pulse'` / `'upper_body_spring'` / `'limbs_spring'`, or any `ragdollpresets.xml` preset name, default `1` / `'dynamic'`) on the controlled player or target `actor_key` for an optional `duration_sec` (`0.1..600.0`; nil or `<= 0` stays active until `'off'`) (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.trigger_ragdoll(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "preview",
+      "statusNote": "Supports presets 0..16, enum names, or ragdollpresets.xml names with optional actor_key and duration_sec; living actors still keep capsule collision until death (use trigger_fall for full-body tumbles).",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "preset?",
+          "type": "integer|string",
+          "doc": "Built-in `0..6`, `PARagdollState` `0..16`, enum name, or `ragdollpresets.xml` preset name (default `1` / `'dynamic'`)."
+        },
+        {
+          "name": "actor_key?",
+          "type": "integer",
+          "doc": "Optional actor key (0 or nil = controlled player)."
+        },
+        {
+          "name": "duration_sec?",
+          "type": "number",
+          "doc": "Optional auto-recovery duration in seconds (`0.1..600.0`; nil or `<= 0` stays active until `'off'`)."
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.trigger_fall",
+      "category": "game.physics",
+      "detail": "(actor_key?, options?) -> boolean?, string?",
+      "doc": "Trigger the engine's native living fall / tumble state (`ProcessFall` / `RequestFall` + AI stand-up recovery) on the controlled player (`actor_key` nil or `0`) or a living NPC (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.trigger_fall(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "actor_key?",
+          "type": "integer",
+          "doc": "Optional actor key (0 or nil = controlled player)."
+        },
+        {
+          "name": "options?",
+          "type": "BsxLivingFallOpts",
+          "doc": "Optional directional push impulse and cliff-fall flag."
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.ragdoll_tuning",
+      "category": "game.physics",
+      "detail": "() -> BsxRagdollTuning?, string?",
+      "doc": "Read active ragdoll impulse, velocity, transition, free-fall, motor stiffness, and dead-body persistence tuning. Safe, Lua API 9+.",
+      "insert": "game.physics.ragdoll_tuning()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxRagdollTuning?",
+          "name": "tuning",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_ragdoll_tuning",
+      "category": "game.physics",
+      "detail": "(options?) -> boolean?, string?",
+      "doc": "Configure ragdoll impulse scaling, upward lift, inherited velocity, blend transition speed, instant free-fall, motor stiffness, and corpse persistence (or `nil` to reset), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_ragdoll_tuning(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "options?",
+          "type": "BsxRagdollTuningOpts",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.reset_ragdoll_tuning",
+      "category": "game.physics",
+      "detail": "() -> boolean?, string?",
+      "doc": "Revert all ragdoll and corpse persistence overrides owned by this script (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.reset_ragdoll_tuning()",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_ragdoll_never_freeze",
+      "category": "game.physics",
+      "detail": "() -> boolean",
+      "doc": "Read whether ragdoll velocity stabilizer and sleep/freeze timers are disabled. Safe, Lua API 9+.",
+      "insert": "game.physics.get_ragdoll_never_freeze()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "enabled",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_ragdoll_never_freeze",
+      "category": "game.physics",
+      "detail": "(enabled) -> boolean?, string?",
+      "doc": "Toggle never-freeze ragdolls (`true` disables velocity stabilizer and sleep/freeze timers), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_ragdoll_never_freeze(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_ragdoll_unclamp_speed",
+      "category": "game.physics",
+      "detail": "() -> boolean",
+      "doc": "Read whether ragdoll max linear/angular speed clamps are removed. Safe, Lua API 9+.",
+      "insert": "game.physics.get_ragdoll_unclamp_speed()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "enabled",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_ragdoll_unclamp_speed",
+      "category": "game.physics",
+      "detail": "(enabled) -> boolean?, string?",
+      "doc": "Toggle unclamp ragdoll speed limits (`true` disables speed clamps), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_ragdoll_unclamp_speed(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_ragdoll_death_launch_scale",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read active death hit-direction launch speed multiplier (`0.0..50.0`). Safe, Lua API 9+.",
+      "insert": "game.physics.get_ragdoll_death_launch_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_ragdoll_death_launch_scale",
+      "category": "game.physics",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale death hit-direction launch speed (`0.0..50.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_ragdoll_death_launch_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_ragdoll_gravity_factor",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read per-ragdoll Havok body gravity factor (`-5.0..10.0`). Safe, Lua API 9+.",
+      "insert": "game.physics.get_ragdoll_gravity_factor()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "factor",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_ragdoll_gravity_factor",
+      "category": "game.physics",
+      "detail": "(factor) -> boolean?, string?",
+      "doc": "Set per-ragdoll Havok body gravity factor (`-5.0..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_ragdoll_gravity_factor(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "factor",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_ragdoll_linear_damping",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read per-ragdoll Havok linear damping (`-1.0..50.0`; `< 0` keeps native). Safe, Lua API 9+.",
+      "insert": "game.physics.get_ragdoll_linear_damping()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "damping",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_ragdoll_linear_damping",
+      "category": "game.physics",
+      "detail": "(damping) -> boolean?, string?",
+      "doc": "Set per-ragdoll Havok linear damping (`-1.0..50.0`; `< 0` restores native), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_ragdoll_linear_damping(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "damping",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_ragdoll_angular_damping",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read per-ragdoll Havok angular damping (`-1.0..50.0`; `< 0` keeps native). Safe, Lua API 9+.",
+      "insert": "game.physics.get_ragdoll_angular_damping()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "damping",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_ragdoll_angular_damping",
+      "category": "game.physics",
+      "detail": "(damping) -> boolean?, string?",
+      "doc": "Set per-ragdoll Havok angular damping (`-1.0..50.0`; `< 0` restores native), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_ragdoll_angular_damping(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "damping",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.apply_ragdoll_impulse",
+      "category": "game.physics",
+      "detail": "(actor_key?, ix, iy, iz) -> boolean?, string?",
+      "doc": "Queue a Havok linear impulse vector on every bone body of an active ragdoll controller (`(ix, iy, iz)` targets the controlled player, or `(actor_key, ix, iy, iz)` targets a specific actor) (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.apply_ragdoll_impulse(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "actor_key?",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "ix",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "iy",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "iz",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.blast_ragdolls",
+      "category": "game.physics",
+      "detail": "(cx, cy, cz, radius, strength, upward?) -> integer?, string?",
+      "doc": "Blast active ragdoll controllers within `radius` meters of `(cx, cy, cz)` with radial `strength` and optional `upward` impulse (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.blast_ragdolls(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "cx",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "cy",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "cz",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "radius",
+          "type": "number",
+          "doc": "Positive finite meters."
+        },
+        {
+          "name": "strength",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "upward?",
+          "type": "number",
+          "doc": "Optional vertical impulse (default `0.0`)."
+        }
+      ],
+      "returns": [
+        {
+          "type": "integer?",
+          "name": "applied_count",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_fragility",
+      "category": "game.physics",
+      "detail": "() -> integer",
+      "doc": "Read destruction fragility boost (`0..10`). Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_fragility()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "integer",
+          "name": "fragility",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_fragility",
+      "category": "game.physics",
+      "detail": "(fragility) -> boolean?, string?",
+      "doc": "Set destruction fragility boost (`0..10`), reducing required break level on breakable objects (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_fragility(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "fragility",
+          "type": "integer",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_easy_shatter",
+      "category": "game.physics",
+      "detail": "() -> boolean",
+      "doc": "Read whether easy-shatter breakables mode is active. Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_easy_shatter()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "enabled",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_easy_shatter",
+      "category": "game.physics",
+      "detail": "(enabled) -> boolean?, string?",
+      "doc": "Toggle easy-shatter mode (lowers breakable required impulse levels to `1`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_easy_shatter(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_contact_break_scale",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read contact-impulse breaking sensitivity scale (`0.05..20.0`). Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_contact_break_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_contact_break_scale",
+      "category": "game.physics",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale contact-impulse threshold sensitivity when colliding props break (`0.05..20.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_contact_break_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_debris_scatter_scale",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read broken debris scatter launch velocity scale (`0.0..10.0`). Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_debris_scatter_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_debris_scatter_scale",
+      "category": "game.physics",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale broken debris scatter launch velocity (`0.0..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_debris_scatter_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_debris_gravity_factor",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read per-debris Havok body gravity factor (`-5.0..10.0`). Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_debris_gravity_factor()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "factor",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_debris_gravity_factor",
+      "category": "game.physics",
+      "detail": "(factor) -> boolean?, string?",
+      "doc": "Set per-debris Havok body gravity factor (`-5.0..10.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_debris_gravity_factor(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "factor",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_debris_linear_damping",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read per-debris Havok linear damping (`-1.0..50.0`, `< 0` keeps native). Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_debris_linear_damping()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "damping",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_debris_linear_damping",
+      "category": "game.physics",
+      "detail": "(damping) -> boolean?, string?",
+      "doc": "Set per-debris Havok linear damping (`-1.0..50.0`, `< 0` keeps native), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_debris_linear_damping(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "damping",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_debris_angular_damping",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read per-debris Havok angular damping (`-1.0..50.0`, `< 0` keeps native). Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_debris_angular_damping()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "damping",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_debris_angular_damping",
+      "category": "game.physics",
+      "detail": "(damping) -> boolean?, string?",
+      "doc": "Set per-debris Havok angular damping (`-1.0..50.0`, `< 0` keeps native), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_debris_angular_damping(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "damping",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_debris_mass",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read per-debris Havok mass override in kg (`-1.0` keeps native, otherwise `0.5..500.0`). Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_debris_mass()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "mass",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_debris_mass",
+      "category": "game.physics",
+      "detail": "(mass) -> boolean?, string?",
+      "doc": "Set per-debris Havok mass override in kg (`-1.0` keeps native, or `0.5..500.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_debris_mass(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "mass",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.wake_area",
+      "category": "game.physics",
+      "detail": "(x, y, z, radius?) -> boolean?, string?",
+      "doc": "Wake sleeping Havok bodies inside a cubic region (`radius` meters around the player, or around `(x, y, z)`) (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.wake_area(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "x",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "radius?",
+          "type": "number",
+          "doc": "Optional half-extent in meters (`0.5..200.0`, default `12.0`)."
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_world_gravity_scale",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read Havok world gravity multiplier (`0.0..5.0`). Safe, Lua API 9+.",
+      "insert": "game.physics.get_world_gravity_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_world_gravity_scale",
+      "category": "game.physics",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale Havok world gravity vector `{0, -9.81 * scale, 0}` (`0.0..5.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_world_gravity_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_damage_scale",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read destruction damage multiplier (`0.1..100.0`). Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_damage_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_damage_scale",
+      "category": "game.physics",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Set destruction damage multiplier (`0.1..100.0`), scaling prop durability and gimmick hit accumulation, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_damage_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_one_hit_destroy",
+      "category": "game.physics",
+      "detail": "() -> boolean",
+      "doc": "Read whether one-hit destruction mode is enabled. Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_one_hit_destroy()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "enabled",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_one_hit_destroy",
+      "category": "game.physics",
+      "detail": "(enabled) -> boolean?, string?",
+      "doc": "Toggle one-hit destruction on breakable props and gimmicks while preserving static 0xB geometry, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_one_hit_destroy(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_chain_reaction_scale",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read chain-reaction fracture threshold multiplier (`0.1..20.0`). Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_chain_reaction_scale()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "scale",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_chain_reaction_scale",
+      "category": "game.physics",
+      "detail": "(scale) -> boolean?, string?",
+      "doc": "Scale chain-reaction physics-break sensitivity (`0.1..20.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_chain_reaction_scale(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_debris_no_cull",
+      "category": "game.physics",
+      "detail": "() -> boolean",
+      "doc": "Read whether small-debris probabilistic culling is disabled. Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_debris_no_cull()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "enabled",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_debris_no_cull",
+      "category": "game.physics",
+      "detail": "(enabled) -> boolean?, string?",
+      "doc": "Toggle small-debris culling bypass (`ID 6021 + 0x38 = 1`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_debris_no_cull(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_debris_restitution",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read per-debris Havok restitution / bounciness (`-1.0` keeps native, otherwise `0.0..0.98`). Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_debris_restitution()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "restitution",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_debris_restitution",
+      "category": "game.physics",
+      "detail": "(restitution) -> boolean?, string?",
+      "doc": "Set per-debris Havok restitution / bounciness (`-1.0` keeps native, or `0.0..0.98`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_debris_restitution(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "restitution",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_debris_friction",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read per-debris Havok friction (`-1.0` keeps native, otherwise `0.0..4.0`). Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_debris_friction()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "friction",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_debris_friction",
+      "category": "game.physics",
+      "detail": "(friction) -> boolean?, string?",
+      "doc": "Set per-debris Havok friction (`-1.0` keeps native, or `0.0..4.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_debris_friction(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "friction",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_debris_max_linear_speed",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read per-debris Havok max linear speed clamp in m/s (`-1.0` keeps native, otherwise `1.0..500.0`). Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_debris_max_linear_speed()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "speed",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_debris_max_linear_speed",
+      "category": "game.physics",
+      "detail": "(speed) -> boolean?, string?",
+      "doc": "Set per-debris Havok max linear speed clamp in m/s (`-1.0` keeps native, or `1.0..500.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_debris_max_linear_speed(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "speed",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_debris_max_angular_speed",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read per-debris Havok max angular speed clamp in rad/s (`-1.0` keeps native, otherwise `1.0..500.0`). Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_debris_max_angular_speed()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "speed",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_debris_max_angular_speed",
+      "category": "game.physics",
+      "detail": "(speed) -> boolean?, string?",
+      "doc": "Set per-debris Havok max angular speed clamp in rad/s (`-1.0` keeps native, or `1.0..500.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_debris_max_angular_speed(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "speed",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_debris_density",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read per-debris Havok density override (`-1.0` keeps native, otherwise `0.01..100.0`). Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_debris_density()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "density",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_debris_density",
+      "category": "game.physics",
+      "detail": "(density) -> boolean?, string?",
+      "doc": "Set per-debris Havok density override (`-1.0` keeps native, or `0.01..100.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_debris_density(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "density",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_destruction_unlock_disabled",
+      "category": "game.physics",
+      "detail": "() -> integer",
+      "doc": "Read disabled-destructible unlock mode (`0` = off, `1` = safe_world_props, `2` = all_fractured_sandbox). Safe, Lua API 9+.",
+      "insert": "game.physics.get_destruction_unlock_disabled()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "integer",
+          "name": "mode",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_destruction_unlock_disabled",
+      "category": "game.physics",
+      "detail": "(mode) -> boolean?, string?",
+      "doc": "Set disabled-destructible unlock mode (`0`/`'off'`, `1`/`'safe_world_props'`, `2`/`'all_fractured_sandbox'`), unlocking `level == 0xB` objects that have verified loaded fracture geometry while keeping cutscene locks and `forceUnbreak` intact, reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_destruction_unlock_disabled(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "mode",
+          "type": "integer|string",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.get_air_density",
+      "category": "game.physics",
+      "detail": "() -> number",
+      "doc": "Read live Havok world air drag density (`-1.0` keeps native, otherwise `0.0..20.0`). Safe, Lua API 9+.",
+      "insert": "game.physics.get_air_density()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "number",
+          "name": "density",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.set_air_density",
+      "category": "game.physics",
+      "detail": "(density) -> boolean?, string?",
+      "doc": "Set live Havok world air drag density (`-1.0` restores native, or `0.0..20.0`), reverted on stop/reload (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.set_air_density(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "density",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.break_radius",
+      "category": "game.physics",
+      "detail": "(x, y, z, radius?, attack_level?) -> boolean?, string?",
+      "doc": "Queue a radial prop-destruction pulse (`radius` `0.5..50.0` m, `attack_level` `1..10`) centered on the player or `(x, y, z)`, preserving static 0xB geometry (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.break_radius(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "x",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "radius?",
+          "type": "number",
+          "doc": "Radius in meters (`0.5..50.0`, default `12.0`)."
+        },
+        {
+          "name": "attack_level?",
+          "type": "integer",
+          "doc": "Break attack level (`1..10`, default `10`)."
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.blast_bodies",
+      "category": "game.physics",
+      "detail": "(x, y, z, radius, strength, opts?) -> integer?, string?",
+      "doc": "Blast dynamic Havok bodies (debris and/or ragdolls) within `radius` meters around the player or `(x, y, z)` (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.blast_bodies(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "x",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "radius",
+          "type": "number",
+          "doc": "Radius in meters (`0.5..100.0`, default `16.0`)."
+        },
+        {
+          "name": "strength",
+          "type": "number",
+          "doc": "Radial impulse velocity (`0.0..200.0`, default `18.0`)."
+        },
+        {
+          "name": "opts?",
+          "type": "BsxBlastBodiesOpts",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "integer?",
+          "name": "affected_count",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.vortex_step",
+      "category": "game.physics",
+      "detail": "(x, y, z, radius, pull, swirl, lift, opts?) -> integer?, string?",
+      "doc": "Apply one swirling physics vortex step to dynamic Havok bodies within `radius` meters around the player or `(x, y, z)` (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.vortex_step(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "x",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "radius",
+          "type": "number",
+          "doc": "Radius in meters (`0.5..100.0`, default `16.0`)."
+        },
+        {
+          "name": "pull",
+          "type": "number",
+          "doc": "Inward pull speed (default `14.0`)."
+        },
+        {
+          "name": "swirl",
+          "type": "number",
+          "doc": "Tangential swirl speed (default `18.0`)."
+        },
+        {
+          "name": "lift",
+          "type": "number",
+          "doc": "Upward lift speed (default `4.0`)."
+        },
+        {
+          "name": "opts?",
+          "type": "BsxVortexStepOpts",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "integer?",
+          "name": "affected_count",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.antigrav_pulse",
+      "category": "game.physics",
+      "detail": "(x, y, z, radius, lift_vel?, duration_sec?, spin_vel?) -> integer?, string?",
+      "doc": "Trigger a timed anti-gravity lift and spin pulse on dynamic Havok bodies within `radius` meters around the player or `(x, y, z)` (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.antigrav_pulse(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "x",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "radius",
+          "type": "number",
+          "doc": "Radius in meters (`0.5..100.0`, default `16.0`)."
+        },
+        {
+          "name": "lift_vel?",
+          "type": "number",
+          "doc": "Upward lift velocity m/s (default `6.0`)."
+        },
+        {
+          "name": "duration_sec?",
+          "type": "number",
+          "doc": "Zero-gravity duration in seconds (`0.1..60.0`, default `4.0`)."
+        },
+        {
+          "name": "spin_vel?",
+          "type": "number",
+          "doc": "Angular spin speed rad/s (default `1.5`)."
+        }
+      ],
+      "returns": [
+        {
+          "type": "integer?",
+          "name": "affected_count",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.apply_bone_impulse",
+      "category": "game.physics",
+      "detail": "(actor_key?, bone_or_point, dx, dy, dz, mag, opts?) -> boolean?, string?",
+      "doc": "Apply a localized impulse to a named bone or world-space hit point on an actor's ragdoll (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.apply_bone_impulse(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "actor_key?",
+          "type": "integer",
+          "doc": "Target actor key (nil or 0 = controlled player)."
+        },
+        {
+          "name": "bone_or_point",
+          "type": "string|number[]|{ x?: number, y?: number, z?: number }",
+          "doc": "Bone name/region alias or world-space `{x, y, z}` / `{1, 2, 3}` point."
+        },
+        {
+          "name": "dx",
+          "type": "number",
+          "doc": "Impulse direction X."
+        },
+        {
+          "name": "dy",
+          "type": "number",
+          "doc": "Impulse direction Y."
+        },
+        {
+          "name": "dz",
+          "type": "number",
+          "doc": "Impulse direction Z."
+        },
+        {
+          "name": "mag",
+          "type": "number",
+          "doc": "Impulse magnitude (`0.0..500.0`)."
+        },
+        {
+          "name": "opts?",
+          "type": "BsxBoneImpulseOpts|boolean",
+          "doc": "Optional `{ spinless = false }` table or boolean spinless flag."
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.physics.reset",
+      "category": "game.physics",
+      "detail": "() -> boolean?, string?",
+      "doc": "Revert all destruction, NPC collision, and ragdoll overrides owned by this script (`[Lua] ServerCommands=1`). Changes approval, Lua API 9+.",
+      "insert": "game.physics.reset()",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "physics",
+          "server_commands"
+        ],
+        "ini": [
+          "[Lua] ServerCommands=1"
+        ],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
       "returns": [
         {
           "type": "boolean?",
@@ -20453,6 +27150,1982 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         }
       ]
     },
+    "BsxCameraOffset": {
+      "base": "",
+      "doc": "Lua API 9+, active third-person camera pivot offset overrides in meters.",
+      "fields": [
+        {
+          "name": "x",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z",
+          "type": "number",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxCameraTurnSpeed": {
+      "base": "",
+      "doc": "Lua API 9+, third-person camera yaw and pitch rotation speed scales.",
+      "fields": [
+        {
+          "name": "yaw",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "pitch",
+          "type": "number",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxCameraRig": {
+      "base": "",
+      "doc": "Lua API 9+, third-person camera rig, damping, smoothing, and toggle state.",
+      "fields": [
+        {
+          "name": "distance_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "offset_x",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "offset_y",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "offset_z",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "yaw_speed",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "pitch_speed",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "has_input_damping",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "input_damping?",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "has_pivot_smoothing",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "pivot_smoothing?",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "sway_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "pitch_zoom",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "camera_shake",
+          "type": "boolean",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxCameraRigOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options for `game.camera.set_rig(options)`.",
+      "fields": [
+        {
+          "name": "distance_scale?",
+          "type": "number",
+          "doc": "Finite `0.25..4.0`."
+        },
+        {
+          "name": "offset_x?",
+          "type": "number",
+          "doc": "Finite `-3.0..3.0`."
+        },
+        {
+          "name": "offset_y?",
+          "type": "number",
+          "doc": "Finite `-3.0..3.0`."
+        },
+        {
+          "name": "offset_z?",
+          "type": "number",
+          "doc": "Finite `-5.0..5.0`."
+        },
+        {
+          "name": "yaw_speed?",
+          "type": "number",
+          "doc": "Finite `0.1..5.0`."
+        },
+        {
+          "name": "pitch_speed?",
+          "type": "number",
+          "doc": "Finite `0.1..5.0`."
+        },
+        {
+          "name": "input_damping?",
+          "type": "number|false",
+          "doc": "Finite `0.0..1.0`, or `false` to restore native damping."
+        },
+        {
+          "name": "pivot_smoothing?",
+          "type": "number|false",
+          "doc": "Finite `0.0..100.0`, or `false` to restore native pivot smoothing."
+        },
+        {
+          "name": "sway_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..3.0`."
+        },
+        {
+          "name": "pitch_zoom?",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "camera_shake?",
+          "type": "boolean",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxGamepadCamera": {
+      "base": "",
+      "doc": "Lua API 9+, right-stick gamepad camera sensitivity, deadzone, and response curve state.",
+      "fields": [
+        {
+          "name": "sensitivity_x",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "sensitivity_y",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "has_inner_deadzone",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "inner_deadzone",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "outer_deadzone",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "curve",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "native_deadzone_available",
+          "type": "boolean",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxGamepadCameraOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options for `game.input.set_gamepad_camera(options)`.",
+      "fields": [
+        {
+          "name": "sensitivity?",
+          "type": "number",
+          "doc": "Uniform X/Y multiplier `0.1..5.0`."
+        },
+        {
+          "name": "sensitivity_x?",
+          "type": "number",
+          "doc": "Horizontal multiplier `0.1..5.0`."
+        },
+        {
+          "name": "sensitivity_y?",
+          "type": "number",
+          "doc": "Vertical multiplier `0.1..5.0`."
+        },
+        {
+          "name": "inner_deadzone?",
+          "type": "number|false",
+          "doc": "Inner radial deadzone override `0.0..0.6`, or `false` to clear."
+        },
+        {
+          "name": "outer_deadzone?",
+          "type": "number",
+          "doc": "Outer radial ceiling `0.0..0.5`."
+        },
+        {
+          "name": "curve?",
+          "type": "number",
+          "doc": "Power response curve exponent `0.25..4.0`."
+        }
+      ]
+    },
+    "BsxHudLetterbox": {
+      "base": "",
+      "doc": "Lua API 9+, cinematic letterbox state.",
+      "fields": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxHudLetterboxOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options table for `game.ui.set_letterbox(opts)`.",
+      "fields": [
+        {
+          "name": "enabled?",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "scale?",
+          "type": "number",
+          "doc": "Finite `0.0..4.0`."
+        }
+      ]
+    },
+    "BsxHudElement": {
+      "base": "",
+      "doc": "Lua API 9+, resolved native UI panel visibility state.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "found",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "has_override",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "visible",
+          "type": "boolean",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxBloodStatus": {
+      "base": "",
+      "doc": "Lua API 9+, blood runtime hook readiness and live match counters.",
+      "fields": [
+        {
+          "name": "hooks_ready",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "active_decals_observed",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "body_decals_created",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "blood_effects_matched",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "ground_decals_matched",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "decal_emitters_extended",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "body_blood_instances_tuned",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "spawned_blood_active",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "spawned_blood_total",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "player_spatters_applied",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "pool_evictions_blocked",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "popin_refreshes",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "footprints_spawned",
+          "type": "integer",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxBloodSettings": {
+      "base": "",
+      "doc": "Lua API 9+, active blood decal, splatter, pool, body decal cap, visual crispness/tint, weapon blood, player spatter, native spawner, and filter settings.",
+      "fields": [
+        {
+          "name": "decal_lifetime_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "decal_fade_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "splatter_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "splatter_lifetime_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "pool_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "pool_lifetime_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "max_body_decals",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "droplet_count_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "spray_velocity_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "gravity_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "sim_speed_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "opacity_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "decal_all_surfaces",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "wetness_duration_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "crisp_blood_decals",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "blood_tint_r",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "blood_tint_g",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "blood_tint_b",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "body_wet_gloss",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "body_stain_opacity",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "body_slope_sharpness",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "body_blood_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "unlimited_blood_pools",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "multi_hit_blood_count",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "weapon_blood_lifetime_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "weapon_blood_opacity_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "player_attacker_spatter",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "player_spatter_intensity",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "player_blood_duration_sec",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "spawn_hit_blood_pools",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "corpse_bleed_pools",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "arterial_spray_bursts",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "bloody_footprints",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "max_spawned_blood_pools",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "spawned_blood_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "player_only",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "npc_only",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "wash_off_enabled",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "wash_off_available",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "active_decals_observed",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "body_decals_created",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "blood_effects_matched",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "ground_decals_matched",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "decal_emitters_extended",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "body_blood_instances_tuned",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "spawned_blood_active",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "spawned_blood_total",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "player_spatters_applied",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "pool_evictions_blocked",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "popin_refreshes",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "footprints_spawned",
+          "type": "integer",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxBloodSettingsOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options for `game.blood.set_settings(options)` / `game.blood.configure(options)`.",
+      "fields": [
+        {
+          "name": "decal_lifetime_scale?",
+          "type": "number",
+          "doc": "Finite `0.05..100.0`."
+        },
+        {
+          "name": "decal_fade_scale?",
+          "type": "number",
+          "doc": "Finite `0.05..20.0`."
+        },
+        {
+          "name": "splatter_scale?",
+          "type": "number",
+          "doc": "Finite `0.05..10.0`."
+        },
+        {
+          "name": "splatter_lifetime_scale?",
+          "type": "number",
+          "doc": "Finite `0.05..100.0`."
+        },
+        {
+          "name": "pool_scale?",
+          "type": "number",
+          "doc": "Finite `0.05..10.0`."
+        },
+        {
+          "name": "pool_lifetime_scale?",
+          "type": "number",
+          "doc": "Finite `0.1..30.0`."
+        },
+        {
+          "name": "pool_lifetime?",
+          "type": "number",
+          "doc": "Alias for `pool_lifetime_scale` (`0.1..30.0`)."
+        },
+        {
+          "name": "max_body_decals?",
+          "type": "integer",
+          "doc": "Integer `6..32` (native default `6`)."
+        },
+        {
+          "name": "droplet_count_scale?",
+          "type": "number",
+          "doc": "Finite `0.05..20.0`."
+        },
+        {
+          "name": "spray_velocity_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..20.0`."
+        },
+        {
+          "name": "gravity_scale?",
+          "type": "number",
+          "doc": "Finite `-5.0..10.0`."
+        },
+        {
+          "name": "sim_speed_scale?",
+          "type": "number",
+          "doc": "Finite `0.05..10.0`."
+        },
+        {
+          "name": "opacity_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..10.0`."
+        },
+        {
+          "name": "decal_all_surfaces?",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "wetness_duration_scale?",
+          "type": "number",
+          "doc": "Finite `0.05..100.0`."
+        },
+        {
+          "name": "crisp_blood_decals?",
+          "type": "boolean",
+          "doc": "Disable Variable Rate Shading blur on ground blood decals (`clone+0x3D0 = 0`, `clone+0x42E = 1`)."
+        },
+        {
+          "name": "blood_tint_r?",
+          "type": "number",
+          "doc": "Red blood tint multiplier (`-1.0` = native, or `0.05..2.0`)."
+        },
+        {
+          "name": "blood_tint_g?",
+          "type": "number",
+          "doc": "Green blood tint multiplier (`-1.0` = native, or `0.05..2.0`)."
+        },
+        {
+          "name": "blood_tint_b?",
+          "type": "number",
+          "doc": "Blue blood tint multiplier (`-1.0` = native, or `0.05..2.0`)."
+        },
+        {
+          "name": "body_wet_gloss?",
+          "type": "number",
+          "doc": "Minimum body-blood wetness gloss floor (`-1.0` = native, or `0.0..1.0`)."
+        },
+        {
+          "name": "body_stain_opacity?",
+          "type": "number",
+          "doc": "Body-blood stain opacity multiplier (`-1.0` = native, or `0.2..2.5`)."
+        },
+        {
+          "name": "body_slope_sharpness?",
+          "type": "number",
+          "doc": "Body-blood normal/slope sharpness (`-1.0` = native, or `0.0..1.0`)."
+        },
+        {
+          "name": "body_blood_scale?",
+          "type": "number",
+          "doc": "Body-blood projection box XYZ scale (`0.25..3.0`, default `1.0`)."
+        },
+        {
+          "name": "unlimited_blood_pools?",
+          "type": "boolean",
+          "doc": "Bypass `EffectLimitManager` (`6279`) 5-pool global eviction limit for blood effects."
+        },
+        {
+          "name": "multi_hit_blood_count?",
+          "type": "integer",
+          "doc": "Integer `1..5` (`SkinnedDecal::MultiHitBloodCount` `6281`, native default `3`)."
+        },
+        {
+          "name": "weapon_blood_lifetime_scale?",
+          "type": "number",
+          "doc": "Finite `0.5..10.0` (blade blood stain and drip duration multiplier)."
+        },
+        {
+          "name": "weapon_blood_opacity_scale?",
+          "type": "number",
+          "doc": "Finite `0.5..3.0` (blade blood stain opacity multiplier)."
+        },
+        {
+          "name": "player_attacker_spatter?",
+          "type": "boolean",
+          "doc": "Project melee hit blood onto Kliff's body/armor via `AddSkinnedDecal` (`6280`)."
+        },
+        {
+          "name": "player_spatter_intensity?",
+          "type": "number",
+          "doc": "Finite `0.2..3.0` (size and opacity scale for attacker blood spatter on Kliff)."
+        },
+        {
+          "name": "player_blood_duration_sec?",
+          "type": "number",
+          "doc": "Finite `15.0..300.0` (fade duration in seconds for Kliff attacker blood spatter)."
+        },
+        {
+          "name": "spawn_hit_blood_pools?",
+          "type": "boolean",
+          "doc": "Spawn dedicated raycast floor and wall blood decals on melee hits (`BloodVfxPool`)."
+        },
+        {
+          "name": "corpse_bleed_pools?",
+          "type": "boolean",
+          "doc": "Spawn slowly expanding blood pools beneath settled dead NPC pelvises."
+        },
+        {
+          "name": "arterial_spray_bursts?",
+          "type": "boolean",
+          "doc": "Spawn directional arterial droplet sprays on melee hits and kills."
+        },
+        {
+          "name": "bloody_footprints?",
+          "type": "boolean",
+          "doc": "Leave fading bloody footprints when Kliff walks through fresh blood pools."
+        },
+        {
+          "name": "max_spawned_blood_pools?",
+          "type": "integer",
+          "doc": "Integer `32..256` (dedicated `BloodVfxPool` FIFO ring buffer capacity, default `128`)."
+        },
+        {
+          "name": "spawned_blood_scale?",
+          "type": "number",
+          "doc": "Finite `0.15..2.5` (size multiplier for `BloodVfxPool` hit splatters, corpse pools, and sprays, default `1.0`)."
+        },
+        {
+          "name": "player_only?",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "npc_only?",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "wash_off_enabled?",
+          "type": "boolean",
+          "doc": "Fails closed when swim wash-off state is unavailable on this build."
+        }
+      ]
+    },
+    "BsxDestructionSettings": {
+      "base": "",
+      "doc": "Lua API 9+, active Havok debris and destruction settings.",
+      "fields": [
+        {
+          "name": "persistent",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "full_physics_debris",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "lifetime_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "max_pieces",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "debris_fade_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "distance_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "fragility",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "easy_shatter",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "contact_break_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "debris_scatter_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "debris_gravity_factor",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "debris_linear_damping",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "debris_angular_damping",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "debris_mass",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "debris_bodies_tuned",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "world_gravity_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "breakable_checks_boosted",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "breaks_triggered",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "contact_breaks_triggered",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "destruction_damage_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "one_hit_destroy",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "chain_reaction_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "debris_no_cull",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "debris_restitution",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "debris_friction",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "debris_max_linear_speed",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "debris_max_angular_speed",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "debris_density",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "air_density",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "attack_impulses_boosted",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "radial_breaks_triggered",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "unlock_disabled_destructibles",
+          "type": "integer",
+          "doc": "`0` = off, `1` = safe_world_props, `2` = all_fractured_sandbox."
+        },
+        {
+          "name": "disabled_destructibles_unlocked",
+          "type": "integer",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxDestructionOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options for `game.physics.set_destruction(options)`.",
+      "fields": [
+        {
+          "name": "persistent?",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "full_physics_debris?",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "lifetime_scale?",
+          "type": "number",
+          "doc": "Finite `0.05..100.0`."
+        },
+        {
+          "name": "max_pieces?",
+          "type": "integer",
+          "doc": "Integer `100..10000000`."
+        },
+        {
+          "name": "debris_fade_scale?",
+          "type": "number",
+          "doc": "Finite `0.05..100.0`."
+        },
+        {
+          "name": "distance_scale?",
+          "type": "number",
+          "doc": "Finite `0.1..20.0`."
+        },
+        {
+          "name": "fragility?",
+          "type": "integer",
+          "doc": "Integer `0..10` (boost reducing required break level on breakable objects)."
+        },
+        {
+          "name": "easy_shatter?",
+          "type": "boolean",
+          "doc": "Lower all breakable objects to minimum required break level 1."
+        },
+        {
+          "name": "contact_break_scale?",
+          "type": "number",
+          "doc": "Finite `0.05..20.0` (contact/impact breaking sensitivity)."
+        },
+        {
+          "name": "debris_scatter_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..10.0` (debris launch speed multiplier on break)."
+        },
+        {
+          "name": "debris_gravity_factor?",
+          "type": "number",
+          "doc": "Finite `-5.0..10.0` per-debris Havok body gravity factor (`1.0` = native)."
+        },
+        {
+          "name": "debris_linear_damping?",
+          "type": "number",
+          "doc": "Finite `-1.0..50.0` per-debris Havok linear damping (`< 0` = native)."
+        },
+        {
+          "name": "debris_angular_damping?",
+          "type": "number",
+          "doc": "Finite `-1.0..50.0` per-debris Havok angular damping (`< 0` = native)."
+        },
+        {
+          "name": "debris_mass?",
+          "type": "number",
+          "doc": "Per-debris Havok mass override in kg (`-1.0` = native, or `0.5..500.0`)."
+        },
+        {
+          "name": "world_gravity_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..5.0` (multiplies live Havok world gravity Y `-9.81`)."
+        },
+        {
+          "name": "destruction_damage_scale?",
+          "type": "number",
+          "doc": "Finite `0.1..100.0` (scales prop durability damage and gimmick hit count)."
+        },
+        {
+          "name": "one_hit_destroy?",
+          "type": "boolean",
+          "doc": "Break breakable props and gimmicks in one hit while preserving static 0xB geometry."
+        },
+        {
+          "name": "chain_reaction_scale?",
+          "type": "number",
+          "doc": "Finite `0.1..20.0` (lowers debris/collapse fracture thresholds for chain reactions)."
+        },
+        {
+          "name": "debris_no_cull?",
+          "type": "boolean",
+          "doc": "Disable small-debris probabilistic culling (`ID 6021 + 0x38 = 1`)."
+        },
+        {
+          "name": "debris_restitution?",
+          "type": "number",
+          "doc": "Per-debris bounciness (`-1.0` = native, or `0.0..0.98`)."
+        },
+        {
+          "name": "debris_friction?",
+          "type": "number",
+          "doc": "Per-debris friction (`-1.0` = native, or `0.0..4.0`)."
+        },
+        {
+          "name": "debris_max_linear_speed?",
+          "type": "number",
+          "doc": "Per-debris max linear speed m/s (`-1.0` = native, or `1.0..500.0`)."
+        },
+        {
+          "name": "debris_max_angular_speed?",
+          "type": "number",
+          "doc": "Per-debris max angular speed rad/s (`-1.0` = native, or `1.0..500.0`)."
+        },
+        {
+          "name": "debris_density?",
+          "type": "number",
+          "doc": "Per-debris Havok density (`-1.0` = native, or `0.01..100.0`)."
+        },
+        {
+          "name": "unlock_disabled_destructibles?",
+          "type": "integer|string",
+          "doc": "Unlock `level == 0xB` objects with verified loaded fracture geometry: `0`/`'off'`, `1`/`'safe_world_props'`, or `2`/`'all_fractured_sandbox'`."
+        },
+        {
+          "name": "air_density?",
+          "type": "number",
+          "doc": "World Havok air drag density (`-1.0` = native, or `0.0..20.0`)."
+        }
+      ]
+    },
+    "BsxRagdollState": {
+      "base": "",
+      "doc": "Lua API 9+, observed native ragdoll preset availability and history.",
+      "fields": [
+        {
+          "name": "available",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "last_preset",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "observed_presets",
+          "type": "integer[]",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxRagdollTuning": {
+      "base": "",
+      "doc": "Lua API 9+, active ragdoll impulse, momentum, transition, free-fall, motor stiffness, and corpse GC settings.",
+      "fields": [
+        {
+          "name": "available",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "impulse_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "horizontal_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "upward_lift",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "velocity_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "transition_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "corpse_lifetime_sec",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "max_dead_bodies",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "instant_free_fall",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "motor_stiffness",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "never_freeze",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "unclamp_speed",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "death_launch_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "gravity_factor",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "linear_damping",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "angular_damping",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "physics_world_ready",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "impulses_applied",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "observed_impulses",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "observed_ragdolls",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "frame0_death_ragdoll",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "no_kill_animations",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "bypass_fatal_bleedout",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "suppress_kill_slowmo",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "suppress_finisher_camera",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "hit_flinch_enabled",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "hit_flinch_preset",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "hit_flinch_duration",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "hit_flinch_stiffness",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "hit_flinch_impulse",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "hit_flinch_cooldown",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "heavy_hit_trips",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "heavy_hit_min_damage",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "heavy_hit_chance",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "heavy_hit_cooldown",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "heavy_hit_impulse",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "sprint_bump_trips",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "sprint_bump_target",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "sprint_bump_min_speed",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "sprint_bump_cooldown",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "sprint_bump_impulse",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "frame0_deaths_triggered",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "fatal_bypasses",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "slowmo_suppressed",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "camera_cuts_suppressed",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "hit_flinches_triggered",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "living_falls_triggered",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "corpses_protected",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "kill_anims_blocked",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "reduce_hit_reactions",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "hit_reactions_reduced",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "hit_reaction_duration_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "hit_pushback_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "disable_finisher_grabs",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "finisher_hp_threshold",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "player_hitstop_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "npc_hitstop_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "player_attack_anim_speed",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "player_recovery_speed",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "npc_hit_reaction_speed",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "attack_cancel_window_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "suppress_combat_camera_lock",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "suppress_forced_attack_rotation",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "motor_tau_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "motor_damping_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "motor_max_force_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "hierarchy_gain_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "impulse_mode",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "directional_falloff",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "point_falloff",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "corpse_piling",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "debris_hits_ragdolls",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "debris_hits_npcs",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "corpses_hit_npcs",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "bowling_trip_threshold",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "bodies_blasted",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "bowling_trips_triggered",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "bone_impulses_applied",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "server_reactions_stripped",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "reaction_anims_blocked",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "finisher_grabs_blocked",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "hitstops_scaled",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "camera_locks_suppressed",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "forced_rotations_suppressed",
+          "type": "integer",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxRagdollTuningOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options for `game.physics.set_ragdoll_tuning(options)`.",
+      "fields": [
+        {
+          "name": "impulse_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..10.0`."
+        },
+        {
+          "name": "horizontal_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..10.0`."
+        },
+        {
+          "name": "upward_lift?",
+          "type": "number",
+          "doc": "Finite `-20.0..25.0`."
+        },
+        {
+          "name": "velocity_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..5.0`."
+        },
+        {
+          "name": "transition_scale?",
+          "type": "number",
+          "doc": "Finite `0.1..5.0`."
+        },
+        {
+          "name": "corpse_lifetime_sec?",
+          "type": "number",
+          "doc": "Finite `1.0..3600.0`."
+        },
+        {
+          "name": "max_dead_bodies?",
+          "type": "integer",
+          "doc": "Integer `5..500`."
+        },
+        {
+          "name": "instant_free_fall?",
+          "type": "boolean",
+          "doc": "Force instant free-fall on death/ragdoll (`true` skips keyframed blend delay)."
+        },
+        {
+          "name": "motor_stiffness?",
+          "type": "number",
+          "doc": "Ragdoll motor stiffness multiplier `0.0..1.0` (`0.0` = limp, `1.0` = native)."
+        },
+        {
+          "name": "never_freeze?",
+          "type": "boolean",
+          "doc": "Disable velocity stabilizer and sleep/freeze timers on active ragdolls."
+        },
+        {
+          "name": "unclamp_speed?",
+          "type": "boolean",
+          "doc": "Lift linear and angular speed clamps on active ragdolls."
+        },
+        {
+          "name": "death_launch_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..50.0` multiplier on death hit-direction launch speed."
+        },
+        {
+          "name": "gravity_factor?",
+          "type": "number",
+          "doc": "Finite `-5.0..10.0` per-ragdoll Havok body gravity factor."
+        },
+        {
+          "name": "linear_damping?",
+          "type": "number",
+          "doc": "Finite `-1.0..50.0` per-ragdoll Havok linear damping (`< 0` keeps native)."
+        },
+        {
+          "name": "angular_damping?",
+          "type": "number",
+          "doc": "Finite `-1.0..50.0` per-ragdoll Havok angular damping (`< 0` keeps native)."
+        },
+        {
+          "name": "frame0_death_ragdoll?",
+          "type": "boolean",
+          "doc": "Switch non-player NPC deaths directly to `\"die\"` ragdoll on frame 0 (default `false`)."
+        },
+        {
+          "name": "no_kill_animations?",
+          "type": "boolean",
+          "doc": "Lock dead non-player NPCs into pure dynamic ragdoll and block death ActionChart animations/motors (default `false`)."
+        },
+        {
+          "name": "bypass_fatal_bleedout?",
+          "type": "boolean",
+          "doc": "Skip non-boss NPC Fatal bleed-out knee state and die cleanly (default `false`)."
+        },
+        {
+          "name": "suppress_kill_slowmo?",
+          "type": "integer|'off'|'kills_only'|'all_combat'",
+          "doc": "Suppress hitstop slow-mo frame events (`0`/`\"off\"`, `1`/`\"kills_only\"`, `2`/`\"all_combat\"`)."
+        },
+        {
+          "name": "suppress_finisher_camera?",
+          "type": "integer|'off'|'kills_only'|'all_combat'",
+          "doc": "Suppress ActionChart finisher camera cuts (`0`/`\"off\"`, `1`/`\"kills_only\"`, `2`/`\"all_combat\"`)."
+        },
+        {
+          "name": "reduce_hit_reactions?",
+          "type": "integer|'off'|'reduce_pushback'|'suppress_all'|'full_strip'|'full_server_and_anim_strip'",
+          "doc": "Mask canned hit reactions on living NPCs (`0`..`3`)."
+        },
+        {
+          "name": "hit_flinch_enabled?",
+          "type": "boolean",
+          "doc": "Apply brief partial active-ragdoll flinches on non-lethal NPC hits (default `false`)."
+        },
+        {
+          "name": "hit_flinch_preset?",
+          "type": "integer|'keyframed_no_bodies'|'keyframed'|'pulse'|'spring'|'dynamic'|'die'|'freezing'|'upper_additive_pulse'|'upper_body_spring'|'lower_body_spring'|'limbs_spring'|'hold_pelvis_spring'|'hold_limbs_spring'|'hold_hands_spring'|'hold_left_hand_spring'|'hold_right_hand_spring'|'hold_rope_grip_dynamic'",
+          "doc": "`PARagdollState` `0..16` (default `7` / `'upper_additive_pulse'`)."
+        },
+        {
+          "name": "hit_flinch_duration?",
+          "type": "number",
+          "doc": "Flinch auto-recovery seconds `0.05..3.0` (default `0.28`)."
+        },
+        {
+          "name": "hit_flinch_stiffness?",
+          "type": "number",
+          "doc": "Active-flinch motor stiffness `0.0..1.0` (default `0.45`)."
+        },
+        {
+          "name": "hit_flinch_impulse?",
+          "type": "number",
+          "doc": "Directional hit-flinch impulse `0.0..25.0` (default `2.5`)."
+        },
+        {
+          "name": "hit_flinch_cooldown?",
+          "type": "number",
+          "doc": "Per-actor flinch cooldown seconds `0.05..10.0` (default `0.35`)."
+        },
+        {
+          "name": "heavy_hit_trips?",
+          "type": "boolean",
+          "doc": "Trigger living `ProcessFall` tumbles on high-damage non-lethal NPC hits (default `false`)."
+        },
+        {
+          "name": "heavy_hit_min_damage?",
+          "type": "number",
+          "doc": "Minimum HP delta `1.0..100000.0` to roll a heavy-hit trip (default `120.0`)."
+        },
+        {
+          "name": "heavy_hit_chance?",
+          "type": "number",
+          "doc": "Heavy-hit trip probability `0.0..1.0` (default `0.35`)."
+        },
+        {
+          "name": "heavy_hit_cooldown?",
+          "type": "number",
+          "doc": "Per-actor heavy-hit trip cooldown seconds `0.2..30.0` (default `3.0`)."
+        },
+        {
+          "name": "heavy_hit_impulse?",
+          "type": "number",
+          "doc": "Directional impulse added on heavy-hit trip `0.0..30.0` (default `4.5`)."
+        },
+        {
+          "name": "sprint_bump_trips?",
+          "type": "boolean",
+          "doc": "Trigger living `ProcessFall` trips when player sprints into NPCs (default `false`)."
+        },
+        {
+          "name": "sprint_bump_target?",
+          "type": "integer|'enemies_only'|'all_npcs'",
+          "doc": "Sprint-bump target filter (`0`/`\"enemies_only\"`, `1`/`\"all_npcs\"`)."
+        },
+        {
+          "name": "sprint_bump_min_speed?",
+          "type": "number",
+          "doc": "Minimum horizontal player speed m/s `1.0..30.0` (default `5.2`)."
+        },
+        {
+          "name": "sprint_bump_cooldown?",
+          "type": "number",
+          "doc": "Per-actor sprint-bump cooldown seconds `0.2..30.0` (default `3.0`)."
+        },
+        {
+          "name": "sprint_bump_impulse?",
+          "type": "number",
+          "doc": "Directional push impulse added on sprint-bump trip `0.0..30.0` (default `5.0`)."
+        },
+        {
+          "name": "hit_reaction_duration_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..1.0` scale on NPC DamagedActionRestriction duration (default `1.0`)."
+        },
+        {
+          "name": "hit_pushback_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..2.0` scale on scripted CharCtrlSub48 hit pushback slide (default `1.0`)."
+        },
+        {
+          "name": "disable_finisher_grabs?",
+          "type": "integer|'off'|'fatal_groggy'|'lethal_assassination'",
+          "doc": "Disable finisher grabs while preserving combat wrestling (`0`..`2`)."
+        },
+        {
+          "name": "finisher_hp_threshold?",
+          "type": "number",
+          "doc": "Finite `0.0..0.5` target HP ratio cutoff for mode 2 finisher suppression (default `0.25`)."
+        },
+        {
+          "name": "player_hitstop_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..2.0` per-actor hitstop scale for player (default `1.0`)."
+        },
+        {
+          "name": "npc_hitstop_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..2.0` per-actor hitstop scale for NPCs (default `1.0`)."
+        },
+        {
+          "name": "player_attack_anim_speed?",
+          "type": "number",
+          "doc": "Finite `0.5..3.0` synchronized client+server player attack anim speed (default `1.0`)."
+        },
+        {
+          "name": "player_recovery_speed?",
+          "type": "number",
+          "doc": "Finite `1.0..3.0` player recovery/cancel tail anim speed (default `1.0`)."
+        },
+        {
+          "name": "npc_hit_reaction_speed?",
+          "type": "number",
+          "doc": "Finite `1.0..4.0` NPC hit-reaction anim speed (default `1.0`)."
+        },
+        {
+          "name": "attack_cancel_window_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..1.0` attack cancel window scale (`1.0` = vanilla, `0.0` = up to 50% earlier cancel)."
+        },
+        {
+          "name": "suppress_combat_camera_lock?",
+          "type": "boolean",
+          "doc": "Suppress lock-on/camera-rotate/input-block FrameEvents during combat (default `false`)."
+        },
+        {
+          "name": "suppress_forced_attack_rotation?",
+          "type": "boolean",
+          "doc": "Suppress forced player attack auto-rotate FrameEvent in combat (default `false`)."
+        },
+        {
+          "name": "motor_tau_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..5.0` active ragdoll joint motor tau scale (default `1.0`)."
+        },
+        {
+          "name": "motor_damping_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..5.0` active ragdoll joint motor damping scale (default `1.0`)."
+        },
+        {
+          "name": "motor_max_force_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..5.0` active ragdoll joint motor max-force scale (default `1.0`)."
+        },
+        {
+          "name": "hierarchy_gain_scale?",
+          "type": "number",
+          "doc": "Finite `0.0..5.0` active ragdoll keyframe hierarchy gain scale (default `1.0`)."
+        },
+        {
+          "name": "impulse_mode?",
+          "type": "integer|'directional'|'limb_whip'|'spinless'",
+          "doc": "Ragdoll hit impulse mode (`0`..`2`)."
+        },
+        {
+          "name": "directional_falloff?",
+          "type": "number",
+          "doc": "Directional bone-tree impulse falloff (`-1.0` = native, or `0.0..1.0`)."
+        },
+        {
+          "name": "point_falloff?",
+          "type": "number",
+          "doc": "Localized point bone-tree impulse falloff (`-1.0` = native, or `0.0..1.0`)."
+        },
+        {
+          "name": "corpse_piling?",
+          "type": "boolean",
+          "doc": "Enable ragdoll-vs-ragdoll collision layer bits so corpses stack (default `false`)."
+        },
+        {
+          "name": "debris_hits_ragdolls?",
+          "type": "boolean",
+          "doc": "Enable debris-vs-ragdoll collision layer bits (default `false`)."
+        },
+        {
+          "name": "debris_hits_npcs?",
+          "type": "boolean",
+          "doc": "Enable debris-vs-NPC collision layer bits (default `false`)."
+        },
+        {
+          "name": "corpses_hit_npcs?",
+          "type": "boolean",
+          "doc": "Enable corpse-vs-NPC collision layer bits (default `false`)."
+        },
+        {
+          "name": "bowling_trip_threshold?",
+          "type": "number",
+          "doc": "Finite `0.0..30.0` m/s impact speed threshold for human-bowling trips (`0.0` = off)."
+        }
+      ]
+    },
+    "BsxBlastBodiesOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options for `game.physics.blast_bodies(...)`.",
+      "fields": [
+        {
+          "name": "upward?",
+          "type": "number",
+          "doc": "Optional upward component ratio (default `0.35`)."
+        },
+        {
+          "name": "max_vel?",
+          "type": "number",
+          "doc": "Optional speed clamp m/s (default `45.0`)."
+        },
+        {
+          "name": "affect_debris?",
+          "type": "boolean",
+          "doc": "Include dynamic debris/prop bodies (default `true`)."
+        },
+        {
+          "name": "affect_ragdolls?",
+          "type": "boolean",
+          "doc": "Include dynamic ragdoll bodies (default `true`)."
+        }
+      ]
+    },
+    "BsxVortexStepOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options for `game.physics.vortex_step(...)`.",
+      "fields": [
+        {
+          "name": "max_vel?",
+          "type": "number",
+          "doc": "Optional speed clamp m/s (default `40.0`)."
+        }
+      ]
+    },
+    "BsxBoneImpulseOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options for `game.physics.apply_bone_impulse(...)`.",
+      "fields": [
+        {
+          "name": "spinless?",
+          "type": "boolean",
+          "doc": "When `true`, suppresses rotational whip torque (default `false`)."
+        }
+      ]
+    },
+    "BsxLivingFallOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options for `game.physics.trigger_fall(actor_key, options)`.",
+      "fields": [
+        {
+          "name": "ix?",
+          "type": "number",
+          "doc": "Finite X impulse (`-5000.0..5000.0`)."
+        },
+        {
+          "name": "iy?",
+          "type": "number",
+          "doc": "Finite Y impulse (`-5000.0..5000.0`)."
+        },
+        {
+          "name": "iz?",
+          "type": "number",
+          "doc": "Finite Z impulse (`-5000.0..5000.0`)."
+        },
+        {
+          "name": "cliff_fall?",
+          "type": "boolean",
+          "doc": "When `true`, triggers `CommonCliffFall` (flat-ground tumble + stand-up); default `true`. Set `false` for `CommonFalling`."
+        }
+      ]
+    },
     "BsxGame": {
       "base": "",
       "doc": "Lua API 2+; helpers need the IDs documented in bsx/lua/README.md.",
@@ -20495,7 +29168,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "camera",
           "type": "BsxCamera",
-          "doc": "Lua API 4+, host-owned camera pose, roll, Free Cam, DOF, and FOV modifiers."
+          "doc": "Lua API 4+, host-owned camera pose, roll, Free Cam, DOF, FOV, and API 9+ rig/turn modifiers."
         },
         {
           "name": "appearance",
@@ -20505,7 +29178,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "ui",
           "type": "BsxUiGame",
-          "doc": "Lua API 4+, observed named UI panels and safe Quick Menu opener."
+          "doc": "Lua API 4+, observed named UI panels, Quick Menu opener, and API 9+ HUD/letterbox controls."
         },
         {
           "name": "hooks",
@@ -20520,7 +29193,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "input",
           "type": "BsxGameInput",
-          "doc": "Lua API 5+, input block observer and auto-reverting capture gate."
+          "doc": "Lua API 5+, input block observer, capture gate, and API 9+ gamepad camera tuning."
         },
         {
           "name": "items",
@@ -20616,6 +29289,16 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "render",
           "type": "BsxRender",
           "doc": "Lua API 8+, RenderDevice resolution scaling."
+        },
+        {
+          "name": "blood",
+          "type": "BsxBlood",
+          "doc": "Lua API 9+, blood decal/splatter/pool lifetimes, body decal cap, and actor filters."
+        },
+        {
+          "name": "physics",
+          "type": "BsxPhysics",
+          "doc": "Lua API 9+, destruction persistence/lifetime, NPC collision, and ragdoll controls."
         },
         {
           "name": "request",
@@ -21580,6 +30263,251 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "sz",
           "type": "number",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxSpawnActorOptions": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "mode?",
+          "type": "'passive'|'enemy'|'friendly'",
+          "doc": "Spawn mode (default 'passive': hostile faction with AI aggro suppressed)."
+        },
+        {
+          "name": "ally_group?",
+          "type": "integer",
+          "doc": "0 = friendly (summoner side), 1 = enemy (character side)."
+        },
+        {
+          "name": "pacify?",
+          "type": "boolean",
+          "doc": "Suppress AI detection and targeting on spawned enemies."
+        },
+        {
+          "name": "distance?",
+          "type": "number",
+          "doc": "Distance in meters ahead of the player (1.5..30.0, default 4.5)."
+        },
+        {
+          "name": "count?",
+          "type": "integer",
+          "doc": "Number of actors to spawn side-by-side (1..4, default 1)."
+        },
+        {
+          "name": "x?",
+          "type": "number",
+          "doc": "Explicit world X coordinate."
+        },
+        {
+          "name": "y?",
+          "type": "number",
+          "doc": "Explicit world Y coordinate."
+        },
+        {
+          "name": "z?",
+          "type": "number",
+          "doc": "Explicit world Z coordinate."
+        },
+        {
+          "name": "yaw?",
+          "type": "number",
+          "doc": "Optional facing yaw in degrees."
+        }
+      ]
+    },
+    "BsxSpawnedActorEntry": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "summon_id",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "character_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "mode",
+          "type": "'passive'|'enemy'|'friendly'",
+          "doc": ""
+        },
+        {
+          "name": "ally_group",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "pacified",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z",
+          "type": "number",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxSpawnPropOptions": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "x?",
+          "type": "number",
+          "doc": "Explicit world X coordinate in meters (provide x, y, and z together)."
+        },
+        {
+          "name": "y?",
+          "type": "number",
+          "doc": "Explicit world Y coordinate in meters."
+        },
+        {
+          "name": "z?",
+          "type": "number",
+          "doc": "Explicit world Z coordinate in meters."
+        },
+        {
+          "name": "distance?",
+          "type": "number",
+          "doc": "Distance in meters in front of the player camera when x/y/z are omitted (1.5..30.0, default 5.0)."
+        },
+        {
+          "name": "yaw_deg?",
+          "type": "number",
+          "doc": "Yaw rotation around Y in degrees (-3600..3600; alias `yaw` also accepted)."
+        },
+        {
+          "name": "yaw?",
+          "type": "number",
+          "doc": "Alias for `yaw_deg`."
+        },
+        {
+          "name": "scale?",
+          "type": "number",
+          "doc": "Uniform scale multiplier (0.25..3.0, default 1.0)."
+        },
+        {
+          "name": "count?",
+          "type": "integer",
+          "doc": "Number of props to spawn in a row (1..16, default 1)."
+        },
+        {
+          "name": "spacing?",
+          "type": "number",
+          "doc": "Spacing in meters between props when count > 1 (0.5..10.0, default 1.5)."
+        }
+      ]
+    },
+    "BsxSpawnedPropEntry": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "summon_id",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "gimmick_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "prefab_path",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "yaw_deg",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "scale",
+          "type": "number",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxDestructiblePropEntry": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "row",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "gimmick_key",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "breakable_id",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "break_level",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "mass",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "init_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "prefab_path",
+          "type": "string",
           "doc": ""
         }
       ]
