@@ -694,7 +694,7 @@ The copy keeps no record of where it is. It finds the newest commit on `main` wh
    gh pr create --base main --fill
    ```
    (Run `python -m cdal_tools take-pr` with `PYTHONPATH=python`.)
-3. CI runs on your pull request in the work repository. Squash-merge it when it is green; GitHub keeps the primary author (or, if you push follow-up commits onto the branch first, keep the `Co-authored-by:` lines that `take-pr` printed in the squash message).
+3. CI runs on your pull request in the work repository. Merge it with **Rebase and merge** (or squash locally with `--author="<login> <<id>+<login>@users.noreply.github.com>"` and fast-forward) instead of GitHub's **Squash and merge**, because GitHub's squash-merge replaces the commit's primary `Author:` with the PR opener (`Co-authored-by:` alone does not add the contributor to GitHub's repository Contributors list).
 4. The Publish workflow copies the merged commit. Close the author's pull request with a comment that links the commit on the clean repository's `main`, and assign the **Contributor** role in Discord if you want to promote them.
 
 **Scripts.** The maintainer scripts take the work repository from the clone's `origin`, so they follow a rename: `tools/mod-watch.ps1` (its pull requests and AI review findings; mod reports are read from `-IssueRepo`, `cdal-dev/CDAL`), `command-center/setup-runner.ps1` and `command-center/automation.ps1` (the CI runner). `tools/setup-patch-pc.ps1` clones `cdal-dev/CDAL-dev` when it exists, otherwise `cdal-dev/CDAL`. After renaming the work repository, re-point each clone before the clean repository is created: `git remote set-url origin https://github.com/cdal-dev/CDAL-dev.git`.
@@ -708,7 +708,7 @@ Everyone else works through forks and pull requests on the public clean reposito
 Before taking a pull request from a public fork into the private work repository (`cdal-dev/CDAL-dev`, where CI runs on self-hosted runners):
 
 1. Read the whole diff on GitHub first. Look hardest at `.github/workflows/`, `tools/`, `CMakeLists.txt`, `tests/`, `python/` (including any `conftest.py`) and build files such as `Cargo.toml` or `build.rs`: anything there runs on the runner. Don't take a change that downloads or runs something it doesn't need, and run CI only once the runner has an account of its own ([CI on your own PC](#ci-on-your-own-pc)).
-2. Apply the pull request patch onto a branch in `cdal-dev/CDAL-dev` as shown in [The two repositories](#the-two-repositories) ("A pull request from an author"), wait for CI to pass, squash-merge it, and close the fork pull request with a link to the copied commit on `cdal-dev/CDAL`.
+2. Apply the pull request patch onto a branch in `cdal-dev/CDAL-dev` as shown in [The two repositories](#the-two-repositories) ("A pull request from an author"), wait for CI to pass, rebase-merge it (preserving the contributor as primary Author), and close the fork pull request with a link to the copied commit on `cdal-dev/CDAL`.
 
 Issues: the forms label their own issues. The request tool files with `gh` and asks for the `id request` label, which GitHub drops for non-collaborators; `issue-labels.yml` adds it to every new issue whose title starts with `ID request:`.
 

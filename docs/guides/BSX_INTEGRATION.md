@@ -1,6 +1,6 @@
 # Integrating with BSX and BSX Lua
 
-Use this guide to pick the right integration layer for your mod and plug into BlackSpace Extender (BSX `0.4.0` Public Alpha) or BSX Lua (`0.4.0` Public Alpha) without reinventing hooks, overlays, or save persistence. Note that BSX Overlay is Experimental (default off) and `game.vfx` v2 is Experimental Test. Deep reference details stay in [API.md](../agents/API.md), [bsx/README.md](../../bsx/README.md), and [bsx/lua/README.md](../../bsx/lua/README.md).
+Use this guide to pick the right integration layer for your mod and plug into BlackSpace Extender (BSX `0.5.0` Public Alpha) or BSX Lua (`0.5.0` Public Alpha) without reinventing hooks, overlays, or save persistence. Note that BSX Overlay is Experimental (default off) and `game.vfx` v2 is Experimental Test. Deep reference details stay in [API.md](../agents/API.md), [bsx/README.md](../../bsx/README.md), and [bsx/lua/README.md](../../bsx/lua/README.md).
 
 ## 1. Choose your integration layer
 

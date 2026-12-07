@@ -33,7 +33,7 @@ The DLL is `build\Release\fight_tally.dll`. Inside the SDK the build finds the h
 4. Open `bin64\BSX\bsx.log`. You should see:
 
    ```text
-   [Fight Tally] Fight Tally 1.0.0 on BSX 0.4.0, game build <build>: combat tally on, hotkey report on, per-save data on
+   [Fight Tally] Fight Tally 1.0.0 on BSX 0.5.0, game build <build>: combat tally on, hotkey report on, per-save data on
    ```
 
 5. Fight something, then press **Ctrl+Alt+T**. Ctrl and Alt also start character actions in the game, so press it where that does no harm, or set another key in `fight_tally.dll.ini`. The log gets a line such as `[Fight Tally] tally: 12 hits, 1 deaths, 0 revives since this save was started (kept with the save)`.
