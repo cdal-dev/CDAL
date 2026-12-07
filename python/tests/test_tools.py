@@ -598,6 +598,50 @@ def test_request_end_to_end(tmp_path, capsys):
     assert build.values[added["Test::Caller"].id].value == 0x1200
 
 
+def test_request_accepts_utf8_bom_json(tmp_path):
+    root = _tmp_db(tmp_path)
+    cli.main(["--db", str(root), "lock"])
+    img = tmp_path / "fixture.exe"
+    img.write_bytes(fixture.build_image())
+    cli.main(["--db", str(root), "resolve", str(img), "--build", "fixture-1.0"])
+    mod = tmp_path / "MyMod.asi"
+    mod.write_bytes(b"MZ\0\0")
+    collect = {"cdal_collect": 1, "pe_timestamp": f"0x{fixture.TIMESTAMP:08X}",
+               "size_of_image": f"0x{fixture.SIZE_OF_IMAGE:X}", "seconds": 60, "modules": [],
+               "sites": [{"rva": "0x1200", "jump_at": "0x1200", "section": ".text", "jump": "jmp rel32",
+                          "owner": "MyMod.asi", "owner_offset": "0x1234"}]}
+    cj = tmp_path / "hooks-1.json"
+    cj.write_text(json.dumps(collect), encoding="utf-8-sig")
+    out = tmp_path / "req"
+    assert cli.main(["--db", str(root), "request", "--image", str(img), "--mod", str(mod), "--collect", str(cj),
+                     "--name", "My Mod", "-o", str(out)]) == 0
+
+    bom_req = tmp_path / "bom-request.json"
+    bom_req.write_text((out / "request.json").read_text(encoding="utf-8"), encoding="utf-8-sig")
+    desc = tmp_path / "descriptions.json"
+    desc.write_text(json.dumps({"0x1200": {"name": "Test::Caller", "description": "applies fall damage"}}),
+                    encoding="utf-8-sig")
+    assert cli.main(["--db", str(root), "request", "--render", str(bom_req), "--describe", str(desc),
+                     "-o", str(out)]) == 0
+    updated = json.loads((out / "request.json").read_text(encoding="utf-8"))
+    site = next(s for s in updated["sites"] if s["rva"] == "0x1200")
+    assert site["proposal"]["name"] == "Test::Caller"
+    assert site["proposal"]["description"] == "applies fall damage"
+    assert "applies fall damage" in (out / "request.md").read_text(encoding="utf-8")
+
+    (tmp_path / "inc").mkdir()
+    bom_import = tmp_path / "bom-import.json"
+    bom_import.write_text((out / "request.json").read_text(encoding="utf-8"), encoding="utf-8-sig")
+    assert cli.main(["--db", str(root), "request-import", str(bom_import), "--include", str(tmp_path / "inc")]) == 0
+
+
+def test_request_ids_ps1_writes_descriptions_without_bom():
+    ps = (REPO / "tools" / "request-ids.ps1").read_text(encoding="utf-8")
+    assert "Set-Content $describe -Encoding UTF8" not in ps
+    assert "[IO.File]::WriteAllText($describe," in ps
+    assert "New-Object Text.UTF8Encoding $false" in ps
+
+
 def test_request_vtable_slot_hooks(tmp_path):
     """A mod that hooks by swapping a vtable slot: the collector records the slot and the function it held."""
     pytest.importorskip("capstone")

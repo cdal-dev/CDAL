@@ -286,6 +286,7 @@ if (-not $Out) {
     $Out = Join-Path $docs ("CDAL requests\{0}-{1}" -f $safe, (Get-Date -Format "yyyyMMdd-HHmm"))
 }
 New-Item -ItemType Directory -Force $Out | Out-Null
+$Out = (Resolve-Path $Out).Path
 
 Step "Recording what your mod changes in the game"
 $collected = @()
@@ -450,7 +451,7 @@ if (-not $NoQuestions) {
     }
     if ($notes.Count) {
         $describe = Join-Path $Out "descriptions.json"
-        $notes | ConvertTo-Json -Depth 4 | Set-Content $describe -Encoding UTF8
+        [IO.File]::WriteAllText($describe, ($notes | ConvertTo-Json -Depth 4), (New-Object Text.UTF8Encoding $false))
         $code = Cdal request --render $reqPath --describe $describe -o $Out
         if ($code) { Stop-With "cdal request failed (exit $code)." }
     }

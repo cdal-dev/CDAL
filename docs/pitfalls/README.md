@@ -120,6 +120,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-090](#pf-090-port-scanner-false-positives-and-empty-known-limits-blocked-clean-studio-ports) | Port scanner false positives and empty Known limits blocked clean Studio ports | tool | fixed |
 | [PF-091](#pf-091-ghidra-imports-ignored-the-heap-setting-and-were-killed-by-a-small-wsl-limit) | Ghidra imports ignored the heap setting and were killed by a small WSL limit | tool | fixed |
 | [PF-092](#pf-092-an-offset-string-signature-pinned-the-old-byte-so-a-stale-fallback-kept-the-old-offset) | An offset string signature pinned the old byte, so a stale fallback kept the old offset | value | fixed |
+| [PF-093](#pf-093-request-ids-failed-on-utf-8-bom-descriptions-written-by-windows-powershell) | Request IDs failed on UTF-8 BOM descriptions written by Windows PowerShell | tool | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -1348,3 +1349,16 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **Fix or workaround:** Removed the stale `MaterialMatchInfo`-colliding byte pattern (`sig[0]`) from ID 4036, widened the string signature's `expect` to wildcard the displacement byte (`expect 48 8D 57 ?? 48 8B 03 41 B8 04 00 00 00` before `read u8 3`), updated `db/builds/1.0.0.3840.json` and `db/builds/1.0.0.3850.json` to `0x14`, and documented the `1.0.0.3840`/`1.0.0.3850` row layout on ID 4037. Audited all 240 offset IDs on `1.0.0.3840` and `1.0.0.3850`: none of the other string-anchored offsets showed the same silent fallback drift.
 - **Check that catches it now:** `python/tests/test_signature_guards.py::test_no_new_pinned_reads` forbids new signatures whose `expect` fixes every byte extracted by `read`.
 - **Lessons:** Never hardcode the displacement byte inside an offset signature's `expect` (`48 8D 57 ??`, not `48 8D 57 18`): pinning the old value turns a layout shift into a signature failure that can fall back to an unrelated copy of the same instruction sequence in another struct's reader.
+
+### PF-093: Request IDs failed on UTF-8 BOM descriptions written by Windows PowerShell
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-07, by a mod author in Porting-help running `tools/request-ids.ps1` from CDAL SDK 0.8.0.
+- **Builds:** none (ID request tooling)
+- **IDs:** none
+- **What broke:** `tools/request-ids.ps1` stopped with `Stopped: cdal request failed (exit 1)` and `json.decoder.JSONDecodeError: Unexpected UTF-8 BOM (decode using utf-8-sig)` right after the author typed a description at the interactive "What is it?" prompt.
+- **Root cause:** On Windows PowerShell 5.1, `Set-Content -Encoding UTF8` in `tools/request-ids.ps1` always prepends a UTF-8 BOM (`EF BB BF`) when writing `descriptions.json`, and `cmd_request` in `python/cdal_tools/cli.py` opened `--describe` (and `--render`) with `encoding="utf-8"` instead of `encoding="utf-8-sig"`. Automated runs passed `-NoQuestions`, skipping the `if ($notes.Count)` block and hiding the bug.
+- **Fix or workaround:** Updated `cmd_request` (`--render` and `--describe`), `cmd_request_import` (`request.json`), and `request.load_collect` (`hooks-*.json`) to decode JSON with `encoding="utf-8-sig"`, and updated `tools/request-ids.ps1` to resolve `$Out` to a full path and write `descriptions.json` without a BOM via `[IO.File]::WriteAllText(..., (New-Object Text.UTF8Encoding $false))`.
+- **Check that catches it now:** `python/tests/test_tools.py::test_request_accepts_utf8_bom_json` verifies `cdal request` (`--collect`, `--render`, `--describe`) and `cdal request-import` with UTF-8 BOM-prefixed JSON files, and `python/tests/test_tools.py::test_request_ids_ps1_writes_descriptions_without_bom` checks `tools/request-ids.ps1`.
+- **Lessons:** Never use Windows PowerShell 5.1's `Set-Content -Encoding UTF8` for JSON passed to Python, and always decode user- or PowerShell-produced JSON inputs in `cdal_tools` with `encoding="utf-8-sig"`.

@@ -588,7 +588,7 @@ def load_collect(paths: list[Path]) -> tuple[dict, list[dict]]:
     """Merges hooks-*.json files from CDAL.Collector.asi. Returns (first header, sites)."""
     head, sites, seen = None, [], set()
     for p in paths:
-        doc = json.loads(p.read_text(encoding="utf-8"))
+        doc = json.loads(p.read_text(encoding="utf-8-sig"))
         if doc.get("cdal_collect") != COLLECT_FORMAT:
             raise ValueError(f"{p}: not a CDAL.Collector file (cdal_collect {COLLECT_FORMAT})")
         if head and (doc["pe_timestamp"], doc["size_of_image"]) != (head["pe_timestamp"], head["size_of_image"]):

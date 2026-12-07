@@ -941,7 +941,7 @@ def _rtti_symbols(db: sourcedb.SourceDB, classes: list[rtti.Class]) -> int:
 
 def cmd_request(args) -> int:
     if args.render:
-        req = json.loads(Path(args.render).read_text(encoding="utf-8"))
+        req = json.loads(Path(args.render).read_text(encoding="utf-8-sig"))
     else:
         if not args.image:
             print("error: --image is required (the game's bin64/CrimsonDesert.exe)", file=sys.stderr)
@@ -959,7 +959,7 @@ def cmd_request(args) -> int:
             print(f"error: {e}", file=sys.stderr)
             return 1
     if args.describe:
-        notes = json.loads(Path(args.describe).read_text(encoding="utf-8"))
+        notes = json.loads(Path(args.describe).read_text(encoding="utf-8-sig"))
         for s in req["sites"]:
             n = notes.get(s["rva"])
             if s["proposal"] and n:
@@ -1265,7 +1265,7 @@ def cmd_request_import(args) -> int:
     if args.request.endswith(".md"):
         print("error: pass request.json (copy it out of the issue's request.json block)", file=sys.stderr)
         return 1
-    req = json.loads(Path(args.request).read_text(encoding="utf-8"))
+    req = json.loads(Path(args.request).read_text(encoding="utf-8-sig"))
     names = dict(n.split("=", 1) for n in args.name)
     try:
         written = request.import_request(db, req, args.into, names)

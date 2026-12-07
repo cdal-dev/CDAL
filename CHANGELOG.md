@@ -4,6 +4,9 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- **Fix UTF-8 BOM crash in `request-ids.ps1` / `cdal request --describe` (`tools/request-ids.ps1`, `python/cdal_tools/{cli,request}.py`, [PF-093](docs/pitfalls/README.md#pf-093-request-ids-failed-on-utf-8-bom-descriptions-written-by-windows-powershell)):**
+  - Stopped `tools/request-ids.ps1` from crashing after interactive address descriptions on Windows PowerShell 5.1 (where `Set-Content -Encoding UTF8` prepends a UTF-8 BOM): `tools/request-ids.ps1` now resolves `$Out` and writes `descriptions.json` without a BOM via `[IO.File]::WriteAllText`, and `cdal request` (`--render`, `--describe`, `--collect`) and `cdal request-import` now decode JSON with `encoding="utf-8-sig"`.
+
 - **Public BSX Lua & overlay-state C service header (`bsx/include/bsx/lua_service.h`, `bsx/lua/service.h`, `docs/`):**
   - Moved the canonical BSX Lua and overlay-state C service declarations into [bsx/include/bsx/lua_service.h](bsx/include/bsx/lua_service.h) so [LICENSE](LICENSE) section 2(c) covers third-party plugin and external-menu integrations directly without a separate permission request, kept [bsx/lua/service.h](bsx/lua/service.h) as a backwards-compatible `#include` forwarder, and updated references in [bsx/README.md](bsx/README.md), [bsx/lua/README.md](bsx/lua/README.md), [bsx/overlay/README.md](bsx/overlay/README.md), [INTEROP.md](docs/guides/INTEROP.md), [BSX_INTEGRATION.md](docs/guides/BSX_INTEGRATION.md), [API.md](docs/agents/API.md), and [llms.txt](llms.txt).
 
