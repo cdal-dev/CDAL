@@ -370,12 +370,14 @@ struct ExternalMenuState {
     bool enabled = false;                      // true while accepting new is_open calls
     unsigned active = 0;                       // in-flight is_open calls
     unsigned draining = 0;                     // threads waiting for active == 0
+    std::uint64_t drain_generation = 0;        // incremented once slot is cleared after drain
 };
 
 namespace {
 
 uint8_t call_external_menu(void* context) {
     auto& menu = *static_cast<ExternalMenuState*>(context);
+    if (t_in_external_menu_callback == &menu) return 0;
     bsx_external_menu_registration source{};
     bsx_plugin* plugin = nullptr;
     Loader* loader = nullptr;
@@ -1086,12 +1088,18 @@ std::size_t Loader::stop_callbacks_locked(bsx_plugin& plugin, bool* out_drain_ex
 void Loader::drain_external_menu() {
     if (!external_menu_) return;
     std::unique_lock<std::mutex> lock(external_menu_->mutex);
-    external_menu_->idle.wait(lock, [&] { return external_menu_->active == 0; });
-    if (external_menu_->draining > 0) --external_menu_->draining;
-    if (external_menu_->draining == 0) {
+    const std::uint64_t gen = external_menu_->drain_generation;
+    external_menu_->idle.wait(lock, [&] {
+        return external_menu_->active == 0 || external_menu_->drain_generation != gen;
+    });
+    if (external_menu_->drain_generation != gen) return;
+    if (external_menu_->draining > 0 && --external_menu_->draining == 0) {
         external_menu_->plugin = nullptr;
         external_menu_->source = {};
+        ++external_menu_->drain_generation;
         external_menu_->idle.notify_all();
+    } else {
+        external_menu_->idle.wait(lock, [&] { return external_menu_->drain_generation != gen; });
     }
 }
 
