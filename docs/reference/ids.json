@@ -351941,6 +351941,17 @@
       "add 0x336",
       "expect 0F 84"
      ]
+    },
+    {
+     "pattern": "44 0F B6 C6 C5 F8 28 CE 48 8B CF E8 ?? ?? ?? ?? 49 BC 00 00 00 00 00 00 00 80 40 FE C6 40 80 FE 02",
+     "ops": [
+      "add 0xB",
+      "expect E8",
+      "call",
+      "find_in_func 80 3D ?? ?? ?? ?? 00 0F 84 ?? ?? ?? ?? 48 8B 46 78 48 85 C0",
+      "add 7",
+      "expect 0F 84"
+     ]
     }
    ],
    "builds": {
@@ -352003,6 +352014,15 @@
      "ops": [
       "ptr 0x8",
       "add 0x177",
+      "expect E8"
+     ]
+    },
+    {
+     "pattern": "rtti .?AVClientFrameEventRemoteCatch@pa@@",
+     "ops": [
+      "ptr 0x8",
+      "find_in_func C5 FC 11 40 70 48 8B CE C5 F8 77 E8",
+      "add 0xB",
       "expect E8"
      ]
     }
@@ -356842,7 +356862,17 @@
      "pattern": "48 8D 0D ?? ?? ?? ?? 48 89 88 B0 0B 00 00",
      "ops": [
       "rip 3 7",
-      "add 0x35"
+      "add 0x35",
+      "expect 0F 84"
+     ]
+    },
+    {
+     "pattern": "48 8D 0D ?? ?? ?? ?? 48 89 88 B0 0B 00 00",
+     "ops": [
+      "rip 3 7",
+      "find_in_func 80 3D ?? ?? ?? ?? 00 0F 84 ?? ?? ?? ?? 48 8B 4B 68",
+      "add 7",
+      "expect 0F 84"
      ]
     }
    ],
@@ -356904,7 +356934,16 @@
     {
      "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 55 41 56 41 57 48 81 EC F0 07 00 00 48 8D 6C 24 ?? 48 83 E5 E0 49 8B F9 41 0F B6 D8",
      "ops": [
-      "add 0x13E"
+      "add 0x13E",
+      "expect E8"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 55 41 56 41 57 48 81 EC F0 07 00 00 48 8D 6C 24 ?? 48 83 E5 E0 49 8B F9 41 0F B6 D8",
+     "ops": [
+      "find_in_func 4C 8D 4D 20 4C 8D 85 C0 00 00 00 48 8B D6 49 8B CE E8",
+      "add 0x11",
+      "expect E8"
      ]
     }
    ],
@@ -356966,7 +357005,16 @@
     {
      "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 55 41 56 41 57 48 81 EC F0 07 00 00 48 8D 6C 24 ?? 48 83 E5 E0 49 8B F9 41 0F B6 D8",
      "ops": [
-      "add 0x1C5"
+      "add 0x1C5",
+      "expect E8"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 55 41 56 41 57 48 81 EC F0 07 00 00 48 8D 6C 24 ?? 48 83 E5 E0 49 8B F9 41 0F B6 D8",
+     "ops": [
+      "find_in_func 4C 6B C2 58 4C 03 06 41 B1 01 48 8B D7 48 8D 4D 20 E8",
+      "add 0x11",
+      "expect E8"
      ]
     }
    ],
@@ -357705,7 +357753,21 @@
       "add 0x116",
       "expect E8",
       "call",
-      "add 0xEC5"
+      "add 0xEC5",
+      "expect E8"
+     ]
+    },
+    {
+     "pattern": "rtti .?AVClientRemoteCatchActorComponent@pa@@",
+     "ops": [
+      "ptr 0x108",
+      "find_in_func 41 B0 01 48 8D 94 24 90 00 00 00 48 8B CE E8",
+      "add 0xE",
+      "expect E8",
+      "call",
+      "find_in_func 48 8B 49 68 C5 F8 77 E8 ?? ?? ?? ?? 90 4C 89 7C 24 60 48 8D 4C 24 60 E8",
+      "add 7",
+      "expect E8"
      ]
     }
    ],
@@ -357843,7 +357905,29 @@
       "rip 1 5",
       "add 0x43D",
       "expect E8",
-      "call"
+      "call",
+      "expect 4C 8B DC 53 56 57"
+     ]
+    },
+    {
+     "pattern": "44 0F B6 C6 C5 F8 28 CE 48 8B CF E8 ?? ?? ?? ?? 49 BC 00 00 00 00 00 00 00 80 40 FE C6 40 80 FE 02",
+     "ops": [
+      "add 0xB",
+      "expect E8",
+      "call",
+      "expect 4C 8B DC 53 56 57"
+     ]
+    },
+    {
+     "pattern": "C5 FA 59 F6 C5 F8 28 CE 49 8B CE E8 ?? ?? ?? ?? 40 32 F6 4C 8D 2D ?? ?? ?? ?? 41 BC 01 00 00 00",
+     "ops": [
+      "add 0xB",
+      "rip 1 5",
+      "find_in_func 44 0F B6 C6 C5 F8 28 CE 48 8B CF E8 ?? ?? ?? ?? 49 BC 00 00 00 00 00 00 00 80",
+      "add 0xB",
+      "expect E8",
+      "call",
+      "expect 4C 8B DC 53 56 57"
      ]
     }
    ],
@@ -367152,6 +367236,13 @@
      "pattern": "40 38 2D ?? ?? ?? ?? 0F 84 ?? ?? ?? ?? 48 8B 43 08 48 8D 50 08 48 85 C0 48 0F 44 D5",
      "ops": [
       "add -0x47",
+      "expect 48 8B C4 48 89 58 10"
+     ]
+    },
+    {
+     "pattern": "40 38 2D ?? ?? ?? ?? 0F 84 ?? ?? ?? ?? 48 8B 43 08 48 8D 50 08 48 85 C0 48 0F 44 D5",
+     "ops": [
+      "func_start",
       "expect 48 8B C4 48 89 58 10"
      ]
     }
