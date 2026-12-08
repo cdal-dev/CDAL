@@ -346,7 +346,7 @@ Every mod, by name. **Tested**: it has run in the game. **World**: a run loaded 
 | [SUMMON YOUR HORSE AHEAD OF YOU](4307-SUMMON-YOUR-HORSE-AHEAD-OF-YOU.md) | ✅ | ✅ | – | 1 | ✅ | 2 of 2 |
 | [Super Axiom Force](999-Super-Axiom-Force.md) | ✅ | ✅ | – | 10 | ✅ | – |
 | [Super Axiom Force (2.05.01)](4088-Super-Axiom-Force-2-05-01.md) | ✅ | ✅ | – | 13 | ✅ | 8 of 8 |
-| [Super Axiom Force (Updated)](2852-Super-Axiom-Force-Updated.md) | ✅ | ✅ | – | 6 | ✅ | 67 of 67 |
+| [Super Axiom Force (Updated)](2852-Super-Axiom-Force-Updated.md) (enrolled ✅) | ✅ | ✅ | – | 6 | ✅ | 67 of 67 |
 | [Super Axiom Force 2.04-2.05](3917-Super-Axiom-Force-2-04-2-05.md) | ✅ | ✅ | – | 6 | ✅ | 9 of 9 |
 | [Super Glide - Free Flight Done Right](3482-Super-Glide-Free-Flight-Done-Right.md) | ✅ | ✅ | ✅ | 16 | ✅ | 1 of 1 |
 | [Super Jump](2572-Super-Jump.md) | ✅ | ✅ | ✅ | 15 | ✅ | 20 of 20 |
