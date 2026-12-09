@@ -227,7 +227,14 @@ bool start_async(App&);
 void frame_callback(uint32_t, const void*, void*);
 void toggle_callback(uint32_t, const void*, void*);
 void key_reset_callback(uint32_t, const void*, void*);
+struct NativeFaultInfo {
+    DWORD code = 0;
+    uintptr_t address = 0;
+    uintptr_t rva = 0;
+    char module[64]{};
+};
 // Guard only our work, never the next hook/game callback. Compiled /EHa so
 // C++ ownership/locks unwind if a native exception reaches this boundary.
 bool guarded(void (*fn)(void*), void*) noexcept;
+bool guarded(void (*fn)(void*), void*, NativeFaultInfo*) noexcept;
 }

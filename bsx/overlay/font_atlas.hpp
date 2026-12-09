@@ -278,6 +278,27 @@ inline void build_overlay_font_atlas(ImFontAtlas* atlas, FontProfile profile,
         : load_draw(24.0f, {L"bahnschrift.ttf", L"seguisb.ttf", L"segoeui.ttf"}, font_detail::kDrawExtendedRanges);
 }
 
+// Free CPU-side TTF source buffers and unpacked atlas bitmaps after GPU upload
+// without calling ImFontAtlas::ClearInputData(). In ImGui 1.91.9b, ClearInputData()
+// clears CustomRects and resets PackIdMouseCursors to -1, causing ImGui::RenderMouseCursor()
+// to access-violate whenever io.MouseDrawCursor is true (the normal in-game overlay state
+// while the OS cursor is hidden).
+inline void release_font_atlas_cpu_buffers(ImFontAtlas* atlas,
+                                           ImVector<ImWchar>& cjk_ranges_storage) noexcept {
+    if (!atlas) return;
+    for (ImFontConfig& cfg : atlas->Sources) {
+        if (cfg.FontData && cfg.FontDataOwnedByAtlas) {
+            ImGui::MemFree(cfg.FontData);
+            cfg.FontData = nullptr;
+            cfg.FontDataSize = 0;
+            cfg.FontDataOwnedByAtlas = false;
+        }
+        cfg.GlyphRanges = nullptr;
+    }
+    atlas->ClearTexData();
+    cjk_ranges_storage.clear();
+}
+
 inline bool font_has_all_glyphs(const ImFont* font, const char* utf8) noexcept {
     if (!font || !utf8) return true;
     const unsigned char* p = reinterpret_cast<const unsigned char*>(utf8);

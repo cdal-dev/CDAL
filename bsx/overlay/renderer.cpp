@@ -342,9 +342,7 @@ struct Renderer {
             gpu_abandoned = true;
             throw std::runtime_error("ImGui DX12 font rebuild device objects failed");
         }
-        io.Fonts->ClearInputData();
-        io.Fonts->ClearTexData();
-        font_cjk_ranges.clear();
+        release_font_atlas_cpu_buffers(io.Fonts, font_cjk_ranges);
         font_atlas_ready = false;
         loaded_font_profile = wanted;
         return true;
@@ -981,8 +979,8 @@ struct Renderer {
                   "DX12 HDR composite pipeline state failed");
         }
         Context current(context);
-        // After a swap-chain resize, ClearInputData() freed CPU font buffers after the prior
-        // upload; rebuild the atlas if needed before creating new DX12 device objects.
+        // After a swap-chain resize, release_font_atlas_cpu_buffers() freed CPU font buffers after the
+        // prior upload; rebuild the atlas if needed before creating new DX12 device objects.
         auto& io = ImGui::GetIO();
         const FontProfile wanted_profile = font_profile_for_locale(a.locale.display_index);
         if (!font_atlas_ready || loaded_font_profile != wanted_profile) {
@@ -1006,9 +1004,7 @@ struct Renderer {
             gpu_abandoned = true;
             throw std::runtime_error("ImGui DX12 device objects failed");
         }
-        io.Fonts->ClearInputData();
-        io.Fonts->ClearTexData();
-        font_cjk_ranges.clear();
+        release_font_atlas_cpu_buffers(io.Fonts, font_cjk_ranges);
         font_atlas_ready = false;
         ever_initialized = true;
         if (hdr_mode == SwapChainMode::Sdr8Direct) {

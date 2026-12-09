@@ -242,9 +242,36 @@ int main() {
                         }
                     }
                 }
-                atlas.ClearInputData();
-                atlas.ClearTexData();
-                cjk_ranges.clear();
+                release_font_atlas_cpu_buffers(&atlas, cjk_ranges);
+                CHECK(atlas.TexPixelsAlpha8 == nullptr && atlas.TexPixelsRGBA32 == nullptr);
+                CHECK(cjk_ranges.empty());
+                for (const ImFontConfig& cfg : atlas.Sources) {
+                    CHECK(cfg.FontData == nullptr && cfg.GlyphRanges == nullptr && !cfg.FontDataOwnedByAtlas);
+                }
+                CHECK(atlas.PackIdMouseCursors >= 0 && atlas.PackIdMouseCursors < atlas.CustomRects.Size);
+
+                // Verify rendering a frame with software cursor (io.MouseDrawCursor = true) succeeds
+                // after releasing CPU font/texture buffers (regression for PF-111).
+                ImGuiContext* prev_ctx = ImGui::GetCurrentContext();
+                ImGuiContext* render_ctx = ImGui::CreateContext(&atlas);
+                CHECK(render_ctx != nullptr);
+                ImGui::SetCurrentContext(render_ctx);
+                ImGuiIO& rio = ImGui::GetIO();
+                rio.IniFilename = nullptr;
+                rio.DisplaySize = ImVec2(1280.0f, 720.0f);
+                rio.DeltaTime = 1.0f / 60.0f;
+                rio.FontDefault = fonts[BSX_LUA_FONT_DEFAULT];
+                rio.MouseDrawCursor = true;
+                rio.AddMousePosEvent(320.0f, 240.0f);
+                ImGui::NewFrame();
+                ImGui::Begin("pf111_cursor_test");
+                ImGui::TextUnformatted("cursor ok");
+                ImGui::End();
+                ImGui::Render();
+                ImDrawData* dd = ImGui::GetDrawData();
+                CHECK(dd != nullptr && dd->Valid && dd->CmdListsCount > 0 && dd->TotalVtxCount > 0);
+                ImGui::DestroyContext(render_ctx);
+                ImGui::SetCurrentContext(prev_ctx);
             }
         }
         ImGui::DestroyContext(context);

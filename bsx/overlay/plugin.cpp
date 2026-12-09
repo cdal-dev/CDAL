@@ -1,12 +1,40 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "overlay.hpp"
 #include <cdal/cdal.h>
+#include <cstdio>
 #include <cstring>
 
 namespace bsx::overlay {
 App* app = nullptr;
 namespace {
 bool deferred_refresh = false;
+int capture_native_fault(EXCEPTION_POINTERS* ep, NativeFaultInfo* out) noexcept {
+    if (out) {
+        *out = NativeFaultInfo{};
+        if (ep && ep->ExceptionRecord) {
+            out->code = ep->ExceptionRecord->ExceptionCode;
+            out->address = reinterpret_cast<uintptr_t>(ep->ExceptionRecord->ExceptionAddress);
+            HMODULE mod = nullptr;
+            if (out->address &&
+                GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                                       GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                                   reinterpret_cast<LPCSTR>(out->address), &mod) &&
+                mod) {
+                out->rva = out->address - reinterpret_cast<uintptr_t>(mod);
+                char path[MAX_PATH]{};
+                const DWORD len = GetModuleFileNameA(mod, path, MAX_PATH);
+                if (len > 0 && len < MAX_PATH) {
+                    const char* slash = std::strrchr(path, '\\');
+                    const char* fwd = std::strrchr(path, '/');
+                    const char* sep = (slash && (!fwd || slash > fwd)) ? slash : fwd;
+                    const char* base = sep ? (sep + 1) : path;
+                    std::snprintf(out->module, sizeof out->module, "%s", base);
+                }
+            }
+        }
+    }
+    return EXCEPTION_EXECUTE_HANDLER;
+}
 }
 void App::log(const char* text) { api.log(api.self, BSX_LOG_INFO, text); }
 void App::disable(const char* reason) {
@@ -19,9 +47,12 @@ void App::disable(const char* reason) {
         api.set_status(api.self, reason);
     }
 }
-bool guarded(void (*fn)(void*), void* context) noexcept {
+bool guarded(void (*fn)(void*), void* context, NativeFaultInfo* out_fault) noexcept {
     __try { fn(context); return true; }
-    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    __except (capture_native_fault(GetExceptionInformation(), out_fault)) { return false; }
+}
+bool guarded(void (*fn)(void*), void* context) noexcept {
+    return guarded(fn, context, nullptr);
 }
 void App::frame() {
     // FRAME must never wait for discovery, a driver call or a renderer lock.
@@ -296,7 +327,20 @@ void frame_callback(uint32_t type, const void*, void*) {
     if (type != BSX_EVENT_FRAME || !app || app->off) return;
     const auto call = [](void* p) { static_cast<App*>(p)->frame(); };
     try {
-        if (!guarded(call, app)) app->disable("off: overlay FRAME native fault");
+        NativeFaultInfo fault{};
+        if (!guarded(call, app, &fault)) {
+            char msg[192]{};
+            if (fault.code != 0) {
+                std::snprintf(msg, sizeof msg,
+                              "off: overlay FRAME native fault (code=0x%08lX mod=%s rva=0x%llX)",
+                              static_cast<unsigned long>(fault.code),
+                              fault.module[0] ? fault.module : "unknown",
+                              static_cast<unsigned long long>(fault.rva));
+            } else {
+                std::snprintf(msg, sizeof msg, "off: overlay FRAME native fault");
+            }
+            app->disable(msg);
+        }
     } catch (...) { app->disable("off: overlay FRAME exception"); }
 }
 void toggle_callback(uint32_t, const void*, void*) {
