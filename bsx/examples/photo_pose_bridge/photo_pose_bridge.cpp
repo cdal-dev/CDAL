@@ -184,7 +184,7 @@ std::atomic<float> g_pose_clock_sec{0.0f};
 std::atomic<bool> g_pose_clock_valid{false};
 std::atomic<int64_t> g_pose_clock_last_qpc{0};
 std::atomic<bool> g_pose_apply_pending{false};
-std::atomic<bool> g_hide_idle_props{true};
+std::atomic<bool> g_hide_idle_props{false};
 std::atomic<bool> g_clear_props_requested{false};
 std::atomic<uint32_t> g_blocked_prop_log_count{0};
 std::atomic<bool> g_gizmo_active{false};
@@ -3641,7 +3641,7 @@ struct LuaUiRamBaseline {
     int p2_expr = 0;
     int p2_look = 0;
     float p2_look_str = 100.0f;
-    bool p2_hide_props = true;
+    bool p2_hide_props = false;
     float p2_yaw = 0.0f;
 
     bool has_p4 = false;
@@ -4571,6 +4571,8 @@ void poll_lua_bus_live_ram() {
         if (!pb4::unquote_json_string(json_buf, payload, sizeof(payload))) continue;
 
         if (std::strcmp(topic, "photo_pose:ram.reset") == 0) {
+            g_hide_idle_props.store(false, std::memory_order_release);
+            g_clear_props_requested.store(false, std::memory_order_release);
             reset_lua_ui_baselines();
             reset_studio_lights_state();
             g_lua_bus_active = false;
@@ -4740,6 +4742,8 @@ void poll_lua_bus_live_ram() {
             }
         }
         if (!owner_present) {
+            g_hide_idle_props.store(false, std::memory_order_release);
+            g_clear_props_requested.store(false, std::memory_order_release);
             reset_lua_ui_baselines();
             reset_studio_lights_state();
             g_lua_bus_active = false;
@@ -4761,7 +4765,7 @@ void poll_lua_ui_live_ram() {
     bool p6_disable_lantern = false;
     bool p1_wf = false; float p1_ws = 1.0f;
     float p2_ps = 1.0f, p2_tl = 0.0f, p2_ls = 100.0f, p2_yaw = 0.0f;
-    bool p2_pp = false, p2_hp = true;
+    bool p2_pp = false, p2_hp = false;
     int p2_expr = 0, p2_look = 0;
     uint32_t p2_scrub_seq = 0;
     bool found_p2_scrub_seq = false;
@@ -4877,6 +4881,8 @@ void poll_lua_ui_live_ram() {
     }
 
     if (!found_p1 && !found_p2 && !found_p4 && !found_p5 && !found_p6) {
+        g_hide_idle_props.store(false, std::memory_order_release);
+        g_clear_props_requested.store(false, std::memory_order_release);
         if (g_ram_ui.has_p1 || g_ram_ui.has_p2 || g_ram_ui.has_p4 || g_ram_ui.has_p5) {
             reset_lua_ui_baselines();
         }
@@ -5275,6 +5281,7 @@ void on_world_reset(uint32_t, const void*, void*) {
     g_pose_apply_pending.store(false, std::memory_order_release);
     g_pose_time_sec.store(0.0f, std::memory_order_relaxed);
     g_pose_duration_sec.store(0.0f, std::memory_order_relaxed);
+    g_hide_idle_props.store(false, std::memory_order_release);
     g_clear_props_requested.store(false, std::memory_order_release);
     g_scrub_sync_dirty.store(false, std::memory_order_release);
     g_world_speed_override.store(false, std::memory_order_release);
@@ -6490,6 +6497,8 @@ extern "C" BSX_EXPORT void bsx_plugin_unload(void) {
     g_kliff_pbd_model.store(nullptr, std::memory_order_relaxed);
     g_kliff_pbd_owner.store(nullptr, std::memory_order_relaxed);
     g_lua_ui = nullptr;
+    g_hide_idle_props.store(false, std::memory_order_release);
+    g_clear_props_requested.store(false, std::memory_order_release);
     reset_lua_ui_baselines();
     g_last_ram_pose_seq = 0;
 

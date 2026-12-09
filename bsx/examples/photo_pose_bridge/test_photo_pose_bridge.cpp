@@ -1127,6 +1127,9 @@ int main() {
         CHECK(!pb4::parse_ram_world("1, nan", &w_fz, &w_spd));
 
         pb4::RamPoseState rps{};
+        CHECK(!rps.hide_props);
+        CHECK(pb4::parse_ram_pose_state("1.25,0.45,1,5,2,80,1,-45.5,19", &rps));
+        CHECK(rps.hide_props);
         CHECK(pb4::parse_ram_pose_state("1.25,0.45,1,5,2,80,0,-45.5,19", &rps));
         CHECK(std::fabs(rps.pose_speed - 1.25f) < 1e-4f && std::fabs(rps.timeline - 0.45f) < 1e-4f);
         CHECK(rps.pose_paused && rps.expr == 5 && rps.look == 2 && std::fabs(rps.look_str - 80.0f) < 1e-3f);

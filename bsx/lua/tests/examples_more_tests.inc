@@ -1398,6 +1398,18 @@ void api4_flagship_examples(const fs::path& root) {
         const auto portrait = find_w(snap[0], BSX_LUA_UI_BUTTON, "Portrait");
         CHECK(fc_cb && roll_sl && fov_sl && tp_cross && save_shot && load_shot && reset_view && save_ini && portrait);
 
+        uint64_t hide_props_cb = 0;
+        uint8_t hide_props_val = 1;
+        for (uint32_t i = 0; i < snap[1].widget_count; ++i) {
+            const auto& w = snap[1].widgets[i];
+            if (w.kind == BSX_LUA_UI_CHECKBOX && std::string(w.label) == "Hide Idle Props") {
+                hide_props_cb = w.widget_id;
+                hide_props_val = w.bool_value;
+                break;
+            }
+        }
+        CHECK(hide_props_cb != 0 && hide_props_val == 0);
+
         CHECK(svc5->submit_action(svc5->context, snap[0].panel_id, fc_cb, BSX_LUA_UI_CHECKBOX, 1, 0.0f, 0, nullptr, nullptr) == 1);
         CHECK(svc5->submit_action(svc5->context, snap[0].panel_id, roll_sl, BSX_LUA_UI_SLIDER, 0, 15.0f, 0, nullptr, nullptr) == 1);
         CHECK(svc5->submit_action(svc5->context, snap[0].panel_id, fov_sl, BSX_LUA_UI_SLIDER, 0, 82.0f, 0, nullptr, nullptr) == 1);

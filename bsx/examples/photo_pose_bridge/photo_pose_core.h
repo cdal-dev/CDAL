@@ -2222,7 +2222,7 @@ struct RamPoseState {
     int expr = 0;
     int look = 0;
     float look_str = 100.0f;
-    bool hide_props = true;
+    bool hide_props = false;
     float char_yaw = 0.0f;
     uint32_t scrub_seq = 0;
 };

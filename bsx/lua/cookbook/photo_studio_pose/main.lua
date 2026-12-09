@@ -46,7 +46,7 @@ local sync_look_strength, sync_yaw_deg, sync_offset_x, sync_offset_z = 1.0, 0.0,
 local sync_photo_active, sync_bridge_ready, sync_pose_active, sync_pose_paused = false, false, false, false
 local world_speed_ready, cloth_ready = false, false
 local sync_pose_stop_seq, sync_pose_cmd_seq, sync_pose_speed, sync_scrub_norm, sync_scrub_seq = 0, 0, 1.0, 0.0, 0
-local sync_hide_idle_props, sync_clear_props_seq = true, 0
+local sync_hide_idle_props, sync_clear_props_seq = false, 0
 local sync_pose_time_sec, sync_pose_duration_sec = 0.0, 0.0
 local sync_seq, last_bridge_event_seq = 0, 0
 
