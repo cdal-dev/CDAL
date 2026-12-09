@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ a52a578b -->
+<!-- translated from STUDIO.md @ f6e997aa -->
 # CDAL Studio: einen Mod in einem Fenster portieren oder neu beginnen
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../STUDIO.md); melde Fehler in #porting-help auf dem CDAL-Discord. Die verlinkten Seiten sind auf Englisch, außer die als deutsch markierten.
@@ -188,7 +188,7 @@ Oben zeigt Prüfen **Vollständig portiert** oder **Teilweise portiert** mit dem
 
 Rote Zeilen müssen vor dem Veröffentlichen behoben sein. Gelbe sind einen Blick wert. Jede Zeile nennt die Datei und Zeile, die sie gefunden hat. Der Schritt ermittelt auch die Zeile **„Requires CDAL x.y“** für deine Mod-Seite aus den Funktionen, die du nutzt, und vergleicht sie mit der `cdal.dll` in deinem Spiel: Wenn deine älter ist, sagt er es, bevor du testest. **Als Checkliste kopieren** gibt die Liste als Markdown für deinen Pull Request oder deinen Agenten.
 
-Lua-Skripte prüfen `script.json`, synchronisierte `uses`/`needs_ids`-Bündel, `locales/*.json`-Kataloge und fehlende oder stillgelegte IDs.
+Lua-Skripte prüfen `script.json`, synchronisierte `uses`/`needs_ids`-Bündel (einschließlich `"photo"`), `locales/*.json`-Kataloge, `game.photo.*`-Aufrufe und fehlende oder stillgelegte IDs.
 
 #### Bauen und ins Spiel legen
 

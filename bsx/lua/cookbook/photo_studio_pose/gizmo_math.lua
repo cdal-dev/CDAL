@@ -687,4 +687,320 @@ function M.step_gizmo_canvas(ctx)
   }
 end
 
+function M.create_controller(ctx)
+  local bsx, game, config, catalog = ctx.bsx, ctx.game, ctx.config, ctx.catalog
+  local T = ctx.T
+  local clamp_text = ctx.clamp_text
+  local gizmo_panel = nil
+  local GW = {}
+
+  local G = {
+    visible = false,
+    drag_enabled = true,
+    selected_idx = 5,
+    axis_lock = 1,
+    root_off = { 0.0, 0.0, 0.0 },
+    bones = {},
+    world_resolved = 0,
+    world_pos = {},
+    world_seq = 0,
+    sel_axes = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } },
+    control_mode = 1,
+    anatomical_limits = true,
+    ik_cmd_seq = 0,
+    ik_targets = {
+      [0] = { active = false, pos = { 0, 0, 0 } }, [1] = { active = false, pos = { 0, 0, 0 } },
+      [2] = { active = false, pos = { 0, 0, 0 } }, [3] = { active = false, pos = { 0, 0, 0 } },
+      [4] = { active = false, pos = { 0, 0, 0 } },
+    },
+    hotkey = config.string("PhotoStudio", "GizmoHotkey", "f6"),
+    sensitivity = M.clamp(config.float("PhotoStudio", "GizmoSensitivity", 0.75), 0.10, 2.00),
+  }
+  for i = 1, 19 do G.bones[i] = { 0.0, 0.0, 0.0 } end
+
+  local ui_suppress, prev_mouse_left = false, false
+  local drag_axis, hover_axis, hover_bone, drag_state = 0, 0, 0, nil
+  local bones_poll_tick, hotkey_handle = 0, nil
+
+  function G.set_translator(new_T) T = new_T end
+  function G.is_dragging() return drag_axis ~= 0 end
+  function G.cancel_drag() drag_axis, drag_state = 0, nil end
+  function G.clear_mouse() prev_mouse_left = false end
+
+  function G.update_status()
+    if not (gizmo_panel and GW.status) then return end
+    local L = ctx.get_L()
+    local dstr = drag_axis > 0 and T("gz.drag") or ((hover_axis > 0 or hover_bone > 0) and T("gz.hov") or T("gz.idle"))
+    gizmo_panel:set_text(GW.status, clamp_text(T("st.giz_fmt", {
+      n = G.world_resolved, b = L.bones[G.selected_idx] or T("bone.4"), st = dstr,
+    })))
+  end
+
+  function G.push_single(slot_1based)
+    if not (ctx.is_bones_ready() and game.photo and game.photo.set_bone_gizmo) then return end
+    local opts = {
+      visible = G.visible == true,
+      selected_bone = G.selected_idx,
+      anatomical_limits = G.anatomical_limits == true,
+      root_x = G.root_off[1], root_y = G.root_off[2], root_z = G.root_off[3],
+    }
+    if type(slot_1based) == "number" and slot_1based >= 1 and slot_1based <= 19 then
+      local b = G.bones[slot_1based] or { 0.0, 0.0, 0.0 }
+      opts.bone, opts.pitch, opts.yaw, opts.roll = slot_1based, b[1], b[2], b[3]
+    end
+    ctx.call_photo("set_bone_gizmo", game.photo.set_bone_gizmo, opts)
+  end
+
+  function G.push_full()
+    if not (ctx.is_bones_ready() and game.photo and game.photo.set_bone_gizmo) then return end
+    ctx.call_photo("set_bone_gizmo", game.photo.set_bone_gizmo, {
+      visible = G.visible == true,
+      selected_bone = G.selected_idx,
+      anatomical_limits = G.anatomical_limits == true,
+      bones = G.bones,
+      root_x = G.root_off[1], root_y = G.root_off[2], root_z = G.root_off[3],
+    })
+  end
+
+  function G.emit_ik_set(chain, pos)
+    G.ik_targets[chain] = { active = true, pos = { pos[1], pos[2], pos[3] } }
+    G.ik_cmd_seq = G.ik_cmd_seq + 1
+    local wire = string.format("IK:SET:%d:%.3f,%.3f,%.3f [i%d]", chain, pos[1], pos[2], pos[3], G.ik_cmd_seq)
+    if gizmo_panel and GW.ik_status then gizmo_panel:set_text(GW.ik_status, clamp_text(wire)) end
+    if ctx.is_bones_ready() and game.photo and game.photo.set_ik_target then
+      ctx.call_photo("set_ik_target", game.photo.set_ik_target, chain + 1, pos[1], pos[2], pos[3])
+    end
+    G.update_status()
+  end
+
+  function G.emit_ik_clear(chain)
+    local wire
+    if chain == nil then
+      for c = 0, 4 do G.ik_targets[c] = { active = false, pos = { 0, 0, 0 } } end
+      G.ik_cmd_seq = G.ik_cmd_seq + 1
+      wire = string.format("IK:CLR:ALL [i%d]", G.ik_cmd_seq)
+    else
+      G.ik_targets[chain] = { active = false, pos = { 0, 0, 0 } }
+      G.ik_cmd_seq = G.ik_cmd_seq + 1
+      wire = string.format("IK:CLR:%d [i%d]", chain, G.ik_cmd_seq)
+    end
+    if gizmo_panel and GW.ik_status then gizmo_panel:set_text(GW.ik_status, wire) end
+    if ctx.is_bones_ready() and game.photo and game.photo.clear_ik then
+      ctx.call_photo("clear_ik", game.photo.clear_ik, chain ~= nil and (chain + 1) or nil)
+    end
+    G.update_status()
+  end
+
+  function G.sync_sliders()
+    if not gizmo_panel then return end
+    ui_suppress = true
+    local b = G.bones[G.selected_idx] or { 0.0, 0.0, 0.0 }
+    gizmo_panel:set_value(GW.bone, G.selected_idx)
+    gizmo_panel:set_value(GW.p, b[1])
+    gizmo_panel:set_value(GW.y, b[2])
+    gizmo_panel:set_value(GW.r, b[3])
+    gizmo_panel:set_value(GW.rx, G.root_off[1])
+    gizmo_panel:set_value(GW.ry, G.root_off[2])
+    gizmo_panel:set_value(GW.rz, G.root_off[3])
+    ui_suppress = false
+    G.update_status()
+  end
+
+  function G.toggle_visibility(on, via_hotkey)
+    G.visible = on == true
+    if gizmo_panel and GW.show_cb then gizmo_panel:set_value(GW.show_cb, G.visible) end
+    if not G.visible then ctx.release_capture() end
+    G.push_single(nil)
+    G.update_status()
+    if via_hotkey then ctx.toast(T("cb.gshow") .. ": " .. T(G.visible and "state.on" or "state.off"), "info") end
+  end
+
+  function G.rebind_hotkey(key)
+    if key ~= nil then G.hotkey = key end
+    if hotkey_handle then bsx.off(hotkey_handle); hotkey_handle = nil end
+    if type(G.hotkey) ~= "string" or G.hotkey == "" then return end
+    local ok, res = pcall(bsx.hotkey, G.hotkey, function() G.toggle_visibility(not G.visible, true) end)
+    if ok and res then hotkey_handle = res end
+  end
+
+  function G.poll_bones()
+    if not (G.visible and ctx.is_bones_ready() and game.photo and game.photo.bones) then return end
+    local ok, bs = pcall(game.photo.bones)
+    if not ok or type(bs) ~= "table" then return end
+    local ns = math.max(0, math.floor(tonumber(bs.seq) or 0))
+    if ns == G.world_seq and G.world_resolved > 0 then return end
+    local rc = math.floor(tonumber(bs.resolved_count) or 0)
+    if rc < 0 then rc = 0 elseif rc > 19 then rc = 19 end
+    if type(bs.positions) == "table" then
+      for i = 1, 19 do
+        local p = bs.positions[i]
+        if type(p) == "table" and type(p.x) == "number" then G.world_pos[i] = { p.x, p.y, p.z } end
+      end
+    end
+    local function assign_axis(dst_idx, v)
+      if type(v) == "table" and type(v.x) == "number" then
+        G.sel_axes[dst_idx] = M.norm({ v.x, v.y, v.z }, G.sel_axes[dst_idx])
+      end
+    end
+    assign_axis(1, bs.sel_x); assign_axis(2, bs.sel_y); assign_axis(3, bs.sel_z)
+    local rc_changed = (rc ~= G.world_resolved)
+    G.world_seq, G.world_resolved = ns, rc
+    if rc_changed then G.update_status() end
+  end
+
+  function G.tick_bones_poll()
+    if not G.visible then return end
+    bones_poll_tick = bones_poll_tick + 1
+    local b_int = (drag_axis == 0) and 4 or 8
+    if bones_poll_tick >= b_int then bones_poll_tick = 0; G.poll_bones() end
+  end
+
+  function G.reset_all(show_toast)
+    G.root_off = { 0.0, 0.0, 0.0 }
+    for i = 1, 19 do G.bones[i] = { 0.0, 0.0, 0.0 } end
+    G.emit_ik_clear(nil)
+    if ctx.is_bones_ready() and game.photo and game.photo.clear_bones then
+      ctx.call_photo("clear_bones", game.photo.clear_bones)
+    end
+    G.push_single(nil)
+    G.sync_sliders()
+    if show_toast then ctx.toast(T("btn.rst_a"), "info") end
+  end
+
+  function G.build_ui(target_panel)
+    gizmo_panel = target_panel
+    GW = {}
+    local L = ctx.get_L()
+    gizmo_panel:section(T("sec.giz"), false)
+    GW.status = gizmo_panel:text(T("st.giz_fmt", { n = G.world_resolved, b = L.bones[G.selected_idx] or T("bone.4"), st = T("gz.idle") }))
+    GW.show_cb = gizmo_panel:checkbox(T("cb.gshow"), G.visible, function(on) G.toggle_visibility(on, false) end)
+    gizmo_panel:same_line()
+    GW.drag_cb = gizmo_panel:checkbox(T("cb.gdrag"), G.drag_enabled, function(on)
+      G.drag_enabled = (on == true); if not G.drag_enabled then ctx.release_capture() end
+    end)
+    gizmo_panel:same_line()
+    GW.hk = gizmo_panel:hotkey(T("hk"), G.hotkey, function(nk)
+      G.rebind_hotkey(nk); ctx.set_status(T("st.g_hk", { key = tostring(nk) }))
+    end)
+    GW.mode = gizmo_panel:combo(T("c.cmode"), L.cmodes, G.control_mode, function(idx)
+      G.control_mode = idx; ctx.release_capture(); G.update_status()
+    end)
+    GW.anat_cb = gizmo_panel:checkbox(T("cb.anat"), G.anatomical_limits, function(on)
+      G.anatomical_limits = (on == true)
+      if G.anatomical_limits then
+        for i = 1, 19 do G.bones[i] = M.clamp_pyr_anatomical(i, G.bones[i]) end
+        G.sync_sliders()
+      end
+      G.push_full(); G.update_status()
+    end)
+    GW.ik_status = gizmo_panel:text(T("st.ik_off"))
+    GW.sens_sl = gizmo_panel:slider(T("sl.gsens"), 0.10, 2.00, G.sensitivity, function(v)
+      G.sensitivity = M.round2(M.clamp(v, 0.10, 2.00))
+    end)
+    GW.bone = gizmo_panel:combo(T("c.bone"), L.bones, G.selected_idx, function(idx)
+      if ui_suppress then return end
+      G.selected_idx = idx; G.sync_sliders(); G.push_single(nil)
+    end)
+    GW.axis = gizmo_panel:combo(T("c.ax"), L.axes, G.axis_lock, function(idx) G.axis_lock = idx end)
+    local function set_bone_axis(axis_idx, v)
+      if ui_suppress then return end
+      local b = G.bones[G.selected_idx]
+      b[axis_idx] = M.round1(M.clamp(v, -180.0, 180.0))
+      if G.anatomical_limits then b = M.clamp_pyr_anatomical(G.selected_idx, b); G.bones[G.selected_idx] = b end
+      G.push_single(G.selected_idx); G.update_status()
+    end
+    GW.p = gizmo_panel:slider(T("sl.pit"), -180.0, 180.0, 0.0, function(v) set_bone_axis(1, v) end)
+    GW.y = gizmo_panel:slider(T("sl.yaw"), -180.0, 180.0, 0.0, function(v) set_bone_axis(2, v) end)
+    GW.r = gizmo_panel:slider(T("sl.rol"), -180.0, 180.0, 0.0, function(v) set_bone_axis(3, v) end)
+    GW.rx = gizmo_panel:slider(T("sl.rx"), -1.5, 1.5, G.root_off[1], function(v)
+      if ui_suppress then return end; G.root_off[1] = M.round2(M.clamp(v, -1.5, 1.5)); G.push_single(nil)
+    end)
+    GW.ry = gizmo_panel:slider(T("sl.ry"), -1.0, 1.0, G.root_off[2], function(v)
+      if ui_suppress then return end; G.root_off[2] = M.round2(M.clamp(v, -1.0, 1.0)); G.push_single(nil)
+    end)
+    GW.rz = gizmo_panel:slider(T("sl.rz"), -1.5, 1.5, G.root_off[3], function(v)
+      if ui_suppress then return end; G.root_off[3] = M.round2(M.clamp(v, -1.5, 1.5)); G.push_single(nil)
+    end)
+    gizmo_panel:button(T("btn.rst_b"), function()
+      G.bones[G.selected_idx] = { 0.0, 0.0, 0.0 }
+      if G.selected_idx == 1 then G.root_off = { 0.0, 0.0, 0.0 } end
+      local ch = M.ik_slot_to_chain[G.selected_idx]
+      if ch ~= nil then G.emit_ik_clear(ch) end
+      G.sync_sliders(); G.push_single(G.selected_idx)
+    end)
+    gizmo_panel:same_line()
+    gizmo_panel:button(T("btn.mir"), function()
+      M.mirror_bones(G.bones, G.selected_idx, catalog.lr_pairs)
+      G.sync_sliders(); G.push_full()
+      ctx.toast(T("btn.mir"), "info")
+    end)
+    gizmo_panel:same_line()
+    gizmo_panel:button(T("btn.rst_a"), function() G.reset_all(true) end)
+    gizmo_panel:same_line()
+    gizmo_panel:button(T("btn.clr_ik"), function()
+      G.emit_ik_clear(nil); ctx.toast(T("btn.clr_ik"), "info")
+    end)
+    gizmo_panel:end_section()
+  end
+
+  function G.import_scene(b_src, resolve_ik_targets, pp)
+    if type(b_src.anatomical_limits) == "boolean" then
+      G.anatomical_limits = b_src.anatomical_limits
+      if gizmo_panel and GW.anat_cb then gizmo_panel:set_value(GW.anat_cb, G.anatomical_limits) end
+    end
+    catalog.apply_custom_bones({ root_off = b_src.root_off, bones = b_src.pyr or b_src.bones }, G.root_off, G.bones, M.clamp, M.round1, M.round2)
+    G.ik_targets = resolve_ik_targets(b_src, pp)
+    local n_ik = 0
+    if ctx.is_bones_ready() and game.photo and game.photo.clear_ik then
+      ctx.call_photo("clear_ik", game.photo.clear_ik, nil)
+    end
+    for c = 0, 4 do
+      if G.ik_targets[c] and G.ik_targets[c].active then
+        n_ik = n_ik + 1
+        if ctx.is_bones_ready() and game.photo and game.photo.set_ik_target then
+          local p = G.ik_targets[c].pos
+          ctx.call_photo("set_ik_target", game.photo.set_ik_target, c + 1, p[1], p[2], p[3])
+        end
+      end
+    end
+    if gizmo_panel and GW.ik_status then
+      gizmo_panel:set_text(GW.ik_status, n_ik > 0 and T("st.ik_pin", { n = n_ik }) or T("st.ik_off"))
+    end
+    G.sync_sliders()
+    G.push_full()
+  end
+
+  function G.step_canvas(mouse, w2s, cam_pose, unproj, l_out)
+    if not G.visible then
+      prev_mouse_left = false
+      return false
+    end
+    local L = ctx.get_L()
+    local out = M.step_gizmo_canvas({
+      mouse = mouse, w2s = w2s, cam_pose = cam_pose, unproj = unproj, draw = bsx.draw,
+      world_ready = ctx.is_world_ready(), mode = G.control_mode,
+      drag_enabled = G.drag_enabled and not (l_out.dragging or l_out.consumed_click),
+      sel_idx = G.selected_idx, bone_world_pos = G.world_pos, sel_axes = G.sel_axes,
+      bones = G.bones, root_off = G.root_off, parents = catalog.bone_parents, names = L.bones,
+      ik_targets = G.ik_targets, drag_axis = drag_axis, drag_state = drag_state, hover_axis = hover_axis,
+      hover_bone = hover_bone, prev_mleft = prev_mouse_left, sens = G.sensitivity,
+      anat_limits = G.anatomical_limits, axis_lock = G.axis_lock, seg_dist_fn = catalog.point_to_seg_dist,
+    })
+    drag_axis, drag_state, hover_axis, hover_bone, prev_mouse_left = out.drag_axis, out.drag_state, out.hover_axis, out.hover_bone, out.prev_mleft
+    if out.sel_idx ~= G.selected_idx then G.selected_idx = out.sel_idx; G.sync_sliders() end
+    local act = out.action
+    if act then
+      if act.kind == "release" then ctx.release_capture(); G.push_single(G.selected_idx); G.update_status()
+      elseif act.kind == "started" then ctx.acquire_capture(); G.update_status()
+      elseif act.kind == "select" then G.push_single(nil); G.update_status()
+      elseif act.kind == "ik" then G.emit_ik_set(act.chain, act.pos)
+      elseif act.kind == "root" then G.root_off = act.root; G.sync_sliders(); G.push_single(nil)
+      elseif act.kind == "pyr" then G.bones[G.selected_idx] = act.pyr; G.sync_sliders(); G.push_single(G.selected_idx) end
+    elseif out.status_dirty then G.update_status() end
+    return true
+  end
+
+  return G
+end
+
 return M

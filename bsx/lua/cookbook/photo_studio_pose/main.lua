@@ -21,7 +21,6 @@ end
 
 -- Camera & Environment persisted defaults ([PhotoStudio] only)
 local freecam_hotkey = config.string("PhotoStudio", "FreeCamHotkey", "f9")
-local gizmo_hotkey = config.string("PhotoStudio", "GizmoHotkey", "f6")
 local freecam_speed = clamp(config.float("PhotoStudio", "FreeCamSpeed", 20.0), 1.0, 200.0)
 local fov_deg = clamp(config.float("PhotoStudio", "FovDeg", 65.0), 30.0, 140.0)
 local roll_deg = clamp(config.float("PhotoStudio", "RollDeg", 0.0), -180.0, 180.0)
@@ -29,7 +28,6 @@ local world_speed = clamp(config.float("PhotoStudio", "WorldSpeed", 1.0), 0.0, 3
 local world_frozen = (world_speed < 0.005)
 local world_speed_active = world_frozen or (math.abs(world_speed - 1.0) >= 0.01)
 local lua_world_speed_pushed = false
-local gizmo_sensitivity = clamp(config.float("PhotoStudio", "GizmoSensitivity", 0.75), 0.10, 2.00)
 local dof_mod, wind_mod
 local letterbox_enabled = config.bool("PhotoStudio", "LetterboxEnabled", false)
 local letterbox_aspect_idx = math.floor(clamp(config.int("PhotoStudio", "LetterboxAspect", 1), 1, 6))
@@ -46,19 +44,6 @@ local sync_hide_idle_props = false
 local sync_pose_time_sec, sync_pose_duration_sec = 0.0, 0.0
 local last_clip_status, prev_clip_status, last_clip_error = "idle", "idle", ""
 
--- 19-bone Gizmo state
-local gizmo_visible, gizmo_drag_enabled, gizmo_selected_idx, gizmo_axis_lock = false, true, 5, 1
-local gizmo_root_off = { 0.0, 0.0, 0.0 }
-local gizmo_bones = {}
-for i = 1, 19 do gizmo_bones[i] = { 0.0, 0.0, 0.0 } end
-local bone_world_resolved, bone_world_pos, bone_world_seq = 0, {}, 0
-local bone_sel_axes = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } }
-local gizmo_control_mode, anatomical_limits, ik_cmd_seq = 1, true, 0
-local ik_targets = {
-  [0] = { active = false, pos = { 0, 0, 0 } }, [1] = { active = false, pos = { 0, 0, 0 } },
-  [2] = { active = false, pos = { 0, 0, 0 } }, [3] = { active = false, pos = { 0, 0, 0 } },
-  [4] = { active = false, pos = { 0, 0, 0 } },
-}
 local pack_list = catalog.load_pack_manifest(bsx.fs)
 local pack_labels = {}
 for i = 1, #pack_list do pack_labels[i] = pack_list[i].name end
@@ -68,31 +53,36 @@ local active_entry_idx = 0
 local active_clip_path = ""
 
 local freecam_active, fov_active, world_ready, logged_ready, title_reset_done = false, false, false, false, true
-local bus_rx_suppress, gizmo_ui_suppress = false, false
-local pending_yaw_tp, yaw_tp_cooldown, yaw_tp_warned, status_poll_tick, bones_poll_tick, scrub_hold_ticks, draw_was_active = false, 0, false, 0, 0, 0, false
+local bus_rx_suppress = false
+local pending_yaw_tp, yaw_tp_cooldown, yaw_tp_warned, status_poll_tick, scrub_hold_ticks, draw_was_active = false, 0, false, 0, 0, false
 local pose_ui_last_uptime, pose_ui_tick = nil, 0
-local prev_mouse_left, drag_axis, hover_axis, hover_bone = false, 0, 0, 0
-local drag_state, input_captured = nil, false
+local input_captured = false
 
 local bm_idx = 1
 local bookmarks = { {}, {}, {} }
 
 local panel = bsx.ui.panel(T("t.cam"))
 local pose_panel = bsx.ui.panel(T("t.cp"))
-local gizmo_panel = pose_panel
 local world_panel = bsx.ui.panel(T("t.lw"))
 
 local W = {}
 local last_pose_cmd_wire = "P:0:IDLE"
 local L = catalog.build_locale_caches(T)
-local freecam_hotkey_handle, gizmo_hotkey_handle = nil, nil
+local freecam_hotkey_handle = nil
+local gizmo
+
+local function acquire_capture()
+  if game.input and game.input.set_capture and pcall(game.input.set_capture, { mouse = true, camera = true }) then
+    input_captured = true
+  end
+end
 
 local function release_capture()
   if input_captured then
     input_captured = false
     if game.input and game.input.set_capture then pcall(game.input.set_capture, nil) end
   end
-  drag_axis, drag_state = 0, nil
+  if gizmo then gizmo.cancel_drag() end
 end
 
 local function current_pose_entry()
@@ -141,6 +131,15 @@ local function call_photo(tag, fn, ...)
   return true
 end
 
+gizmo = gmath.create_controller({
+  bsx = bsx, game = game, config = config, catalog = catalog, T = T,
+  clamp_text = clamp_text, toast = toast_msg, set_status = set_status,
+  call_photo = call_photo, acquire_capture = acquire_capture, release_capture = release_capture,
+  get_L = function() return L end,
+  is_world_ready = function() return world_ready end,
+  is_bones_ready = function() return world_ready and photo_api_avail.bones == true end,
+})
+
 local function format_pose_state_badge()
   if sync_pose_paused then return T("po.pau") end
   if last_clip_status == "failed" or last_clip_status == "loading" or last_clip_status == "playing" or last_clip_status == "stopped" then
@@ -174,14 +173,6 @@ local function update_sync_labels()
     y = string.format("%.1f", sync_yaw_deg), x = string.format("%.2f", sync_offset_x), z = string.format("%.2f", sync_offset_z),
   }) .. string.format(" [s%d]", sync_scrub_seq)))
   if wind_mod then wind_mod.update_status() end
-end
-
-local function update_gizmo_status()
-  if not W.gizmo_status then return end
-  local dstr = drag_axis > 0 and T("gz.drag") or ((hover_axis > 0 or hover_bone > 0) and T("gz.hov") or T("gz.idle"))
-  gizmo_panel:set_text(W.gizmo_status, clamp_text(T("st.giz_fmt", {
-    n = bone_world_resolved, b = L.bones[gizmo_selected_idx] or T("bone.4"), st = dstr,
-  })))
 end
 
 local function sync_tbl()
@@ -282,39 +273,6 @@ local function push_transform(mode)
   call_photo("set_character_transform", game.photo.set_character_transform, opts)
 end
 
-local function push_gizmo_single(slot_1based)
-  if not (world_ready and photo_api_avail.bones and game.photo and game.photo.set_bone_gizmo) then return end
-  local opts = {
-    visible = gizmo_visible == true,
-    selected_bone = gizmo_selected_idx,
-    anatomical_limits = anatomical_limits == true,
-    root_x = gizmo_root_off[1],
-    root_y = gizmo_root_off[2],
-    root_z = gizmo_root_off[3],
-  }
-  if type(slot_1based) == "number" and slot_1based >= 1 and slot_1based <= 19 then
-    local b = gizmo_bones[slot_1based] or { 0.0, 0.0, 0.0 }
-    opts.bone = slot_1based
-    opts.pitch = b[1]
-    opts.yaw = b[2]
-    opts.roll = b[3]
-  end
-  call_photo("set_bone_gizmo", game.photo.set_bone_gizmo, opts)
-end
-
-local function push_gizmo_full()
-  if not (world_ready and photo_api_avail.bones and game.photo and game.photo.set_bone_gizmo) then return end
-  call_photo("set_bone_gizmo", game.photo.set_bone_gizmo, {
-    visible = gizmo_visible == true,
-    selected_bone = gizmo_selected_idx,
-    anatomical_limits = anatomical_limits == true,
-    bones = gizmo_bones,
-    root_x = gizmo_root_off[1],
-    root_y = gizmo_root_off[2],
-    root_z = gizmo_root_off[3],
-  })
-end
-
 local function emit_pose_cmd(clip_path_or_nil)
   sync_pose_cmd_seq = sync_pose_cmd_seq + 1
   local wire
@@ -332,49 +290,6 @@ local function emit_pose_cmd(clip_path_or_nil)
     last_pose_cmd_wire = wire
     if W.pose_cmd then pose_panel:set_text(W.pose_cmd, wire) end
   end
-end
-
-local function emit_ik_set(chain, pos)
-  ik_targets[chain] = { active = true, pos = { pos[1], pos[2], pos[3] } }
-  ik_cmd_seq = ik_cmd_seq + 1
-  local wire = string.format("IK:SET:%d:%.3f,%.3f,%.3f [i%d]", chain, pos[1], pos[2], pos[3], ik_cmd_seq)
-  if W.ik_status then gizmo_panel:set_text(W.ik_status, clamp_text(wire)) end
-  if world_ready and photo_api_avail.bones and game.photo and game.photo.set_ik_target then
-    call_photo("set_ik_target", game.photo.set_ik_target, chain + 1, pos[1], pos[2], pos[3])
-  end
-  update_gizmo_status()
-end
-
-local function emit_ik_clear(chain)
-  local wire
-  if chain == nil then
-    for c = 0, 4 do ik_targets[c] = { active = false, pos = { 0, 0, 0 } } end
-    ik_cmd_seq = ik_cmd_seq + 1
-    wire = string.format("IK:CLR:ALL [i%d]", ik_cmd_seq)
-  else
-    ik_targets[chain] = { active = false, pos = { 0, 0, 0 } }
-    ik_cmd_seq = ik_cmd_seq + 1
-    wire = string.format("IK:CLR:%d [i%d]", chain, ik_cmd_seq)
-  end
-  if W.ik_status then gizmo_panel:set_text(W.ik_status, wire) end
-  if world_ready and photo_api_avail.bones and game.photo and game.photo.clear_ik then
-    call_photo("clear_ik", game.photo.clear_ik, chain ~= nil and (chain + 1) or nil)
-  end
-  update_gizmo_status()
-end
-
-local function sync_gizmo_sliders_from_bone()
-  gizmo_ui_suppress = true
-  local b = gizmo_bones[gizmo_selected_idx] or { 0.0, 0.0, 0.0 }
-  gizmo_panel:set_value(W.gizmo_bone, gizmo_selected_idx)
-  gizmo_panel:set_value(W.gizmo_p, b[1])
-  gizmo_panel:set_value(W.gizmo_y, b[2])
-  gizmo_panel:set_value(W.gizmo_r, b[3])
-  gizmo_panel:set_value(W.gizmo_rx, gizmo_root_off[1])
-  gizmo_panel:set_value(W.gizmo_ry, gizmo_root_off[2])
-  gizmo_panel:set_value(W.gizmo_rz, gizmo_root_off[3])
-  gizmo_ui_suppress = false
-  update_gizmo_status()
 end
 
 local function sync_pose_widgets_from_state()
@@ -443,36 +358,6 @@ local function poll_photo_status()
   if changed then update_sync_labels() end
 end
 
-local function poll_photo_bones()
-  if not (gizmo_visible and world_ready and photo_api_avail.bones and game.photo and game.photo.bones) then return end
-  local ok, bs = pcall(game.photo.bones)
-  if not ok or type(bs) ~= "table" then return end
-  local ns = math.max(0, math.floor(tonumber(bs.seq) or 0))
-  if ns == bone_world_seq and bone_world_resolved > 0 then return end
-  local rc = math.floor(tonumber(bs.resolved_count) or 0)
-  if rc < 0 then rc = 0 elseif rc > 19 then rc = 19 end
-  if type(bs.positions) == "table" then
-    for i = 1, 19 do
-      local p = bs.positions[i]
-      if type(p) == "table" and type(p.x) == "number" then
-        bone_world_pos[i] = { p.x, p.y, p.z }
-      end
-    end
-  end
-  local function assign_axis(dst_idx, v)
-    if type(v) == "table" and type(v.x) == "number" then
-      bone_sel_axes[dst_idx] = gmath.norm({ v.x, v.y, v.z }, bone_sel_axes[dst_idx])
-    end
-  end
-  assign_axis(1, bs.sel_x)
-  assign_axis(2, bs.sel_y)
-  assign_axis(3, bs.sel_z)
-  local rc_changed = (rc ~= bone_world_resolved)
-  bone_world_seq = ns
-  bone_world_resolved = rc
-  if rc_changed then update_gizmo_status() end
-end
-
 local function update_bookmark_info()
   if not W.bm_info then return end
   local b = bookmarks[bm_idx]
@@ -520,22 +405,6 @@ local function rebind_freecam_hotkey(key)
   if type(key) ~= "string" or key == "" then return end
   local ok, res = pcall(bsx.hotkey, key, function() apply_freecam(not freecam_active, true) end)
   if ok and res then freecam_hotkey_handle = res end
-end
-
-local function toggle_gizmo_visibility(on, via_hotkey)
-  gizmo_visible = on == true
-  if W.gizmo_show_cb then gizmo_panel:set_value(W.gizmo_show_cb, gizmo_visible) end
-  if not gizmo_visible then release_capture() end
-  push_gizmo_single(nil)
-  update_gizmo_status()
-  if via_hotkey then toast_msg(T("cb.gshow") .. ": " .. T(gizmo_visible and "state.on" or "state.off"), "info") end
-end
-
-local function rebind_gizmo_hotkey(key)
-  if gizmo_hotkey_handle then bsx.off(gizmo_hotkey_handle); gizmo_hotkey_handle = nil end
-  if type(key) ~= "string" or key == "" then return end
-  local ok, res = pcall(bsx.hotkey, key, function() toggle_gizmo_visibility(not gizmo_visible, true) end)
-  if ok and res then gizmo_hotkey_handle = res end
 end
 
 local function refresh_ui_state_line()
@@ -757,8 +626,8 @@ local function build_cam_tab(is_rebuild)
   panel:button(T("btn.save_ini"), function()
     if not (config.set and config.save) then return set_status(T("st.cfg_un")) end
     local cfg = {
-      FreeCamHotkey = freecam_hotkey, GizmoHotkey = gizmo_hotkey, FreeCamSpeed = freecam_speed,
-      FovDeg = fov_deg, RollDeg = roll_deg, WorldSpeed = world_speed, GizmoSensitivity = gizmo_sensitivity,
+      FreeCamHotkey = freecam_hotkey, GizmoHotkey = gizmo.hotkey, FreeCamSpeed = freecam_speed,
+      FovDeg = fov_deg, RollDeg = roll_deg, WorldSpeed = world_speed, GizmoSensitivity = gizmo.sensitivity,
       LetterboxEnabled = letterbox_enabled, LetterboxAspect = letterbox_aspect_idx, LetterboxBarPct = letterbox_bar_pct,
     }
     for k, v in pairs(cfg) do config.set("PhotoStudio", k, v) end
@@ -865,14 +734,9 @@ local function build_pose_tab()
     sync_pose_speed, sync_scrub_norm, sync_pose_stop_seq = 1.0, 0.0, sync_pose_stop_seq + 1
     active_entry_idx, active_clip_path = 0, ""
     sync_pose_time_sec, sync_pose_duration_sec, pose_ui_tick = 0.0, 0.0, 0
-    gizmo_root_off = { 0.0, 0.0, 0.0 }
-    for i = 1, 19 do gizmo_bones[i] = { 0.0, 0.0, 0.0 } end
-    sync_pose_widgets_from_state(); sync_gizmo_sliders_from_bone(); pending_yaw_tp = false
-    emit_pose_cmd(nil); push_pose_control(false); push_expr(); push_look(); emit_ik_clear(nil)
-    if world_ready and photo_api_avail.bones and game.photo and game.photo.clear_bones then
-      call_photo("clear_bones", game.photo.clear_bones)
-    end
-    push_gizmo_single(nil)
+    sync_pose_widgets_from_state(); pending_yaw_tp = false
+    emit_pose_cmd(nil); push_pose_control(false); push_expr(); push_look()
+    gizmo.reset_all(false)
     if photo_api_avail.transform then push_transform("reset") else apply_yaw_to_world() end
     update_sync_labels(); set_status(T("st.p_rst"))
   end)
@@ -909,95 +773,13 @@ local function build_pose_tab()
   pose_panel:end_section()
 end
 
-local function build_gizmo_section()
-  gizmo_panel:section(T("sec.giz"), false)
-  W.gizmo_status = gizmo_panel:text(T("st.giz_fmt", { n = bone_world_resolved, b = L.bones[gizmo_selected_idx] or T("bone.4"), st = T("gz.idle") }))
-  W.gizmo_show_cb = gizmo_panel:checkbox(T("cb.gshow"), gizmo_visible, function(on) toggle_gizmo_visibility(on, false) end)
-  gizmo_panel:same_line()
-  W.gizmo_drag_cb = gizmo_panel:checkbox(T("cb.gdrag"), gizmo_drag_enabled, function(on)
-    gizmo_drag_enabled = (on == true); if not gizmo_drag_enabled then release_capture() end
-  end)
-  gizmo_panel:same_line()
-  W.gizmo_hk = gizmo_panel:hotkey(T("hk"), gizmo_hotkey, function(nk)
-    gizmo_hotkey = nk; rebind_gizmo_hotkey(nk); set_status(T("st.g_hk", { key = tostring(nk) }))
-  end)
-  W.gizmo_mode = gizmo_panel:combo(T("c.cmode"), L.cmodes, gizmo_control_mode, function(idx)
-    gizmo_control_mode = idx; release_capture(); update_gizmo_status()
-  end)
-  W.anat_limits_cb = gizmo_panel:checkbox(T("cb.anat"), anatomical_limits, function(on)
-    anatomical_limits = (on == true)
-    if anatomical_limits then
-      for i = 1, 19 do gizmo_bones[i] = gmath.clamp_pyr_anatomical(i, gizmo_bones[i]) end
-      sync_gizmo_sliders_from_bone()
-    end
-    push_gizmo_full(); update_gizmo_status()
-  end)
-  W.ik_status = gizmo_panel:text(T("st.ik_off"))
-  W.gizmo_sens_sl = gizmo_panel:slider(T("sl.gsens"), 0.10, 2.00, gizmo_sensitivity, function(v)
-    gizmo_sensitivity = round2(clamp(v, 0.10, 2.00))
-  end)
-  W.gizmo_bone = gizmo_panel:combo(T("c.bone"), L.bones, gizmo_selected_idx, function(idx)
-    if gizmo_ui_suppress then return end
-    gizmo_selected_idx = idx; sync_gizmo_sliders_from_bone(); push_gizmo_single(nil)
-  end)
-  W.gizmo_axis = gizmo_panel:combo(T("c.ax"), L.axes, gizmo_axis_lock, function(idx) gizmo_axis_lock = idx end)
-  local function set_bone_axis(axis_idx, v)
-    if gizmo_ui_suppress then return end
-    local b = gizmo_bones[gizmo_selected_idx]
-    b[axis_idx] = round1(clamp(v, -180.0, 180.0))
-    if anatomical_limits then b = gmath.clamp_pyr_anatomical(gizmo_selected_idx, b); gizmo_bones[gizmo_selected_idx] = b end
-    push_gizmo_single(gizmo_selected_idx); update_gizmo_status()
-  end
-  W.gizmo_p = gizmo_panel:slider(T("sl.pit"), -180.0, 180.0, 0.0, function(v) set_bone_axis(1, v) end)
-  W.gizmo_y = gizmo_panel:slider(T("sl.yaw"), -180.0, 180.0, 0.0, function(v) set_bone_axis(2, v) end)
-  W.gizmo_r = gizmo_panel:slider(T("sl.rol"), -180.0, 180.0, 0.0, function(v) set_bone_axis(3, v) end)
-  W.gizmo_rx = gizmo_panel:slider(T("sl.rx"), -1.5, 1.5, gizmo_root_off[1], function(v)
-    if gizmo_ui_suppress then return end; gizmo_root_off[1] = round2(clamp(v, -1.5, 1.5)); push_gizmo_single(nil)
-  end)
-  W.gizmo_ry = gizmo_panel:slider(T("sl.ry"), -1.0, 1.0, gizmo_root_off[2], function(v)
-    if gizmo_ui_suppress then return end; gizmo_root_off[2] = round2(clamp(v, -1.0, 1.0)); push_gizmo_single(nil)
-  end)
-  W.gizmo_rz = gizmo_panel:slider(T("sl.rz"), -1.5, 1.5, gizmo_root_off[3], function(v)
-    if gizmo_ui_suppress then return end; gizmo_root_off[3] = round2(clamp(v, -1.5, 1.5)); push_gizmo_single(nil)
-  end)
-  gizmo_panel:button(T("btn.rst_b"), function()
-    gizmo_bones[gizmo_selected_idx] = { 0.0, 0.0, 0.0 }
-    if gizmo_selected_idx == 1 then gizmo_root_off = { 0.0, 0.0, 0.0 } end
-    local ch = gmath.ik_slot_to_chain[gizmo_selected_idx]
-    if ch ~= nil then emit_ik_clear(ch) end
-    sync_gizmo_sliders_from_bone(); push_gizmo_single(gizmo_selected_idx)
-  end)
-  gizmo_panel:same_line()
-  gizmo_panel:button(T("btn.mir"), function()
-    gmath.mirror_bones(gizmo_bones, gizmo_selected_idx, catalog.lr_pairs)
-    sync_gizmo_sliders_from_bone(); push_gizmo_full()
-    toast_msg(T("btn.mir"), "info")
-  end)
-  gizmo_panel:same_line()
-  gizmo_panel:button(T("btn.rst_a"), function()
-    gizmo_root_off = { 0.0, 0.0, 0.0 }
-    for i = 1, 19 do gizmo_bones[i] = { 0.0, 0.0, 0.0 } end
-    emit_ik_clear(nil)
-    if world_ready and photo_api_avail.bones and game.photo and game.photo.clear_bones then
-      call_photo("clear_bones", game.photo.clear_bones)
-    end
-    push_gizmo_single(nil)
-    sync_gizmo_sliders_from_bone(); toast_msg(T("btn.rst_a"), "info")
-  end)
-  gizmo_panel:same_line()
-  gizmo_panel:button(T("btn.clr_ik"), function()
-    emit_ik_clear(nil); toast_msg(T("btn.clr_ik"), "info")
-  end)
-  gizmo_panel:end_section()
-end
-
 local function build_world_tab(is_rebuild)
   -- Tab 3: Lights & World
   if is_rebuild then
     lights.set_translator(T); lights.build_ui(world_panel)
     dof_mod.attach_env_section(world_panel)
     wind_mod.build_ui(world_panel)
-    sync_gizmo_sliders_from_bone(); update_bookmark_info(); refresh_ui_state_line(); update_sync_labels()
+    gizmo.sync_sliders(); update_bookmark_info(); refresh_ui_state_line(); update_sync_labels()
   else
     lights.setup(bsx, game, gmath, { panel = world_panel, T = T, is_world_ready = function() return world_ready end, toast = toast_msg })
     dof_mod.attach_env_section(world_panel)
@@ -1013,7 +795,7 @@ local function build_ui(is_rebuild)
   W = {}
   build_cam_tab(is_rebuild)
   build_pose_tab()
-  build_gizmo_section()
+  gizmo.build_ui(pose_panel)
   build_world_tab(is_rebuild)
 end
 
@@ -1052,7 +834,7 @@ local function capture_all_scene()
     yaw_deg = sync_yaw_deg, offset_x = sync_offset_x, offset_z = sync_offset_z,
     dof_override = ds.override, dof_enabled = ds.enabled, dof_focus = ds.focus, dof_focal = ds.focal, dof_aperture = ds.aperture, dof_bokeh = ds.bokeh,
     time_idx = ds.time_idx, weather_idx = ds.weather_idx, env_applied = ds.env_applied,
-    anatomical_limits = anatomical_limits, root_off = gizmo_root_off, bones = gizmo_bones, ik_targets = ik_targets,
+    anatomical_limits = gizmo.anatomical_limits, root_off = gizmo.root_off, bones = gizmo.bones, ik_targets = gizmo.ik_targets,
     cloth = wind_mod.CL, lights = lights.export_state(),
   }, cam_pose, pp)
 end
@@ -1110,30 +892,8 @@ local function apply_all_scene(tbl, sc)
     end
     local b_src = type(tbl.bones) == "table" and tbl.bones or (type(tbl.root_off) == "table" and tbl or nil)
     if b_src then
-      if type(b_src.anatomical_limits) == "boolean" then
-        anatomical_limits = b_src.anatomical_limits; gizmo_panel:set_value(W.anat_limits_cb, anatomical_limits)
-      end
-      catalog.apply_custom_bones({ root_off = b_src.root_off, bones = b_src.pyr or b_src.bones }, gizmo_root_off, gizmo_bones, clamp, round1, round2)
       local pp = (world_ready and game.player_position) and game.player_position() or nil
-      ik_targets = presets.resolve_ik_targets(b_src, pp)
-      local n_ik = 0
-      if world_ready and photo_api_avail.bones and game.photo and game.photo.clear_ik then
-        call_photo("clear_ik", game.photo.clear_ik, nil)
-      end
-      for c = 0, 4 do
-        if ik_targets[c] and ik_targets[c].active then
-          n_ik = n_ik + 1
-          if world_ready and photo_api_avail.bones and game.photo and game.photo.set_ik_target then
-            local p = ik_targets[c].pos
-            call_photo("set_ik_target", game.photo.set_ik_target, c + 1, p[1], p[2], p[3])
-          end
-        end
-      end
-      if W.ik_status then
-        gizmo_panel:set_text(W.ik_status, n_ik > 0 and T("st.ik_pin", { n = n_ik }) or T("st.ik_off"))
-      end
-      sync_gizmo_sliders_from_bone()
-      push_gizmo_full()
+      gizmo.import_scene(b_src, presets.resolve_ik_targets, pp)
     end
     update_sync_labels()
   end
@@ -1151,10 +911,10 @@ presets.setup(bsx, config, {
 -- Unified bsx.draw canvas + grid/letterbox + 3D light handles + 3D ray-plane RGB ring gizmo interaction
 local function update_and_draw_canvas()
   local grid_on = presets.is_grid_enabled()
-  local active_now = letterbox_enabled or grid_on or gizmo_visible or lights.is_visible()
+  local active_now = letterbox_enabled or grid_on or gizmo.visible or lights.is_visible()
   if not active_now then
     if draw_was_active then draw_was_active = false; if bsx.draw and bsx.draw.clear then pcall(bsx.draw.clear) end end
-    release_capture(); prev_mouse_left = false; return
+    release_capture(); gizmo.clear_mouse(); return
   end
   draw_was_active = true
   if bsx.draw and bsx.draw.clear then bsx.draw.clear() end
@@ -1180,49 +940,25 @@ local function update_and_draw_canvas()
   local w2s = (world_ready and game.camera and game.camera.world_to_screen) and game.camera.world_to_screen or nil
   local cam_pose = (world_ready and game.camera and game.camera.pose) and game.camera.pose() or nil
   local unproj = (world_ready and game.camera and game.camera.unproject_ray) and game.camera.unproject_ray or nil
-  local l_out = lights.step_canvas(mouse, w2s, cam_pose, unproj, bsx.draw, world_ready, gizmo_sensitivity)
+  local l_out = lights.step_canvas(mouse, w2s, cam_pose, unproj, bsx.draw, world_ready, gizmo.sensitivity)
   if l_out.started then
-    if game.input and game.input.set_capture and pcall(game.input.set_capture, { mouse = true, camera = true }) then input_captured = true end
-  elseif l_out.released and drag_axis == 0 then
+    acquire_capture()
+  elseif l_out.released and not gizmo.is_dragging() then
     release_capture()
   end
 
-  if not gizmo_visible then
+  if not gizmo.step_canvas(mouse, w2s, cam_pose, unproj, l_out) then
     if not l_out.dragging then release_capture() end
-    prev_mouse_left = false; return
   end
-
-  local out = gmath.step_gizmo_canvas({
-    mouse = mouse, w2s = w2s, cam_pose = cam_pose, unproj = unproj, draw = bsx.draw,
-    world_ready = world_ready, mode = gizmo_control_mode,
-    drag_enabled = gizmo_drag_enabled and not (l_out.dragging or l_out.consumed_click),
-    sel_idx = gizmo_selected_idx, bone_world_pos = bone_world_pos, sel_axes = bone_sel_axes,
-    bones = gizmo_bones, root_off = gizmo_root_off, parents = catalog.bone_parents, names = L.bones,
-    ik_targets = ik_targets, drag_axis = drag_axis, drag_state = drag_state, hover_axis = hover_axis,
-    hover_bone = hover_bone, prev_mleft = prev_mouse_left, sens = gizmo_sensitivity,
-    anat_limits = anatomical_limits, axis_lock = gizmo_axis_lock, seg_dist_fn = catalog.point_to_seg_dist,
-  })
-  drag_axis, drag_state, hover_axis, hover_bone, prev_mouse_left = out.drag_axis, out.drag_state, out.hover_axis, out.hover_bone, out.prev_mleft
-  if out.sel_idx ~= gizmo_selected_idx then gizmo_selected_idx = out.sel_idx; sync_gizmo_sliders_from_bone() end
-  local act = out.action
-  if act then
-    if act.kind == "release" then release_capture(); push_gizmo_single(gizmo_selected_idx); update_gizmo_status()
-    elseif act.kind == "started" then
-      if game.input and game.input.set_capture and pcall(game.input.set_capture, { mouse = true, camera = true }) then input_captured = true end
-      update_gizmo_status()
-    elseif act.kind == "select" then push_gizmo_single(nil); update_gizmo_status()
-    elseif act.kind == "ik" then emit_ik_set(act.chain, act.pos)
-    elseif act.kind == "root" then gizmo_root_off = act.root; sync_gizmo_sliders_from_bone(); push_gizmo_single(nil)
-    elseif act.kind == "pyr" then gizmo_bones[gizmo_selected_idx] = act.pyr; sync_gizmo_sliders_from_bone(); push_gizmo_single(gizmo_selected_idx) end
-  elseif out.status_dirty then update_gizmo_status() end
 end
 
 refresh_photo_availability()
-update_sync_labels(); update_gizmo_status(); refresh_ui_state_line()
+update_sync_labels(); gizmo.update_status(); refresh_ui_state_line()
 
 pcall(bsx.on, "language_changed", function()
   presets.set_translator(T)
   lights.set_translator(T)
+  gizmo.set_translator(T)
   L = catalog.build_locale_caches(T)
   panel:set_title(T("t.cam"))
   pose_panel:set_title(T("t.cp"))
@@ -1244,7 +980,7 @@ local function reset_state()
   active_entry_idx, active_clip_path, sync_scrub_norm = 0, "", 0.0
   if was_pose_active then emit_pose_cmd(nil) end
   release_capture()
-  emit_ik_clear(nil)
+  gizmo.emit_ik_clear(nil)
   if was_ready or had_wind_ov then wind_mod.reset(false) end
   lights.reset_on_world_leave()
   if game.photo and game.photo.reset then pcall(game.photo.reset) end
@@ -1269,7 +1005,7 @@ local function on_world_entered()
   wr_poll_tick, pose_ui_last_uptime = 0, nil
   photo_err_logged = {}
   refresh_photo_availability()
-  rebind_freecam_hotkey(freecam_hotkey); rebind_gizmo_hotkey(gizmo_hotkey); load_bookmarks_disk()
+  rebind_freecam_hotkey(freecam_hotkey); gizmo.rebind_hotkey(); load_bookmarks_disk()
   if freecam_speed ~= 20.0 then game.camera.set_free_cam_speed(freecam_speed) end
   if roll_deg ~= 0.0 then game.camera.set_roll(roll_deg) end
   if world_speed_active then apply_world_speed_state(world_speed, world_frozen, false, nil) end
@@ -1331,15 +1067,11 @@ bsx.on("frame", function()
   else
     pose_ui_last_uptime = nil
   end
-  if drag_axis == 0 then
+  if not gizmo.is_dragging() then
     status_poll_tick = status_poll_tick + 1
     if status_poll_tick >= 12 then status_poll_tick = 0; poll_photo_status() end
   end
-  if gizmo_visible then
-    bones_poll_tick = bones_poll_tick + 1
-    local b_int = (drag_axis == 0) and 4 or 8
-    if bones_poll_tick >= b_int then bones_poll_tick = 0; poll_photo_bones() end
-  end
+  gizmo.tick_bones_poll()
   if yaw_tp_cooldown > 0 then yaw_tp_cooldown = yaw_tp_cooldown - 1 end
   if pending_yaw_tp and world_ready and not photo_api_avail.transform and yaw_tp_cooldown == 0 then
     pending_yaw_tp = false; yaw_tp_cooldown = 20; apply_yaw_to_world()
@@ -1363,7 +1095,7 @@ end)
 
 function on_unload()
   release_capture()
-  emit_ik_clear(nil)
+  gizmo.emit_ik_clear(nil)
   world_speed, world_frozen, world_speed_active = 1.0, false, false
   if lua_world_speed_pushed and world_ready and game.world and game.world.set_game_speed then
     pcall(game.world.set_game_speed, nil); lua_world_speed_pushed = false

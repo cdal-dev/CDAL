@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ a52a578b -->
+<!-- translated from STUDIO.md @ f6e997aa -->
 # CDAL Studio : porter ou commencer un mod dans une seule fenêtre
 
 > Cette page a été traduite automatiquement. La [version anglaise](../STUDIO.md) fait foi ; signalez une erreur dans #porting-help sur le Discord de CDAL. Les pages vers lesquelles elle renvoie sont en anglais, sauf celles marquées en français.
@@ -188,7 +188,7 @@ En haut, **Vérifier** affiche **Entièrement porté** ou **Partiellement porté
 
 Les lignes rouges doivent être corrigées avant de publier. Les jaunes méritent un coup d’œil. Chaque ligne nomme le fichier et la ligne où elle a trouvé le problème. L’étape calcule aussi, d’après les fonctions que vous utilisez, la ligne **« Requires CDAL x.y »** pour la page de votre mod, et la compare avec le `cdal.dll` de votre jeu : si le vôtre est plus ancien, elle le dit avant que vous testiez. **Copier comme liste de contrôle** donne la liste en Markdown pour votre pull request ou votre agent.
 
-Les scripts Lua vérifient `script.json`, les ensembles synchronisés `uses`/`needs_ids`, les catalogues `locales/*.json` et les ID manquants ou retirés.
+Les scripts Lua vérifient `script.json`, les ensembles synchronisés `uses`/`needs_ids` (y compris `"photo"`), les catalogues `locales/*.json`, les appels `game.photo.*` et les ID manquants ou retirés.
 
 #### Le compiler et le mettre dans le jeu
 
