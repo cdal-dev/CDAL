@@ -1,0 +1,320 @@
+Pike	Pike Ai Surprise Move Walk Loop	cd_phm_pike_00_01_ai_surprise_move_walk_b_ing_00.paa
+Pike	Pike Ai Surprise Move Walk Start (1)	cd_phm_pike_00_01_ai_surprise_move_walk_b_stt_01.paa
+Pike	Pike Ai Surprise Move Walk Start (2)	cd_phm_pike_00_01_ai_surprise_move_walk_b_stt_02.paa
+Pike	Pike Attack Move	cd_phm_pike_01_01_att_normal_move_a_000.paa
+Pike	Pike Bomb Cower Loop	01_npc/cd_phm_pike_00_01_nor_std_bomb_cower_ing_00.paa
+Pike	Pike Doze	cd_phm_pike_00_01_nor_base_std_doze_00.paa
+Pike	Pike Idle	cd_phm_pike_00_01_nor_std_idle_00.paa
+Pike	Pike Idle Motionless	cd_phm_pike_00_01_nor_std_idle_motionless_00.paa
+Pike	Pike Idle Search	cd_phm_pike_00_01_nor_std_idle_search_00.paa
+Pike	Pike Idle Search Loop	cd_phm_pike_00_01_nor_std_idle_search_ing_00.paa
+Pike	Pike Idle Short	cd_phm_pike_00_01_nor_std_idle_short_00.paa
+Pike	Pike Move Run F Loop	cd_phm_pike_00_01_nor_move_run_f_ing_00.paa
+Pike	Pike Move Run Fd Loop (1)	cd_phm_pike_00_01_nor_move_run_fd_25_ing_00.paa
+Pike	Pike Move Run Fd Loop (2)	cd_phm_pike_00_01_nor_move_run_fd_50_ing_00.paa
+Pike	Pike Move Run Fu Loop (1)	cd_phm_pike_00_01_nor_move_run_fu_25_ing_00.paa
+Pike	Pike Move Run Fu Loop (2)	cd_phm_pike_00_01_nor_move_run_fu_50_ing_00.paa
+Pike	Pike Move Run Turn180l	01_npc/cd_phm_pike_00_01_nor_move_run_turn180l_00.paa
+Pike	Pike Move Run Turn180r	01_npc/cd_phm_pike_00_01_nor_move_run_turn180r_00.paa
+Pike	Pike Move Run Turn90l Start	cd_phm_pike_00_01_nor_move_run_turn90l_stt_00.paa
+Pike	Pike Move Run Turn90r Start	cd_phm_pike_00_01_nor_move_run_turn90r_stt_00.paa
+Pike	Pike Move Runfast F Loop	cd_phm_pike_00_01_nor_move_runfast_f_ing_00.paa
+Pike	Pike Move Runfast Fd Loop (1)	cd_phm_pike_00_01_nor_move_runfast_fd_25_ing_00.paa
+Pike	Pike Move Runfast Fd Loop (2)	cd_phm_pike_00_01_nor_move_runfast_fd_50_ing_00.paa
+Pike	Pike Move Runfast Fu Loop (1)	cd_phm_pike_00_01_nor_move_runfast_fu_25_ing_00.paa
+Pike	Pike Move Runfast Fu Loop (2)	cd_phm_pike_00_01_nor_move_runfast_fu_50_ing_00.paa
+Pike	Pike Move Walk F Loop	cd_phm_pike_00_01_nor_move_walk_f_ing_00.paa
+Pike	Pike Move Walk F Start 180l	cd_phm_pike_00_01_nor_move_walk_f_stt_180l_00.paa
+Pike	Pike Move Walk F Start 180r	cd_phm_pike_00_01_nor_move_walk_f_stt_180r_00.paa
+Pike	Pike Move Walk F Start 90l	cd_phm_pike_00_01_nor_move_walk_f_stt_90l_00.paa
+Pike	Pike Move Walk F Start 90r	cd_phm_pike_00_01_nor_move_walk_f_stt_90r_00.paa
+Pike	Pike Move Walk Fd Loop (1)	cd_phm_pike_00_01_nor_move_walk_fd_25_ing_00.paa
+Pike	Pike Move Walk Fd Loop (2)	cd_phm_pike_00_01_nor_move_walk_fd_50_ing_00.paa
+Pike	Pike Move Walk Fu Loop (1)	cd_phm_pike_00_01_nor_move_walk_fu_25_ing_00.paa
+Pike	Pike Move Walk Fu Loop (2)	cd_phm_pike_00_01_nor_move_walk_fu_50_ing_00.paa
+Pike	Pike Move Walk S Loop	cd_phm_pike_00_01_nor_move_walk_s_ing_00.paa
+Pike	Pike Move Walk Turn180l	01_npc/cd_phm_pike_00_01_nor_move_walk_turn180l_00.paa
+Pike	Pike Move Walk Turn180r	01_npc/cd_phm_pike_00_01_nor_move_walk_turn180r_00.paa
+Pike	Pike Move Walkfast Bl Loop	cd_phm_pike_00_01_nor_move_walkfast_bl_ing_00.paa
+Pike	Pike Move Walkfast Br Loop	cd_phm_pike_00_01_nor_move_walkfast_br_ing_00.paa
+Pike	Pike Move Walkfast F Loop	cd_phm_pike_00_01_nor_move_walkfast_f_ing_00.paa
+Pike	Pike Move Walkfast Fd Loop (1)	cd_phm_pike_00_01_nor_move_walkfast_fd_25_ing_00.paa
+Pike	Pike Move Walkfast Fd Loop (2)	cd_phm_pike_00_01_nor_move_walkfast_fd_50_ing_00.paa
+Pike	Pike Move Walkfast Fl Loop	cd_phm_pike_00_01_nor_move_walkfast_fl_ing_00.paa
+Pike	Pike Move Walkfast Fr Loop	cd_phm_pike_00_01_nor_move_walkfast_fr_ing_00.paa
+Pike	Pike Move Walkfast Fu Loop (1)	cd_phm_pike_00_01_nor_move_walkfast_fu_25_ing_00.paa
+Pike	Pike Move Walkfast Fu Loop (2)	cd_phm_pike_00_01_nor_move_walkfast_fu_50_ing_00.paa
+Pike	Pike Move Walkfast L Loop	cd_phm_pike_00_01_nor_move_walkfast_l_ing_00.paa
+Pike	Pike Move Walkfast Loop	cd_phm_pike_00_01_nor_move_walkfast_b_ing_00.paa
+Pike	Pike Move Walkfast R Loop	cd_phm_pike_00_01_nor_move_walkfast_r_ing_00.paa
+Pike	Pike Stand Idle (1)	cd_phm_pike_00_01_normal_stand_idle_000.paa
+Pike	Pike Stand Idle (2)	cd_phm_pike_01_01_normal_stand_idle_000.paa
+Pike	Pike Stand Idle Change (1)	cd_phm_pike_00_01_normal_stand_idle_change_01_01_000.paa
+Pike	Pike Stand Idle Change (2)	cd_phm_pike_01_01_normal_stand_idle_change_00_01_000.paa
+Pike	Pike Stand Turn L (1)	cd_phm_pike_00_01_normal_stand_turn_l_180_000.paa
+Pike	Pike Stand Turn L (2)	cd_phm_pike_00_01_normal_stand_turn_l_90_000.paa
+Pike	Pike Stand Turn R (1)	cd_phm_pike_00_01_normal_stand_turn_r_180_000.paa
+Pike	Pike Stand Turn R (2)	cd_phm_pike_00_01_normal_stand_turn_r_90_000.paa
+Pike	Pike Status Bump Move Push Bl	cd_phm_pike_00_01_abn_bump_move_push_bl_00.paa
+Pike	Pike Status Bump Move Push Br	cd_phm_pike_00_01_abn_bump_move_push_br_00.paa
+Pike	Pike Status Bump Move Push L	cd_phm_pike_00_01_abn_bump_move_push_l_00.paa
+Pike	Pike Status Bump Move Push R	cd_phm_pike_00_01_abn_bump_move_push_r_00.paa
+Pike	Pike Status Idle Avoid Approach L	cd_phm_pike_00_01_abn_std_idle_avoid_b_approach_l_00.paa
+Pike	Pike Status Idle Avoid Approach R	cd_phm_pike_00_01_abn_std_idle_avoid_b_approach_r_00.paa
+Pike	Pike Status Idle Avoid F Approach L	cd_phm_pike_00_01_abn_std_idle_avoid_f_approach_l_00.paa
+Pike	Pike Status Idle Avoid F Approach R	cd_phm_pike_00_01_abn_std_idle_avoid_f_approach_r_00.paa
+Pike	Pike Status Idle Avoid F Bump	cd_phm_pike_00_01_abn_std_idle_avoid_f_bump_b_00.paa
+Pike	Pike Status Idle Avoid L Approach F	cd_phm_pike_00_01_abn_std_idle_avoid_l_approach_f_00.paa
+Pike	Pike Status Idle Avoid L Bump R	cd_phm_pike_00_01_abn_std_idle_avoid_l_bump_r_00.paa
+Pike	Pike Status Idle Avoid R Approach F	cd_phm_pike_00_01_abn_std_idle_avoid_r_approach_f_00.paa
+Pike	Pike Status Idle Avoid R Bump L	cd_phm_pike_00_01_abn_std_idle_avoid_r_bump_l_00.paa
+Pike	Pike Watchover Far Idle (1)	cd_phm_pike_00_01_nor_std_watchover_far_idle_00.paa
+Pike	Pike Watchover Far Idle (2)	cd_phm_pike_00_01_nor_std_watchover_far_idle_01.paa
+Spear Combat	Boss Spear Attack Coma Move F	cd_phm_boss_spear_01_01_att_coma_move_f_00.paa
+Spear Combat	Boss Spear Attack Move F Rush	cd_phm_boss_spear_01_01_att_move_f_rush_00.paa
+Spear Combat	Link Darkguide Spear Attack Throw Move F	cd_phm_lk_darkguide_spr_01_01_att_throw_lk_move_f_00.paa
+Spear Combat	Link Moonhead Spear Attack Throw	cd_phm_lk_moonhead_spr_01_01_att_nor_lk_throw_00.paa
+Spear Combat	Link Phw Spear Attack Fin Com 1 Swing	cd_phm_lk_phw_spear_01_01_nor_att_fin_com_1_swing_00.paa
+Spear Combat	Link Phw Spear Attack Fin Com 2 Hit	cd_phm_lk_phw_spear_01_01_nor_att_fin_com_2_hit_00.paa
+Spear Combat	Link Phw Spear Attack Fin Comhard 2 Hit	cd_phm_lk_phw_spear_01_01_nor_att_fin_comhard_2_hit_00.paa
+Spear Combat	Link Phw Spear Attack Fin Runatt Swing	cd_phm_lk_phw_spear_01_01_nor_att_fin_runatt_swing_00.paa
+Spear Combat	Link Spear Attack Charge Move Push	cd_phm_lk_phm_spr_01_01_att_charge_move_lk_push_00.paa
+Spear Combat	Link Spear Attack Charge Move Throw	cd_phm_lk_phm_spr_01_01_att_charge_move_lk_throw_00.paa
+Spear Combat	Link Spear Attack Move Throw	cd_phm_lk_phm_spr_01_01_att_move_lk_throw_00.paa
+Spear Combat	Spear Air Move Jump Thrust Loop (1)	cd_phm_spr_01_01_air_move_jump_thrust_ing_00.paa
+Spear Combat	Spear Air Move Jump Thrust Loop (2)	cd_phm_spr_01_01_air_move_jump_thrust_ing_01.paa
+Spear Combat	Spear Air Move Jump Thrust Loop (3)	cd_phm_spr_01_01_air_move_jump_thrust_ing_02.paa
+Spear Combat	Spear Attack Charge Move F	cd_phm_spr_01_01_att_charge_move_f_00.paa
+Spear Combat	Spear Attack Charge Move F Loop	cd_phm_spr_01_01_att_charge_move_f_ing_00.paa
+Spear Combat	Spear Attack Charge Move F Thrust Loop	cd_phm_spr_01_01_att_charge_move_f_thrust_ing_00.paa
+Spear Combat	Spear Attack Charge Move Link Push	cd_phm_spr_01_01_att_charge_move_lk_push_00.paa
+Spear Combat	Spear Attack Charge Move Link Throw	cd_phm_spr_01_01_att_charge_move_lk_throw_00.paa
+Spear Combat	Spear Attack Coma 1 Move F Swing	cd_phm_spr_01_01_nor_att_coma_1_move_f_swing_00.paa
+Spear Combat	Spear Attack Coma 2 Move F	cd_phm_spr_01_01_att_coma_2_move_f_00.paa
+Spear Combat	Spear Attack Coma 2 Move F Thrust	cd_phm_spr_01_01_nor_att_coma_2_move_f_thrust_00.paa
+Spear Combat	Spear Attack Coma 3 Move F	cd_phm_spr_01_01_att_coma_3_move_f_00.paa
+Spear Combat	Spear Attack Comb 1 Move F Thrust	cd_phm_spr_01_01_nor_att_comb_1_move_f_thrust_00.paa
+Spear Combat	Spear Attack Comb 2 Move F	cd_phm_spr_01_01_att_comb_2_move_f_00.paa
+Spear Combat	Spear Attack Comb 2 Move F Swing	cd_phm_spr_01_01_nor_att_comb_2_move_f_swing_00.paa
+Spear Combat	Spear Attack Comb 3 Move F Bash	cd_phm_spr_01_01_nor_att_comb_3_move_f_bash_00.paa
+Spear Combat	Spear Attack Comc 1 Move F Thrust	cd_phm_spr_01_01_nor_att_comc_1_move_f_thrust_00.paa
+Spear Combat	Spear Attack Comc 2 Move F Thrust	cd_phm_spr_01_01_nor_att_comc_2_move_f_thrust_00.paa
+Spear Combat	Spear Attack Comc 3 Move F Thrust	cd_phm_spr_01_01_nor_att_comc_3_move_f_thrust_00.paa
+Spear Combat	Spear Attack Comd 1 Move F Thrust	cd_phm_spr_01_01_nor_att_comd_1_move_f_thrust_00.paa
+Spear Combat	Spear Attack Comd 2 Move F Swing	cd_phm_spr_01_01_nor_att_comd_2_move_f_swing_00.paa
+Spear Combat	Spear Attack Comd 3 Move F Swing	cd_phm_spr_01_01_nor_att_comd_3_move_f_swing_00.paa
+Spear Combat	Spear Attack Fin Coma 1 Move F Kick	cd_phm_spr_01_01_att_nor_fin_coma_1_move_f_kick_00.paa
+Spear Combat	Spear Attack Fin Dasha 1 Move F Swing	cd_phm_spr_01_01_att_nor_fin_dasha_1_move_f_swing_00.paa
+Spear Combat	Spear Attack Fin Dasha 1 Move F Trust	cd_phm_spr_01_01_att_nor_fin_dasha_1_move_f_trust_00.paa
+Spear Combat	Spear Attack Link Antumbraarchon Deflect	cd_phm_spr_01_01_nor_att_lk_antumbraarchon_deflect_00.paa
+Spear Combat	Spear Attack Link Antumbraspear Deflect	cd_phm_spr_01_01_nor_att_lk_antumbraspear_deflect_00.paa
+Spear Combat	Spear Attack Link Antumbrasword Deflect	cd_phm_spr_01_01_nor_att_lk_antumbrasword_deflect_00.paa
+Spear Combat	Spear Attack Link Armorgoblin Deflect	cd_phm_spr_01_01_nor_att_lk_armorgoblin_deflect_00.paa
+Spear Combat	Spear Attack Link Ator Deflect	cd_phm_spr_01_01_nor_att_lk_ator_deflect_00.paa
+Spear Combat	Spear Attack Link Bastier Deflect	cd_phm_spr_01_01_nor_att_lk_bastier_deflect_00.paa
+Spear Combat	Spear Attack Link Bastion Awaken Deflect	cd_phm_spr_01_01_nor_att_lk_bastion_awaken_deflect_00.paa
+Spear Combat	Spear Attack Link Broken Armor2 Deflect	cd_phm_spr_01_01_nor_att_lk_broken_armor2_deflect_00.paa
+Spear Combat	Spear Attack Link Bushdevil Deflect	cd_phm_spr_01_01_nor_att_lk_bushdevil_deflect_00.paa
+Spear Combat	Spear Attack Link Catfish Deflect	cd_phm_spr_01_01_nor_att_lk_catfish_deflect_00.paa
+Spear Combat	Spear Attack Link Darklord Deflect	cd_phm_spr_01_01_nor_att_lk_darklord_deflect_00.paa
+Spear Combat	Spear Attack Link Deerila Deflect	cd_phm_spr_01_01_nor_att_lk_deerila_deflect_00.paa
+Spear Combat	Spear Attack Link Deerking Deflect	cd_phm_spr_01_01_nor_att_lk_deerking_deflect_00.paa
+Spear Combat	Spear Attack Link Flamemyurdin Deflect	cd_phm_spr_01_01_nor_att_lk_flamemyurdin_deflect_00.paa
+Spear Combat	Spear Attack Link Forgettengeneral Deflect	cd_phm_spr_01_01_nor_att_lk_forgettengeneral_deflect_00.paa
+Spear Combat	Spear Attack Link Goyen Deflect	cd_phm_spr_01_01_nor_att_lk_goyen_deflect_00.paa
+Spear Combat	Spear Attack Link Gregor Deflect	cd_phm_spr_01_01_nor_att_lk_gregor_deflect_00.paa
+Spear Combat	Spear Attack Link Gwen Deflect	cd_phm_spr_01_01_nor_att_lk_gwen_deflect_00.paa
+Spear Combat	Spear Attack Link Hardptm Deflect	cd_phm_spr_01_01_nor_att_lk_hardptm_deflect_00.paa
+Spear Combat	Spear Attack Link Harkan Deflect	cd_phm_spr_01_01_nor_att_lk_harkan_deflect_00.paa
+Spear Combat	Spear Attack Link Hemonbeindel Deflect	cd_phm_spr_01_01_nor_att_lk_hemonbeindel_deflect_00.paa
+Spear Combat	Spear Attack Link Impboss Deflect	cd_phm_spr_01_01_nor_att_lk_impboss_deflect_00.paa
+Spear Combat	Spear Attack Link Machine Deerila Deflect	cd_phm_spr_01_01_nor_att_lk_machine_deerila_deflect_00.paa
+Spear Combat	Spear Attack Link Machinemantis Deflect	cd_phm_spr_01_01_nor_att_lk_machinemantis_deflect_00.paa
+Spear Combat	Spear Attack Link Machinetank Deflect	cd_phm_spr_01_01_nor_att_lk_machinetank_deflect_00.paa
+Spear Combat	Spear Attack Link Matthias Deflect	cd_phm_spr_01_01_nor_att_lk_matthias_deflect_00.paa
+Spear Combat	Spear Attack Link Merrick Deflect	cd_phm_spr_01_01_nor_att_lk_merrick_deflect_00.paa
+Spear Combat	Spear Attack Link Muscan Deflect	cd_phm_spr_01_01_nor_att_lk_phm_muscan_deflect_00.paa
+Spear Combat	Spear Attack Link Myurdin Deflect	cd_phm_spr_01_01_nor_att_lk_myurdin_deflect_00.paa
+Spear Combat	Spear Attack Link Northernwarrior Deflect	cd_phm_spr_01_01_nor_att_lk_northernwarrior_deflect_00.paa
+Spear Combat	Spear Attack Link Ptm Koo Deflect	cd_phm_spr_01_01_nor_att_lk_ptm_koo_deflect_00.paa
+Spear Combat	Spear Attack Link Ragingtempest Deflect	cd_phm_spr_01_01_nor_att_lk_ragingtempest_deflect_00.paa
+Spear Combat	Spear Attack Link Redknight Deflect	cd_phm_spr_01_01_nor_att_lk_redknight_deflect_00.paa
+Spear Combat	Spear Attack Link Regglinmaster Deflect	cd_phm_spr_01_01_nor_att_lk_regglinmaster_deflect_00.paa
+Spear Combat	Spear Attack Link Satyros Deflect	cd_phm_spr_01_01_nor_att_lk_satyros_deflect_00.paa
+Spear Combat	Spear Attack Link Siverarmor Deflect	cd_phm_spr_01_01_nor_att_lk_siverarmor_deflect_00.paa
+Spear Combat	Spear Attack Link Spiderqueen Deflect	cd_phm_spr_01_01_nor_att_lk_spiderqueen_deflect_00.paa
+Spear Combat	Spear Attack Link Splithorn Deflect	cd_phm_spr_01_01_nor_att_lk_splithorn_deflect_00.paa
+Spear Combat	Spear Attack Link Tarandus Deflect	cd_phm_spr_01_01_nor_att_lk_tarandus_deflect_00.paa
+Spear Combat	Spear Attack Link Tristan Deflect	cd_phm_spr_01_01_nor_att_lk_tristan_deflect_00.paa
+Spear Combat	Spear Attack Link Trukan Deflect	cd_phm_spr_01_01_nor_att_lk_trukan_deflect_00.paa
+Spear Combat	Spear Attack Link Voidknight Deflect	cd_phm_spr_01_01_nor_att_lk_voidknight_deflect_00.paa
+Spear Combat	Spear Attack Link Whitebear Deflect	cd_phm_spr_01_01_nor_att_lk_whitebear_deflect_00.paa
+Spear Combat	Spear Attack Move F Comd 1 Swing	cd_phm_spr_01_01_att_nor_move_f_comd_1_swing_00.paa
+Spear Combat	Spear Attack Move F Comd 2 Swing	cd_phm_spr_01_01_att_nor_move_f_comd_2_swing_00.paa
+Spear Combat	Spear Attack Move F Come 1 Swing	cd_phm_spr_01_01_att_nor_move_f_come_1_swing_00.paa
+Spear Combat	Spear Attack Move F Come 2 Thrust	cd_phm_spr_01_01_att_nor_move_f_come_2_thrust_00.paa
+Spear Combat	Spear Attack Move F Downthrust	cd_phm_spr_01_01_att_nor_move_f_downthrust_00.paa
+Spear Combat	Spear Attack Move F Jumpatt Thrust	cd_phm_spr_01_01_nor_att_move_f_jumpatt_thrust_00.paa
+Spear Combat	Spear Attack Move F Jumpatt Thrust Loop	cd_phm_spr_01_01_nor_att_move_f_jumpatt_thrust_ing_00.paa
+Spear Combat	Spear Attack Move F Jumpspinatt	cd_phm_spr_01_01_nor_att_move_f_jumpspinatt_00.paa
+Spear Combat	Spear Attack Move F Kick 3stepkick	cd_phm_spr_01_01_att_nor_move_f_kick_3stepkick_00.paa
+Spear Combat	Spear Attack Move F Kick Spearkick	cd_phm_spr_01_01_att_nor_move_f_kick_spearkick_00.paa
+Spear Combat	Spear Attack Move F Right Hand Throw Loop (1)	cd_phm_spear_01_01_att_normal_move_f_handr_throw_05_ing_000.paa
+Spear Combat	Spear Attack Move F Right Hand Throw Loop (2)	cd_phm_spear_01_01_att_normal_move_f_handr_throw_08_ing_000.paa
+Spear Combat	Spear Attack Move F Spinatt Loop (1)	cd_phm_spr_01_01_att_nor_move_f_spinatt_ing_01.paa
+Spear Combat	Spear Attack Move F Spinatt Loop (2)	cd_phm_spr_01_01_att_nor_move_f_spinatt_ing_02.paa
+Spear Combat	Spear Attack Move F Spinatt Loop (3)	cd_phm_spr_01_01_att_nor_move_f_spinatt_ing_03.paa
+Spear Combat	Spear Attack Move F Swing	cd_phm_spr_01_00_att_nor_move_f_swing_00.paa
+Spear Combat	Spear Attack Move F Thrust	cd_phm_spr_01_01_nor_att_move_f_thrust_00.paa
+Spear Combat	Spear Attack Move L Swing	cd_phm_spr_01_00_att_nor_move_l_swing_00.paa
+Spear Combat	Spear Attack Move L Thrust	cd_phm_spr_01_01_nor_att_move_l_thrust_00.paa
+Spear Combat	Spear Attack Move Link Throw	cd_phm_spr_01_01_att_move_lk_throw_00.paa
+Spear Combat	Spear Attack Move R Swing	cd_phm_spr_01_00_att_nor_move_r_swing_00.paa
+Spear Combat	Spear Attack Move R Thrust	cd_phm_spr_01_01_nor_att_move_r_thrust_00.paa
+Spear Combat	Spear Attack Move Swing	cd_phm_spr_01_00_att_nor_move_b_swing_00.paa
+Spear Combat	Spear Attack Move Thrust	cd_phm_spr_01_01_nor_att_move_b_thrust_00.paa
+Spear Combat	Spear Attack Reflex	cd_phm_spr_01_01_nor_att_std_reflex_00.paa
+Spear Combat	Spear Attack Reflex Flip L Loop	cd_phm_spr_01_01_nor_att_std_reflex_flip_l_ing_00.paa
+Spear Combat	Spear Attack Reflex Flip Loop	cd_phm_spr_01_01_nor_att_std_reflex_flip_ing_00.paa
+Spear Combat	Spear Attack Reflex Flip R Loop	cd_phm_spr_01_01_nor_att_std_reflex_flip_r_ing_00.paa
+Spear Combat	Spear Attack Reflex Flip U Loop	cd_phm_spr_01_01_nor_att_std_reflex_flip_u_ing_00.paa
+Spear Combat	Spear Attack Reflex L Loop	cd_phm_spr_01_01_nor_att_std_reflex_l_ing_00.paa
+Spear Combat	Spear Attack Reflex Loop	cd_phm_spr_01_01_nor_att_std_reflex_ing_00.paa
+Spear Combat	Spear Attack Reflex R Loop	cd_phm_spr_01_01_nor_att_std_reflex_r_ing_00.paa
+Spear Combat	Spear Attack Reflex U Loop	cd_phm_spr_01_01_nor_att_std_reflex_u_ing_00.paa
+Spear Combat	Spear Gmk Thrust F Idle	cd_phm_spr_01_01_nor_gmk_thrust_std_f_idle_00.paa
+Spear Combat	Spear Gmk Thrust Hard	cd_phm_spr_01_01_nor_gmk_thrust_std_hard_00.paa
+Spear Combat	Spear Gmk Thrust Idle (1)	cd_phm_spr_01_01_nor_gmk_std_thrust_idle_00.paa
+Spear Combat	Spear Gmk Thrust Idle (2)	cd_phm_spr_01_01_nor_gmk_thrust_std_b_idle_00.paa
+Spear Combat	Spear Gmk Thrust L Idle	cd_phm_spr_01_01_nor_gmk_thrust_std_l_idle_00.paa
+Spear Combat	Spear Gmk Thrust Move F Loop	cd_phm_spr_01_01_nor_gmk_thrust_move_f_ing_00.paa
+Spear Combat	Spear Gmk Thrust Move L Loop	cd_phm_spr_01_01_nor_gmk_thrust_move_l_ing_00.paa
+Spear Combat	Spear Gmk Thrust Move Loop	cd_phm_spr_01_01_nor_gmk_thrust_move_b_ing_00.paa
+Spear Combat	Spear Gmk Thrust Move R Loop	cd_phm_spr_01_01_nor_gmk_thrust_move_r_ing_00.paa
+Spear Combat	Spear Gmk Thrust R Idle	cd_phm_spr_01_01_nor_gmk_thrust_std_r_idle_00.paa
+Spear Combat	Spear Not Attack Coma 1 Move F Thrust	cd_phm_spr_01_01_not_att_coma_1_move_f_thrust_00.paa
+Spear Combat	Spear Not Attack Coma 2 Move F Thrust	cd_phm_spr_01_01_not_att_coma_2_move_f_thrust_00.paa
+Spear Stance	Guard Stand Spear Idle (1)	01_npc/cd_nhm_guard_00_00_so_stand_spear_idle_001.paa
+Spear Stance	Guard Stand Spear Idle (2)	01_npc/cd_nhm_guard_00_00_so_stand_spear_idle_002.paa
+Spear Stance	Guard Stand Spear Idle (3)	01_npc/cd_nhm_guard_00_00_so_stand_spear_idle_003.paa
+Spear Stance	Guard Stand Spear Idle (4)	01_npc/cd_nhm_guard_00_00_so_stand_spear_idle_004.paa
+Spear Stance	Guard Stand Spear Idle (5)	01_npc/cd_nhm_guard_00_00_so_stand_spear_idle_005.paa
+Spear Stance	Guard Stand Spear Idle 6	01_npc/cd_nhm_guard_00_00_so_stand_spear_idle_006.paa
+Spear Stance	Link Pttm M Spear Back Off Throw	cd_phm_lk_pttm_m_spr_01_01_nor_std_back_off_throw_00.paa
+Spear Stance	Link Pttm M Spear Shrug Off Throw	cd_phm_lk_pttm_m_spr_01_01_nor_std_shrug_off_throw_00.paa
+Spear Stance	M Spear Idle Short	01_npc/cd_phm_m_spr_00_00_nor_std_idle_short_00.paa
+Spear Stance	Mon Spear Idle Singledialouge Loop (1)	01_npc/cd_phm_mon_spr_00_00_nor_std_idle_singledialouge_ing_00.paa
+Spear Stance	Mon Spear Idle Singledialouge Loop (2)	01_npc/cd_phm_mon_spr_00_00_nor_std_idle_singledialouge_ing_01.paa
+Spear Stance	Mon Spear Idle Singledialouge Loop (3)	01_npc/cd_phm_mon_spr_00_00_nor_std_idle_singledialouge_ing_02.paa
+Spear Stance	Mon Spear Idle Singledialouge Loop (4)	01_npc/cd_phm_mon_spr_00_00_nor_std_idle_singledialouge_ing_03.paa
+Spear Stance	Mon Spear Idle Singledialouge Loop (5)	01_npc/cd_phm_mon_spr_00_00_nor_std_idle_singledialouge_ing_04.paa
+Spear Stance	Mon Spear Scary Panic1 Loop	01_npc/cd_phm_mon_spr_scary_00_00_nor_std_panic1_ing_00.paa
+Spear Stance	Mon Spear Scary Surprise Move Walk Loop	01_npc/cd_phm_mon_spr_scary_00_00_nor_surprise_move_walk_b_ing_00.paa
+Spear Stance	Quest Itemget Spear Loop	02_mission/cd_seq_quest_itemget_spear_kliff_ing_00.paa
+Spear Stance	Spear Add Aim Throw Stand Idle (1)	cd_phm_spear_01_01_add_aim_throw_stand_idle_01.paa
+Spear Stance	Spear Add Aim Throw Stand Idle (2)	cd_phm_spear_01_01_add_aim_throw_stand_idle_03.paa
+Spear Stance	Spear Add Aim Throw Stand Idle 7	cd_phm_spear_01_01_add_aim_throw_stand_idle_07.paa
+Spear Stance	Spear Add Aim Throw Stand Idle 9	cd_phm_spear_01_01_add_aim_throw_stand_idle_09.paa
+Spear Stance	Spear Bomb Cower Loop	01_npc/cd_phm_spr_00_00_nor_std_bomb_cower_ing_00.paa
+Spear Stance	Spear Crowaway Loop	01_npc/cd_phm_spr_01_00_nor_std_crowaway_ing_00.paa
+Spear Stance	Spear Gatekeep Idle (1)	01_npc/cd_phm_spear_00_00_nor_std_gatekeep_idle_00.paa
+Spear Stance	Spear Gatekeep Idle (2)	01_npc/cd_phm_spear_00_00_nor_std_gatekeep_idle_01.paa
+Spear Stance	Spear Gatekeep Idle (3)	01_npc/cd_phm_spear_00_00_nor_std_gatekeep_idle_02.paa
+Spear Stance	Spear Gatekeep Idle (4)	01_npc/cd_phm_spear_00_00_nor_std_gatekeep_idle_03.paa
+Spear Stance	Spear Gatekeep Idle (5)	01_npc/cd_phm_spear_00_00_nor_std_gatekeep_idle_04.paa
+Spear Stance	Spear Guard	cd_phm_spear_01_01_def_nor_std_guard_00.paa
+Spear Stance	Spear Guard Move Walk Bl Setb Loop	cd_phm_spr_01_01_def_nor_move_walk_bl_setb_ing_00.paa
+Spear Stance	Spear Guard Move Walk Br Setf Loop	cd_phm_spr_01_01_def_nor_move_walk_br_setf_ing_00.paa
+Spear Stance	Spear Guard Move Walk F Loop	cd_phm_spr_01_01_def_nor_move_walk_f_ing_00.paa
+Spear Stance	Spear Guard Move Walk Fl Setf Loop	cd_phm_spr_01_01_def_nor_move_walk_fl_setf_ing_00.paa
+Spear Stance	Spear Guard Move Walk Fr Setf Loop	cd_phm_spr_01_01_def_nor_move_walk_fr_setf_ing_00.paa
+Spear Stance	Spear Guard Move Walk L Loop	cd_phm_spr_01_01_def_nor_move_walk_l_ing_00.paa
+Spear Stance	Spear Guard Move Walk Loop	cd_phm_spr_01_01_def_nor_move_walk_b_ing_00.paa
+Spear Stance	Spear Guard Move Walk R Loop	cd_phm_spr_01_01_def_nor_move_walk_r_ing_00.paa
+Spear Stance	Spear Guard Parryguard Loop	cd_phm_spr_01_01_nor_def_std_parryguard_ing_00.paa
+Spear Stance	Spear Guard Success	cd_phm_spear_01_01_def_nor_std_guard_success_00.paa
+Spear Stance	Spear Guard Success 1 (1)	cd_phm_spear_01_01_def_nor_std_guard_success_1_00.paa
+Spear Stance	Spear Guard Success 1 (2)	cd_phm_spear_01_01_nor_def_std_guard_success_1_00.paa
+Spear Stance	Spear Guard Success 2 (1)	cd_phm_spear_01_01_def_nor_std_guard_success_2_00.paa
+Spear Stance	Spear Guard Success 2 (2)	cd_phm_spear_01_01_nor_def_std_guard_success_2_00.paa
+Spear Stance	Spear Guard Success 3 (1)	cd_phm_spear_01_01_def_nor_std_guard_success_3_00.paa
+Spear Stance	Spear Guard Success 3 (2)	cd_phm_spear_01_01_nor_def_std_guard_success_3_00.paa
+Spear Stance	Spear Guard Success 4 (1)	cd_phm_spear_01_01_def_nor_std_guard_success_4_00.paa
+Spear Stance	Spear Guard Success 4 (2)	cd_phm_spear_01_01_nor_def_std_guard_success_4_00.paa
+Spear Stance	Spear Guard Success 5 (1)	cd_phm_spear_01_01_def_nor_std_guard_success_5_00.paa
+Spear Stance	Spear Guard Success 5 (2)	cd_phm_spear_01_01_nor_def_std_guard_success_5_00.paa
+Spear Stance	Spear Guard Success 6 (1)	cd_phm_spear_01_01_def_nor_std_guard_success_6_00.paa
+Spear Stance	Spear Guard Success 6 (2)	cd_phm_spear_01_01_nor_def_std_guard_success_6_00.paa
+Spear Stance	Spear Guard Success 7 (1)	cd_phm_spear_01_01_def_nor_std_guard_success_7_00.paa
+Spear Stance	Spear Guard Success 7 (2)	cd_phm_spear_01_01_nor_def_std_guard_success_7_00.paa
+Spear Stance	Spear Guard Success 8 (1)	cd_phm_spear_01_01_def_nor_std_guard_success_8_00.paa
+Spear Stance	Spear Guard Success 8 (2)	cd_phm_spear_01_01_nor_def_std_guard_success_8_00.paa
+Spear Stance	Spear Guard Success 9 (1)	cd_phm_spear_01_01_def_nor_std_guard_success_9_00.paa
+Spear Stance	Spear Guard Success 9 (2)	cd_phm_spear_01_01_nor_def_std_guard_success_9_00.paa
+Spear Stance	Spear Idle (1)	cd_phm_spear_01_03_nor_std_idle_00.paa
+Spear Stance	Spear Idle (2)	cd_phm_spr_00_01_nor_std_idle_00.paa
+Spear Stance	Spear Idle (3)	cd_phm_spr_01_04_nor_std_idle_00.paa
+Spear Stance	Spear Idle (4)	cd_phm_spr_01_10_nor_base_std_idle_00.paa
+Spear Stance	Spear Idle (5)	cd_phm_spr_01_11_nor_base_std_idle_00.paa
+Spear Stance	Spear Idle Stop R	cd_phm_spr_01_01_nor_std_idle_stop_r_00.paa
+Spear Stance	Spear Idle To Sit	cd_phm_spr_00_01_nor_std_idle_to_sit_00.paa
+Spear Stance	Spear Jump Loop	cd_phm_spr_00_01_nor_std_jump_ing_00.paa
+Spear Stance	Spear Link Soldier Talk Practice Loop	01_npc/cd_phm_spear_link_cd_phm_spear_00_00_soldier_nor_link_phm_talk_practice_ing_00.paa
+Spear Stance	Spear Link1 Sword Link3 Talk Loop	01_npc/cd_phm_spear_link1_cd_phm_sword_00_00_nor_link3_phm_talk_ing_00.paa
+Spear Stance	Spear Link2 Sword Talk01 Loop	01_npc/cd_phm_spear_link2_cd_phm_sword_00_00_nor_link2_phm_talk01_ing_00.paa
+Spear Stance	Spear Link2 Sword Talk02 Loop	01_npc/cd_phm_spear_link2_cd_phm_sword_00_00_nor_link2_phm_talk02_ing_00.paa
+Spear Stance	Spear Link3 Sword Talk Loop	01_npc/cd_phm_spear_link3_cd_phm_sword_00_00_nor_link3_phm_talk_ing_00.paa
+Spear Stance	Spear Move Panic Loop	01_npc/cd_phm_spr_02_00_nor_base_move_b_panic_ing_00.paa
+Spear Stance	Spear Move Run F Loop	cd_phm_spr_00_01_nor_move_run_f_ing_00.paa
+Spear Stance	Spear Move Run Sidestep Fl Loop	cd_phm_spr_00_01_nor_base_move_run_sidestep_fl_ing_00.paa
+Spear Stance	Spear Move Run Sidestep Fr Loop	cd_phm_spr_00_01_nor_base_move_run_sidestep_fr_ing_00.paa
+Spear Stance	Spear Move Runfast F Loop	cd_phm_spr_00_01_nor_move_runfast_f_ing_00.paa
+Spear Stance	Spear Move Runfast Sidestep Fl Loop	cd_phm_spr_00_01_nor_base_move_runfast_sidestep_fl_ing_00.paa
+Spear Stance	Spear Move Runfast Sidestep Fr Loop	cd_phm_spr_00_01_nor_base_move_runfast_sidestep_fr_ing_00.paa
+Spear Stance	Spear Move Runfast2 F Loop	cd_phm_spr_00_01_nor_move_runfast2_f_ing_00.paa
+Spear Stance	Spear Move Runfast2 Sidestep Fl Loop	cd_phm_spr_00_01_nor_base_move_runfast2_sidestep_fl_ing_00.paa
+Spear Stance	Spear Move Runfast2 Sidestep Fr Loop	cd_phm_spr_00_01_nor_base_move_runfast2_sidestep_fr_ing_00.paa
+Spear Stance	Spear Move Slide F Loop	cd_phm_spr_00_01_nor_move_slide_f_ing_00.paa
+Spear Stance	Spear Move Walk Bl Setb Loop	cd_phm_spr_01_01_nor_move_walk_bl_setb_ing_00.paa
+Spear Stance	Spear Move Walk Br Setf Loop	cd_phm_spr_01_01_nor_move_walk_br_setf_ing_00.paa
+Spear Stance	Spear Move Walk F Loop	cd_phm_spr_01_01_nor_move_walk_f_ing_00.paa
+Spear Stance	Spear Move Walk Fl Setf Loop	cd_phm_spr_01_01_nor_move_walk_fl_setf_ing_00.paa
+Spear Stance	Spear Move Walk Fr Setf Loop	cd_phm_spr_01_01_nor_move_walk_fr_setf_ing_00.paa
+Spear Stance	Spear Move Walk L Loop	cd_phm_spr_01_01_nor_move_walk_l_ing_00.paa
+Spear Stance	Spear Move Walk Loop (1)	cd_phm_spear_01_01_normal_move_walk_b_ing_001.paa
+Spear Stance	Spear Move Walk Loop (2)	cd_phm_spr_01_01_nor_move_walk_b_ing_00.paa
+Spear Stance	Spear Move Walk R Loop	cd_phm_spr_01_01_nor_move_walk_r_ing_00.paa
+Spear Stance	Spear Move Walk S Loop	cd_phm_spr_01_01_nor_move_walk_s_ing_00.paa
+Spear Stance	Spear Move Walkfast F Loop	cd_phm_spr_00_01_nor_move_walkfast_f_ing_00.paa
+Spear Stance	Spear Move Walkfast Sidestep Fl Loop	cd_phm_spr_00_01_nor_base_move_walkfast_sidestep_fl_ing_00.paa
+Spear Stance	Spear Move Walkfast Sidestep Fr Loop	cd_phm_spr_00_01_nor_base_move_walkfast_sidestep_fr_ing_00.paa
+Spear Stance	Spear Panic Loop	01_npc/cd_phm_spr_01_01_nor_std_panic_ing_00.paa
+Spear Stance	Spear Sit Idle	cd_phm_spr_00_01_sit_std_idle_00.paa
+Spear Stance	Spear Sit Idle To	cd_phm_spr_00_01_sit_std_idle_to_nor_00.paa
+Spear Stance	Spear Sit Move Run F Loop	cd_phm_spr_00_01_sit_move_run_f_ing_00.paa
+Spear Stance	Spear Sit Move Run Fd Loop (1)	cd_phm_spr_00_01_sit_move_run_fd_20_ing_00.paa
+Spear Stance	Spear Sit Move Run Fd Loop (2)	cd_phm_spr_00_01_sit_move_run_fd_40_ing_00.paa
+Spear Stance	Spear Sit Move Run Fu Loop (1)	cd_phm_spr_00_01_sit_move_run_fu_20_ing_00.paa
+Spear Stance	Spear Sit Move Run Fu Loop (2)	cd_phm_spr_00_01_sit_move_run_fu_40_ing_00.paa
+Spear Stance	Spear Sit Move Walkfast F Loop	cd_phm_spr_00_01_sit_move_walkfast_f_ing_00.paa
+Spear Stance	Spear Sit Move Walkfast Fd Loop (1)	cd_phm_spr_00_01_sit_move_walkfast_fd_20_ing_00.paa
+Spear Stance	Spear Sit Move Walkfast Fd Loop (2)	cd_phm_spr_00_01_sit_move_walkfast_fd_40_ing_00.paa
+Spear Stance	Spear Sit Move Walkfast Fu Loop (1)	cd_phm_spr_00_01_sit_move_walkfast_fu_20_ing_00.paa
+Spear Stance	Spear Sit Move Walkfast Fu Loop (2)	cd_phm_spr_00_01_sit_move_walkfast_fu_40_ing_00.paa
+Spear Stance	Spear Sit Superjump Loop	cd_phm_spr_00_01_sit_std_superjump_ing_00.paa
+Spear Stance	Spear Skill Rush Move F Loop	cd_phm_spear_01_01_skill_rush_move_f_ing_000.paa
+Spear Stance	Spear Soldier Link Talk Practice Loop	01_npc/cd_phm_spear_00_00_soldier_nor_link_phm_talk_practice_ing_00.paa
+Spear Stance	Spear Stand Idle (1)	cd_phm_spear_01_01_normal_stand_idle_000.paa
+Spear Stance	Spear Stand Idle (2)	cd_phm_spear_01_01_normal_stand_idle_001.paa
+Spear Stance	Spear Stand Idle (3)	cd_phm_spear_01_01_normal_stand_idle_002.paa
+Spear Stance	Spear Stand Idle (4)	cd_phm_spear_01_02_nor_stand_idle_00.paa
+Spear Stance	Spear Stand Idle Change (1)	cd_phm_spear_01_00_normal_stand_idle_change_01_01_000.paa
+Spear Stance	Spear Stand Idle Change (2)	cd_phm_spear_01_01_normal_stand_idle_change_01_00_000.paa
+Spear Stance	Spear Stand Rest Loop	01_npc/cd_phm_spear_00_00_nor_stand_rest_ing_04.paa
+Spear Stance	Spear Stand To 0102nor	cd_phm_spear_01_01_nor_stand_to_0102nor_00.paa
+Spear Stance	Spear Status Stun Fatal	cd_phm_spear_01_01_abn_stun_fatal_000.paa
+Spear Stance	Spear To 101	cd_phm_spr_01_04_nor_std_to_0101_00.paa
+Spear Stance	Spear To 103	cd_phm_spear_00_01_nor_std_to_0103_00.paa
+Spear Stance	Spear To 104	cd_phm_spear_01_01_nor_std_to_0104_00.paa
+Spear Stance	Stonesoldier Spear Idle (1)	cd_phm_stonesoldier_spr_00_01_nor_std_idle_00.paa
+Spear Stance	Stonesoldier Spear Idle (2)	cd_phm_stonesoldier_spr_01_01_nor_std_idle_00.paa

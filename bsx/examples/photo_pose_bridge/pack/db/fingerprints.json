@@ -1,0 +1,82 @@
+{
+  "reference": "1.0.0.3850",
+  "sites": {
+    "2": {
+      "function_offset": 0,
+      "size": 308,
+      "masked_sha256": "861df59690764e63ddd3e7c7326536e03cc2e4b594042ab73533b06ee0426a80",
+      "parts": 1,
+      "check": "slot"
+    },
+    "3": {
+      "function_offset": 0,
+      "size": 47,
+      "masked_sha256": "252b5db924f1130645ebff1bb7917947c1bca3717053611cf3434461b39ea74d",
+      "parts": 1,
+      "check": "slot"
+    },
+    "4": {
+      "function_offset": 0,
+      "size": 1242,
+      "masked_sha256": "f09e45d868d9bbaae369bb002929da9aea6c393f490c6b61ac9dc354993c02fb",
+      "parts": 3,
+      "check": "slot"
+    },
+    "5": {
+      "function_offset": 0,
+      "size": 64,
+      "masked_sha256": "4fc6dd4940aeed73450be30fed337779a1e2ff074f21ba48c70c5db791727da8",
+      "parts": 1,
+      "check": "slot"
+    },
+    "6": {
+      "function_offset": 0,
+      "size": 98,
+      "masked_sha256": "15975056e78de046f60dbee566265b46c6ac7563a19dd9e4de55807f4a0ec60e",
+      "parts": 1,
+      "check": "slot"
+    },
+    "7": {
+      "function_offset": 0,
+      "size": 920,
+      "masked_sha256": "5cd12eec22cf9d049b7411f5265e9d9e186f465d7d63fb79badca0f9f0a0fbc6",
+      "parts": 7,
+      "check": "slot"
+    },
+    "14": {
+      "function_offset": 0,
+      "size": 1269,
+      "masked_sha256": "b6c7e8225594bade56d2958715e3bc397a319e513aacf8eb47a2d55f2a13c859",
+      "parts": 1,
+      "check": "slot"
+    },
+    "15": {
+      "function_offset": 0,
+      "size": 363,
+      "masked_sha256": "cc86af05ea6638cff0a5b1fafa4d467e961ac831a58ed4a59520d4efc622377d",
+      "parts": 4,
+      "check": "slot"
+    },
+    "16": {
+      "function_offset": 0,
+      "size": 365,
+      "masked_sha256": "f0f4673e05b8debb404969f0b428038eadd7b190ee3974d93bb6c6d456767252",
+      "parts": 3,
+      "check": "slot"
+    },
+    "33": {
+      "function_offset": 0,
+      "size": 5701,
+      "masked_sha256": "92e7b99cc0aec330f39277edd5e4e2f29f3cca32c7806bc3f1b174f3961fe3f4",
+      "parts": 8,
+      "check": "slot"
+    },
+    "35": {
+      "function_offset": 0,
+      "size": 1224,
+      "masked_sha256": "ef55c8507edf68187067cb2d6975444dfea162156b581fb0c5c1f2316ed59b4e",
+      "parts": 4,
+      "check": "slot"
+    }
+  }
+}

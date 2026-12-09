@@ -1,0 +1,360 @@
+Greetings	Hello (1)	cd_kliff_basic_00_00_nor_so_std_hello_00.paa
+Greetings	Hello (2)	cd_kliff_basic_00_00_nor_so_std_hello_01.paa
+Greetings	Hello (3)	cd_kliff_basic_00_00_nor_so_std_hello_02.paa
+Greetings	Hello (4)	cd_kliff_basic_00_00_nor_so_std_hello_03.paa
+Greetings	Hello (5)	cd_kliff_basic_00_00_nor_so_std_hello_04.paa
+Kliff Ambient Idles	Idle Cold Loop (1)	cd_kliff_basic_00_00_nor_so_std_idle_cold_ing_00.paa
+Kliff Ambient Idles	Idle Cold Loop (2)	cd_kliff_basic_00_00_nor_so_std_idle_cold_ing_01.paa
+Kliff Ambient Idles	Idle Desert Loop	cd_kliff_basic_00_00_nor_so_std_idle_desert_ing_00.paa
+Kliff Ambient Idles	Idle Highplace Loop (1)	cd_kliff_basic_00_00_nor_so_std_idle_highplace_ing_00.paa
+Kliff Ambient Idles	Idle Highplace Loop (2)	cd_kliff_basic_00_00_nor_so_std_idle_highplace_ing_01.paa
+Kliff Ambient Idles	Idle Hot Loop (1)	cd_kliff_basic_00_00_nor_so_std_idle_hot_ing_00.paa
+Kliff Ambient Idles	Idle Hot Loop (2)	cd_kliff_basic_00_00_nor_so_std_idle_hot_ing_01.paa
+Kliff Ambient Idles	Idle Night	cd_kliff_basic_00_00_nor_so_std_idle_night_00.paa
+Kliff Ambient Idles	Idle Night Loop	cd_kliff_basic_00_00_nor_so_std_idle_night_ing_00.paa
+Kliff Ambient Idles	Idle Waiting Loop	cd_kliff_basic_00_00_nor_so_std_idle_waiting_ing_00.paa
+Kliff Signature	Attack Move F Dashatt Fail	cd_kliff_basic_00_01_nor_att_move_f_dashatt_f_fail_00.paa
+Kliff Signature	Attack Move F Dashatt Loop (1)	cd_kliff_basic_00_01_nor_att_move_f_dashatt_f_ing_00.paa
+Kliff Signature	Attack Move F Dashatt Loop (2)	cd_kliff_basic_00_01_nor_att_move_f_dashatt_f_ing_01.paa
+Kliff Signature	Carpenter Repair Action	cd_kliff_carpenter_00_00_nor_so_std_repair_action_00.paa
+Kliff Signature	Carpenter Repair Loop	cd_kliff_carpenter_00_00_nor_so_std_repair_ing_00.paa
+Kliff Signature	Dragonslayerswds Move F Shieldatt	cd_kliff_dragonslayerswds_01_01_nor_move_f_shieldatt_00.paa
+Kliff Signature	Fist Attack Reflex	cd_kliff_fist_01_01_nor_att_std_reflex_00.paa
+Kliff Signature	Fist Attack Reflex Flip Loop	cd_kliff_fist_01_01_nor_att_std_reflex_flip_ing_00.paa
+Kliff Signature	Fist Attack Reflex L Flip Loop	cd_kliff_fist_01_01_nor_att_std_reflex_l_flip_ing_00.paa
+Kliff Signature	Fist Attack Reflex L Loop	cd_kliff_fist_01_01_nor_att_std_reflex_l_ing_00.paa
+Kliff Signature	Fist Attack Reflex Loop	cd_kliff_fist_01_01_nor_att_std_reflex_ing_00.paa
+Kliff Signature	Fist Attack Reflex R Flip Loop	cd_kliff_fist_01_01_nor_att_std_reflex_r_flip_ing_00.paa
+Kliff Signature	Fist Attack Reflex R Loop	cd_kliff_fist_01_01_nor_att_std_reflex_r_ing_00.paa
+Kliff Signature	Fist Attack Reflex U Flip Loop	cd_kliff_fist_01_01_nor_att_std_reflex_u_flip_ing_00.paa
+Kliff Signature	Fist Attack Reflex U Loop	cd_kliff_fist_01_01_nor_att_std_reflex_u_ing_00.paa
+Kliff Signature	Helldoglswd Attack Coma 1 Move F Swing	cd_kliff_helldoglswd_01_01_att_nor_coma_1_move_f_swing_00.paa
+Kliff Signature	Helldoglswd Attack Coma 2 Move F Swing	cd_kliff_helldoglswd_01_01_att_nor_coma_2_move_f_swing_00.paa
+Kliff Signature	Helldoglswd Attack Coma 3 Move F Swing	cd_kliff_helldoglswd_01_01_att_nor_coma_3_move_f_swing_00.paa
+Kliff Signature	Helldoglswd Attack Comb Move F Swing	cd_kliff_helldoglswd_01_01_att_nor_comb_move_f_swing_00.paa
+Kliff Signature	Helldoglswd Attack Comb Move F Swing Loop	cd_kliff_helldoglswd_01_01_att_nor_comb_move_f_swing_ing_00.paa
+Kliff Signature	Idle Loop (1)	cd_kliff_basic_00_00_nor_std_idle_ing_00.paa
+Kliff Signature	Idle Loop (2)	cd_kliff_basic_00_00_nor_std_idle_ing_01.paa
+Kliff Signature	Idle Pailoon	cd_kliff_basic_00_00_nor_so_std_idle_pailoon_00.paa
+Kliff Signature	Idle Pailoon Loop	cd_kliff_basic_00_00_nor_so_std_idle_pailoon_ing_00.paa
+Kliff Signature	Idle Viewmap Loop (1)	cd_kliff_basic_00_00_nor_std_idle_viewmap_ing_00.paa
+Kliff Signature	Idle Viewmap Loop (2)	cd_kliff_basic_00_00_nor_std_idle_viewmap_ing_01.paa
+Kliff Signature	Idle Warmup Loop	cd_kliff_basic_00_00_nor_std_idle_warmup_ing_00.paa
+Kliff Signature	Koobaxe Attack Coma 1 Move F Swing	cd_kliff_koobaxe_01_01_att_nor_coma_1_move_f_swing_00.paa
+Kliff Signature	Koobaxe Attack Coma 2 Move F Swing	cd_kliff_koobaxe_01_01_att_nor_coma_2_move_f_swing_00.paa
+Kliff Signature	Koobaxe Attack Comb Move F Run Loop	cd_kliff_koobaxe_01_01_att_nor_comb_move_f_run_ing_00.paa
+Kliff Signature	Kukucooker Enchant Action	cd_kliff_kukucooker_00_00_nor_so_std_enchant_action_00.paa
+Kliff Signature	Kukucooker Enchant Loop	cd_kliff_kukucooker_00_00_nor_so_std_enchant_ing_00.paa
+Kliff Signature	Kukupot Cook Action	cd_kliff_kukupot_00_00_nor_so_std_cook_action_00.paa
+Kliff Signature	Kukupot Cook Loop	cd_kliff_kukupot_00_00_nor_so_std_cook_ing_00.paa
+Kliff Signature	Pan Cook Action	cd_kliff_pan_00_00_nor_so_std_cook_action_00.paa
+Kliff Signature	Pan Cook Loop	cd_kliff_pan_00_00_nor_so_std_cook_ing_00.paa
+Kliff Signature	Pot Cook Action	cd_kliff_pot_00_00_nor_so_std_cook_action_00.paa
+Kliff Signature	Pot Cook Loop	cd_kliff_pot_00_00_nor_so_std_cook_ing_00.paa
+Kliff Signature	Potlid Cook Action (1)	cd_kliff_potlid_00_00_nor_so_std_cook_action_00.paa
+Kliff Signature	Potlid Cook Action (2)	cd_kliff_potlid_00_00_nor_so_std_cook_action_01.paa
+Kliff Signature	Potlid Cook Loop	cd_kliff_potlid_00_00_nor_so_std_cook_ing_00.paa
+Kliff Signature	Skill Rush Move F Loop	cd_kliff_basic_01_00_nor_skill_rush_move_f_ing_00.paa
+Kliff Signature	Slappingcontest Attack (1)	cd_kliff_basic_00_00_slappingcontest_att_00.paa
+Kliff Signature	Slappingcontest Attack (2)	cd_kliff_basic_00_00_slappingcontest_att_01.paa
+Kliff Signature	Slappingcontest Attack Idle	cd_kliff_basic_00_00_slappingcontest_att_idle_00.paa
+Kliff Signature	Slappingcontest Dam (1)	cd_kliff_basic_00_00_slappingcontest_dam_00.paa
+Kliff Signature	Slappingcontest Dam (2)	cd_kliff_basic_00_00_slappingcontest_dam_01.paa
+Kliff Signature	Slappingcontest Dam Idle	cd_kliff_basic_00_00_slappingcontest_dam_idle_00.paa
+Kliff Signature	Slappingcontest Endlose	cd_kliff_basic_00_00_slappingcontest_endlose_00.paa
+Kliff Signature	Slappingcontest Endlose Loop	cd_kliff_basic_00_00_slappingcontest_endlose_ing_00.paa
+Kliff Signature	Slappingcontest Endwin	cd_kliff_basic_00_00_slappingcontest_endwin_00.paa
+Social & Gestures	Angry Hello (1)	01_npc/cd_phm_angry_00_00_nor_std_hello_00.paa
+Social & Gestures	Angry Hello (2)	01_npc/cd_phm_angry_00_00_nor_std_hello_01.paa
+Social & Gestures	Angry Hello (3)	01_npc/cd_phm_angry_00_00_nor_std_hello_02.paa
+Social & Gestures	Angry Move Walk325 F	01_npc/cd_phm_angry_00_00_nor_move_walk325_f_00.paa
+Social & Gestures	Attack Link Move Mountto Threat	cd_phm_basic_01_01_att_nor_lk_move_mountto_threat_att_00.paa
+Social & Gestures	Attack Link Move Mountto Threat Loop	cd_phm_basic_01_01_att_nor_lk_move_mountto_threat_ing_00.paa
+Social & Gestures	Backpack Hello (1)	01_npc/cd_phm_backpack_00_00_nor_std_hello_00.paa
+Social & Gestures	Backpack Hello (2)	01_npc/cd_phm_backpack_00_00_nor_std_hello_01.paa
+Social & Gestures	Backpack Hello (3)	01_npc/cd_phm_backpack_00_00_nor_std_hello_02.paa
+Social & Gestures	Backpack Idle Angry (1)	01_npc/cd_phm_backpack_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Backpack Idle Angry (2)	01_npc/cd_phm_backpack_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Bucket Angry (1)	01_npc/cd_phm_bucket_00_01_nor_std_angry_00.paa
+Social & Gestures	Bucket Angry (2)	01_npc/cd_phm_bucket_00_01_nor_std_angry_01.paa
+Social & Gestures	Bucket Angry (3)	01_npc/cd_phm_bucket_00_01_nor_std_angry_02.paa
+Social & Gestures	Bucket Idle Hello (1)	01_npc/cd_phm_bucket_00_01_nor_std_idle_hello_00.paa
+Social & Gestures	Bucket Idle Hello (2)	01_npc/cd_phm_bucket_00_01_nor_std_idle_hello_01.paa
+Social & Gestures	Bucket Idle Hello (3)	01_npc/cd_phm_bucket_00_01_nor_std_idle_hello_02.paa
+Social & Gestures	Bulk Hello (1)	01_npc/cd_phm_bulk_00_00_nor_std_hello_00.paa
+Social & Gestures	Bulk Hello (2)	01_npc/cd_phm_bulk_00_00_nor_std_hello_01.paa
+Social & Gestures	Bulk Hello (3)	01_npc/cd_phm_bulk_00_00_nor_std_hello_02.paa
+Social & Gestures	Bulk Idle Angry (1)	01_npc/cd_phm_bulk_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Bulk Idle Angry (2)	01_npc/cd_phm_bulk_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Bulk Idle Angry (3)	01_npc/cd_phm_bulk_00_00_nor_std_idle_angry_02.paa
+Social & Gestures	Chd Vivid Idle Angry (1)	01_npc/cd_phm_chd_vivid_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Chd Vivid Idle Angry (2)	01_npc/cd_phm_chd_vivid_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Child Cold Angry	01_npc/cd_phm_child_00_00_cold_nor_std_angry_02.paa
+Social & Gestures	Child Hello (1)	01_npc/cd_phm_child_00_00_nor_std_hello_00.paa
+Social & Gestures	Child Hello (2)	01_npc/cd_phm_child_00_00_nor_std_hello_01.paa
+Social & Gestures	Child Hello (3)	01_npc/cd_phm_child_00_00_nor_std_hello_02.paa
+Social & Gestures	Child Idle Angry (1)	01_npc/cd_phm_child_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Child Idle Angry (2)	01_npc/cd_phm_child_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Child Idle Cry Loop (1)	01_npc/cd_phm_child_00_00_nor_std_idle_cry_ing_00.paa
+Social & Gestures	Child Idle Cry Loop (2)	01_npc/cd_phm_child_00_00_nor_std_idle_cry_ing_01.paa
+Social & Gestures	Child Idle Cry Loop (3)	01_npc/cd_phm_child_00_00_nor_std_idle_cry_ing_02.paa
+Social & Gestures	Child Idle Cry Loop (4)	01_npc/cd_phm_child_00_00_nor_std_idle_cry_ing_03.paa
+Social & Gestures	Child Injuryleg Hello (1)	01_npc/cd_phm_child_injuryleg_00_00_nor_std_hello_00.paa
+Social & Gestures	Child Injuryleg Hello (2)	01_npc/cd_phm_child_injuryleg_00_00_nor_std_hello_01.paa
+Social & Gestures	Child Injuryleg Hello (3)	01_npc/cd_phm_child_injuryleg_00_00_nor_std_hello_02.paa
+Social & Gestures	Child Link Stand Stretch Loop (1)	01_npc/cd_phm_child_00_00_nor_link_phm_stand_stretch_ing_00.paa
+Social & Gestures	Child Link Stand Stretch Loop (2)	01_npc/cd_phm_child_00_00_nor_link_phm_stand_stretch_ing_01.paa
+Social & Gestures	Child Link Stand Stretch Loop (3)	01_npc/cd_phm_child_link_cd_phm_child_00_00_nor_link_phm_stand_stretch_ing_00.paa
+Social & Gestures	Child Link Stand Stretch Loop (4)	01_npc/cd_phm_child_link_cd_phm_child_00_00_nor_link_phm_stand_stretch_ing_01.paa
+Social & Gestures	Child Vivid Backpack Hello	01_npc/cd_phm_child_vivid_backpack_00_00_nor_std_hello_00.paa
+Social & Gestures	Child Vivid Backpack Idle Angry (1)	01_npc/cd_phm_child_vivid_backpack_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Child Vivid Backpack Idle Angry (2)	01_npc/cd_phm_child_vivid_backpack_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Cold Angry (1)	01_npc/cd_phm_cold_00_00_nor_std_angry_00.paa
+Social & Gestures	Cold Angry (2)	01_npc/cd_phm_cold_00_00_nor_std_angry_01.paa
+Social & Gestures	Cold Angry (3)	01_npc/cd_phm_cold_00_00_nor_std_angry_02.paa
+Social & Gestures	Cold Hello (1)	01_npc/cd_phm_cold_00_00_nor_std_hello_00.paa
+Social & Gestures	Cold Hello (2)	01_npc/cd_phm_cold_00_00_nor_std_hello_01.paa
+Social & Gestures	Cold Hello (3)	01_npc/cd_phm_cold_00_00_nor_std_hello_02.paa
+Social & Gestures	Cough Angry (1)	01_npc/cd_phm_cough_00_00_nor_std_angry_00.paa
+Social & Gestures	Cough Angry (2)	01_npc/cd_phm_cough_00_00_nor_std_angry_01.paa
+Social & Gestures	Cough Angry (3)	01_npc/cd_phm_cough_00_00_nor_std_angry_02.paa
+Social & Gestures	Cough Chair Sit Idle End	01_npc/cd_phm_cough_00_00_sit045_std_idle_end_00.paa
+Social & Gestures	Cough Chair Sit Idle Loop	01_npc/cd_phm_cough_00_00_sit045_std_idle_ing_02.paa
+Social & Gestures	Cough Chair Sit Idle Start	01_npc/cd_phm_cough_00_00_sit045_std_idle_stt_00.paa
+Social & Gestures	Cough Ground Sit Idle Loop (1)	01_npc/cd_phm_cough_00_00_sit000_std_idle_ing_01.paa
+Social & Gestures	Cough Ground Sit Idle Loop (2)	01_npc/cd_phm_cough_00_00_sit000_std_idle_ing_02.paa
+Social & Gestures	Cough Ground Sit Idle Loop (3)	01_npc/cd_phm_cough_00_00_sit000_std_idle_ing_03.paa
+Social & Gestures	Cough Hello (1)	01_npc/cd_phm_cough_00_00_nor_std_hello_00.paa
+Social & Gestures	Cough Hello (2)	01_npc/cd_phm_cough_00_00_nor_std_hello_01.paa
+Social & Gestures	Cough Hello (3)	01_npc/cd_phm_cough_00_00_nor_std_hello_02.paa
+Social & Gestures	Cough Idle (1)	01_npc/cd_phm_cough_00_00_nor_std_idle_00.paa
+Social & Gestures	Cough Idle (2)	01_npc/cd_phm_cough_00_00_nor_std_idle_01.paa
+Social & Gestures	Cough Idle (3)	01_npc/cd_phm_cough_00_00_nor_std_idle_02.paa
+Social & Gestures	Cough Idle Short	01_npc/cd_phm_cough_00_00_nor_std_idle_short_00.paa
+Social & Gestures	Cough Low Seat Idle Loop (1)	01_npc/cd_phm_cough_00_00_sit025_std_idle_ing_00.paa
+Social & Gestures	Cough Low Seat Idle Loop (2)	01_npc/cd_phm_cough_00_00_sit025_std_idle_ing_01.paa
+Social & Gestures	Cough Low Seat Idle Loop (3)	01_npc/cd_phm_cough_00_00_sit025_std_idle_ing_02.paa
+Social & Gestures	Cough Low Seat Idle Loop (4)	01_npc/cd_phm_cough_00_00_sit025_std_idle_ing_03.paa
+Social & Gestures	Cough Move Run F Loop	01_npc/cd_phm_cough_00_00_nor_move_run_f_ing_00.paa
+Social & Gestures	Cough Move Run Fd Loop (1)	01_npc/cd_phm_cough_00_00_nor_move_run_fd_25_ing_00.paa
+Social & Gestures	Cough Move Run Fd Loop (2)	01_npc/cd_phm_cough_00_00_nor_move_run_fd_50_ing_00.paa
+Social & Gestures	Cough Move Run Fu Loop (1)	01_npc/cd_phm_cough_00_00_nor_move_run_fu_25_ing_00.paa
+Social & Gestures	Cough Move Run Fu Loop (2)	01_npc/cd_phm_cough_00_00_nor_move_run_fu_50_ing_00.paa
+Social & Gestures	Cough Move Runfast F Loop	01_npc/cd_phm_cough_00_00_nor_move_runfast_f_ing_00.paa
+Social & Gestures	Cough Move Runfast Fd Loop (1)	01_npc/cd_phm_cough_00_00_nor_move_runfast_fd_25_ing_00.paa
+Social & Gestures	Cough Move Runfast Fd Loop (2)	01_npc/cd_phm_cough_00_00_nor_move_runfast_fd_50_ing_00.paa
+Social & Gestures	Cough Move Runfast Fu Loop (1)	01_npc/cd_phm_cough_00_00_nor_move_runfast_fu_25_ing_00.paa
+Social & Gestures	Cough Move Runfast Fu Loop (2)	01_npc/cd_phm_cough_00_00_nor_move_runfast_fu_50_ing_00.paa
+Social & Gestures	Cough Move Walk F Loop (1)	01_npc/cd_phm_cough_00_00_nor_move_walk_f_ing_00.paa
+Social & Gestures	Cough Move Walk F Loop (2)	01_npc/cd_phm_cough_00_00_nor_move_walk_f_ing_04.paa
+Social & Gestures	Cough Move Walk Fd Loop (1)	01_npc/cd_phm_cough_00_00_nor_move_walk_fd_25_ing_00.paa
+Social & Gestures	Cough Move Walk Fd Loop (2)	01_npc/cd_phm_cough_00_00_nor_move_walk_fd_50_ing_00.paa
+Social & Gestures	Cough Move Walk Fu Loop (1)	01_npc/cd_phm_cough_00_00_nor_move_walk_fu_25_ing_00.paa
+Social & Gestures	Cough Move Walk Fu Loop (2)	01_npc/cd_phm_cough_00_00_nor_move_walk_fu_50_ing_00.paa
+Social & Gestures	Cough Move Walk S Loop	01_npc/cd_phm_cough_00_00_nor_move_walk_s_ing_00.paa
+Social & Gestures	Cough Move Walk325 F	01_npc/cd_phm_cough_00_00_nor_move_walk325_f_00.paa
+Social & Gestures	Cough Move Walkfast Bl Loop	01_npc/cd_phm_cough_00_00_nor_move_walkfast_bl_ing_00.paa
+Social & Gestures	Cough Move Walkfast Br Loop	01_npc/cd_phm_cough_00_00_nor_move_walkfast_br_ing_00.paa
+Social & Gestures	Cough Move Walkfast F Loop	01_npc/cd_phm_cough_00_00_nor_move_walkfast_f_ing_00.paa
+Social & Gestures	Cough Move Walkfast Fd Loop (1)	01_npc/cd_phm_cough_00_00_nor_move_walkfast_fd_25_ing_00.paa
+Social & Gestures	Cough Move Walkfast Fd Loop (2)	01_npc/cd_phm_cough_00_00_nor_move_walkfast_fd_50_ing_00.paa
+Social & Gestures	Cough Move Walkfast Fl Loop	01_npc/cd_phm_cough_00_00_nor_move_walkfast_fl_ing_00.paa
+Social & Gestures	Cough Move Walkfast Fr Loop	01_npc/cd_phm_cough_00_00_nor_move_walkfast_fr_ing_00.paa
+Social & Gestures	Cough Move Walkfast Fu Loop (1)	01_npc/cd_phm_cough_00_00_nor_move_walkfast_fu_25_ing_00.paa
+Social & Gestures	Cough Move Walkfast Fu Loop (2)	01_npc/cd_phm_cough_00_00_nor_move_walkfast_fu_50_ing_00.paa
+Social & Gestures	Cough Move Walkfast L Loop	01_npc/cd_phm_cough_00_00_nor_move_walkfast_l_ing_00.paa
+Social & Gestures	Cough Move Walkfast Loop	01_npc/cd_phm_cough_00_00_nor_move_walkfast_b_ing_00.paa
+Social & Gestures	Cough Move Walkfast R Loop	01_npc/cd_phm_cough_00_00_nor_move_walkfast_r_ing_00.paa
+Social & Gestures	Cough Status Bump Move Push L (1)	01_npc/cd_phm_cough_00_00_abn_bump_move_push_b_l_00.paa
+Social & Gestures	Cough Status Bump Move Push L (2)	01_npc/cd_phm_cough_00_00_abn_bump_move_push_l_00.paa
+Social & Gestures	Cough Status Bump Move Push R (1)	01_npc/cd_phm_cough_00_00_abn_bump_move_push_b_r_00.paa
+Social & Gestures	Cough Status Bump Move Push R (2)	01_npc/cd_phm_cough_00_00_abn_bump_move_push_r_00.paa
+Social & Gestures	Cough Status Idle Avoid Approach L	01_npc/cd_phm_cough_00_00_abn_std_idle_avoid_b_approach_l_00.paa
+Social & Gestures	Cough Status Idle Avoid Approach R	01_npc/cd_phm_cough_00_00_abn_std_idle_avoid_b_approach_r_00.paa
+Social & Gestures	Cough Status Idle Avoid F Approach L	01_npc/cd_phm_cough_00_00_abn_std_idle_avoid_f_approach_l_00.paa
+Social & Gestures	Cough Status Idle Avoid F Approach R	01_npc/cd_phm_cough_00_00_abn_std_idle_avoid_f_approach_r_00.paa
+Social & Gestures	Cough Status Idle Avoid F Bump	01_npc/cd_phm_cough_00_00_abn_std_idle_avoid_f_bump_b_00.paa
+Social & Gestures	Cough Status Idle Avoid L Approach F	01_npc/cd_phm_cough_00_00_abn_std_idle_avoid_l_approach_f_00.paa
+Social & Gestures	Cough Status Idle Avoid L Bump R	01_npc/cd_phm_cough_00_00_abn_std_idle_avoid_l_bump_r_00.paa
+Social & Gestures	Cough Status Idle Avoid R Approach F	01_npc/cd_phm_cough_00_00_abn_std_idle_avoid_r_approach_f_00.paa
+Social & Gestures	Cough Status Idle Avoid R Bump L	01_npc/cd_phm_cough_00_00_abn_std_idle_avoid_r_bump_l_00.paa
+Social & Gestures	Crutch Hello (1)	01_npc/cd_phm_crutch_00_00_nor_std_hello_00.paa
+Social & Gestures	Crutch Hello (2)	01_npc/cd_phm_crutch_00_00_nor_std_hello_01.paa
+Social & Gestures	Crutch Hello (3)	01_npc/cd_phm_crutch_00_00_nor_std_hello_02.paa
+Social & Gestures	Crutch Idle Angry (1)	01_npc/cd_phm_crutch_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Crutch Idle Angry (2)	01_npc/cd_phm_crutch_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Crutch Idle Angry (3)	01_npc/cd_phm_crutch_00_00_nor_std_idle_angry_02.paa
+Social & Gestures	Drugged Angry (1)	01_npc/cd_phm_drugged_00_00_nor_std_angry_00.paa
+Social & Gestures	Drugged Angry (2)	01_npc/cd_phm_drugged_00_00_nor_std_angry_01.paa
+Social & Gestures	Drugged Angry (3)	01_npc/cd_phm_drugged_00_00_nor_std_angry_02.paa
+Social & Gestures	Drunkbottle Angry (1)	01_npc/cd_phm_drunkbottle_00_00_nor_std_angry_00.paa
+Social & Gestures	Drunkbottle Angry (2)	01_npc/cd_phm_drunkbottle_00_00_nor_std_angry_01.paa
+Social & Gestures	Drunkbottle Angry (3)	01_npc/cd_phm_drunkbottle_00_00_nor_std_angry_02.paa
+Social & Gestures	Drunkbottle Hello (1)	01_npc/cd_phm_drunkbottle_00_00_nor_std_hello_00.paa
+Social & Gestures	Drunkbottle Hello (2)	01_npc/cd_phm_drunkbottle_00_00_nor_std_hello_01.paa
+Social & Gestures	Drunkbottle Hello (3)	01_npc/cd_phm_drunkbottle_00_00_nor_std_hello_02.paa
+Social & Gestures	Eat Hello (1)	01_npc/cd_phm_eat_00_00_nor_std_hello_00.paa
+Social & Gestures	Eat Hello (2)	01_npc/cd_phm_eat_00_00_nor_std_hello_01.paa
+Social & Gestures	Fat Hello	01_npc/cd_phm_fat_00_00_nor_std_hello_00.paa
+Social & Gestures	Fishing Rod Hello	01_npc/cd_phm_fishrod_00_00_nor_std_hello_00.paa
+Social & Gestures	Fishing Rod Idle Angry (1)	01_npc/cd_phm_fishrod_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Fishing Rod Idle Angry (2)	01_npc/cd_phm_fishrod_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Fishing Rod Idle Angry (3)	01_npc/cd_phm_fishrod_00_00_nor_std_idle_angry_02.paa
+Social & Gestures	Flatbasket Idle Angry (1)	01_npc/cd_phm_flatbasket_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Flatbasket Idle Angry (2)	01_npc/cd_phm_flatbasket_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Flatbasket Idle Angry (3)	01_npc/cd_phm_flatbasket_00_00_nor_std_idle_angry_02.paa
+Social & Gestures	Flatbasket Idle Hello (1)	01_npc/cd_phm_flatbasket_00_00_nor_std_idle_hello_00.paa
+Social & Gestures	Flatbasket Idle Hello (2)	01_npc/cd_phm_flatbasket_00_00_nor_std_idle_hello_01.paa
+Social & Gestures	Flatbasket Idle Hello (3)	01_npc/cd_phm_flatbasket_00_00_nor_std_idle_hello_02.paa
+Social & Gestures	Gang Hello	01_npc/cd_phm_gang_00_00_nor_std_hello_00.paa
+Social & Gestures	Gang Idle Angry (1)	01_npc/cd_phm_gang_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Gang Idle Angry (2)	01_npc/cd_phm_gang_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Gang Idle Angry (3)	01_npc/cd_phm_gang_00_00_nor_std_idle_angry_02.paa
+Social & Gestures	Gang Stand Threat Loop	01_npc/cd_phm_adult_00_00_gang_nor_stand_threat_ing_01.paa
+Social & Gestures	Greeting	cd_phm_basic_00_00_nor_std_greeting_00.paa
+Social & Gestures	Ground Sit Stand Cry Loop (1)	01_npc/cd_phm_adult_00_00_sit000_stand_cry_ing_00.paa
+Social & Gestures	Ground Sit Stand Cry Loop (2)	01_npc/cd_phm_adult_00_00_sit000_stand_cry_ing_01.paa
+Social & Gestures	Headpot Angry	01_npc/cd_phm_headpot_00_00_nor_std_angry_00.paa
+Social & Gestures	Headpot Hello	01_npc/cd_phm_headpot_00_00_nor_std_hello_00.paa
+Social & Gestures	Hello (6)	01_npc/cd_phm_adult_00_00_nor_std_hello_00.paa
+Social & Gestures	Hello (7)	01_npc/cd_phm_adult_00_00_nor_std_hello_01.paa
+Social & Gestures	Hello (8)	01_npc/cd_phm_adult_00_00_nor_std_hello_02.paa
+Social & Gestures	Hello (9)	01_npc/cd_phm_adult_00_00_nor_std_hello_03.paa
+Social & Gestures	Hello (10)	01_npc/cd_phm_adult_00_00_nor_std_hello_04.paa
+Social & Gestures	Hello (11)	01_npc/cd_phm_adult_00_01_nor_std_hello_00.paa
+Social & Gestures	Hello (12)	01_npc/cd_phm_adult_00_01_nor_std_hello_01.paa
+Social & Gestures	Hello (13)	01_npc/cd_phm_adult_00_01_nor_std_hello_02.paa
+Social & Gestures	Hello F Left Hand	01_npc/cd_phm_adult_00_00_nor_base_std_hello_f_handl_00.paa
+Social & Gestures	Hello F Right Hand	01_npc/cd_phm_adult_00_00_nor_base_std_hello_f_handr_00.paa
+Social & Gestures	Hello L Left Hand	01_npc/cd_phm_adult_00_00_nor_base_std_hello_l_handl_00.paa
+Social & Gestures	Hello L Right Hand	01_npc/cd_phm_adult_00_00_nor_base_std_hello_l_handr_00.paa
+Social & Gestures	Hello R Left Hand	01_npc/cd_phm_adult_00_00_nor_base_std_hello_r_handl_00.paa
+Social & Gestures	Hello R Right Hand	01_npc/cd_phm_adult_00_00_nor_base_std_hello_r_handr_00.paa
+Social & Gestures	Hmr Angry	01_npc/cd_phm_hmr_00_00_nor_std_angry_00.paa
+Social & Gestures	Hmr Hello	01_npc/cd_phm_hmr_00_00_nor_std_hello_00.paa
+Social & Gestures	Hot Angry	01_npc/cd_phm_hot_00_00_nor_std_angry_00.paa
+Social & Gestures	Hot Hello	01_npc/cd_phm_hot_00_00_nor_std_hello_00.paa
+Social & Gestures	Idle Angry (1)	01_npc/cd_phm_adult_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Idle Angry (2)	01_npc/cd_phm_adult_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Idle Angry (3)	01_npc/cd_phm_adult_00_00_nor_std_idle_angry_02.paa
+Social & Gestures	Idle Threat Right Hand	cd_phm_basic_00_00_nor_std_idle_threat_handr_00.paa
+Social & Gestures	Injuryarm Angry	01_npc/cd_phm_injuryarm_00_00_nor_std_angry_00.paa
+Social & Gestures	Injuryarm Hello	01_npc/cd_phm_injuryarm_00_00_nor_std_hello_00.paa
+Social & Gestures	Injuryleg Angry	01_npc/cd_phm_injuryleg_00_00_nor_std_angry_00.paa
+Social & Gestures	Injuryleg Hello	01_npc/cd_phm_injuryleg_00_00_nor_std_hello_00.paa
+Social & Gestures	Link Attack Move Mountto Threat	cd_phm_lk_phm_basic_01_01_att_nor_lk_move_mountto_threat_att_00.paa
+Social & Gestures	Link Attack Move Mountto Threat Loop	cd_phm_lk_phm_basic_01_01_att_nor_lk_move_mountto_threat_ing_00.paa
+Social & Gestures	Link Damian Move Hello Cheekkiss	01_npc/cd_phm_lk_damian_lk_phm_basic_00_00_nor_base_move_hello_cheekkiss_00.paa
+Social & Gestures	Link Farm Threat Loop (1)	01_npc/cd_phm_adult_lk_phm_farm_threat_a_ing_00.paa
+Social & Gestures	Link Farm Threat Loop (2)	01_npc/cd_phm_adult_lk_phm_farm_threat_b_ing_00.paa
+Social & Gestures	Link Farm Threat Loop (3)	01_npc/cd_phm_adult_lk_phm_farm_threat_c_ing_00.paa
+Social & Gestures	Link Farm Threat Loop (4)	01_npc/cd_phm_lk_cd_phm_adult_lk_phm_farm_threat_a_ing_00.paa
+Social & Gestures	Link Farm Threat Loop (5)	01_npc/cd_phm_lk_cd_phm_adult_lk_phm_farm_threat_b_ing_00.paa
+Social & Gestures	Link Farm Threat Loop (6)	01_npc/cd_phm_lk_cd_phm_adult_lk_phm_farm_threat_c_ing_00.paa
+Social & Gestures	Link Move Hello Cheekkiss (1)	cd_phm_lk_phm_basic_00_00_nor_base_move_hello_cheekkiss_00.paa
+Social & Gestures	Link Move Hello Cheekkiss (2)	cd_phm_lk_phm_lk_phm_basic_00_00_nor_base_move_hello_cheekkiss_00.paa
+Social & Gestures	Link Move Hello Hug (1)	cd_phm_lk_phm_basic_00_00_nor_base_move_hello_hug_00.paa
+Social & Gestures	Link Move Hello Hug (2)	cd_phm_lk_phm_lk_phm_basic_00_00_nor_base_move_hello_hug_00.paa
+Social & Gestures	Link Phw Move Hello Cheekkiss	cd_phm_lk_phw_basic_00_00_nor_base_move_hello_cheekkiss_00.paa
+Social & Gestures	Link Phw Move Hello Hug	cd_phm_lk_phw_basic_00_00_nor_base_move_hello_hug_00.paa
+Social & Gestures	Lk1 Lk2 Farm Threat Loop (1)	01_npc/cd_phm_lk1_cd_phm_adult_lk2_phm_farm_threat_a_ing_00.paa
+Social & Gestures	Lk1 Lk2 Farm Threat Loop (2)	01_npc/cd_phm_lk1_cd_phm_adult_lk2_phm_farm_threat_b_ing_00.paa
+Social & Gestures	Lk1 Lk3 Farm Threat Loop	01_npc/cd_phm_lk1_cd_phm_adult_lk3_phm_farm_threat_a_ing_00.paa
+Social & Gestures	Lk1 Priest Lk4 Brazier Pray Loop	01_npc/cd_phm_lk1_cd_phm_priest_lk4_phm_brazier_pray_ing_00.paa
+Social & Gestures	Lk2 Farm Threat Loop (1)	01_npc/cd_phm_adult_lk2_phm_farm_threat_a_ing_00.paa
+Social & Gestures	Lk2 Farm Threat Loop (2)	01_npc/cd_phm_adult_lk2_phm_farm_threat_b_ing_00.paa
+Social & Gestures	Lk2 Farm Threat Loop (3)	01_npc/cd_phm_lk2_cd_phm_adult_lk2_phm_farm_threat_a_ing_00.paa
+Social & Gestures	Lk2 Farm Threat Loop (4)	01_npc/cd_phm_lk2_cd_phm_adult_lk2_phm_farm_threat_b_ing_00.paa
+Social & Gestures	Lk2 Lk3 Farm Threat Loop	01_npc/cd_phm_lk2_cd_phm_adult_lk3_phm_farm_threat_a_ing_00.paa
+Social & Gestures	Lk2 Priest Lk4 Brazier Pray Loop	01_npc/cd_phm_lk2_cd_phm_priest_lk4_phm_brazier_pray_ing_00.paa
+Social & Gestures	Lk3 Farm Threat Loop	01_npc/cd_phm_adult_lk3_phm_farm_threat_a_ing_00.paa
+Social & Gestures	Lk4 Priest Brazier Pray Loop	01_npc/cd_phm_lk4_cd_phm_priest_lk4_phm_brazier_pray_ing_00.paa
+Social & Gestures	Low Seat Stand Idle Cough Loop	01_npc/cd_phm_adult_00_00_sit025_stand_idle_cough_ing_000.paa
+Social & Gestures	M Axe Hello	01_npc/cd_phm_m_axe_00_00_nor_std_hello_00.paa
+Social & Gestures	Musket Alert Angry	01_npc/cd_phm_msk_00_01_alert_nor_std_angry_00.paa
+Social & Gestures	Musket Alert Hello	01_npc/cd_phm_msk_00_01_alert_nor_std_hello_00.paa
+Social & Gestures	Musket Angry	01_npc/cd_phm_msk_00_00_nor_std_angry_00.paa
+Social & Gestures	Musket Hello	01_npc/cd_phm_msk_00_00_nor_std_hello_00.paa
+Social & Gestures	Noble Idle Angry (1)	01_npc/cd_phm_noble_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Noble Idle Angry (2)	01_npc/cd_phm_noble_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Noble Idle Angry (3)	01_npc/cd_phm_noble_00_00_nor_std_idle_angry_02.paa
+Social & Gestures	Old Idle Angry (1)	01_npc/cd_phm_old_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Old Idle Angry (2)	01_npc/cd_phm_old_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Old Idle Hello (1)	01_npc/cd_phm_old_00_00_nor_std_idle_hello_00.paa
+Social & Gestures	Old Idle Hello (2)	01_npc/cd_phm_old_00_00_nor_std_idle_hello_01.paa
+Social & Gestures	Old Idle Hello (3)	01_npc/cd_phm_old_00_00_nor_std_idle_hello_02.paa
+Social & Gestures	Old Injuryarm Hello	01_npc/cd_phm_old_injuryarm_00_00_nor_std_hello_00.paa
+Social & Gestures	Old Injuryleg Hello	01_npc/cd_phm_old_injuryleg_00_00_nor_std_hello_00.paa
+Social & Gestures	Old Stick Idle Angry (1)	01_npc/cd_phm_old_stick_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Old Stick Idle Angry (2)	01_npc/cd_phm_old_stick_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Old Stick Idle Angry (3)	01_npc/cd_phm_old_stick_00_00_nor_std_idle_angry_02.paa
+Social & Gestures	Old Stick Idle Hello	01_npc/cd_phm_old_stick_00_00_nor_std_idle_hello_00.paa
+Social & Gestures	Pickax Idle Angry (1)	01_npc/cd_phm_pickax_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Pickax Idle Angry (2)	01_npc/cd_phm_pickax_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Pickax Idle Angry (3)	01_npc/cd_phm_pickax_00_00_nor_std_idle_angry_02.paa
+Social & Gestures	Pickax Idle Hello (1)	01_npc/cd_phm_pickax_00_00_nor_std_idle_hello_00.paa
+Social & Gestures	Pickax Idle Hello (2)	01_npc/cd_phm_pickax_00_00_nor_std_idle_hello_01.paa
+Social & Gestures	Pickax Idle Hello (3)	01_npc/cd_phm_pickax_00_00_nor_std_idle_hello_02.paa
+Social & Gestures	Pike Idle Angry (1)	cd_phm_pike_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Pike Idle Angry (2)	cd_phm_pike_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Pike Idle Angry (3)	cd_phm_pike_00_00_nor_std_idle_angry_02.paa
+Social & Gestures	Poor Angry	01_npc/cd_phm_poor_00_00_nor_std_angry_00.paa
+Social & Gestures	Poor Idle Hello (1)	01_npc/cd_phm_poor_00_00_nor_std_idle_hello_00.paa
+Social & Gestures	Poor Idle Hello (2)	01_npc/cd_phm_poor_00_00_nor_std_idle_hello_01.paa
+Social & Gestures	Poor Idle Hello (3)	01_npc/cd_phm_poor_00_00_nor_std_idle_hello_02.paa
+Social & Gestures	Priest Ground Sit Stand Brazier Pray Loop (1)	01_npc/cd_phm_adult_00_00_priest_sit000_stand_brazier_pray_ing_03.paa
+Social & Gestures	Priest Ground Sit Stand Brazier Pray Loop (2)	01_npc/cd_phm_adult_00_00_priest_sit000_stand_brazier_pray_ing_04.paa
+Social & Gestures	Priest Hello (1)	01_npc/cd_phm_priest_00_00_nor_std_hello_00.paa
+Social & Gestures	Priest Hello (2)	01_npc/cd_phm_priest_00_01_nor_std_hello_00.paa
+Social & Gestures	Priest Idle Angry (1)	01_npc/cd_phm_priest_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Priest Idle Angry (2)	01_npc/cd_phm_priest_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Priest Idle Angry (3)	01_npc/cd_phm_priest_00_00_nor_std_idle_angry_02.paa
+Social & Gestures	Priest Idle Angry (4)	01_npc/cd_phm_priest_00_01_nor_std_idle_angry_00.paa
+Social & Gestures	Priest Idle Angry (5)	01_npc/cd_phm_priest_00_01_nor_std_idle_angry_01.paa
+Social & Gestures	Priest Idle Angry (6)	01_npc/cd_phm_priest_00_01_nor_std_idle_angry_02.paa
+Social & Gestures	Priest Idle Angry (7)	01_npc/cd_phm_priest_00_02_nor_std_idle_angry_00.paa
+Social & Gestures	Priest Idle Angry (8)	01_npc/cd_phm_priest_00_02_nor_std_idle_angry_01.paa
+Social & Gestures	Priest Idle Angry (9)	01_npc/cd_phm_priest_00_02_nor_std_idle_angry_02.paa
+Social & Gestures	Priest Idle Hello (1)	01_npc/cd_phm_priest_00_02_nor_std_idle_hello_00.paa
+Social & Gestures	Priest Idle Hello (2)	01_npc/cd_phm_priest_00_02_nor_std_idle_hello_01.paa
+Social & Gestures	Priest Idle Hello (3)	01_npc/cd_phm_priest_00_02_nor_std_idle_hello_02.paa
+Social & Gestures	Priest Lk4 Brazier Pray Loop	01_npc/cd_phm_priest_lk4_phm_brazier_pray_ing_00.paa
+Social & Gestures	Priest Stand Pray Loop	01_npc/cd_phm_priest_00_00_so_stand_pray_ing_00.paa
+Social & Gestures	Rain Angry	01_npc/cd_phm_rain_00_00_nor_std_angry_00.paa
+Social & Gestures	Rain Hello	01_npc/cd_phm_rain_00_00_nor_std_hello_00.paa
+Social & Gestures	Rake Idle Angry (1)	01_npc/cd_phm_rake_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Rake Idle Angry (2)	01_npc/cd_phm_rake_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Rake Idle Angry (3)	01_npc/cd_phm_rake_00_00_nor_std_idle_angry_02.paa
+Social & Gestures	Rake Idle Hello (1)	01_npc/cd_phm_rake_00_00_nor_std_idle_hello_00.paa
+Social & Gestures	Rake Idle Hello (2)	01_npc/cd_phm_rake_00_00_nor_std_idle_hello_01.paa
+Social & Gestures	Rake Idle Hello (3)	01_npc/cd_phm_rake_00_00_nor_std_idle_hello_02.paa
+Social & Gestures	Sad Angry	01_npc/cd_phm_sad_00_00_nor_std_angry_00.paa
+Social & Gestures	Sad Hello	01_npc/cd_phm_sad_00_00_nor_std_hello_00.paa
+Social & Gestures	Saw Angry	01_npc/cd_phm_saw_00_00_nor_std_angry_00.paa
+Social & Gestures	Saw Hello	01_npc/cd_phm_saw_00_00_nor_std_hello_00.paa
+Social & Gestures	Shovel Angry	01_npc/cd_phm_shovel_00_00_nor_std_angry_00.paa
+Social & Gestures	Shovel Hello	01_npc/cd_phm_shovel_00_00_nor_std_hello_00.paa
+Social & Gestures	Sick Hello	01_npc/cd_phm_sick_00_00_nor_std_hello_00.paa
+Social & Gestures	Sick Idle Angry (1)	01_npc/cd_phm_sick_00_00_nor_std_idle_angry_00.paa
+Social & Gestures	Sick Idle Angry (2)	01_npc/cd_phm_sick_00_00_nor_std_idle_angry_01.paa
+Social & Gestures	Sick Idle Angry (3)	01_npc/cd_phm_sick_00_00_nor_std_idle_angry_02.paa
+Social & Gestures	Sick Status Cough	01_npc/cd_phm_sick_00_00_abn_nor_std_cough_00.paa
+Social & Gestures	Slave Tiedb Angry	01_npc/cd_phm_slave_00_00_tiedb_std_angry_00.paa
+Social & Gestures	Slave Tiedb Idle Hello (1)	01_npc/cd_phm_slave_00_00_tiedb_std_idle_hello_00.paa
+Social & Gestures	Slave Tiedb Idle Hello (2)	01_npc/cd_phm_slave_00_00_tiedb_std_idle_hello_01.paa
+Social & Gestures	Slave Tiedb Idle Hello (3)	01_npc/cd_phm_slave_00_00_tiedb_std_idle_hello_02.paa
+Social & Gestures	Slave Tiedf Idle Hello (1)	01_npc/cd_phm_slave_00_00_tiedf_std_idle_hello_00.paa
+Social & Gestures	Slave Tiedf Idle Hello (2)	01_npc/cd_phm_slave_00_00_tiedf_std_idle_hello_01.paa
+Social & Gestures	Slave Tiedf Idle Hello (3)	01_npc/cd_phm_slave_00_00_tiedf_std_idle_hello_02.paa
+Social & Gestures	Stretch Loop (1)	01_npc/cd_phm_adult_basic_00_00_nor_base_std_stretch_ing_00_00.paa
+Social & Gestures	Stretch Loop (2)	01_npc/cd_phm_adult_basic_00_00_nor_base_std_stretch_ing_00_01.paa
+Social & Gestures	Stretch Loop (3)	01_npc/cd_phm_adult_basic_00_00_nor_base_std_stretch_ing_00_02.paa
+Social & Gestures	Stretch Loop (4)	01_npc/cd_phm_adult_basic_00_00_nor_base_std_stretch_ing_01_00.paa
+Social & Gestures	Stretch Loop (5)	01_npc/cd_phm_adult_basic_00_00_nor_base_std_stretch_ing_01_01.paa
+Social & Gestures	Stretch Loop (6)	01_npc/cd_phm_adult_basic_00_00_nor_base_std_stretch_ing_01_02.paa
+Social & Gestures	Stretch Loop (7)	01_npc/cd_phm_adult_basic_00_00_nor_base_std_stretch_ing_02_00.paa
+Social & Gestures	Stretch Loop (8)	01_npc/cd_phm_adult_basic_00_00_nor_base_std_stretch_ing_02_01.paa
+Social & Gestures	Stretch Loop (9)	01_npc/cd_phm_adult_basic_00_00_nor_base_std_stretch_ing_02_02.paa
+Social & Gestures	Tired Angry	01_npc/cd_phm_tired_00_00_nor_std_angry_00.paa
+Social & Gestures	Tired Hello	01_npc/cd_phm_tired_00_00_nor_std_hello_00.paa
+Social & Gestures	Warcaution Angry	01_npc/cd_phm_warcaution_00_00_nor_std_angry_00.paa

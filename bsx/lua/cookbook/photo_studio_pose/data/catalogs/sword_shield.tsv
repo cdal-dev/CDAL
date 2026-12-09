@@ -1,0 +1,360 @@
+Dual Swords	Dual Swords Aim Sit Move Walk F Loop	cd_phm_dlsd_01_01_aim_sit_move_walk_f_ing_00.paa
+Dual Swords	Dual Swords Alert Weapon Out	cd_phm_dlsd_01_01_alert_nor_std_weapon_out_00.paa
+Dual Swords	Dual Swords Attack Fin Com 1 Swing	cd_phm_dlsd_01_01_nor_att_fin_com_1_swing_00.paa
+Dual Swords	Dual Swords Attack Fin Com 2 Throw	cd_phm_dlsd_01_01_nor_att_fin_com_2_throw_00.paa
+Dual Swords	Dual Swords Attack Fin Com 3 Swing	cd_phm_dlsd_01_01_nor_att_fin_com_3_swing_00.paa
+Dual Swords	Dual Swords Attack Fin Com 4 Swing	cd_phm_dlsd_01_01_nor_att_fin_com_4_swing_00.paa
+Dual Swords	Dual Swords Attack Fin Comhard 1 Bash	cd_phm_dlsd_01_01_nor_att_fin_comhard_1_bash_00.paa
+Dual Swords	Dual Swords Attack Fin Comhard 2 Swing	cd_phm_dlsd_01_01_nor_att_fin_comhard_2_swing_00.paa
+Dual Swords	Dual Swords Attack Fin Longrangeatt Swing	cd_phm_dlsd_01_01_nor_att_fin_longrangeatt_swing_00.paa
+Dual Swords	Dual Swords Attack Fin Runatt Swing	cd_phm_dlsd_01_01_nor_att_fin_runatt_swing_00.paa
+Dual Swords	Dual Swords Attack Link Antumbraarchon Deflect	cd_phm_dlsd_01_01_nor_att_lk_antumbraarchon_deflect_00.paa
+Dual Swords	Dual Swords Attack Link Antumbraspear Deflect	cd_phm_dlsd_01_01_nor_att_lk_antumbraspear_deflect_00.paa
+Dual Swords	Dual Swords Attack Link Antumbrasword Deflect	cd_phm_dlsd_01_01_nor_att_lk_antumbrasword_deflect_00.paa
+Dual Swords	Dual Swords Attack Link Armorgoblin Deflect	cd_phm_dlsd_01_01_nor_att_lk_armorgoblin_deflect_00.paa
+Dual Swords	Dual Swords Attack Link Ator Deflect	cd_phm_dlsd_01_01_nor_att_lk_ator_deflect_00.paa
+Dual Swords	Dual Swords Attack Link Bastier Deflect	cd_phm_dlsd_01_01_nor_att_lk_bastier_deflect_00.paa
+Dual Swords	Dual Swords Attack Link Bastion Awaken Deflect	cd_phm_dlsd_01_01_nor_att_lk_bastion_awaken_deflect_00.paa
+Dual Swords	Dual Swords Attack Link Broken Armor2 Deflect	cd_phm_dlsd_01_01_nor_att_lk_broken_armor2_deflect_00.paa
+Dual Swords	Dual Swords Attack Move F Jumpatt Handlr Loop	cd_phm_dlsd_01_01_nor_att_move_f_jumpatt_handlr_ing_00.paa
+Dual Swords	Dual Swords Attack Move F Swing	cd_phm_dlsd_01_01_att_nor_move_f_swing_00.paa
+Dual Swords	Dual Swords Attack Move F Thrust 5 Handlr Loop	cd_phm_dlsd_01_01_nor_att_move_f_thrust_5_handlr_ing_00.paa
+Dual Swords	Dual Swords Attack Rush Move F Loop (1)	cd_phm_dlsd_01_01_nor_att_rush_move_f_ing_00.paa
+Dual Swords	Dual Swords Attack Rush Move F Loop (2)	cd_phm_dlsd_01_01_nor_att_rush_move_f_ing_01.paa
+Dual Swords	Dual Swords Attack Skill Rotationatt Move F Loop	cd_phm_dlsd_01_01_nor_att_skill_rotationatt_move_f_ing_00.paa
+Dual Swords	Dual Swords Attack Skill Rotationatt Move Loop	cd_phm_dlsd_01_01_nor_att_skill_rotationatt_move_b_ing_00.paa
+Dual Swords	Dual Swords Attack Standup Move Swing	cd_phm_dlsd_01_01_att_standup_move_swing_00.paa
+Dual Swords	Dual Swords Attack Throw Axe Loop Left Hand	cd_phm_dlsd_01_01_nor_att_std_throw_axe_ing_handl_00.paa
+Dual Swords	Dual Swords Attack Throw Axe Recovery Loop Left Hand	cd_phm_dlsd_01_01_nor_att_std_throw_axe_recovery_ing_handl_00.paa
+Dual Swords	Dual Swords Eat Bread	cd_phm_dlsd_00_01_nor_base_std_eat_bread_00.paa
+Dual Swords	Dual Swords Idle (1)	cd_phm_dlsd_00_01_nor_std_idle_00.paa
+Dual Swords	Dual Swords Idle (2)	cd_phm_dlsd_01_01_nor_std_idle_00.paa
+Dual Swords	Dual Swords Idle Change (1)	cd_phm_dlsd_00_01_nor_std_idle_change_01_01.paa
+Dual Swords	Dual Swords Idle Change (2)	cd_phm_dlsd_01_01_nor_std_idle_change_00.paa
+Dual Swords	Dual Swords Idle Stop R	cd_phm_dlsd_01_01_nor_std_idle_stop_r_00.paa
+Dual Swords	Dual Swords Idle To Sit	cd_phm_dlsd_01_01_nor_std_idle_to_sit_00.paa
+Dual Swords	Dual Swords Jump Loop	cd_phm_dlsd_00_01_nor_std_jump_ing_00.paa
+Dual Swords	Dual Swords Jumpcom 1 Move F Smash Loop	cd_phm_dlsd_01_01_nor_jumpcom_1_move_f_smash_ing_00.paa
+Dual Swords	Dual Swords Jumpcom 2 Move F Smash Loop	cd_phm_dlsd_01_01_nor_jumpcom_2_move_f_smash_ing_00.paa
+Dual Swords	Dual Swords Jumpcom 3 Move F Smash Loop	cd_phm_dlsd_01_01_nor_jumpcom_3_move_f_smash_ing_00.paa
+Dual Swords	Dual Swords Move Run Bl Setb Loop	cd_phm_dlsd_01_01_nor_move_run_bl_setb_ing_00.paa
+Dual Swords	Dual Swords Move Run Br Setf Loop	cd_phm_dlsd_01_01_nor_move_run_br_setf_ing_00.paa
+Dual Swords	Dual Swords Move Run F Loop (1)	cd_phm_dlsd_00_01_nor_move_run_f_ing_00.paa
+Dual Swords	Dual Swords Move Run F Loop (2)	cd_phm_dlsd_01_01_nor_move_run_f_ing_00.paa
+Dual Swords	Dual Swords Move Run F Loop (3)	cd_phm_dualsword_00_01_normal_move_run_f_ing_000.paa
+Dual Swords	Dual Swords Move Run Fl Setf Loop	cd_phm_dlsd_01_01_nor_move_run_fl_setf_ing_00.paa
+Dual Swords	Dual Swords Move Run Fr Setf Loop	cd_phm_dlsd_01_01_nor_move_run_fr_setf_ing_00.paa
+Dual Swords	Dual Swords Move Run L Loop	cd_phm_dlsd_01_01_nor_move_run_l_ing_00.paa
+Dual Swords	Dual Swords Move Run Loop	cd_phm_dlsd_01_01_nor_move_run_b_ing_00.paa
+Dual Swords	Dual Swords Move Run R Loop	cd_phm_dlsd_01_01_nor_move_run_r_ing_00.paa
+Dual Swords	Dual Swords Move Runfast F Loop (1)	cd_phm_dlsd_00_01_nor_move_runfast_f_ing_00.paa
+Dual Swords	Dual Swords Move Runfast F Loop (2)	cd_phm_dualsword_00_01_normal_move_runfast_f_ing_000.paa
+Dual Swords	Dual Swords Move Runfast F Push L Loop	cd_phm_dlsd_00_01_nor_move_runfast_f_push_l_ing_00.paa
+Dual Swords	Dual Swords Move Runfast F Push R Loop	cd_phm_dlsd_00_01_nor_move_runfast_f_push_r_ing_00.paa
+Dual Swords	Dual Swords Move Runfast2 F 180turn L	cd_phm_dlsd_00_01_nor_move_runfast2_f_180turn_l_00.paa
+Dual Swords	Dual Swords Move Runfast2 F 180turn R	cd_phm_dlsd_00_01_nor_move_runfast2_f_180turn_r_00.paa
+Dual Swords	Dual Swords Move Runfast2 F Loop	cd_phm_dlsd_00_01_nor_move_runfast2_f_ing_00.paa
+Dual Swords	Dual Swords Move Runfast2 Sidestep Fl	cd_phm_dlsd_00_01_nor_move_runfast2_sidestep_fl_00.paa
+Dual Swords	Dual Swords Move Runfast2 Sidestep Fr	cd_phm_dlsd_00_01_nor_move_runfast2_sidestep_fr_00.paa
+Dual Swords	Dual Swords Move Runfast2 Turn L R	cd_phm_dlsd_00_01_nor_move_runfast2_turn_180_l_r_00.paa
+Dual Swords	Dual Swords Move Runfast2 Turn R L	cd_phm_dlsd_00_01_nor_move_runfast2_turn_180_r_l_00.paa
+Dual Swords	Dual Swords Move Walk Bl Setb Loop	cd_phm_dlsd_01_01_nor_move_walk_bl_setb_ing_00.paa
+Dual Swords	Dual Swords Move Walk Br Setf Loop	cd_phm_dlsd_01_01_nor_move_walk_br_setf_ing_00.paa
+Dual Swords	Dual Swords Move Walk F Loop (1)	cd_phm_dlsd_01_01_nor_move_walk_f_ing_00.paa
+Dual Swords	Dual Swords Move Walk F Loop (2)	cd_phm_dualsword_01_01_normal_move_walk_f_ing_000.paa
+Dual Swords	Dual Swords Move Walk Fl Setf Loop	cd_phm_dlsd_01_01_nor_move_walk_fl_setf_ing_00.paa
+Dual Swords	Dual Swords Move Walk Fr Setf Loop	cd_phm_dlsd_01_01_nor_move_walk_fr_setf_ing_00.paa
+Dual Swords	Dual Swords Move Walk L Loop (1)	cd_phm_dlsd_01_01_nor_move_walk_l_ing_00.paa
+Dual Swords	Dual Swords Move Walk L Loop (2)	cd_phm_dualsword_01_01_normal_move_walk_l_ing_000.paa
+Dual Swords	Dual Swords Move Walk L Loop (3)	cd_phm_dualsword_02_01_normal_move_walk_l_ing_000.paa
+Dual Swords	Dual Swords Move Walk Loop (1)	cd_phm_dlsd_01_01_nor_move_walk_b_ing_00.paa
+Dual Swords	Dual Swords Move Walk Loop (2)	cd_phm_dualsword_01_01_normal_move_walk_b_ing_000.paa
+Dual Swords	Dual Swords Move Walk Loop (3)	cd_phm_dualsword_02_01_normal_move_walk_b_ing_000.paa
+Dual Swords	Dual Swords Move Walk R Loop (1)	cd_phm_dlsd_01_01_nor_move_walk_r_ing_00.paa
+Dual Swords	Dual Swords Move Walk R Loop (2)	cd_phm_dualsword_01_01_normal_move_walk_r_ing_000.paa
+Dual Swords	Dual Swords Move Walk R Loop (3)	cd_phm_dualsword_02_01_normal_move_walk_r_ing_000.paa
+Dual Swords	Dual Swords Move Walk S Loop	cd_phm_dlsd_01_01_nor_move_walk_s_ing_00.paa
+Dual Swords	Dual Swords Move Walkfast F Loop (1)	cd_phm_dlsd_00_01_nor_move_walkfast_f_ing_00.paa
+Dual Swords	Dual Swords Move Walkfast F Loop (2)	cd_phm_dualsword_00_01_normal_move_walkfast_f_ing_000.paa
+Dual Swords	Dual Swords Noraml Stand Swordpushdown Lv0 Loop (1)	cd_phm_dualsword_01_01_noraml_stand_swordpushdown_lv0_ing_000.paa
+Dual Swords	Dual Swords Noraml Stand Swordpushdown Lv0 Loop (2)	cd_phm_dualsword_01_01_noraml_stand_swordpushdown_lv0_ing_001.paa
+Dual Swords	Dual Swords Noraml Stand Swordpushdown Lv0 Loop (3)	cd_phm_dualsword_01_01_noraml_stand_swordpushdown_lv0_ing_002.paa
+Dual Swords	Dual Swords Noraml Stand Swordpushdown Lv0 Loop (4)	cd_phm_dualsword_01_01_noraml_stand_swordpushdown_lv0_ing_003.paa
+Dual Swords	Dual Swords Noraml Stand Swordpushdown Lv0 Pushwalk L Loop	cd_phm_dualsword_01_01_noraml_stand_swordpushdown_lv0_000_pushwalk_l_ing_000.paa
+Dual Swords	Dual Swords Noraml Stand Swordpushdown Lv0 Pushwalk R Loop	cd_phm_dualsword_01_01_noraml_stand_swordpushdown_lv0_000_pushwalk_r_ing_000.paa
+Dual Swords	Dual Swords Sit Idle	cd_phm_dlsd_01_01_sit_std_idle_00.paa
+Dual Swords	Dual Swords Sit Idle To	cd_phm_dlsd_01_01_sit_std_idle_to_nor_00.paa
+Dual Swords	Dual Swords Sit Move Run F Loop	cd_phm_dlsd_01_01_sit_move_run_f_ing_00.paa
+Dual Swords	Dual Swords Sit Move Run Fd Loop (1)	cd_phm_dlsd_01_01_sit_move_run_fd_20_ing_00.paa
+Dual Swords	Dual Swords Sit Move Run Fd Loop (2)	cd_phm_dlsd_01_01_sit_move_run_fd_40_ing_00.paa
+Dual Swords	Dual Swords Sit Move Run Fu Loop (1)	cd_phm_dlsd_01_01_sit_move_run_fu_20_ing_00.paa
+Dual Swords	Dual Swords Sit Move Run Fu Loop (2)	cd_phm_dlsd_01_01_sit_move_run_fu_40_ing_00.paa
+Dual Swords	Dual Swords Sit Move Walkfast F Loop	cd_phm_dlsd_01_01_sit_move_walkfast_f_ing_00.paa
+Dual Swords	Dual Swords Sit Move Walkfast Fd Loop (1)	cd_phm_dlsd_01_01_sit_move_walkfast_fd_20_ing_00.paa
+Dual Swords	Dual Swords Sit Move Walkfast Fd Loop (2)	cd_phm_dlsd_01_01_sit_move_walkfast_fd_40_ing_00.paa
+Dual Swords	Dual Swords Sit Move Walkfast Fu Loop (1)	cd_phm_dlsd_01_01_sit_move_walkfast_fu_20_ing_00.paa
+Dual Swords	Dual Swords Sit Move Walkfast Fu Loop (2)	cd_phm_dlsd_01_01_sit_move_walkfast_fu_40_ing_00.paa
+Dual Swords	Dual Swords Sit Superjump Loop	cd_phm_dlsd_01_01_sit_std_superjump_ing_00.paa
+Dual Swords	Dual Swords Sit Weapon In	cd_phm_dlsd_00_01_sit_std_weapon_in_00.paa
+Dual Swords	Dual Swords Sit Weapon Out	cd_phm_dlsd_00_01_sit_std_weapon_out_00.paa
+Dual Swords	Dual Swords Stand Idle (1)	cd_phm_dualsword_00_01_normal_stand_idle_00.paa
+Dual Swords	Dual Swords Stand Idle (2)	cd_phm_dualsword_00_01_stand_idle_000.paa
+Dual Swords	Dual Swords Stand Idle (3)	cd_phm_dualsword_01_01_stand_idle_000.paa
+Dual Swords	Dual Swords Stand Idle (4)	cd_phm_dualsword_01_01_stand_idle_001.paa
+Dual Swords	Dual Swords Stand Idle (5)	cd_phm_dualsword_01_10_nor_stand_idle_00.paa
+Dual Swords	Dual Swords Stand Idle (6)	cd_phm_dualsword_01_11_nor_stand_idle_00.paa
+Dual Swords	Dual Swords Stand Idle (7)	cd_phm_dualsword_01_12_nor_stand_idle_00.paa
+Dual Swords	Dual Swords Stand Idle (8)	cd_phm_dualsword_01_13_nor_stand_idle_00.paa
+Dual Swords	Dual Swords Turn L (1)	cd_phm_dlsd_01_00_nor_std_turn_180_l_00.paa
+Dual Swords	Dual Swords Turn L (2)	cd_phm_dlsd_01_00_nor_std_turn_90_l_00.paa
+Dual Swords	Dual Swords Turn R (1)	cd_phm_dlsd_01_00_nor_std_turn_180_r_00.paa
+Dual Swords	Dual Swords Turn R (2)	cd_phm_dlsd_01_00_nor_std_turn_90_r_00.paa
+Dual Swords	Dual Swords Weapon In	cd_phm_dlsd_01_00_nor_std_weapon_in_00.paa
+Dual Swords	Dual Swords Weapon In Longtype	cd_phm_dlsd_00_01_nor_std_weapon_in_longtype_00.paa
+Dual Swords	Interface Equip Dual Swords Idle	cd_phm_interface_equip_dualsword_idle_001.paa
+Dual Swords	Status Dam Dual Swords Noraml Stand Swordpushdown Lv0 Loop (1)	cd_phm_basic_00_00_abn_dam_cd_phm_dualsword_01_01_noraml_stand_swordpushdown_lv0_ing_000.paa
+Dual Swords	Status Dam Dual Swords Noraml Stand Swordpushdown Lv0 Loop (2)	cd_phm_basic_00_00_abn_dam_cd_phm_dualsword_01_01_noraml_stand_swordpushdown_lv0_ing_001.paa
+Dual Swords	Status Dam Dual Swords Noraml Stand Swordpushdown Lv0 Loop (3)	cd_phm_basic_00_00_abn_dam_cd_phm_dualsword_01_01_noraml_stand_swordpushdown_lv0_ing_002.paa
+Dual Swords	Status Dam Dual Swords Noraml Stand Swordpushdown Lv0 Loop (4)	cd_phm_basic_00_00_abn_dam_cd_phm_dualsword_01_01_noraml_stand_swordpushdown_lv0_ing_003.paa
+Dual Swords	Status Dam Dual Swords Noraml Stand Swordpushdown Lv0 Pushwalk L Loop	cd_phm_basic_00_00_abn_dam_cd_phm_dualsword_01_01_noraml_stand_swordpushdown_lv0_000_pushwalk_l_ing_000.paa
+Dual Swords	Status Dam Dual Swords Noraml Stand Swordpushdown Lv0 Pushwalk R Loop	cd_phm_basic_00_00_abn_dam_cd_phm_dualsword_01_01_noraml_stand_swordpushdown_lv0_000_pushwalk_r_ing_000.paa
+One-Hand Sword	1H Sword Stand Idle (1)	cd_phm_sword1h_01_01_normal_stand_idle_000.paa
+One-Hand Sword	1H Sword Stand Idle (2)	cd_phm_sword1h_01_02_normal_stand_idle_000.paa
+One-Hand Sword	1H Sword Stand Idle (3)	cd_phm_sword1h_01_10_nor_stand_idle_00.paa
+One-Hand Sword	1H Sword Stand Idle (4)	cd_phm_sword1h_01_11_nor_stand_idle_00.paa
+One-Hand Sword	1H Sword Stand Idle (5)	cd_phm_sword1h_01_12_nor_stand_idle_00.paa
+One-Hand Sword	1H Sword Stand Idle (6)	cd_phm_sword1h_01_13_nor_stand_idle_00.paa
+One-Hand Sword	1H Sword Stand Idle (7)	cd_phm_sword1h_01_14_nor_stand_idle_00.paa
+One-Hand Sword	1H Sword Stand Idle (8)	cd_phm_sword1h_01_16_nor_stand_idle_00.paa
+One-Hand Sword	1H Sword Stand Idle Snap	cd_phm_sword1h_01_16_nor_stand_idle_snap_00.paa
+One-Hand Sword	Link Sword Attack Move Thrust Loop	cd_phm_lk_phm_sword_01_01_att_nor_lk_move_thrust_ing_00.paa
+One-Hand Sword	M Sword Idle Thrust Loop (1)	01_npc/cd_phm_m_swd_00_00_nor_std_idle_thrust_ing_00.paa
+One-Hand Sword	M Sword Idle Thrust Loop (2)	01_npc/cd_phm_m_swd_00_00_nor_std_idle_thrust_ing_01.paa
+One-Hand Sword	Swd1 Idle Stanceswd1to Sword	cd_phm_swd1_00_01_nor_std_idle_stanceswd1to_swd_00.paa
+One-Hand Sword	Sword Air Move Jump Thrust Loop	cd_phm_swd_01_01_air_move_jump_thrust_ing_00.paa
+One-Hand Sword	Sword Attack Jump Move F Thrust 5 Loop	cd_phm_sword_01_01_att_nor_jump_move_f_thrust_5_ing_00.paa
+One-Hand Sword	Sword Attack Move Jumpstep F 3kick Loop	cd_phm_swd_01_01_att_nor_move_jumpstep_f_3kick_ing_00.paa
+One-Hand Sword	Sword Attack Reflex Flip Loop	cd_phm_swd_01_01_nor_att_std_reflex_flip_ing_00.paa
+One-Hand Sword	Sword Attack Reflex L Flip Loop	cd_phm_swd_01_01_nor_att_std_reflex_l_flip_ing_00.paa
+One-Hand Sword	Sword Attack Reflex L Loop	cd_phm_swd_01_01_nor_att_std_reflex_l_ing_00.paa
+One-Hand Sword	Sword Attack Reflex Loop	cd_phm_swd_01_01_nor_att_std_reflex_ing_00.paa
+One-Hand Sword	Sword Attack Reflex R Flip Loop	cd_phm_swd_01_01_nor_att_std_reflex_r_flip_ing_00.paa
+One-Hand Sword	Sword Attack Reflex R Loop	cd_phm_swd_01_01_nor_att_std_reflex_r_ing_00.paa
+One-Hand Sword	Sword Attack Reflex Tiltb Loop	cd_phm_swd_01_01_nor_att_std_reflex_tiltb_ing_00.paa
+One-Hand Sword	Sword Attack Reflex Tiltf Loop	cd_phm_swd_01_01_nor_att_std_reflex_tiltf_ing_00.paa
+One-Hand Sword	Sword Attack Reflex Tiltl Loop	cd_phm_swd_01_01_nor_att_std_reflex_tiltl_ing_00.paa
+One-Hand Sword	Sword Attack Reflex Tiltr Loop	cd_phm_swd_01_01_nor_att_std_reflex_tiltr_ing_00.paa
+One-Hand Sword	Sword Attack Reflex U Flip Loop	cd_phm_swd_01_01_nor_att_std_reflex_u_flip_ing_00.paa
+One-Hand Sword	Sword Attack Reflex U Loop	cd_phm_swd_01_01_nor_att_std_reflex_u_ing_00.paa
+One-Hand Sword	Sword Attack Rush Move F Upper L Loop	cd_phm_swd_01_01_nor_att_rush_move_f_upper_l_ing_00.paa
+One-Hand Sword	Sword Attack Rush Move F Upper R Loop	cd_phm_swd_01_01_nor_att_rush_move_f_upper_r_ing_00.paa
+One-Hand Sword	Sword Detect Idle	cd_phm_swd_01_01_nor_std_detect_idle_00.paa
+One-Hand Sword	Sword Free Climb Reflex 2 Loop (1)	cd_phm_swd_01_01_freeclimb_base_std_reflex_2_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex 2 Loop (2)	cd_phm_swd_01_01_freeclimb_base_std_reflex_b_2_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex 3 Loop (1)	cd_phm_swd_01_01_freeclimb_base_std_reflex_3_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex 3 Loop (2)	cd_phm_swd_01_01_freeclimb_base_std_reflex_b_3_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex 4 Loop (1)	cd_phm_swd_01_01_freeclimb_base_std_reflex_4_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex 4 Loop (2)	cd_phm_swd_01_01_freeclimb_base_std_reflex_b_4_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex 5 Loop (1)	cd_phm_swd_01_01_freeclimb_base_std_reflex_5_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex 5 Loop (2)	cd_phm_swd_01_01_freeclimb_base_std_reflex_b_5_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex 6 Loop (1)	cd_phm_swd_01_01_freeclimb_base_std_reflex_6_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex 6 Loop (2)	cd_phm_swd_01_01_freeclimb_base_std_reflex_b_6_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex 7 Loop (1)	cd_phm_swd_01_01_freeclimb_base_std_reflex_7_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex 7 Loop (2)	cd_phm_swd_01_01_freeclimb_base_std_reflex_b_7_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex 8 Loop (1)	cd_phm_swd_01_01_freeclimb_base_std_reflex_8_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex 8 Loop (2)	cd_phm_swd_01_01_freeclimb_base_std_reflex_b_8_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex 9 Loop (1)	cd_phm_swd_01_01_freeclimb_base_std_reflex_9_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex 9 Loop (2)	cd_phm_swd_01_01_freeclimb_base_std_reflex_b_9_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex Flip 2 Loop (1)	cd_phm_swd_01_01_freeclimb_base_std_reflex_flip_2_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex Flip 2 Loop (2)	cd_phm_swd_01_01_freeclimb_base_std_reflex_flip_b_2_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex Flip 3 Loop (1)	cd_phm_swd_01_01_freeclimb_base_std_reflex_flip_3_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex Flip 3 Loop (2)	cd_phm_swd_01_01_freeclimb_base_std_reflex_flip_b_3_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex Flip 4 Loop (1)	cd_phm_swd_01_01_freeclimb_base_std_reflex_flip_4_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex Flip 4 Loop (2)	cd_phm_swd_01_01_freeclimb_base_std_reflex_flip_b_4_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex Flip 5 Loop (1)	cd_phm_swd_01_01_freeclimb_base_std_reflex_flip_5_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex Flip 5 Loop (2)	cd_phm_swd_01_01_freeclimb_base_std_reflex_flip_b_5_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex Flip 6 Loop (1)	cd_phm_swd_01_01_freeclimb_base_std_reflex_flip_6_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex Flip 6 Loop (2)	cd_phm_swd_01_01_freeclimb_base_std_reflex_flip_b_6_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex Flip 7 Loop (1)	cd_phm_swd_01_01_freeclimb_base_std_reflex_flip_7_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex Flip 7 Loop (2)	cd_phm_swd_01_01_freeclimb_base_std_reflex_flip_b_7_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex Flip 8 Loop (1)	cd_phm_swd_01_01_freeclimb_base_std_reflex_flip_8_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex Flip 8 Loop (2)	cd_phm_swd_01_01_freeclimb_base_std_reflex_flip_b_8_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex Flip 9 Loop (1)	cd_phm_swd_01_01_freeclimb_base_std_reflex_flip_9_ing_00.paa
+One-Hand Sword	Sword Free Climb Reflex Flip 9 Loop (2)	cd_phm_swd_01_01_freeclimb_base_std_reflex_flip_b_9_ing_00.paa
+One-Hand Sword	Sword Guard Loop	cd_phm_swd_01_01_def_nor_guard_ing_00.paa
+One-Hand Sword	Sword Guard Stand Idle Loop	cd_phm_sword_01_01_def_normal_stand_idle_ing_000.paa
+One-Hand Sword	Sword Idle Upper (1)	cd_phm_swd_01_16_nor_std_idle_upper_b_00.paa
+One-Hand Sword	Sword Idle Upper (2)	cd_phm_swd_01_17_nor_std_idle_upper_b_00.paa
+One-Hand Sword	Sword Idle Upper (3)	cd_phm_swd_01_22_nor_std_idle_upper_b_00.paa
+One-Hand Sword	Sword Idle Upper (4)	cd_phm_swd_01_24_nor_std_idle_upper_b_00.paa
+One-Hand Sword	Sword Idle Upper F (1)	cd_phm_swd_01_16_nor_std_idle_upper_f_00.paa
+One-Hand Sword	Sword Idle Upper F (2)	cd_phm_swd_01_17_nor_std_idle_upper_f_00.paa
+One-Hand Sword	Sword Idle Upper F (3)	cd_phm_swd_01_22_nor_std_idle_upper_f_00.paa
+One-Hand Sword	Sword Idle Upper F (4)	cd_phm_swd_01_24_nor_std_idle_upper_f_00.paa
+One-Hand Sword	Sword Idle Upper L (1)	cd_phm_swd_01_16_nor_std_idle_upper_l_00.paa
+One-Hand Sword	Sword Idle Upper L (2)	cd_phm_swd_01_17_nor_std_idle_upper_l_00.paa
+One-Hand Sword	Sword Idle Upper L (3)	cd_phm_swd_01_22_nor_std_idle_upper_l_00.paa
+One-Hand Sword	Sword Idle Upper L (4)	cd_phm_swd_01_24_nor_std_idle_upper_l_00.paa
+One-Hand Sword	Sword Idle Upper R (1)	cd_phm_swd_01_16_nor_std_idle_upper_r_00.paa
+One-Hand Sword	Sword Idle Upper R (2)	cd_phm_swd_01_17_nor_std_idle_upper_r_00.paa
+One-Hand Sword	Sword Idle Upper R (3)	cd_phm_swd_01_22_nor_std_idle_upper_r_00.paa
+One-Hand Sword	Sword Idle Upper R (4)	cd_phm_swd_01_24_nor_std_idle_upper_r_00.paa
+One-Hand Sword	Sword Move Jump Thrust Loop	cd_phm_swd_01_01_nor_move_jump_thrust_ing_00.paa
+One-Hand Sword	Sword Move Jumpstep2 F Loop	cd_phm_swd_01_01_nor_move_jumpstep2_f_ing_00.paa
+One-Hand Sword	Sword Move Jumpstep2 L Loop	cd_phm_swd_01_01_nor_move_jumpstep2_l_ing_00.paa
+One-Hand Sword	Sword Move Jumpstep2 Loop	cd_phm_swd_01_01_nor_move_jumpstep2_b_ing_00.paa
+One-Hand Sword	Sword Move Jumpstep2 R Loop	cd_phm_swd_01_01_nor_move_jumpstep2_r_ing_00.paa
+One-Hand Sword	Sword Move Runfast2 Sidestep Fl Loop	cd_phm_sword_00_01_nor_base_move_runfast2_sidestep_fl_ing_00.paa
+One-Hand Sword	Sword Move Runfast2 Sidestep Fr Loop	cd_phm_sword_00_01_nor_base_move_runfast2_sidestep_fr_ing_00.paa
+One-Hand Sword	Sword Move Wallidle Loop	cd_phm_sword_01_01_nor_move_wallidle_ing_00.paa
+One-Hand Sword	Sword Sit Thrust Idle	cd_phm_swd_01_01_sit_std_thrust_idle_00.paa
+One-Hand Sword	Sword Skill Duel Move F Loop	cd_phm_sword_01_01_skill_duel_nor_move_f_ing_00.paa
+One-Hand Sword	Sword Skill Rush Move F Loop	cd_phm_sword_01_01_skill_rush_move_f_ing_000.paa
+One-Hand Sword	Sword Skill Towershield Rush Move F Loop	cd_phm_swd_01_01_nor_skill_towershield_rush_move_f_ing_00.paa
+One-Hand Sword	Sword Skill Towershield Rush Move Upper L Loop	cd_phm_swd_01_01_nor_skill_towershield_rush_move_upper_l_ing_00.paa
+One-Hand Sword	Sword Skill Towershield Rush Move Upper R Loop	cd_phm_swd_01_01_nor_skill_towershield_rush_move_upper_r_ing_00.paa
+One-Hand Sword	Sword Stand Idle (1)	cd_phm_sword_00_01_normal_stand_idle_000.paa
+One-Hand Sword	Sword Stand Idle (2)	cd_phm_sword_01_01_normal_stand_idle_000.paa
+One-Hand Sword	Sword Stand Idle (3)	cd_phm_sword_01_02_normal_stand_idle_000.paa
+One-Hand Sword	Sword Stand Idle (4)	cd_phm_sword_01_11_normal_stand_idle_000.paa
+One-Hand Sword	Sword Stand Idle (5)	cd_phm_sword_01_16_normal_stand_idle_00.paa
+One-Hand Sword	Sword Stand Idle (6)	cd_phm_sword_01_17_normal_stand_idle_00.paa
+One-Hand Sword	Sword Stand Idle (7)	cd_phm_sword_01_18_normal_stand_idle_00.paa
+One-Hand Sword	Sword Stand Idle (8)	cd_phm_sword_01_19_normal_stand_idle_00.paa
+One-Hand Sword	Sword Stand Idle (9)	cd_phm_sword_01_21_normal_stand_idle_00.paa
+One-Hand Sword	Sword Stand Idle (10)	cd_phm_sword_01_22_normal_stand_idle_00.paa
+One-Hand Sword	Sword Stand Idle (11)	cd_phm_sword_01_23_normal_stand_idle_00.paa
+One-Hand Sword	Sword Stand Idle (12)	cd_phm_sword_01_24_normal_stand_idle_00.paa
+One-Hand Sword	Sword Stand Idle Change (1)	cd_phm_sword_01_01_normal_stand_idle_change_00_00_000.paa
+One-Hand Sword	Sword Stand Idle Change (2)	cd_phm_sword_01_01_normal_stand_idle_change_01_02_000.paa
+One-Hand Sword	Sword Stand Idle Change (3)	cd_phm_sword_01_02_normal_stand_idle_change_00_01_000.paa
+One-Hand Sword	Sword Stand Idle Change (4)	cd_phm_sword_01_02_normal_stand_idle_change_01_01_000.paa
+One-Hand Sword	Sword Stand Idle Scared Loop (1)	cd_phm_sword_00_01_normal_stand_idle_scared_ing_000.paa
+One-Hand Sword	Sword Stand Idle Scared Loop (2)	cd_phm_sword_00_01_normal_stand_idle_scared_ing_002.paa
+One-Hand Sword	Sword Stand Idle Snap	cd_phm_sword_01_24_normal_stand_idle_snap_00.paa
+One-Hand Sword	Sword Stand Idle Stop R	cd_phm_sword_01_01_normal_stand_idle_stop_r_000.paa
+One-Hand Sword	Sword Stand Jump Loop	cd_phm_sword_00_00_normal_stand_jump_ing_000.paa
+One-Hand Sword	Sword Swim Underwater Idle	cd_phm_swd_01_01_nor_std_swim_underwater_idle_00.paa
+One-Hand Sword	Sword Wall Move Walkl Loop	cd_phm_swd_01_01_nor_wall_move_walkl_ing_00.paa
+One-Hand Sword	Sword Weaponin Loop (1)	cd_phm_swd_00_01_nor_std_weaponin_ing_00.paa
+One-Hand Sword	Sword Weaponin Loop (2)	cd_phm_swd_01_01_nor_std_weaponin_ing_00.paa
+Sword & Shield	Link Pmh Sword & Shield Attack Fin Coma 3 Kneekick	cd_phm_lk_pmh_swds_01_01_att_nor_fin_coma_3_kneekick_00.paa
+Sword & Shield	Link Sword & Shield Attack Fin Bashcoma 1 Swing	cd_phm_lk_phm_swds_01_01_att_nor_fin_lk_bashcoma_1_swing_00.paa
+Sword & Shield	Link Sword & Shield Attack Fin Bashcoma 2 Swing	cd_phm_lk_phm_swds_01_01_att_nor_fin_lk_bashcoma_2_swing_00.paa
+Sword & Shield	Link Sword & Shield Attack Fin Bashcoma 3 Swing	cd_phm_lk_phm_swds_01_01_att_nor_fin_lk_bashcoma_3_swing_00.paa
+Sword & Shield	Link Sword & Shield Attack Fin Bashcoma 4 Swing	cd_phm_lk_phm_swds_01_01_att_nor_fin_lk_bashcoma_4_swing_00.paa
+Sword & Shield	Link Sword & Shield Attack Fin Coma 1 Push	cd_phm_lk_phm_swds_01_01_att_nor_fin_coma_1_push_00.paa
+Sword & Shield	Link Sword & Shield Attack Fin Coma 1 Swing	cd_phm_lk_phm_swds_01_01_att_nor_fin_lk_coma_1_swing_00.paa
+Sword & Shield	Link Sword & Shield Attack Fin Coma 2 Swing	cd_phm_lk_phm_swds_01_01_att_nor_fin_lk_coma_2_swing_00.paa
+Sword & Shield	Link Sword & Shield Attack Fin Coma 3 Kick	cd_phm_lk_phm_swds_01_01_att_nor_fin_lk_coma_3_kick_00.paa
+Sword & Shield	Link Sword & Shield Attack Fin Comb 1 Backspinblow	cd_phm_lk_phm_swds_01_01_att_nor_fin_lk_comb_1_backspinblow_00.paa
+Sword & Shield	Link Sword & Shield Attack Fin Comb 1 Knockdown	cd_phm_lk_phm_swds_01_01_att_nor_fin_lk_comb_1_knockdown_00.paa
+Sword & Shield	Link Sword & Shield Attack Fin Comb 1 Push	cd_phm_lk_phm_swds_01_01_att_nor_fin_lk_comb_1_push_00.paa
+Sword & Shield	Link Sword & Shield Attack Fin Comb 2 Swing	cd_phm_lk_phm_swds_01_01_att_nor_fin_lk_comb_2_swing_00.paa
+Sword & Shield	Link Sword & Shield Attack Fin Comb 2 Swingchopping	cd_phm_lk_phm_swds_01_01_att_nor_fin_lk_comb_2_swingchopping_00.paa
+Sword & Shield	Link Sword & Shield Attack Fin Comb 3 Groundchopping	cd_phm_lk_phm_swds_01_01_att_nor_fin_lk_comb_3_groundchopping_00.paa
+Sword & Shield	Link Sword & Shield Attack Fin Comb 3 Kick	cd_phm_lk_phm_swds_01_01_att_nor_fin_lk_comb_3_kick_00.paa
+Sword & Shield	Link Sword & Shield Attack Fin Dashatt Swing	cd_phm_lk_phm_swds_01_01_att_nor_fin_lk_dashatt_swing_00.paa
+Sword & Shield	Link Sword & Shield Attack Fin Longrangeatt Smash	cd_phm_lk_phm_swds_01_01_att_nor_fin_lk_longrangeatt_smash_00.paa
+Sword & Shield	Link Sword & Shield Attack Thrust Idle	cd_phm_lk_phm_swds_01_01_att_nor_lk_thrust_idle_00.paa
+Sword & Shield	Link Sword & Shield Attack Thrust Move F Loop	cd_phm_lk_phm_swds_01_01_att_nor_lk_thrust_move_f_ing_00.paa
+Sword & Shield	Link Sword & Shield Attack Thrust Move L Loop	cd_phm_lk_phm_swds_01_01_att_nor_lk_thrust_move_l_ing_00.paa
+Sword & Shield	Link Sword & Shield Attack Thrust Move R Loop	cd_phm_lk_phm_swds_01_01_att_nor_lk_thrust_move_r_ing_00.paa
+Sword & Shield	Link Sword & Shield Attack Wallfatal Move F	cd_phm_lk_phm_swds_01_01_att_wallfatal_lk_move_f_00.paa
+Sword & Shield	Link Sword & Shield Attack Wallover70 Move Kick	cd_phm_lk_phm_swds_01_01_att_wallover70_lk_move_kick_00.paa
+Sword & Shield	Link Sword & Shield Move Weaponbreak	cd_phm_lk_phm_swds_01_01_nor_lk_phm_move_weaponbreak_00.paa
+Sword & Shield	Mon Sword & Shield Move Run Loop (1)	cd_phm_mon_swds_01_01_nor_move_run_b_ing_00.paa
+Sword & Shield	Mon Sword & Shield Move Run Loop (2)	cd_phm_mon_swds_01_01_nor_move_run_b_ing_01.paa
+Sword & Shield	Quest Itemget Shield Loop	02_mission/cd_seq_quest_itemget_shield_kliff_ing_00.paa
+Sword & Shield	Stand Mockery Shield	cd_phm_basic_00_00_nor_stand_mockery_shield_00.paa
+Sword & Shield	Sword & Shield Attack Bash Coma 1 Move F Swing 3	cd_phm_swds_01_01_att_nor_bash_coma_1_move_f_swing_3_00.paa
+Sword & Shield	Sword & Shield Attack Bash Coma 2 Move F Swing 2	cd_phm_swds_01_01_att_nor_bash_coma_2_move_f_swing_2_00.paa
+Sword & Shield	Sword & Shield Attack Bash Coma 3 Move F Swing 9	cd_phm_swds_01_01_att_nor_bash_coma_3_move_f_swing_9_00.paa
+Sword & Shield	Sword & Shield Attack Bash Coma 4 Move F Swing 1	cd_phm_swds_01_01_att_nor_bash_coma_4_move_f_swing_1_00.paa
+Sword & Shield	Sword & Shield Attack Bash Comb 3 Move F Swing 2	cd_phm_swds_01_01_att_nor_bash_comb_3_move_f_swing_2_00.paa
+Sword & Shield	Sword & Shield Attack Fin Coma 1 Push	cd_phm_swds_01_01_att_nor_fin_coma_1_push_00.paa
+Sword & Shield	Sword & Shield Attack Fin Coma 3 Kneekick	cd_phm_swds_01_01_att_nor_fin_coma_3_kneekick_00.paa
+Sword & Shield	Sword & Shield Attack Fin Link Bashcoma 1 Swing	cd_phm_swds_01_01_att_nor_fin_lk_bashcoma_1_swing_00.paa
+Sword & Shield	Sword & Shield Attack Fin Link Bashcoma 2 Swing	cd_phm_swds_01_01_att_nor_fin_lk_bashcoma_2_swing_00.paa
+Sword & Shield	Sword & Shield Attack Fin Link Bashcoma 3 Swing	cd_phm_swds_01_01_att_nor_fin_lk_bashcoma_3_swing_00.paa
+Sword & Shield	Sword & Shield Attack Fin Link Bashcoma 4 Swing	cd_phm_swds_01_01_att_nor_fin_lk_bashcoma_4_swing_00.paa
+Sword & Shield	Sword & Shield Attack Fin Link Coma 1 Swing	cd_phm_swds_01_01_att_nor_fin_lk_coma_1_swing_00.paa
+Sword & Shield	Sword & Shield Attack Fin Link Coma 2 Swing	cd_phm_swds_01_01_att_nor_fin_lk_coma_2_swing_00.paa
+Sword & Shield	Sword & Shield Attack Fin Link Coma 3 Kick	cd_phm_swds_01_01_att_nor_fin_lk_coma_3_kick_00.paa
+Sword & Shield	Sword & Shield Attack Fin Link Comb 1 Backspinblow	cd_phm_swds_01_01_att_nor_fin_lk_comb_1_backspinblow_00.paa
+Sword & Shield	Sword & Shield Attack Fin Link Comb 1 Knockdown	cd_phm_swds_01_01_att_nor_fin_lk_comb_1_knockdown_00.paa
+Sword & Shield	Sword & Shield Attack Fin Link Comb 1 Push	cd_phm_swds_01_01_att_nor_fin_lk_comb_1_push_00.paa
+Sword & Shield	Sword & Shield Attack Fin Link Comb 2 Swing	cd_phm_swds_01_01_att_nor_fin_lk_comb_2_swing_00.paa
+Sword & Shield	Sword & Shield Attack Fin Link Comb 3 Kick	cd_phm_swds_01_01_att_nor_fin_lk_comb_3_kick_00.paa
+Sword & Shield	Sword & Shield Attack Fin Link Dashatt Swing	cd_phm_swds_01_01_att_nor_fin_lk_dashatt_swing_00.paa
+Sword & Shield	Sword & Shield Attack Fin Link Longrangeatt Smash	cd_phm_swds_01_01_att_nor_fin_lk_longrangeatt_smash_00.paa
+Sword & Shield	Sword & Shield Attack Link Move F Roll Legcatch	cd_phm_swds_01_01_att_nor_lk_move_f_roll_legcatch_00.paa
+Sword & Shield	Sword & Shield Attack Link Move F Roll Mountstt	cd_phm_swds_01_01_att_nor_lk_move_f_roll_mountstt_00.paa
+Sword & Shield	Sword & Shield Attack Link Thrust Idle	cd_phm_swds_01_01_att_nor_lk_thrust_idle_00.paa
+Sword & Shield	Sword & Shield Attack Link Thrust Move F Loop	cd_phm_swds_01_01_att_nor_lk_thrust_move_f_ing_00.paa
+Sword & Shield	Sword & Shield Attack Link Thrust Move L Loop	cd_phm_swds_01_01_att_nor_lk_thrust_move_l_ing_00.paa
+Sword & Shield	Sword & Shield Attack Link Thrust Move R Loop	cd_phm_swds_01_01_att_nor_lk_thrust_move_r_ing_00.paa
+Sword & Shield	Sword & Shield Attack Move F Swing 4	cd_phm_swds_01_01_att_nor_move_f_swing_4_00.paa
+Sword & Shield	Sword & Shield Attack Move F Swing 6	cd_phm_swds_01_01_att_nor_move_f_swing_6_00.paa
+Sword & Shield	Sword & Shield Attack Move F Turnl Swing 4	cd_phm_swds_01_01_att_nor_move_f_turnl_swing_4_00.paa
+Sword & Shield	Sword & Shield Attack Move F Turnr Swing 6	cd_phm_swds_01_01_att_nor_move_f_turnr_swing_6_00.paa
+Sword & Shield	Sword & Shield Attack Move Jump End Swing 2 Loop	cd_phm_swds_01_01_att_nor_move_jump_end_swing_2_ing_00.paa
+Sword & Shield	Sword & Shield Attack Move Jump End Thrust 2 Loop	cd_phm_swds_01_01_att_nor_move_jump_end_thrust_2_ing_00.paa
+Sword & Shield	Sword & Shield Attack Wallfatal Link Move F	cd_phm_swds_01_01_att_wallfatal_lk_move_f_00.paa
+Sword & Shield	Sword & Shield Attack Wallover70 Link Move Kick	cd_phm_swds_01_01_att_wallover70_lk_move_kick_00.paa
+Sword & Shield	Sword & Shield Attack Wallover70 Link Move Throw	cd_phm_swds_01_01_att_wallover70_lk_move_throw_00.paa
+Sword & Shield	Sword & Shield Gmk Thrust F Idle	cd_phm_swds_01_01_nor_gmk_thrust_std_f_idle_00.paa
+Sword & Shield	Sword & Shield Gmk Thrust Hard Loop	cd_phm_swds_01_01_nor_gmk_thrust_std_hard_ing_00.paa
+Sword & Shield	Sword & Shield Gmk Thrust Idle	cd_phm_swds_01_01_nor_gmk_thrust_std_idle_00.paa
+Sword & Shield	Sword & Shield Gmk Thrust Idle End	cd_phm_swds_01_01_nor_gmk_thrust_std_idle_b_end_00.paa
+Sword & Shield	Sword & Shield Gmk Thrust Idle Start	cd_phm_swds_01_01_nor_gmk_thrust_std_idle_b_stt_00.paa
+Sword & Shield	Sword & Shield Gmk Thrust L Idle	cd_phm_swds_01_01_nor_gmk_thrust_std_l_idle_00.paa
+Sword & Shield	Sword & Shield Gmk Thrust Move Idle F Loop	cd_phm_swds_01_01_nor_gmk_thrust_move_idle_f_ing_00.paa
+Sword & Shield	Sword & Shield Gmk Thrust Move Idle F Loop Push	cd_phm_swds_01_01_nor_gmk_thrust_move_idle_f_ing_push_00.paa
+Sword & Shield	Sword & Shield Gmk Thrust Move Idle L Loop	cd_phm_swds_01_01_nor_gmk_thrust_move_idle_l_ing_00.paa
+Sword & Shield	Sword & Shield Gmk Thrust Move Idle L Loop Push	cd_phm_swds_01_01_nor_gmk_thrust_move_idle_l_ing_push_00.paa
+Sword & Shield	Sword & Shield Gmk Thrust Move Idle Loop	cd_phm_swds_01_01_nor_gmk_thrust_move_idle_b_ing_00.paa
+Sword & Shield	Sword & Shield Gmk Thrust Move Idle Loop Push	cd_phm_swds_01_01_nor_gmk_thrust_move_idle_b_ing_push_00.paa
+Sword & Shield	Sword & Shield Gmk Thrust Move Idle R Loop	cd_phm_swds_01_01_nor_gmk_thrust_move_idle_r_ing_00.paa
+Sword & Shield	Sword & Shield Gmk Thrust Move Idle R Loop Push	cd_phm_swds_01_01_nor_gmk_thrust_move_idle_r_ing_push_00.paa
+Sword & Shield	Sword & Shield Gmk Thrust R Idle	cd_phm_swds_01_01_nor_gmk_thrust_std_r_idle_00.paa
+Sword & Shield	Sword & Shield Gmk Thrust Raaction	cd_phm_swds_01_01_nor_gmk_thrust_std_raaction_00.paa
+Sword & Shield	Sword & Shield Grab Shieldhuman Stun	cd_phm_swds_01_01_grab_nor_std_shieldhuman_stun_00.paa
+Sword & Shield	Sword & Shield Idle To Sit	cd_phm_swds_00_01_nor_std_idle_to_sit_00.paa
+Sword & Shield	Sword & Shield Link Marnigolem126 Btloop Move Loop	cd_phm_swds_lk_marnigolem126_basic_btloop_move_lk_phm_swds_ing_00.paa
+Sword & Shield	Sword & Shield Link Marnigolem180 Btloop Move Loop	cd_phm_swds_lk_marnigolem180_basic_btloop_move_lk_phm_swds_ing_00.paa
+Sword & Shield	Sword & Shield Link Move Weaponbreak	cd_phm_swds_01_01_nor_lk_phm_move_weaponbreak_00.paa
+Sword & Shield	Sword & Shield Link Move Weaponsteal	cd_phm_swds_01_01_nor_lk_phm_move_weaponsteal_00.paa
+Sword & Shield	Sword & Shield Move F Avoidatt Swing 2	cd_phm_swds_01_01_nor_move_f_avoidatt_swing_2_00.paa
+Sword & Shield	Sword & Shield Move Jump Stepenemy Fall	cd_phm_swds_01_01_nor_move_jump_stepenemy_fall_00.paa
+Sword & Shield	Sword & Shield Move Jump Stepenemy Fall Loop	cd_phm_swds_01_01_nor_move_jump_stepenemy_fall_ing_00.paa
+Sword & Shield	Sword & Shield Move Jump Stepenemy Start Loop	cd_phm_swds_01_01_nor_move_jump_stepenemy_stt_ing_00.paa
+Sword & Shield	Sword & Shield Move Justavoid (1)	cd_phm_swds_01_01_nor_move_b_justavoid_00.paa
+Sword & Shield	Sword & Shield Move Justavoid (2)	cd_phm_swds_01_01_nor_move_justavoid_b_00.paa
+Sword & Shield	Sword & Shield Move Justavoid F	cd_phm_swds_01_01_nor_move_justavoid_f_00.paa
+Sword & Shield	Sword & Shield Move Justavoid L	cd_phm_swds_01_01_nor_move_justavoid_l_00.paa
+Sword & Shield	Sword & Shield Move Justavoid R	cd_phm_swds_01_01_nor_move_justavoid_r_00.paa
+Sword & Shield	Sword & Shield Move Roll F Standup	cd_phm_swds_00_01_nor_move_roll_f_standup_00.paa
+Sword & Shield	Sword & Shield Move Runfast F Loop	cd_phm_swds_00_01_nor_move_runfast_f_ing_00.paa
+Sword & Shield	Sword & Shield Move Slide F Loop	cd_phm_swds_00_01_nor_move_slide_f_ing_00.paa
+Sword & Shield	Sword & Shield Recovery	cd_phm_swds_01_00_nor_std_recovery_00.paa
+Sword & Shield	Sword & Shield Sit Idle	cd_phm_swds_00_01_sit_std_idle_00.paa
+Sword & Shield	Sword & Shield Sit Idle To	cd_phm_swds_00_01_sit_std_idle_to_nor_00.paa
+Sword & Shield	Sword & Shield Sit Move Run F Loop	cd_phm_swds_00_01_sit_move_run_f_ing_00.paa
+Sword & Shield	Sword & Shield Sit Move Run Fd Loop (1)	cd_phm_swds_00_01_sit_move_run_fd_20_ing_00.paa
+Sword & Shield	Sword & Shield Sit Move Run Fd Loop (2)	cd_phm_swds_00_01_sit_move_run_fd_40_ing_00.paa
+Sword & Shield	Sword & Shield Sit Move Run Fu Loop (1)	cd_phm_swds_00_01_sit_move_run_fu_20_ing_00.paa
+Sword & Shield	Sword & Shield Sit Move Run Fu Loop (2)	cd_phm_swds_00_01_sit_move_run_fu_40_ing_00.paa
+Sword & Shield	Sword & Shield Sit Move Walkfast F Loop	cd_phm_swds_00_01_sit_move_walkfast_f_ing_00.paa
+Sword & Shield	Sword & Shield Sit Move Walkfast Fd Loop (1)	cd_phm_swds_00_01_sit_move_walkfast_fd_20_ing_00.paa
+Sword & Shield	Sword & Shield Sit Move Walkfast Fd Loop (2)	cd_phm_swds_00_01_sit_move_walkfast_fd_40_ing_00.paa
+Sword & Shield	Sword & Shield Sit Move Walkfast Fu Loop (1)	cd_phm_swds_00_01_sit_move_walkfast_fu_20_ing_00.paa
+Sword & Shield	Sword & Shield Sit Move Walkfast Fu Loop (2)	cd_phm_swds_00_01_sit_move_walkfast_fu_40_ing_00.paa
+Sword & Shield	Sword & Shield Sit Superjump Loop	cd_phm_swds_00_01_sit_std_superjump_ing_00.paa
+Sword & Shield	Sword & Shield Sit Weapon In	cd_phm_swds_00_01_sit_std_weapon_in_00.paa
+Sword & Shield	Sword & Shield Sit Weapon Out	cd_phm_swds_00_01_sit_std_weapon_out_00.paa
+Sword & Shield	Sword & Shield Skill Ignition	cd_phm_swds_01_01_nor_skill_std_ignition_00.paa
+Sword & Shield	Sword & Shield Stand Idle	cd_phm_swds_01_01_nor_stand_idle_01.paa
+Sword & Shield	Sword & Shield Weapon In Longtype	cd_phm_swds_00_01_nor_std_weapon_in_longtype_00.paa
+Sword & Shield	Sword Guard Attack Shield Move	cd_phm_sword_01_01_def_att_normal_shield_move_000.paa
+Sword & Shield	Sword Skilltree Active Shield	cd_phm_swd_00_01_nor_std_skilltree_active_shield_00.paa

@@ -135,6 +135,9 @@ if(CDAL_BUILD_TESTS)
     add_test(NAME bsx_lua_run_mock_zero_code_blood_physics_pack COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/zero_code_blood_physics_pack" --mock-world --fast --seconds 1)
     set_tests_properties(bsx_lua_run_mock_zero_code_blood_physics_pack PROPERTIES TIMEOUT 20
         PASS_REGULAR_EXPRESSION "zero_code_blood_physics_pack \\(Zero-Code Blood & Physics Pack\\): on")
+    add_test(NAME bsx_lua_run_mock_photo_studio_pose COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/cookbook/photo_studio_pose" --mock-world --fast --seconds 1)
+    set_tests_properties(bsx_lua_run_mock_photo_studio_pose PROPERTIES TIMEOUT 20
+        PASS_REGULAR_EXPRESSION "photo_studio_pose \\(Photo Studio Pose\\): on")
     add_executable(bsx_lua_tests tests/host_tests.cpp tests/policy_registers.asm)
     target_link_libraries(bsx_lua_tests PRIVATE bsx_lua_host bsx_luajit_static bsx_lua_policy_detours)
     target_compile_options(bsx_lua_tests PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CDAL_WARNINGS}>" "$<$<COMPILE_LANGUAGE:CXX>:/bigobj>")

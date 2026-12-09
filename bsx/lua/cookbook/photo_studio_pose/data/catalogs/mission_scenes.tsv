@@ -1,0 +1,380 @@
+Cutscene Dialogue	Encounter Catvillage Event3 Act1 Cliff Converse Loop	cd_seq_enc_catvillage_event3_act1_cliff_cvst_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (1)	02_mission/cd_seq_enc_talk_001_act2_phm1_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (2)	02_mission/cd_seq_enc_talk_001_act2_phm2_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (3)	02_mission/cd_seq_enc_talk_002_act2_phm1_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (4)	02_mission/cd_seq_enc_talk_002_act2_phm2_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (5)	02_mission/cd_seq_enc_talk_003_act2_phm1_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (6)	02_mission/cd_seq_enc_talk_003_act2_phm2_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (7)	02_mission/cd_seq_enc_talk_004_act2_phm1_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (8)	02_mission/cd_seq_enc_talk_004_act2_phm2_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (9)	02_mission/cd_seq_enc_talk_005_act2_phm1_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (10)	02_mission/cd_seq_enc_talk_005_act2_phm2_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (11)	02_mission/cd_seq_enc_talk_006_act2_phm1_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (12)	02_mission/cd_seq_enc_talk_006_act2_phm2_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (13)	02_mission/cd_seq_enc_talk_007_act2_phm1_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (14)	02_mission/cd_seq_enc_talk_007_act2_phm2_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (15)	02_mission/cd_seq_enc_talk_008_act2_phm1_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (16)	02_mission/cd_seq_enc_talk_008_act2_phm2_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (17)	02_mission/cd_seq_enc_talk_010_act2_phm1_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (18)	02_mission/cd_seq_enc_talk_010_act2_phm2_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (19)	02_mission/cd_seq_enc_talk_011_act2_phm1_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (20)	02_mission/cd_seq_enc_talk_011_act2_phm2_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (21)	02_mission/cd_seq_enc_talk_012_act2_phm1_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (22)	02_mission/cd_seq_enc_talk_012_act2_phm2_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (23)	02_mission/cd_seq_enc_talk_013_act2_phm1_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Loop (24)	02_mission/cd_seq_enc_talk_013_act2_phm2_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act2 Old1 Loop	02_mission/cd_seq_enc_talk_022_act2_old1_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act3 Loop (1)	02_mission/cd_seq_enc_talk_000_act3_phm1_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act3 Loop (2)	02_mission/cd_seq_enc_talk_000_act3_phm2_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act3 Loop (3)	02_mission/cd_seq_enc_talk_021_act3_phm1_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act3 Loop (4)	02_mission/cd_seq_enc_talk_021_act3_phm2_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act3 Loop (5)	02_mission/cd_seq_enc_talk_021_act3_phm3_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act3 Loop (6)	02_mission/cd_seq_enc_talk_023_act3_phm1_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act3 Loop (7)	02_mission/cd_seq_enc_talk_023_act3_phm2_ing_00.paa
+Cutscene Dialogue	Encounter Talk Act3 Loop (8)	02_mission/cd_seq_enc_talk_023_act3_phm3_ing_00.paa
+Cutscene Dialogue	Lean Talk Converse Loop (1)	02_mission/cd_seq_phm_lean_talk_len10_phm1_cvst_ing_000.paa
+Cutscene Dialogue	Lean Talk Converse Loop (2)	02_mission/cd_seq_phm_lean_talk_len20_phm1_cvst_ing_000.paa
+Cutscene Dialogue	Lean Talk Converse Loop (3)	02_mission/cd_seq_phm_lean_talk_len20_phm2_cvst_ing_000.paa
+Cutscene Dialogue	Lean Talk Converse Loop (4)	02_mission/cd_seq_phm_lean_talk_len20_phm3_cvst_ing_000.paa
+Cutscene Dialogue	Lean Talk40s Nhm1 Loop	02_mission/cd_seq_nhm_lean_talk40s_06_nhm1_ing_00.paa
+Cutscene Dialogue	Lean Talk40s Nhm2 Loop	02_mission/cd_seq_nhm_lean_talk40s_06_nhm2_ing_00.paa
+Cutscene Dialogue	Lean Talk40s Nhm3 Loop	02_mission/cd_seq_nhm_lean_talk40s_06_nhm3_ing_00.paa
+Cutscene Dialogue	Lean Talk40s Old Loop	02_mission/cd_seq_nhm_lean_talk40s_06_old_ing_00.paa
+Cutscene Dialogue	Main Her Introattack Rider Converse Loop	cd_seq_main_her_introattack_rider_cvst_ing_00.paa
+Cutscene Dialogue	Nhw Lean Talk40s Nhm1 Loop	02_mission/cd_seq_nhw_lean_talk40s_01_nhm1_ing_00.paa
+Cutscene Dialogue	Nhw Lean Talk40s Nhm2 Loop	02_mission/cd_seq_nhw_lean_talk40s_01_nhm2_ing_00.paa
+Cutscene Dialogue	Nhw Lean Talk40s Nhm3 Loop	02_mission/cd_seq_nhw_lean_talk40s_01_nhm3_ing_00.paa
+Cutscene Dialogue	Nhw Lean Talk40s Old Loop	02_mission/cd_seq_nhw_lean_talk40s_01_old_ing_00.paa
+Cutscene Dialogue	Old Lean Talk Converse Loop (1)	02_mission/cd_seq_old_lean_talk_len10_phm1_cvst_ing_000.paa
+Cutscene Dialogue	Old Lean Talk Converse Loop (2)	02_mission/cd_seq_old_lean_talk_len10_phm2_cvst_ing_000.paa
+Cutscene Dialogue	Old Lean Talk Converse Loop (3)	02_mission/cd_seq_old_lean_talk_len10_phm3_cvst_ing_000.paa
+Cutscene Dialogue	Old Lean Talk Old1 Converse Loop	02_mission/cd_seq_old_lean_talk_len10_old1_cvst_ing_000.paa
+Cutscene Dialogue	Old Talk Cliff Converse Loop (1)	02_mission/cd_seq_old_std_talk_len10_cliff_cvst_ing_000.paa
+Cutscene Dialogue	Old Talk Cliff Converse Loop (2)	02_mission/cd_seq_old_std_talk_len15_cliff_cvst_ing_000.paa
+Cutscene Dialogue	Old Talk Converse Loop (1)	02_mission/cd_seq_old_std_talk_len10_phm1_cvst_ing_000.paa
+Cutscene Dialogue	Old Talk Converse Loop (2)	02_mission/cd_seq_old_std_talk_len10_phm2_cvst_ing_000.paa
+Cutscene Dialogue	Old Talk Converse Loop (3)	02_mission/cd_seq_old_std_talk_len15_old_cvst_ing_000.paa
+Cutscene Dialogue	Old Talk Intro Loop (1)	02_mission/cd_seq_old_std_talk_len10_phm1_intro_ing_000.paa
+Cutscene Dialogue	Old Talk Intro Loop (2)	02_mission/cd_seq_old_std_talk_len10_phm2_intro_ing_000.paa
+Cutscene Dialogue	Old Talk Intro Loop (3)	02_mission/cd_seq_old_std_talk_len15_old_intro_ing_000.paa
+Cutscene Dialogue	Old Talk Old1 Converse Loop	02_mission/cd_seq_old_std_talk_len10_old1_cvst_ing_000.paa
+Cutscene Dialogue	Old Talk Old1 Intro Loop	02_mission/cd_seq_old_std_talk_len10_old1_intro_ing_000.paa
+Cutscene Dialogue	Pdm Lean Talk Converse Loop (1)	02_mission/cd_seq_pdm_lean_talk_len20_phm1_cvst_ing_000.paa
+Cutscene Dialogue	Pdm Lean Talk Converse Loop (2)	02_mission/cd_seq_pdm_lean_talk_len20_phm2_cvst_ing_000.paa
+Cutscene Dialogue	Pdm Lean Talk Converse Loop (3)	02_mission/cd_seq_pdm_lean_talk_len20_phm3_cvst_ing_000.paa
+Cutscene Dialogue	Pdm Lean Talk Old1 Converse Loop	02_mission/cd_seq_pdm_lean_talk_len20_old1_cvst_ing_000.paa
+Cutscene Dialogue	Pdm Talk Converse Loop (1)	02_mission/cd_seq_pdm_std_talk_len10_phm1_cvst_ing_000.paa
+Cutscene Dialogue	Pdm Talk Converse Loop (2)	02_mission/cd_seq_pdm_std_talk_len10_phm2_cvst_ing_000.paa
+Cutscene Dialogue	Pdm Talk Converse Loop (3)	02_mission/cd_seq_pdm_std_talk_len10_phm3_cvst_ing_000.paa
+Cutscene Dialogue	Pdm Talk Converse Loop (4)	02_mission/cd_seq_pdm_std_talk_len20_phm1_cvst_ing_000.paa
+Cutscene Dialogue	Pdm Talk Converse Loop (5)	02_mission/cd_seq_pdm_std_talk_len20_phm2_cvst_ing_000.paa
+Cutscene Dialogue	Pdm Talk Converse Loop (6)	02_mission/cd_seq_pdm_std_talk_len20_phm3_cvst_ing_000.paa
+Cutscene Dialogue	Pdm Talk Intro Loop (1)	02_mission/cd_seq_pdm_std_talk_len10_phm1_intro_ing_000.paa
+Cutscene Dialogue	Pdm Talk Intro Loop (2)	02_mission/cd_seq_pdm_std_talk_len10_phm2_intro_ing_000.paa
+Cutscene Dialogue	Pdm Talk Intro Loop (3)	02_mission/cd_seq_pdm_std_talk_len10_phm3_intro_ing_000.paa
+Cutscene Dialogue	Pdm Talk Intro Loop (4)	02_mission/cd_seq_pdm_std_talk_len20_phm1_intro_ing_000.paa
+Cutscene Dialogue	Pdm Talk Intro Loop (5)	02_mission/cd_seq_pdm_std_talk_len20_phm2_intro_ing_000.paa
+Cutscene Dialogue	Pdm Talk Intro Loop (6)	02_mission/cd_seq_pdm_std_talk_len20_phm3_intro_ing_000.paa
+Cutscene Dialogue	Pdm Talk Old1 Converse Loop (1)	02_mission/cd_seq_pdm_std_talk_len10_old1_cvst_ing_000.paa
+Cutscene Dialogue	Pdm Talk Old1 Converse Loop (2)	02_mission/cd_seq_pdm_std_talk_len20_old1_cvst_ing_000.paa
+Cutscene Dialogue	Pdm Talk Old1 Intro Loop (1)	02_mission/cd_seq_pdm_std_talk_len10_old1_intro_ing_000.paa
+Cutscene Dialogue	Pdm Talk Old1 Intro Loop (2)	02_mission/cd_seq_pdm_std_talk_len20_old1_intro_ing_000.paa
+Cutscene Dialogue	Table Talk30s Loop	02_mission/cd_seq_nhm_table_talk30s_11_nhm_ing_00.paa
+Cutscene Dialogue	Talk Cliff Converse Loop	02_mission/cd_seq_phm_std_talk_len10_cliff_cvst_ing_000.paa
+Cutscene Dialogue	Talk Converse Loop (1)	02_mission/cd_seq_phm_std_talk_len10_phm1_cvst_ing_000.paa
+Cutscene Dialogue	Talk Converse Loop (2)	02_mission/cd_seq_phm_std_talk_len10_phm2_cvst_ing_00.paa
+Cutscene Dialogue	Talk Converse Loop (3)	02_mission/cd_seq_phm_std_talk_len10_phm2_cvst_ing_000.paa
+Cutscene Dialogue	Talk Converse Loop (4)	02_mission/cd_seq_phm_std_talk_len45_phm1_cvst_ing_000.paa
+Cutscene Dialogue	Talk Intro Loop (1)	02_mission/cd_seq_phm_std_talk_len10_phm1_intro_ing_000.paa
+Cutscene Dialogue	Talk Intro Loop (2)	02_mission/cd_seq_phm_std_talk_len10_phm2_intro_ing_00.paa
+Cutscene Dialogue	Talk Intro Loop (3)	02_mission/cd_seq_phm_std_talk_len10_phm2_intro_ing_000.paa
+Cutscene Dialogue	Talk Intro Loop (4)	02_mission/cd_seq_phm_std_talk_len45_phm1_intro_ing_000.paa
+Cutscene Dialogue	Talk Old1 Converse Loop (1)	02_mission/cd_seq_phm_std_talk_len10_old1_cvst_ing_000.paa
+Cutscene Dialogue	Talk Old1 Converse Loop (2)	02_mission/cd_seq_phm_std_talk_len45_old1_cvst_ing_000.paa
+Cutscene Dialogue	Talk Old1 Intro Loop (1)	02_mission/cd_seq_phm_std_talk_len10_old1_intro_ing_000.paa
+Cutscene Dialogue	Talk Old1 Intro Loop (2)	02_mission/cd_seq_phm_std_talk_len45_old1_intro_ing_000.paa
+Kliff Story Scenes	Abyssescape Loop	02_mission/cd_seq_00_abyssescape_kliff_ing_00.paa
+Kliff Story Scenes	Abyssfinish Loop	02_mission/cd_seq_00_abyssfinish_kliff_ing_00.paa
+Kliff Story Scenes	Abysstutorial Loop	02_mission/cd_seq_00_abysstutorial_kliff_ing_00.paa
+Kliff Story Scenes	Acientgodaeserionend Loop	02_mission/cd_seq_00_acientgodaeserionend_kliff_ing_00.paa
+Kliff Story Scenes	Armwrestle Loop	02_mission/cd_seq_00_armwrestle_kliff_ing_00.paa
+Kliff Story Scenes	Arrowguide Loop	02_mission/cd_seq_00_arrowguide_kliff_ing_00.paa
+Kliff Story Scenes	Arrowguideafter Loop	02_mission/cd_seq_00_arrowguideafter_kliff_ing_00.paa
+Kliff Story Scenes	Baldercome Loop	02_mission/cd_seq_00_baldercome_kliff_ing_00.paa
+Kliff Story Scenes	Basecamp Funcnpc Mercenary Loop (1)	cd_seq_basecamp_funcnpc_mercenary_kliff_ing_00.paa
+Kliff Story Scenes	Basecamp Funcnpc Mercenary Loop (2)	cd_seq_basecamp_funcnpc_mercenary_kliff_ing_01.paa
+Kliff Story Scenes	Bloodcoronation2 Loop	02_mission/cd_seq_00_bloodcoronation2_kliff_ing_00.paa
+Kliff Story Scenes	Calphadeepilogue Loop	02_mission/cd_seq_00_calphadeepilogue_kliff_ing_00.paa
+Kliff Story Scenes	Campmate Loop	02_mission/cd_seq_00_campmate_kliff_ing_00.paa
+Kliff Story Scenes	Campwakeup Loop	02_mission/cd_seq_00_campwakeup_kliff_ing_00.paa
+Kliff Story Scenes	Chapterchange1 Loop (1)	02_mission/cd_seq_00_chapterchange1_kliff_ing_00.paa
+Kliff Story Scenes	Chapterchange1 Loop (2)	02_mission/cd_seq_00_chapterchange1_kliff_ing_loop_00.paa
+Kliff Story Scenes	Chapterchange1 Loop (3)	02_mission/cd_seq_10_chapterchange1_kliff_ing_loop_00.paa
+Kliff Story Scenes	Chapterchange1 Loop (4)	02_mission/cd_seq_10_chapterchange1_kliff_ing_loop_01.paa
+Kliff Story Scenes	Checkdead Loop	02_mission/cd_seq_00_checkdead_kliff_ing_00.paa
+Kliff Story Scenes	Coltoncome Loop	02_mission/cd_seq_00_coltoncome_kliff_ing_00.paa
+Kliff Story Scenes	Comebackhome Loop	02_mission/cd_seq_00_comebackhome_kliff_ing_00.paa
+Kliff Story Scenes	Conledcome Loop	02_mission/cd_seq_00_conledcome_kliff_ing_00.paa
+Kliff Story Scenes	Connercome Loop	02_mission/cd_seq_00_connercome_kliff_ing_00.paa
+Kliff Story Scenes	Cookingguide Loop	02_mission/cd_seq_00_cookingguide_kliff_ing_00.paa
+Kliff Story Scenes	Crowhit Loop	02_mission/cd_seq_00_crowhit_kliff_ing_00.paa
+Kliff Story Scenes	Crutchtalk Loop	02_mission/cd_seq_00_crutchtalk_kliff_ing_00.paa
+Kliff Story Scenes	Deliveryinformation Loop (1)	cd_seq_00_deliveryinformation_kliff_ing_00.paa
+Kliff Story Scenes	Demenisskick Loop	02_mission/cd_seq_00_demenisskick_kliff_ing_00.paa
+Kliff Story Scenes	Duncancome Loop	02_mission/cd_seq_00_duncancome_kliff_ing_00.paa
+Kliff Story Scenes	Dyecontents Loop	02_mission/cd_seq_00_dyecontents_kliff_ing_00.paa
+Kliff Story Scenes	Endingdragon Loop	02_mission/cd_seq_00_endingdragon_kliff_ing_00.paa
+Kliff Story Scenes	Endingdragongc Loop	cd_seq_00_endingdragongc_kliff_ing_00.paa
+Kliff Story Scenes	Endingziane Loop	cd_seq_00_endingziane_kliff_ing_00.paa
+Kliff Story Scenes	Entryblock Loop	02_mission/cd_seq_00_entryblock_kliff_ing_00.paa
+Kliff Story Scenes	Evecome Loop	02_mission/cd_seq_00_evecome_kliff_ing_00.paa
+Kliff Story Scenes	Fightguide Loop	02_mission/cd_seq_00_fightguide_kliff_ing_00.paa
+Kliff Story Scenes	Firstmeet Loop	02_mission/cd_seq_00_firstmeet_kliff_ing_00.paa
+Kliff Story Scenes	Fishingcontents Loop	02_mission/cd_seq_00_fishingcontents_kliff_ing_00.paa
+Kliff Story Scenes	Goldenafter Loop	02_mission/cd_seq_00_goldenafter_kliff_ing_00.paa
+Kliff Story Scenes	Gopailoonend Loop	02_mission/cd_seq_00_gopailoonend_kliff_ing_00.paa
+Kliff Story Scenes	Gopailoonstt Loop	02_mission/cd_seq_00_gopailoonstt_kliff_ing_00.paa
+Kliff Story Scenes	Greywolfafter Loop	02_mission/cd_seq_00_greywolfafter_kliff_ing_00.paa
+Kliff Story Scenes	Greywolfend Loop	02_mission/cd_seq_00_greywolfend_kliff_ing_00.paa
+Kliff Story Scenes	Hernandepilogue Loop	02_mission/cd_seq_00_hernandepilogue_kliff_ing_00.paa
+Kliff Story Scenes	Hornafter Loop	02_mission/cd_seq_00_hornafter_kliff_ing_00.paa
+Kliff Story Scenes	Horserace Loop	02_mission/cd_seq_00_horserace_kliff_ing_00.paa
+Kliff Story Scenes	Jijungmonk Loop	02_mission/cd_seq_00_jijungmonk_kliff_ing_00.paa
+Kliff Story Scenes	Kalendstt Loop	02_mission/cd_seq_00_kalendstt_kliff_ing_00.paa
+Kliff Story Scenes	Klifffall Loop	02_mission/cd_seq_00_klifffall_kliff_ing_00.paa
+Kliff Story Scenes	Larscome Loop	02_mission/cd_seq_00_larscome_kliff_ing_00.paa
+Kliff Story Scenes	Laurentcome Loop	02_mission/cd_seq_00_laurentcome_kliff_ing_00.paa
+Kliff Story Scenes	Letterpoor Loop	02_mission/cd_seq_00_letterpoor_kliff_ing_00.paa
+Kliff Story Scenes	Letterpriest Loop	02_mission/cd_seq_00_letterpriest_kliff_ing_00.paa
+Kliff Story Scenes	Lookattoken Loop	02_mission/cd_seq_00_lookattoken_kliff_ing_00.paa
+Kliff Story Scenes	Lucuiscome Loop	02_mission/cd_seq_00_lucuiscome_kliff_ing_00.paa
+Kliff Story Scenes	Lukecome Loop	02_mission/cd_seq_00_lukecome_kliff_ing_00.paa
+Kliff Story Scenes	Makingweapon Loop	02_mission/cd_seq_00_makingweapon_kliff_ing_00.paa
+Kliff Story Scenes	Marniteleport Loop	02_mission/cd_seq_00_marniteleport_kliff_ing_00.paa
+Kliff Story Scenes	Maurocome Loop	02_mission/cd_seq_00_maurocome_kliff_ing_00.paa
+Kliff Story Scenes	Minigame Fastdrink 3act Game Lv1 Loop	cd_seq_minigame_fastdrink_3act_kliff_game_lv1_ing_00.paa
+Kliff Story Scenes	Monkjijung Loop	02_mission/cd_seq_00_monkjijung_kliff_ing_00.paa
+Kliff Story Scenes	Mwa Loop	02_mission/cd_seq_00_mwa_kliff_ing_00.paa
+Kliff Story Scenes	Mwb Loop	02_mission/cd_seq_00_mwb_kliff_ing_00.paa
+Kliff Story Scenes	Nairahmeal Loop	02_mission/cd_seq_00_nairahmeal_kliff_ing_00.paa
+Kliff Story Scenes	Neutralzoneepilouge Loop	02_mission/cd_seq_00_neutralzoneepilouge_kliff_ing_00.paa
+Kliff Story Scenes	Neweye Loop	cd_seq_00_neweye_kliff_ing_00.paa
+Kliff Story Scenes	Niallcome Loop	02_mission/cd_seq_00_niallcome_kliff_ing_00.paa
+Kliff Story Scenes	Octabustalk Loop	02_mission/cd_seq_00_octabustalk_kliff_ing_00.paa
+Kliff Story Scenes	Opendoorout Loop	02_mission/cd_seq_00_opendoorout_kliff_ing_loop_00.paa
+Kliff Story Scenes	Otherworldgate Loop	02_mission/cd_seq_00_otherworldgate_kliff_ing_00.paa
+Kliff Story Scenes	Ottocome Loop	02_mission/cd_seq_00_ottocome_kliff_ing_00.paa
+Kliff Story Scenes	Quest Abyssgatein Loop Idle	02_mission/cd_seq_quest_abyssgatein_kliff_ing_idle_00.paa
+Kliff Story Scenes	Quest Beforewar Doorin Loop	cd_seq_quest_beforewar_kliff_doorin_ing_00.paa
+Kliff Story Scenes	Quest Belfryshy1 Loop	cd_seq_quest_belfryshy1_kliff_ing_01.paa
+Kliff Story Scenes	Quest Blackbearraid Yann Type2 Loop (1)	cd_seq_quest_blackbearraid_yann_type2_00_kliff_ing_00.paa
+Kliff Story Scenes	Quest Blackbearraid Yann Type3 Loop (1)	cd_seq_quest_blackbearraid_yann_type3_00_kliff_ing_00.paa
+Kliff Story Scenes	Quest Catrescue2 Loop	cd_seq_quest_catrescue2_kliff_ing_00.paa
+Kliff Story Scenes	Quest Frontofgallows Loop (1)	cd_seq_quest_frontofgallows_00_kliff_ing_00.paa
+Kliff Story Scenes	Quest Getanamorphichelm Loop (1)	cd_seq_quest_getanamorphichelm_kliff_ing_00.paa
+Kliff Story Scenes	Quest Getknowledgehelm Loop	cd_seq_quest_getknowledgehelm_kliff_ing_00.paa
+Kliff Story Scenes	Quest Impbossparty1 Sttb Loop	cd_seq_quest_impbossparty1_sttb_kliff_ing_00.paa
+Kliff Story Scenes	Quest Meetalustain Converse Loop	02_mission/cd_seq_quest_10_meetalustain_kliff_cvst_ing_loop_00.paa
+Kliff Story Scenes	Quest Shaijijeongta Loop	cd_seq_quest_shaijijeongta_kliff_ing_00.paa
+Kliff Story Scenes	Quest Three Brothers Cliff 9030 Loop	cd_seq_quest_three_brothers_cliff_9030_kliff_ing_00.paa
+Kliff Story Scenes	Quest Titan Ending Loop	cd_seq_quest_titan_ending_kliff_ing_00.paa
+Kliff Story Scenes	Quest Titan Intro Loop	cd_seq_quest_titan_intro_kliff_ing_00.paa
+Kliff Story Scenes	Quest Walknaround Loop	cd_seq_quest_walknaround_kliff_ing_00.paa
+Kliff Story Scenes	Receivenote Loop	cd_seq_00_receivenote_kliff_ing_00.paa
+Kliff Story Scenes	Respawn Point Water Loop	cd_seq_respawn_point_water_kliff_ing_00.paa
+Kliff Story Scenes	Talbe Talk30s Loop (1)	cd_seq_nhm_talbe_talk30s_08_kliff_ing_00.paa
+Kliff Story Scenes	Talbe Talk30s Loop (2)	cd_seq_nhm_talbe_talk30s_09_kliff_ing_00.paa
+Kliff Story Scenes	Tothedelesia Loop	cd_seq_10_tothedelesia_kliff_ing_00.paa
+Kliff Story Scenes	Walknaround Loop	cd_seq_10_walknaround_kliff_ing_00.paa
+Kliff Story Scenes	Whitecrowsanctum Loop	cd_seq_00_whitecrowsanctum_kliff_ing_00.paa
+Kliff Story Scenes	Zianesword Loop	02_mission/cd_seq_00_zianesword_kliff_ing_loop_00.paa
+Quest & Story	2knee Antum Pray1 Loop	02_mission/cd_phm_adult_00_00_2knee_antum_pray1_ing_00.paa
+Quest & Story	2knee Antum Pray2 Loop	02_mission/cd_phm_adult_00_00_2knee_antum_pray2_ing_00.paa
+Quest & Story	2knee Antum Pray3 Loop	02_mission/cd_phm_adult_00_00_2knee_antum_pray3_ing_00.paa
+Quest & Story	2knee Antum Pray4 Loop	02_mission/cd_phm_adult_00_00_2knee_antum_pray4_ing_00.paa
+Quest & Story	2knee Antum Pray5 Loop	02_mission/cd_phm_adult_00_00_2knee_antum_pray5_ing_00.paa
+Quest & Story	2knee Antum Pray6 Loop	02_mission/cd_phm_adult_00_00_2knee_antum_pray6_ing_00.paa
+Quest & Story	2knee Antum Pray7 Loop	02_mission/cd_phm_adult_00_00_2knee_antum_pray7_ing_00.paa
+Quest & Story	Antum Pray1 Loop	02_mission/cd_phm_adult_00_00_nor_antum_pray1_ing_00.paa
+Quest & Story	Antum Pray2 Loop	02_mission/cd_phm_adult_00_00_nor_antum_pray2_ing_00.paa
+Quest & Story	Basecamp Funcnpc Dye 2act Dyeitem Loop	cd_seq_basecamp_funcnpc_dye_2act_phm3_dyeitem_ing_00.paa
+Quest & Story	Brokencannon Loop (1)	cd_seq_00_brokencannon_phm1_ing_00.paa
+Quest & Story	Brokencannon Loop (2)	cd_seq_00_brokencannon_phm2_ing_00.paa
+Quest & Story	Camp Carriagepush Act1 Loop	cd_seq_camp_carriagepush_act1_phm_ing_00.paa
+Quest & Story	Camp Eat Act5 Kilff Loop	cd_seq_camp_eat_act5_kilff_ing_00.paa
+Quest & Story	Child Talk20s Loop	cd_seq_child_std_talk20s_14_child_ing_00.paa
+Quest & Story	Deliveryinformation Loop (2)	cd_seq_00_deliveryinformation_phm1_ing_00.paa
+Quest & Story	Desert Idle Loop (1)	02_mission/cd_phm_adult_00_00_desert_std_idle_ing_00.paa
+Quest & Story	Desert Idle Loop (2)	02_mission/cd_phm_adult_00_00_desert_std_idle_ing_01.paa
+Quest & Story	Desert Idle Loop (3)	02_mission/cd_phm_adult_00_00_desert_std_idle_ing_02.paa
+Quest & Story	Gameduel 2act Intro Loop	cd_seq_01_nor_gameduel_2act_phm1_intro_ing_00.paa
+Quest & Story	Gamedueltarget 3act Loop (1)	cd_seq_01_nor_gamedueltarget_3act_phm1_ing_00.paa
+Quest & Story	Gamedueltarget 3act Loop (2)	cd_seq_01_nor_gamedueltarget_3act_phm2_ing_00.paa
+Quest & Story	Giftfromtolstein Yann Loop	cd_seq_10_giftfromtolstein_yann_ing_00.paa
+Quest & Story	Idle Ceremony (1)	02_mission/cd_phm_basic_00_00_nor_base_std_idle_ceremony_00.paa
+Quest & Story	Idle Ceremony (2)	02_mission/cd_phm_basic_00_00_nor_base_std_idle_ceremony_01.paa
+Quest & Story	Idle Listen (1)	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen_00.paa
+Quest & Story	Idle Listen (2)	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen_01.paa
+Quest & Story	Idle Listen (3)	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen_02.paa
+Quest & Story	Idle Listen Loop (1)	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen_ing_03.paa
+Quest & Story	Idle Listen Loop (2)	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen_ing_04.paa
+Quest & Story	Idle Listen Loop (3)	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen_ing_05.paa
+Quest & Story	Idle Listen Loop 6	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen_ing_06.paa
+Quest & Story	Idle Listen Loop 7	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen_ing_07.paa
+Quest & Story	Idle Listen Loop 8	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen_ing_08.paa
+Quest & Story	Idle Listen Loop 9	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen_ing_09.paa
+Quest & Story	Idle Listen00 Loop (1)	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen00_ing_00.paa
+Quest & Story	Idle Listen00 Loop (2)	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen00_ing_01.paa
+Quest & Story	Idle Listen00 Loop (3)	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen00_ing_02.paa
+Quest & Story	Idle Listen00 Loop (4)	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen00_ing_03.paa
+Quest & Story	Idle Listen01 Loop (1)	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen01_ing_00.paa
+Quest & Story	Idle Listen01 Loop (2)	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen01_ing_01.paa
+Quest & Story	Idle Listen01 Loop (3)	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen01_ing_02.paa
+Quest & Story	Idle Listen01 Loop (4)	02_mission/cd_phm_basic_00_00_nor_base_std_idle_listen01_ing_03.paa
+Quest & Story	Invadedhernand Loop	cd_seq_10_invadedhernand_phm2_ing_00.paa
+Quest & Story	Move Walkslow F Loop	02_mission/cd_phm_basic_00_00_nor_move_walkslow_f_ing_00.paa
+Quest & Story	Ogreclimb Move Idle (1)	02_mission/cd_phm_basic_00_01_ogreclimb_move_idle_00.paa
+Quest & Story	Ogreclimb Move Idle (2)	02_mission/cd_phm_basic_00_01_ogreclimb_move_idle_01.paa
+Quest & Story	Openabyssgate Loop F	02_mission/cd_phm_00_00_nor_std_openabyssgate_ing_f_00.paa
+Quest & Story	Openabyssgate Loop L	02_mission/cd_phm_00_00_nor_std_openabyssgate_ing_l_00.paa
+Quest & Story	Openabyssgate Loop R	02_mission/cd_phm_00_00_nor_std_openabyssgate_ing_r_00.paa
+Quest & Story	Quest Agreement Noble Intro Loop (1)	cd_seq_quest_agreement_noble_phm1_intro_ing_00.paa
+Quest & Story	Quest Agreement Noble Intro Loop (2)	cd_seq_quest_agreement_noble_phm2_intro_ing_00.paa
+Quest & Story	Quest Blackbearraid Yann Type2 Loop (2)	cd_seq_quest_blackbearraid_yann_type2_00_phm1_ing_00.paa
+Quest & Story	Quest Blackbearraid Yann Type2 Loop (3)	cd_seq_quest_blackbearraid_yann_type2_00_phm2_ing_00.paa
+Quest & Story	Quest Blackbearraid Yann Type2 Loop (4)	cd_seq_quest_blackbearraid_yann_type2_00_phm3_ing_00.paa
+Quest & Story	Quest Blackbearraid Yann Type2 Loop (5)	cd_seq_quest_blackbearraid_yann_type2_00_phm4_ing_00.paa
+Quest & Story	Quest Blackbearraid Yann Type2 Loop (6)	cd_seq_quest_blackbearraid_yann_type2_00_yann_ing_00.paa
+Quest & Story	Quest Blackbearraid Yann Type3 Loop (2)	cd_seq_quest_blackbearraid_yann_type3_00_phm1_ing_00.paa
+Quest & Story	Quest Blackbearraid Yann Type3 Loop (3)	cd_seq_quest_blackbearraid_yann_type3_00_phm2_ing_00.paa
+Quest & Story	Quest Blackbearraid Yann Type3 Loop (4)	cd_seq_quest_blackbearraid_yann_type3_00_phm3_ing_00.paa
+Quest & Story	Quest Blackbearraid Yann Type3 Loop (5)	cd_seq_quest_blackbearraid_yann_type3_00_phm4_ing_00.paa
+Quest & Story	Quest Blackbearraid Yann Type3 Loop (6)	cd_seq_quest_blackbearraid_yann_type3_00_phm5_ing_00.paa
+Quest & Story	Quest Blackbearraid Yann Type3 Loop (7)	cd_seq_quest_blackbearraid_yann_type3_00_phm6_ing_00.paa
+Quest & Story	Quest Blackbearraid Yann Type3 Loop (8)	cd_seq_quest_blackbearraid_yann_type3_00_yann_ing_00.paa
+Quest & Story	Quest Catrescue2 Chd Loop	cd_seq_quest_catrescue2_chd_ing_00.paa
+Quest & Story	Quest Deshretsum Loop	cd_seq_quest_deshretsum_phm_ing_00.paa
+Quest & Story	Quest Frontofgallows Loop (2)	cd_seq_quest_frontofgallows_00_phm1_ing_00.paa
+Quest & Story	Quest Frontofgallows Loop (3)	cd_seq_quest_frontofgallows_00_phm2_ing_00.paa
+Quest & Story	Quest Frontofgallows Loop (4)	cd_seq_quest_frontofgallows_00_phm3_ing_00.paa
+Quest & Story	Quest Frontofgallows Loop (5)	cd_seq_quest_frontofgallows_00_phm4_ing_00.paa
+Quest & Story	Quest Frontofgallows Loop (6)	cd_seq_quest_frontofgallows_00_phm5_ing_00.paa
+Quest & Story	Quest Frontofgallows Loop (7)	cd_seq_quest_frontofgallows_00_phm6_ing_00.paa
+Quest & Story	Quest Frontofgallows Loop (8)	cd_seq_quest_frontofgallows_00_phm7_ing_00.paa
+Quest & Story	Quest Frontofgallows Loop (9)	cd_seq_quest_frontofgallows_00_phm8_ing_00.paa
+Quest & Story	Quest Frontofgallows Phm10 Loop	cd_seq_quest_frontofgallows_00_phm10_ing_00.paa
+Quest & Story	Quest Frontofgallows Phm11 Loop	cd_seq_quest_frontofgallows_00_phm11_ing_00.paa
+Quest & Story	Quest Frontofgallows Phm12 Loop	cd_seq_quest_frontofgallows_00_phm12_ing_00.paa
+Quest & Story	Quest Frontofgallows Phm13 Loop	cd_seq_quest_frontofgallows_00_phm13_ing_00.paa
+Quest & Story	Quest Frontofgallows Phm14 Loop	cd_seq_quest_frontofgallows_00_phm14_ing_00.paa
+Quest & Story	Quest Frontofgallows Phm9 Loop	cd_seq_quest_frontofgallows_00_phm9_ing_00.paa
+Quest & Story	Quest Getanamorphichelm Loop (2)	cd_seq_quest_getanamorphichelm_phm1_ing_00.paa
+Quest & Story	Quest Hexemarie1 Loop	cd_seq_quest_hexemarie1_phm_ing_00.paa
+Quest & Story	Quest Tutorial Ing1 Mac Idle Loop	02_mission/cd_seq_quest_tutorial_ing1_mac_idle_ing_00.paa
+Quest & Story	Sc00001 Idle Meet Colleague	02_mission/cd_phm_sc00001_100_adult_idle_meet_colleague_00.paa
+Quest & Story	Sc00004 Deerking Meeting Castle Idle	02_mission/cd_phm_sc00004_000_deerking_meeting_castle_idle_00.paa
+Quest & Story	Sc00004 Macduff Meeting Castle Idle	02_mission/cd_phm_sc00004_000_macduff_meeting_castle_idle_00.paa
+Quest & Story	Sc00004 Mon1 Meeting Castle Idle	02_mission/cd_phm_sc00004_000_mon1_meeting_castle_idle_00.paa
+Quest & Story	Sc00112 Lisa Idle	02_mission/cd_phm_sc00112_00_250_lisa_idle_00.paa
+Quest & Story	Sc00112 Mnpc Idle	02_mission/cd_phm_sc00112_00_250_mnpc_idle_00.paa
+Quest & Story	Siilverarmorstt Loop	02_mission/cd_seq_00_siilverarmorstt_phm1_ing_loop_00.paa
+Quest & Story	Talbe Talk30s Loop (3)	cd_seq_nhm_talbe_talk30s_08_nhm_ing_00.paa
+Quest & Story	Talbe Talk30s Loop (4)	cd_seq_nhm_talbe_talk30s_09_nhm_ing_00.paa
+Quest & Story	Tothedelesia Oongka Loop	cd_seq_10_tothedelesia_oongka_ing_00.paa
+Quest & Story	Tothedelesia Shane Loop	cd_seq_10_tothedelesia_shane_ing_00.paa
+Quest & Story	Tothedelesia Yann Loop	cd_seq_10_tothedelesia_yann_ing_00.paa
+World Encounters	Encounter Accidentkill Act6 Loop (1)	02_mission/cd_seq_enc_accidentkill_000_act6_phm1_ing_00.paa
+World Encounters	Encounter Accidentkill Act6 Loop (2)	02_mission/cd_seq_enc_accidentkill_000_act6_phm2_ing_00.paa
+World Encounters	Encounter Accidentkill Act6 Loop (3)	02_mission/cd_seq_enc_accidentkill_000_act6_phm3_ing_00.paa
+World Encounters	Encounter Accidentkill Act6 Loop (4)	02_mission/cd_seq_enc_accidentkill_000_act6_phm4_ing_00.paa
+World Encounters	Encounter Accidentkill Act6 Loop (5)	02_mission/cd_seq_enc_accidentkill_000_act6_phm5_ing_00.paa
+World Encounters	Encounter Accidentkill Act6 Loop (6)	02_mission/cd_seq_enc_accidentkill_000_act6_phm6_ing_00.paa
+World Encounters	Encounter Alcoholtalk Act2 Loop (1)	02_mission/cd_seq_enc_alcoholtalk_000_act2_phm1_ing_00.paa
+World Encounters	Encounter Alcoholtalk Act2 Loop (2)	02_mission/cd_seq_enc_alcoholtalk_000_act2_phm2_ing_00.paa
+World Encounters	Encounter Alcoholtalk Act2 Loop (3)	02_mission/cd_seq_enc_alcoholtalk_003_act2_phm1_ing_00.paa
+World Encounters	Encounter Alcoholtalk Act2 Loop (4)	02_mission/cd_seq_enc_alcoholtalk_003_act2_phm2_ing_00.paa
+World Encounters	Encounter Alcoholtalk Act3 Loop (1)	02_mission/cd_seq_enc_alcoholtalk_001_act3_phm1_ing_00.paa
+World Encounters	Encounter Alcoholtalk Act3 Loop (2)	02_mission/cd_seq_enc_alcoholtalk_001_act3_phm2_ing_00.paa
+World Encounters	Encounter Alcoholtalk Act3 Loop (3)	02_mission/cd_seq_enc_alcoholtalk_002_act3_phm1_ing_00.paa
+World Encounters	Encounter Alcoholtalk Act3 Loop (4)	02_mission/cd_seq_enc_alcoholtalk_002_act3_phm2_ing_00.paa
+World Encounters	Encounter Alcoholtalk Act3 Loop (5)	02_mission/cd_seq_enc_alcoholtalk_002_act3_phm3_ing_00.paa
+World Encounters	Encounter Demenisconfession Act2 Loop	cd_seq_enc_demenisconfession_000_act2_phm1_ing_00.paa
+World Encounters	Encounter Demenissoldier Act7 Loop (1)	cd_seq_enc_demenissoldier_002_act7_phm1_ing_00.paa
+World Encounters	Encounter Demenissoldier Act7 Loop (2)	cd_seq_enc_demenissoldier_002_act7_phm2_ing_00.paa
+World Encounters	Encounter Demenissoldier Act7 Loop (3)	cd_seq_enc_demenissoldier_002_act7_phm3_ing_00.paa
+World Encounters	Encounter Demenissoldier Act7 Loop (4)	cd_seq_enc_demenissoldier_002_act7_phm4_ing_00.paa
+World Encounters	Encounter Demenissoldier Act7 Loop (5)	cd_seq_enc_demenissoldier_002_act7_phm5_ing_00.paa
+World Encounters	Encounter Demenissoldier Act7 Loop (6)	cd_seq_enc_demenissoldier_002_act7_phm6_ing_00.paa
+World Encounters	Encounter Demenissoldier Act7 Loop (7)	cd_seq_enc_demenissoldier_002_act7_phm7_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Loop (1)	cd_seq_enc_demenissoldier_000_act9_phm1_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Loop (2)	cd_seq_enc_demenissoldier_000_act9_phm2_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Loop (3)	cd_seq_enc_demenissoldier_000_act9_phm3_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Loop (4)	cd_seq_enc_demenissoldier_000_act9_phm4_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Loop (5)	cd_seq_enc_demenissoldier_000_act9_phm5_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Loop (6)	cd_seq_enc_demenissoldier_000_act9_phm6_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Loop (7)	cd_seq_enc_demenissoldier_000_act9_phm7_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Loop (8)	cd_seq_enc_demenissoldier_000_act9_phm8_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Loop (9)	cd_seq_enc_demenissoldier_001_act9_phm1_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Loop (10)	cd_seq_enc_demenissoldier_001_act9_phm2_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Loop (11)	cd_seq_enc_demenissoldier_001_act9_phm3_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Loop (12)	cd_seq_enc_demenissoldier_001_act9_phm4_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Loop (13)	cd_seq_enc_demenissoldier_001_act9_phm5_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Loop (14)	cd_seq_enc_demenissoldier_001_act9_phm6_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Loop (15)	cd_seq_enc_demenissoldier_001_act9_phm7_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Loop (16)	cd_seq_enc_demenissoldier_001_act9_phm8_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Phm9 Loop (1)	cd_seq_enc_demenissoldier_000_act9_phm9_ing_00.paa
+World Encounters	Encounter Demenissoldier Act9 Phm9 Loop (2)	cd_seq_enc_demenissoldier_001_act9_phm9_ing_00.paa
+World Encounters	Encounter Drunken Act3 Loop (1)	cd_seq_enc_drunken_015_act3_phm1_ing_00.paa
+World Encounters	Encounter Drunken Act3 Loop (2)	cd_seq_enc_drunken_015_act3_phm2_ing_00.paa
+World Encounters	Encounter Drunken Act3 Loop (3)	cd_seq_enc_drunken_015_act3_phm3_ing_00.paa
+World Encounters	Encounter Exorcise Act2 Loop (1)	cd_seq_enc_exorcise_002_act2_phm1_ing_00.paa
+World Encounters	Encounter Exorcise Act2 Loop (2)	cd_seq_enc_exorcise_002_act2_phm2_ing_00.paa
+World Encounters	Encounter Fight Act7 Loop (1)	cd_seq_enc_fight_000_act7_phm1_ing_00.paa
+World Encounters	Encounter Fight Act7 Loop (2)	cd_seq_enc_fight_000_act7_phm2_ing_00.paa
+World Encounters	Encounter Fight Act7 Loop (3)	cd_seq_enc_fight_000_act7_phm3_ing_00.paa
+World Encounters	Encounter Fight Act7 Loop (4)	cd_seq_enc_fight_000_act7_phm4_ing_00.paa
+World Encounters	Encounter Fight Act7 Loop (5)	cd_seq_enc_fight_000_act7_phm5_ing_00.paa
+World Encounters	Encounter Fight Act7 Loop (6)	cd_seq_enc_fight_000_act7_phm6_ing_00.paa
+World Encounters	Encounter Fight Act7 Loop (7)	cd_seq_enc_fight_000_act7_phm7_ing_00.paa
+World Encounters	Encounter Findsoldier Act5 Loop (1)	cd_seq_enc_findsoldier_006_act5_phm1_ing_00.paa
+World Encounters	Encounter Findsoldier Act5 Loop (2)	cd_seq_enc_findsoldier_006_act5_phm2_ing_00.paa
+World Encounters	Encounter Findsoldier Act5 Loop (3)	cd_seq_enc_findsoldier_006_act5_phm3_ing_00.paa
+World Encounters	Encounter Findsoldier Act5 Loop (4)	cd_seq_enc_findsoldier_006_act5_phm4_ing_00.paa
+World Encounters	Encounter Findsoldier Act5 Loop (5)	cd_seq_enc_findsoldier_006_act5_phm5_ing_00.paa
+World Encounters	Encounter Hernanddrunk Act3 Loop (1)	cd_seq_enc_hernanddrunk_000_act3_phm1_ing_00.paa
+World Encounters	Encounter Hernanddrunk Act3 Loop (2)	cd_seq_enc_hernanddrunk_000_act3_phm2_ing_00.paa
+World Encounters	Encounter Hernanddrunk Act3 Loop (3)	cd_seq_enc_hernanddrunk_000_act3_phm3_ing_00.paa
+World Encounters	Encounter Hernanddrunk Act3 Loop (4)	cd_seq_enc_hernanddrunk_001_act3_phm1_ing_00.paa
+World Encounters	Encounter Hernanddrunk Act3 Loop (5)	cd_seq_enc_hernanddrunk_001_act3_phm2_ing_00.paa
+World Encounters	Encounter Hernanddrunk Act3 Loop (6)	cd_seq_enc_hernanddrunk_001_act3_phm3_ing_00.paa
+World Encounters	Encounter Hernanddrunk Act3 Loop (7)	cd_seq_enc_hernanddrunk_002_act3_phm1_ing_00.paa
+World Encounters	Encounter Hernanddrunk Act3 Loop (8)	cd_seq_enc_hernanddrunk_002_act3_phm2_ing_00.paa
+World Encounters	Encounter Hernanddrunk Act3 Loop (9)	cd_seq_enc_hernanddrunk_002_act3_phm3_ing_00.paa
+World Encounters	Encounter Killaxe Act2 Loop (1)	02_mission/cd_seq_enc__killaxe_016_act2_phm1_ing_00.paa
+World Encounters	Encounter Killaxe Act2 Loop (2)	02_mission/cd_seq_enc__killaxe_016_act2_phm2_ing_00.paa
+World Encounters	Encounter Killdagger Act2 Loop	cd_seq_enc_killdagger_047_act2_phm1_ing_00.paa
+World Encounters	Encounter Killdagger Act3 Loop (1)	cd_seq_enc_killdagger_010_act3_phm1_ing_00.paa
+World Encounters	Encounter Killdagger Act3 Loop (2)	cd_seq_enc_killdagger_010_act3_phm2_ing_00.paa
+World Encounters	Encounter Killdagger Act3 Loop (3)	cd_seq_enc_killdagger_010_act3_phm3_ing_00.paa
+World Encounters	Encounter Killhammer Act3 Loop	cd_seq_enc_killhammer_003_act3_phm1_ing_00.paa
+World Encounters	Encounter Killsword Act3 Loop (1)	cd_seq_enc_killsword_020_act3_phm1_ing_00.paa
+World Encounters	Encounter Killsword Act3 Loop (2)	cd_seq_enc_killsword_020_act3_phm2_ing_00.paa
+World Encounters	Encounter Pailoonminer Act3 Loop (1)	cd_seq_enc_pailoonminer_001_act3_phm1_ing_00.paa
+World Encounters	Encounter Pailoonminer Act3 Loop (2)	cd_seq_enc_pailoonminer_001_act3_phm2_ing_00.paa
+World Encounters	Encounter Pailoonminer Act3 Loop (3)	cd_seq_enc_pailoonminer_001_act3_phm3_ing_00.paa
+World Encounters	Encounter Pgm Bully Act7 Loop (1)	cd_seq_enc_pgm_bully_017_act7_phm1_ing_00.paa
+World Encounters	Encounter Pgm Bully Act7 Loop (2)	cd_seq_enc_pgm_bully_017_act7_phm2_ing_00.paa
+World Encounters	Encounter Pgm Bully Act7 Old1 Loop	cd_seq_enc_pgm_bully_017_act7_old1_ing_00.paa
+World Encounters	Encounter Slavemanagement Act5 Loop	cd_seq_enc_slavemanagement_004_act5_phm4_ing_00.paa
+World Encounters	Encounter Slavemanagement Act6 Loop (1)	cd_seq_enc_slavemanagement_018_act6_phm1_ing_00.paa
+World Encounters	Encounter Slavemanagement Act6 Loop (2)	cd_seq_enc_slavemanagement_018_act6_phm2_ing_00.paa
+World Encounters	Encounter Slavemanagement Act6 Loop (3)	cd_seq_enc_slavemanagement_018_act6_phm3_ing_00.paa
+World Encounters	Encounter Slavemanagement Act6 Loop (4)	cd_seq_enc_slavemanagement_018_act6_phm4_ing_00.paa
+World Encounters	Encounter Slavemanagement Act6 Loop (5)	cd_seq_enc_slavemanagement_018_act6_phm5_ing_00.paa
+World Encounters	Encounter Slavemanagement Act6 Loop (6)	cd_seq_enc_slavemanagement_018_act6_phm6_ing_00.paa
+World Encounters	Encounter Slaverevolt Act6 Loop (1)	cd_seq_enc_slaverevolt_000_act6_phm1_ing_00.paa
+World Encounters	Encounter Slaverevolt Act6 Loop (2)	cd_seq_enc_slaverevolt_000_act6_phm2_ing_00.paa
+World Encounters	Encounter Slaverevolt Act6 Loop (3)	cd_seq_enc_slaverevolt_000_act6_phm3_ing_00.paa
+World Encounters	Encounter Slaverevolt Act6 Loop (4)	cd_seq_enc_slaverevolt_000_act6_phm4_ing_00.paa
+World Encounters	Encounter Slaverevolt Act6 Loop (5)	cd_seq_enc_slaverevolt_000_act6_phm5_ing_00.paa
+World Encounters	Encounter Slaverevolt Act6 Loop (6)	cd_seq_enc_slaverevolt_000_act6_phm6_ing_00.paa

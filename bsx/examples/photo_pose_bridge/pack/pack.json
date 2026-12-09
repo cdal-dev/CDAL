@@ -1,0 +1,310 @@
+{
+  "pack": 1,
+  "name": "photo-pose-bridge",
+  "reference": {
+    "build": "1.0.0.3850",
+    "pe_timestamp": "0x6B0D18E9",
+    "size_of_image": "0x142F3000"
+  },
+  "sites": [
+    {
+      "name": "PhotoMode::vftable",
+      "rva": "0x5C9D150",
+      "kind": "vtable",
+      "rtti": ".?AVUIGamePlayControlPhotoMode@uiCommonScript@pa@@"
+    },
+    {
+      "name": "PhotoMode::Open",
+      "rva": "0x1356D40",
+      "kind": "function",
+      "vtable": "PhotoMode::vftable",
+      "slot": 17
+    },
+    {
+      "name": "PhotoMode::Close",
+      "rva": "0x1356E80",
+      "kind": "function",
+      "vtable": "PhotoMode::vftable",
+      "slot": 19
+    },
+    {
+      "name": "PhotoMode::InputHandler",
+      "rva": "0x1356410",
+      "kind": "function",
+      "vtable": "PhotoMode::vftable",
+      "slot": 115
+    },
+    {
+      "name": "PhotoMode::SliderChanged",
+      "rva": "0x1356C90",
+      "kind": "function",
+      "vtable": "PhotoMode::vftable",
+      "slot": 119
+    },
+    {
+      "name": "PhotoMode::ValueChanged",
+      "rva": "0x1356CD0",
+      "kind": "function",
+      "vtable": "PhotoMode::vftable",
+      "slot": 132
+    },
+    {
+      "name": "PhotoMode::RowUpdate",
+      "rva": "0x13568F0",
+      "kind": "function",
+      "vtable": "PhotoMode::vftable",
+      "slot": 136
+    },
+    {
+      "name": "PhotoMode::RowFill",
+      "rva": "0x13574B0",
+      "kind": "function"
+    },
+    {
+      "name": "PhotoMode::SliderFill",
+      "rva": "0x1357620",
+      "kind": "function"
+    },
+    {
+      "name": "PhotoMode::StockLabelIds",
+      "rva": "0x73541C0",
+      "kind": "data",
+      "ref": "0x1357752"
+    },
+    {
+      "name": "LocalString::Lookup",
+      "rva": "0x3EB650",
+      "kind": "function"
+    },
+    {
+      "name": "LocalString::FallbackEntry",
+      "rva": "0x73804E8",
+      "kind": "data",
+      "ref": "0x1357765"
+    },
+    {
+      "name": "CommonGridList::vftable",
+      "rva": "0x5BECC08",
+      "kind": "vtable",
+      "rtti": ".?AVUIGamePlayControlCommonGridList@pa@@"
+    },
+    {
+      "name": "CommonGridList::BuildSlots",
+      "rva": "0xE8AB70",
+      "kind": "function",
+      "vtable": "CommonGridList::vftable",
+      "slot": 167
+    },
+    {
+      "name": "CommonGridList::PlaceThumb",
+      "rva": "0xE8A5D0",
+      "kind": "function",
+      "vtable": "CommonGridList::vftable",
+      "slot": 173
+    },
+    {
+      "name": "CommonGridList::SizeScrollBar",
+      "rva": "0xE8A740",
+      "kind": "function",
+      "vtable": "CommonGridList::vftable",
+      "slot": 174
+    },
+    {
+      "name": "CommonGridList::Refresh",
+      "rva": "0xE882F0",
+      "kind": "function"
+    },
+    {
+      "name": "Movement::SetPendingRotation",
+      "rva": "0xB832A0",
+      "kind": "function"
+    },
+    {
+      "name": "AnimationManager::gInstance",
+      "rva": "0x73F1208",
+      "kind": "data"
+    },
+    {
+      "name": "AnimationManager::LoadAnimationData",
+      "rva": "0x3302740",
+      "kind": "function"
+    },
+    {
+      "name": "AnimPlayRequest::Reset",
+      "rva": "0x32ECE60",
+      "kind": "function"
+    },
+    {
+      "name": "AnimPlayer::PlayLayerClip",
+      "rva": "0x32F10B0",
+      "kind": "function"
+    },
+    {
+      "name": "AnimPlayer::PlayLayerClipQueued",
+      "rva": "0x32F1B40",
+      "kind": "function"
+    },
+    {
+      "name": "AnimPlayer::StopLayer",
+      "rva": "0xF4F0E10",
+      "kind": "function"
+    },
+    {
+      "name": "AnimPlayer::StopLayerAlt",
+      "rva": "0x32F4550",
+      "kind": "function"
+    },
+    {
+      "name": "AnimPlayer::SetLayerWeight",
+      "rva": "0xF4EE090",
+      "kind": "function"
+    },
+    {
+      "name": "Appearance::GetPartAnimPlayer",
+      "rva": "0x3196B90",
+      "kind": "function"
+    },
+    {
+      "name": "Model::EnsureAnimPlayer",
+      "rva": "0x3209CB0",
+      "kind": "function"
+    },
+    {
+      "name": "EmotionAnimationSet::Lookup",
+      "rva": "0x9F3CE30",
+      "kind": "function"
+    },
+    {
+      "name": "EmotionAnimationSet::sEmptyHandle",
+      "rva": "0x745E118",
+      "kind": "data"
+    },
+    {
+      "name": "CharacterScene::UpdateBones",
+      "rva": "0x3208030",
+      "kind": "function"
+    },
+    {
+      "name": "PoseModifierLookAt::vftable",
+      "rva": "0x5CA9A30",
+      "kind": "vtable",
+      "rtti": ".?AVPoseModifierLookAt@engineScript@pa@@"
+    },
+    {
+      "name": "PoseModifierLookAt::Update",
+      "rva": "0x13CED20",
+      "kind": "function",
+      "vtable": "PoseModifierLookAt::vftable",
+      "slot": 90
+    },
+    {
+      "name": "PoseModifierEyeAt::vftable",
+      "rva": "0x5CA64E0",
+      "kind": "vtable",
+      "rtti": ".?AVPoseModifierEyeAt@engineScript@pa@@"
+    },
+    {
+      "name": "PoseModifierEyeAt::Update",
+      "rva": "0x139F0D0",
+      "kind": "function",
+      "vtable": "PoseModifierEyeAt::vftable",
+      "slot": 90
+    },
+    {
+      "name": "AnimLayerChannelController::Play",
+      "rva": "0x0F51C280",
+      "kind": "function"
+    },
+    {
+      "name": "AnimPlayer::FaceMap_Play",
+      "rva": "0x032FBA20",
+      "kind": "function"
+    },
+    {
+      "name": "FaceMask_System",
+      "rva": "0x07381288",
+      "kind": "data",
+      "ref": "0x32FBAD2"
+    },
+    {
+      "name": "Appearance::DetachTransitionProp",
+      "rva": "0x09AEC440",
+      "kind": "function"
+    },
+    {
+      "name": "LayerNode::GetClipNode",
+      "rva": "0x032D6840",
+      "kind": "function"
+    },
+    {
+      "name": "ClipNode::Seek",
+      "rva": "0x032DE3B0",
+      "kind": "function"
+    },
+    {
+      "name": "CharacterScene::LocalToModel",
+      "rva": "0x03208BB0",
+      "kind": "function"
+    },
+    {
+      "name": "Cloth::WindFrameUpdate",
+      "rva": "0x31817E0",
+      "kind": "function"
+    },
+    {
+      "name": "Cloth::SplineStateUpdate",
+      "rva": "0x3AF9C80",
+      "kind": "function"
+    },
+    {
+      "name": "Pbd::UpdateAll",
+      "rva": "0x41D2F80",
+      "kind": "function"
+    },
+    {
+      "name": "Pbd::SchedulePasses",
+      "rva": "0x3AB22B0",
+      "kind": "function"
+    },
+    {
+      "name": "Pbd::WriteSceneObjParams",
+      "rva": "0x3AB17A0",
+      "kind": "function"
+    },
+    {
+      "name": "Pbd::UpdateFrameParams",
+      "rva": "0x3AB5F80",
+      "kind": "function"
+    },
+    {
+      "name": "AnimPlayer::Update",
+      "rva": "0x032F3BD0",
+      "kind": "function"
+    },
+    {
+      "name": "AnimPlayer::PreUpdate",
+      "rva": "0x032F21B0",
+      "kind": "function"
+    },
+    {
+      "name": "Appearance::DetachPrefab",
+      "rva": "0x00BE9CA0",
+      "kind": "function"
+    },
+    {
+      "name": "LightRenderBuffers::PackBegin_Mid",
+      "rva": "0x03E5C067",
+      "kind": "code"
+    },
+    {
+      "name": "LightRenderBuffers::AltPackBegin_Mid",
+      "rva": "0x03E5A25F",
+      "kind": "code"
+    },
+    {
+      "name": "LightRenderBuffers::AddLight",
+      "rva": "0x03E585A0",
+      "kind": "function"
+    }
+  ]
+}

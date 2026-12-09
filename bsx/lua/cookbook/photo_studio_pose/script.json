@@ -1,0 +1,9 @@
+{
+  "name": "Photo Studio Pose",
+  "version": "1.0.0",
+  "author": "CDAL",
+  "lua_api": 9,
+  "native": false,
+  "changes": true,
+  "uses": ["ui", "hud", "camera", "snapshots", "positions", "world", "bus", "server_commands"]
+}

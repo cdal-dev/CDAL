@@ -1,0 +1,221 @@
+{
+  "comment": "Every id this pack ever assigned. Maintained by `cdal pack sign`.",
+  "ids": {
+    "1": {
+      "name": "PhotoMode::vftable",
+      "kind": "vtable"
+    },
+    "2": {
+      "name": "PhotoMode::Open",
+      "kind": "function"
+    },
+    "3": {
+      "name": "PhotoMode::Close",
+      "kind": "function"
+    },
+    "4": {
+      "name": "PhotoMode::InputHandler",
+      "kind": "function"
+    },
+    "5": {
+      "name": "PhotoMode::SliderChanged",
+      "kind": "function"
+    },
+    "6": {
+      "name": "PhotoMode::ValueChanged",
+      "kind": "function"
+    },
+    "7": {
+      "name": "PhotoMode::RowUpdate",
+      "kind": "function"
+    },
+    "8": {
+      "name": "PhotoMode::RowFill",
+      "kind": "function"
+    },
+    "9": {
+      "name": "PhotoMode::SliderFill",
+      "kind": "function"
+    },
+    "10": {
+      "name": "PhotoMode::StockLabelIds",
+      "kind": "data"
+    },
+    "11": {
+      "name": "LocalString::Lookup",
+      "kind": "function"
+    },
+    "12": {
+      "name": "LocalString::FallbackEntry",
+      "kind": "data"
+    },
+    "13": {
+      "name": "CommonGridList::vftable",
+      "kind": "vtable"
+    },
+    "14": {
+      "name": "CommonGridList::BuildSlots",
+      "kind": "function"
+    },
+    "15": {
+      "name": "CommonGridList::PlaceThumb",
+      "kind": "function"
+    },
+    "16": {
+      "name": "CommonGridList::SizeScrollBar",
+      "kind": "function"
+    },
+    "17": {
+      "name": "CommonGridList::Refresh",
+      "kind": "function"
+    },
+    "18": {
+      "name": "Movement::SetPendingRotation",
+      "kind": "function"
+    },
+    "19": {
+      "name": "AnimationManager::gInstance",
+      "kind": "data"
+    },
+    "20": {
+      "name": "AnimationManager::LoadAnimationData",
+      "kind": "function"
+    },
+    "21": {
+      "name": "AnimPlayRequest::Reset",
+      "kind": "function"
+    },
+    "22": {
+      "name": "AnimPlayer::PlayLayerClip",
+      "kind": "function"
+    },
+    "23": {
+      "name": "AnimPlayer::PlayLayerClipQueued",
+      "kind": "function"
+    },
+    "24": {
+      "name": "AnimPlayer::StopLayer",
+      "kind": "function"
+    },
+    "25": {
+      "name": "AnimPlayer::StopLayerAlt",
+      "kind": "function"
+    },
+    "26": {
+      "name": "AnimPlayer::SetLayerWeight",
+      "kind": "function"
+    },
+    "27": {
+      "name": "Appearance::GetPartAnimPlayer",
+      "kind": "function"
+    },
+    "28": {
+      "name": "Model::EnsureAnimPlayer",
+      "kind": "function"
+    },
+    "29": {
+      "name": "EmotionAnimationSet::Lookup",
+      "kind": "function"
+    },
+    "30": {
+      "name": "EmotionAnimationSet::sEmptyHandle",
+      "kind": "data"
+    },
+    "31": {
+      "name": "CharacterScene::UpdateBones",
+      "kind": "function"
+    },
+    "32": {
+      "name": "PoseModifierLookAt::vftable",
+      "kind": "vtable"
+    },
+    "33": {
+      "name": "PoseModifierLookAt::Update",
+      "kind": "function"
+    },
+    "34": {
+      "name": "PoseModifierEyeAt::vftable",
+      "kind": "vtable"
+    },
+    "35": {
+      "name": "PoseModifierEyeAt::Update",
+      "kind": "function"
+    },
+    "36": {
+      "name": "AnimLayerChannelController::Play",
+      "kind": "function"
+    },
+    "37": {
+      "name": "AnimPlayer::FaceMap_Play",
+      "kind": "function"
+    },
+    "38": {
+      "name": "FaceMask_System",
+      "kind": "data"
+    },
+    "39": {
+      "name": "Appearance::DetachTransitionProp",
+      "kind": "function"
+    },
+    "40": {
+      "name": "LayerNode::GetClipNode",
+      "kind": "function"
+    },
+    "41": {
+      "name": "ClipNode::Seek",
+      "kind": "function"
+    },
+    "42": {
+      "name": "CharacterScene::LocalToModel",
+      "kind": "function"
+    },
+    "43": {
+      "name": "Cloth::WindFrameUpdate",
+      "kind": "function"
+    },
+    "44": {
+      "name": "Cloth::SplineStateUpdate",
+      "kind": "function"
+    },
+    "45": {
+      "name": "Pbd::UpdateAll",
+      "kind": "function"
+    },
+    "46": {
+      "name": "Pbd::SchedulePasses",
+      "kind": "function"
+    },
+    "47": {
+      "name": "Pbd::WriteSceneObjParams",
+      "kind": "function"
+    },
+    "48": {
+      "name": "Pbd::UpdateFrameParams",
+      "kind": "function"
+    },
+    "49": {
+      "name": "AnimPlayer::Update",
+      "kind": "function"
+    },
+    "50": {
+      "name": "AnimPlayer::PreUpdate",
+      "kind": "function"
+    },
+    "51": {
+      "name": "Appearance::DetachPrefab",
+      "kind": "function"
+    },
+    "52": {
+      "name": "LightRenderBuffers::PackBegin_Mid",
+      "kind": "code"
+    },
+    "53": {
+      "name": "LightRenderBuffers::AltPackBegin_Mid",
+      "kind": "code"
+    },
+    "54": {
+      "name": "LightRenderBuffers::AddLight",
+      "kind": "function"
+    }
+  }
+}

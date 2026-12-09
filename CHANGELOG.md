@@ -4,6 +4,9 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- **Photo Studio Pose & `PhotoPoseBridge` (`bsx/lua/cookbook/photo_studio_pose/`, `bsx/examples/photo_pose_bridge/`)**:
+  - Promoted `photo_studio_pose` (`lua_api` 9) and its companion native C++ BSX API 3 plugin `PhotoPoseBridge.dll` with CMake targets (`photo_pose_bridge`, `photo_pose_bridge_test`) and mock/offline tests (`bsx_photo_pose_bridge`, `bsx_lua_run_mock_photo_studio_pose`).
+  - Added full 15-language localization via `bsx.i18n` (`locales/*.json` for `ENG`..`ARA` with live `language_changed` UI rebuilds across all 4 overlay tabs) in `photo_studio_pose` and `"BSX.Locale/1"` in `PhotoPoseBridge`, alongside `"BSX.Lua.Bus/1"` (`"photo_pose:ram.*"` topics) for locale-agnostic live RAM sync between Lua and native code.
 - **NPC dialogue IDs (`6285`-`6290`), `BSX.Lua.Bus/1`, Safe-tier camera pose, and `interaction_request` (`BSX.Lua.dll`, `db/`)**:
   - Added 6 game-code-proven CDAL IDs (`pa::ClientAiActorComponent::vftable` `6285`, `ActorComponents::Ai` `6286`, `ClientAiActorComponent::RequestDialogue` `6287`, `ClientAiActorComponent::EnqueueEvent` `6288`, `AiEvent::Construct` `6289`, `ClientRequest::InteractionPreemptionPacketKind` `6290`) and clarified `pa::InteractionInfoManager::Slot8_Callee` (`2754`).
   - Added public `"BSX.Lua.Bus/1"` (`bsx_lua_bus_service_v1` in `bsx/include/bsx/lua_service.h`) for thread-safe bidirectional JSON messaging between C/C++ plugins or `.asi` mods (`bsx_get_service`) and Lua `bsx.bus` (`subscribe` with exact or `<prefix>.*` filters, `emit_json`, `poll`, `unsubscribe`).
