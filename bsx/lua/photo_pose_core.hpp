@@ -403,6 +403,50 @@ inline bool is_pose_effectively_paused(bool paused, float pose_speed) noexcept {
     return paused || !(std::isfinite(pose_speed) && pose_speed > 0.0001f);
 }
 
+inline constexpr const char* kFallbackIdleClipPath =
+    "character/motion/1_pc/1_phm/cd_kliff_basic_00_00_nor_std_idle_ing_00.paa";
+
+inline float face_layer_fade_sec(bool eff_paused, bool world_frozen, float normal_fade_sec) noexcept {
+    return (eff_paused || world_frozen) ? 0.0f : normal_fade_sec;
+}
+
+inline float pose_stop_fade_sec(bool world_frozen, float normal_fade_sec) noexcept {
+    return world_frozen ? 0.0f : normal_fade_sec;
+}
+
+inline float compute_kliff_anim_dt(float game_dt,
+                                   float wall_dt,
+                                   bool is_preupdate,
+                                   bool pose_override,
+                                   bool expr_override,
+                                   bool look_active,
+                                   bool pose_paused,
+                                   float pose_speed,
+                                   int scrub_frames) noexcept {
+    const float safe_wall = (std::isfinite(wall_dt) && wall_dt > 1e-5f) ? clampf(wall_dt, 1e-5f, 0.05f) : (1.0f / 60.0f);
+    if (scrub_frames > 0) {
+        if (is_preupdate && pose_override && expr_override) return safe_wall;
+        return 1e-5f;
+    }
+    const bool eff_paused = pose_paused || (pose_override && is_pose_effectively_paused(false, pose_speed));
+    if (eff_paused) {
+        if (pose_override && expr_override) {
+            return is_preupdate ? safe_wall : 1e-5f;
+        }
+        return 0.0f;
+    }
+    if (pose_override) {
+        if (is_preupdate) {
+            return expr_override ? safe_wall : 0.0f;
+        }
+        return safe_wall;
+    }
+    if (game_dt <= 0.0f && (expr_override || look_active)) {
+        return safe_wall;
+    }
+    return game_dt;
+}
+
 inline float wrap_pose_clock(float t_sec, float dur_sec) noexcept {
     if (!(dur_sec > 1e-4f) || !std::isfinite(dur_sec)) return 0.0f;
     if (!std::isfinite(t_sec)) return 0.0f;

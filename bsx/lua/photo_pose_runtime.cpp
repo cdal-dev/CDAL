@@ -248,6 +248,12 @@ struct PhotoRuntime {
     std::string last_clip_error;
     RefHandle pose_pending_handle{nullptr};
     RefHandle pose_active_handle{nullptr};
+    RefHandle pose_restore_handle{nullptr};
+    bool pose_restore_loop = true;
+    float pose_restore_speed = 1.0f;
+    RefHandle pose_fallback_idle_handle{nullptr};
+    bool pose_fallback_restore_pending = false;
+    float pose_fallback_elapsed_sec = 0.0f;
     float pose_pending_elapsed_sec = 0.0f;
     bool pose_requested_active = false;
     bool pose_play_requested = false;
@@ -652,6 +658,34 @@ void release_handle_seh(RefHandle& h) noexcept {
     }
 }
 
+bool add_ref_anim_data_seh(void* anim_data) noexcept {
+    if (!anim_data) return false;
+    __try {
+        auto* p = static_cast<uint8_t*>(anim_data);
+        if (*(p + 0x15) != 0) return false;
+        if (*(p + 0x14) != 0) {
+            InterlockedIncrement(reinterpret_cast<volatile long*>(p + 0x10));
+        } else {
+            ++(*reinterpret_cast<int32_t*>(p + 0x10));
+        }
+        *(p + 0x16) = 1;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+void bump_scrub_sample_frames(int min_frames) noexcept {
+    if (min_frames <= 0) return;
+    int cur = g_rt.scrub_sample_frames.load(std::memory_order_acquire);
+    while (cur < min_frames) {
+        if (g_rt.scrub_sample_frames.compare_exchange_weak(
+                cur, min_frames, std::memory_order_release, std::memory_order_acquire)) {
+            break;
+        }
+    }
+}
+
 void init_anim_request_pod(uint8_t req[0xA0], uint8_t layer_idx, void* anim_data, float fade_in, bool loop) noexcept {
     std::memset(req, 0, 0xA0);
     *reinterpret_cast<void**>(req + 0x08) = g_rt.empty_string_sentinel;
@@ -751,6 +785,59 @@ void mark_ap_and_children_dirty_seh(void* body_ap) noexcept {
             }
         }
     } __except (EXCEPTION_EXECUTE_HANDLER) {}
+}
+
+bool capture_pre_pose_layer1_seh(void* body_ap, RefHandle* out_handle, bool* out_loop, float* out_speed) noexcept {
+    if (!body_ap || !out_handle || !g_rt.fn_layer_get_clip_node) return false;
+    out_handle->ptr = nullptr;
+    if (out_loop) *out_loop = true;
+    if (out_speed) *out_speed = 1.0f;
+
+    void* anim_data = nullptr;
+    uint8_t b_loop = 1;
+    float spd = 1.0f;
+    __try {
+        const auto* ap_u8 = static_cast<const uint8_t*>(body_ap);
+        if (*(ap_u8 + 0x15) == 1) return false;
+        const auto* layers = *reinterpret_cast<const uint8_t* const*>(ap_u8 + 0x1C8);
+        const uint32_t layer_count = *reinterpret_cast<const uint32_t*>(ap_u8 + 0x1E0);
+        if (!layers || layer_count < 2 || layer_count > 32) return false;
+        void* layer_node = *reinterpret_cast<void* const*>(layers + 1 * 0x20 + 0x08);
+        if (!layer_node) return false;
+        auto* clip = static_cast<uint8_t*>(g_rt.fn_layer_get_clip_node(layer_node));
+        if (!clip) return false;
+        anim_data = *reinterpret_cast<void* const*>(clip + 0x68);
+        b_loop = *(clip + 0x91);
+        spd = *reinterpret_cast<const float*>(clip + 0x78);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+
+    if (!anim_data) return false;
+    AnimStateDiag diag{};
+    if (check_anim_data_state_seh(anim_data, &diag, false) != AnimLoadState::Ready) return false;
+    if (!add_ref_anim_data_seh(anim_data)) return false;
+
+    out_handle->ptr = anim_data;
+    if (out_loop) *out_loop = (b_loop != 0);
+    if (out_speed) *out_speed = (std::isfinite(spd) && spd >= 0.1f && spd <= 2.0f) ? spd : 1.0f;
+    return true;
+}
+
+bool play_restore_clip_on_layer1_seh(void* body_ap, void* anim_data, float fade_in, bool loop, float speed) noexcept {
+    if (!body_ap || !anim_data || !g_rt.hook_play_clip || !g_rt.fn_req_reset || !g_rt.empty_string_sentinel) {
+        return false;
+    }
+    alignas(16) uint8_t req[0xA0];
+    init_anim_request_pod(req, 1, anim_data, fade_in, loop);
+    *reinterpret_cast<float*>(req + 0x28) = (std::isfinite(speed) && speed >= 0.1f && speed <= 2.0f) ? speed : 1.0f;
+    const int32_t token = call_play_clip_seh(body_ap, req, 1);
+    *reinterpret_cast<void**>(req + 0x18) = nullptr;
+    if (token >= 0) {
+        mark_ap_and_children_dirty_seh(body_ap);
+        return true;
+    }
+    return false;
 }
 
 bool snap_pose_layer_blends_seh(void* ap) noexcept {
@@ -933,30 +1020,21 @@ void update_kliff_ease_and_scrub_seh(void* model) noexcept {
     }
 }
 
-float effective_kliff_pose_dt(float dt, bool is_body_update, bool is_body_preupdate) noexcept {
+float effective_kliff_pose_dt(float dt, bool is_body_update, bool is_preupdate) noexcept {
     const int scrub_frames = g_rt.scrub_sample_frames.load(std::memory_order_acquire);
-    if (scrub_frames > 0) {
-        if (is_body_update) g_rt.scrub_sample_frames.fetch_sub(1, std::memory_order_acq_rel);
-        return 1e-5f;
+    if (scrub_frames > 0 && is_body_update) {
+        g_rt.scrub_sample_frames.fetch_sub(1, std::memory_order_acq_rel);
     }
-    const float spd = g_rt.pose_speed.load(std::memory_order_relaxed);
-    const bool paused = g_rt.pose_paused.load(std::memory_order_relaxed);
-    if (paused || (g_rt.pose_override_active.load(std::memory_order_relaxed) && spd <= 0.0001f)) {
-        return 0.0f;
-    }
-    if (g_rt.pose_override_active.load(std::memory_order_relaxed)) {
-        if (is_body_preupdate) {
-            return g_rt.expr_override_active.load(std::memory_order_relaxed)
-                ? g_rt.wall_dt.load(std::memory_order_relaxed)
-                : 0.0f;
-        }
-        return (std::max)(g_rt.wall_dt.load(std::memory_order_relaxed), 1e-5f);
-    }
-    if (dt <= 0.0f && (g_rt.expr_override_active.load(std::memory_order_relaxed) ||
-                       g_rt.look_at_mode.load(std::memory_order_relaxed) > 0)) {
-        return g_rt.wall_dt.load(std::memory_order_relaxed);
-    }
-    return dt;
+    return core::compute_kliff_anim_dt(
+        dt,
+        g_rt.wall_dt.load(std::memory_order_relaxed),
+        is_preupdate,
+        g_rt.pose_override_active.load(std::memory_order_relaxed),
+        g_rt.expr_override_active.load(std::memory_order_relaxed),
+        g_rt.look_at_mode.load(std::memory_order_relaxed) > 0,
+        g_rt.pose_paused.load(std::memory_order_relaxed),
+        g_rt.pose_speed.load(std::memory_order_relaxed),
+        scrub_frames);
 }
 
 bool detach_kliff_transition_prop_seh() noexcept {
@@ -1997,7 +2075,7 @@ void detour_ap_pre_update(void* ap, float dt, float unscaled_dt) {
         g_rt.hook_ap_pre_update.original()(ap, dt, unscaled_dt);
         return;
     }
-    const float use_dt = effective_kliff_pose_dt(dt, false, is_body);
+    const float use_dt = effective_kliff_pose_dt(dt, false, true);
     g_rt.hook_ap_pre_update.original()(ap, use_dt, use_dt);
 }
 
@@ -2023,6 +2101,8 @@ void detour_update_scene(void* model, float dt, float unscaled_dt) {
                 g_rt.cloth_gravity_override.load(std::memory_order_relaxed) ||
                 any_override)) {
         use_dt = g_rt.wall_dt.load(std::memory_order_relaxed);
+    } else if (use_dt <= 0.0f && g_rt.scrub_sample_frames.load(std::memory_order_acquire) > 0) {
+        use_dt = 1e-5f;
     }
     const float use_unscaled = g_rt.cloth_freeze.load(std::memory_order_relaxed) ? use_dt : unscaled_dt;
     g_rt.hook_update_scene.original()(model, use_dt, use_unscaled);
@@ -2894,19 +2974,70 @@ void stop_native_pose_layer_locked(float fade_out) {
     g_rt.pose_apply_pending.store(false, std::memory_order_release);
     g_rt.pose_time_sec.store(0.0f, std::memory_order_relaxed);
     g_rt.pose_duration_sec.store(0.0f, std::memory_order_relaxed);
-    g_rt.scrub_sample_frames.store(0, std::memory_order_relaxed);
     g_rt.pose_play_requested = false;
+    g_rt.requested_clip_path.clear();
     g_rt.pose_pending_path.clear();
     g_rt.pose_loaded_path.clear();
     g_rt.pose_pending_elapsed_sec = 0.0f;
+    g_rt.pose_fallback_restore_pending = false;
+    g_rt.pose_fallback_elapsed_sec = 0.0f;
     release_handle_seh(g_rt.pose_pending_handle);
 
+    const float use_fade = core::pose_stop_fade_sec(g_rt.world_frozen.load(std::memory_order_relaxed), fade_out);
     void* ctrl = nullptr;
     void* body_model = nullptr;
     void* body_ap = nullptr;
-    if (read_kliff_anim_chain_seh(false, &ctrl, &body_model, &body_ap) && body_ap && g_rt.hook_stop_layer) {
-        call_stop_layer_seh(body_ap, 1, fade_out, 1);
+    if (read_kliff_anim_chain_seh(false, &ctrl, &body_model, &body_ap) && body_ap) {
+        bool restored = false;
+        if (g_rt.pose_restore_handle.ptr) {
+            AnimStateDiag rdiag{};
+            if (check_anim_data_state_seh(g_rt.pose_restore_handle.ptr, &rdiag, false) == AnimLoadState::Ready) {
+                restored = play_restore_clip_on_layer1_seh(
+                    body_ap, g_rt.pose_restore_handle.ptr, use_fade,
+                    g_rt.pose_restore_loop, g_rt.pose_restore_speed);
+            }
+            release_handle_seh(g_rt.pose_restore_handle);
+        }
+        if (!restored) {
+            if (g_rt.pose_fallback_idle_handle.ptr) {
+                AnimStateDiag fdiag{};
+                const AnimLoadState fls = check_anim_data_state_seh(g_rt.pose_fallback_idle_handle.ptr, &fdiag, false);
+                if (fls == AnimLoadState::Ready) {
+                    restored = play_restore_clip_on_layer1_seh(
+                        body_ap, g_rt.pose_fallback_idle_handle.ptr, use_fade, true, 1.0f);
+                } else if (fls == AnimLoadState::Failed) {
+                    release_handle_seh(g_rt.pose_fallback_idle_handle);
+                } else {
+                    g_rt.pose_fallback_restore_pending = true;
+                    g_rt.pose_fallback_elapsed_sec = 0.0f;
+                }
+            }
+            if (!restored && !g_rt.pose_fallback_idle_handle.ptr) {
+                void* anim_mgr = get_animation_manager_seh();
+                if (anim_mgr && g_rt.fn_construct_normalized && g_rt.fn_load_anim_data &&
+                    g_rt.fn_string_release && g_rt.empty_string_sentinel) {
+                    if (load_anim_data_seh(anim_mgr, &g_rt.pose_fallback_idle_handle, core::kFallbackIdleClipPath) &&
+                        g_rt.pose_fallback_idle_handle.ptr) {
+                        AnimStateDiag fdiag{};
+                        if (check_anim_data_state_seh(g_rt.pose_fallback_idle_handle.ptr, &fdiag, false) ==
+                            AnimLoadState::Ready) {
+                            restored = play_restore_clip_on_layer1_seh(
+                                body_ap, g_rt.pose_fallback_idle_handle.ptr, use_fade, true, 1.0f);
+                        } else {
+                            g_rt.pose_fallback_restore_pending = true;
+                            g_rt.pose_fallback_elapsed_sec = 0.0f;
+                        }
+                    }
+                }
+            }
+            if (!restored && g_rt.hook_stop_layer) {
+                call_stop_layer_seh(body_ap, 1, use_fade, 0x1E);
+            }
+        }
         mark_ap_and_children_dirty_seh(body_ap);
+        bump_scrub_sample_frames(4);
+    } else {
+        release_handle_seh(g_rt.pose_restore_handle);
     }
     release_handle_seh(g_rt.pose_active_handle);
     g_rt.last_clip_status = "stopped";
@@ -2915,6 +3046,12 @@ void stop_native_pose_layer_locked(float fade_out) {
 
 void play_ready_pose_handle_locked(void* body_ap, void* anim_data, const AnimStateDiag& diag) {
     if (!body_ap || !anim_data || !g_rt.hook_play_clip || !g_rt.fn_req_reset || !g_rt.empty_string_sentinel) return;
+    g_rt.pose_fallback_restore_pending = false;
+    g_rt.pose_fallback_elapsed_sec = 0.0f;
+    if (!g_rt.pose_override_active.load(std::memory_order_relaxed) && !g_rt.pose_restore_handle.ptr) {
+        (void)capture_pre_pose_layer1_seh(
+            body_ap, &g_rt.pose_restore_handle, &g_rt.pose_restore_loop, &g_rt.pose_restore_speed);
+    }
     if (g_rt.hook_stop_layer) {
         for (int8_t lyr : {int8_t{0}, int8_t{2}, int8_t{3}, int8_t{4}}) {
             call_stop_layer_seh(body_ap, lyr, 0.0f, 1);
@@ -2943,7 +3080,7 @@ void play_ready_pose_handle_locked(void* body_ap, void* anim_data, const AnimSta
         g_rt.pose_clock_last_qpc.store(0, std::memory_order_release);
         g_rt.pose_apply_pending.store(true, std::memory_order_release);
         g_rt.pose_time_sec.store(0.0f, std::memory_order_relaxed);
-        g_rt.scrub_sample_frames.store(2, std::memory_order_release);
+        bump_scrub_sample_frames(4);
     }
 }
 
@@ -2968,6 +3105,25 @@ void process_native_pose_frame_locked() {
     if (!g_rt.pose_requested_active) {
         if (g_rt.pose_override_active.load(std::memory_order_relaxed)) {
             stop_native_pose_layer_locked(0.2f);
+        } else if (g_rt.pose_fallback_restore_pending && g_rt.pose_fallback_idle_handle.ptr) {
+            g_rt.pose_fallback_elapsed_sec += g_rt.wall_dt.load(std::memory_order_relaxed);
+            AnimStateDiag fdiag{};
+            const AnimLoadState fls = check_anim_data_state_seh(g_rt.pose_fallback_idle_handle.ptr, &fdiag, false);
+            if (fls == AnimLoadState::Ready) {
+                void* ctrl = nullptr;
+                void* body_model = nullptr;
+                void* body_ap = nullptr;
+                if (read_kliff_anim_chain_seh(false, &ctrl, &body_model, &body_ap) && body_ap) {
+                    const float use_fade = core::pose_stop_fade_sec(g_rt.world_frozen.load(std::memory_order_relaxed), 0.2f);
+                    if (play_restore_clip_on_layer1_seh(
+                            body_ap, g_rt.pose_fallback_idle_handle.ptr, use_fade, true, 1.0f)) {
+                        bump_scrub_sample_frames(4);
+                    }
+                }
+                g_rt.pose_fallback_restore_pending = false;
+            } else if (fls == AnimLoadState::Failed || g_rt.pose_fallback_elapsed_sec > 3.0f) {
+                g_rt.pose_fallback_restore_pending = false;
+            }
         }
         return;
     }
@@ -3036,13 +3192,16 @@ void process_native_pose_frame_locked() {
     }
 }
 
-int32_t apply_face_layer_on_players_seh(void* body_ap, void* anim_data, uint32_t face_mask_id) noexcept {
+int32_t apply_face_layer_on_players_seh(void* body_ap, void* anim_data, uint32_t face_mask_id, float fade_in) noexcept {
     if (!body_ap || !anim_data || !g_rt.hook_play_clip || !g_rt.fn_req_reset || !g_rt.empty_string_sentinel) return -1;
     alignas(16) uint8_t req[0xA0];
-    init_anim_request_pod(req, 5, anim_data, 0.15f, true);
+    init_anim_request_pod(req, 5, anim_data, fade_in, true);
     if (face_mask_id != 0) *reinterpret_cast<uint32_t*>(req + 0x68) = face_mask_id;
     const int32_t token = call_play_clip_seh(body_ap, req, 1);
     *reinterpret_cast<void**>(req + 0x18) = nullptr;
+    if (token >= 0) {
+        mark_ap_and_children_dirty_seh(body_ap);
+    }
     return token;
 }
 
@@ -3054,13 +3213,28 @@ void stop_face_layer_on_players_locked(float fade_out) {
     void* body_model = nullptr;
     void* body_ap = nullptr;
     if (read_kliff_anim_chain_seh(false, &ctrl, &body_model, &body_ap) && body_ap && g_rt.hook_stop_layer) {
-        call_stop_layer_seh(body_ap, 5, fade_out, 1);
-        call_stop_layer_seh(body_ap, 6, fade_out, 1);
+        call_stop_layer_seh(body_ap, 5, fade_out, 0x1E);
+        call_stop_layer_seh(body_ap, 6, fade_out, 0x1E);
+        mark_ap_and_children_dirty_seh(body_ap);
+        if (fade_out <= 0.001f ||
+            g_rt.pose_paused.load(std::memory_order_relaxed) ||
+            g_rt.world_frozen.load(std::memory_order_relaxed) ||
+            g_rt.cloth_freeze.load(std::memory_order_relaxed)) {
+            bump_scrub_sample_frames(4);
+        }
     }
 }
 
 void process_native_expression_frame_locked() {
     if (!g_rt.expr_ready) return;
+
+    const bool eff_paused = g_rt.pose_paused.load(std::memory_order_relaxed) ||
+                            (g_rt.pose_override_active.load(std::memory_order_relaxed) &&
+                             core::is_pose_effectively_paused(false, g_rt.pose_speed.load(std::memory_order_relaxed)));
+    const bool world_frozen = g_rt.world_frozen.load(std::memory_order_relaxed);
+    const bool cloth_frozen = g_rt.cloth_freeze.load(std::memory_order_relaxed);
+    const float fade_in = core::face_layer_fade_sec(eff_paused, world_frozen, 0.15f);
+    const float fade_out = core::face_layer_fade_sec(eff_paused, world_frozen, 0.2f);
 
     if (g_rt.expr_pending_anim_data && !g_rt.expr_apply_requested) {
         AnimStateDiag diag{};
@@ -3071,7 +3245,10 @@ void process_native_expression_frame_locked() {
             void* body_ap = nullptr;
             if (read_kliff_anim_chain_seh(true, &ctrl, &body_model, &body_ap) && body_ap) {
                 const uint32_t mask_id = read_face_mask_id_seh();
-                (void)apply_face_layer_on_players_seh(body_ap, g_rt.expr_pending_anim_data, mask_id);
+                (void)apply_face_layer_on_players_seh(body_ap, g_rt.expr_pending_anim_data, mask_id, fade_in);
+                if (eff_paused || world_frozen || cloth_frozen) {
+                    bump_scrub_sample_frames(4);
+                }
                 g_rt.expr_pending_anim_data = nullptr;
                 g_rt.expr_pending_frames = 0;
             }
@@ -3088,7 +3265,7 @@ void process_native_expression_frame_locked() {
 
     const int32_t expr_idx = core::clampi(g_rt.requested_expr_idx, 0, core::kEmotionCount - 1);
     if (expr_idx == 0) {
-        stop_face_layer_on_players_locked(0.2f);
+        stop_face_layer_on_players_locked(fade_out);
         g_rt.applied_expr_idx = 0;
         return;
     }
@@ -3105,7 +3282,10 @@ void process_native_expression_frame_locked() {
     const AnimLoadState ls = check_anim_data_state_seh(anim_data, &diag, false);
     const uint32_t mask_id = read_face_mask_id_seh();
     g_rt.expr_override_active.store(true, std::memory_order_release);
-    (void)apply_face_layer_on_players_seh(body_ap, anim_data, mask_id);
+    (void)apply_face_layer_on_players_seh(body_ap, anim_data, mask_id, fade_in);
+    if (eff_paused || world_frozen || cloth_frozen) {
+        bump_scrub_sample_frames(4);
+    }
     g_rt.applied_expr_idx = expr_idx;
     if (ls == AnimLoadState::Pending) {
         g_rt.expr_pending_anim_data = anim_data;
@@ -3609,16 +3789,22 @@ void reset_overrides(bool restore_live_actor) noexcept {
             g_rt.pose_pending_path.clear();
             g_rt.pose_loaded_path.clear();
             g_rt.pose_pending_elapsed_sec = 0.0f;
+            g_rt.pose_fallback_restore_pending = false;
+            g_rt.pose_fallback_elapsed_sec = 0.0f;
             g_rt.requested_clip_path.clear();
             release_handle_seh(g_rt.pose_pending_handle);
             release_handle_seh(g_rt.pose_active_handle);
+            release_handle_seh(g_rt.pose_restore_handle);
             g_rt.last_clip_status = "idle";
             g_rt.last_clip_error.clear();
         }
         g_rt.pose_speed.store(1.0f, std::memory_order_release);
 
         if (restore_live_actor && (g_rt.expr_override_active.load(std::memory_order_relaxed) || g_rt.requested_expr_idx != 0)) {
-            stop_face_layer_on_players_locked(0.2f);
+            stop_face_layer_on_players_locked(core::face_layer_fade_sec(
+                g_rt.pose_paused.load(std::memory_order_relaxed),
+                g_rt.world_frozen.load(std::memory_order_relaxed),
+                0.2f));
         } else {
             g_rt.expr_override_active.store(false, std::memory_order_release);
             g_rt.expr_pending_anim_data = nullptr;
@@ -3644,6 +3830,9 @@ void reset_overrides(bool restore_live_actor) noexcept {
         g_rt.want_deg = 0.0f;
         g_rt.want_right = 0.0f;
         g_rt.want_fwd = 0.0f;
+        g_rt.pose_fallback_restore_pending = false;
+        g_rt.pose_fallback_elapsed_sec = 0.0f;
+        release_handle_seh(g_rt.pose_fallback_idle_handle);
     }
 
     g_rt.look_at_mode.store(0, std::memory_order_release);
@@ -3726,6 +3915,8 @@ void shutdown() noexcept {
         std::lock_guard<std::mutex> pk(g_rt.pose_mutex);
         release_handle_seh(g_rt.pose_pending_handle);
         release_handle_seh(g_rt.pose_active_handle);
+        release_handle_seh(g_rt.pose_restore_handle);
+        release_handle_seh(g_rt.pose_fallback_idle_handle);
     }
     g_rt.any_feature_armed.store(false, std::memory_order_release);
     g_rt.poses_ready = false;

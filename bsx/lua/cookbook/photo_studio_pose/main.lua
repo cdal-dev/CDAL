@@ -64,8 +64,8 @@ local pack_labels = {}
 for i = 1, #pack_list do pack_labels[i] = pack_list[i].name end
 local active_pack_idx = 1
 local active_entries = catalog.load_pack_entries(bsx.fs, pack_list[1].id)
-local active_entry_idx = (#active_entries > 0) and 1 or 0
-local active_clip_path = (active_entries[1] and active_entries[1].male_clip) or ""
+local active_entry_idx = 0
+local active_clip_path = ""
 
 local freecam_active, fov_active, world_ready, logged_ready, title_reset_done = false, false, false, false, true
 local bus_rx_suppress, gizmo_ui_suppress = false, false
@@ -96,6 +96,7 @@ local function release_capture()
 end
 
 local function current_pose_entry()
+  if not sync_pose_active and active_entry_idx == 0 and active_clip_path == "" then return nil end
   local cur = active_entries[active_entry_idx]
   if cur and (active_clip_path == "" or cur.male_clip == active_clip_path) then return cur end
   if active_clip_path ~= "" then
@@ -152,7 +153,7 @@ local function update_sync_labels()
   if not W.sync_status then return end
   local entry = current_pose_entry()
   local pk = pack_list[active_pack_idx]
-  local cat_name = (pk and pk.id ~= "curated") and (entry and entry.category or pk.name) or (L.cats[sync_cat_idx + 1] or "?")
+  local cat_name = (not entry) and T("po.off") or ((pk and pk.id ~= "curated") and (entry.category or pk.name) or (L.cats[sync_cat_idx + 1] or "?"))
   local emo_name = catalog.emotions[sync_expr_idx + 1] or "normal"
   local look_name = L.looks[sync_look_idx + 1] or T("look.0")
   pose_panel:set_text(W.sync_status, clamp_text(T("st.br_fmt", {
@@ -379,7 +380,11 @@ end
 local function sync_pose_widgets_from_state()
   bus_rx_suppress = true
   local pk = pack_list[active_pack_idx]
-  if pk and pk.id == "curated" then
+  if not sync_pose_active and active_entry_idx == 0 then
+    pose_panel:set_value(W.pose_lb, 0)
+  elseif active_entry_idx > 0 then
+    pose_panel:set_value(W.pose_lb, active_entry_idx)
+  elseif pk and pk.id == "curated" then
     local built = catalog.build_listbox_items(active_entries, sync_cat_idx, sync_pose_idx)
     pose_panel:set_value(W.pose_lb, built.selected_idx)
   end
@@ -775,15 +780,15 @@ local function build_pose_tab()
     active_pack_idx = idx
     local pk = pack_list[idx]
     active_entries = catalog.load_pack_entries(bsx.fs, pk and pk.id or "curated")
-    active_entry_idx = (#active_entries > 0) and 1 or 0
+    active_entry_idx = 0
     local built = catalog.build_listbox_items(active_entries, nil, nil)
     bus_rx_suppress = true
-    pose_panel:set_items(W.pose_lb, built.items, built.selected_idx)
+    pose_panel:set_items(W.pose_lb, built.items, 0)
     bus_rx_suppress = false
     update_sync_labels()
   end)
   local init_built = catalog.build_listbox_items(active_entries, sync_cat_idx, sync_pose_idx)
-  W.pose_lb = pose_panel:listbox(T("lb.pcat"), init_built.items, { selected = active_entry_idx > 0 and active_entry_idx or init_built.selected_idx, height = 170, searchable = true }, function(idx)
+  W.pose_lb = pose_panel:listbox(T("lb.pcat"), init_built.items, { selected = active_entry_idx, height = 170, searchable = true }, function(idx)
     if bus_rx_suppress then return end
     local p = active_entries[idx]
     if p then
@@ -834,8 +839,16 @@ local function build_pose_tab()
   end)
   pose_panel:same_line()
   pose_panel:button(T("btn.stp_p"), function()
-    sync_pose_active = false; sync_pose_paused = false; sync_pose_stop_seq = sync_pose_stop_seq + 1
-    pose_panel:set_value(W.freeze_pose_cb, false); emit_pose_cmd(nil); update_sync_labels(); set_status(T("st.p_stop"))
+    sync_pose_active, sync_pose_paused = false, false
+    active_entry_idx, active_clip_path = 0, ""
+    sync_pose_time_sec, sync_pose_duration_sec, sync_scrub_norm, pose_ui_tick = 0.0, 0.0, 0.0, 0
+    sync_pose_stop_seq = sync_pose_stop_seq + 1
+    bus_rx_suppress = true
+    pose_panel:set_value(W.pose_lb, 0)
+    pose_panel:set_value(W.freeze_pose_cb, false)
+    pose_panel:set_value(W.pose_scrub_sl, 0.0)
+    bus_rx_suppress = false
+    emit_pose_cmd(nil); update_sync_labels(); set_status(T("st.p_stop"))
   end)
   W.hide_props_cb = pose_panel:checkbox(T("cb.hide_pr"), sync_hide_idle_props, function(on)
     if bus_rx_suppress then return end
@@ -849,10 +862,17 @@ local function build_pose_tab()
   pose_panel:button(T("btn.rst_p"), function()
     sync_cat_idx, sync_pose_idx, sync_expr_idx, sync_look_idx, sync_look_strength = 0, 0, 0, 0, 1.0
     sync_yaw_deg, sync_offset_x, sync_offset_z, sync_pose_active, sync_pose_paused = 0.0, 0.0, 0.0, false, false
-    sync_pose_speed, sync_scrub_norm, sync_pose_stop_seq, active_clip_path = 1.0, 0.0, sync_pose_stop_seq + 1, ""
-    sync_pose_time_sec, pose_ui_tick = 0.0, 0
-    sync_pose_widgets_from_state(); pending_yaw_tp = false
-    emit_pose_cmd(nil); push_expr(); push_look()
+    sync_pose_speed, sync_scrub_norm, sync_pose_stop_seq = 1.0, 0.0, sync_pose_stop_seq + 1
+    active_entry_idx, active_clip_path = 0, ""
+    sync_pose_time_sec, sync_pose_duration_sec, pose_ui_tick = 0.0, 0.0, 0
+    gizmo_root_off = { 0.0, 0.0, 0.0 }
+    for i = 1, 19 do gizmo_bones[i] = { 0.0, 0.0, 0.0 } end
+    sync_pose_widgets_from_state(); sync_gizmo_sliders_from_bone(); pending_yaw_tp = false
+    emit_pose_cmd(nil); push_pose_control(false); push_expr(); push_look(); emit_ik_clear(nil)
+    if world_ready and photo_api_avail.bones and game.photo and game.photo.clear_bones then
+      call_photo("clear_bones", game.photo.clear_bones)
+    end
+    push_gizmo_single(nil)
     if photo_api_avail.transform then push_transform("reset") else apply_yaw_to_world() end
     update_sync_labels(); set_status(T("st.p_rst"))
   end)
@@ -1221,6 +1241,7 @@ local function reset_state()
   pending_yaw_tp, yaw_tp_warned = false, false
   wr_poll_tick, pose_ui_last_uptime = 0, nil
   sync_pose_active, sync_pose_paused, sync_pose_time_sec, sync_pose_duration_sec = false, false, 0.0, 0.0
+  active_entry_idx, active_clip_path, sync_scrub_norm = 0, "", 0.0
   if was_pose_active then emit_pose_cmd(nil) end
   release_capture()
   emit_ik_clear(nil)
@@ -1232,7 +1253,9 @@ local function reset_state()
   if W.roll_sl then panel:set_value(W.roll_sl, 0.0) end
   if W.ws_sl then panel:set_value(W.ws_sl, 1.0) end
   if W.wf_cb then panel:set_value(W.wf_cb, false) end
+  if W.pose_lb then pose_panel:set_value(W.pose_lb, 0) end
   if W.freeze_pose_cb then pose_panel:set_value(W.freeze_pose_cb, false) end
+  if W.pose_scrub_sl then pose_panel:set_value(W.pose_scrub_sl, 0.0) end
   bus_rx_suppress = false
   set_status(T("st.wait_full"))
   dof_mod.on_world_leave()

@@ -226,6 +226,29 @@ int main() {
     CHECK(core::is_suppressed_body_layer(0) && !core::is_suppressed_body_layer(1) && core::is_suppressed_body_layer(2));
     CHECK(core::is_suppressed_body_layer(3) && core::is_suppressed_body_layer(4) && !core::is_suppressed_body_layer(5));
 
+    // Pose restore fallback clip, paused/world-frozen fade rules, and Kliff anim dt routing.
+    CHECK(std::strstr(core::kFallbackIdleClipPath, "cd_kliff_basic_00_00_nor_std_idle_ing_00.paa") != nullptr);
+    CHECK(core::face_layer_fade_sec(false, false, 0.15f) > 0.10f);
+    CHECK(core::face_layer_fade_sec(true, false, 0.15f) == 0.0f);
+    CHECK(core::face_layer_fade_sec(false, true, 0.20f) == 0.0f);
+    CHECK(core::pose_stop_fade_sec(false, 0.20f) > 0.10f);
+    CHECK(core::pose_stop_fade_sec(true, 0.20f) == 0.0f);
+
+    const float wdt = 1.0f / 60.0f;
+    CHECK(core::compute_kliff_anim_dt(wdt, wdt, true, true, false, false, true, 1.0f, 0) == 0.0f);
+    CHECK(core::compute_kliff_anim_dt(wdt, wdt, false, true, false, false, true, 1.0f, 0) == 0.0f);
+    CHECK(nearf(core::compute_kliff_anim_dt(wdt, wdt, true, true, true, false, true, 1.0f, 0), wdt, 1e-6f));
+    CHECK(nearf(core::compute_kliff_anim_dt(wdt, wdt, false, true, true, false, true, 1.0f, 0), 1e-5f, 1e-7f));
+    CHECK(nearf(core::compute_kliff_anim_dt(wdt, wdt, true, true, true, false, false, 0.0f, 0), wdt, 1e-6f));
+    CHECK(nearf(core::compute_kliff_anim_dt(wdt, wdt, false, true, true, false, false, 0.0f, 0), 1e-5f, 1e-7f));
+    CHECK(core::compute_kliff_anim_dt(wdt, wdt, true, true, false, false, false, 1.0f, 0) == 0.0f);
+    CHECK(nearf(core::compute_kliff_anim_dt(wdt, wdt, false, true, false, false, false, 1.0f, 0), wdt, 1e-6f));
+    CHECK(nearf(core::compute_kliff_anim_dt(wdt, wdt, true, true, true, false, true, 1.0f, 2), wdt, 1e-6f));
+    CHECK(nearf(core::compute_kliff_anim_dt(wdt, wdt, false, true, false, false, true, 1.0f, 2), 1e-5f, 1e-7f));
+    CHECK(nearf(core::compute_kliff_anim_dt(0.0f, wdt, true, false, true, false, false, 1.0f, 0), wdt, 1e-6f));
+    CHECK(nearf(core::compute_kliff_anim_dt(0.0f, wdt, false, false, false, true, false, 1.0f, 0), wdt, 1e-6f));
+    CHECK(core::compute_kliff_anim_dt(0.0f, wdt, false, false, true, false, true, 1.0f, 0) == 0.0f);
+
     std::printf(g_fails ? "%d CHECKS FAILED\n" : "PASS photo_pose_core_tests: all checks passed\n", g_fails);
     return g_fails ? 1 : 0;
 }

@@ -204,7 +204,6 @@ struct ActorOffsets {
 
 enum class GlobalKind : uint8_t {
     IntMaxPieces = 1,
-    BoolLifetimeEnabled = 2,
     BoolEarlyCull = 3,
     BoolStandinOpt = 4,
     FloatLifetime = 5,
@@ -628,22 +627,22 @@ struct RuntimeState {
     uint32_t blood_rng_state = 0x5A17B00Du;
 
     // Destruction globals
+    // PF-116: keep Instance_6765133B (6007, BoolLifetimeEnabled), Instance_48F7AFB3 (6011),
+    // Instance_848DCD01 (6012, tree-fall settle timers), and Instance_1FC59269 (6027, non-tree
+    // settle timer at DestructionComponent+0x2C4) at vanilla values so felled tree trunks fire
+    // their PostUpdate +0x128 transform-collection callback and spawn choppable logs.
     bool destruction_resolved = false;
-    GlobalSlot globals[21] = {
+    GlobalSlot globals[17] = {
         {cdal::ids::pa::GlobalVariableInt::Instance_AE5BFBA3, GlobalKind::IntMaxPieces},
         {cdal::ids::pa::GlobalVariableInt::Instance_74B0B9F0, GlobalKind::IntMaxPieces},
-        {cdal::ids::pa::GlobalVariableBool::Instance_6765133B, GlobalKind::BoolLifetimeEnabled},
         {cdal::ids::pa::GlobalVariableBool::Instance_D76571B3, GlobalKind::BoolEarlyCull},
         {cdal::ids::pa::GlobalVariableBool::Instance_9F30FC2D, GlobalKind::BoolStandinOpt},
         {cdal::ids::pa::GlobalVariableBool::Instance_BD547646, GlobalKind::BoolDebrisNoCull},
         {cdal::ids::pa::GlobalVariableFloat::Instance_E2273E50, GlobalKind::FloatLifetime},
         {cdal::ids::pa::GlobalVariableFloat::Instance_55B2085E, GlobalKind::FloatLifetime},
-        {cdal::ids::pa::GlobalVariableFloat::Instance_48F7AFB3, GlobalKind::FloatLifetime},
-        {cdal::ids::pa::GlobalVariableFloat::Instance_848DCD01, GlobalKind::FloatLifetime},
         {cdal::ids::pa::GlobalVariableFloat::Instance_D135AF0F, GlobalKind::FloatLifetime},
         {cdal::ids::pa::GlobalVariableFloat::Instance_29D66521, GlobalKind::FloatLifetime},
         {cdal::ids::pa::GlobalVariableFloat::Instance_BCEB20CC, GlobalKind::FloatLifetime},
-        {cdal::ids::pa::GlobalVariableFloat::Instance_1FC59269, GlobalKind::FloatLifetime},
         {cdal::ids::pa::GlobalVariableFloat::Instance_DA6737F6, GlobalKind::FloatFadeGate},
         {cdal::ids::pa::GlobalVariableFloat::Instance_E6A6789B, GlobalKind::FloatFadeDuration},
         {cdal::ids::pa::GlobalVariableFloat::Instance_BA627390, GlobalKind::FloatFadeDistance},
@@ -5193,6 +5192,56 @@ bool seh_lookup_breakable_info(std::uintptr_t obj, std::uintptr_t addr_mgr,
     }
 }
 
+bool seh_read_gimmick_attack_impulse_table(
+    uint16_t gimmick_idx, std::uintptr_t addr_mgr, GimmickInfoGetByRowFn fn_get_row,
+    std::uintptr_t addr_empty, std::uintptr_t& out_data, uint32_t& out_count) noexcept {
+    out_data = 0;
+    out_count = 0u;
+    if (gimmick_idx == 0xFFFFu || !is_canon_ptr(addr_mgr) || !fn_get_row) return false;
+    __try {
+        const std::uintptr_t mgr = *reinterpret_cast<const std::uintptr_t*>(addr_mgr);
+        if (!is_canon_ptr(mgr)) return false;
+        const void* row = fn_get_row(mgr, static_cast<uint32_t>(gimmick_idx));
+        if (!row && is_canon_ptr(addr_empty)) {
+            row = *reinterpret_cast<const void* const*>(addr_empty);
+        }
+        const auto row_addr = reinterpret_cast<std::uintptr_t>(row);
+        if (!is_canon_ptr(row_addr)) return false;
+        const std::uintptr_t data = *reinterpret_cast<const std::uintptr_t*>(row_addr + 0xD0u);
+        const uint32_t count = *reinterpret_cast<const uint32_t*>(row_addr + 0xD8u);
+        if (!is_canon_ptr(data) || count == 0u || count > 256u) return false;
+        out_data = data;
+        out_count = count;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        out_data = 0;
+        out_count = 0u;
+        return false;
+    }
+}
+
+bool seh_gimmick_has_attack_impulse_complete_data(
+    uint16_t gimmick_idx, std::uintptr_t addr_mgr,
+    GimmickInfoGetByRowFn fn_get_row, std::uintptr_t addr_empty) noexcept {
+    std::uintptr_t data = 0;
+    uint32_t count = 0u;
+    if (!seh_read_gimmick_attack_impulse_table(
+            gimmick_idx, addr_mgr, fn_get_row, addr_empty, data, count)) {
+        return false;
+    }
+    __try {
+        for (uint32_t i = 0u; i < count; ++i) {
+            const std::uintptr_t entry = data + static_cast<std::uintptr_t>(i) * 8u;
+            if (*reinterpret_cast<const uint32_t*>(entry + 4u) > 0u) {
+                return true;
+            }
+        }
+        return false;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
 bool is_progressive_heavy_chip_candidate(std::uintptr_t obj, uint8_t attack_level,
                                          uint8_t ignore_block_bit0,
                                          uint8_t& out_brk, int32_t& out_eff_req_lv,
@@ -5226,6 +5275,15 @@ bool is_progressive_heavy_chip_candidate(std::uintptr_t obj, uint8_t attack_leve
         is_broken != 0u || meta_force_unbrk != 0u) {
         return false;
     }
+    // PF-116: tool-gated gathering gimmicks (collectable trees, mineral/ore nodes) with
+    // _attackImpulseCompleteData (GimmickInfo + 0xD0) must complete through AddAttackImpulseCount
+    // (ID 6232) rather than synthetic TryApplyAttackImpulse chipping.
+    if (gimmick_idx != 0xFFFFu &&
+        seh_gimmick_has_attack_impulse_complete_data(
+            gimmick_idx, g_bp.addr_gimmick_info_mgr,
+            g_bp.fn_gimmick_info_get_by_row, g_bp.addr_gimmick_empty_row)) {
+        return false;
+    }
     if (seh_is_cutscene_break_blocked(obj)) {
         return false;
     }
@@ -5241,9 +5299,49 @@ bool is_progressive_heavy_chip_candidate(std::uintptr_t obj, uint8_t attack_leve
     return true;
 }
 
+bool seh_lookup_gimmick_required_impulse_count(
+    std::uintptr_t obj, uint32_t tag_hash, std::uintptr_t addr_mgr,
+    GimmickInfoGetByRowFn fn_get_row, std::uintptr_t addr_empty,
+    uint32_t& out_required) noexcept {
+    out_required = 0u;
+    if (!is_canon_ptr(obj)) return false;
+    uint16_t gimmick_idx = 0xFFFFu;
+    __try {
+        gimmick_idx = *reinterpret_cast<const uint16_t*>(obj + 0xB0u);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+    std::uintptr_t data = 0;
+    uint32_t count = 0u;
+    if (!seh_read_gimmick_attack_impulse_table(
+            gimmick_idx, addr_mgr, fn_get_row, addr_empty, data, count)) {
+        return false;
+    }
+    __try {
+        bool found = false;
+        uint32_t req = 0u;
+        for (uint32_t i = 0u; i < count; ++i) {
+            const std::uintptr_t entry = data + static_cast<std::uintptr_t>(i) * 8u;
+            if (*reinterpret_cast<const uint32_t*>(entry) == tag_hash) {
+                found = true;
+                req = *reinterpret_cast<const uint32_t*>(entry + 4u);
+            }
+        }
+        if (found && req > 0u) {
+            out_required = req;
+            return true;
+        }
+        return false;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        out_required = 0u;
+        return false;
+    }
+}
+
 bool seh_boost_gimmick_impulse_count(std::uintptr_t obj, uint32_t tag_hash,
-                                     uint32_t bonus, uint32_t& out_updated) noexcept {
-    if (!is_canon_ptr(obj) || bonus == 0u) return false;
+                                     uint32_t bonus, uint32_t max_count,
+                                     uint32_t& out_updated) noexcept {
+    if (!is_canon_ptr(obj) || bonus == 0u || max_count == 0u) return false;
     __try {
         const std::uintptr_t data = *reinterpret_cast<const std::uintptr_t*>(obj + 0x130u);
         const uint32_t count = *reinterpret_cast<const uint32_t*>(obj + 0x138u);
@@ -5252,7 +5350,11 @@ bool seh_boost_gimmick_impulse_count(std::uintptr_t obj, uint32_t tag_hash,
             const std::uintptr_t entry = data + static_cast<std::uintptr_t>(i) * 8u;
             if (*reinterpret_cast<const uint32_t*>(entry) == tag_hash) {
                 const uint32_t cur = *reinterpret_cast<const uint32_t*>(entry + 4u);
-                const uint32_t next = (cur <= 0x7FFFFFFFu - bonus) ? (cur + bonus) : 0x7FFFFFFFu;
+                if (cur >= max_count) return false;
+                const uint32_t room = max_count - cur;
+                const uint32_t add = (bonus < room) ? bonus : room;
+                if (add == 0u) return false;
+                const uint32_t next = cur + add;
                 *reinterpret_cast<uint32_t*>(entry + 4u) = next;
                 out_updated = next;
                 return true;
@@ -5560,10 +5662,16 @@ uint32_t __fastcall detour_add_attack_impulse_count(std::uintptr_t obj, uint32_t
         bonus = static_cast<uint32_t>(extra);
     }
     if (bonus > 0u) {
-        uint32_t updated = count;
-        if (seh_boost_gimmick_impulse_count(obj, tag_hash, bonus, updated)) {
-            g_bp.attack_impulses_boosted.fetch_add(1u, std::memory_order_relaxed);
-            return updated;
+        uint32_t required_count = 0u;
+        if (seh_lookup_gimmick_required_impulse_count(
+                obj, tag_hash, g_bp.addr_gimmick_info_mgr, g_bp.fn_gimmick_info_get_by_row,
+                g_bp.addr_gimmick_empty_row, required_count) &&
+            required_count > 0u && count < required_count) {
+            uint32_t updated = count;
+            if (seh_boost_gimmick_impulse_count(obj, tag_hash, bonus, required_count, updated)) {
+                g_bp.attack_impulses_boosted.fetch_add(1u, std::memory_order_relaxed);
+                return updated;
+            }
         }
     }
     return count;
@@ -7188,7 +7296,6 @@ bool apply_destruction_locked(std::string& error) {
             }
             break;
         }
-        case GlobalKind::BoolLifetimeEnabled:
         case GlobalKind::BoolEarlyCull:
         case GlobalKind::BoolStandinOpt:
         case GlobalKind::BoolDebrisNoCull: {
@@ -7199,9 +7306,7 @@ bool apply_destruction_locked(std::string& error) {
                 g.orig_saved = true;
             }
             uint8_t desired = g.orig_u8;
-            if (g.kind == GlobalKind::BoolLifetimeEnabled) {
-                desired = persist ? 0u : g.orig_u8;
-            } else if (g.kind == GlobalKind::BoolEarlyCull) {
+            if (g.kind == GlobalKind::BoolEarlyCull) {
                 desired = (persist || g_bp.debris_no_cull) ? 0u : g.orig_u8;
             } else if (g.kind == GlobalKind::BoolDebrisNoCull) {
                 // ID 6021 (0x73CB2C8, default 0) forces non-physics stand-in mode when
@@ -7234,7 +7339,7 @@ bool apply_destruction_locked(std::string& error) {
             switch (g.kind) {
             case GlobalKind::FloatLifetime:
                 desired = g.orig_f32 * eff_life;
-                if (persist) desired = (std::max)(desired, 3600.0f);
+                if (persist) desired = (std::max)(desired, 86400.0f);
                 break;
             case GlobalKind::FloatFadeGate:
                 // ID 6014 (0x073CAFF8, vanilla 1.0f): normal destructible props initialize
@@ -12106,7 +12211,6 @@ void reset() noexcept {
             const std::uintptr_t val_addr = g.base_addr + kGlobalValueOffset;
             switch (g.kind) {
             case GlobalKind::IntMaxPieces: (void)seh_write_i32(val_addr, g.orig_i32); break;
-            case GlobalKind::BoolLifetimeEnabled:
             case GlobalKind::BoolEarlyCull:
             case GlobalKind::BoolStandinOpt:
             case GlobalKind::BoolDebrisNoCull: (void)seh_write_u8(val_addr, g.orig_u8); break;
