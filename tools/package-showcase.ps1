@@ -1,12 +1,11 @@
 <#
 .SYNOPSIS
-    Packages the 13 showcase BSX Lua mods into standalone archives for Nexus Mods or GitHub Releases.
+    Packages the 12 showcase BSX Lua mods into standalone archives for Nexus Mods or GitHub Releases.
 
 .DESCRIPTION
     Builds one standalone .zip archive per showcase mod without touching CDAL-BSX-v0.8.3.zip.
     Each zip extracts directly into Crimson Desert's bin64 folder:
       - BSX/scripts/<mod_id>/... (includes INSTALL.txt and LICENSE)
-      - Optional BSX/plugins/* and CDAL/packs/* when a showcase mod pairs with a native plugin (e.g. photo_studio_pose)
 
 .EXAMPLE
     .\tools\package-showcase.ps1
