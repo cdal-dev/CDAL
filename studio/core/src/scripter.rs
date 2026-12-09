@@ -679,7 +679,6 @@ const FEATURED_EXAMPLES: &[(&str, &str)] = &[
     ("smart_town_sprint", "Visual Flow Builder example boosting town movement speed when out of combat"),
     ("wardrobe_presets", "API 6 appearance export/apply JSON slots with equipped dyes, visual items, and town auto-apply"),
     ("gameplay_tweaks", "Combat, camera FOV, stamina/MP/ammo/item tweaks, craft cost, map zoom, mini HUD, and bag manager"),
-    ("photo_studio", "Free Cam, camera roll, depth-of-field, raycast teleport, time/volumetric weather, and JSON bookmarks"),
     ("appearance_studio", "Live outfit & appearance part visibility overrides, equipped gear, and JSON presets"),
     ("hud_overlay", "Schema-driven bsx.ui.mcm menu, camera world_to_screen projection, and 2D bsx.draw foreground overlay"),
     ("player_toolkit", "Live HP/Stamina/MP bars, full item catalog/spawner, and copper/silver adder"),

@@ -1342,26 +1342,29 @@ void api4_flagship_examples(const fs::path& root) {
         on(host, 1);
         CHECK(fix.srv.damage_dealt > 1.0f && fix.srv.parry_window_scale > 1.0f);
     }
-    // Photo Studio: manifest, 2 panels, Free Cam, Roll, DOF presets, raycast teleport, bookmarks JSON, INI save.
+    // Photo Studio Pose: manifest, 4 panels, Free Cam, Roll, FOV, DOF presets, raycast teleport, bookmarks JSON, INI save.
     {
-        std::ifstream in(fs::u8path(BSX_LUA_EXAMPLES_DIR) / "photo_studio" / "script.json", std::ios::binary);
+        const auto psp_dir = fs::u8path(BSX_LUA_EXAMPLES_DIR).parent_path() / "cookbook" / "photo_studio_pose";
+        std::ifstream in(psp_dir / "script.json", std::ios::binary);
         CHECK(bool(in));
         const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
         const auto m = parse_manifest(text);
-        CHECK(m.lua_api == 4 && m.changes && !m.native);
-        CHECK((m.uses == std::vector<std::string>{"ui", "snapshots", "positions", "world", "server_commands"}));
+        CHECK(m.lua_api == 9 && m.changes && !m.native);
+        CHECK((m.uses == std::vector<std::string>{"ui", "hud", "camera", "snapshots", "positions", "world", "bus", "server_commands"}));
         CHECK(std::find(m.ids.begin(), m.ids.end(), "WorldSystem::sInstance") != m.ids.end());
         CHECK(std::find(m.ids.begin(), m.ids.end(), "ViewRenderer::sInstance") != m.ids.end());
     }
     {
-        const auto dir = root / "photo-studio";
-        copy_example(dir, "photo_studio");
+        const auto psp_src = fs::u8path(BSX_LUA_EXAMPLES_DIR).parent_path() / "cookbook" / "photo_studio_pose";
+        const auto dir = root / "photo-studio-pose";
+        fs::create_directories(dir);
+        fs::copy(psp_src, dir / "photo_studio_pose", fs::copy_options::recursive);
         ServerCommandsFixture fix;
         Fake fake;
         ExampleHotkeys hk;
         hk.attach(fake);
         fake.settings["ServerCommands"] = 1;
-        approve(fake, dir, "photo_studio");
+        approve(fake, dir, "photo_studio_pose");
         Host host(fake.api, dir, fix.requirements(), configured_limits(fake.api));
         CHECK(fake.api.register_service(fake.api.self, BSX_LUA_UI_SERVICE_V2, host.ui_v2_service()) == BSX_OK);
         CHECK(fake.api.register_service(fake.api.self, BSX_LUA_UI_SERVICE_V5, host.ui_v5_service()) == BSX_OK);
@@ -1371,12 +1374,13 @@ void api4_flagship_examples(const fs::path& root) {
         fake.send(BSX_EVENT_WORLD_READY, &wr);
         fake.frame(2);
         on(host, 1);
-        CHECK(fake.logged("PHOTO_STUDIO_READY"));
-        auto* svc2 = static_cast<const bsx_lua_ui_service_v2*>(fake.api.get_service(BSX_LUA_UI_SERVICE_V2));
-        std::vector<bsx_lua_ui_panel_v2> snap(BSX_LUA_UI_MAX_PANELS);
-        CHECK(svc2->snapshot(svc2->context, snap.data(), snap.size()) == 2);
-        CHECK(snap[0].widget_count <= BSX_LUA_UI_MAX_WIDGETS && snap[1].widget_count <= BSX_LUA_UI_MAX_WIDGETS);
-        auto find_w = [](const bsx_lua_ui_panel_v2& pnl, uint32_t kind, const char* label) -> uint64_t {
+        CHECK(fake.logged("PHOTO_STUDIO_POSE_READY"));
+        auto* svc5 = static_cast<const bsx_lua_ui_service_v5*>(fake.api.get_service(BSX_LUA_UI_SERVICE_V5));
+        CHECK(svc5 != nullptr);
+        std::vector<bsx_lua_ui_panel_v5> snap(BSX_LUA_UI_V5_MAX_PANELS);
+        CHECK(svc5->snapshot(svc5->context, snap.data(), snap.size()) == 4);
+        CHECK(snap[0].widget_count <= BSX_LUA_UI_V5_MAX_WIDGETS);
+        auto find_w = [](const bsx_lua_ui_panel_v5& pnl, uint32_t kind, const char* label) -> uint64_t {
             for (uint32_t i = 0; i < pnl.widget_count; ++i) {
                 if (pnl.widgets[i].kind == kind && std::string(pnl.widgets[i].label) == label)
                     return pnl.widgets[i].widget_id;
@@ -1386,32 +1390,32 @@ void api4_flagship_examples(const fs::path& root) {
         const auto fc_cb = find_w(snap[0], BSX_LUA_UI_CHECKBOX, "Free Cam");
         const auto roll_sl = find_w(snap[0], BSX_LUA_UI_SLIDER, "Roll (deg)");
         const auto fov_sl = find_w(snap[0], BSX_LUA_UI_SLIDER, "FOV (deg)");
-        const auto tp_cross = find_w(snap[0], BSX_LUA_UI_BUTTON, "TP to Crosshair");
+        const auto tp_cross = find_w(snap[0], BSX_LUA_UI_BUTTON, "TP Crosshair");
         const auto save_shot = find_w(snap[0], BSX_LUA_UI_BUTTON, "Save Shot");
         const auto load_shot = find_w(snap[0], BSX_LUA_UI_BUTTON, "Load Shot");
         const auto reset_view = find_w(snap[0], BSX_LUA_UI_BUTTON, "Reset View");
-        const auto save_ini = find_w(snap[0], BSX_LUA_UI_BUTTON, "Save Defaults INI");
-        const auto portrait = find_w(snap[1], BSX_LUA_UI_BUTTON, "Portrait");
+        const auto save_ini = find_w(snap[0], BSX_LUA_UI_BUTTON, "Save INI");
+        const auto portrait = find_w(snap[0], BSX_LUA_UI_BUTTON, "Portrait");
         CHECK(fc_cb && roll_sl && fov_sl && tp_cross && save_shot && load_shot && reset_view && save_ini && portrait);
 
-        CHECK(svc2->submit_action(svc2->context, snap[0].panel_id, fc_cb, BSX_LUA_UI_CHECKBOX, 1, 0.0f, 0, nullptr) == 1);
-        CHECK(svc2->submit_action(svc2->context, snap[0].panel_id, roll_sl, BSX_LUA_UI_SLIDER, 0, 15.0f, 0, nullptr) == 1);
-        CHECK(svc2->submit_action(svc2->context, snap[0].panel_id, fov_sl, BSX_LUA_UI_SLIDER, 0, 82.0f, 0, nullptr) == 1);
-        CHECK(svc2->submit_action(svc2->context, snap[0].panel_id, tp_cross, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr) == 1);
-        CHECK(svc2->submit_action(svc2->context, snap[1].panel_id, portrait, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr) == 1);
-        CHECK(svc2->submit_action(svc2->context, snap[0].panel_id, save_shot, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr) == 1);
-        CHECK(svc2->submit_action(svc2->context, snap[0].panel_id, save_ini, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr) == 1);
+        CHECK(svc5->submit_action(svc5->context, snap[0].panel_id, fc_cb, BSX_LUA_UI_CHECKBOX, 1, 0.0f, 0, nullptr, nullptr) == 1);
+        CHECK(svc5->submit_action(svc5->context, snap[0].panel_id, roll_sl, BSX_LUA_UI_SLIDER, 0, 15.0f, 0, nullptr, nullptr) == 1);
+        CHECK(svc5->submit_action(svc5->context, snap[0].panel_id, fov_sl, BSX_LUA_UI_SLIDER, 0, 82.0f, 0, nullptr, nullptr) == 1);
+        CHECK(svc5->submit_action(svc5->context, snap[0].panel_id, tp_cross, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr, nullptr) == 1);
+        CHECK(svc5->submit_action(svc5->context, snap[0].panel_id, portrait, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr, nullptr) == 1);
+        CHECK(svc5->submit_action(svc5->context, snap[0].panel_id, save_shot, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr, nullptr) == 1);
+        CHECK(svc5->submit_action(svc5->context, snap[0].panel_id, save_ini, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr, nullptr) == 1);
         fake.frame(3);
         on(host, 1);
         CHECK(fix.free_cam && fix.camera_roll_deg == 15.0f && fix.camera_fov == 82.0f &&
               fix.dof.override_active && fix.dof.enabled && fix.dof.focal_length == 85.0f &&
               fix.teleports.size() == 1 && fix.teleports[0].snap_ground);
-        CHECK(fs::exists(dir / "photo_studio/data/bookmarks.json"));
+        CHECK(fs::exists(dir / "photo_studio_pose/data/bookmarks.json"));
 
-        CHECK(svc2->submit_action(svc2->context, snap[0].panel_id, reset_view, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr) == 1);
+        CHECK(svc5->submit_action(svc5->context, snap[0].panel_id, reset_view, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr, nullptr) == 1);
         fake.frame(4);
         CHECK(!fix.free_cam && fix.camera_roll_deg == 0.0f && !fix.camera_fov_active);
-        CHECK(svc2->submit_action(svc2->context, snap[0].panel_id, load_shot, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr) == 1);
+        CHECK(svc5->submit_action(svc5->context, snap[0].panel_id, load_shot, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr, nullptr) == 1);
         fake.frame(5);
         CHECK(fix.free_cam && fix.free_cam_pos_set && fix.camera_roll_deg == 15.0f && fix.camera_fov == 82.0f);
     }

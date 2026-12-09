@@ -31,7 +31,6 @@ $Showcase = @(
     @{ Id = "player_toolkit"; RelPath = "bsx\lua\examples\player_toolkit"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
     @{ Id = "resume_anywhere"; RelPath = "bsx\lua\cookbook\resume_anywhere"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
     @{ Id = "smart_memory_trim"; RelPath = "bsx\lua\cookbook\smart_memory_trim"; Version = "1.0.0"; Tier = "Safe"; Experimental = $false },
-    @{ Id = "photo_studio"; RelPath = "bsx\lua\examples\photo_studio"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
     @{ Id = "world_controller"; RelPath = "bsx\lua\examples\world_controller"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
     @{ Id = "fast_travel_bookmarks"; RelPath = "bsx\lua\cookbook\fast_travel_bookmarks"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
     @{ Id = "fishing_gathering_qol"; RelPath = "bsx\lua\cookbook\fishing_gathering_qol"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },

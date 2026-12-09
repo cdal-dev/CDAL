@@ -84,9 +84,6 @@ if(CDAL_BUILD_TESTS)
     add_test(NAME bsx_lua_run_hello COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/hello" --seconds 1 --no-save)
     set_tests_properties(bsx_lua_run_hello PROPERTIES TIMEOUT 20
         PASS_REGULAR_EXPRESSION "hello \\(Hello Lua\\): off: needs Game::Update \\(offline run: no game\\)")
-    add_test(NAME bsx_lua_run_mock_photo_studio COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/photo_studio" --mock-world --fast --seconds 1)
-    set_tests_properties(bsx_lua_run_mock_photo_studio PROPERTIES TIMEOUT 20
-        PASS_REGULAR_EXPRESSION "photo_studio \\(Photo Studio\\): on")
     add_test(NAME bsx_lua_run_mock_appearance_studio COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/appearance_studio" --mock-world --fast --seconds 1)
     set_tests_properties(bsx_lua_run_mock_appearance_studio PROPERTIES TIMEOUT 20
         PASS_REGULAR_EXPRESSION "appearance_studio \\(Appearance Studio\\): on")
