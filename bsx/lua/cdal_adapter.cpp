@@ -11,6 +11,7 @@
 #include "blood_physics_runtime.hpp"
 #include "havok_powers_runtime.hpp"
 #include "combat_anim_runtime.hpp"
+#include "photo_pose_runtime.hpp"
 #include <cdal/cdal.h>
 #include <cdal/ids.hpp>
 #ifdef CDAL_HAS_HOOKS
@@ -19065,6 +19066,7 @@ Requirements cdal_requirements() {
         ui_state_observer::reset();
         audio_api::reset();
         server_queue::reset_camera_pose_observer();
+        photo_pose_runtime::reset_overrides(false);
     };
     out.set_camera_distance_scale = +[](void*, float scale, std::string& error) {
         return camera_input_runtime::set_distance_scale(scale, error);
@@ -20567,6 +20569,183 @@ Requirements cdal_requirements() {
     };
     out.reset_physics_runtime = +[](void*) {
         blood_physics_runtime::reset_physics_runtime();
+    };
+    out.photo_availability = +[](void*) -> PhotoAvailabilityConfig {
+        const auto a = photo_pose_runtime::availability();
+        PhotoAvailabilityConfig c{};
+        c.poses = a.poses;
+        c.expressions = a.expressions;
+        c.look_at = a.look_at;
+        c.transform = a.transform;
+        c.idle_props = a.idle_props;
+        c.bones = a.bones;
+        c.cloth = a.cloth;
+        c.world_speed = a.world_speed;
+        c.lights = a.lights;
+        return c;
+    };
+    out.photo_status = +[](void*) -> PhotoStatusConfig {
+        const auto s = photo_pose_runtime::status();
+        PhotoStatusConfig c{};
+        c.pose_active = s.pose_active;
+        c.pose_paused = s.pose_paused;
+        c.pose_speed = s.pose_speed;
+        c.pose_time_sec = s.pose_time_sec;
+        c.pose_duration_sec = s.pose_duration_sec;
+        c.scrub_norm = s.scrub_norm;
+        c.clip_path = s.clip_path;
+        c.clip_status = s.clip_status;
+        c.clip_error = s.clip_error;
+        c.expression_idx = s.expression_idx;
+        c.look_at_mode = s.look_at_mode;
+        c.look_at_strength = s.look_at_strength;
+        c.hide_idle_props = s.hide_idle_props;
+        c.yaw_deg = s.yaw_deg;
+        c.offset_x = s.offset_x;
+        c.offset_z = s.offset_z;
+        c.world_frozen = s.world_frozen;
+        c.world_speed = s.world_speed;
+        c.cloth_freeze = s.cloth_freeze;
+        c.cloth_wind_override = s.cloth_wind_override;
+        c.cloth_wind_dir_deg = s.cloth_wind_dir_deg;
+        c.cloth_wind_speed = s.cloth_wind_speed;
+        c.cloth_wind_lift = s.cloth_wind_lift;
+        c.cloth_gravity_override = s.cloth_gravity_override;
+        c.cloth_gravity_scale = s.cloth_gravity_scale;
+        c.gizmo_active = s.gizmo_active;
+        c.anatomical_limits = s.anatomical_limits;
+        c.selected_bone = s.selected_bone;
+        c.lantern_suppressed = s.lantern_suppressed;
+        for (int i = 0; i < 3; ++i) c.light_enabled[i] = s.light_enabled[i];
+        return c;
+    };
+    out.photo_bones = +[](void*) -> PhotoBonesConfig {
+        const auto b = photo_pose_runtime::bones();
+        PhotoBonesConfig c{};
+        c.valid = b.valid;
+        c.resolved_count = b.resolved_count;
+        c.selected_slot = b.selected_slot;
+        for (int i = 0; i < photo_pose_core::kBoneCount; ++i) {
+            c.positions[i] = {b.positions[i].x, b.positions[i].y, b.positions[i].z};
+        }
+        c.sel_x = {b.sel_x.x, b.sel_x.y, b.sel_x.z};
+        c.sel_y = {b.sel_y.x, b.sel_y.y, b.sel_y.z};
+        c.sel_z = {b.sel_z.x, b.sel_z.y, b.sel_z.z};
+        c.seq = b.seq;
+        return c;
+    };
+    out.photo_play_pose = +[](void*, std::string_view clip_path, bool has_speed, float speed,
+                              bool has_paused, bool paused, std::string& error) {
+        return photo_pose_runtime::play_pose(clip_path, has_speed, speed, has_paused, paused, error);
+    };
+    out.photo_stop_pose = +[](void*, std::string& error) {
+        return photo_pose_runtime::stop_pose(error);
+    };
+    out.photo_set_pose_control = +[](void*, bool has_paused, bool paused,
+                                     bool has_speed, float speed,
+                                     bool has_scrub, float scrub_norm, std::string& error) {
+        return photo_pose_runtime::set_pose_control(has_paused, paused, has_speed, speed, has_scrub, scrub_norm, error);
+    };
+    out.photo_set_expression = +[](void*, int32_t expr_idx, std::string& error) {
+        return photo_pose_runtime::set_expression(expr_idx, error);
+    };
+    out.photo_set_look_at = +[](void*, int32_t mode, bool has_strength, float strength, std::string& error) {
+        return photo_pose_runtime::set_look_at(mode, has_strength, strength, error);
+    };
+    out.photo_set_character_transform = +[](void*, bool has_yaw, float yaw_deg,
+                                            bool has_ox, float offset_x,
+                                            bool has_oz, float offset_z,
+                                            bool reset_transform, std::string& error) {
+        return photo_pose_runtime::set_character_transform(
+            has_yaw, yaw_deg, has_ox, offset_x, has_oz, offset_z, reset_transform, error);
+    };
+    out.photo_set_idle_props = +[](void*, bool has_hide, bool hide, bool clear_now, std::string& error) {
+        return photo_pose_runtime::set_idle_props(has_hide, hide, clear_now, error);
+    };
+    out.photo_set_bone_gizmo = +[](void*, const PhotoBoneGizmoConfig& upd, std::string& error) {
+        photo_pose_runtime::PhotoBoneGizmoUpdate u{};
+        u.has_visible = upd.has_visible;
+        u.visible = upd.visible;
+        u.has_selected_bone = upd.has_selected_bone;
+        u.selected_bone = upd.selected_bone;
+        u.has_anatomical_limits = upd.has_anatomical_limits;
+        u.anatomical_limits = upd.anatomical_limits;
+        u.has_bone_pyr = upd.has_bone_pyr;
+        u.pyr_bone = upd.pyr_bone;
+        u.pitch_deg = upd.pitch_deg;
+        u.yaw_deg = upd.yaw_deg;
+        u.roll_deg = upd.roll_deg;
+        u.bone_pyr_mask = upd.bone_pyr_mask;
+        for (int i = 0; i < photo_pose_core::kBoneCount; ++i) {
+            for (int a = 0; a < 3; ++a) u.bone_pyr[i][a] = upd.bone_pyr[i][a];
+        }
+        u.has_root_offset = upd.has_root_offset;
+        u.root_x = upd.root_x;
+        u.root_y = upd.root_y;
+        u.root_z = upd.root_z;
+        return photo_pose_runtime::set_bone_gizmo(u, error);
+    };
+    out.photo_clear_bones = +[](void*, std::string& error) {
+        return photo_pose_runtime::clear_bones(error);
+    };
+    out.photo_set_ik_target = +[](void*, int32_t chain, float x, float y, float z, std::string& error) {
+        return photo_pose_runtime::set_ik_target(chain, x, y, z, error);
+    };
+    out.photo_clear_ik = +[](void*, int32_t chain, std::string& error) {
+        return photo_pose_runtime::clear_ik(chain, error);
+    };
+    out.photo_set_cloth = +[](void*, const PhotoClothConfig& upd, std::string& error) {
+        photo_pose_runtime::PhotoClothUpdate u{};
+        u.has_freeze = upd.has_freeze;
+        u.freeze = upd.freeze;
+        u.has_wind = upd.has_wind;
+        u.wind_override = upd.wind_override;
+        u.wind_dir_deg = upd.wind_dir_deg;
+        u.wind_speed = upd.wind_speed;
+        u.wind_lift = upd.wind_lift;
+        u.has_gravity = upd.has_gravity;
+        u.gravity_override = upd.gravity_override;
+        u.gravity_scale = upd.gravity_scale;
+        u.reset_cloth = upd.reset_cloth;
+        return photo_pose_runtime::set_cloth(u, error);
+    };
+    out.photo_reset_cloth = +[](void*, std::string& error) {
+        return photo_pose_runtime::reset_cloth(error);
+    };
+    out.photo_set_world_speed = +[](void*, bool active, float speed, bool frozen, std::string& error) {
+        return photo_pose_runtime::set_world_speed(active, speed, frozen, error);
+    };
+    out.photo_set_light = +[](void*, int32_t slot, const PhotoLightConfig& st, std::string& error) {
+        photo_pose_core::StudioLightState s{};
+        s.enabled = st.enabled;
+        s.kind = st.kind;
+        s.pos[0] = st.pos[0];
+        s.pos[1] = st.pos[1];
+        s.pos[2] = st.pos[2];
+        s.r = st.r;
+        s.g = st.g;
+        s.b = st.b;
+        s.intensity = st.intensity;
+        s.range = st.range;
+        s.softness = st.softness;
+        s.width = st.width;
+        s.height = st.height;
+        s.yaw_deg = st.yaw_deg;
+        s.pitch_deg = st.pitch_deg;
+        s.two_side = st.two_side;
+        return photo_pose_runtime::set_light(slot, s, error);
+    };
+    out.photo_set_lantern_suppressed = +[](void*, bool suppressed, std::string& error) {
+        return photo_pose_runtime::set_lantern_suppressed(suppressed, error);
+    };
+    out.photo_tick = +[](void*) {
+        photo_pose_runtime::tick_frame();
+    };
+    out.photo_reset_overrides = +[](void*, bool restore_live_actor) {
+        photo_pose_runtime::reset_overrides(restore_live_actor);
+    };
+    out.photo_shutdown = +[](void*) {
+        photo_pose_runtime::shutdown();
     };
 #endif
     out.report_feature = [](void*, const char* owner, const char* feature, bool on,

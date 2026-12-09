@@ -2346,6 +2346,127 @@ function cdal.clock_rate(factor) end
 ---@field impulse? number[]|{ x?: number, y?: number, z?: number } # Optional `{x, y, z}` or `{1, 2, 3}` vector shorthand.
 ---@field cliff_fall? boolean # When `true`, triggers `CommonCliffFall` (flat-ground tumble + stand-up); default `true`. Set `false` for `CommonFalling`.
 
+---@class BsxPhotoAvailability # Lua API 9+, feature readiness flags for Photo Studio native subsystems.
+---@field poses boolean
+---@field expressions boolean
+---@field look_at boolean
+---@field transform boolean
+---@field idle_props boolean
+---@field bones boolean
+---@field cloth boolean
+---@field world_speed boolean
+---@field lights boolean
+
+---@class BsxPhotoStatus # Lua API 9+, live Photo Studio runtime state snapshot.
+---@field pose_active boolean
+---@field pose_paused boolean
+---@field pose_speed number
+---@field pose_time_sec number
+---@field pose_duration_sec number
+---@field scrub_norm number
+---@field clip_path string
+---@field clip_status string
+---@field clip_error string
+---@field expression_idx integer
+---@field look_at_mode integer
+---@field look_at_strength number
+---@field hide_idle_props boolean
+---@field yaw_deg number
+---@field offset_x number
+---@field offset_z number
+---@field world_frozen boolean
+---@field world_speed number
+---@field cloth_freeze boolean
+---@field cloth_wind_override boolean
+---@field cloth_wind_dir_deg number
+---@field cloth_wind_speed number
+---@field cloth_wind_lift number
+---@field cloth_gravity_override boolean
+---@field cloth_gravity_scale number
+---@field gizmo_active boolean
+---@field anatomical_limits boolean
+---@field selected_bone integer # Active 1-based bone slot (`1..19`).
+---@field lantern_suppressed boolean
+---@field light_enabled boolean[] # 3-element array `[1..3]`.
+
+---@class BsxPhotoBones # Lua API 9+, world-space bone positions and selected basis vectors from `CharacterScene::LocalToModel`.
+---@field valid boolean
+---@field resolved_count integer
+---@field selected_slot integer # Active 1-based bone slot (`1..19`).
+---@field seq integer
+---@field positions BsxVec3[] # 19-element array `[1..19]` of bone world positions.
+---@field sel_x BsxVec3
+---@field sel_y BsxVec3
+---@field sel_z BsxVec3
+
+---@class BsxPhotoPoseOpts # Lua API 9+, options for `game.photo.play_pose(...)`.
+---@field clip_path? string # Required when passing an options table directly.
+---@field speed? number # Playback multiplier (`0.0..2.0`).
+---@field paused? boolean # When `true`, starts paused at frame 0.
+
+---@class BsxPhotoPoseControlOpts # Lua API 9+, options for `game.photo.set_pose_control(opts)`.
+---@field paused? boolean
+---@field speed? number # Playback multiplier (`0.0..2.0`).
+---@field scrub? number # Normalized timeline position (`0.0..1.0`).
+
+---@class BsxPhotoTransformOpts # Lua API 9+, options for `game.photo.set_character_transform(opts)`.
+---@field yaw? number # Character facing yaw in degrees (`-180.0..180.0`).
+---@field offset_x? number # Local right offset in meters (`-4.0..4.0`).
+---@field offset_z? number # Local forward offset in meters (`-4.0..4.0`).
+---@field reset? boolean # When `true`, reverts yaw and XZ offsets.
+
+---@class BsxPhotoIdlePropsOpts # Lua API 9+, options for `game.photo.set_idle_props(opts)`.
+---@field hide? boolean # Suppress idle attachment props on the controlled player.
+---@field clear_now? boolean # Detach active idle props immediately.
+
+---@class BsxPhotoBoneGizmoOpts # Lua API 9+, options for `game.photo.set_bone_gizmo(opts)`.
+---@field visible? boolean
+---@field selected_bone? integer # 1-based bone slot (`1..19`).
+---@field anatomical_limits? boolean
+---@field bone? integer # Single-bone 1-based slot (`1..19`) paired with `pitch`/`yaw`/`roll`.
+---@field pitch? number # Degrees (`-180.0..180.0`).
+---@field yaw? number # Degrees (`-180.0..180.0`).
+---@field roll? number # Degrees (`-180.0..180.0`).
+---@field bones? number[][] # Sparse or 19-entry map `{[1..19] = {pitch, yaw, roll}}`.
+---@field root_x? number # Root X offset in meters (`-1.5..1.5`).
+---@field root_y? number # Root Y offset in meters (`-1.5..1.5`).
+---@field root_z? number # Root Z offset in meters (`-1.5..1.5`).
+
+---@class BsxPhotoClothOpts # Lua API 9+, options for `game.photo.set_cloth(opts)`.
+---@field freeze? boolean
+---@field wind_override? boolean
+---@field wind_dir_deg? number # Degrees (`-360.0..360.0`).
+---@field wind_speed? number # Speed (`0.0..50.0`).
+---@field wind_lift? number # Upward lift (`-20.0..20.0`).
+---@field gravity_override? boolean
+---@field gravity_scale? number # Multiplier (`-5.0..5.0`).
+---@field reset_cloth? boolean # Pulse cloth simulation reset frames.
+
+---@class BsxPhotoWorldSpeedOpts # Lua API 9+, options for `game.photo.set_world_speed(opts)`.
+---@field active? boolean
+---@field speed? number # Local time scale multiplier (`0.0..3.0`).
+---@field frozen? boolean
+
+---@class BsxPhotoLightOpts # Lua API 9+, options for `game.photo.set_light(slot, opts)`.
+---@field enabled? boolean
+---@field kind? integer # Emitter kind (`0..4`: 0 point, 1 rect, 2 disk, 3 tube, 4 sphere).
+---@field pos? BsxVec3|number[] # World position `{x, y, z}` or `{1, 2, 3}`.
+---@field r? integer # Red channel (`0..255`).
+---@field g? integer # Green channel (`0..255`).
+---@field b? integer # Blue channel (`0..255`).
+---@field intensity? number # Luminous intensity (`0.0..150.0`).
+---@field range? number # Attenuation range in meters (`0.5..50.0`).
+---@field softness? number # Softness factor (`0.01..3.0`).
+---@field width? number # Area emitter width (`0.05..6.0`).
+---@field height? number # Area emitter height (`0.10..6.0`).
+---@field yaw? number # Aim yaw in degrees (`-180.0..180.0`).
+---@field pitch? number # Aim pitch in degrees (`-89.0..89.0`).
+---@field yaw_deg? number # Alias for `yaw`.
+---@field pitch_deg? number # Alias for `pitch`.
+---@field two_side? boolean # Double-sided area emission.
+
+---@class BsxPhoto # Lua API 9+, native Photo Studio posing, bone gizmo/IK, cloth/wind, local time scale, and lighting (`uses: ["photo"]`).
+
 ---@class BsxGame # Lua API 2+; helpers need the IDs documented in bsx/lua/README.md.
 ---@field equipment BsxEquipment # API 2 function; API 3 callable table with optional equip/unequip.
 ---@field stats BsxStats # API 2 function; API 3 callable table with read and optional add/add_actor.
@@ -2381,6 +2502,7 @@ function cdal.clock_rate(factor) end
 ---@field render BsxRender # Lua API 8+, RenderDevice resolution scaling.
 ---@field blood BsxBlood # Lua API 9+, blood decal/splatter/pool lifetimes, body decal cap, and actor filters.
 ---@field physics BsxPhysics # Lua API 9+, destruction persistence/lifetime, NPC collision, and ragdoll controls.
+---@field photo BsxPhoto # Lua API 9+, native Photo Studio posing, expressions, look-at, 19-bone gizmo/IK, cloth/wind, local time scale, and studio lights.
 ---@field request BsxRequest # Lua API 3, approved changes script only; absent from console.
 game = {}
 ---@type BsxEquipment
@@ -2448,6 +2570,8 @@ game.render = {}
 game.blood = {}
 ---@type BsxPhysics
 game.physics = {}
+---@type BsxPhoto
+game.photo = {}
 ---@type BsxRequest
 game.request = {}
 
@@ -5422,6 +5546,130 @@ function game.physics.apply_bone_impulse(actor_key, bone_or_point, dx, dy, dz, m
 ---@return boolean? ok
 ---@return string? reason
 function game.physics.reset() end
+
+---Read Photo Studio feature availability flags on the active game build. Safe-tier, Lua API 9+.
+---@return BsxPhotoAvailability? avail
+---@return string? reason
+function game.photo.availability() end
+
+---Read live Photo Studio pose, bone gizmo, cloth, time-scale, and light state. Safe-tier, Lua API 9+.
+---@return BsxPhotoStatus? status
+---@return string? reason
+function game.photo.status() end
+
+---Read resolved world-space bone positions and selected bone basis axes from `CharacterScene::LocalToModel`. Safe-tier, Lua API 9+.
+---@return BsxPhotoBones? bones
+---@return string? reason
+function game.photo.bones() end
+
+---Play an archive `.paa` pose clip on the controlled player (`character/motion/...`) and lock base animation layers (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---@overload fun(opts: BsxPhotoPoseOpts): boolean?, string?
+---@param clip_path string
+---@param opts? BsxPhotoPoseOpts
+---@return boolean? ok
+---@return string? reason
+function game.photo.play_pose(clip_path, opts) end
+
+---Stop active Photo Studio pose playback and restore normal animation layers (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---@return boolean? ok
+---@return string? reason
+function game.photo.stop_pose() end
+
+---Update pose pause state, playback speed multiplier (`0.0..2.0`), or normalized timeline scrub (`0.0..1.0`) (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---@param opts BsxPhotoPoseControlOpts
+---@return boolean? ok
+---@return string? reason
+function game.photo.set_pose_control(opts) end
+
+---Apply a facial expression by 0-based index (`0..22`) or emotion name string (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---@param expr integer|string
+---@return boolean? ok
+---@return string? reason
+function game.photo.set_expression(expr) end
+
+---Set procedural camera Look-At mode (`0..3` or `"off"|"eyes"|"head"|"all"`) and blend strength (`0.0..1.0`) (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---@overload fun(opts: { mode: integer|string, strength?: number }): boolean?, string?
+---@param mode integer|string
+---@param strength? number
+---@return boolean? ok
+---@return string? reason
+function game.photo.set_look_at(mode, strength) end
+
+---Adjust character relative facing yaw and XZ studio offsets, or reset transform (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---@param opts BsxPhotoTransformOpts
+---@return boolean? ok
+---@return string? reason
+function game.photo.set_character_transform(opts) end
+
+---Configure idle attachment prop suppression and optionally clear active idle props immediately (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---@param opts BsxPhotoIdlePropsOpts
+---@return boolean? ok
+---@return string? reason
+function game.photo.set_idle_props(opts) end
+
+---Update 3D bone gizmo visibility, selected bone (`1..19`), anatomical clamping, single/bulk bone PYR angles, and root offsets (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---@param opts BsxPhotoBoneGizmoOpts
+---@return boolean? ok
+---@return string? reason
+function game.photo.set_bone_gizmo(opts) end
+
+---Clear all bone rotation and root offset overrides while leaving gizmo visibility unchanged (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---@return boolean? ok
+---@return string? reason
+function game.photo.clear_bones() end
+
+---Pin a 2-bone Free-Hand IK chain (`1..5`: Head, L Hand, R Hand, L Foot, R Foot) to a world-space target (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---@overload fun(chain: integer, target: BsxVec3|number[]): boolean?, string?
+---@param chain integer
+---@param x number
+---@param y number
+---@param z number
+---@return boolean? ok
+---@return string? reason
+function game.photo.set_ik_target(chain, x, y, z) end
+
+---Clear a single Free-Hand IK chain (`1..5`) or all chains when `chain` is `nil` (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---@param chain? integer
+---@return boolean? ok
+---@return string? reason
+function game.photo.clear_ik(chain) end
+
+---Configure player cloth freeze, localized wind vector, gravity scale, or cloth reset pulse (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---@param opts BsxPhotoClothOpts
+---@return boolean? ok
+---@return string? reason
+function game.photo.set_cloth(opts) end
+
+---Reset all cloth and wind overrides and pulse native cloth simulation recovery (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---@return boolean? ok
+---@return string? reason
+function game.photo.reset_cloth() end
+
+---Set Photo Studio local world time-scale multiplier (`0.0..3.0`) and optional zero-dt freeze (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---@overload fun(opts?: BsxPhotoWorldSpeedOpts): boolean?, string?
+---@param speed? number
+---@param frozen? boolean
+---@return boolean? ok
+---@return string? reason
+function game.photo.set_world_speed(speed, frozen) end
+
+---Configure one of the 3 Photo Studio injected light rigs (`slot` `1..3`) (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---@param slot integer
+---@param opts BsxPhotoLightOpts
+---@return boolean? ok
+---@return string? reason
+function game.photo.set_light(slot, opts) end
+
+---Enable or disable waist lantern light suppression near the controlled player (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---@param suppressed boolean
+---@return boolean? ok
+---@return string? reason
+function game.photo.set_lantern_suppressed(suppressed) end
+
+---Revert all native Photo Studio overrides owned by the active host (`uses: ["photo"]`). Changes approval, Lua API 9+.
+---@return boolean? ok
+---@return string? reason
+function game.photo.reset() end
 
 
 

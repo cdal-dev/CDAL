@@ -955,18 +955,24 @@ function M.setup_wind_panel(wp, deps)
   local w = {}
   local suppress = false
 
-  local function emit_cloth()
-    if deps.emit_ram then
-      deps.emit_ram("cloth", string.format("%d,%d,%.1f,%.2f,%.2f,%d,%.2f",
-        CL.freeze and 1 or 0, CL.wind_ov and 1 or 0, CL.dir, CL.speed, CL.lift,
-        CL.grav_ov and 1 or 0, CL.grav_scale))
-    end
+  local function push_cloth(do_pulse)
+    if not (deps.is_world_ready() and game.photo and game.photo.set_cloth) then return end
+    pcall(game.photo.set_cloth, {
+      freeze = CL.freeze == true,
+      wind_override = CL.wind_ov == true,
+      wind_dir_deg = CL.dir,
+      wind_speed = CL.speed,
+      wind_lift = CL.lift,
+      gravity_override = CL.grav_ov == true,
+      gravity_scale = CL.grav_scale,
+      reset_cloth = (do_pulse == true),
+    })
   end
 
   local function update_status()
     if not w.status then return end
-    local br, cr = deps.get_bridge_flags()
-    local br_str = (br and cr) and tr("state.on") or (br and tr("st.wait") or tr("br.std"))
+    local cr = deps.get_cloth_ready()
+    local br_str = cr and tr("br.rdy") or tr("br.std")
     local w_str = CL.freeze and tr("cb.frz_p") or (CL.wind_ov and string.format("%.0f deg @ %.1f", CL.dir, CL.speed) or tr("wi.nat"))
     wp:set_text(w.status, clamp_text(tr("st.wind_fmt", { br = br_str, wi = w_str })))
   end
@@ -1000,7 +1006,7 @@ function M.setup_wind_panel(wp, deps)
     CL.freeze, CL.wind_ov = p.freeze, p.wind_ov
     CL.dir, CL.speed, CL.lift = p.dir, p.speed, p.lift
     CL.world_scale, CL.grav_ov, CL.grav_scale = p.world_scale, p.grav_ov, p.grav_scale
-    sync_widgets(); apply_world(true); emit_cloth(); deps.publish_sync(false)
+    sync_widgets(); apply_world(true); push_cloth(false)
     deps.toast(tr("toast.w_pre", { lbl = tr(lbl_key) }), "info")
   end
 
@@ -1012,9 +1018,10 @@ function M.setup_wind_panel(wp, deps)
     if deps.is_world_ready() then
       if CL.scale_pushed and game.world and game.world.set_wind_scale then pcall(game.world.set_wind_scale, 1.0) end
       if CL.weather_pushed and game.world and game.world.reset_weather then pcall(game.world.reset_weather) end
+      if game.photo and game.photo.reset_cloth then pcall(game.photo.reset_cloth) end
     end
     CL.scale_pushed, CL.weather_pushed = false, false
-    sync_widgets(); emit_cloth(); deps.publish_sync(do_pulse == true)
+    sync_widgets()
   end
 
   local function build_ui(target_wp)
@@ -1023,33 +1030,33 @@ function M.setup_wind_panel(wp, deps)
     wp:section(tr("sec.wind"), false)
     w.status = wp:text(tr("st.wind_init"))
     w.freeze = wp:checkbox(tr("cb.c_frz"), CL.freeze, function(on)
-      if suppress or deps.is_suppressed() then return end; CL.freeze = (on == true); emit_cloth(); deps.publish_sync(false)
+      if suppress or deps.is_suppressed() then return end; CL.freeze = (on == true); push_cloth(false); update_status()
     end)
     wp:same_line()
     w.wind_ov = wp:checkbox(tr("cb.w_ov"), CL.wind_ov, function(on)
       if suppress or deps.is_suppressed() then return end; CL.wind_ov = (on == true)
-      apply_world(false); emit_cloth(); deps.publish_sync(false)
+      apply_world(false); push_cloth(false); update_status()
     end)
     w.dir = wp:slider(tr("sl.w_dir"), 0.0, 360.0, CL.dir, function(v)
       if suppress or deps.is_suppressed() then return end; CL.dir = round1(clamp(v, 0.0, 360.0))
-      apply_world(false); emit_cloth(); deps.publish_sync(false)
+      apply_world(false); push_cloth(false); update_status()
     end)
     w.spd = wp:slider(tr("sl.w_spd"), 0.0, 50.0, CL.speed, function(v)
       if suppress or deps.is_suppressed() then return end; CL.speed = round1(clamp(v, 0.0, 50.0))
-      apply_world(false); emit_cloth(); deps.publish_sync(false)
+      apply_world(false); push_cloth(false); update_status()
     end)
     w.wscale = wp:slider(tr("sl.w_scl"), 0.0, 5.0, CL.world_scale, function(v)
       if suppress or deps.is_suppressed() then return end; CL.world_scale = round2(clamp(v, 0.0, 5.0))
       apply_world(true)
     end)
     w.lift = wp:slider(tr("sl.w_lft"), -20.0, 20.0, CL.lift, function(v)
-      if suppress or deps.is_suppressed() then return end; CL.lift = round1(clamp(v, -20.0, 20.0)); emit_cloth(); deps.publish_sync(false)
+      if suppress or deps.is_suppressed() then return end; CL.lift = round1(clamp(v, -20.0, 20.0)); push_cloth(false)
     end)
     w.grav_ov = wp:checkbox(tr("cb.c_grv"), CL.grav_ov, function(on)
-      if suppress or deps.is_suppressed() then return end; CL.grav_ov = (on == true); emit_cloth(); deps.publish_sync(false)
+      if suppress or deps.is_suppressed() then return end; CL.grav_ov = (on == true); push_cloth(false)
     end)
     w.grav_scale = wp:slider(tr("sl.c_grv"), -5.0, 5.0, CL.grav_scale, function(v)
-      if suppress or deps.is_suppressed() then return end; CL.grav_scale = round2(clamp(v, -5.0, 5.0)); emit_cloth(); deps.publish_sync(false)
+      if suppress or deps.is_suppressed() then return end; CL.grav_scale = round2(clamp(v, -5.0, 5.0)); push_cloth(false)
     end)
     wp:separator()
     wp:button(tr("btn.w_calm"), function() apply_preset("calm", "btn.w_calm") end)
@@ -1060,7 +1067,7 @@ function M.setup_wind_panel(wp, deps)
     wp:same_line()
     wp:button(tr("btn.w_frz"), function() apply_preset("freeze", "btn.w_frz") end)
     wp:button(tr("btn.c_rst"), function()
-      CL.reset_seq = CL.reset_seq + 1; emit_cloth(); deps.publish_sync(true); deps.toast(tr("toast.c_rst"), "info")
+      CL.reset_seq = CL.reset_seq + 1; push_cloth(true); deps.toast(tr("toast.c_rst"), "info")
     end)
     wp:same_line()
     wp:button(tr("btn.wc_rst"), function()
@@ -1075,7 +1082,7 @@ function M.setup_wind_panel(wp, deps)
   return {
     CL = CL,
     build_ui = build_ui,
-    emit_ram = emit_cloth,
+    push_cloth = push_cloth,
     update_status = update_status,
     reset = reset,
     has_override = function()
@@ -1091,7 +1098,7 @@ function M.setup_wind_panel(wp, deps)
       if type(cl.world_scale) == "number" then CL.world_scale = round2(clamp(cl.world_scale, 0.0, 5.0)) end
       if type(cl.grav_ov) == "boolean" then CL.grav_ov = cl.grav_ov end
       if type(cl.grav_scale) == "number" then CL.grav_scale = round2(clamp(cl.grav_scale, -5.0, 5.0)) end
-      sync_widgets(); apply_world(true); emit_cloth(); deps.publish_sync(true)
+      sync_widgets(); apply_world(true); push_cloth(false)
     end,
   }
 end

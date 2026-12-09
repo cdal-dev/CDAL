@@ -194,10 +194,19 @@
 ---| '"AllyGroupInfoManager::sInstance"'
 ---| '"AmmoSave::ChanceLookup"'
 ---| '"AmmoSave::ChanceLookupReturn"'
+---| '"AnimPlayRequest::Reset"'
+---| '"AnimPlayer::PlayLayerClip"'
+---| '"AnimPlayer::PlayLayerClipQueued"'
+---| '"AnimPlayer::SetLayerWeight"'
+---| '"AnimPlayer::StopLayer"'
+---| '"AnimPlayer::StopLayerAlt"'
+---| '"AnimPlayer::Update"'
 ---| '"AnimationBlend::UpdateWeights"'
 ---| '"AnimationInfo::ReadBinary"'
 ---| '"AnimationInfo::ReadBinary_SpeedTable"'
 ---| '"AnimationInfo::ReadBinary_SpeedTableEnd"'
+---| '"AnimationManager::LoadAnimationData"'
+---| '"AnimationManager::gInstance"'
 ---| '"Appearance::ApplyEquipmentBatch"'
 ---| '"Appearance::ApplyEquipmentBatch_ArgumentSave"'
 ---| '"Appearance::ApplyEquipmentBatch_PostAlloca"'
@@ -221,6 +230,8 @@
 ---| '"Appearance::BuildPartsForEquipmentSlots"'
 ---| '"Appearance::ClearPartVisibilityPriorityForKeys"'
 ---| '"Appearance::ClearPartVisibilityPriorityForKeys_Check"'
+---| '"Appearance::DetachPrefab"'
+---| '"Appearance::DetachTransitionProp"'
 ---| '"Appearance::EvaluatePartVisibility"'
 ---| '"Appearance::EvaluatePostfixRule"'
 ---| '"Appearance::EvaluatePostfixRule_AfterSaves"'
@@ -454,6 +465,8 @@
 ---| '"CharacterProxyInfo::SwimEndHeightRatio"'
 ---| '"CharacterProxyInfo::SwimStartHeightRatio"'
 ---| '"CharacterRelation::IsFriend"'
+---| '"CharacterScene::LocalToModel"'
+---| '"CharacterScene::UpdateBones"'
 ---| '"CharacterScene::UpdateScene_CalleeCall"'
 ---| '"CharacterSceneAsyncLoadingData::ConfigureSelectedEaseTarget"'
 ---| '"CharacterSceneAsyncLoadingData::CreateMemberBlock"'
@@ -667,6 +680,9 @@
 ---| '"Climate::DustTermB"'
 ---| '"Climate::RainBase"'
 ---| '"Climate::SnowBase"'
+---| '"ClipNode::Seek"'
+---| '"Cloth::SplineStateUpdate"'
+---| '"Cloth::WindFrameUpdate"'
 ---| '"Combat::EvaluateJustWindow"'
 ---| '"Combat::EvaluateJustWindow_Read"'
 ---| '"Combat::EvaluateJustWindow_Site"'
@@ -1523,6 +1539,8 @@
 ---| '"ElementalMaterialSkillData::ReadBinary"'
 ---| '"ElementalMaterialStatData::ReadBinary"'
 ---| '"ElementalMaterialStateData::ReadBinary"'
+---| '"EmotionAnimationSet::Lookup"'
+---| '"EmotionAnimationSet::sEmptyHandle"'
 ---| '"EnchantData::ReadDefinition"'
 ---| '"EnchantStatData::ReadBinary"'
 ---| '"Engine::sInstance"'
@@ -1560,6 +1578,7 @@
 ---| '"EquipmentSlots::GetDefinition"'
 ---| '"ErrNo::FailToFindSummonMercenaryPosition"'
 ---| '"ExclusiveStage::IsInteractionBlocked"'
+---| '"FaceMask::sSystem"'
 ---| '"FactionBlockConditionData::ReadBinary"'
 ---| '"FactionBlockadingData::ReadBinary"'
 ---| '"FactionEventData::ReadBinary"'
@@ -2194,6 +2213,7 @@
 ---| '"KnowledgeLearnableData::RepeatCountForFollow"'
 ---| '"KnowledgeLearnableData::RequirementType"'
 ---| '"KnowledgeLevelData::LearnableDataList"'
+---| '"LayerNode::GetClipNode"'
 ---| '"LearnSkill::ResolveDefinitionAndDispatch"'
 ---| '"LearnSkillRequest::HandleActor"'
 ---| '"LevelActionPointInfoManager::sInstance"'
@@ -2205,6 +2225,9 @@
 ---| '"LevelGimmickSceneObjectInfoManager::LoadMiscBinary"'
 ---| '"LevelGimmickSceneObjectInfoManager::Vtable"'
 ---| '"LevelGimmickSceneObjectInfoManager::sInstance"'
+---| '"LightRenderBuffers::AddLight"'
+---| '"LightRenderBuffers::AltPackBegin_Mid"'
+---| '"LightRenderBuffers::PackBegin_Mid"'
 ---| '"LipSync::BuildPath"'
 ---| '"LoadingManager::ActorManager"'
 ---| '"LoadingManager::AfterCompletionBroadcast"'
@@ -2325,9 +2348,11 @@
 ---| '"MissionInfoManager::sInstance"'
 ---| '"MissionResultData::ReadBinary"'
 ---| '"MissionUIDesc::ReadBinary"'
+---| '"Model::EnsureAnimPlayer"'
 ---| '"ModelBoneAnimationScriptBinder::Parse"'
 ---| '"MountActor::Capture_Hook"'
 ---| '"MountDisplay::CurrentComparison"'
+---| '"Movement::SetPendingRotation"'
 ---| '"Movie::Open"'
 ---| '"Movie::Open_ByteStreamFactoryReturn"'
 ---| '"Movie::Open_WriteCall"'
@@ -2426,6 +2451,10 @@
 ---| '"PatrolGroupSetData::ReadBinary"'
 ---| '"PatrolPartyData::ReadBinary"'
 ---| '"PatternDescriptionInfoManager::sInstance"'
+---| '"Pbd::SchedulePasses"'
+---| '"Pbd::UpdateAll"'
+---| '"Pbd::UpdateFrameParams"'
+---| '"Pbd::WriteSceneObjParams"'
 ---| '"PersonalityInfoManager::sInstance"'
 ---| '"PetUi::HandleSummon"'
 ---| '"PetUi::HandleSummon_AfterRequest"'
@@ -2493,6 +2522,8 @@
 ---| '"PlayerHouse::HasHouseEntry"'
 ---| '"PoseModifierAimIK::Update"'
 ---| '"PoseModifierAimIK::Update_RateCheck"'
+---| '"PoseModifierEyeAt::Update"'
+---| '"PoseModifierLookAt::Update"'
 ---| '"PrefabData::ReadBinary"'
 ---| '"PrefabData::ReadBinary_Field52Read"'
 ---| '"PrefabData::ReadBinary_Field53Read"'
@@ -5303,10 +5334,19 @@ local ids = {
     ["AllyGroupInfoManager::sInstance"] = "AllyGroupInfoManager::sInstance",
     ["AmmoSave::ChanceLookup"] = "AmmoSave::ChanceLookup",
     ["AmmoSave::ChanceLookupReturn"] = "AmmoSave::ChanceLookupReturn",
+    ["AnimPlayRequest::Reset"] = "AnimPlayRequest::Reset",
+    ["AnimPlayer::PlayLayerClip"] = "AnimPlayer::PlayLayerClip",
+    ["AnimPlayer::PlayLayerClipQueued"] = "AnimPlayer::PlayLayerClipQueued",
+    ["AnimPlayer::SetLayerWeight"] = "AnimPlayer::SetLayerWeight",
+    ["AnimPlayer::StopLayer"] = "AnimPlayer::StopLayer",
+    ["AnimPlayer::StopLayerAlt"] = "AnimPlayer::StopLayerAlt",
+    ["AnimPlayer::Update"] = "AnimPlayer::Update",
     ["AnimationBlend::UpdateWeights"] = "AnimationBlend::UpdateWeights",
     ["AnimationInfo::ReadBinary"] = "AnimationInfo::ReadBinary",
     ["AnimationInfo::ReadBinary_SpeedTable"] = "AnimationInfo::ReadBinary_SpeedTable",
     ["AnimationInfo::ReadBinary_SpeedTableEnd"] = "AnimationInfo::ReadBinary_SpeedTableEnd",
+    ["AnimationManager::LoadAnimationData"] = "AnimationManager::LoadAnimationData",
+    ["AnimationManager::gInstance"] = "AnimationManager::gInstance",
     ["Appearance::ApplyEquipmentBatch"] = "Appearance::ApplyEquipmentBatch",
     ["Appearance::ApplyEquipmentBatch_ArgumentSave"] = "Appearance::ApplyEquipmentBatch_ArgumentSave",
     ["Appearance::ApplyEquipmentBatch_PostAlloca"] = "Appearance::ApplyEquipmentBatch_PostAlloca",
@@ -5330,6 +5370,8 @@ local ids = {
     ["Appearance::BuildPartsForEquipmentSlots"] = "Appearance::BuildPartsForEquipmentSlots",
     ["Appearance::ClearPartVisibilityPriorityForKeys"] = "Appearance::ClearPartVisibilityPriorityForKeys",
     ["Appearance::ClearPartVisibilityPriorityForKeys_Check"] = "Appearance::ClearPartVisibilityPriorityForKeys_Check",
+    ["Appearance::DetachPrefab"] = "Appearance::DetachPrefab",
+    ["Appearance::DetachTransitionProp"] = "Appearance::DetachTransitionProp",
     ["Appearance::EvaluatePartVisibility"] = "Appearance::EvaluatePartVisibility",
     ["Appearance::EvaluatePostfixRule"] = "Appearance::EvaluatePostfixRule",
     ["Appearance::EvaluatePostfixRule_AfterSaves"] = "Appearance::EvaluatePostfixRule_AfterSaves",
@@ -5563,6 +5605,8 @@ local ids = {
     ["CharacterProxyInfo::SwimEndHeightRatio"] = "CharacterProxyInfo::SwimEndHeightRatio",
     ["CharacterProxyInfo::SwimStartHeightRatio"] = "CharacterProxyInfo::SwimStartHeightRatio",
     ["CharacterRelation::IsFriend"] = "CharacterRelation::IsFriend",
+    ["CharacterScene::LocalToModel"] = "CharacterScene::LocalToModel",
+    ["CharacterScene::UpdateBones"] = "CharacterScene::UpdateBones",
     ["CharacterScene::UpdateScene_CalleeCall"] = "CharacterScene::UpdateScene_CalleeCall",
     ["CharacterSceneAsyncLoadingData::ConfigureSelectedEaseTarget"] = "CharacterSceneAsyncLoadingData::ConfigureSelectedEaseTarget",
     ["CharacterSceneAsyncLoadingData::CreateMemberBlock"] = "CharacterSceneAsyncLoadingData::CreateMemberBlock",
@@ -5776,6 +5820,9 @@ local ids = {
     ["Climate::DustTermB"] = "Climate::DustTermB",
     ["Climate::RainBase"] = "Climate::RainBase",
     ["Climate::SnowBase"] = "Climate::SnowBase",
+    ["ClipNode::Seek"] = "ClipNode::Seek",
+    ["Cloth::SplineStateUpdate"] = "Cloth::SplineStateUpdate",
+    ["Cloth::WindFrameUpdate"] = "Cloth::WindFrameUpdate",
     ["Combat::EvaluateJustWindow"] = "Combat::EvaluateJustWindow",
     ["Combat::EvaluateJustWindow_Read"] = "Combat::EvaluateJustWindow_Read",
     ["Combat::EvaluateJustWindow_Site"] = "Combat::EvaluateJustWindow_Site",
@@ -6632,6 +6679,8 @@ local ids = {
     ["ElementalMaterialSkillData::ReadBinary"] = "ElementalMaterialSkillData::ReadBinary",
     ["ElementalMaterialStatData::ReadBinary"] = "ElementalMaterialStatData::ReadBinary",
     ["ElementalMaterialStateData::ReadBinary"] = "ElementalMaterialStateData::ReadBinary",
+    ["EmotionAnimationSet::Lookup"] = "EmotionAnimationSet::Lookup",
+    ["EmotionAnimationSet::sEmptyHandle"] = "EmotionAnimationSet::sEmptyHandle",
     ["EnchantData::ReadDefinition"] = "EnchantData::ReadDefinition",
     ["EnchantStatData::ReadBinary"] = "EnchantStatData::ReadBinary",
     ["Engine::sInstance"] = "Engine::sInstance",
@@ -6669,6 +6718,7 @@ local ids = {
     ["EquipmentSlots::GetDefinition"] = "EquipmentSlots::GetDefinition",
     ["ErrNo::FailToFindSummonMercenaryPosition"] = "ErrNo::FailToFindSummonMercenaryPosition",
     ["ExclusiveStage::IsInteractionBlocked"] = "ExclusiveStage::IsInteractionBlocked",
+    ["FaceMask::sSystem"] = "FaceMask::sSystem",
     ["FactionBlockConditionData::ReadBinary"] = "FactionBlockConditionData::ReadBinary",
     ["FactionBlockadingData::ReadBinary"] = "FactionBlockadingData::ReadBinary",
     ["FactionEventData::ReadBinary"] = "FactionEventData::ReadBinary",
@@ -7303,6 +7353,7 @@ local ids = {
     ["KnowledgeLearnableData::RepeatCountForFollow"] = "KnowledgeLearnableData::RepeatCountForFollow",
     ["KnowledgeLearnableData::RequirementType"] = "KnowledgeLearnableData::RequirementType",
     ["KnowledgeLevelData::LearnableDataList"] = "KnowledgeLevelData::LearnableDataList",
+    ["LayerNode::GetClipNode"] = "LayerNode::GetClipNode",
     ["LearnSkill::ResolveDefinitionAndDispatch"] = "LearnSkill::ResolveDefinitionAndDispatch",
     ["LearnSkillRequest::HandleActor"] = "LearnSkillRequest::HandleActor",
     ["LevelActionPointInfoManager::sInstance"] = "LevelActionPointInfoManager::sInstance",
@@ -7314,6 +7365,9 @@ local ids = {
     ["LevelGimmickSceneObjectInfoManager::LoadMiscBinary"] = "LevelGimmickSceneObjectInfoManager::LoadMiscBinary",
     ["LevelGimmickSceneObjectInfoManager::Vtable"] = "LevelGimmickSceneObjectInfoManager::Vtable",
     ["LevelGimmickSceneObjectInfoManager::sInstance"] = "LevelGimmickSceneObjectInfoManager::sInstance",
+    ["LightRenderBuffers::AddLight"] = "LightRenderBuffers::AddLight",
+    ["LightRenderBuffers::AltPackBegin_Mid"] = "LightRenderBuffers::AltPackBegin_Mid",
+    ["LightRenderBuffers::PackBegin_Mid"] = "LightRenderBuffers::PackBegin_Mid",
     ["LipSync::BuildPath"] = "LipSync::BuildPath",
     ["LoadingManager::ActorManager"] = "LoadingManager::ActorManager",
     ["LoadingManager::AfterCompletionBroadcast"] = "LoadingManager::AfterCompletionBroadcast",
@@ -7434,9 +7488,11 @@ local ids = {
     ["MissionInfoManager::sInstance"] = "MissionInfoManager::sInstance",
     ["MissionResultData::ReadBinary"] = "MissionResultData::ReadBinary",
     ["MissionUIDesc::ReadBinary"] = "MissionUIDesc::ReadBinary",
+    ["Model::EnsureAnimPlayer"] = "Model::EnsureAnimPlayer",
     ["ModelBoneAnimationScriptBinder::Parse"] = "ModelBoneAnimationScriptBinder::Parse",
     ["MountActor::Capture_Hook"] = "MountActor::Capture_Hook",
     ["MountDisplay::CurrentComparison"] = "MountDisplay::CurrentComparison",
+    ["Movement::SetPendingRotation"] = "Movement::SetPendingRotation",
     ["Movie::Open"] = "Movie::Open",
     ["Movie::Open_ByteStreamFactoryReturn"] = "Movie::Open_ByteStreamFactoryReturn",
     ["Movie::Open_WriteCall"] = "Movie::Open_WriteCall",
@@ -7535,6 +7591,10 @@ local ids = {
     ["PatrolGroupSetData::ReadBinary"] = "PatrolGroupSetData::ReadBinary",
     ["PatrolPartyData::ReadBinary"] = "PatrolPartyData::ReadBinary",
     ["PatternDescriptionInfoManager::sInstance"] = "PatternDescriptionInfoManager::sInstance",
+    ["Pbd::SchedulePasses"] = "Pbd::SchedulePasses",
+    ["Pbd::UpdateAll"] = "Pbd::UpdateAll",
+    ["Pbd::UpdateFrameParams"] = "Pbd::UpdateFrameParams",
+    ["Pbd::WriteSceneObjParams"] = "Pbd::WriteSceneObjParams",
     ["PersonalityInfoManager::sInstance"] = "PersonalityInfoManager::sInstance",
     ["PetUi::HandleSummon"] = "PetUi::HandleSummon",
     ["PetUi::HandleSummon_AfterRequest"] = "PetUi::HandleSummon_AfterRequest",
@@ -7602,6 +7662,8 @@ local ids = {
     ["PlayerHouse::HasHouseEntry"] = "PlayerHouse::HasHouseEntry",
     ["PoseModifierAimIK::Update"] = "PoseModifierAimIK::Update",
     ["PoseModifierAimIK::Update_RateCheck"] = "PoseModifierAimIK::Update_RateCheck",
+    ["PoseModifierEyeAt::Update"] = "PoseModifierEyeAt::Update",
+    ["PoseModifierLookAt::Update"] = "PoseModifierLookAt::Update",
     ["PrefabData::ReadBinary"] = "PrefabData::ReadBinary",
     ["PrefabData::ReadBinary_Field52Read"] = "PrefabData::ReadBinary_Field52Read",
     ["PrefabData::ReadBinary_Field53Read"] = "PrefabData::ReadBinary_Field53Read",

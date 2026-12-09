@@ -1350,7 +1350,7 @@ void api4_flagship_examples(const fs::path& root) {
         const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
         const auto m = parse_manifest(text);
         CHECK(m.lua_api == 9 && m.changes && !m.native);
-        CHECK((m.uses == std::vector<std::string>{"ui", "hud", "camera", "snapshots", "positions", "world", "bus", "server_commands"}));
+        CHECK((m.uses == std::vector<std::string>{"ui", "hud", "camera", "photo", "snapshots", "positions", "world", "server_commands"}));
         CHECK(std::find(m.ids.begin(), m.ids.end(), "WorldSystem::sInstance") != m.ids.end());
         CHECK(std::find(m.ids.begin(), m.ids.end(), "ViewRenderer::sInstance") != m.ids.end());
     }

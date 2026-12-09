@@ -3350,6 +3350,190 @@ void api9_tests(const fs::path& root) {
         CHECK(hs_host.status()[0].error_count == 0);
     }
 
+    // 12C-photo. Native game.photo.* Lua API 9 surface, gating (ServerCommands=0 ok, changes=true, api>=9), and reset on pause/unload/world_leave.
+    {
+        struct PhotoMockState {
+            PhotoAvailabilityConfig avail{true, true, true, true, true, true, true, true, true};
+            PhotoStatusConfig status{};
+            PhotoBonesConfig bones{};
+            std::array<PhotoLightConfig, 3> lights{};
+            int tick_calls = 0;
+            int reset_calls = 0;
+            int reset_live_true_calls = 0;
+            int shutdown_calls = 0;
+        } pm;
+        pm.bones.valid = true;
+        pm.bones.resolved_count = 19u;
+        pm.bones.positions[4] = {1.0f, 2.0f, 3.0f};
+
+        auto make_photo_req = [&]() -> Requirements {
+            Requirements rq{};
+            rq.user = &pm;
+            rq.exact_build = [](void*) -> uint32_t { return 3850u; };
+            rq.photo_availability = [](void* u) { return static_cast<PhotoMockState*>(u)->avail; };
+            rq.photo_status = [](void* u) { return static_cast<PhotoMockState*>(u)->status; };
+            rq.photo_bones = [](void* u) { return static_cast<PhotoMockState*>(u)->bones; };
+            rq.photo_play_pose = [](void* u, std::string_view clip, bool hs, float s, bool hp, bool p, std::string& err) {
+                if (clip.rfind("character/motion/", 0) != 0) { err = "invalid clip"; return false; }
+                auto& st = static_cast<PhotoMockState*>(u)->status;
+                st.pose_active = true; st.clip_path = std::string(clip); st.clip_status = "playing";
+                if (hs) st.pose_speed = s;
+                if (hp) st.pose_paused = p;
+                return true;
+            };
+            rq.photo_stop_pose = [](void* u, std::string&) {
+                auto& st = static_cast<PhotoMockState*>(u)->status;
+                st.pose_active = false; st.clip_status = "stopped"; return true;
+            };
+            rq.photo_set_pose_control = [](void* u, bool hp, bool p, bool hs, float s, bool hc, float c, std::string&) {
+                auto& st = static_cast<PhotoMockState*>(u)->status;
+                if (hp) st.pose_paused = p;
+                if (hs) st.pose_speed = s;
+                if (hc) st.scrub_norm = c;
+                return true;
+            };
+            rq.photo_set_expression = [](void* u, int32_t idx, std::string&) {
+                static_cast<PhotoMockState*>(u)->status.expression_idx = idx; return true;
+            };
+            rq.photo_set_look_at = [](void* u, int32_t m, bool hs, float s, std::string&) {
+                auto& st = static_cast<PhotoMockState*>(u)->status;
+                st.look_at_mode = m; if (hs) st.look_at_strength = s; return true;
+            };
+            rq.photo_set_character_transform = [](void* u, bool hy, float y, bool hx, float ox, bool hz, float oz, bool rst, std::string&) {
+                auto& st = static_cast<PhotoMockState*>(u)->status;
+                if (rst) { st.yaw_deg = 0.0f; st.offset_x = 0.0f; st.offset_z = 0.0f; return true; }
+                if (hy) st.yaw_deg = y;
+                if (hx) st.offset_x = ox;
+                if (hz) st.offset_z = oz;
+                return true;
+            };
+            rq.photo_set_idle_props = [](void* u, bool hh, bool h, bool, std::string&) {
+                if (hh) static_cast<PhotoMockState*>(u)->status.hide_idle_props = h; return true;
+            };
+            rq.photo_set_bone_gizmo = [](void* u, const PhotoBoneGizmoConfig& upd, std::string&) {
+                auto& pm2 = *static_cast<PhotoMockState*>(u);
+                if (upd.has_visible) pm2.status.gizmo_active = upd.visible;
+                if (upd.has_selected_bone) { pm2.status.selected_bone = upd.selected_bone; pm2.bones.selected_slot = upd.selected_bone; }
+                if (upd.has_anatomical_limits) pm2.status.anatomical_limits = upd.anatomical_limits;
+                if (upd.has_bone_pyr || upd.bone_pyr_mask != 0 || upd.has_root_offset) ++pm2.bones.seq;
+                return true;
+            };
+            rq.photo_clear_bones = [](void* u, std::string&) { ++static_cast<PhotoMockState*>(u)->bones.seq; return true; };
+            rq.photo_set_ik_target = [](void* u, int32_t, float, float, float, std::string&) { ++static_cast<PhotoMockState*>(u)->bones.seq; return true; };
+            rq.photo_clear_ik = [](void* u, int32_t, std::string&) { ++static_cast<PhotoMockState*>(u)->bones.seq; return true; };
+            rq.photo_set_cloth = [](void* u, const PhotoClothConfig& upd, std::string&) {
+                auto& st = static_cast<PhotoMockState*>(u)->status;
+                if (upd.has_freeze) st.cloth_freeze = upd.freeze;
+                if (upd.has_wind) { st.cloth_wind_override = upd.wind_override; st.cloth_wind_dir_deg = upd.wind_dir_deg; st.cloth_wind_speed = upd.wind_speed; st.cloth_wind_lift = upd.wind_lift; }
+                if (upd.has_gravity) { st.cloth_gravity_override = upd.gravity_override; st.cloth_gravity_scale = upd.gravity_scale; }
+                return true;
+            };
+            rq.photo_reset_cloth = [](void* u, std::string&) {
+                auto& st = static_cast<PhotoMockState*>(u)->status;
+                st.cloth_freeze = false; st.cloth_wind_override = false; st.cloth_gravity_override = false; return true;
+            };
+            rq.photo_set_world_speed = [](void* u, bool a, float s, bool f, std::string&) {
+                auto& st = static_cast<PhotoMockState*>(u)->status;
+                st.world_frozen = a && f; st.world_speed = a ? s : 1.0f; return true;
+            };
+            rq.photo_set_light = [](void* u, int32_t slot, const PhotoLightConfig& c, std::string&) {
+                auto& pm2 = *static_cast<PhotoMockState*>(u);
+                pm2.lights[slot] = c; pm2.status.light_enabled[slot] = c.enabled; return true;
+            };
+            rq.photo_set_lantern_suppressed = [](void* u, bool sup, std::string&) {
+                static_cast<PhotoMockState*>(u)->status.lantern_suppressed = sup; return true;
+            };
+            rq.photo_tick = [](void* u) { ++static_cast<PhotoMockState*>(u)->tick_calls; };
+            rq.photo_reset_overrides = [](void* u, bool live) {
+                auto& pm2 = *static_cast<PhotoMockState*>(u);
+                ++pm2.reset_calls;
+                if (live) ++pm2.reset_live_true_calls;
+                pm2.status = PhotoStatusConfig{};
+            };
+            rq.photo_shutdown = [](void* u) { ++static_cast<PhotoMockState*>(u)->shutdown_calls; };
+            return rq;
+        };
+
+        // API < 9 omits game.photo; changes: false omits mutators; ServerCommands=0 permits full photo API.
+        {
+            const auto dir = root / "v9_photo_surface";
+            script(dir, "no_api9", R"(
+                assert(game.photo == nil)
+            )", R"({"name":"NoApi9","version":"1.0","lua_api":8,"uses":["photo"]})");
+            script(dir, "safe_only", R"(
+                local av = game.photo.availability()
+                assert(av.poses and av.lights)
+                assert(game.photo.play_pose == nil and game.photo.reset == nil)
+            )", R"({"name":"SafeOnly","version":"1.0","lua_api":9,"uses":["photo"]})");
+            script(dir, "photo_mod", R"(
+                bsx.on("world_ready", function()
+                    local av = assert(game.photo.availability())
+                    assert(av.poses and av.bones and av.cloth and av.lights)
+                    assert(game.photo.play_pose("character/motion/test.paa", { speed = 0.5, paused = true }))
+                    assert(game.photo.set_pose_control({ paused = false, speed = 1.25, scrub = 0.4 }))
+                    assert(game.photo.set_expression("embarrassed"))
+                    assert(game.photo.set_look_at("eyes", 0.75))
+                    assert(game.photo.set_character_transform({ yaw = 45.0, offset_x = 0.5, offset_z = -0.25 }))
+                    assert(game.photo.set_idle_props({ hide = true, clear_now = true }))
+                    assert(game.photo.set_bone_gizmo({
+                        visible = true, selected_bone = 5, anatomical_limits = true,
+                        bones = { [1] = {10, 0, 0}, [5] = {5, -10, 2} },
+                        root_x = 0.1, root_y = 0.2, root_z = -0.1,
+                    }))
+                    assert(game.photo.set_ik_target(2, { x = 1.0, y = 2.0, z = 3.0 }))
+                    assert(game.photo.clear_ik(2))
+                    assert(game.photo.set_cloth({ freeze = true, wind_override = true, wind_dir_deg = 120, wind_speed = 15, gravity_override = true, gravity_scale = 0.2 }))
+                    assert(game.photo.set_world_speed({ speed = 0.25, frozen = false }))
+                    assert(game.photo.set_light(1, { enabled = true, kind = 1, pos = {1, 2, 3}, r = 255, g = 200, b = 180, intensity = 25, range = 12, softness = 0.5, width = 1.5, height = 1.0 }))
+                    assert(game.photo.set_lantern_suppressed(true))
+
+                    local st = assert(game.photo.status())
+                    assert(st.pose_active and not st.pose_paused and math.abs(st.pose_speed - 1.25) < 0.01)
+                    assert(st.expression_idx == 2 and st.look_at_mode == 1)
+                    assert(st.selected_bone == 5 and st.gizmo_active and st.lantern_suppressed and st.light_enabled[1])
+                    assert(st.hide_idle_props and st.cloth_freeze and math.abs(st.world_speed - 0.25) < 0.01)
+
+                    local bs = assert(game.photo.bones())
+                    assert(bs.valid and bs.resolved_count == 19 and bs.selected_slot == 5 and #bs.positions == 19)
+                    assert(bs.positions[5].x == 1.0 and bs.positions[5].y == 2.0)
+
+                    local bad, why = game.photo.set_expression("not_an_emotion")
+                    assert(bad == nil and type(why) == "string")
+                    local bad2, why2 = game.photo.set_look_at("bad_mode")
+                    assert(bad2 == nil and type(why2) == "string")
+                end)
+            )", R"({"name":"PhotoMod","version":"1.0","lua_api":9,"changes":true,"uses":["photo"]})");
+
+            Fake f;
+            f.settings["Lua/HotReload"] = 0;
+            f.settings["ServerCommands"] = 0;  // client-side photo API works without ServerCommands=1
+            approve(f, dir, "photo_mod");
+            {
+                Host h(f.api, dir, make_photo_req(), configured_limits(f.api));
+                CHECK(h.start());
+                f.send(BSX_EVENT_PLUGINS_LOADED);
+                f.frame(1);
+                on(h, 3);
+                CHECK(pm.tick_calls >= 1);
+                bsx_world_ready_event wr{sizeof wr, 1, nullptr, 0, 0};
+                f.send(BSX_EVENT_WORLD_READY, &wr);
+                f.frame(2);
+                for (const auto& st_row : h.status()) {
+                    CHECK(st_row.error_count == 0);
+                }
+                CHECK(pm.status.pose_active && pm.status.expression_idx == 2 && pm.status.look_at_mode == 1);
+                CHECK(pm.status.selected_bone == 4 && pm.bones.selected_slot == 4 && pm.bones.seq >= 2);
+                CHECK(pm.lights[0].enabled && pm.lights[0].kind == 1 && pm.status.lantern_suppressed);
+
+                // Pausing resets overrides while world is live.
+                HostTestAccess::set_paused(h, "photo_mod", true);
+                CHECK(pm.reset_live_true_calls >= 1);
+                CHECK(!pm.status.pose_active && !pm.status.lantern_suppressed);
+            }
+            CHECK(pm.shutdown_calls == 1);
+        }
+    }
+
     // 12D. photo_studio_pose must gate heavy frame work on world_ready and survive slow host calls under TimeBudgetMs=20.
     {
         const auto psp_wd_dir = root / "v9_psp_watchdog";

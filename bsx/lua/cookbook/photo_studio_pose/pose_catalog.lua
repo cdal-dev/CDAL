@@ -33,7 +33,7 @@ M.look_modes = {
     "All",
 }
 
--- 66 archive-verified poses from pose_manifest.json (0-based cat_idx / pose_idx match PhotoPoseBridge).
+-- 66 archive-verified poses from pose_manifest.json (0-based cat_idx / pose_idx match photo_pose_runtime).
 M.poses = {
     {
         cat_idx = 0, pose_idx = 0, category = "Sitting",
@@ -471,48 +471,6 @@ function M.trim_ws(s)
     return string.sub(s, i, j)
 end
 
-function M.parse_ini_section(text, target_section)
-    if type(text) ~= "string" then return nil end
-    local out, in_sec, pos, len = {}, false, 1, #text
-    while pos <= len do
-        local nl = string.find(text, "\n", pos, true)
-        local line = M.trim_ws(nl and string.sub(text, pos, nl - 1) or string.sub(text, pos))
-        pos = nl and (nl + 1) or (len + 1)
-        if line ~= "" and string.sub(line, 1, 1) ~= ";" and string.sub(line, 1, 1) ~= "#" then
-            if string.sub(line, 1, 1) == "[" and string.sub(line, -1) == "]" then
-                in_sec = (string.sub(line, 2, -2) == target_section)
-            elseif in_sec then
-                local eq = string.find(line, "=", 1, true)
-                if eq then
-                    local k = M.trim_ws(string.sub(line, 1, eq - 1))
-                    local v = M.trim_ws(string.sub(line, eq + 1))
-                    if k ~= "" then out[k] = v end
-                end
-            end
-        end
-    end
-    return out
-end
-
-function M.parse_vec3(str)
-    if type(str) ~= "string" then return nil end
-    local c1 = string.find(str, ",", 1, true)
-    if not c1 then return nil end
-    local c2 = string.find(str, ",", c1 + 1, true)
-    if not c2 then return nil end
-    local x = tonumber(M.trim_ws(string.sub(str, 1, c1 - 1)))
-    local y = tonumber(M.trim_ws(string.sub(str, c1 + 1, c2 - 1)))
-    local z = tonumber(M.trim_ws(string.sub(str, c2 + 1)))
-    if not (x and y and z) then return nil end
-    return { x, y, z }
-end
-
-function M.vec3_norm(v)
-    local l = math.sqrt(v[1] * v[1] + v[2] * v[2] + v[3] * v[3])
-    if l < 1e-6 then return { 1, 0, 0 } end
-    return { v[1] / l, v[2] / l, v[3] / l }
-end
-
 function M.point_to_seg_dist(px, py, x1, y1, x2, y2)
     local dx, dy = x2 - x1, y2 - y1
     local len2 = dx * dx + dy * dy
@@ -524,104 +482,6 @@ function M.point_to_seg_dist(px, py, x1, y1, x2, y2)
     if t < 0.0 then t = 0.0 elseif t > 1.0 then t = 1.0 end
     local rx, ry = px - (x1 + t * dx), py - (y1 + t * dy)
     return math.sqrt(rx * rx + ry * ry)
-end
-
-function M.format_lua_sync_ini(s)
-    local lines = {
-        "[PhotoPoseSync]",
-        "CategoryIdx=" .. tostring(s.cat_idx),
-        "PoseIdx=" .. tostring(s.pose_idx),
-        "ClipPath=" .. tostring(s.clip_path or ""),
-        "ExpressionIdx=" .. tostring(s.expr_idx),
-        "LookAtIdx=" .. tostring(s.look_idx),
-        string.format("LookAtStrength=%.2f", s.look_strength),
-        string.format("YawDeg=%.1f", s.yaw_deg),
-        string.format("OffsetX=%.2f", s.offset_x),
-        string.format("OffsetZ=%.2f", s.offset_z),
-        "PoseActive=" .. (s.pose_active and "1" or "0"),
-        "PosePaused=" .. (s.pose_paused and "1" or "0"),
-        "PoseStopSeq=" .. tostring(s.pose_stop_seq),
-        "PoseCmdSeq=" .. tostring(s.pose_cmd_seq or 0),
-        string.format("PoseSpeed=%.2f", s.pose_speed),
-        string.format("PoseScrubNorm=%.4f", s.scrub_norm),
-        "PoseScrubSeq=" .. tostring(s.scrub_seq),
-        "HideIdleProps=" .. (s.hide_idle_props and "1" or "0"),
-        "ClearPropsSeq=" .. tostring(s.clear_props_seq),
-        "WorldSpeedActive=" .. (s.world_speed_active and "1" or "0"),
-        string.format("WorldSpeed=%.2f", s.world_speed),
-        "WorldFrozen=" .. (s.world_frozen and "1" or "0"),
-        "ClothFreeze=" .. (s.cloth_freeze and "1" or "0"),
-        "ClothGravityOverride=" .. (s.cloth_grav_ov and "1" or "0"),
-        string.format("ClothGravityScale=%.2f", s.cloth_grav_scale),
-        "ClothWindOverride=" .. (s.cloth_wind_ov and "1" or "0"),
-        string.format("ClothWindDirDeg=%.1f", s.cloth_wind_dir),
-        string.format("ClothWindSpeed=%.1f", s.cloth_wind_speed),
-        string.format("ClothWindLift=%.1f", s.cloth_wind_lift),
-        "ClothResetSeq=" .. tostring(s.cloth_reset_seq),
-        "SessionId=" .. tostring(s.session_id),
-        "Seq=" .. tostring(s.seq),
-    }
-    return table.concat(lines, "\n") .. "\n"
-end
-
-function M.format_lua_bones_ini(gizmo_visible, selected_idx, root_off, bones, seq, anat_limits, ik_targets)
-    local edited = (math.abs(root_off[1]) > 1e-4 or math.abs(root_off[2]) > 1e-4 or math.abs(root_off[3]) > 1e-4)
-    if not edited then
-        for i = 1, 19 do
-            local b = bones[i]
-            if math.abs(b[1]) > 0.01 or math.abs(b[2]) > 0.01 or math.abs(b[3]) > 0.01 then edited = true; break end
-        end
-    end
-    if not edited and ik_targets then
-        for c = 0, 4 do
-            if ik_targets[c] and ik_targets[c].active then edited = true; break end
-        end
-    end
-    local lines = {
-        "[BoneGizmo]",
-        "GizmoActive=" .. ((gizmo_visible or edited) and "1" or "0"),
-        "SelectedSlot=" .. tostring(selected_idx - 1),
-        "AnatomicalLimits=" .. ((anat_limits == false) and "0" or "1"),
-        string.format("RootOffX=%.3f", root_off[1]),
-        string.format("RootOffY=%.3f", root_off[2]),
-        string.format("RootOffZ=%.3f", root_off[3]),
-    }
-    for i = 1, 19 do
-        local b = bones[i]
-        lines[#lines + 1] = string.format("B%d=%.2f,%.2f,%.2f", i - 1, b[1], b[2], b[3])
-    end
-    if ik_targets then
-        for c = 0, 4 do
-            local ik = ik_targets[c]
-            if ik and ik.active and ik.pos then
-                lines[#lines + 1] = string.format("IK%d=1,%.3f,%.3f,%.3f", c, ik.pos[1], ik.pos[2], ik.pos[3])
-            else
-                lines[#lines + 1] = string.format("IK%d=0,0.000,0.000,0.000", c)
-            end
-        end
-    end
-    lines[#lines + 1] = "Seq=" .. tostring(seq)
-    return table.concat(lines, "\n") .. "\n"
-end
-
-function M.parse_bridge_bones_into(raw, cur_seq, cur_resolved, bone_pos, sel_axes)
-    local ini = M.parse_ini_section(raw, "BoneWorld")
-    if not ini then return cur_seq, cur_resolved, false end
-    local ns = math.max(0, math.floor(tonumber(ini.Seq) or 0))
-    if ns == cur_seq and cur_resolved > 0 then return cur_seq, cur_resolved, false end
-    local rc = math.floor(tonumber(ini.ResolvedCount) or 0)
-    if rc < 0 then rc = 0 elseif rc > 19 then rc = 19 end
-    for i = 1, 19 do
-        local v = M.parse_vec3(ini["P" .. tostring(i - 1)])
-        if v then bone_pos[i] = v end
-    end
-    local ax = M.parse_vec3(ini.SelAxisX)
-    local ay = M.parse_vec3(ini.SelAxisY)
-    local az = M.parse_vec3(ini.SelAxisZ)
-    if ax then sel_axes[1] = M.vec3_norm(ax) end
-    if ay then sel_axes[2] = M.vec3_norm(ay) end
-    if az then sel_axes[3] = M.vec3_norm(az) end
-    return ns, rc, (rc ~= cur_resolved)
 end
 
 function M.apply_custom_bones(p, root_off, bones, clamp_fn, r1_fn, r2_fn)
@@ -726,67 +586,6 @@ function M.build_listbox_items(entries, fallback_cat_idx, fallback_pose_idx)
     return { items = items, selected_idx = sel }
 end
 
-function M.apply_bridge_event_ini(ini, st, clamp_fn, r1_fn, r2_fn)
-    local wc, changed = false, false
-    local nc = math.floor(clamp_fn(tonumber(ini.CategoryIdx) or st.cat_idx, 0, #M.categories - 1))
-    if nc ~= st.cat_idx then st.cat_idx = nc; wc = true end
-    local np = math.max(0, math.floor(tonumber(ini.PoseIdx) or st.pose_idx))
-    if np ~= st.pose_idx then st.pose_idx = np; wc = true end
-    local ne = math.floor(clamp_fn(tonumber(ini.ExpressionIdx) or st.expr_idx, 0, #M.emotions - 1))
-    if ne ~= st.expr_idx then st.expr_idx = ne; wc = true end
-    local nl = math.floor(clamp_fn(tonumber(ini.LookAtIdx) or st.look_idx, 0, #M.look_modes - 1))
-    if nl ~= st.look_idx then st.look_idx = nl; wc = true end
-    local ny = r1_fn(clamp_fn(tonumber(ini.YawDeg) or st.yaw_deg, -180.0, 180.0))
-    if math.abs(ny - st.yaw_deg) > 0.05 then st.yaw_deg = ny; wc = true end
-    local nx = r2_fn(clamp_fn(tonumber(ini.OffsetX) or st.offset_x, -4.0, 4.0))
-    if math.abs(nx - st.offset_x) > 0.005 then st.offset_x = nx; changed = true end
-    local nz = r2_fn(clamp_fn(tonumber(ini.OffsetZ) or st.offset_z, -4.0, 4.0))
-    if math.abs(nz - st.offset_z) > 0.005 then st.offset_z = nz; changed = true end
-    local npa = (tonumber(ini.PoseActive) or 0) ~= 0
-    if npa ~= st.pose_active then st.pose_active = npa; changed = true end
-    local npp = (tonumber(ini.PosePaused) or 0) ~= 0
-    if npp ~= st.pose_paused then st.pose_paused = npp; wc = true end
-    local nss = math.max(0, math.floor(tonumber(ini.PoseStopSeq) or st.pose_stop_seq))
-    if nss > st.pose_stop_seq then st.pose_stop_seq = nss; changed = true end
-    return wc, changed
-end
-
-function M.apply_bus_payload(pl, st, clamp_fn, r1_fn, r2_fn)
-    local changed = false
-    if type(pl.category_idx) == "number" then local v = math.floor(clamp_fn(pl.category_idx, 0, #M.categories - 1)); if v ~= st.cat_idx then st.cat_idx = v; changed = true end end
-    if type(pl.pose_idx) == "number" then local v = math.max(0, math.floor(pl.pose_idx)); if v ~= st.pose_idx then st.pose_idx = v; changed = true end end
-    if type(pl.expression_idx) == "number" then local v = math.floor(clamp_fn(pl.expression_idx, 0, #M.emotions - 1)); if v ~= st.expr_idx then st.expr_idx = v; changed = true end end
-    if type(pl.look_at_idx) == "number" then local v = math.floor(clamp_fn(pl.look_at_idx, 0, #M.look_modes - 1)); if v ~= st.look_idx then st.look_idx = v; changed = true end end
-    if type(pl.look_at_strength) == "number" then local v = r2_fn(clamp_fn(pl.look_at_strength, 0.0, 1.0)); if v ~= st.look_strength then st.look_strength = v; changed = true end end
-    if type(pl.yaw_deg) == "number" then local v = r1_fn(clamp_fn(pl.yaw_deg, -180.0, 180.0)); if v ~= st.yaw_deg then st.yaw_deg = v; changed = true end end
-    if type(pl.offset_x) == "number" then local v = r2_fn(clamp_fn(pl.offset_x, -4.0, 4.0)); if v ~= st.offset_x then st.offset_x = v; changed = true end end
-    if type(pl.offset_z) == "number" then local v = r2_fn(clamp_fn(pl.offset_z, -4.0, 4.0)); if v ~= st.offset_z then st.offset_z = v; changed = true end end
-    if type(pl.bridge_ready) == "boolean" then st.bridge_ready = pl.bridge_ready end
-    if type(pl.photo_mode_active) == "boolean" then st.photo_active = pl.photo_mode_active end
-    if type(pl.pose_active) == "boolean" and pl.pose_active ~= st.pose_active then st.pose_active = pl.pose_active; changed = true end
-    if type(pl.pose_paused) == "boolean" and pl.pose_paused ~= st.pose_paused then st.pose_paused = pl.pose_paused; changed = true end
-    if type(pl.pose_stop_seq) == "number" then local v = math.max(0, math.floor(pl.pose_stop_seq)); if v > st.pose_stop_seq then st.pose_stop_seq = v end end
-    return changed
-end
-
-function M.build_bus_payload(st, entry, cl)
-    return {
-        category_idx = st.cat_idx, pose_idx = st.pose_idx,
-        category_name = M.categories[st.cat_idx + 1] or "",
-        pose_name = entry and entry.label or "", clip_path = entry and entry.male_clip or "",
-        expression_idx = st.expr_idx, expression_name = M.emotions[st.expr_idx + 1] or "normal",
-        look_at_idx = st.look_idx, look_at_name = M.look_modes[st.look_idx + 1] or "Off",
-        look_at_strength = st.look_strength, yaw_deg = st.yaw_deg, offset_x = st.offset_x, offset_z = st.offset_z,
-        photo_mode_active = st.photo_active, bridge_ready = st.bridge_ready,
-        pose_active = st.pose_active, pose_paused = st.pose_paused, pose_stop_seq = st.pose_stop_seq,
-        pose_speed = st.pose_speed, pose_scrub_norm = st.scrub_norm, pose_scrub_seq = st.scrub_seq,
-        hide_idle_props = st.hide_idle_props, clear_props_seq = st.clear_props_seq,
-        world_speed_active = st.ws_active, world_speed = st.ws, world_frozen = st.wf,
-        cloth_freeze = cl.freeze, cloth_wind_override = cl.wind_ov,
-        last_clip_status = st.clip_status, last_clip_error = st.clip_err, sync_source = "lua", seq = st.seq,
-    }
-end
-
 function M.capture_custom_slot(st, entry, root_off, bones)
     local bc = {}
     for i = 1, 19 do bc[i] = { bones[i][1], bones[i][2], bones[i][3] } end
@@ -824,18 +623,6 @@ function M.make_bookmark(pose, fov_active, fov_deg, roll_deg, dof_ov, dof_en, do
     }
 end
 
-function M.parse_bridge_sync_header(ini, cur)
-    local nb = (tonumber(ini.BridgeReady) or 0) ~= 0
-    local npa_m = (tonumber(ini.PhotoModeActive) or 0) ~= 0
-    local nwsr = (tonumber(ini.WorldSpeedReady) or 0) ~= 0
-    local ncr = (tonumber(ini.ClothReady) or 0) ~= 0
-    local ncs = ini.LastClipStatus or cur.clip_status
-    local nce = ini.LastClipError or ""
-    local nt = tonumber(ini.PoseTimeSec) or cur.time_sec
-    local nd = tonumber(ini.PoseDurationSec) or cur.dur_sec
-    return nb, npa_m, nwsr, ncr, ncs, nce, nt, nd
-end
-
 function M.trim_utf8(text, max_bytes)
     local lim = (type(max_bytes) == "number" and max_bytes >= 8) and math.floor(max_bytes) or 127
     local s = tostring(text or ""):gsub("%z", " ")
@@ -861,20 +648,6 @@ function M.build_locale_caches(T)
         axes = T.list({ "ax.0", "ax.1", "ax.2", "ax.3" }),
         slots = T.list({ "slot.1", "slot.2", "slot.3" }),
     }
-end
-
-function M.fmt_ram_world(frozen, spd)
-    return string.format("%d,%.2f", frozen and 1 or 0, spd)
-end
-
-function M.fmt_ram_pose(spd, scrub, paused, expr, look, str, hide_p, yaw, seq)
-    return string.format("%.2f,%.4f,%d,%d,%d,%.1f,%d,%.1f,%d",
-        spd, scrub, paused and 1 or 0, expr, look, str * 100.0, hide_p and 1 or 0, yaw, seq)
-end
-
-function M.fmt_ram_gizmo(vis, anat, sel, b, r)
-    return string.format("%d,%d,%d,%.1f,%.1f,%.1f,%.3f,%.3f,%.3f",
-        vis and 1 or 0, anat and 1 or 0, sel - 1, b[1], b[2], b[3], r[1], r[2], r[3])
 end
 
 function M.apply_scene_pose_fields(p_src, st, has_cat_root, clamp_fn, r1_fn, r2_fn)

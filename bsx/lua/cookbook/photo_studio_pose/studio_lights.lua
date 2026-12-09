@@ -1,5 +1,5 @@
 -- Studio Lights section (3 independent movable lights, Point + Softbox).
--- Streams pure-RAM L1/L2/L3 state lines via BSX.Lua.UI/5 with zero disk writes.
+-- Pushes light state directly via native game.photo.set_light / set_lantern_suppressed.
 
 local M = {}
 
@@ -76,14 +76,6 @@ local function tr_list(keys, fallback)
   return fallback
 end
 
-local function emit_ram(sub, val)
-  if S.ctx and S.ctx.emit_ram then
-    S.ctx.emit_ram(sub, val)
-  elseif S.bsx and S.bsx.bus and S.bsx.bus.emit then
-    pcall(S.bsx.bus.emit, "photo_pose:ram." .. sub, tostring(val))
-  end
-end
-
 local function world_ready()
   return S.ctx and S.ctx.is_world_ready and S.ctx.is_world_ready() or false
 end
@@ -92,28 +84,46 @@ local function toast(msg, lvl)
   if S.ctx and S.ctx.toast then S.ctx.toast(msg, lvl) end
 end
 
+local function push_light_native(idx)
+  if not (world_ready() and S.game and S.game.photo and S.game.photo.set_light) then return end
+  local l = S.lights[idx]
+  if not l then return end
+  pcall(S.game.photo.set_light, idx, {
+    enabled = l.enabled == true,
+    kind = math.floor(clamp(l.kind, 0, 4)),
+    pos = { l.pos[1], l.pos[2], l.pos[3] },
+    r = math.floor(clamp(l.r, 0, 255) + 0.5),
+    g = math.floor(clamp(l.g, 0, 255) + 0.5),
+    b = math.floor(clamp(l.b, 0, 255) + 0.5),
+    intensity = clamp(l.intensity, 0.0, 150.0),
+    range = clamp(l.range, 0.5, 50.0),
+    softness = clamp(l.soft_width, 0.01, 3.0),
+    width = clamp(l.soft_width, 0.05, 6.0),
+    height = clamp(l.height, 0.10, 6.0),
+    yaw = clamp(l.yaw, -180.0, 180.0),
+    pitch = clamp(l.pitch, -89.0, 89.0),
+    two_side = l.two_side == true,
+  })
+end
+
+local function push_lantern_native()
+  if not (world_ready() and S.game and S.game.photo and S.game.photo.set_lantern_suppressed) then return end
+  pcall(S.game.photo.set_lantern_suppressed, S.disable_lantern == true)
+end
+
 local function rgb_hex(r, g, b)
   return string.format("#%02X%02X%02XFF", math.floor(clamp(r, 0, 255) + 0.5), math.floor(clamp(g, 0, 255) + 0.5), math.floor(clamp(b, 0, 255) + 0.5))
 end
 
 function M.format_wire(idx, l)
   if not l or not l.enabled then return string.format("L%d: OFF", idx) end
-  local soft = clamp(l.soft_width, 0.05, 3.0)
-  local wid = clamp(l.soft_width, 0.10, 6.0)
-  local hgt = clamp(l.height, 0.10, 6.0)
-  return string.format(
-    "L%d:1,%d,%.2f,%.2f,%.2f,%d,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.1f,%.1f,%d",
-    idx, math.floor(clamp(l.kind, 0, 4)),
-    l.pos[1], l.pos[2], l.pos[3],
-    math.floor(clamp(l.r, 0, 255) + 0.5), math.floor(clamp(l.g, 0, 255) + 0.5), math.floor(clamp(l.b, 0, 255) + 0.5),
-    clamp(l.intensity, 0.0, 150.0), clamp(l.range, 0.5, 50.0),
-    soft, wid, hgt, clamp(l.yaw, -180.0, 180.0), clamp(l.pitch, -89.0, 89.0), l.two_side and 1 or 0
-  )
+  local kind_label = KIND_NAMES[math.floor(clamp(l.kind, 0, 4)) + 1] or "Light"
+  return string.format("L%d: %s I=%.1f R=%.1fm", idx, kind_label, clamp(l.intensity, 0.0, 150.0), clamp(l.range, 0.5, 50.0))
 end
 
 local function update_wire(idx)
+  push_light_native(idx)
   local wire = M.format_wire(idx, S.lights[idx])
-  emit_ram("light", wire)
   if not S.panel then return end
   local wid = S.W["l" .. tostring(idx)]
   if wid then S.panel:set_text(wid, wire) end
@@ -123,9 +133,9 @@ local function update_all_wires()
   for i = 1, 3 do update_wire(i) end
 end
 
-function M.emit_ram_all()
-  for i = 1, 3 do emit_ram("light", M.format_wire(i, S.lights[i])) end
-  emit_ram("lantern", S.disable_lantern and "1" or "0")
+function M.on_world_ready()
+  update_all_wires()
+  push_lantern_native()
 end
 
 function M.set_translator(t)
@@ -262,13 +272,13 @@ end
 function M.reset_on_world_leave()
   S.drag, S.hover_idx, S.hover_axis, S.prev_mleft = nil, 0, 0, false
   S.disable_lantern = false
-  emit_ram("lantern", "0")
   for i = 1, 3 do
     S.lights[i].enabled = false
     S.lights[i].has_pos = false
     S.lights[i].off = { 0.0, 0.0, 0.0 }
   end
   sync_widgets(); update_all_wires()
+  push_lantern_native()
 end
 
 local GIZMO_AXES = {
@@ -605,7 +615,7 @@ function M.build_ui(target_panel)
   W.disable_lantern = lp:checkbox(tr("cb.l_lan"), S.disable_lantern, function(on)
     if S.suppress then return end
     S.disable_lantern = (on == true)
-    emit_ram("lantern", S.disable_lantern and "1" or "0")
+    push_lantern_native()
   end)
   W.active_combo = lp:combo(tr("c.l_act"), light_names, S.active_idx, function(idx)
     if S.suppress then return end
@@ -732,7 +742,7 @@ function M.setup(bsx, game, gmath, ctx)
   S.use_sec = (type(ctx) == "table" and ctx.panel ~= nil)
   S.panel = S.use_sec and ctx.panel or bsx.ui.panel(tr("t.lw"))
   M.build_ui(S.panel)
-  emit_ram("lantern", S.disable_lantern and "1" or "0")
+  push_lantern_native()
 end
 
 function M.export_state()
@@ -817,7 +827,7 @@ function M.import_state(tbl)
   end
 
   sync_widgets(); update_all_wires()
-  emit_ram("lantern", S.disable_lantern and "1" or "0")
+  push_lantern_native()
   return true
 end
 

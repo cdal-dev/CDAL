@@ -223,6 +223,7 @@ public:
                 {"physics", nullptr, 0, false},
                 {"combat", nullptr, 0, false},
                 {"camera", nullptr, 0, false},
+                {"photo", nullptr, 0, false},
                 {"server_stats", nullptr, 0, true},
                 {"server_commands", nullptr, 0, true},
             };
@@ -234,7 +235,7 @@ public:
                 }
                 if (!match) {
                     throw std::runtime_error("unknown uses capability '" + u + "'; nearest valid capability is '" +
-                        settings::nearest(u, {"player", "snapshots", "positions", "inventory", "definitions", "world", "bus", "ui", "hud", "blood", "physics", "combat", "camera", "server_stats", "server_commands"}) + "'");
+                        settings::nearest(u, {"player", "snapshots", "positions", "inventory", "definitions", "world", "bus", "ui", "hud", "blood", "physics", "combat", "camera", "photo", "server_stats", "server_commands"}) + "'");
                 }
                 if (match->needs_changes && !m.changes)
                     throw std::runtime_error("uses '" + u + "' requires changes: true");

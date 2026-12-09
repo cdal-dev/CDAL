@@ -1139,7 +1139,7 @@ fn validate_script_manifest(root: &Path, s: &features::Script, api: u32) -> Opti
     ];
     const VALID_CAPS: &[&str] = &[
         "player", "snapshots", "positions", "inventory", "definitions", "world",
-        "bus", "ui", "hud", "blood", "physics", "combat", "camera",
+        "bus", "ui", "hud", "blood", "physics", "combat", "camera", "photo",
         "server_stats", "server_commands",
     ];
     for (k, v) in obj {
@@ -1534,6 +1534,7 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
         .any(|ev| lua_text.contains(&format!("\"{ev}\"")) || lua_text.contains(&format!("'{ev}'")));
     let uses_api9 = lua_text.contains("game.blood.")
         || lua_text.contains("game.physics.")
+        || lua_text.contains("game.photo.")
         || lua_text.contains("game.camera.distance_scale")
         || lua_text.contains("game.camera.set_distance_scale")
         || lua_text.contains("game.camera.offset")
@@ -1568,7 +1569,12 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
         || lua_text.contains("game.hooks.add")
         || lua_text.contains("game.request.")
         || lua_text.contains("game.weather.scale_")
-        || lua_text.contains("game.weather.reset_");
+        || lua_text.contains("game.weather.reset_")
+        || lua_text.contains("game.photo.play_pose")
+        || lua_text.contains("game.photo.stop_pose")
+        || lua_text.contains("game.photo.set_")
+        || lua_text.contains("game.photo.clear_")
+        || lua_text.contains("game.photo.reset");
     let uses_native = lua_text.contains("require('ffi')")
         || lua_text.contains("require(\"ffi\")")
         || lua_text.contains("cdal.patch")
@@ -1580,9 +1586,9 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
     let mut tier_errs: Vec<String> = Vec::new();
     let mut tier_locs: Vec<String> = vec!["script.json".into()];
     if uses_api9 && api < 9 {
-        api_errs.push("Lua API 9 helpers (game.blood, game.physics, camera rig/offset/turn_speed, gamepad_camera, native HUD controls, and API 9 hook channels) require \"lua_api\": 9".into());
+        api_errs.push("Lua API 9 helpers (game.blood, game.physics, game.photo, camera rig/offset/turn_speed, gamepad_camera, native HUD controls, and API 9 hook channels) require \"lua_api\": 9".into());
         api_locs.extend(find_lua_locs(&lua_sources, &[
-            "game.blood.", "game.physics.",
+            "game.blood.", "game.physics.", "game.photo.",
             "game.camera.distance_scale", "game.camera.set_distance_scale",
             "game.camera.offset", "game.camera.set_offset",
             "game.camera.turn_speed", "game.camera.set_turn_speed",
@@ -1684,6 +1690,8 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
             "game.vfx.", "game.render.set_", "game.render.reset_",
             "game.inventory.add", "game.inventory.remove",
             "game.request.", "game.weather.scale_", "game.weather.reset_",
+            "game.photo.play_pose", "game.photo.stop_pose", "game.photo.set_",
+            "game.photo.clear_", "game.photo.reset",
         ]));
     }
     if uses_server_cmd && !lua_uses_has(&s.uses, "server_commands") && s.needs_ids.is_empty() && api >= 4 {

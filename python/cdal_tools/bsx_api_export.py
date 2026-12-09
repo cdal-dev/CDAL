@@ -69,6 +69,7 @@ CAPABILITY_DOCS = {
     "physics": "Havok destruction debris persistence/limits, NPC collision toggle, ragdoll tuning, and direct ragdoll presets (Lua API 9+).",
     "combat": "Combat speed/damage/hitstop/groggy/buff/audio/render APIs (Lua API 8+).",
     "camera": "Third-person camera rig distance, offsets, turn speed, damping, smoothing, sway, and toggles (Lua API 9+).",
+    "photo": "Photo Studio pose playback, facial expressions, look-at, character transform, 19-bone gizmo and IK, cloth/wind, local time scale, and studio lighting (Lua API 9+).",
     "server_stats": "Server-thread stat deltas (requires changes=true and [Lua] ServerCommands=1).",
     "server_commands": "Server-thread gameplay/movement/camera/world/UI commands (requires changes=true and [Lua] ServerCommands=1).",
 }
@@ -131,6 +132,12 @@ def _infer_tier(summary: str, name: str) -> str:
         "game.physics.apply_ragdoll_impulse", "game.physics.blast_ragdolls", "game.physics.wake_area",
         "game.physics.break_radius", "game.physics.blast_bodies", "game.physics.vortex_step",
         "game.physics.antigrav_pulse", "game.physics.apply_bone_impulse",
+        "game.photo.play_pose", "game.photo.stop_pose", "game.photo.set_pose_control",
+        "game.photo.set_expression", "game.photo.set_look_at", "game.photo.set_character_transform",
+        "game.photo.set_idle_props", "game.photo.set_bone_gizmo", "game.photo.clear_bones",
+        "game.photo.set_ik_target", "game.photo.clear_ik", "game.photo.set_cloth",
+        "game.photo.reset_cloth", "game.photo.set_world_speed", "game.photo.set_light",
+        "game.photo.set_lantern_suppressed", "game.photo.reset",
         "vfx_handle:set_pos", "vfx_handle:set_transform", "vfx_handle:set_speed",
         "vfx_handle:pause", "vfx_handle:resume", "vfx_handle:restart",
         "vfx_handle:set_looping", "vfx_handle:stop",
@@ -149,7 +156,7 @@ def _infer_requires(name: str, category: str, summary: str, tier: str, lua_api: 
     """Infer manifest `uses`, min Lua API, INI switches, and tier flags for Studio guidance."""
     m = re.search(r"(\d+)", lua_api)
     min_api = int(m.group(1)) if m else 1
-    if category in {"game.blood", "game.physics"}:
+    if category in {"game.blood", "game.physics", "game.photo"}:
         min_api = max(min_api, 9)
     elif category in {"game.combat", "game.audio", "game.render"}:
         min_api = max(min_api, 8)
@@ -189,6 +196,8 @@ def _infer_requires(name: str, category: str, summary: str, tier: str, lua_api: 
         add_use("blood")
     if category == "game.physics":
         add_use("physics")
+    if category == "game.photo":
+        add_use("photo")
     if name in {
         "game.ui.letterbox", "game.ui.set_letterbox", "game.ui.hud_elements",
         "game.ui.hud_element", "game.ui.set_hud_element", "game.ui.add_class",

@@ -4,6 +4,7 @@
 #include "service.h"
 #include <bsx/status.h>
 #include <bsx/world.h>
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -888,6 +889,119 @@ struct DestructiblePropEntry {
     std::string prefab_path;
 };
 
+struct PhotoAvailabilityConfig {
+    bool poses = false;
+    bool expressions = false;
+    bool look_at = false;
+    bool transform = false;
+    bool idle_props = false;
+    bool bones = false;
+    bool cloth = false;
+    bool world_speed = false;
+    bool lights = false;
+};
+
+struct PhotoStatusConfig {
+    bool pose_active = false;
+    bool pose_paused = false;
+    float pose_speed = 1.0f;
+    float pose_time_sec = 0.0f;
+    float pose_duration_sec = 0.0f;
+    float scrub_norm = 0.0f;
+    std::string clip_path;
+    std::string clip_status{"idle"};
+    std::string clip_error;
+    int32_t expression_idx = 0;
+    int32_t look_at_mode = 0;
+    float look_at_strength = 1.0f;
+    bool hide_idle_props = false;
+    float yaw_deg = 0.0f;
+    float offset_x = 0.0f;
+    float offset_z = 0.0f;
+    bool world_frozen = false;
+    float world_speed = 1.0f;
+    bool cloth_freeze = false;
+    bool cloth_wind_override = false;
+    float cloth_wind_dir_deg = 90.0f;
+    float cloth_wind_speed = 8.0f;
+    float cloth_wind_lift = 0.0f;
+    bool cloth_gravity_override = false;
+    float cloth_gravity_scale = 1.0f;
+    bool gizmo_active = false;
+    bool anatomical_limits = true;
+    int32_t selected_bone = 4;
+    bool lantern_suppressed = false;
+    std::array<bool, 3> light_enabled{};
+};
+
+struct PhotoVec3 {
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+};
+
+struct PhotoBonesConfig {
+    bool valid = false;
+    uint32_t resolved_count = 0;
+    int32_t selected_slot = 4;
+    std::array<PhotoVec3, 19> positions{};
+    PhotoVec3 sel_x{1.0f, 0.0f, 0.0f};
+    PhotoVec3 sel_y{0.0f, 1.0f, 0.0f};
+    PhotoVec3 sel_z{0.0f, 0.0f, 1.0f};
+    uint64_t seq = 0;
+};
+
+struct PhotoBoneGizmoConfig {
+    bool has_visible = false;
+    bool visible = false;
+    bool has_selected_bone = false;
+    int32_t selected_bone = 4;
+    bool has_anatomical_limits = false;
+    bool anatomical_limits = true;
+    bool has_bone_pyr = false;
+    int32_t pyr_bone = 4;
+    float pitch_deg = 0.0f;
+    float yaw_deg = 0.0f;
+    float roll_deg = 0.0f;
+    uint32_t bone_pyr_mask = 0;
+    std::array<std::array<float, 3>, 19> bone_pyr{};
+    bool has_root_offset = false;
+    float root_x = 0.0f;
+    float root_y = 0.0f;
+    float root_z = 0.0f;
+};
+
+struct PhotoClothConfig {
+    bool has_freeze = false;
+    bool freeze = false;
+    bool has_wind = false;
+    bool wind_override = false;
+    float wind_dir_deg = 90.0f;
+    float wind_speed = 8.0f;
+    float wind_lift = 0.0f;
+    bool has_gravity = false;
+    bool gravity_override = false;
+    float gravity_scale = 1.0f;
+    bool reset_cloth = false;
+};
+
+struct PhotoLightConfig {
+    bool enabled = false;
+    int32_t kind = 0;
+    float pos[3]{};
+    uint8_t r = 255;
+    uint8_t g = 255;
+    uint8_t b = 255;
+    float intensity = 12.0f;
+    float range = 10.0f;
+    float softness = 0.35f;
+    float width = 1.2f;
+    float height = 1.0f;
+    float yaw_deg = 0.0f;
+    float pitch_deg = 0.0f;
+    bool two_side = true;
+};
+
 // Host adapters; opaque patch lifetimes stay in Script, never in Lua.
 struct Requirements {
     void* user = nullptr;
@@ -1545,6 +1659,38 @@ struct Requirements {
     // Lua API 9+ runtime cleanup callbacks for reset/pause/reload (append-only)
     void (*reset_ragdoll_runtime)(void*) = nullptr;
     void (*reset_physics_runtime)(void*) = nullptr;
+    // Lua API 9+ native Photo Studio callbacks (append-only)
+    PhotoAvailabilityConfig (*photo_availability)(void*) = nullptr;
+    PhotoStatusConfig (*photo_status)(void*) = nullptr;
+    PhotoBonesConfig (*photo_bones)(void*) = nullptr;
+    bool (*photo_play_pose)(void*, std::string_view clip_path,
+                            bool has_speed, float speed,
+                            bool has_paused, bool paused,
+                            std::string& error) = nullptr;
+    bool (*photo_stop_pose)(void*, std::string& error) = nullptr;
+    bool (*photo_set_pose_control)(void*, bool has_paused, bool paused,
+                                   bool has_speed, float speed,
+                                   bool has_scrub, float scrub_norm,
+                                   std::string& error) = nullptr;
+    bool (*photo_set_expression)(void*, int32_t expr_idx, std::string& error) = nullptr;
+    bool (*photo_set_look_at)(void*, int32_t mode, bool has_strength, float strength, std::string& error) = nullptr;
+    bool (*photo_set_character_transform)(void*, bool has_yaw, float yaw_deg,
+                                          bool has_ox, float offset_x,
+                                          bool has_oz, float offset_z,
+                                          bool reset_transform, std::string& error) = nullptr;
+    bool (*photo_set_idle_props)(void*, bool has_hide, bool hide, bool clear_now, std::string& error) = nullptr;
+    bool (*photo_set_bone_gizmo)(void*, const PhotoBoneGizmoConfig& upd, std::string& error) = nullptr;
+    bool (*photo_clear_bones)(void*, std::string& error) = nullptr;
+    bool (*photo_set_ik_target)(void*, int32_t chain, float x, float y, float z, std::string& error) = nullptr;
+    bool (*photo_clear_ik)(void*, int32_t chain, std::string& error) = nullptr;
+    bool (*photo_set_cloth)(void*, const PhotoClothConfig& upd, std::string& error) = nullptr;
+    bool (*photo_reset_cloth)(void*, std::string& error) = nullptr;
+    bool (*photo_set_world_speed)(void*, bool active, float speed, bool frozen, std::string& error) = nullptr;
+    bool (*photo_set_light)(void*, int32_t slot, const PhotoLightConfig& state, std::string& error) = nullptr;
+    bool (*photo_set_lantern_suppressed)(void*, bool suppressed, std::string& error) = nullptr;
+    void (*photo_tick)(void*) = nullptr;
+    void (*photo_reset_overrides)(void*, bool restore_live_actor) = nullptr;
+    void (*photo_shutdown)(void*) = nullptr;
 };
 
 Limits configured_limits(const bsx_interface&);

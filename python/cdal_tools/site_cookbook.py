@@ -42,14 +42,14 @@ def build_recipes(root: Path) -> list[dict]:
     return [
         {
             "id": "recipe_photo_studio_pose",
-            "title": "Recipe: Photo Studio Pose (15-Language API 9 Suite + PhotoPoseBridge)",
+            "title": "Recipe: Photo Studio Pose (15-Language API 9 Suite)",
             "category": "Cookbook Recipes",
             "featured": True,
             "kind": "lua",
             "tier": "changes",
             "lua_api": 9,
-            "uses": ["ui", "hud", "camera", "snapshots", "positions", "world", "bus", "server_commands"],
-            "description": "4-tab localized (15-language) Photo Studio suite with 4,806 archive .paa poses, timeline scrub, 23 native emotions, LookAt, 19-bone gizmo and Free-Hand IK, 3 movable Studio Lights, wind/cloth overrides, composition grid, and full-scene JSON presets paired with PhotoPoseBridge over BSX.Lua.Bus/1.",
+            "uses": ["ui", "hud", "camera", "photo", "snapshots", "positions", "world", "server_commands"],
+            "description": "4-tab localized (15-language) Photo Studio suite with 4,806 archive .paa poses, timeline scrub, 23 native emotions, LookAt, 19-bone gizmo and Free-Hand IK, 3 movable Studio Lights, wind/cloth overrides, composition grid, and full-scene JSON presets built on native game.photo.*.",
             "path": "bsx/lua/cookbook/photo_studio_pose",
             "files": psp_files,
         },
@@ -1776,11 +1776,6 @@ def collect_examples(root: Path) -> list[dict]:
         ("world_hud", "World HUD (BSX C++)", "cpp", "bsx/examples/world_hud", [
             ("world_hud.cpp", root / "bsx" / "examples" / "world_hud" / "world_hud.cpp", "cpp"),
         ], "Native C++ BSX plugin consuming BSX.Overlay.UI/1, BSX.World/1, and 15-language BSX.Locale/1 for player coordinates, time-of-day, and weather snapshots."),
-        ("photo_pose_bridge", "Photo Pose Bridge (BSX C++)", "cpp", "bsx/examples/photo_pose_bridge", [
-            ("photo_pose_bridge.cpp", root / "bsx" / "examples" / "photo_pose_bridge" / "photo_pose_bridge.cpp", "cpp"),
-            ("photo_pose_service.h", root / "bsx" / "examples" / "photo_pose_bridge" / "photo_pose_service.h", "cpp"),
-            ("PhotoPoseBridge.dll.ini", root / "bsx" / "examples" / "photo_pose_bridge" / "PhotoPoseBridge.dll.ini", "ini"),
-        ], "Native C++ BSX API 3 Photo Mode bridge pairing with photo_studio_pose over BSX.Lua.Bus/1 and 15-language BSX.Locale/1."),
         ("bsx_selftest", "BSX Selftest (Diagnostics)", "c", "bsx/examples/bsx_selftest", [
             ("bsx_selftest.c", root / "bsx" / "examples" / "bsx_selftest" / "bsx_selftest.c", "c"),
         ], "Comprehensive native diagnostic plugin exercising BSX event streams, snapshot reads, and request tracing."),

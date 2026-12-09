@@ -36,7 +36,7 @@ $Showcase = @(
     @{ Id = "fishing_gathering_qol"; RelPath = "bsx\lua\cookbook\fishing_gathering_qol"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
     @{ Id = "auto_potion_lifesaver"; RelPath = "bsx\lua\cookbook\auto_potion_lifesaver"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
     @{ Id = "godmode_sandbox"; RelPath = "bsx\lua\cookbook\godmode_sandbox"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
-    @{ Id = "photo_studio_pose"; RelPath = "bsx\lua\cookbook\photo_studio_pose"; Version = "1.0.0"; Tier = "Changes + ServerCommands + Native Bridge"; Experimental = $false; BridgeDll = "build\bsx\Release\PhotoPoseBridge.dll"; BridgeIni = "bsx\examples\photo_pose_bridge\PhotoPoseBridge.dll.ini"; PackDir = "bsx\examples\photo_pose_bridge\pack\dist\photo-pose-bridge"; PackName = "photo-pose-bridge" },
+    @{ Id = "photo_studio_pose"; RelPath = "bsx\lua\cookbook\photo_studio_pose"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
     @{ Id = "spellcraft_enchants"; RelPath = "bsx\lua\cookbook\spellcraft_enchants"; Version = "4.0.0"; Tier = "Experimental Test (Changes + ServerCommands)"; Experimental = $true }
 )
 
@@ -72,16 +72,6 @@ IMPORTANT - EXPERIMENTAL TEST NOTICE:
   as an early preview rather than a finished mod.
 "@
     }
-    $extraNote = ""
-    if ($Entry.BridgeDll) {
-        $extraNote = @"
-
-  This archive also includes the companion native bridge plugin and site pack:
-    bin64\BSX\plugins\$(Split-Path -Leaf $Entry.BridgeDll)
-    bin64\BSX\plugins\$(Split-Path -Leaf $Entry.BridgeIni)
-    bin64\CDAL\packs\$($Entry.PackName)\*.cdal
-"@
-    }
     $text = @"
 Showcase BSX Lua Mod: $($Entry.Id) v$($Entry.Version)
 Layer / Permissions : $($Entry.Tier)
@@ -90,7 +80,7 @@ $warn
 Install steps:
   1. Make sure CDAL + BSX + BSX.Lua are installed in Crimson Desert's bin64 folder.
   2. Extract this zip's folders into bin64\ so the script lives at:
-       bin64\BSX\scripts\$($Entry.Id)\script.json$extraNote
+       bin64\BSX\scripts\$($Entry.Id)\script.json
   3. Double-click "bin64\BSX\Approve BSX scripts.cmd" to approve the script and
      enable any required INI settings (including the F10 BSX Overlay for UI mods).
      You can also set [Overlay] Enabled=1 in bin64\BSX\plugins\BSX.Overlay.dll.ini
@@ -117,23 +107,6 @@ foreach ($entry in $Showcase) {
         Copy-Item -Path (Join-Path $srcDir "*") -Destination $destMod -Recurse -Force
         Copy-Item -Path $licensePath -Destination (Join-Path $destMod "LICENSE") -Force
         Copy-Item -Path $noticesPath -Destination (Join-Path $destMod "THIRD_PARTY_NOTICES.md") -Force
-        if ($entry.BridgeDll) {
-            $dllSrc = Join-Path $root $entry.BridgeDll
-            if (-not (Test-Path $dllSrc)) {
-                throw "Missing built companion DLL at $dllSrc (build photo_pose_bridge in Release first)"
-            }
-            $pluginsDst = Join-Path $stage "BSX\plugins"
-            New-Item -ItemType Directory -Force -Path $pluginsDst | Out-Null
-            Copy-Item -Path $dllSrc -Destination $pluginsDst -Force
-            if ($entry.BridgeIni) {
-                Copy-Item -Path (Join-Path $root $entry.BridgeIni) -Destination $pluginsDst -Force
-            }
-            if ($entry.PackDir -and $entry.PackName) {
-                $packDst = Join-Path $stage ("CDAL\packs\" + $entry.PackName)
-                New-Item -ItemType Directory -Force -Path $packDst | Out-Null
-                Copy-Item -Path (Join-Path $root ($entry.PackDir + "\*.cdal")) -Destination $packDst -Force
-            }
-        }
         Write-InstallGuide -TargetPath (Join-Path $destMod "INSTALL.txt") -Entry $entry
 
         $zip = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)

@@ -67,7 +67,7 @@ def assert_registration_coverage(actual, expected, meta):
 # different table already contains a field with the same name.
 MODULE_FIELDS = {
     "address": ["function cdal.address("],
-    "status": ["function cdal.status(", "function game.quests.status(", "function game.blood.status("],
+    "status": ["function cdal.status(", "function game.quests.status(", "function game.blood.status(", "function game.photo.status("],
     "pack": ["function cdal.pack("],
     "patch": ["function cdal.patch("],
     "rule": ["function cdal.rule("],
@@ -306,6 +306,7 @@ MODULE_FIELDS = {
         "function game.skills.reset(",
         "function game.blood.reset(",
         "function game.physics.reset(",
+        "function game.photo.reset(",
     ],
     "wind_scale": ["function game.world.wind_scale("],
     "spawn_actor": ["function game.world.spawn_actor("],
@@ -585,6 +586,25 @@ MODULE_FIELDS = {
     "vortex_step": ["function game.physics.vortex_step("],
     "antigrav_pulse": ["function game.physics.antigrav_pulse("],
     "apply_bone_impulse": ["function game.physics.apply_bone_impulse("],
+    "photo": ["---@field photo BsxPhoto", "game.photo = {}"],
+    "availability": ["function game.photo.availability("],
+    "bones": ["function game.photo.bones("],
+    "play_pose": ["function game.photo.play_pose("],
+    "stop_pose": ["function game.photo.stop_pose("],
+    "set_pose_control": ["function game.photo.set_pose_control("],
+    "set_expression": ["function game.photo.set_expression("],
+    "set_look_at": ["function game.photo.set_look_at("],
+    "set_character_transform": ["function game.photo.set_character_transform("],
+    "set_idle_props": ["function game.photo.set_idle_props("],
+    "set_bone_gizmo": ["function game.photo.set_bone_gizmo("],
+    "clear_bones": ["function game.photo.clear_bones("],
+    "set_ik_target": ["function game.photo.set_ik_target("],
+    "clear_ik": ["function game.photo.clear_ik("],
+    "set_cloth": ["function game.photo.set_cloth("],
+    "reset_cloth": ["function game.photo.reset_cloth("],
+    "set_world_speed": ["function game.photo.set_world_speed("],
+    "set_light": ["function game.photo.set_light("],
+    "set_lantern_suppressed": ["function game.photo.set_lantern_suppressed("],
 }
 
 SANDBOX_FIELDS = {
@@ -705,7 +725,7 @@ def test_registered_tables_and_functions_are_typed():
         assert_registration_coverage(registrations(text), expected, meta)
     assert_registration_coverage(sandbox_names, SANDBOX_FIELDS, meta)
     for text, expected, repeated in [
-        (modules, MODULE_FIELDS, {"mem": 2, "config": 2, "list": 4, "add": 3, "equip": 2, "unequip": 2, "find": 9, "info": 9, "status": 3, "active": 3, "remove": 2, "available": 2, "catalog": 2, "reset": 3, "__call": 3, "__metatable": 3}),
+        (modules, MODULE_FIELDS, {"mem": 2, "config": 2, "list": 4, "add": 3, "equip": 2, "unequip": 2, "find": 9, "info": 9, "status": 4, "active": 3, "remove": 2, "available": 2, "catalog": 2, "reset": 4, "__call": 3, "__metatable": 3}),
         (sandbox, SANDBOX_FIELDS, {"require": 2}), (save, SAVE_FIELDS, {}),  # native or folder require
         (bus, BUS_FIELDS, {}),
         (ui, UI_FIELDS, {}),

@@ -141,7 +141,8 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     "game.audio",
     "game.render",
     "game.blood",
-    "game.physics"
+    "game.physics",
+    "game.photo"
   ],
   "events": [
     {
@@ -563,6 +564,10 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "doc": "Third-person camera rig distance, offsets, turn speed, damping, smoothing, sway, and toggles (Lua API 9+)."
     },
     {
+      "name": "photo",
+      "doc": "Photo Studio pose playback, facial expressions, look-at, character transform, 19-bone gizmo and IK, cloth/wind, local time scale, and studio lighting (Lua API 9+)."
+    },
+    {
       "name": "server_stats",
       "doc": "Server-thread stat deltas (requires changes=true and [Lua] ServerCommands=1)."
     },
@@ -774,6 +779,12 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game.physics",
       "type": "BsxPhysics",
       "doc": "Lua API 9+, destruction persistence/lifetime, NPC collision, and ragdoll controls.",
+      "category": "game"
+    },
+    {
+      "name": "game.photo",
+      "type": "BsxPhoto",
+      "doc": "Lua API 9+, native Photo Studio posing, expressions, look-at, 19-bone gizmo/IK, cloth/wind, local time scale, and studio lights.",
       "category": "game"
     },
     {
@@ -23957,6 +23968,779 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "doc": ""
         }
       ]
+    },
+    {
+      "name": "game.photo.availability",
+      "category": "game.photo",
+      "detail": "() -> BsxPhotoAvailability?, string?",
+      "doc": "Read Photo Studio feature availability flags on the active game build. Safe-tier, Lua API 9+.",
+      "insert": "game.photo.availability()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxPhotoAvailability?",
+          "name": "avail",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.status",
+      "category": "game.photo",
+      "detail": "() -> BsxPhotoStatus?, string?",
+      "doc": "Read live Photo Studio pose, bone gizmo, cloth, time-scale, and light state. Safe-tier, Lua API 9+.",
+      "insert": "game.photo.status()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxPhotoStatus?",
+          "name": "status",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.bones",
+      "category": "game.photo",
+      "detail": "() -> BsxPhotoBones?, string?",
+      "doc": "Read resolved world-space bone positions and selected bone basis axes from `CharacterScene::LocalToModel`. Safe-tier, Lua API 9+.",
+      "insert": "game.photo.bones()",
+      "tier": "safe",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxPhotoBones?",
+          "name": "bones",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.play_pose",
+      "category": "game.photo",
+      "detail": "(clip_path, opts?) -> boolean?, string?",
+      "doc": "Play an archive `.paa` pose clip on the controlled player (`character/motion/...`) and lock base animation layers (`uses: [\"photo\"]`). Changes approval, Lua API 9+.",
+      "insert": "game.photo.play_pose(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "clip_path",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "opts?",
+          "type": "BsxPhotoPoseOpts",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.stop_pose",
+      "category": "game.photo",
+      "detail": "() -> boolean?, string?",
+      "doc": "Stop active Photo Studio pose playback and restore normal animation layers (`uses: [\"photo\"]`). Changes approval, Lua API 9+.",
+      "insert": "game.photo.stop_pose()",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.set_pose_control",
+      "category": "game.photo",
+      "detail": "(opts) -> boolean?, string?",
+      "doc": "Update pose pause state, playback speed multiplier (`0.0..2.0`), or normalized timeline scrub (`0.0..1.0`) (`uses: [\"photo\"]`). Changes approval, Lua API 9+.",
+      "insert": "game.photo.set_pose_control(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "opts",
+          "type": "BsxPhotoPoseControlOpts",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.set_expression",
+      "category": "game.photo",
+      "detail": "(expr) -> boolean?, string?",
+      "doc": "Apply a facial expression by 0-based index (`0..22`) or emotion name string (`uses: [\"photo\"]`). Changes approval, Lua API 9+.",
+      "insert": "game.photo.set_expression(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "expr",
+          "type": "integer|string",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.set_look_at",
+      "category": "game.photo",
+      "detail": "(mode, strength?) -> boolean?, string?",
+      "doc": "Set procedural camera Look-At mode (`0..3` or `\"off\"|\"eyes\"|\"head\"|\"all\"`) and blend strength (`0.0..1.0`) (`uses: [\"photo\"]`). Changes approval, Lua API 9+.",
+      "insert": "game.photo.set_look_at(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "mode",
+          "type": "integer|string",
+          "doc": ""
+        },
+        {
+          "name": "strength?",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.set_character_transform",
+      "category": "game.photo",
+      "detail": "(opts) -> boolean?, string?",
+      "doc": "Adjust character relative facing yaw and XZ studio offsets, or reset transform (`uses: [\"photo\"]`). Changes approval, Lua API 9+.",
+      "insert": "game.photo.set_character_transform(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "opts",
+          "type": "BsxPhotoTransformOpts",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.set_idle_props",
+      "category": "game.photo",
+      "detail": "(opts) -> boolean?, string?",
+      "doc": "Configure idle attachment prop suppression and optionally clear active idle props immediately (`uses: [\"photo\"]`). Changes approval, Lua API 9+.",
+      "insert": "game.photo.set_idle_props(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "opts",
+          "type": "BsxPhotoIdlePropsOpts",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.set_bone_gizmo",
+      "category": "game.photo",
+      "detail": "(opts) -> boolean?, string?",
+      "doc": "Update 3D bone gizmo visibility, selected bone (`1..19`), anatomical clamping, single/bulk bone PYR angles, and root offsets (`uses: [\"photo\"]`). Changes approval, Lua API 9+.",
+      "insert": "game.photo.set_bone_gizmo(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "opts",
+          "type": "BsxPhotoBoneGizmoOpts",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.clear_bones",
+      "category": "game.photo",
+      "detail": "() -> boolean?, string?",
+      "doc": "Clear all bone rotation and root offset overrides while leaving gizmo visibility unchanged (`uses: [\"photo\"]`). Changes approval, Lua API 9+.",
+      "insert": "game.photo.clear_bones()",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.set_ik_target",
+      "category": "game.photo",
+      "detail": "(chain, x, y, z) -> boolean?, string?",
+      "doc": "Pin a 2-bone Free-Hand IK chain (`1..5`: Head, L Hand, R Hand, L Foot, R Foot) to a world-space target (`uses: [\"photo\"]`). Changes approval, Lua API 9+.",
+      "insert": "game.photo.set_ik_target(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "chain",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "z",
+          "type": "number",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.clear_ik",
+      "category": "game.photo",
+      "detail": "(chain?) -> boolean?, string?",
+      "doc": "Clear a single Free-Hand IK chain (`1..5`) or all chains when `chain` is `nil` (`uses: [\"photo\"]`). Changes approval, Lua API 9+.",
+      "insert": "game.photo.clear_ik(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "chain?",
+          "type": "integer",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.set_cloth",
+      "category": "game.photo",
+      "detail": "(opts) -> boolean?, string?",
+      "doc": "Configure player cloth freeze, localized wind vector, gravity scale, or cloth reset pulse (`uses: [\"photo\"]`). Changes approval, Lua API 9+.",
+      "insert": "game.photo.set_cloth(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "opts",
+          "type": "BsxPhotoClothOpts",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.reset_cloth",
+      "category": "game.photo",
+      "detail": "() -> boolean?, string?",
+      "doc": "Reset all cloth and wind overrides and pulse native cloth simulation recovery (`uses: [\"photo\"]`). Changes approval, Lua API 9+.",
+      "insert": "game.photo.reset_cloth()",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.set_world_speed",
+      "category": "game.photo",
+      "detail": "(speed?, frozen?) -> boolean?, string?",
+      "doc": "Set Photo Studio local world time-scale multiplier (`0.0..3.0`) and optional zero-dt freeze (`uses: [\"photo\"]`). Changes approval, Lua API 9+.",
+      "insert": "game.photo.set_world_speed(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "speed?",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "frozen?",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.set_light",
+      "category": "game.photo",
+      "detail": "(slot, opts) -> boolean?, string?",
+      "doc": "Configure one of the 3 Photo Studio injected light rigs (`slot` `1..3`) (`uses: [\"photo\"]`). Changes approval, Lua API 9+.",
+      "insert": "game.photo.set_light(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "slot",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "opts",
+          "type": "BsxPhotoLightOpts",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.set_lantern_suppressed",
+      "category": "game.photo",
+      "detail": "(suppressed) -> boolean?, string?",
+      "doc": "Enable or disable waist lantern light suppression near the controlled player (`uses: [\"photo\"]`). Changes approval, Lua API 9+.",
+      "insert": "game.photo.set_lantern_suppressed(",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [
+        {
+          "name": "suppressed",
+          "type": "boolean",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "game.photo.reset",
+      "category": "game.photo",
+      "detail": "() -> boolean?, string?",
+      "doc": "Revert all native Photo Studio overrides owned by the active host (`uses: [\"photo\"]`). Changes approval, Lua API 9+.",
+      "insert": "game.photo.reset()",
+      "tier": "changes",
+      "luaApi": "Lua API 9+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "photo"
+        ],
+        "ini": [],
+        "changes": true,
+        "native": false,
+        "minApi": 9
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean?",
+          "name": "ok",
+          "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
+        }
+      ]
     }
   ],
   "classes": {
@@ -29313,6 +30097,557 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         }
       ]
     },
+    "BsxPhotoAvailability": {
+      "base": "",
+      "doc": "Lua API 9+, feature readiness flags for Photo Studio native subsystems.",
+      "fields": [
+        {
+          "name": "poses",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "expressions",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "look_at",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "transform",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "idle_props",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "bones",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "cloth",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "world_speed",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "lights",
+          "type": "boolean",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxPhotoStatus": {
+      "base": "",
+      "doc": "Lua API 9+, live Photo Studio runtime state snapshot.",
+      "fields": [
+        {
+          "name": "pose_active",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "pose_paused",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "pose_speed",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "pose_time_sec",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "pose_duration_sec",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "scrub_norm",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "clip_path",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "clip_status",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "clip_error",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "expression_idx",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "look_at_mode",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "look_at_strength",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "hide_idle_props",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "yaw_deg",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "offset_x",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "offset_z",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "world_frozen",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "world_speed",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "cloth_freeze",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "cloth_wind_override",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "cloth_wind_dir_deg",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "cloth_wind_speed",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "cloth_wind_lift",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "cloth_gravity_override",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "cloth_gravity_scale",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "gizmo_active",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "anatomical_limits",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "selected_bone",
+          "type": "integer",
+          "doc": "Active 1-based bone slot (`1..19`)."
+        },
+        {
+          "name": "lantern_suppressed",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "light_enabled",
+          "type": "boolean[]",
+          "doc": "3-element array `[1..3]`."
+        }
+      ]
+    },
+    "BsxPhotoBones": {
+      "base": "",
+      "doc": "Lua API 9+, world-space bone positions and selected basis vectors from `CharacterScene::LocalToModel`.",
+      "fields": [
+        {
+          "name": "valid",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "resolved_count",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "selected_slot",
+          "type": "integer",
+          "doc": "Active 1-based bone slot (`1..19`)."
+        },
+        {
+          "name": "seq",
+          "type": "integer",
+          "doc": ""
+        },
+        {
+          "name": "positions",
+          "type": "BsxVec3[]",
+          "doc": "19-element array `[1..19]` of bone world positions."
+        },
+        {
+          "name": "sel_x",
+          "type": "BsxVec3",
+          "doc": ""
+        },
+        {
+          "name": "sel_y",
+          "type": "BsxVec3",
+          "doc": ""
+        },
+        {
+          "name": "sel_z",
+          "type": "BsxVec3",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxPhotoPoseOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options for `game.photo.play_pose(...)`.",
+      "fields": [
+        {
+          "name": "clip_path?",
+          "type": "string",
+          "doc": "Required when passing an options table directly."
+        },
+        {
+          "name": "speed?",
+          "type": "number",
+          "doc": "Playback multiplier (`0.0..2.0`)."
+        },
+        {
+          "name": "paused?",
+          "type": "boolean",
+          "doc": "When `true`, starts paused at frame 0."
+        }
+      ]
+    },
+    "BsxPhotoPoseControlOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options for `game.photo.set_pose_control(opts)`.",
+      "fields": [
+        {
+          "name": "paused?",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "speed?",
+          "type": "number",
+          "doc": "Playback multiplier (`0.0..2.0`)."
+        },
+        {
+          "name": "scrub?",
+          "type": "number",
+          "doc": "Normalized timeline position (`0.0..1.0`)."
+        }
+      ]
+    },
+    "BsxPhotoTransformOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options for `game.photo.set_character_transform(opts)`.",
+      "fields": [
+        {
+          "name": "yaw?",
+          "type": "number",
+          "doc": "Character facing yaw in degrees (`-180.0..180.0`)."
+        },
+        {
+          "name": "offset_x?",
+          "type": "number",
+          "doc": "Local right offset in meters (`-4.0..4.0`)."
+        },
+        {
+          "name": "offset_z?",
+          "type": "number",
+          "doc": "Local forward offset in meters (`-4.0..4.0`)."
+        },
+        {
+          "name": "reset?",
+          "type": "boolean",
+          "doc": "When `true`, reverts yaw and XZ offsets."
+        }
+      ]
+    },
+    "BsxPhotoIdlePropsOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options for `game.photo.set_idle_props(opts)`.",
+      "fields": [
+        {
+          "name": "hide?",
+          "type": "boolean",
+          "doc": "Suppress idle attachment props on the controlled player."
+        },
+        {
+          "name": "clear_now?",
+          "type": "boolean",
+          "doc": "Detach active idle props immediately."
+        }
+      ]
+    },
+    "BsxPhotoBoneGizmoOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options for `game.photo.set_bone_gizmo(opts)`.",
+      "fields": [
+        {
+          "name": "visible?",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "selected_bone?",
+          "type": "integer",
+          "doc": "1-based bone slot (`1..19`)."
+        },
+        {
+          "name": "anatomical_limits?",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "bone?",
+          "type": "integer",
+          "doc": "Single-bone 1-based slot (`1..19`) paired with `pitch`/`yaw`/`roll`."
+        },
+        {
+          "name": "pitch?",
+          "type": "number",
+          "doc": "Degrees (`-180.0..180.0`)."
+        },
+        {
+          "name": "yaw?",
+          "type": "number",
+          "doc": "Degrees (`-180.0..180.0`)."
+        },
+        {
+          "name": "roll?",
+          "type": "number",
+          "doc": "Degrees (`-180.0..180.0`)."
+        },
+        {
+          "name": "bones?",
+          "type": "number[][]",
+          "doc": "Sparse or 19-entry map `{[1..19] = {pitch, yaw, roll}}`."
+        },
+        {
+          "name": "root_x?",
+          "type": "number",
+          "doc": "Root X offset in meters (`-1.5..1.5`)."
+        },
+        {
+          "name": "root_y?",
+          "type": "number",
+          "doc": "Root Y offset in meters (`-1.5..1.5`)."
+        },
+        {
+          "name": "root_z?",
+          "type": "number",
+          "doc": "Root Z offset in meters (`-1.5..1.5`)."
+        }
+      ]
+    },
+    "BsxPhotoClothOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options for `game.photo.set_cloth(opts)`.",
+      "fields": [
+        {
+          "name": "freeze?",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "wind_override?",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "wind_dir_deg?",
+          "type": "number",
+          "doc": "Degrees (`-360.0..360.0`)."
+        },
+        {
+          "name": "wind_speed?",
+          "type": "number",
+          "doc": "Speed (`0.0..50.0`)."
+        },
+        {
+          "name": "wind_lift?",
+          "type": "number",
+          "doc": "Upward lift (`-20.0..20.0`)."
+        },
+        {
+          "name": "gravity_override?",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "gravity_scale?",
+          "type": "number",
+          "doc": "Multiplier (`-5.0..5.0`)."
+        },
+        {
+          "name": "reset_cloth?",
+          "type": "boolean",
+          "doc": "Pulse cloth simulation reset frames."
+        }
+      ]
+    },
+    "BsxPhotoWorldSpeedOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options for `game.photo.set_world_speed(opts)`.",
+      "fields": [
+        {
+          "name": "active?",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "speed?",
+          "type": "number",
+          "doc": "Local time scale multiplier (`0.0..3.0`)."
+        },
+        {
+          "name": "frozen?",
+          "type": "boolean",
+          "doc": ""
+        }
+      ]
+    },
+    "BsxPhotoLightOpts": {
+      "base": "",
+      "doc": "Lua API 9+, options for `game.photo.set_light(slot, opts)`.",
+      "fields": [
+        {
+          "name": "enabled?",
+          "type": "boolean",
+          "doc": ""
+        },
+        {
+          "name": "kind?",
+          "type": "integer",
+          "doc": "Emitter kind (`0..4`: 0 point, 1 rect, 2 disk, 3 tube, 4 sphere)."
+        },
+        {
+          "name": "pos?",
+          "type": "BsxVec3|number[]",
+          "doc": "World position `{x, y, z}` or `{1, 2, 3}`."
+        },
+        {
+          "name": "r?",
+          "type": "integer",
+          "doc": "Red channel (`0..255`)."
+        },
+        {
+          "name": "g?",
+          "type": "integer",
+          "doc": "Green channel (`0..255`)."
+        },
+        {
+          "name": "b?",
+          "type": "integer",
+          "doc": "Blue channel (`0..255`)."
+        },
+        {
+          "name": "intensity?",
+          "type": "number",
+          "doc": "Luminous intensity (`0.0..150.0`)."
+        },
+        {
+          "name": "range?",
+          "type": "number",
+          "doc": "Attenuation range in meters (`0.5..50.0`)."
+        },
+        {
+          "name": "softness?",
+          "type": "number",
+          "doc": "Softness factor (`0.01..3.0`)."
+        },
+        {
+          "name": "width?",
+          "type": "number",
+          "doc": "Area emitter width (`0.05..6.0`)."
+        },
+        {
+          "name": "height?",
+          "type": "number",
+          "doc": "Area emitter height (`0.10..6.0`)."
+        },
+        {
+          "name": "yaw?",
+          "type": "number",
+          "doc": "Aim yaw in degrees (`-180.0..180.0`)."
+        },
+        {
+          "name": "pitch?",
+          "type": "number",
+          "doc": "Aim pitch in degrees (`-89.0..89.0`)."
+        },
+        {
+          "name": "yaw_deg?",
+          "type": "number",
+          "doc": "Alias for `yaw`."
+        },
+        {
+          "name": "pitch_deg?",
+          "type": "number",
+          "doc": "Alias for `pitch`."
+        },
+        {
+          "name": "two_side?",
+          "type": "boolean",
+          "doc": "Double-sided area emission."
+        }
+      ]
+    },
     "BsxGame": {
       "base": "",
       "doc": "Lua API 2+; helpers need the IDs documented in bsx/lua/README.md.",
@@ -29486,6 +30821,11 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "physics",
           "type": "BsxPhysics",
           "doc": "Lua API 9+, destruction persistence/lifetime, NPC collision, and ragdoll controls."
+        },
+        {
+          "name": "photo",
+          "type": "BsxPhoto",
+          "doc": "Lua API 9+, native Photo Studio posing, expressions, look-at, 19-bone gizmo/IK, cloth/wind, local time scale, and studio lights."
         },
         {
           "name": "request",

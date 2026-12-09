@@ -632,6 +632,24 @@ namespace AmmoSave {
     // code: Continuation immediately after the ammunition-saving mod's selected chance lookup. On 2976 the instruction is mov rbx,rax (48 89 C3); on 3392/3424/3446/3460/3462/3479 it is mov rbx,rax (48 8B D8). RAX is the signed lookup result, followed by a nonpositive branch and a random comparison against one million. R8D held the selector before the call, but is volatile afterward. This is a return-address marker, not a callable function. The original mod checks six selectors and substitutes 1000000 at this call. Selector meaning across builds and gameplay effects remain unverified. Used by Weapons and Combat Tweaks (no reload - infinite ammo) (byte pattern; from CDAL's research records, commit f34ba283). On 1.0.0.3840 the instruction after the call is still mov rbx, rax; test rax, rax, the bytes BSX's ammo hook checks. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
     inline constexpr std::uint32_t ChanceLookupReturn = 1560;
 }  // namespace AmmoSave
+namespace AnimPlayRequest {
+    // function: Initializes a 0xA0-byte animation playback request buffer before populating clip and layer parameters. ABI: void __fastcall(void* req_rcx). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t Reset = 6294;
+}  // namespace AnimPlayRequest
+namespace AnimPlayer {
+    // function: Starts playing an AnimPlayRequest on an AnimPlayer layer and returns a playback token in EAX. ABI: int32_t __fastcall(void* ap_rcx, void* req_rdx, uint8_t propagate_r8b). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t PlayLayerClip = 6295;
+    // function: Queued variant of AnimPlayer::PlayLayerClip that marks [ap+0x21]=1 and schedules a clip request. ABI: uint8_t __fastcall(void* ap_rcx, void* req_rdx, uint8_t arg3_r8b). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t PlayLayerClipQueued = 6296;
+    // function: Sets the blend weight of a single AnimPlayer layer in the layer array at [ap+0x1D8]. ABI: void __fastcall(void* ap_rcx, int8_t layerIdx_dl, float weight_xmm2, uint8_t propagate_r9b). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t SetLayerWeight = 6299;
+    // function: Stops playback on an AnimPlayer layer with a blend-out duration. ABI: uint8_t __fastcall(void* ap_rcx, int8_t layerIdx_dl, float fadeOut_xmm2, uint8_t propagate_r9b). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t StopLayer = 6297;
+    // function: Alternate layer stop helper on AnimPlayer taking a signed layer index and flag. ABI: uint8_t __fastcall(void* ap_rcx, int8_t layerIdx_dl, uint8_t flag_r8b). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t StopLayerAlt = 6298;
+    // function: Advances an AnimPlayer instance's active animation layers by dt seconds. ABI: void __fastcall(void* ap_rcx, float dt_xmm1, uint8_t cull_r8b). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t Update = 6318;
+}  // namespace AnimPlayer
 namespace AnimationBlend {
     // function: The blend update Broomy uses so the lean follows the broom speed every frame. Used by Broomy (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t UpdateWeights = 2104;
@@ -644,6 +662,12 @@ namespace AnimationInfo {
     // code: The success return after the speed value list in AnimationInfo::ReadBinary. Used by Wyvern and Blackstar Boost (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation.
     inline constexpr std::uint32_t ReadBinary_SpeedTableEnd = 2263;
 }  // namespace AnimationInfo
+namespace AnimationManager {
+    // function: Requests loading a .paa animation clip by normalized path into a RefCountedHandle. ABI: RefHandle* __fastcall(void* animMgr_rcx, RefHandle* out_rdx, StringStorage* normPath_r8, uint8_t syncFlag_r9b, uint8_t stack20, uint8_t stack28). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t LoadAnimationData = 6293;
+    // data: Address of the global root pointer slot pointing to the subsystem array holding AnimationManager at *([*(AnimationManager::gInstance)+0x18]+0x1018). Dereference twice via the subsystem table to obtain AnimationManager*. Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t gInstance = 6292;
+}  // namespace AnimationManager
 namespace Appearance {
     // function: Equipment-batch operation, separate from retired Appearance::BatchEquip. Checked entries are 0x980A50 on 1.0.0.2976, 0xA81670 on 1.0.0.3392 and 0xA81E70 on 1.0.0.3424. Observed arguments on all three: rcx = equipment context, rdx = writable 32-bit result pointer returned in rax, r8 = old-entry list wrapper, r9 = new-entry list wrapper. It traverses 0xF0-byte entries, compares equipment slots and calls item-copy helpers; its checked stack allocation is 0x1480 bytes. The BatchEquip role and old/new labels are inferred from that traversal and the CrimsonDesertTools BatchEquip anchors, not an RTTI name. Mesh-loading effects and live hook behavior have not been tested in game.
     // Prototype: win64 ptr (ptr equipment_context, out-pointer result, ptr old_entries, ptr new_entries); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
@@ -696,6 +720,10 @@ namespace Appearance {
     inline constexpr std::uint32_t ClearPartVisibilityPriorityForKeys = 1156;
     // code: The first `cmp dword ptr [r14+0x208],0` in Appearance::ClearPartVisibilityPriorityForKeys (+0x2A7), the one right after `test sil,sil; je` and followed by `jne`, `mov dl,1`, `mov rcx,r14` and a call; not the identical compare later at +0x2FD. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t ClearPartVisibilityPriorityForKeys_Check = 2372;
+    // function: Detaches a spawned prefab attachment from a character controller attachment table ([charCtrl+0xE8]). ABI: void __fastcall(void* ctrlE8_rcx, void** strHandle_rdx, uint32_t* sock1_r8, uint32_t* sock2_r9). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t DetachPrefab = 6308;
+    // function: Detaches transition hand props held by an actor appearance/equipment sub-object. ABI: void __fastcall(void* equipComp_rcx, float blendSec_xmm1). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t DetachTransitionProp = 6307;
     // function: Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460; no in-game validation. Four-argument Win64 leaf: RCX = live part-visibility context, RDX = pointer to a u32 IndexedStringA part key, R8 = native PartInOut record, R9B = in/out selector. Returns f32 in XMM0: 0 or 1 for a decision, -1 for no opinion. Reads Visibility (+0x20); 3 or an entry in the context show list (+0x78/+0x80, 16-byte records) returns -1. Selector 0/1 interacts with visibility 0/1/2 and record +3; this byte is not a helmet category. This is the containing function of existing code ID 9, whose identity stays unchanged. Its caller publishes only non-negative results. A controlled-actor/name-filtered result override is a visual-only candidate, not a complete reversible hide-helmet API: missing transitions and cached state still require a proven native rebuild. Do not call from FRAME or retain arguments. See docs/research/APPEARANCE.md. Used by Gear Hider - Equipment Visibility Toggle for Armor Weapon Helmet and More (byte pattern; from CDAL's research records, commit d69c82d7).
     // Prototype: win64 f32 (ptr context, ptr part_key, ptr transition, u8 selector); stack arguments: 0; result: XMM0; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
     inline constexpr std::uint32_t EvaluatePartVisibility = 600;
@@ -1345,6 +1373,10 @@ namespace CharacterRelation {
     inline constexpr std::uint32_t IsFriend = 3212;
 }  // namespace CharacterRelation
 namespace CharacterScene {
+    // function: Converts evaluated local-space bone transforms ([scene+0xD0]+0x10 local SoA q/p/s buffers) into model-space joint matrices ([scene+0x170]). ABI: void __fastcall(void* scene_rcx, float dt_xmm1). Suitable for FunctionHook to inject custom per-bone rotations, IK, and root offsets before world projection. Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t LocalToModel = 6311;
+    // function: Advances character scene bone updates for a model frame step dt (pass non-zero dt during frozen photo mode to keep custom pose/bone/look-at evaluation active). ABI: void __fastcall(void* model_rcx, float dt_xmm1). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t UpdateBones = 6303;
     // code: The 5-byte direct call instruction to ID 6089 (Unclassified::CharacterSceneEventHandlerB_UpdateScene_Callee) at +0x1A2 inside the CharacterSceneManager_UpdateScene event handler (0x322C6E0 on 1.0.0.3850; same containing function as ID 5868 at +0xF6). At this instruction RCX = [RBX+0x1D8]+0x68 (handle slot pointer), XMM1 = XMM6 (float delta time), and R8 = RBX (scene/character object). Thread and standalone invocation contracts are not established; hook on native invocation only. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850; no in-game validation. Used by Two Reasons - Ultimate Full-body Physics (in-game hook seen by the lab collector on 1.0.0.3663).
     inline constexpr std::uint32_t UpdateScene_CalleeCall = 4875;
 }  // namespace CharacterScene
@@ -1916,6 +1948,16 @@ namespace Climate {
     // offset: Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Raw float snow field in the climate: +0x168 on 2976, +0x16C later. The snow getter can further attenuate this value; it is not the final weather intensity or a proven 0..1 value.
     inline constexpr std::uint32_t SnowBase = 456;
 }  // namespace Climate
+namespace ClipNode {
+    // function: Seeks a single animation ClipNode directly to a target playback time in seconds (reads clip duration at [clip+0xF8]). ABI: void __fastcall(void* clipNode_rcx, float timeSec_xmm1). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t Seek = 6310;
+}  // namespace ClipNode
+namespace Cloth {
+    // function: Ticks spline-driven cloth/cape state with frame dt ([clothState+0x08] gravity vector, [clothState+0x18] wind vector, [clothState+0x138] wind enable flag). ABI: void __fastcall(void* clothState_rcx, float dt_xmm1). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t SplineStateUpdate = 6313;
+    // function: Updates the scene wind frame vector ([sceneMgr+0x40098] -> +0x2C..+0x34 float[3]) used by cloth and foliage simulation. ABI: void __fastcall(void* sceneMgr_rcx, float dt_xmm1, uint8_t flag_r8b, void* arg4_r9, void* arg5_stack28). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t WindFrameUpdate = 6312;
+}  // namespace Cloth
 namespace Combat {
     // function: Checked offline on 2976/3392/3424/3446/3460. Five-argument Win64 evaluator: RCX is the nearby ATTACKER combat object ([[attacker+0x68]+0x40]+0xC0), RDX points to the DEFENDER position (x +0, z +8), XMM2.low is defender extra radius, R9B is 1 guard or 0 evade, entry [RSP+0x28] is a writable byte/bool-out pointer. This corrects the earlier defender label for RCX. AL eligibility and bool-out timing are distinct. Timing is current > end-(end-start)*Combat::JustTimingFraction, after native interval/mode checks. On 2976 an action-mask match enables the later planar range test independently of row overlap: bool-out may be untouched with AL=1, or written before AL=0 from range failure; multiple matching rows overwrite it. On later builds a matching overlapping row must pass native range before bool-out is written and AL=1 returned; AL=0 leaves it untouched. The native caller initializes false for each call. Neither result alone proves an applied perfect guard/evade. Caller ClientTargetActorComponent::UpdateJustCandidates (590) supplies the defender through Owner (593), and later builds have a separate copied-record timing path. No safe millisecond conversion or complete one-site policy is established. Preserve all five arguments and native failures; never force AL/output true. See docs/research/COMBAT_MAPPING.md#perfect-guard-and-evade-window. The existing parry mods are research leads, not this restricted policy.
     // Prototype: win64 bool (ptr combat, ptr position, f32 range, u8 mode, out-pointer timing); stack arguments: 1; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
@@ -4809,6 +4851,12 @@ namespace ElementalMaterialStateData {
     // function: Win64 function entry. RCX holds the reader and RDX points to writable output. AL is 1 after a successful decode and 0 on a reported read failure. Elemental material status thresholds, rates and terminal-state flag. The reader also inlines a scene-object sound subrecord. Checked destination fields are _ceilStat +0x8 (8 B), _floorStat +0x10 (8 B), _increasePerSecond +0x88 (4 B), _decreasePerSecond +0x8C (4 B), _isEndState +0x93 (1 B). Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.
     inline constexpr std::uint32_t ReadBinary = 4186;
 }  // namespace ElementalMaterialStateData
+namespace EmotionAnimationSet {
+    // function: Looks up a facial emotion clip handle by 32-bit lowercase IndexedStringA/Bytes32 hash in a character EmotionAnimationSet ([bodyModel+0x4B0]). ABI: const RefHandle* __fastcall(void* emoSet_rcx, uint32_t nameHash_edx). Points to the .text entry stub that tail-jumps to the relocated lookup body. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t Lookup = 6301;
+    // data: Address of the global empty-handle sentinel returned by EmotionAnimationSet::Lookup when an emotion hash is absent; compare found->ptr against *EmotionAnimationSet::sEmptyHandle. Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t sEmptyHandle = 6302;
+}  // namespace EmotionAnimationSet
 namespace EnchantData {
     // function: RCX = binary reader; RDX = writable EnchantData record. Returns Boolean success in AL. Reads two-byte _level at +0, embedded _enchantStatData at +8, _buyPriceList at +0x48, _equipBuffs at +0x58, _equipPassiveBuffs at +0x68, and _itemEffectInfo beginning at +0x78. This reads definitions; it does not apply stats or buffs. Not established: stat scaling formulas, actual application order, buff lifetime, safe thread or independently callable loader ownership. Partial writes can precede failure. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.
     inline constexpr std::uint32_t ReadDefinition = 3880;
@@ -4929,6 +4977,10 @@ namespace ExclusiveStage {
     // function: The test ConditionData_BlockByExclusiveStage::Evaluate calls (0x21B5D60 on 3663, 0x2147F20 on 3576). RCX is the object at [[actor+0x68]+0xB0] of one actor, RDX another actor (in Evaluate, the object from the context's +0x830 side and the actor from +0x828); returns AL nonzero when the two lookups below disagree. Read on both builds. It resolves a locked actor through the lookup at 0x199F840 on 3663 (0x1939D60 on 3576) applied to [RCX+8], calls virtual slot +0x48 on the result, and under the read-lock scope (ID 319) reads the qword at +0xA0 of the object it got, or at +0x90 when the low 29 bits of +0xA0 are 0. If the low 29 bits of that qword are 0 it returns 0. Otherwise, with that qword as the key, it searches the container at RCX+0x18 (lookup 0x5F0780 on 3663, 0x5C4DE0 on 3576, under a second read-lock scope), then searches the container at [[RDX+0x68]+0xB0]+0x18 with the same key (also under a read-lock scope), and returns AL 1 when exactly one of the two searches returned a nonzero result, else 0. The exact meaning of the containers is not established. Two callers on 3663: the Evaluate and the AI condition pa::AICondition_BlockByExclusiveStage (function 0x253EE40, vtable slot 1), which also returns the test's AL xor 1. The calling thread and whether it may be called outside the lock are not established. Found from the game's code alone with `cdal_tools discover`; two independent research runs gave the same address and contract.
     inline constexpr std::uint32_t IsInteractionBlocked = 3282;
 }  // namespace ExclusiveStage
+namespace FaceMask {
+    // data: Address of the uint32_t interned IndexedStringA ID for bone mask "FaceMask_System" used on facial expression layers (5 and 6). Read as uint32_t directly with no pointer dereference. Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t sSystem = 6306;
+}  // namespace FaceMask
 namespace FactionBlockConditionData {
     // function: Win64 function entry. RCX holds the reader and RDX points to writable output. AL is 1 after a successful decode and 0 on a reported read failure. Conditioned faction blockades, including the day limit and quest/mission selectors. Checked destination fields are _blockadingConditionInfo +0x0, _useBlockDay +0x6 (1 B), _blockEndDay +0xC (4 B), _blockQuest +0x28, _blockMission +0x2C. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.
     inline constexpr std::uint32_t ReadBinary = 4199;
@@ -6796,6 +6848,10 @@ namespace KnowledgeLevelData {
     // offset: Embedded collection named _knowledgeLearnableData at KnowledgeLevelData +0x78. Pointer/count/capacity are at level-record +0x78/+0x80/+0x84; elements are inline 0x58-byte KnowledgeLearnableData records. Not established: universal OR/AND semantics between entries, stable lifetime, synchronization or safe modification. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.
     inline constexpr std::uint32_t LearnableDataList = 3726;
 }  // namespace KnowledgeLevelData
+namespace LayerNode {
+    // function: Resolves the active animation ClipNode from an AnimPlayer LayerNode ([layerNode+0x38]). ABI: void* __fastcall(void* layerNode_rcx). Returns ClipNode* in RAX or nullptr. Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t GetClipNode = 6309;
+}  // namespace LayerNode
 namespace LearnSkill {
     // function: Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. 0x2E93F70 resolves an external u32 definition key to a u16 ordinal, obtains the row through 0x3DDAE0, checks row+0x1C against 0xFFFF and reaches 0x2E106A0. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.2976 the address 0X2BF61F0 is where the mod lab saw Max All Skills . Unrestricted Dispatch hook it (kept so the compat pages count that run); two independent research runs followed it to this ID's 1.0.0.3663 value. Used by Max All Skills . Unrestricted Dispatch (hooked in game; from CDAL's research records, commit e655595c). On 1.0.0.3840 the function is at 0x304C790 (prologue now saves rsi and rdi in the home area); the existing rtti signature (index 2) resolves it and disasm-pair agrees.
     inline constexpr std::uint32_t ResolveDefinitionAndDispatch = 1968;
@@ -6833,6 +6889,14 @@ namespace LevelGimmickSceneObjectInfoManager {
     // data: Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Address of the global scene-definition manager pointer, dereference once. Before 1.0.0.3663: ordinal bounded against u32 manager+8, cached row pointers at +0x58, node stride 0xD8 on 2976 or 0xD0 through 1.0.0.3732. Validate the manager with Vtable (683); Nodes/NodeCount (687/688) describe one scene row. Never load a row or retain row/array pointers across native scope exit, reload or teardown. See docs/research/TRAVEL.md. On 1.0.0.3663: u32 row count at +0x28, 0x18-byte entries at +0x20 (row ptr entry +0x08), hash fields at +0x50/+0x54/+0x60. On 1.0.0.3840 and 1.0.0.3850 (verified against 0x5B1FF0, 0x59E2C0, and 0x1A18560 on 1.0.0.3850): sInstance is resolved by RTTI vtable slot 2; count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr entry +0x20), keyed hash fields at +0x48/+0x4C/+0x58/+0x60; each scene row keeps node array at +0x50 and count at +0x58, with node stride 0xC0 (down from 0xD0).
     inline constexpr std::uint32_t sInstance = 682;
 }  // namespace LevelGimmickSceneObjectInfoManager
+namespace LightRenderBuffers {
+    // function: Appends a 0xB8-byte light entry into LightRenderBuffers for the current render frame. ABI: void __fastcall(void* mgr_rcx, const void* entryB8_rdx, const float* refPos_r8). Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t AddLight = 6321;
+    // code: MidHook site inside LightRenderBuffers alternate light-packing path before light counts are summed (`mov ecx, dword ptr [rsi+0x30]; mov edx, dword ptr [rsi+0x40]`). RSI holds LightRenderBuffers*. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t AltPackBegin_Mid = 6320;
+    // code: MidHook site inside LightRenderBuffers synchronous light-packing path before light counts are summed (`mov ebx, dword ptr [rsi+0x30]; mov r13d, dword ptr [rsi+0x40]`). RSI holds LightRenderBuffers*. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t PackBegin_Mid = 6319;
+}  // namespace LightRenderBuffers
 namespace LipSync {
     // function: Builds the lip sync file path for a voice line. void* fn(void* out, const char* folder, const char* line). Character Creator and Heroine of Pywel both hook its start.
     // Prototype: win64 ptr (out-pointer destination, ptr folder, ptr line); stack arguments: 0; result: RAX; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
@@ -7198,6 +7262,10 @@ namespace MissionUIDesc {
     // function: Win64 function entry for loading mission interface alerts, conditions, and path display settings. RCX is the binary reader and RDX is the writable destination. AL returns 1 on a successful decode and 0 on a read failure. On both builds the reader fills _alertType at out+0x45 (1 byte) and _useFindPath at out+0x48 (1 byte). The loader passes the addresses of _conditionInfo at out+0x08 to their decoders on both builds. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): signature 0 (an unguarded call) found another reader on 1.0.0.3840 and was dropped; the str signature finds it; a byte fallback for cdal.dll before 0.9 was added.
     inline constexpr std::uint32_t ReadBinary = 4238;
 }  // namespace MissionUIDesc
+namespace Model {
+    // function: Ensures a model has an initialized AnimPlayer instance. ABI: void __fastcall(void* model_rcx). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t EnsureAnimPlayer = 6300;
+}  // namespace Model
 namespace ModelBoneAnimationScriptBinder {
     // function: Win64 function entry. RCX holds the binder, RDX a dword status returned in RAX, R8 a file service and R9 the source path. Parses ModelBoneAnimationScriptTable and ModelScriptMatchingTable and feeds parsed ScriptBinder data to the subobject at +0x48. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.
     inline constexpr std::uint32_t Parse = 4629;
@@ -7210,6 +7278,10 @@ namespace MountDisplay {
     // code: Comparison in a native actor-value display routine. The instruction loads the display object's current field from [R14+0x230] into R10. The next instruction compares it with RDX on 2976 and RCX on 3392/3424/3446/3460/3462/3479; the following comparison reads the maximum at [R14+0x238]. The older Real infinite Horse Stamina mod fingerprinted and changed this separate presentation record; this address does not establish a native stamina refill, horse ownership, calling thread, or gameplay effect. Checked offline on all seven builds; no in-game validation. See bsx/lua/recipes/r4-stamina.md. Used by Real infinite Horse Stamina with optional LvL5 Speed for all Horses (byte pattern; from CDAL's research records, commit 7c6bdc01).
     inline constexpr std::uint32_t CurrentComparison = 1566;
 }  // namespace MountDisplay
+namespace Movement {
+    // function: Sets a pending rotation quaternion on a character movement component. ABI: void __fastcall(void* movement_rcx, const float* quat4_rdx, uint8_t priority_r8b, uint8_t flag_r9b). Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t SetPendingRotation = 6291;
+}  // namespace Movement
 namespace Movie {
     // function: Opens a movie through Media Foundation and writes its bytes to an IMFByteStream (Movie::Open_WriteCall). Checked ABI on 2976 / 3392 / 3424 at RVAs 0x314A630 / 0x33F6A90 / 0x33F8030: bool fn(void* movie_state in RCX, const char* path in RDX). RCX is a mutable movie-state object (checked member accesses, concrete class name inferred), not a filename or the byte-stream pointer. RDX is a null-terminated narrow path (checked forwarding to a helper that copies narrow characters and handles slash separators); exact character encoding is not established. Both native callers supply these two arguments and test AL; no additional incoming arguments are read (checked). The function builds stream/reader state and returns false on failure; it is not a playback-completion notification. Crimson FastLoad swaps startup-logo bytes at the separate write-call ID. On 1.0.0.3840 the prototype is unchanged (bool fn(movie_state RCX, const char* path RDX), both kept in R13 and R15); the movie state's first member it reads moved from +0x20 to +0x30. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.
     // Prototype: win64 bool (ptr movie, ptr path); stack arguments: 0; result: AL; checked: 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460
@@ -7516,6 +7588,16 @@ namespace PatternDescriptionInfoManager {
     // data: Dereference the qword cell once for the borrowed pa::PatternDescriptionInfoManager*. The publisher receives the instance in RCX. The next slot clears the same cell. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.
     inline constexpr std::uint32_t sInstance = 4694;
 }  // namespace PatternDescriptionInfoManager
+namespace Pbd {
+    // function: Schedules per-frame PBD solver passes for a character proxy/cloth controller ([proxy+0x1F8] per-scene-obj iteration count at +0x5E). ABI: void __fastcall(void* scenePbd_rcx, void* proxy_rdx, void* clothCtrl_r8, void* arg4_r9, uint8_t arg5_stack28). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t SchedulePasses = 6315;
+    // function: Advances position-based dynamics cloth simulation for a model ([childModel] from ClothCtrl). ABI: void __fastcall(void* childModel_rcx, float dt_xmm1, float lodScale_xmm2, const float* camPos_r9, const float* windVec3_stack28). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t UpdateAll = 6314;
+    // function: Computes global per-frame PBD solver timing parameters from game_dt and unscaled_dt. ABI: void __fastcall(void* scenePbd_rcx, float gameDt_xmm1, float unscaledDt_xmm2). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t UpdateFrameParams = 6317;
+    // function: Writes per-object PBD wind and gravity parameters into GPU/scene buffers prior to solver execution. ABI: void __fastcall(void* scenePbd_rcx, void* childModel_rdx, uint8_t arg3_r8b). Checked offline on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t WriteSceneObjParams = 6316;
+}  // namespace Pbd
 namespace PersonalityInfoManager {
     // data: Dereference the qword cell once for the borrowed pa::PersonalityInfoManager*. The publisher receives the instance in RCX. The next slot clears the same cell. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.
     inline constexpr std::uint32_t sInstance = 4705;
@@ -7701,6 +7783,14 @@ namespace PoseModifierAimIK {
     // code: The zero compare of the aim rate in PoseModifierAimIK::Update, where Broomy changes how fast the aim turns. Inside ID 1187 PoseModifierAimIK::Update at +0x359 on 1.0.0.3576. Used by Broomy (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.
     inline constexpr std::uint32_t Update_RateCheck = 2206;
 }  // namespace PoseModifierAimIK
+namespace PoseModifierEyeAt {
+    // function: Vtable slot 90 (+0x2D0) of pa::engineScript::PoseModifierEyeAt updating eye look-at tracking toward target coordinates at [mod+0xE4]. ABI: uint8_t __fastcall(void* mod_rcx, float dt_xmm1, void* stack_r8, void* evalCtx_r9). Checked offline by RTTI and disassembly on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t Update = 6305;
+}  // namespace PoseModifierEyeAt
+namespace PoseModifierLookAt {
+    // function: Vtable slot 90 (+0x2D0) of pa::engineScript::PoseModifierLookAt updating character head/torso look-at tracking toward target coordinates at [mod+0xE4]. ABI: uint8_t __fastcall(void* mod_rcx, float dt_xmm1, void* stack_r8, void* evalCtx_r9). Checked offline by RTTI and disassembly on 1.0.0.3840 and 1.0.0.3850.
+    inline constexpr std::uint32_t Update = 6304;
+}  // namespace PoseModifierLookAt
 namespace PrefabData {
     // function: Reads a PrefabData definition from a native binary reader into a native-owned destination. Game read-failure messages identify _scale, _prefabNames, _animationPathList, _equipSlotList, _tribeGenderList and other fields. ItemInfo::ReadPrefabDataList (1110) calls it for each element. RCX is the reader and RDX the destination; the reader vtable and field layout differ on 2976. The complete return, ownership and thread contract is unproven. Static disassembly and address checks on 2976/3392/3424/3446/3460/3462/3479; no in-game validation.
     inline constexpr std::uint32_t ReadBinary = 1109;

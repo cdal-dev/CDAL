@@ -14,6 +14,7 @@
 #include "../host.hpp"
 #include "../filesystem.hpp"
 #include "../i18n.hpp"
+#include "../photo_pose_core.hpp"
 #include <bsx/hotkeys.h>
 #include <bsx/locale.h>
 
@@ -455,6 +456,11 @@ struct MockWorld {
     uint32_t last_fall_actor = 0;
     float last_fall_ix = 0.0f, last_fall_iy = 0.0f, last_fall_iz = 0.0f;
     bool last_fall_cliff = false;
+    bsx::lua::PhotoAvailabilityConfig photo_avail{true, true, true, true, true, true, true, true, true};
+    bsx::lua::PhotoStatusConfig photo_status{};
+    bsx::lua::PhotoBonesConfig photo_bones{};
+    bsx::lua::photo_pose_core::BonesState photo_bone_state{};
+    std::array<bsx::lua::PhotoLightConfig, 3> photo_lights{};
 
     struct MockVfxItem {
         uint64_t id = 0;
@@ -2095,7 +2101,12 @@ struct MockWorld {
         r.set_crash_context = [](const char*) noexcept {};
         r.server_diagnostics = [](void*) -> std::string { return "mock-world"; };
         r.reset_world_observers = [](void* p) {
-            static_cast<MockWorld*>(p)->active_vfx.clear();
+            auto& m = *static_cast<MockWorld*>(p);
+            m.active_vfx.clear();
+            m.photo_status = {};
+            m.photo_bones = {};
+            m.photo_bone_state = {};
+            m.photo_lights = {};
         };
         r.vfx_take_errors = [](void*, std::vector<std::string>& out) { out.clear(); };
         r.set_camera_distance_scale = [](void* p, float scale, std::string&) -> bool {
@@ -3470,6 +3481,222 @@ struct MockWorld {
         };
         r.get_ragdoll_bowling_trip_threshold = [](void* p) -> float {
             return static_cast<MockWorld*>(p)->ragdoll_tuning.bowling_trip_threshold;
+        };
+        r.photo_availability = [](void* p) -> bsx::lua::PhotoAvailabilityConfig {
+            return static_cast<MockWorld*>(p)->photo_avail;
+        };
+        r.photo_status = [](void* p) -> bsx::lua::PhotoStatusConfig {
+            return static_cast<MockWorld*>(p)->photo_status;
+        };
+        r.photo_bones = [](void* p) -> bsx::lua::PhotoBonesConfig {
+            return static_cast<MockWorld*>(p)->photo_bones;
+        };
+        r.photo_play_pose = [](void* p, std::string_view clip_path, bool has_speed, float speed,
+                               bool has_paused, bool paused, std::string& error) -> bool {
+            if (clip_path.empty() || clip_path.rfind("character/motion/", 0) != 0) {
+                error = "clip_path must be a normalized character/motion/*.paa path";
+                return false;
+            }
+            auto& m = *static_cast<MockWorld*>(p);
+            m.photo_status.pose_active = true;
+            m.photo_status.clip_path = std::string(clip_path);
+            m.photo_status.clip_status = "playing";
+            m.photo_status.clip_error.clear();
+            m.photo_status.pose_duration_sec = 2.0f;
+            m.photo_status.pose_time_sec = 0.0f;
+            m.photo_status.scrub_norm = 0.0f;
+            if (has_speed) m.photo_status.pose_speed = speed;
+            if (has_paused) m.photo_status.pose_paused = paused;
+            return true;
+        };
+        r.photo_stop_pose = [](void* p, std::string&) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            m.photo_status.pose_active = false;
+            m.photo_status.pose_paused = false;
+            m.photo_status.clip_status = "stopped";
+            return true;
+        };
+        r.photo_set_pose_control = [](void* p, bool has_paused, bool paused,
+                                      bool has_speed, float speed,
+                                      bool has_scrub, float scrub_norm, std::string&) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            if (has_paused) m.photo_status.pose_paused = paused;
+            if (has_speed) m.photo_status.pose_speed = speed;
+            if (has_scrub) {
+                m.photo_status.scrub_norm = scrub_norm;
+                if (m.photo_status.pose_duration_sec > 0.01f) {
+                    m.photo_status.pose_time_sec = scrub_norm * m.photo_status.pose_duration_sec;
+                }
+            }
+            return true;
+        };
+        r.photo_set_expression = [](void* p, int32_t expr_idx, std::string& error) -> bool {
+            if (expr_idx < 0 || expr_idx >= bsx::lua::photo_pose_core::kEmotionCount) {
+                error = "expression index out of range";
+                return false;
+            }
+            static_cast<MockWorld*>(p)->photo_status.expression_idx = expr_idx;
+            return true;
+        };
+        r.photo_set_look_at = [](void* p, int32_t mode, bool has_strength, float strength, std::string& error) -> bool {
+            if (mode < 0 || mode >= bsx::lua::photo_pose_core::kLookCount) {
+                error = "look_at mode out of range";
+                return false;
+            }
+            auto& m = *static_cast<MockWorld*>(p);
+            m.photo_status.look_at_mode = mode;
+            if (has_strength) m.photo_status.look_at_strength = strength;
+            return true;
+        };
+        r.photo_set_character_transform = [](void* p, bool has_yaw, float yaw_deg,
+                                             bool has_ox, float ox, bool has_oz, float oz,
+                                             bool reset_tf, std::string&) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            if (reset_tf) {
+                m.photo_status.yaw_deg = 0.0f;
+                m.photo_status.offset_x = 0.0f;
+                m.photo_status.offset_z = 0.0f;
+                return true;
+            }
+            if (has_yaw) m.photo_status.yaw_deg = yaw_deg;
+            if (has_ox) m.photo_status.offset_x = ox;
+            if (has_oz) m.photo_status.offset_z = oz;
+            return true;
+        };
+        r.photo_set_idle_props = [](void* p, bool has_hide, bool hide, bool, std::string&) -> bool {
+            if (has_hide) static_cast<MockWorld*>(p)->photo_status.hide_idle_props = hide;
+            return true;
+        };
+        r.photo_set_bone_gizmo = [](void* p, const bsx::lua::PhotoBoneGizmoConfig& upd, std::string&) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            if (upd.has_visible) m.photo_bone_state.gizmo_active = upd.visible;
+            if (upd.has_selected_bone) {
+                m.photo_bone_state.selected_slot = bsx::lua::photo_pose_core::clampi(
+                    upd.selected_bone, 0, bsx::lua::photo_pose_core::kBoneCount - 1);
+            }
+            if (upd.has_anatomical_limits) {
+                m.photo_bone_state.anatomical_limits = upd.anatomical_limits;
+                m.photo_status.anatomical_limits = upd.anatomical_limits;
+            }
+            if (upd.has_bone_pyr) {
+                const int s = bsx::lua::photo_pose_core::clampi(
+                    upd.pyr_bone, 0, bsx::lua::photo_pose_core::kBoneCount - 1);
+                m.photo_bone_state.pyr_deg[s][0] = upd.pitch_deg;
+                m.photo_bone_state.pyr_deg[s][1] = upd.yaw_deg;
+                m.photo_bone_state.pyr_deg[s][2] = upd.roll_deg;
+            }
+            if (upd.bone_pyr_mask != 0) {
+                for (int s = 0; s < bsx::lua::photo_pose_core::kBoneCount; ++s) {
+                    if ((upd.bone_pyr_mask & (1u << s)) == 0) continue;
+                    for (int a = 0; a < 3; ++a) m.photo_bone_state.pyr_deg[s][a] = upd.bone_pyr[s][a];
+                }
+            }
+            if (upd.has_root_offset) {
+                m.photo_bone_state.root_off[0] = upd.root_x;
+                m.photo_bone_state.root_off[1] = upd.root_y;
+                m.photo_bone_state.root_off[2] = upd.root_z;
+            }
+            m.photo_status.gizmo_active = m.photo_bone_state.gizmo_active;
+            m.photo_status.selected_bone = m.photo_bone_state.selected_slot;
+            m.photo_bones.selected_slot = m.photo_bone_state.selected_slot;
+            ++m.photo_bones.seq;
+            return true;
+        };
+        r.photo_clear_bones = [](void* p, std::string&) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            m.photo_bone_state.clear_overrides();
+            ++m.photo_bones.seq;
+            return true;
+        };
+        r.photo_set_ik_target = [](void* p, int32_t chain, float x, float y, float z, std::string& error) -> bool {
+            if (chain < 0 || chain >= bsx::lua::photo_pose_core::kIkChainCount) {
+                error = "IK chain out of range";
+                return false;
+            }
+            auto& m = *static_cast<MockWorld*>(p);
+            m.photo_bone_state.ik[chain].active = true;
+            m.photo_bone_state.ik[chain].world_pos = {x, y, z};
+            ++m.photo_bones.seq;
+            return true;
+        };
+        r.photo_clear_ik = [](void* p, int32_t chain, std::string&) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            if (chain < 0) {
+                for (int c = 0; c < bsx::lua::photo_pose_core::kIkChainCount; ++c) m.photo_bone_state.ik[c] = {};
+            } else if (chain < bsx::lua::photo_pose_core::kIkChainCount) {
+                m.photo_bone_state.ik[chain] = {};
+            }
+            ++m.photo_bones.seq;
+            return true;
+        };
+        r.photo_set_cloth = [](void* p, const bsx::lua::PhotoClothConfig& upd, std::string&) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            if (upd.has_freeze) m.photo_status.cloth_freeze = upd.freeze;
+            if (upd.has_wind) {
+                m.photo_status.cloth_wind_override = upd.wind_override;
+                m.photo_status.cloth_wind_dir_deg = upd.wind_dir_deg;
+                m.photo_status.cloth_wind_speed = upd.wind_speed;
+                m.photo_status.cloth_wind_lift = upd.wind_lift;
+            }
+            if (upd.has_gravity) {
+                m.photo_status.cloth_gravity_override = upd.gravity_override;
+                m.photo_status.cloth_gravity_scale = upd.gravity_scale;
+            }
+            return true;
+        };
+        r.photo_reset_cloth = [](void* p, std::string&) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            m.photo_status.cloth_freeze = false;
+            m.photo_status.cloth_wind_override = false;
+            m.photo_status.cloth_gravity_override = false;
+            m.photo_status.cloth_gravity_scale = 1.0f;
+            return true;
+        };
+        r.photo_set_world_speed = [](void* p, bool active, float speed, bool frozen, std::string&) -> bool {
+            auto& m = *static_cast<MockWorld*>(p);
+            m.photo_status.world_frozen = active && frozen;
+            m.photo_status.world_speed = active ? speed : 1.0f;
+            return true;
+        };
+        r.photo_set_light = [](void* p, int32_t slot, const bsx::lua::PhotoLightConfig& st, std::string& error) -> bool {
+            if (slot < 0 || slot >= 3) { error = "light slot out of range"; return false; }
+            auto& m = *static_cast<MockWorld*>(p);
+            m.photo_lights[slot] = st;
+            m.photo_status.light_enabled[slot] = st.enabled;
+            return true;
+        };
+        r.photo_set_lantern_suppressed = [](void* p, bool sup, std::string&) -> bool {
+            static_cast<MockWorld*>(p)->photo_status.lantern_suppressed = sup;
+            return true;
+        };
+        r.photo_tick = [](void* p) {
+            auto& m = *static_cast<MockWorld*>(p);
+            m.photo_bones.valid = true;
+            m.photo_bones.resolved_count = 19u;
+            for (int i = 0; i < 19; ++i) {
+                m.photo_bones.positions[i] = {m.cam_x + 2.0f, m.cam_y - 4.0f + 0.1f * static_cast<float>(i), m.cam_z + 5.0f};
+            }
+            if (m.photo_status.pose_active && !m.photo_status.pose_paused &&
+                m.photo_status.pose_speed > 0.001f && m.photo_status.pose_duration_sec > 0.05f) {
+                m.photo_status.pose_time_sec = std::fmod(
+                    m.photo_status.pose_time_sec + (1.0f / 60.0f) * m.photo_status.pose_speed,
+                    m.photo_status.pose_duration_sec);
+                m.photo_status.scrub_norm = m.photo_status.pose_time_sec / m.photo_status.pose_duration_sec;
+            }
+        };
+        r.photo_reset_overrides = [](void* p, bool) {
+            auto& m = *static_cast<MockWorld*>(p);
+            m.photo_status = {};
+            m.photo_bones = {};
+            m.photo_bone_state = {};
+            m.photo_lights = {};
+        };
+        r.photo_shutdown = [](void* p) {
+            auto& m = *static_cast<MockWorld*>(p);
+            m.photo_status = {};
+            m.photo_bones = {};
+            m.photo_bone_state = {};
+            m.photo_lights = {};
         };
         return r;
     }

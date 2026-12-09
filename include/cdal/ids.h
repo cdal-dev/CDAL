@@ -5155,5 +5155,36 @@
 #define CDAL_ID_ClientAiActorComponent_EnqueueEvent 6288u /* function */
 #define CDAL_ID_AiEvent_Construct 6289u /* function */
 #define CDAL_ID_ClientRequest_InteractionPreemptionPacketKind 6290u /* offset */
+#define CDAL_ID_Movement_SetPendingRotation 6291u /* function */
+#define CDAL_ID_AnimationManager_gInstance 6292u /* data */
+#define CDAL_ID_AnimationManager_LoadAnimationData 6293u /* function */
+#define CDAL_ID_AnimPlayRequest_Reset 6294u /* function */
+#define CDAL_ID_AnimPlayer_PlayLayerClip 6295u /* function */
+#define CDAL_ID_AnimPlayer_PlayLayerClipQueued 6296u /* function */
+#define CDAL_ID_AnimPlayer_StopLayer 6297u /* function */
+#define CDAL_ID_AnimPlayer_StopLayerAlt 6298u /* function */
+#define CDAL_ID_AnimPlayer_SetLayerWeight 6299u /* function */
+#define CDAL_ID_Model_EnsureAnimPlayer 6300u /* function */
+#define CDAL_ID_EmotionAnimationSet_Lookup 6301u /* function */
+#define CDAL_ID_EmotionAnimationSet_sEmptyHandle 6302u /* data */
+#define CDAL_ID_CharacterScene_UpdateBones 6303u /* function */
+#define CDAL_ID_PoseModifierLookAt_Update 6304u /* function */
+#define CDAL_ID_PoseModifierEyeAt_Update 6305u /* function */
+#define CDAL_ID_FaceMask_sSystem 6306u /* data */
+#define CDAL_ID_Appearance_DetachTransitionProp 6307u /* function */
+#define CDAL_ID_Appearance_DetachPrefab 6308u /* function */
+#define CDAL_ID_LayerNode_GetClipNode 6309u /* function */
+#define CDAL_ID_ClipNode_Seek 6310u /* function */
+#define CDAL_ID_CharacterScene_LocalToModel 6311u /* function */
+#define CDAL_ID_Cloth_WindFrameUpdate 6312u /* function */
+#define CDAL_ID_Cloth_SplineStateUpdate 6313u /* function */
+#define CDAL_ID_Pbd_UpdateAll 6314u /* function */
+#define CDAL_ID_Pbd_SchedulePasses 6315u /* function */
+#define CDAL_ID_Pbd_WriteSceneObjParams 6316u /* function */
+#define CDAL_ID_Pbd_UpdateFrameParams 6317u /* function */
+#define CDAL_ID_AnimPlayer_Update 6318u /* function */
+#define CDAL_ID_LightRenderBuffers_PackBegin_Mid 6319u /* code */
+#define CDAL_ID_LightRenderBuffers_AltPackBegin_Mid 6320u /* code */
+#define CDAL_ID_LightRenderBuffers_AddLight 6321u /* function */
 
 #endif /* CDAL_IDS_H */

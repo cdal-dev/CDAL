@@ -1,0 +1,897 @@
+{
+  "symbols": [
+    {
+      "id": 6291,
+      "name": "Movement::SetPendingRotation",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Sets a pending rotation quaternion on a character movement component. ABI: void __fastcall(void* movement_rcx, const float* quat4_rdx, uint8_t priority_r8b, uint8_t flag_r9b). Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B D9 41 0F B6 F1",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: Movement::SetPendingRotation prologue storing flag in r9b/esi"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique function prologue for Movement::SetPendingRotation handling quaternion pending rotation slot assignment with priority and flag arguments.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6292,
+      "name": "AnimationManager::gInstance",
+      "kind": "data",
+      "found_by": "cdal",
+      "description": "Address of the global root pointer slot pointing to the subsystem array holding AnimationManager at *([*(AnimationManager::gInstance)+0x18]+0x1018). Dereference twice via the subsystem table to obtain AnimationManager*. Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "8B 05 ?? ?? ?? ?? 48 8B 48 18 C6 44 24 ?? 00 C6 44 24 ?? 00 45 33 C9 4C 8D 44 24",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: RIP-relative load of AnimationManager root global preceding [rax+0x18]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique RIP-relative global load sequence reading subsystem array pointer [rax+0x18] before animation manager dispatch.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6293,
+      "name": "AnimationManager::LoadAnimationData",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Requests loading a .paa animation clip by normalized path into a RefCountedHandle. ABI: RefHandle* __fastcall(void* animMgr_rcx, RefHandle* out_rdx, StringStorage* normPath_r8, uint8_t syncFlag_r9b, uint8_t stack20, uint8_t stack28). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 54 24 ?? 56 57 41 56 48 83 EC ?? 41 0F B6 E9 49 8B F0",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: AnimationManager::LoadAnimationData prologue preserving out handle in rdx and path in r8"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique AnimationManager::LoadAnimationData prologue saving syncFlag r9b and StringStorage* r8 before resolving .paa clip handles.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6294,
+      "name": "AnimPlayRequest::Reset",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Initializes a 0xA0-byte animation playback request buffer before populating clip and layer parameters. ABI: void __fastcall(void* req_rcx). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? 48 8B D9 33 FF 89 79 10",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: AnimPlayRequest::Reset prologue zeroing request fields from +0x10"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique AnimPlayRequest::Reset prologue zeroing dword [rcx+0x10] and remaining request descriptor fields.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6295,
+      "name": "AnimPlayer::PlayLayerClip",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Starts playing an AnimPlayRequest on an AnimPlayer layer and returns a playback token in EAX. ABI: int32_t __fastcall(void* ap_rcx, void* req_rdx, uint8_t propagate_r8b). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 44 88 40 18 48 89 50 10 48 89 48 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 68 98",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: AnimPlayer::PlayLayerClip prologue saving ap, req, and propagate flag"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique AnimPlayer::PlayLayerClip prologue saving r8b at [rsp+0x18], rdx at [rsp+0x10], and rcx at [rsp+0x08] with full non-volatile register frame.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6296,
+      "name": "AnimPlayer::PlayLayerClipQueued",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Queued variant of AnimPlayer::PlayLayerClip that marks [ap+0x21]=1 and schedules a clip request. ABI: uint8_t __fastcall(void* ap_rcx, void* req_rdx, uint8_t arg3_r8b). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 56 48 83 EC ?? C6 41 21 01",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: AnimPlayer::PlayLayerClipQueued prologue setting byte [rcx+0x21]=1"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique AnimPlayer::PlayLayerClipQueued prologue setting byte [rcx+0x21]=1 before enqueueing clip request rdx.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6297,
+      "name": "AnimPlayer::StopLayer",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Stops playback on an AnimPlayer layer with a blend-out duration. ABI: uint8_t __fastcall(void* ap_rcx, int8_t layerIdx_dl, float fadeOut_xmm2, uint8_t propagate_r9b). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "40 55 41 56 41 57 48 83 EC ?? 48 0F BE EA",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: AnimPlayer::StopLayer prologue sign-extending signed layer index dl"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique AnimPlayer::StopLayer prologue push rbp/r14/r15 with movsx rbp, dl layer index sign extension.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6298,
+      "name": "AnimPlayer::StopLayerAlt",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Alternate layer stop helper on AnimPlayer taking a signed layer index and flag. ABI: uint8_t __fastcall(void* ap_rcx, int8_t layerIdx_dl, uint8_t flag_r8b). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "45 84 C0 0F 85 ?? ?? ?? ?? 48 89 74 24 ?? 57",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: AnimPlayer::StopLayerAlt entry testing r8b early-return guard"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique entry instruction test r8b, r8b; jne followed by rsi stack save for AnimPlayer::StopLayerAlt.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6299,
+      "name": "AnimPlayer::SetLayerWeight",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Sets the blend weight of a single AnimPlayer layer in the layer array at [ap+0x1D8]. ABI: void __fastcall(void* ap_rcx, int8_t layerIdx_dl, float weight_xmm2, uint8_t propagate_r9b). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 4C 8B 81 D8 01 00 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: AnimPlayer::SetLayerWeight prologue loading layer vector [rcx+0x1D8]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique AnimPlayer::SetLayerWeight prologue loading r8=[rcx+0x1D8] layer node table pointer.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6300,
+      "name": "Model::EnsureAnimPlayer",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Ensures a model has an initialized AnimPlayer instance. ABI: void __fastcall(void* model_rcx). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 41 B0 01 48 8D 54 24 ?? 48 8B 8F 10 02 00 00 E8 ?? ?? ?? ?? 48 8B 87 10 02 00 00",
+          "ops": [
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: direct call preceding [rdi+0x210] model attach"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique call site loading [rdi+0x210] immediately afterwards to initialize the model AnimPlayer.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6301,
+      "name": "EmotionAnimationSet::Lookup",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Looks up a facial emotion clip handle by 32-bit lowercase IndexedStringA/Bytes32 hash in a character EmotionAnimationSet ([bodyModel+0x4B0]). ABI: const RefHandle* __fastcall(void* emoSet_rcx, uint32_t nameHash_edx). Points to the .text entry stub that tail-jumps to the relocated lookup body. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 8B 05 ?? ?? ?? ?? 48 8B 50 58 42 8B 54 C2 08 E8 ?? ?? ?? ?? 4C 8B F0 48 8B 00 48 85 C0 0F 84 ?? ?? ?? ?? 80 78 15 01",
+          "ops": [
+            "add 16",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: call to EmotionAnimationSet::Lookup after loading hash from IndexedStringA::sTable (ID 51)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique call target immediately after reading emotion string hash from pa::IndexedStringA::sTable (ID 51) [rax+0x58] into edx, checking [rax+0x15]==1 on the returned handle.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal disasm",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6302,
+      "name": "EmotionAnimationSet::sEmptyHandle",
+      "kind": "data",
+      "found_by": "cdal",
+      "description": "Address of the global empty-handle sentinel returned by EmotionAnimationSet::Lookup when an emotion hash is absent; compare found->ptr against *EmotionAnimationSet::sEmptyHandle. Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "8B 05 ?? ?? ?? ?? 48 39 41 68 0F 84",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: RIP-relative load of EmotionAnimationSet empty-handle sentinel compared against [rcx+0x68]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique RIP-relative global address load compared against qword ptr [rcx+0x68] before conditional jump.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6303,
+      "name": "CharacterScene::UpdateBones",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Advances character scene bone updates for a model frame step dt (pass non-zero dt during frozen photo mode to keep custom pose/bone/look-at evaluation active). ABI: void __fastcall(void* model_rcx, float dt_xmm1). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 48 08 55 56 48 8D A8 B8 FE FF FF",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: CharacterScene::UpdateBones prologue with 0x148-byte rbp frame offset"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique CharacterScene::UpdateBones prologue saving rcx at [rsp+8], pushing rbp/rsi, and setting lea rbp, [rax-0x148].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6304,
+      "name": "PoseModifierLookAt::Update",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Vtable slot 90 (+0x2D0) of pa::engineScript::PoseModifierLookAt updating character head/torso look-at tracking toward target coordinates at [mod+0xE4]. ABI: uint8_t __fastcall(void* mod_rcx, float dt_xmm1, void* stack_r8, void* evalCtx_r9). Checked offline by RTTI and disassembly on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVPoseModifierLookAt@engineScript@pa@@",
+          "ops": [
+            "ptr 0x2d0",
+            "expect 4C 89 4C 24 20 C5 FA 11 4C 24 10 48 89 4C 24 08"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: PoseModifierLookAt RTTI vtable slot +0x2D0"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Vtable slot +0x2D0 of RTTI class .?AVPoseModifierLookAt@engineScript@pa@@ verified against its entry prologue.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal disasm",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6305,
+      "name": "PoseModifierEyeAt::Update",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Vtable slot 90 (+0x2D0) of pa::engineScript::PoseModifierEyeAt updating eye look-at tracking toward target coordinates at [mod+0xE4]. ABI: uint8_t __fastcall(void* mod_rcx, float dt_xmm1, void* stack_r8, void* evalCtx_r9). Checked offline by RTTI and disassembly on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVPoseModifierEyeAt@engineScript@pa@@",
+          "ops": [
+            "ptr 0x2d0",
+            "expect 48 8B C4 48 89 58 10 48 89 70 18 57 41 56 41 57"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: PoseModifierEyeAt RTTI vtable slot +0x2D0"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Vtable slot +0x2D0 of RTTI class .?AVPoseModifierEyeAt@engineScript@pa@@ verified against its entry prologue.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal disasm",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6306,
+      "name": "FaceMask::sSystem",
+      "kind": "data",
+      "found_by": "cdal",
+      "description": "Address of the uint32_t interned IndexedStringA ID for bone mask \"FaceMask_System\" used on facial expression layers (5 and 6). Read as uint32_t directly with no pointer dereference. Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "8B 05 ?? ?? ?? ?? 89 84 24 ?? ?? ?? ?? 41 B0 01",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: RIP-relative load of FaceMask_System uint32 ID before AnimPlayer::FaceMap_Play call"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique RIP-relative uint32 load feeding the AnimPlayRequest mask ID stack slot before mov r8b, 1.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6307,
+      "name": "Appearance::DetachTransitionProp",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Detaches transition hand props held by an actor appearance/equipment sub-object. ABI: void __fastcall(void* equipComp_rcx, float blendSec_xmm1). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 89 E0 48 89 58 10 48 89 48 08 55 56 57 41 54",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: Appearance::DetachTransitionProp prologue"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique prologue of Appearance::DetachTransitionProp saving rbx/rcx into frame and pushing rbp/rsi/rdi/r12.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6308,
+      "name": "Appearance::DetachPrefab",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Detaches a spawned prefab attachment from a character controller attachment table ([charCtrl+0xE8]). ABI: void __fastcall(void* ctrlE8_rcx, void** strHandle_rdx, uint32_t* sock1_r8, uint32_t* sock2_r9). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 54 41 55 41 56 41 57 48 83 EC ?? 4D 8B F1 4D 8B F8 4C 8B 1A",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: Appearance::DetachPrefab prologue capturing rdx/r8/r9"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique Appearance::DetachPrefab prologue moving r9->r14, r8->r15, [rdx]->r11 after full non-volatile register save.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6309,
+      "name": "LayerNode::GetClipNode",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Resolves the active animation ClipNode from an AnimPlayer LayerNode ([layerNode+0x38]). ABI: void* __fastcall(void* layerNode_rcx). Returns ClipNode* in RAX or nullptr. Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "40 53 48 83 EC ?? 48 8B 59 38 48 85 DB 74 ?? 90 48 8B 03",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: LayerNode::GetClipNode prologue loading node pointer [rcx+0x38]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique LayerNode::GetClipNode prologue loading rbx=[rcx+0x38], null-checking, and dereferencing vtable [rbx].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6310,
+      "name": "ClipNode::Seek",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Seeks a single animation ClipNode directly to a target playback time in seconds (reads clip duration at [clip+0xF8]). ABI: void __fastcall(void* clipNode_rcx, float timeSec_xmm1). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "C5 FA 10 81 F8 00 00 00 C5 E8 57 D2",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: ClipNode::Seek entry loading duration float [rcx+0xF8] into xmm0"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique ClipNode::Seek entry instruction sequence vmovss xmm0, [rcx+0xF8] followed by vxorps xmm2, xmm2, xmm2.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6311,
+      "name": "CharacterScene::LocalToModel",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Converts evaluated local-space bone transforms ([scene+0xD0]+0x10 local SoA q/p/s buffers) into model-space joint matrices ([scene+0x170]). ABI: void __fastcall(void* scene_rcx, float dt_xmm1). Suitable for FunctionHook to inject custom per-bone rotations, IK, and root offsets before world projection. Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 89 4C 24 ?? 48 81 EC ?? ?? ?? ?? 48 8B D1",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: CharacterScene::LocalToModel prologue"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique CharacterScene::LocalToModel prologue saving rcx on stack, allocating local stack workspace, and copying rcx to rdx.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6312,
+      "name": "Cloth::WindFrameUpdate",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Updates the scene wind frame vector ([sceneMgr+0x40098] -> +0x2C..+0x34 float[3]) used by cloth and foliage simulation. ABI: void __fastcall(void* sceneMgr_rcx, float dt_xmm1, uint8_t flag_r8b, void* arg4_r9, void* arg5_stack28). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 08 48 89 70 10 57 41 54 41 55 41 56 41 57 48 81 EC ?? ?? ?? ?? C4 C1 7C 10 59 18",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: Cloth::WindFrameUpdate prologue loading AVX vector [r9+0x18]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique Cloth::WindFrameUpdate prologue saving non-volatiles and loading 256-bit vector from [r9+0x18].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6313,
+      "name": "Cloth::SplineStateUpdate",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Ticks spline-driven cloth/cape state with frame dt ([clothState+0x08] gravity vector, [clothState+0x18] wind vector, [clothState+0x138] wind enable flag). ABI: void __fastcall(void* clothState_rcx, float dt_xmm1). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 C5 FA 11 48 10 57 48 81 EC",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: Cloth::SplineStateUpdate prologue spilling dt xmm1 to [rsp+0x10]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique Cloth::SplineStateUpdate prologue saving xmm1 at [rax+0x10], pushing rdi, and allocating stack frame.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6314,
+      "name": "Pbd::UpdateAll",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Advances position-based dynamics cloth simulation for a model ([childModel] from ClothCtrl). ABI: void __fastcall(void* childModel_rcx, float dt_xmm1, float lodScale_xmm2, const float* camPos_r9, const float* windVec3_stack28). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 55 48 81 EC ?? ?? ?? ?? 80 3D ?? ?? ?? ?? 00 4D 8B D1",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: Pbd::UpdateAll prologue checking global enable byte and copying r9->r10"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique Pbd::UpdateAll prologue pushing rbp, checking global enable flag, and copying r9 into r10.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6315,
+      "name": "Pbd::SchedulePasses",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Schedules per-frame PBD solver passes for a character proxy/cloth controller ([proxy+0x1F8] per-scene-obj iteration count at +0x5E). ABI: void __fastcall(void* scenePbd_rcx, void* proxy_rdx, void* clothCtrl_r8, void* arg4_r9, uint8_t arg5_stack28). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8D 5B 08 49 83 EE 01 75 ?? 44 0F B6 85",
+          "ops": [
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: Pbd::SchedulePasses call target in scene PBD loop"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique loop call target advancing pointer by 8 in rbx while decrementing r14 counter across PBD simulation objects.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6316,
+      "name": "Pbd::WriteSceneObjParams",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Writes per-object PBD wind and gravity parameters into GPU/scene buffers prior to solver execution. ABI: void __fastcall(void* scenePbd_rcx, void* childModel_rdx, uint8_t arg3_r8b). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 89 54 24 ?? 48 89 4C 24 ?? 53 56 57 41 54 41 55 41 56 41 57 48 81 EC ?? ?? ?? ?? 45 33 F6",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: Pbd::WriteSceneObjParams prologue zeroing r14d loop counter"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique Pbd::WriteSceneObjParams prologue saving rdx/rcx and all non-volatiles before xor r14d, r14d.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6317,
+      "name": "Pbd::UpdateFrameParams",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Computes global per-frame PBD solver timing parameters from game_dt and unscaled_dt. ABI: void __fastcall(void* scenePbd_rcx, float gameDt_xmm1, float unscaledDt_xmm2). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 08 48 89 70 10 57 48 81 EC ?? ?? ?? ?? C5 F8 29 70 E8 C5 F8 29 78 D8 C5 78 29 40 C8 C5 78 29 48 B8 C5 78 29 50 A8 C5 78 29 58 98 65 48 8B 04 25 58 00 00 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: Pbd::UpdateFrameParams prologue saving xmm6..xmm11 and reading GS TLS array"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique Pbd::UpdateFrameParams prologue preserving xmm6..xmm11 above gs:[0x58] TLS slot fetch.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6318,
+      "name": "AnimPlayer::Update",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Advances an AnimPlayer instance's active animation layers by dt seconds. ABI: void __fastcall(void* ap_rcx, float dt_xmm1, uint8_t cull_r8b). Checked offline on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 41 56 48 83 EC ?? C5 F8 29 74 24 ?? 45 0F B6 F0",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: AnimPlayer::Update prologue zero-extending cull flag r8b into r14d"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique AnimPlayer::Update prologue saving xmm6 and moving r8b cull flag into r14d.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6319,
+      "name": "LightRenderBuffers::PackBegin_Mid",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "MidHook site inside LightRenderBuffers synchronous light-packing path before light counts are summed (`mov ebx, dword ptr [rsi+0x30]; mov r13d, dword ptr [rsi+0x40]`). RSI holds LightRenderBuffers*. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "8B 5E 30 44 8B 6E 40 44 89 6D ?? 42 8D 04 2B",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: LightRenderBuffers::PackBegin_Mid summing [rsi+0x30] and [rsi+0x40]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique instruction sequence summing point and spot light counts from [rsi+0x30] and [rsi+0x40] into ebx and r13d via lea eax, [rbx+r13].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal disasm",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6320,
+      "name": "LightRenderBuffers::AltPackBegin_Mid",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "MidHook site inside LightRenderBuffers alternate light-packing path before light counts are summed (`mov ecx, dword ptr [rsi+0x30]; mov edx, dword ptr [rsi+0x40]`). RSI holds LightRenderBuffers*. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "8B 4E 30 8B 56 40 89 54 24 ?? 8D 04 11",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: LightRenderBuffers::AltPackBegin_Mid summing [rsi+0x30] and [rsi+0x40]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique instruction sequence summing point and spot light counts from [rsi+0x30] and [rsi+0x40] into ecx and edx via lea eax, [rcx+rdx].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal disasm",
+          "cdal resolve"
+        ]
+      }
+    },
+    {
+      "id": 6321,
+      "name": "LightRenderBuffers::AddLight",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Appends a 0xB8-byte light entry into LightRenderBuffers for the current render frame. ABI: void __fastcall(void* mgr_rcx, const void* entryB8_rdx, const float* refPos_r8). Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850",
+      "signatures": [
+        {
+          "pattern": "40 56 57 48 83 EC ?? 80 7A 63 00 48 8B FA",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: LightRenderBuffers::AddLight prologue testing [rdx+0x63]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique LightRenderBuffers::AddLight prologue testing byte [rdx+0x63]==0 before reading enable flags on light entry rdx.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "capstone",
+          "cdal disasm",
+          "cdal resolve"
+        ]
+      }
+    }
+  ]
+}

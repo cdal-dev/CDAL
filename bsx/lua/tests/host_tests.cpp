@@ -212,6 +212,15 @@ struct HostTestAccess {
         }
         return false;
     }
+    static bool set_paused(Host& host, std::string_view folder, bool pause) {
+        for (const auto& s : host.impl_->scripts) {
+            if (s && s->folder == folder) {
+                host.impl_->set_script_paused(*s, pause);
+                return true;
+            }
+        }
+        return false;
+    }
 };
 }
 struct Fake {

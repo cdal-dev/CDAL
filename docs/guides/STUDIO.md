@@ -185,7 +185,7 @@ At the top, Check shows **Fully ported** or **Partly ported** with what's left (
 
 Red lines must be fixed before you publish. Yellow ones are worth a look. Each line names the file and line it found. The step also works out the **"Requires CDAL x.y"** line (e.g. `0.8` for `func_start` / `find_in_func`) for your mod page, and compares it with the `cdal.dll` in your game: if yours is older, it says so before you test. **Copy as a checklist** gives the list as Markdown for your pull request or your agent.
 
-Lua scripts check `script.json`, synced `uses`/`needs_ids` bundles, `locales/*.json` catalogs, and missing or retired IDs.
+Lua scripts check `script.json`, synced `uses`/`needs_ids` bundles (including `"photo"`), `locales/*.json` catalogs, `game.photo.*` calls, and missing or retired IDs.
 
 #### Build it and put it in the game
 

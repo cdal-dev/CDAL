@@ -561,6 +561,7 @@ void Script::stop(bool unload) {
     cleanup_script_hud_overrides(*this);
     cleanup_script_pacified_actors(*this);
     cleanup_script_spawned_props(*this);
+    cleanup_script_photo(*this);
     cleanup_i18n(*this);
     if (!vfx_handles.empty() && owner.requirements.vfx_stop_handles) {
         std::vector<uint64_t> ids(vfx_handles.begin(), vfx_handles.end());
@@ -1284,6 +1285,7 @@ Runtime::~Runtime() {
         g_lifecycle_states.erase(this);
     }
     watchdog.disarm(); stop_memory_trim_worker(*this); console.reset(); scripts.clear();
+    if (requirements.photo_shutdown) requirements.photo_shutdown(requirements.user);
 }
 void Runtime::log(bsx_log_level level, const std::string& msg) noexcept {
     try { if (api.log) api.log(api.self, level, msg.c_str()); } catch (...) {}
@@ -2373,6 +2375,7 @@ void Runtime::frame(const Event& event) {
     tick_audio(*this);
     tick_tweens(*this);
     if (requirements.vfx_tick) requirements.vfx_tick(requirements.user, frame_dt_sec);
+    if (requirements.photo_tick) requirements.photo_tick(requirements.user);
     if (requirements.vfx_take_errors) {
         std::vector<std::string> vfx_errs;
         requirements.vfx_take_errors(requirements.user, vfx_errs);
@@ -5015,6 +5018,20 @@ void cleanup_script_spawned_props(Script& s) {
     (void)s.owner.requirements.clear_spawned_props(s.owner.requirements.user, cleared, ignored);
 }
 
+void cleanup_script_photo(Script& s) {
+    if (!s.used_photo) return;
+    s.used_photo = false;
+    if (!s.owner.requirements.photo_reset_overrides) return;
+    for (const auto& other : s.owner.scripts) {
+        if (other && other.get() != &s && !other->stopping &&
+            !other->paused.load(std::memory_order_relaxed) && other->used_photo) {
+            return;
+        }
+    }
+    s.owner.requirements.photo_reset_overrides(
+        s.owner.requirements.user, s.owner.world_ready.load(std::memory_order_acquire));
+}
+
 bool sync_input_capture(Runtime& r, std::string& error) {
     if (!r.requirements.set_input_capture) return true;
     bool want_kb = false, want_mouse = false, want_cam = false;
@@ -6960,6 +6977,20 @@ void Runtime::set_script_paused(Script& s, bool pause) {
         }
         s.vfx_handles.clear();
         cleanup_audio(s);
+        if (s.used_photo && requirements.photo_reset_overrides) {
+            bool still_used = false;
+            for (const auto& other : scripts) {
+                if (other && other.get() != &s && !other->stopping &&
+                    !other->paused.load(std::memory_order_relaxed) && other->used_photo) {
+                    still_used = true;
+                    break;
+                }
+            }
+            if (!still_used) {
+                requirements.photo_reset_overrides(
+                    requirements.user, world_ready.load(std::memory_order_acquire));
+            }
+        }
         {
             std::lock_guard<std::mutex> lock(ui_mutex);
             ui_draws.erase(std::remove_if(ui_draws.begin(), ui_draws.end(),

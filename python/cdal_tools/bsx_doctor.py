@@ -78,6 +78,7 @@ CAPABILITIES = {
     "physics": (),
     "combat": (),
     "camera": (),
+    "photo": (),
     "server_stats": (),
     "server_commands": (),
 }

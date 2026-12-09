@@ -194,6 +194,7 @@ struct Script {
     bool hud_classes_suspended = false;
     std::set<uint32_t> pacified_actor_keys;
     bool spawned_props = false;
+    bool used_photo = false;
     std::string changes_note, native_failure, pending_changes_sha256;
     uint32_t required_caps_mask = 0;
     uint32_t missing_caps_mask = 0;
@@ -858,6 +859,7 @@ void cleanup_minigame_ban_days_tweaks(Script&);
 void cleanup_gameplay_tweaks(Script&);
 void cleanup_script_pacified_actors(Script&);
 void cleanup_script_spawned_props(Script&);
+void cleanup_script_photo(Script&);
 void cleanup_stat_bonuses(Script&);
 bool sync_input_capture(Runtime&, std::string& error);
 void cleanup_input_capture(Script&);

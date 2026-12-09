@@ -5,5 +5,5 @@
   "lua_api": 9,
   "native": false,
   "changes": true,
-  "uses": ["ui", "hud", "camera", "snapshots", "positions", "world", "bus", "server_commands"]
+  "uses": ["ui", "hud", "camera", "photo", "snapshots", "positions", "world", "server_commands"]
 }

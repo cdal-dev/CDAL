@@ -18,11 +18,6 @@ local function toast_msg(msg, level)
     bsx.ui.toast(clamp_text(msg), { level = level or "info", duration_ms = 2600 })
   end
 end
-local function emit_ram(sub, val)
-  if bsx.bus and bsx.bus.emit then
-    pcall(bsx.bus.emit, "photo_pose:ram." .. sub, tostring(val))
-  end
-end
 
 -- Camera & Environment persisted defaults ([PhotoStudio] only)
 local freecam_hotkey = config.string("PhotoStudio", "FreeCamHotkey", "f9")
@@ -40,36 +35,22 @@ local letterbox_enabled = config.bool("PhotoStudio", "LetterboxEnabled", false)
 local letterbox_aspect_idx = math.floor(clamp(config.int("PhotoStudio", "LetterboxAspect", 1), 1, 6))
 local letterbox_bar_pct = clamp(config.float("PhotoStudio", "LetterboxBarPct", 12.0), 0.0, 30.0)
 
--- Live sync state (data/lua_to_bridge.ini & data/bridge_to_lua.ini)
+-- Live Photo Studio state (backed directly by native game.photo.* API)
 local sync_cat_idx, sync_pose_idx, sync_expr_idx, sync_look_idx = 0, 0, 0, 0
 local sync_look_strength, sync_yaw_deg, sync_offset_x, sync_offset_z = 1.0, 0.0, 0.0, 0.0
-local sync_photo_active, sync_bridge_ready, sync_pose_active, sync_pose_paused = false, false, false, false
+local photo_api_avail = {}
+local photo_api_ready, sync_pose_active, sync_pose_paused = false, false, false
 local world_speed_ready, cloth_ready = false, false
 local sync_pose_stop_seq, sync_pose_cmd_seq, sync_pose_speed, sync_scrub_norm, sync_scrub_seq = 0, 0, 1.0, 0.0, 0
-local sync_hide_idle_props, sync_clear_props_seq = false, 0
+local sync_hide_idle_props = false
 local sync_pose_time_sec, sync_pose_duration_sec = 0.0, 0.0
-local sync_seq, last_bridge_event_seq = 0, 0
-
-local function make_session_id()
-  local t = (os and os.time) and tostring(os.time()) or "0"
-  local u = 0
-  if bsx.system and bsx.system.info then
-    local ok, info = pcall(bsx.system.info)
-    if ok and info and type(info.uptime_sec) == "number" then
-      u = math.floor(info.uptime_sec * 1000)
-    end
-  end
-  return t .. "_" .. tostring(u)
-end
-local sync_session_id = make_session_id()
 local last_clip_status, prev_clip_status, last_clip_error = "idle", "idle", ""
 
--- 19-bone Gizmo state (data/lua_bones.ini & data/bridge_bones.ini)
+-- 19-bone Gizmo state
 local gizmo_visible, gizmo_drag_enabled, gizmo_selected_idx, gizmo_axis_lock = false, true, 5, 1
 local gizmo_root_off = { 0.0, 0.0, 0.0 }
 local gizmo_bones = {}
 for i = 1, 19 do gizmo_bones[i] = { 0.0, 0.0, 0.0 } end
-local gizmo_seq, gizmo_dirty, gizmo_dirty_frames = 0, false, 0
 local bone_world_resolved, bone_world_pos, bone_world_seq = 0, {}, 0
 local bone_sel_axes = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } }
 local gizmo_control_mode, anatomical_limits, ik_cmd_seq = 1, true, 0
@@ -87,8 +68,8 @@ local active_entry_idx = (#active_entries > 0) and 1 or 0
 local active_clip_path = (active_entries[1] and active_entries[1].male_clip) or ""
 
 local freecam_active, fov_active, world_ready, logged_ready, title_reset_done = false, false, false, false, true
-local sync_dirty, sync_dirty_frames, bus_rx_suppress, gizmo_ui_suppress, logged_sync_write_err = false, 0, false, false, false
-local pending_yaw_tp, yaw_tp_cooldown, yaw_tp_warned, bridge_poll_tick, bones_poll_tick, scrub_hold_ticks, draw_was_active = false, 0, false, 0, 0, 0, false
+local bus_rx_suppress, gizmo_ui_suppress = false, false
+local pending_yaw_tp, yaw_tp_cooldown, yaw_tp_warned, status_poll_tick, bones_poll_tick, scrub_hold_ticks, draw_was_active = false, 0, false, 0, 0, 0, false
 local pose_ui_last_uptime, pose_ui_tick = nil, 0
 local prev_mouse_left, drag_axis, hover_axis, hover_bone = false, 0, 0, 0
 local drag_state, input_captured = nil, false
@@ -151,8 +132,8 @@ local function update_sync_labels()
   local emo_name = catalog.emotions[sync_expr_idx + 1] or "normal"
   local look_name = L.looks[sync_look_idx + 1] or T("look.0")
   pose_panel:set_text(W.sync_status, clamp_text(T("st.br_fmt", {
-    br = sync_bridge_ready and T("br.rdy") or T("br.std"),
-    ph = sync_photo_active and T("ph.opn") or T("ph.cls"),
+    br = photo_api_ready and T("br.rdy") or T("br.std"),
+    ph = photo_api_avail.poses and T("ph.opn") or T("ph.cls"),
     po = sync_pose_paused and T("po.pau") or (sync_pose_active and T("po.act") or T("po.off")),
     cs = format_pose_state_badge(),
   })))
@@ -180,57 +161,123 @@ end
 
 local function sync_tbl()
   local entry = current_pose_entry()
-  local cl = wind_mod and wind_mod.CL or {}
   return {
     cat_idx = sync_cat_idx, pose_idx = sync_pose_idx, clip_path = entry and entry.male_clip or "",
     expr_idx = sync_expr_idx, look_idx = sync_look_idx, look_strength = round2(sync_look_strength),
     yaw_deg = round1(sync_yaw_deg), offset_x = round2(sync_offset_x), offset_z = round2(sync_offset_z),
-    photo_active = sync_photo_active, bridge_ready = sync_bridge_ready,
     pose_active = sync_pose_active, pose_paused = sync_pose_paused, pose_stop_seq = sync_pose_stop_seq,
     pose_cmd_seq = sync_pose_cmd_seq,
     pose_speed = round2(sync_pose_speed), scrub_norm = clamp(sync_scrub_norm, 0.0, 1.0), scrub_seq = sync_scrub_seq,
-    hide_idle_props = sync_hide_idle_props, clear_props_seq = sync_clear_props_seq,
-    ws_active = world_speed_active, ws = round2(world_speed), wf = world_frozen,
-    world_speed_active = world_speed_active, world_speed = round2(world_speed), world_frozen = world_frozen,
-    cloth_freeze = cl.freeze == true, cloth_grav_ov = cl.grav_ov == true, cloth_grav_scale = round2(cl.grav_scale or 1.0),
-    cloth_wind_ov = cl.wind_ov == true, cloth_wind_dir = round1(cl.dir or 90.0), cloth_wind_speed = round1(cl.speed or 8.0),
-    cloth_wind_lift = round1(cl.lift or 0.0), cloth_reset_seq = cl.reset_seq or 0,
-    clip_status = last_clip_status, clip_err = last_clip_error, session_id = sync_session_id, seq = sync_seq,
+    hide_idle_props = sync_hide_idle_props,
   }
 end
 
 local function apply_tbl(st)
   sync_cat_idx, sync_pose_idx, sync_expr_idx, sync_look_idx = st.cat_idx, st.pose_idx, st.expr_idx, st.look_idx
   sync_look_strength, sync_yaw_deg, sync_offset_x, sync_offset_z = st.look_strength, st.yaw_deg, st.offset_x, st.offset_z
-  sync_bridge_ready, sync_photo_active = st.bridge_ready, st.photo_active
   sync_pose_active, sync_pose_paused, sync_pose_stop_seq = st.pose_active, st.pose_paused, st.pose_stop_seq
   sync_scrub_norm, sync_scrub_seq = st.scrub_norm, st.scrub_seq
   if st.clip_path ~= nil then active_clip_path = st.clip_path end
 end
 
-local function emit_sync_bus()
-  if bsx.bus and bsx.bus.emit then
-    bsx.bus.emit("photo_pose:state", catalog.build_bus_payload(sync_tbl(), current_pose_entry(), wind_mod and wind_mod.CL or {}))
+local function refresh_photo_availability()
+  if not (game.photo and game.photo.availability) then
+    photo_api_avail = {}
+    photo_api_ready, world_speed_ready, cloth_ready = false, false, false
+    return
+  end
+  local ok, av = pcall(game.photo.availability)
+  if ok and type(av) == "table" then
+    photo_api_avail = av
+    photo_api_ready = (av.poses == true or av.bones == true or av.lights == true or av.transform == true)
+    world_speed_ready = (av.world_speed == true)
+    cloth_ready = (av.cloth == true)
+  else
+    photo_api_avail = {}
+    photo_api_ready, world_speed_ready, cloth_ready = false, false, false
   end
 end
 
-local function flush_lua_to_bridge()
-  sync_dirty, sync_dirty_frames = false, 0
-  if not (bsx.fs and bsx.fs.write) then return false end
-  local ok, err = pcall(bsx.fs.write, "lua_to_bridge.ini", catalog.format_lua_sync_ini(sync_tbl()))
-  if not ok and not logged_sync_write_err then
-    logged_sync_write_err = true
-    pcall(bsx.log, "photo_studio_pose lua_to_bridge.ini write failed: " .. tostring(err))
+local function push_pose_play(clip_path)
+  if not (world_ready and photo_api_avail.poses and game.photo and game.photo.play_pose) then return end
+  if type(clip_path) ~= "string" or clip_path == "" then return end
+  local ok, why = game.photo.play_pose(clip_path, { speed = sync_pose_speed, paused = sync_pose_paused })
+  if not ok and why then
+    last_clip_status, last_clip_error = "failed", tostring(why)
+    update_sync_labels()
   end
-  return ok
 end
 
-local function emit_pose_ram()
-  emit_ram("pose", catalog.fmt_ram_pose(sync_pose_speed, sync_scrub_norm, sync_pose_paused, sync_expr_idx, sync_look_idx, sync_look_strength, sync_hide_idle_props, sync_yaw_deg, sync_scrub_seq))
+local function push_pose_stop()
+  if not (world_ready and photo_api_avail.poses and game.photo and game.photo.stop_pose) then return end
+  pcall(game.photo.stop_pose)
 end
 
-local function emit_gizmo_ram()
-  emit_ram("gizmo", catalog.fmt_ram_gizmo(gizmo_visible, anatomical_limits, gizmo_selected_idx, gizmo_bones[gizmo_selected_idx] or { 0, 0, 0 }, gizmo_root_off))
+local function push_pose_control(send_scrub)
+  if not (world_ready and photo_api_avail.poses and game.photo and game.photo.set_pose_control) then return end
+  pcall(game.photo.set_pose_control, {
+    paused = sync_pose_paused,
+    speed = sync_pose_speed,
+    scrub = send_scrub and sync_scrub_norm or nil,
+  })
+end
+
+local function push_expr()
+  if not (world_ready and photo_api_avail.expressions and game.photo and game.photo.set_expression) then return end
+  pcall(game.photo.set_expression, sync_expr_idx)
+end
+
+local function push_look()
+  if not (world_ready and photo_api_avail.look_at and game.photo and game.photo.set_look_at) then return end
+  pcall(game.photo.set_look_at, sync_look_idx, sync_look_strength)
+end
+
+local function push_idle_props(clear_now)
+  if not (world_ready and photo_api_avail.idle_props and game.photo and game.photo.set_idle_props) then return end
+  pcall(game.photo.set_idle_props, { hide = sync_hide_idle_props == true, clear_now = clear_now == true })
+end
+
+local function push_transform(do_reset)
+  if not (world_ready and photo_api_avail.transform and game.photo and game.photo.set_character_transform) then return end
+  pcall(game.photo.set_character_transform, {
+    yaw = sync_yaw_deg,
+    offset_x = sync_offset_x,
+    offset_z = sync_offset_z,
+    reset = do_reset == true,
+  })
+end
+
+local function push_gizmo_single(slot_1based)
+  if not (world_ready and photo_api_avail.bones and game.photo and game.photo.set_bone_gizmo) then return end
+  local opts = {
+    visible = gizmo_visible == true,
+    selected_bone = gizmo_selected_idx,
+    anatomical_limits = anatomical_limits == true,
+    root_x = gizmo_root_off[1],
+    root_y = gizmo_root_off[2],
+    root_z = gizmo_root_off[3],
+  }
+  if type(slot_1based) == "number" and slot_1based >= 1 and slot_1based <= 19 then
+    local b = gizmo_bones[slot_1based] or { 0.0, 0.0, 0.0 }
+    opts.bone = slot_1based
+    opts.pitch = b[1]
+    opts.yaw = b[2]
+    opts.roll = b[3]
+  end
+  pcall(game.photo.set_bone_gizmo, opts)
+end
+
+local function push_gizmo_full()
+  if not (world_ready and photo_api_avail.bones and game.photo and game.photo.set_bone_gizmo) then return end
+  pcall(game.photo.set_bone_gizmo, {
+    visible = gizmo_visible == true,
+    selected_bone = gizmo_selected_idx,
+    anatomical_limits = anatomical_limits == true,
+    bones = gizmo_bones,
+    root_x = gizmo_root_off[1],
+    root_y = gizmo_root_off[2],
+    root_z = gizmo_root_off[3],
+  })
 end
 
 local function emit_pose_cmd(clip_path_or_nil)
@@ -241,40 +288,14 @@ local function emit_pose_cmd(clip_path_or_nil)
     local rel = (string.sub(clip_path_or_nil, 1, #prefix) == prefix)
       and string.sub(clip_path_or_nil, #prefix + 1) or clip_path_or_nil
     wire = "P:" .. tostring(sync_pose_cmd_seq) .. ":" .. rel
+    push_pose_play(clip_path_or_nil)
   else
     wire = "P:" .. tostring(sync_pose_cmd_seq) .. ":STOP"
+    push_pose_stop()
   end
   if #wire <= 127 then
     last_pose_cmd_wire = wire
-    emit_ram("pcmd", wire)
     if W.pose_cmd then pose_panel:set_text(W.pose_cmd, wire) end
-  end
-end
-
-local function publish_lua_sync(immediate)
-  sync_seq = sync_seq + 1
-  update_sync_labels()
-  emit_sync_bus()
-  emit_pose_ram()
-  if immediate then flush_lua_to_bridge()
-  elseif not sync_bridge_ready then sync_dirty = true end
-end
-
-local function flush_lua_bones()
-  gizmo_dirty, gizmo_dirty_frames = false, 0
-  if not (bsx.fs and bsx.fs.write) then return false end
-  local ini_txt = catalog.format_lua_bones_ini(gizmo_visible, gizmo_selected_idx, gizmo_root_off, gizmo_bones, gizmo_seq, anatomical_limits, ik_targets)
-  return pcall(bsx.fs.write, "lua_bones.ini", ini_txt)
-end
-
-local function publish_gizmo_sync(immediate)
-  gizmo_seq = gizmo_seq + 1
-  update_gizmo_status()
-  emit_gizmo_ram()
-  if sync_bridge_ready then
-    if immediate and drag_axis == 0 then flush_lua_bones() end
-  else
-    if immediate or drag_axis ~= 0 then flush_lua_bones() else gizmo_dirty = true end
   end
 end
 
@@ -282,9 +303,11 @@ local function emit_ik_set(chain, pos)
   ik_targets[chain] = { active = true, pos = { pos[1], pos[2], pos[3] } }
   ik_cmd_seq = ik_cmd_seq + 1
   local wire = string.format("IK:SET:%d:%.3f,%.3f,%.3f [i%d]", chain, pos[1], pos[2], pos[3], ik_cmd_seq)
-  emit_ram("ik", wire)
   if W.ik_status then gizmo_panel:set_text(W.ik_status, clamp_text(wire)) end
-  publish_gizmo_sync(false)
+  if world_ready and photo_api_avail.bones and game.photo and game.photo.set_ik_target then
+    pcall(game.photo.set_ik_target, chain + 1, pos[1], pos[2], pos[3])
+  end
+  update_gizmo_status()
 end
 
 local function emit_ik_clear(chain)
@@ -298,18 +321,11 @@ local function emit_ik_clear(chain)
     ik_cmd_seq = ik_cmd_seq + 1
     wire = string.format("IK:CLR:%d [i%d]", chain, ik_cmd_seq)
   end
-  emit_ram("ik", wire)
   if W.ik_status then gizmo_panel:set_text(W.ik_status, wire) end
-  publish_gizmo_sync(false)
-end
-
-local function emit_all_ram()
-  emit_ram("world", catalog.fmt_ram_world(world_frozen, world_speed))
-  emit_pose_ram()
-  emit_ram("pcmd", last_pose_cmd_wire)
-  emit_gizmo_ram()
-  if wind_mod and wind_mod.emit_ram then wind_mod.emit_ram() end
-  if lights and lights.emit_ram_all then lights.emit_ram_all() end
+  if world_ready and photo_api_avail.bones and game.photo and game.photo.clear_ik then
+    pcall(game.photo.clear_ik, chain ~= nil and (chain + 1) or nil)
+  end
+  update_gizmo_status()
 end
 
 local function sync_gizmo_sliders_from_bone()
@@ -344,29 +360,20 @@ local function sync_pose_widgets_from_state()
   bus_rx_suppress = false
 end
 
-local function poll_bridge_to_lua()
-  if not (bsx.fs and bsx.fs.exists and bsx.fs.read) then return end
-  local ex_ok, exists = pcall(bsx.fs.exists, "bridge_to_lua.ini")
-  if not ex_ok or not exists then return end
-  local rok, raw = pcall(bsx.fs.read, "bridge_to_lua.ini")
-  if not rok or type(raw) ~= "string" then return end
-  local ini = catalog.parse_ini_section(raw, "PhotoPoseSync")
-  if not ini then return end
+local function poll_photo_status()
+  if not (world_ready and photo_api_ready and game.photo and game.photo.status) then return end
+  local ok, st = pcall(game.photo.status)
+  if not ok or type(st) ~= "table" then return end
 
   local changed = false
-  local nb, npa_m, nwsr, ncr, ncs, nce, nt, nd = catalog.parse_bridge_sync_header(ini, {
-    clip_status = last_clip_status, time_sec = sync_pose_time_sec, dur_sec = sync_pose_duration_sec,
-  })
-  if nb ~= sync_bridge_ready then
-    sync_bridge_ready = nb; changed = true
-    if sync_bridge_ready and lua_world_speed_pushed and world_ready then pcall(game.world.set_game_speed, nil); lua_world_speed_pushed = false end
-    if sync_bridge_ready then pending_yaw_tp = false end
+  local ncs = tostring(st.clip_status or last_clip_status)
+  local nce = tostring(st.clip_error or "")
+  if ncs ~= last_clip_status or nce ~= last_clip_error then
+    last_clip_status, last_clip_error, changed = ncs, nce, true
   end
-  if npa_m ~= sync_photo_active then sync_photo_active = npa_m; changed = true end
-  if nwsr ~= world_speed_ready then world_speed_ready = nwsr; changed = true end
-  if ncr ~= cloth_ready then cloth_ready = ncr; changed = true end
-  if ncs ~= last_clip_status or nce ~= last_clip_error then last_clip_status, last_clip_error, changed = ncs, nce, true end
   if scrub_hold_ticks == 0 then
+    local nt = tonumber(st.pose_time_sec) or sync_pose_time_sec
+    local nd = tonumber(st.pose_duration_sec) or sync_pose_duration_sec
     local dur_changed = math.abs(nd - sync_pose_duration_sec) > 0.005
     local time_changed = false
     if sync_pose_paused or not sync_pose_active or sync_pose_speed <= 0.001 then
@@ -394,29 +401,37 @@ local function poll_bridge_to_lua()
     toast_msg(T("st.clip_f", { err = last_clip_error ~= "" and last_clip_error or ".paa" }), "warn")
   end
   prev_clip_status = last_clip_status
-
-  local bev = math.max(0, math.floor(tonumber(ini.BridgeEventSeq) or 0))
-  local ack = math.max(0, math.floor(tonumber(ini.AckLuaSeq) or 0))
-  local ack_sid = ini.AckSessionId or ""
-  if bev > last_bridge_event_seq and ack >= sync_seq and (ack_sid == "" or ack_sid == sync_session_id) then
-    last_bridge_event_seq = bev
-    local st = sync_tbl(); st.clip_path = nil
-    local wc, c2 = catalog.apply_bridge_event_ini(ini, st, clamp, round1, round2)
-    apply_tbl(st)
-    if wc then sync_pose_widgets_from_state(); changed = true elseif c2 then changed = true end
-  end
   if changed then update_sync_labels() end
 end
 
-local function poll_bridge_bones()
-  if not gizmo_visible or not (bsx.fs and bsx.fs.exists and bsx.fs.read) then return end
-  local ex_ok, exists = pcall(bsx.fs.exists, "bridge_bones.ini")
-  if not ex_ok or not exists then return end
-  local rok, raw = pcall(bsx.fs.read, "bridge_bones.ini")
-  if not rok or type(raw) ~= "string" then return end
-  local ns, rc, rc_changed = catalog.parse_bridge_bones_into(raw, bone_world_seq, bone_world_resolved, bone_world_pos, bone_sel_axes)
+local function poll_photo_bones()
+  if not (gizmo_visible and world_ready and photo_api_avail.bones and game.photo and game.photo.bones) then return end
+  local ok, bs = pcall(game.photo.bones)
+  if not ok or type(bs) ~= "table" then return end
+  local ns = math.max(0, math.floor(tonumber(bs.seq) or 0))
+  if ns == bone_world_seq and bone_world_resolved > 0 then return end
+  local rc = math.floor(tonumber(bs.resolved_count) or 0)
+  if rc < 0 then rc = 0 elseif rc > 19 then rc = 19 end
+  if type(bs.positions) == "table" then
+    for i = 1, 19 do
+      local p = bs.positions[i]
+      if type(p) == "table" and type(p.x) == "number" then
+        bone_world_pos[i] = { p.x, p.y, p.z }
+      end
+    end
+  end
+  local function assign_axis(dst_idx, v)
+    if type(v) == "table" and type(v.x) == "number" then
+      bone_sel_axes[dst_idx] = gmath.norm({ v.x, v.y, v.z }, bone_sel_axes[dst_idx])
+    end
+  end
+  assign_axis(1, bs.sel_x)
+  assign_axis(2, bs.sel_y)
+  assign_axis(3, bs.sel_z)
+  local rc_changed = (rc ~= bone_world_resolved)
   bone_world_seq = ns
-  if rc_changed then bone_world_resolved = rc; update_gizmo_status() end
+  bone_world_resolved = rc
+  if rc_changed then update_gizmo_status() end
 end
 
 local function update_bookmark_info()
@@ -472,7 +487,8 @@ local function toggle_gizmo_visibility(on, via_hotkey)
   gizmo_visible = on == true
   if W.gizmo_show_cb then gizmo_panel:set_value(W.gizmo_show_cb, gizmo_visible) end
   if not gizmo_visible then release_capture() end
-  publish_gizmo_sync(not sync_bridge_ready)
+  push_gizmo_single(nil)
+  update_gizmo_status()
   if via_hotkey then toast_msg(T("cb.gshow") .. ": " .. T(gizmo_visible and "state.on" or "state.off"), "info") end
 end
 
@@ -505,39 +521,44 @@ local function apply_world_speed_state(spd, frozen, immediate, label)
   world_speed = (spd == nil) and 1.0 or round2(clamp(spd, 0.0, 3.0))
   world_frozen = (frozen == true) or (world_speed < 0.005)
   world_speed_active = world_frozen or (math.abs(world_speed - 1.0) >= 0.01)
-  emit_ram("world", catalog.fmt_ram_world(world_frozen, world_speed))
   bus_rx_suppress = true
   if W.ws_sl then panel:set_value(W.ws_sl, world_speed) end
   if W.wf_cb then panel:set_value(W.wf_cb, world_frozen) end
   bus_rx_suppress = false
-  if sync_bridge_ready then
-    if lua_world_speed_pushed and world_ready then
+  if not world_ready then
+    set_status(T("st.wait"))
+    return
+  end
+  if world_speed_ready and game.photo and game.photo.set_world_speed then
+    if lua_world_speed_pushed then
       pcall(game.world.set_game_speed, nil)
       lua_world_speed_pushed = false
     end
-    publish_lua_sync(false)
-    set_status(T("st.ws_br", { val = label or (world_frozen and T("st.ws_froz") or string.format("%.2fx", world_speed)) }))
+    local ok, why = game.photo.set_world_speed({ active = world_speed_active, speed = world_speed, frozen = world_frozen })
+    set_status(ok and T("st.ws_br", { val = label or (world_frozen and T("st.ws_froz") or string.format("%.2fx", world_speed)) })
+      or T("st.spd_f", { why = tostring(why) }))
   else
-    if world_ready then
-      local ok, why
-      if not world_speed_active then
-        ok, why = game.world.set_game_speed(nil)
-        if ok then lua_world_speed_pushed = false end
-      else
-        local eff = world_frozen and 0.05 or clamp(world_speed, 0.05, 3.0)
-        ok, why = game.world.set_game_speed(eff)
-        if ok then lua_world_speed_pushed = true end
-      end
-      set_status(ok and T("st.ws", { val = label or (world_frozen and T("st.ws_flr") or string.format("%.2fx", world_speed)) }) or T("st.spd_f", { why = tostring(why) }))
+    local ok, why
+    if not world_speed_active then
+      ok, why = game.world.set_game_speed(nil)
+      if ok then lua_world_speed_pushed = false end
     else
-      set_status(T("st.wait"))
+      local eff = world_frozen and 0.05 or clamp(world_speed, 0.05, 3.0)
+      ok, why = game.world.set_game_speed(eff)
+      if ok then lua_world_speed_pushed = true end
     end
-    publish_lua_sync(false)
+    set_status(ok and T("st.ws", { val = label or (world_frozen and T("st.ws_flr") or string.format("%.2fx", world_speed)) })
+      or T("st.spd_f", { why = tostring(why) }))
   end
 end
 
 local function apply_yaw_to_world()
-  if sync_bridge_ready or not world_ready then pending_yaw_tp = false; return end
+  if not world_ready then pending_yaw_tp = false; return end
+  if photo_api_avail.transform then
+    pending_yaw_tp = false
+    push_transform(false)
+    return
+  end
   local pos = game.player_position()
   if pos then
     local ok, why = game.world.teleport(pos.x, pos.y, pos.z, sync_yaw_deg)
@@ -549,7 +570,10 @@ end
 local function nudge_player_transform(dx, dz, apply_tp)
   sync_offset_x = round2(clamp(sync_offset_x + dx, -4.0, 4.0))
   sync_offset_z = round2(clamp(sync_offset_z + dz, -4.0, 4.0))
-  if apply_tp and world_ready and not sync_bridge_ready then
+  if world_ready and photo_api_avail.transform then
+    push_transform(false)
+    set_status(T("st.pl_tf", { y = string.format("%.1f", sync_yaw_deg), x = string.format("%.2f", sync_offset_x), z = string.format("%.2f", sync_offset_z) }))
+  elseif apply_tp and world_ready then
     local pos, pwhy = game.player_position()
     if pos then
       local ok, why = game.world.teleport(pos.x + dx, pos.y, pos.z + dz, sync_yaw_deg)
@@ -558,7 +582,7 @@ local function nudge_player_transform(dx, dz, apply_tp)
       set_status(T("st.pl_un", { why = tostring(pwhy) }))
     end
   end
-  publish_lua_sync(true)
+  update_sync_labels()
 end
 
 dof_mod = presets.create_dof_env({
@@ -737,25 +761,25 @@ local function build_pose_tab()
       sync_scrub_norm = 0.0; sync_pose_time_sec = 0.0; scrub_hold_ticks = 12; pose_ui_tick = 0
       bus_rx_suppress = true; pose_panel:set_value(W.pose_scrub_sl, 0.0); bus_rx_suppress = false
       emit_pose_cmd(active_clip_path)
-      publish_lua_sync(true)
+      update_sync_labels()
     end
   end)
   W.pose_clip = pose_panel:text(T("st.clip_init"))
   W.pose_spd_sl = pose_panel:slider(T("sl.p_spd"), 0.0, 2.0, sync_pose_speed, function(val)
     if bus_rx_suppress then return end
-    sync_pose_speed = round2(clamp(val, 0.0, 2.0)); publish_lua_sync(false)
+    sync_pose_speed = round2(clamp(val, 0.0, 2.0)); push_pose_control(false); update_sync_labels()
   end)
-  pose_panel:button("0.0x", function() sync_pose_speed = 0.0; pose_panel:set_value(W.pose_spd_sl, 0.0); publish_lua_sync(false) end)
+  pose_panel:button("0.0x", function() sync_pose_speed = 0.0; pose_panel:set_value(W.pose_spd_sl, 0.0); push_pose_control(false); update_sync_labels() end)
   pose_panel:same_line()
-  pose_panel:button("0.5x", function() sync_pose_speed = 0.5; pose_panel:set_value(W.pose_spd_sl, 0.5); publish_lua_sync(false) end)
+  pose_panel:button("0.5x", function() sync_pose_speed = 0.5; pose_panel:set_value(W.pose_spd_sl, 0.5); push_pose_control(false); update_sync_labels() end)
   pose_panel:same_line()
-  pose_panel:button("1.0x", function() sync_pose_speed = 1.0; pose_panel:set_value(W.pose_spd_sl, 1.0); publish_lua_sync(false) end)
+  pose_panel:button("1.0x", function() sync_pose_speed = 1.0; pose_panel:set_value(W.pose_spd_sl, 1.0); push_pose_control(false); update_sync_labels() end)
   W.pose_scrub_sl = pose_panel:slider(T("sl.tl"), 0.0, 1.0, sync_scrub_norm, function(val)
     if bus_rx_suppress then return end
     sync_scrub_norm = clamp(val, 0.0, 1.0); sync_scrub_seq = sync_scrub_seq + 1
     scrub_hold_ticks = 18; pose_ui_tick = 0
     if sync_pose_duration_sec > 0.01 then sync_pose_time_sec = sync_scrub_norm * sync_pose_duration_sec end
-    publish_lua_sync(false)
+    push_pose_control(true); update_sync_labels()
   end)
   local function step_frame(dir)
     local step = (sync_pose_duration_sec > 0.05) and (1.0 / (60.0 * sync_pose_duration_sec)) or (1.0 / 60.0)
@@ -763,7 +787,7 @@ local function build_pose_tab()
     scrub_hold_ticks = 18
     if sync_pose_duration_sec > 0.01 then sync_pose_time_sec = sync_scrub_norm * sync_pose_duration_sec end
     bus_rx_suppress = true; pose_panel:set_value(W.pose_scrub_sl, sync_scrub_norm); pose_panel:set_value(W.freeze_pose_cb, true); bus_rx_suppress = false
-    publish_lua_sync(not sync_bridge_ready)
+    push_pose_control(true); update_sync_labels()
   end
   pose_panel:button("-1f", function() step_frame(-1) end)
   pose_panel:same_line()
@@ -771,21 +795,21 @@ local function build_pose_tab()
   pose_panel:same_line()
   W.freeze_pose_cb = pose_panel:checkbox(T("cb.frz_p"), sync_pose_paused, function(on)
     if bus_rx_suppress then return end
-    sync_pose_paused = (on == true); publish_lua_sync(false)
+    sync_pose_paused = (on == true); push_pose_control(false); update_sync_labels()
     set_status(T(sync_pose_paused and "st.p_frz" or "st.p_unfrz"))
   end)
   pose_panel:same_line()
   pose_panel:button(T("btn.stp_p"), function()
     sync_pose_active = false; sync_pose_paused = false; sync_pose_stop_seq = sync_pose_stop_seq + 1
-    pose_panel:set_value(W.freeze_pose_cb, false); emit_pose_cmd(nil); publish_lua_sync(true); set_status(T("st.p_stop"))
+    pose_panel:set_value(W.freeze_pose_cb, false); emit_pose_cmd(nil); update_sync_labels(); set_status(T("st.p_stop"))
   end)
   W.hide_props_cb = pose_panel:checkbox(T("cb.hide_pr"), sync_hide_idle_props, function(on)
     if bus_rx_suppress then return end
-    sync_hide_idle_props = (on == true); publish_lua_sync(false)
+    sync_hide_idle_props = (on == true); push_idle_props(false); update_sync_labels()
   end)
   pose_panel:same_line()
   pose_panel:button(T("btn.clr_pr"), function()
-    sync_clear_props_seq = sync_clear_props_seq + 1; publish_lua_sync(true); set_status(T("st.pr_clr"))
+    push_idle_props(true); set_status(T("st.pr_clr"))
   end)
   pose_panel:same_line()
   pose_panel:button(T("btn.rst_p"), function()
@@ -794,8 +818,9 @@ local function build_pose_tab()
     sync_pose_speed, sync_scrub_norm, sync_pose_stop_seq, active_clip_path = 1.0, 0.0, sync_pose_stop_seq + 1, ""
     sync_pose_time_sec, pose_ui_tick = 0.0, 0
     sync_pose_widgets_from_state(); pending_yaw_tp = false
-    if not sync_bridge_ready then apply_yaw_to_world() end
-    emit_pose_cmd(nil); publish_lua_sync(true); set_status(T("st.p_rst"))
+    emit_pose_cmd(nil); push_expr(); push_look()
+    if photo_api_avail.transform then push_transform(true) else apply_yaw_to_world() end
+    update_sync_labels(); set_status(T("st.p_rst"))
   end)
   W.offset_info = pose_panel:text(T("st.off_fmt", { t = "0.00", d = "0.00", y = "0.0", x = "0.00", z = "0.00" }))
   W.pose_cmd = pose_panel:text(last_pose_cmd_wire)
@@ -804,21 +829,21 @@ local function build_pose_tab()
   pose_panel:section(T("sec.expr_pos"), false)
   W.expr_combo = pose_panel:combo(T("c.expr"), catalog.emotions, sync_expr_idx + 1, function(idx)
     if bus_rx_suppress then return end
-    sync_expr_idx = idx - 1; publish_lua_sync(false)
+    sync_expr_idx = idx - 1; push_expr(); update_sync_labels()
   end)
   W.look_combo = pose_panel:combo(T("c.look"), L.looks, sync_look_idx + 1, function(idx)
     if bus_rx_suppress then return end
-    sync_look_idx = idx - 1; publish_lua_sync(false)
+    sync_look_idx = idx - 1; push_look(); update_sync_labels()
   end)
   W.look_str_sl = pose_panel:slider(T("sl.lstr"), 0.0, 100.0, math.floor(sync_look_strength * 100.0 + 0.5), function(val)
     if bus_rx_suppress then return end
-    sync_look_strength = round2(clamp(val / 100.0, 0.0, 1.0)); publish_lua_sync(false)
+    sync_look_strength = round2(clamp(val / 100.0, 0.0, 1.0)); push_look(); update_sync_labels()
   end)
   W.yaw_sl = pose_panel:slider(T("sl.cyaw"), -180.0, 180.0, sync_yaw_deg, function(val)
     if bus_rx_suppress then return end
     sync_yaw_deg = round1(clamp(val, -180.0, 180.0))
-    if not sync_bridge_ready then pending_yaw_tp = true end
-    publish_lua_sync(false)
+    if photo_api_avail.transform then push_transform(false) else pending_yaw_tp = true end
+    update_sync_labels()
   end)
   pose_panel:button("-X", function() nudge_player_transform(-0.25, 0.0, true) end)
   pose_panel:same_line()
@@ -851,7 +876,7 @@ local function build_gizmo_section()
       for i = 1, 19 do gizmo_bones[i] = gmath.clamp_pyr_anatomical(i, gizmo_bones[i]) end
       sync_gizmo_sliders_from_bone()
     end
-    publish_gizmo_sync(false)
+    push_gizmo_full(); update_gizmo_status()
   end)
   W.ik_status = gizmo_panel:text(T("st.ik_off"))
   W.gizmo_sens_sl = gizmo_panel:slider(T("sl.gsens"), 0.10, 2.00, gizmo_sensitivity, function(v)
@@ -859,7 +884,7 @@ local function build_gizmo_section()
   end)
   W.gizmo_bone = gizmo_panel:combo(T("c.bone"), L.bones, gizmo_selected_idx, function(idx)
     if gizmo_ui_suppress then return end
-    gizmo_selected_idx = idx; sync_gizmo_sliders_from_bone(); publish_gizmo_sync(not sync_bridge_ready)
+    gizmo_selected_idx = idx; sync_gizmo_sliders_from_bone(); push_gizmo_single(nil)
   end)
   W.gizmo_axis = gizmo_panel:combo(T("c.ax"), L.axes, gizmo_axis_lock, function(idx) gizmo_axis_lock = idx end)
   local function set_bone_axis(axis_idx, v)
@@ -867,31 +892,31 @@ local function build_gizmo_section()
     local b = gizmo_bones[gizmo_selected_idx]
     b[axis_idx] = round1(clamp(v, -180.0, 180.0))
     if anatomical_limits then b = gmath.clamp_pyr_anatomical(gizmo_selected_idx, b); gizmo_bones[gizmo_selected_idx] = b end
-    publish_gizmo_sync(false)
+    push_gizmo_single(gizmo_selected_idx); update_gizmo_status()
   end
   W.gizmo_p = gizmo_panel:slider(T("sl.pit"), -180.0, 180.0, 0.0, function(v) set_bone_axis(1, v) end)
   W.gizmo_y = gizmo_panel:slider(T("sl.yaw"), -180.0, 180.0, 0.0, function(v) set_bone_axis(2, v) end)
   W.gizmo_r = gizmo_panel:slider(T("sl.rol"), -180.0, 180.0, 0.0, function(v) set_bone_axis(3, v) end)
   W.gizmo_rx = gizmo_panel:slider(T("sl.rx"), -1.5, 1.5, gizmo_root_off[1], function(v)
-    if gizmo_ui_suppress then return end; gizmo_root_off[1] = round2(clamp(v, -1.5, 1.5)); publish_gizmo_sync(false)
+    if gizmo_ui_suppress then return end; gizmo_root_off[1] = round2(clamp(v, -1.5, 1.5)); push_gizmo_single(nil)
   end)
   W.gizmo_ry = gizmo_panel:slider(T("sl.ry"), -1.0, 1.0, gizmo_root_off[2], function(v)
-    if gizmo_ui_suppress then return end; gizmo_root_off[2] = round2(clamp(v, -1.0, 1.0)); publish_gizmo_sync(false)
+    if gizmo_ui_suppress then return end; gizmo_root_off[2] = round2(clamp(v, -1.0, 1.0)); push_gizmo_single(nil)
   end)
   W.gizmo_rz = gizmo_panel:slider(T("sl.rz"), -1.5, 1.5, gizmo_root_off[3], function(v)
-    if gizmo_ui_suppress then return end; gizmo_root_off[3] = round2(clamp(v, -1.5, 1.5)); publish_gizmo_sync(false)
+    if gizmo_ui_suppress then return end; gizmo_root_off[3] = round2(clamp(v, -1.5, 1.5)); push_gizmo_single(nil)
   end)
   gizmo_panel:button(T("btn.rst_b"), function()
     gizmo_bones[gizmo_selected_idx] = { 0.0, 0.0, 0.0 }
     if gizmo_selected_idx == 1 then gizmo_root_off = { 0.0, 0.0, 0.0 } end
     local ch = gmath.ik_slot_to_chain[gizmo_selected_idx]
     if ch ~= nil then emit_ik_clear(ch) end
-    sync_gizmo_sliders_from_bone(); publish_gizmo_sync(not sync_bridge_ready)
+    sync_gizmo_sliders_from_bone(); push_gizmo_single(gizmo_selected_idx)
   end)
   gizmo_panel:same_line()
   gizmo_panel:button(T("btn.mir"), function()
     gmath.mirror_bones(gizmo_bones, gizmo_selected_idx, catalog.lr_pairs)
-    sync_gizmo_sliders_from_bone(); publish_gizmo_sync(true)
+    sync_gizmo_sliders_from_bone(); push_gizmo_full()
     toast_msg(T("btn.mir"), "info")
   end)
   gizmo_panel:same_line()
@@ -899,7 +924,11 @@ local function build_gizmo_section()
     gizmo_root_off = { 0.0, 0.0, 0.0 }
     for i = 1, 19 do gizmo_bones[i] = { 0.0, 0.0, 0.0 } end
     emit_ik_clear(nil)
-    sync_gizmo_sliders_from_bone(); publish_gizmo_sync(true); toast_msg(T("btn.rst_a"), "info")
+    if world_ready and photo_api_avail.bones and game.photo and game.photo.clear_bones then
+      pcall(game.photo.clear_bones)
+    end
+    push_gizmo_single(nil)
+    sync_gizmo_sliders_from_bone(); toast_msg(T("btn.rst_a"), "info")
   end)
   gizmo_panel:same_line()
   gizmo_panel:button(T("btn.clr_ik"), function()
@@ -916,12 +945,12 @@ local function build_world_tab(is_rebuild)
     wind_mod.build_ui(world_panel)
     sync_gizmo_sliders_from_bone(); update_bookmark_info(); refresh_ui_state_line(); update_sync_labels()
   else
-    lights.setup(bsx, game, gmath, { panel = world_panel, T = T, emit_ram = emit_ram, is_world_ready = function() return world_ready end, toast = toast_msg })
+    lights.setup(bsx, game, gmath, { panel = world_panel, T = T, is_world_ready = function() return world_ready end, toast = toast_msg })
     dof_mod.attach_env_section(world_panel)
     wind_mod = presets.setup_wind_panel(world_panel, {
-      game = game, catalog = catalog, toast = toast_msg, publish_sync = publish_lua_sync, emit_ram = emit_ram,
+      game = game, catalog = catalog, toast = toast_msg,
       is_world_ready = function() return world_ready end, is_suppressed = function() return bus_rx_suppress end,
-      get_bridge_flags = function() return sync_bridge_ready, cloth_ready end,
+      get_cloth_ready = function() return cloth_ready end,
     })
   end
 end
@@ -1019,7 +1048,8 @@ local function apply_all_scene(tbl, sc)
         if e and e.male_clip then active_clip_path = e.male_clip end
       end
       emit_pose_cmd((sync_pose_active and active_clip_path ~= "") and active_clip_path or nil)
-      if not sync_bridge_ready then apply_yaw_to_world() end
+      push_expr(); push_look(); push_idle_props(false)
+      if photo_api_avail.transform then push_transform(false) else apply_yaw_to_world() end
     end
     local b_src = type(tbl.bones) == "table" and tbl.bones or (type(tbl.root_off) == "table" and tbl or nil)
     if b_src then
@@ -1030,13 +1060,25 @@ local function apply_all_scene(tbl, sc)
       local pp = (world_ready and game.player_position) and game.player_position() or nil
       ik_targets = presets.resolve_ik_targets(b_src, pp)
       local n_ik = 0
-      for c = 0, 4 do if ik_targets[c] and ik_targets[c].active then n_ik = n_ik + 1 end end
+      if world_ready and photo_api_avail.bones and game.photo and game.photo.clear_ik then
+        pcall(game.photo.clear_ik, nil)
+      end
+      for c = 0, 4 do
+        if ik_targets[c] and ik_targets[c].active then
+          n_ik = n_ik + 1
+          if world_ready and photo_api_avail.bones and game.photo and game.photo.set_ik_target then
+            local p = ik_targets[c].pos
+            pcall(game.photo.set_ik_target, c + 1, p[1], p[2], p[3])
+          end
+        end
+      end
       if W.ik_status then
         gizmo_panel:set_text(W.ik_status, n_ik > 0 and T("st.ik_pin", { n = n_ik }) or T("st.ik_off"))
       end
       sync_gizmo_sliders_from_bone()
+      push_gizmo_full()
     end
-    publish_lua_sync(true); publish_gizmo_sync(true)
+    update_sync_labels()
   end
   if sc.wind_lights then
     if type(tbl.cloth) == "table" then wind_mod.import_tbl(tbl.cloth) end
@@ -1107,18 +1149,19 @@ local function update_and_draw_canvas()
   if out.sel_idx ~= gizmo_selected_idx then gizmo_selected_idx = out.sel_idx; sync_gizmo_sliders_from_bone() end
   local act = out.action
   if act then
-    if act.kind == "release" then release_capture(); publish_gizmo_sync(not sync_bridge_ready)
+    if act.kind == "release" then release_capture(); push_gizmo_single(gizmo_selected_idx); update_gizmo_status()
     elseif act.kind == "started" then
       if game.input and game.input.set_capture and pcall(game.input.set_capture, { mouse = true, camera = true }) then input_captured = true end
       update_gizmo_status()
-    elseif act.kind == "select" then publish_gizmo_sync(not sync_bridge_ready)
+    elseif act.kind == "select" then push_gizmo_single(nil); update_gizmo_status()
     elseif act.kind == "ik" then emit_ik_set(act.chain, act.pos)
-    elseif act.kind == "root" then gizmo_root_off = act.root; sync_gizmo_sliders_from_bone(); publish_gizmo_sync(false)
-    elseif act.kind == "pyr" then gizmo_bones[gizmo_selected_idx] = act.pyr; sync_gizmo_sliders_from_bone(); publish_gizmo_sync(false) end
+    elseif act.kind == "root" then gizmo_root_off = act.root; sync_gizmo_sliders_from_bone(); push_gizmo_single(nil)
+    elseif act.kind == "pyr" then gizmo_bones[gizmo_selected_idx] = act.pyr; sync_gizmo_sliders_from_bone(); push_gizmo_single(gizmo_selected_idx) end
   elseif out.status_dirty then update_gizmo_status() end
 end
 
-update_sync_labels(); update_gizmo_status(); refresh_ui_state_line(); emit_all_ram()
+refresh_photo_availability()
+update_sync_labels(); update_gizmo_status(); refresh_ui_state_line()
 
 pcall(bsx.on, "language_changed", function()
   presets.set_translator(T)
@@ -1130,20 +1173,7 @@ pcall(bsx.on, "language_changed", function()
   panel:clear(); pose_panel:clear(); world_panel:clear()
   build_ui(true)
   presets.rebuild_ui()
-  emit_all_ram()
 end)
-
-if bsx.bus and bsx.bus.on then
-  bsx.bus.on("photo_pose:state", function(pl)
-    if bus_rx_suppress or type(pl) ~= "table" then return end
-    if pl.sync_source == "lua" and pl.seq == sync_seq then return end
-    local st = sync_tbl(); st.clip_path = nil
-    local changed = catalog.apply_bus_payload(pl, st, clamp, round1, round2)
-    apply_tbl(st)
-    if changed then sync_pose_widgets_from_state() end
-    update_sync_labels()
-  end)
-end
 
 local function reset_state()
   local was_ready = world_ready
@@ -1159,6 +1189,7 @@ local function reset_state()
   emit_ik_clear(nil)
   if was_ready or had_wind_ov then wind_mod.reset(false) end
   lights.reset_on_world_leave()
+  if game.photo and game.photo.reset then pcall(game.photo.reset) end
   bus_rx_suppress = true
   if W.freecam_cb then panel:set_value(W.freecam_cb, false) end
   if W.roll_sl then panel:set_value(W.roll_sl, 0.0) end
@@ -1169,7 +1200,6 @@ local function reset_state()
   set_status(T("st.wait_full"))
   dof_mod.on_world_leave()
   refresh_ui_state_line()
-  emit_all_ram()
 end
 
 local function on_world_entered()
@@ -1177,10 +1207,14 @@ local function on_world_entered()
   world_ready = true
   title_reset_done = false
   wr_poll_tick, pose_ui_last_uptime = 0, nil
+  refresh_photo_availability()
   rebind_freecam_hotkey(freecam_hotkey); rebind_gizmo_hotkey(gizmo_hotkey); load_bookmarks_disk()
   if freecam_speed ~= 20.0 then game.camera.set_free_cam_speed(freecam_speed) end
   if roll_deg ~= 0.0 then game.camera.set_roll(roll_deg) end
-  refresh_ui_state_line(); poll_bridge_to_lua(); publish_lua_sync(true); emit_all_ram()
+  if world_speed_active then apply_world_speed_state(world_speed, world_frozen, false, nil) end
+  if sync_hide_idle_props then push_idle_props(false) end
+  lights.on_world_ready()
+  refresh_ui_state_line(); poll_photo_status(); update_sync_labels()
   if not logged_ready then
     logged_ready = true
     set_status(T("st.ready", { key = tostring(freecam_hotkey) }))
@@ -1236,23 +1270,17 @@ bsx.on("frame", function()
   else
     pose_ui_last_uptime = nil
   end
-  if not sync_bridge_ready then
-    if sync_dirty then sync_dirty_frames = sync_dirty_frames + 1; if sync_dirty_frames >= 15 then flush_lua_to_bridge() end end
-    if gizmo_dirty then gizmo_dirty_frames = gizmo_dirty_frames + 1; if gizmo_dirty_frames >= 15 then flush_lua_bones() end end
-  else
-    sync_dirty, gizmo_dirty, sync_dirty_frames, gizmo_dirty_frames = false, false, 0, 0
-  end
   if drag_axis == 0 then
-    bridge_poll_tick = bridge_poll_tick + 1
-    if bridge_poll_tick >= 12 then bridge_poll_tick = 0; poll_bridge_to_lua() end
+    status_poll_tick = status_poll_tick + 1
+    if status_poll_tick >= 12 then status_poll_tick = 0; poll_photo_status() end
   end
   if gizmo_visible then
     bones_poll_tick = bones_poll_tick + 1
     local b_int = (drag_axis == 0) and 4 or 8
-    if bones_poll_tick >= b_int then bones_poll_tick = 0; poll_bridge_bones() end
+    if bones_poll_tick >= b_int then bones_poll_tick = 0; poll_photo_bones() end
   end
   if yaw_tp_cooldown > 0 then yaw_tp_cooldown = yaw_tp_cooldown - 1 end
-  if pending_yaw_tp and world_ready and not sync_bridge_ready and yaw_tp_cooldown == 0 then
+  if pending_yaw_tp and world_ready and not photo_api_avail.transform and yaw_tp_cooldown == 0 then
     pending_yaw_tp = false; yaw_tp_cooldown = 20; apply_yaw_to_world()
   end
   update_and_draw_canvas()
@@ -1281,6 +1309,6 @@ function on_unload()
   end
   wind_mod.reset(true)
   lights.reset_on_world_leave()
-  emit_ram("reset", "1")
+  if game.photo and game.photo.reset then pcall(game.photo.reset) end
   if bsx.draw and bsx.draw.clear then pcall(bsx.draw.clear) end
 end

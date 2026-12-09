@@ -3,6 +3,7 @@
 #include "audio_module.hpp"
 #include "request_observer.hpp"
 #include "transform_math.hpp"
+#include "photo_pose_core.hpp"
 #include <cassert>
 #include <cctype>
 #include <windows.h>
@@ -405,6 +406,18 @@ const char* server_command_gate(Script& s, const char* unavailable_msg) {
         return "world is not ready";
     if (s.owner.requirements.install_server_queue && !s.owner.server_queue_ready)
         return s.owner.server_queue_error.empty() ? "server command queue not installed" : s.owner.server_queue_error.c_str();
+    return nullptr;
+}
+const char* photo_change_gate(Script& s, bool require_world_ready) {
+    if (!s.native_failure.empty()) return s.native_failure.c_str();
+    if (!s.changes_allowed) return "changes permission is not active";
+    if (s.console) return "changes are unavailable from the console";
+    if (s.stopping) return "changes are unavailable during unload";
+    if (std::this_thread::get_id() != s.owner.game_thread) return "changes require the game thread";
+    if (!s.owner.requirements.exact_build || !s.owner.requirements.exact_build(s.owner.requirements.user))
+        return "photo studio requires exact game build match";
+    if (require_world_ready && !s.owner.world_ready.load(std::memory_order_acquire))
+        return "world is not ready";
     return nullptr;
 }
 int stats_add(lua_State* L) {
@@ -9977,6 +9990,804 @@ int audio_set_switch(lua_State* L) {
     return 1;
 }
 
+int photo_availability(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "availability takes no arguments");
+    auto& s = script(L);
+    if (!s.owner.requirements.photo_availability)
+        return failure(L, "photo studio observer unavailable");
+    PhotoAvailabilityConfig cfg{};
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        cfg = s.owner.requirements.photo_availability(s.owner.requirements.user);
+    }
+    lua_createtable(L, 0, 9);
+    lua_pushboolean(L, cfg.poses ? 1 : 0); lua_setfield(L, -2, "poses");
+    lua_pushboolean(L, cfg.expressions ? 1 : 0); lua_setfield(L, -2, "expressions");
+    lua_pushboolean(L, cfg.look_at ? 1 : 0); lua_setfield(L, -2, "look_at");
+    lua_pushboolean(L, cfg.transform ? 1 : 0); lua_setfield(L, -2, "transform");
+    lua_pushboolean(L, cfg.idle_props ? 1 : 0); lua_setfield(L, -2, "idle_props");
+    lua_pushboolean(L, cfg.bones ? 1 : 0); lua_setfield(L, -2, "bones");
+    lua_pushboolean(L, cfg.cloth ? 1 : 0); lua_setfield(L, -2, "cloth");
+    lua_pushboolean(L, cfg.world_speed ? 1 : 0); lua_setfield(L, -2, "world_speed");
+    lua_pushboolean(L, cfg.lights ? 1 : 0); lua_setfield(L, -2, "lights");
+    return 1;
+}
+
+int photo_status(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "status takes no arguments");
+    auto& s = script(L);
+    if (!s.owner.requirements.photo_status)
+        return failure(L, "photo studio observer unavailable");
+    PhotoStatusConfig st{};
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        st = s.owner.requirements.photo_status(s.owner.requirements.user);
+    }
+    lua_createtable(L, 0, 29);
+    lua_pushboolean(L, st.pose_active ? 1 : 0); lua_setfield(L, -2, "pose_active");
+    lua_pushboolean(L, st.pose_paused ? 1 : 0); lua_setfield(L, -2, "pose_paused");
+    number_field(L, "pose_speed", st.pose_speed);
+    number_field(L, "pose_time_sec", st.pose_time_sec);
+    number_field(L, "pose_duration_sec", st.pose_duration_sec);
+    number_field(L, "scrub_norm", st.scrub_norm);
+    lua_pushlstring(L, st.clip_path.data(), st.clip_path.size()); lua_setfield(L, -2, "clip_path");
+    lua_pushlstring(L, st.clip_status.data(), st.clip_status.size()); lua_setfield(L, -2, "clip_status");
+    lua_pushlstring(L, st.clip_error.data(), st.clip_error.size()); lua_setfield(L, -2, "clip_error");
+    number_field(L, "expression_idx", static_cast<double>(st.expression_idx));
+    number_field(L, "look_at_mode", static_cast<double>(st.look_at_mode));
+    number_field(L, "look_at_strength", st.look_at_strength);
+    lua_pushboolean(L, st.hide_idle_props ? 1 : 0); lua_setfield(L, -2, "hide_idle_props");
+    number_field(L, "yaw_deg", st.yaw_deg);
+    number_field(L, "offset_x", st.offset_x);
+    number_field(L, "offset_z", st.offset_z);
+    lua_pushboolean(L, st.world_frozen ? 1 : 0); lua_setfield(L, -2, "world_frozen");
+    number_field(L, "world_speed", st.world_speed);
+    lua_pushboolean(L, st.cloth_freeze ? 1 : 0); lua_setfield(L, -2, "cloth_freeze");
+    lua_pushboolean(L, st.cloth_wind_override ? 1 : 0); lua_setfield(L, -2, "cloth_wind_override");
+    number_field(L, "cloth_wind_dir_deg", st.cloth_wind_dir_deg);
+    number_field(L, "cloth_wind_speed", st.cloth_wind_speed);
+    number_field(L, "cloth_wind_lift", st.cloth_wind_lift);
+    lua_pushboolean(L, st.cloth_gravity_override ? 1 : 0); lua_setfield(L, -2, "cloth_gravity_override");
+    number_field(L, "cloth_gravity_scale", st.cloth_gravity_scale);
+    lua_pushboolean(L, st.gizmo_active ? 1 : 0); lua_setfield(L, -2, "gizmo_active");
+    lua_pushboolean(L, st.anatomical_limits ? 1 : 0); lua_setfield(L, -2, "anatomical_limits");
+    const int sel_1based = photo_pose_core::clampi(st.selected_bone, 0, photo_pose_core::kBoneCount - 1) + 1;
+    number_field(L, "selected_bone", static_cast<double>(sel_1based));
+    lua_pushboolean(L, st.lantern_suppressed ? 1 : 0); lua_setfield(L, -2, "lantern_suppressed");
+    lua_createtable(L, 3, 0);
+    for (int i = 0; i < 3; ++i) {
+        lua_pushboolean(L, st.light_enabled[i] ? 1 : 0);
+        lua_rawseti(L, -2, i + 1);
+    }
+    lua_setfield(L, -2, "light_enabled");
+    return 1;
+}
+
+void push_photo_vec3(lua_State* L, const PhotoVec3& v) {
+    lua_createtable(L, 0, 3);
+    number_field(L, "x", v.x);
+    number_field(L, "y", v.y);
+    number_field(L, "z", v.z);
+}
+
+int photo_bones(lua_State* L) {
+    if (lua_gettop(L) != 0) return failure(L, "bones takes no arguments");
+    auto& s = script(L);
+    if (!s.owner.requirements.photo_bones)
+        return failure(L, "photo studio observer unavailable");
+    PhotoBonesConfig cfg{};
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        cfg = s.owner.requirements.photo_bones(s.owner.requirements.user);
+    }
+    lua_createtable(L, 0, 8);
+    lua_pushboolean(L, cfg.valid ? 1 : 0); lua_setfield(L, -2, "valid");
+    number_field(L, "resolved_count", static_cast<double>(cfg.resolved_count));
+    const int sel_1based = photo_pose_core::clampi(cfg.selected_slot, 0, photo_pose_core::kBoneCount - 1) + 1;
+    number_field(L, "selected_slot", static_cast<double>(sel_1based));
+    number_field(L, "seq", static_cast<double>(cfg.seq));
+    lua_createtable(L, photo_pose_core::kBoneCount, 0);
+    for (int i = 0; i < photo_pose_core::kBoneCount; ++i) {
+        push_photo_vec3(L, cfg.positions[i]);
+        lua_rawseti(L, -2, i + 1);
+    }
+    lua_setfield(L, -2, "positions");
+    push_photo_vec3(L, cfg.sel_x); lua_setfield(L, -2, "sel_x");
+    push_photo_vec3(L, cfg.sel_y); lua_setfield(L, -2, "sel_y");
+    push_photo_vec3(L, cfg.sel_z); lua_setfield(L, -2, "sel_z");
+    return 1;
+}
+
+bool read_opt_finite(lua_State* L, int table_idx, const char* key, bool& has_out, double& val_out,
+                     double lo, double hi, const char* err_msg, std::string& err) {
+    lua_getfield(L, table_idx, key);
+    if (lua_isnil(L, -1)) { lua_pop(L, 1); return true; }
+    if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); err = err_msg; return false; }
+    const double v = lua_tonumber(L, -1);
+    lua_pop(L, 1);
+    if (!std::isfinite(v) || v < lo || v > hi) { err = err_msg; return false; }
+    has_out = true;
+    val_out = v;
+    return true;
+}
+
+bool read_opt_bool(lua_State* L, int table_idx, const char* key, bool& has_out, bool& val_out,
+                   const char* err_msg, std::string& err) {
+    lua_getfield(L, table_idx, key);
+    if (lua_isnil(L, -1)) { lua_pop(L, 1); return true; }
+    if (lua_type(L, -1) != LUA_TBOOLEAN) { lua_pop(L, 1); err = err_msg; return false; }
+    has_out = true;
+    val_out = (lua_toboolean(L, -1) != 0);
+    lua_pop(L, 1);
+    return true;
+}
+
+bool read_opt_int(lua_State* L, int table_idx, const char* key, bool& has_out, int64_t& val_out,
+                  int64_t lo, int64_t hi, const char* err_msg, std::string& err) {
+    lua_getfield(L, table_idx, key);
+    if (lua_isnil(L, -1)) { lua_pop(L, 1); return true; }
+    if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); err = err_msg; return false; }
+    const double v = lua_tonumber(L, -1);
+    lua_pop(L, 1);
+    if (!std::isfinite(v) || v != std::floor(v) || v < static_cast<double>(lo) || v > static_cast<double>(hi)) {
+        err = err_msg;
+        return false;
+    }
+    has_out = true;
+    val_out = static_cast<int64_t>(v);
+    return true;
+}
+
+int photo_play_pose(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = photo_change_gate(s, true)) return failure(L, why);
+    if (!s.owner.requirements.photo_play_pose) return failure(L, "photo studio unavailable");
+    std::string clip_path;
+    bool has_speed = false, has_paused = false, paused = false;
+    double speed = 1.0;
+    int opts_idx = 0;
+    if (lua_type(L, 1) == LUA_TSTRING) {
+        size_t len = 0;
+        const char* p = lua_tolstring(L, 1, &len);
+        clip_path.assign(p ? p : "", len);
+        if (!lua_isnoneornil(L, 2)) {
+            if (lua_type(L, 2) != LUA_TTABLE) return failure(L, "play_pose opts must be a table");
+            opts_idx = 2;
+        }
+    } else if (lua_type(L, 1) == LUA_TTABLE) {
+        opts_idx = 1;
+        lua_getfield(L, 1, "clip_path");
+        if (lua_type(L, -1) != LUA_TSTRING) {
+            lua_pop(L, 1);
+            return failure(L, "clip_path must be a string");
+        }
+        size_t len = 0;
+        const char* p = lua_tolstring(L, -1, &len);
+        clip_path.assign(p ? p : "", len);
+        lua_pop(L, 1);
+    } else {
+        return failure(L, "play_pose expects clip_path string or opts table");
+    }
+    if (clip_path.empty() || clip_path.size() >= 240)
+        return failure(L, "clip_path must be a normalized character/motion/*.paa path");
+    std::string parse_err;
+    if (opts_idx != 0) {
+        if (!read_opt_finite(L, opts_idx, "speed", has_speed, speed, 0.0, 2.0, "speed must be a finite number from 0.0 through 2.0", parse_err))
+            return failure(L, parse_err.c_str());
+        if (!read_opt_bool(L, opts_idx, "paused", has_paused, paused, "paused must be a boolean", parse_err))
+            return failure(L, parse_err.c_str());
+    }
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.photo_play_pose(
+            s.owner.requirements.user, clip_path, has_speed, static_cast<float>(speed),
+            has_paused, paused, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "play_pose failed" : reason.c_str());
+    s.used_photo = true;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+int photo_stop_pose(lua_State* L) {
+    auto& s = script(L);
+    if (lua_gettop(L) != 0) return failure(L, "stop_pose takes no arguments");
+    if (const auto why = photo_change_gate(s, true)) return failure(L, why);
+    if (!s.owner.requirements.photo_stop_pose) return failure(L, "photo studio unavailable");
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.photo_stop_pose(s.owner.requirements.user, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "stop_pose failed" : reason.c_str());
+    s.used_photo = true;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+int photo_set_pose_control(lua_State* L) {
+    auto& s = script(L);
+    if (lua_type(L, 1) != LUA_TTABLE) return failure(L, "set_pose_control expects an opts table");
+    if (const auto why = photo_change_gate(s, true)) return failure(L, why);
+    if (!s.owner.requirements.photo_set_pose_control) return failure(L, "photo studio unavailable");
+    bool has_paused = false, paused = false, has_speed = false, has_scrub = false;
+    double speed = 1.0, scrub = 0.0;
+    std::string parse_err;
+    if (!read_opt_bool(L, 1, "paused", has_paused, paused, "paused must be a boolean", parse_err))
+        return failure(L, parse_err.c_str());
+    if (!read_opt_finite(L, 1, "speed", has_speed, speed, 0.0, 2.0, "speed must be a finite number from 0.0 through 2.0", parse_err))
+        return failure(L, parse_err.c_str());
+    if (!read_opt_finite(L, 1, "scrub", has_scrub, scrub, 0.0, 1.0, "scrub must be a finite number from 0.0 through 1.0", parse_err))
+        return failure(L, parse_err.c_str());
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.photo_set_pose_control(
+            s.owner.requirements.user, has_paused, paused,
+            has_speed, static_cast<float>(speed),
+            has_scrub, static_cast<float>(scrub), reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "set_pose_control failed" : reason.c_str());
+    s.used_photo = true;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+int photo_set_expression(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = photo_change_gate(s, true)) return failure(L, why);
+    if (!s.owner.requirements.photo_set_expression) return failure(L, "photo studio unavailable");
+    int32_t expr_idx = -1;
+    if (lua_type(L, 1) == LUA_TNUMBER) {
+        const double v = lua_tonumber(L, 1);
+        if (!std::isfinite(v) || v != std::floor(v) || v < 0 || v >= photo_pose_core::kEmotionCount)
+            return failure(L, "expression index must be an integer from 0 through 22");
+        expr_idx = static_cast<int32_t>(v);
+    } else if (lua_type(L, 1) == LUA_TSTRING) {
+        size_t len = 0;
+        const char* p = lua_tolstring(L, 1, &len);
+        if (!p || std::strlen(p) != len) return failure(L, "unknown expression name");
+        expr_idx = photo_pose_core::find_emotion_index(p);
+        if (expr_idx < 0) return failure(L, "unknown expression name");
+    } else {
+        return failure(L, "set_expression expects integer 0..22 or emotion name string");
+    }
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.photo_set_expression(s.owner.requirements.user, expr_idx, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "set_expression failed" : reason.c_str());
+    s.used_photo = true;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+int parse_look_at_mode_val(lua_State* L, int idx) {
+    if (lua_type(L, idx) == LUA_TNUMBER) {
+        const double v = lua_tonumber(L, idx);
+        if (!std::isfinite(v) || v != std::floor(v) || v < 0 || v >= photo_pose_core::kLookCount) return -1;
+        return static_cast<int>(v);
+    }
+    if (lua_type(L, idx) == LUA_TSTRING) {
+        size_t len = 0;
+        const char* p = lua_tolstring(L, idx, &len);
+        std::string low(p ? p : "", len);
+        for (char& ch : low) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        if (low == "off") return 0;
+        if (low == "eyes") return 1;
+        if (low == "head") return 2;
+        if (low == "all") return 3;
+    }
+    return -1;
+}
+
+int photo_set_look_at(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = photo_change_gate(s, true)) return failure(L, why);
+    if (!s.owner.requirements.photo_set_look_at) return failure(L, "photo studio unavailable");
+    int mode = -1;
+    bool has_strength = false;
+    double strength = 1.0;
+    if (lua_type(L, 1) == LUA_TTABLE) {
+        lua_getfield(L, 1, "mode");
+        mode = parse_look_at_mode_val(L, -1);
+        lua_pop(L, 1);
+        if (mode < 0) return failure(L, "look_at mode must be 0..3 or 'off'|'eyes'|'head'|'all'");
+        std::string parse_err;
+        if (!read_opt_finite(L, 1, "strength", has_strength, strength, 0.0, 1.0,
+                             "strength must be a finite number from 0.0 through 1.0", parse_err))
+            return failure(L, parse_err.c_str());
+    } else {
+        mode = parse_look_at_mode_val(L, 1);
+        if (mode < 0) return failure(L, "look_at mode must be 0..3 or 'off'|'eyes'|'head'|'all'");
+        if (!lua_isnoneornil(L, 2)) {
+            if (lua_type(L, 2) != LUA_TNUMBER)
+                return failure(L, "strength must be a finite number from 0.0 through 1.0");
+            strength = lua_tonumber(L, 2);
+            if (!std::isfinite(strength) || strength < 0.0 || strength > 1.0)
+                return failure(L, "strength must be a finite number from 0.0 through 1.0");
+            has_strength = true;
+        }
+    }
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.photo_set_look_at(
+            s.owner.requirements.user, static_cast<int32_t>(mode), has_strength, static_cast<float>(strength), reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "set_look_at failed" : reason.c_str());
+    s.used_photo = true;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+int photo_set_character_transform(lua_State* L) {
+    auto& s = script(L);
+    if (lua_type(L, 1) != LUA_TTABLE) return failure(L, "set_character_transform expects an opts table");
+    if (const auto why = photo_change_gate(s, true)) return failure(L, why);
+    if (!s.owner.requirements.photo_set_character_transform) return failure(L, "photo studio unavailable");
+    bool has_yaw = false, has_ox = false, has_oz = false, has_reset = false, reset = false;
+    double yaw = 0.0, ox = 0.0, oz = 0.0;
+    std::string parse_err;
+    if (!read_opt_finite(L, 1, "yaw", has_yaw, yaw, -180.0, 180.0, "yaw must be in -180..180", parse_err) ||
+        !read_opt_finite(L, 1, "offset_x", has_ox, ox, -4.0, 4.0, "offset_x must be in -4.0..4.0", parse_err) ||
+        !read_opt_finite(L, 1, "offset_z", has_oz, oz, -4.0, 4.0, "offset_z must be in -4.0..4.0", parse_err) ||
+        !read_opt_bool(L, 1, "reset", has_reset, reset, "reset must be a boolean", parse_err))
+        return failure(L, parse_err.c_str());
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.photo_set_character_transform(
+            s.owner.requirements.user, has_yaw, static_cast<float>(yaw),
+            has_ox, static_cast<float>(ox), has_oz, static_cast<float>(oz), reset, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "set_character_transform failed" : reason.c_str());
+    s.used_photo = true;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+int photo_set_idle_props(lua_State* L) {
+    auto& s = script(L);
+    if (lua_type(L, 1) != LUA_TTABLE) return failure(L, "set_idle_props expects an opts table");
+    if (const auto why = photo_change_gate(s, true)) return failure(L, why);
+    if (!s.owner.requirements.photo_set_idle_props) return failure(L, "photo studio unavailable");
+    bool has_hide = false, hide = false, has_clear = false, clear_now = false;
+    std::string parse_err;
+    if (!read_opt_bool(L, 1, "hide", has_hide, hide, "hide must be a boolean", parse_err) ||
+        !read_opt_bool(L, 1, "clear_now", has_clear, clear_now, "clear_now must be a boolean", parse_err))
+        return failure(L, parse_err.c_str());
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.photo_set_idle_props(s.owner.requirements.user, has_hide, hide, clear_now, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "set_idle_props failed" : reason.c_str());
+    s.used_photo = true;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+int photo_set_bone_gizmo(lua_State* L) {
+    auto& s = script(L);
+    if (lua_type(L, 1) != LUA_TTABLE) return failure(L, "set_bone_gizmo expects an opts table");
+    if (const auto why = photo_change_gate(s, true)) return failure(L, why);
+    if (!s.owner.requirements.photo_set_bone_gizmo) return failure(L, "photo studio unavailable");
+    PhotoBoneGizmoConfig upd{};
+    std::string parse_err;
+    if (!read_opt_bool(L, 1, "visible", upd.has_visible, upd.visible, "visible must be a boolean", parse_err) ||
+        !read_opt_bool(L, 1, "anatomical_limits", upd.has_anatomical_limits, upd.anatomical_limits, "anatomical_limits must be a boolean", parse_err))
+        return failure(L, parse_err.c_str());
+    int64_t sel_1based = 0, bone_1based = 0;
+    if (!read_opt_int(L, 1, "selected_bone", upd.has_selected_bone, sel_1based, 1, photo_pose_core::kBoneCount,
+                      "selected_bone must be an integer 1..19", parse_err))
+        return failure(L, parse_err.c_str());
+    if (upd.has_selected_bone) upd.selected_bone = static_cast<int32_t>(sel_1based - 1);
+
+    bool has_bone = false, has_p = false, has_y = false, has_r = false;
+    double p = 0.0, y = 0.0, r = 0.0;
+    if (!read_opt_int(L, 1, "bone", has_bone, bone_1based, 1, photo_pose_core::kBoneCount,
+                      "bone must be an integer 1..19", parse_err) ||
+        !read_opt_finite(L, 1, "pitch", has_p, p, -180.0, 180.0, "pitch must be in -180..180", parse_err) ||
+        !read_opt_finite(L, 1, "yaw", has_y, y, -180.0, 180.0, "yaw must be in -180..180", parse_err) ||
+        !read_opt_finite(L, 1, "roll", has_r, r, -180.0, 180.0, "roll must be in -180..180", parse_err))
+        return failure(L, parse_err.c_str());
+    if (has_bone || has_p || has_y || has_r) {
+        if (!has_bone) return failure(L, "bone (1..19) is required with pitch/yaw/roll");
+        upd.has_bone_pyr = true;
+        upd.pyr_bone = static_cast<int32_t>(bone_1based - 1);
+        upd.pitch_deg = static_cast<float>(p);
+        upd.yaw_deg = static_cast<float>(y);
+        upd.roll_deg = static_cast<float>(r);
+    }
+
+    lua_getfield(L, 1, "bones");
+    if (!lua_isnil(L, -1)) {
+        if (lua_type(L, -1) != LUA_TTABLE) { lua_pop(L, 1); return failure(L, "bones must be a table {[1..19]={p,y,r}}"); }
+        const int bt = lua_gettop(L);
+        for (int slot = 0; slot < photo_pose_core::kBoneCount; ++slot) {
+            lua_rawgeti(L, bt, slot + 1);
+            if (!lua_isnil(L, -1)) {
+                if (lua_type(L, -1) != LUA_TTABLE) {
+                    lua_pop(L, 2);
+                    return failure(L, "each bones[i] entry must be a {pitch, yaw, roll} table");
+                }
+                for (int ax = 0; ax < 3; ++ax) {
+                    lua_rawgeti(L, -1, ax + 1);
+                    if (lua_type(L, -1) != LUA_TNUMBER) {
+                        lua_pop(L, 3);
+                        return failure(L, "bone angles must be finite numbers in -180..180");
+                    }
+                    const double ang = lua_tonumber(L, -1);
+                    lua_pop(L, 1);
+                    if (!std::isfinite(ang) || ang < -180.0 || ang > 180.0) {
+                        lua_pop(L, 2);
+                        return failure(L, "bone angles must be finite numbers in -180..180");
+                    }
+                    upd.bone_pyr[slot][ax] = static_cast<float>(ang);
+                }
+                upd.bone_pyr_mask |= (1u << slot);
+            }
+            lua_pop(L, 1);
+        }
+    }
+    lua_pop(L, 1);
+
+    bool has_rx = false, has_ry = false, has_rz = false;
+    double rx = 0.0, ry = 0.0, rz = 0.0;
+    if (!read_opt_finite(L, 1, "root_x", has_rx, rx, -1.5, 1.5, "root_x must be in -1.5..1.5", parse_err) ||
+        !read_opt_finite(L, 1, "root_y", has_ry, ry, -1.5, 1.5, "root_y must be in -1.5..1.5", parse_err) ||
+        !read_opt_finite(L, 1, "root_z", has_rz, rz, -1.5, 1.5, "root_z must be in -1.5..1.5", parse_err))
+        return failure(L, parse_err.c_str());
+    if (has_rx || has_ry || has_rz) {
+        upd.has_root_offset = true;
+        upd.root_x = static_cast<float>(rx);
+        upd.root_y = static_cast<float>(ry);
+        upd.root_z = static_cast<float>(rz);
+    }
+
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.photo_set_bone_gizmo(s.owner.requirements.user, upd, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "set_bone_gizmo failed" : reason.c_str());
+    s.used_photo = true;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+int photo_clear_bones(lua_State* L) {
+    auto& s = script(L);
+    if (lua_gettop(L) != 0) return failure(L, "clear_bones takes no arguments");
+    if (const auto why = photo_change_gate(s, true)) return failure(L, why);
+    if (!s.owner.requirements.photo_clear_bones) return failure(L, "photo studio unavailable");
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.photo_clear_bones(s.owner.requirements.user, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "clear_bones failed" : reason.c_str());
+    s.used_photo = true;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+int photo_set_ik_target(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = photo_change_gate(s, true)) return failure(L, why);
+    if (!s.owner.requirements.photo_set_ik_target) return failure(L, "photo studio unavailable");
+    if (lua_type(L, 1) != LUA_TNUMBER) return failure(L, "chain must be an integer 1..5");
+    const double ch = lua_tonumber(L, 1);
+    if (!std::isfinite(ch) || ch != std::floor(ch) || ch < 1 || ch > photo_pose_core::kIkChainCount)
+        return failure(L, "chain must be an integer 1..5");
+    double x = 0.0, y = 0.0, z = 0.0;
+    if (lua_type(L, 2) == LUA_TTABLE) {
+        const char* keys[3] = {"x", "y", "z"};
+        double* dst[3] = {&x, &y, &z};
+        for (int i = 0; i < 3; ++i) {
+            lua_getfield(L, 2, keys[i]);
+            if (lua_isnil(L, -1)) {
+                lua_pop(L, 1);
+                lua_rawgeti(L, 2, i + 1);
+            }
+            if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 1); return failure(L, "IK coordinates must be finite numbers"); }
+            *dst[i] = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+        }
+    } else {
+        if (lua_type(L, 2) != LUA_TNUMBER || lua_type(L, 3) != LUA_TNUMBER || lua_type(L, 4) != LUA_TNUMBER)
+            return failure(L, "IK coordinates must be finite numbers");
+        x = lua_tonumber(L, 2);
+        y = lua_tonumber(L, 3);
+        z = lua_tonumber(L, 4);
+    }
+    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z))
+        return failure(L, "IK coordinates must be finite numbers");
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.photo_set_ik_target(
+            s.owner.requirements.user, static_cast<int32_t>(ch) - 1,
+            static_cast<float>(x), static_cast<float>(y), static_cast<float>(z), reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "set_ik_target failed" : reason.c_str());
+    s.used_photo = true;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+int photo_clear_ik(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = photo_change_gate(s, true)) return failure(L, why);
+    if (!s.owner.requirements.photo_clear_ik) return failure(L, "photo studio unavailable");
+    int32_t chain = -1;
+    if (!lua_isnoneornil(L, 1)) {
+        if (lua_type(L, 1) != LUA_TNUMBER) return failure(L, "chain must be nil or an integer 1..5");
+        const double ch = lua_tonumber(L, 1);
+        if (!std::isfinite(ch) || ch != std::floor(ch) || ch < 1 || ch > photo_pose_core::kIkChainCount)
+            return failure(L, "chain must be nil or an integer 1..5");
+        chain = static_cast<int32_t>(ch) - 1;
+    }
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.photo_clear_ik(s.owner.requirements.user, chain, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "clear_ik failed" : reason.c_str());
+    s.used_photo = true;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+int photo_set_cloth(lua_State* L) {
+    auto& s = script(L);
+    if (lua_type(L, 1) != LUA_TTABLE) return failure(L, "set_cloth expects an opts table");
+    if (const auto why = photo_change_gate(s, true)) return failure(L, why);
+    if (!s.owner.requirements.photo_set_cloth) return failure(L, "photo studio unavailable");
+    PhotoClothConfig upd{};
+    if (s.owner.requirements.photo_status) {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        const PhotoStatusConfig st = s.owner.requirements.photo_status(s.owner.requirements.user);
+        upd.wind_override = st.cloth_wind_override;
+        upd.wind_dir_deg = st.cloth_wind_dir_deg;
+        upd.wind_speed = st.cloth_wind_speed;
+        upd.wind_lift = st.cloth_wind_lift;
+        upd.gravity_override = st.cloth_gravity_override;
+        upd.gravity_scale = st.cloth_gravity_scale;
+    }
+    std::string parse_err;
+    if (!read_opt_bool(L, 1, "freeze", upd.has_freeze, upd.freeze, "freeze must be a boolean", parse_err))
+        return failure(L, parse_err.c_str());
+
+    bool has_wo = false, wo = false, has_wd = false, has_ws = false, has_wl = false;
+    double wd = upd.wind_dir_deg, ws = upd.wind_speed, wl = upd.wind_lift;
+    if (!read_opt_bool(L, 1, "wind_override", has_wo, wo, "wind_override must be a boolean", parse_err) ||
+        !read_opt_finite(L, 1, "wind_dir_deg", has_wd, wd, -360.0, 360.0, "wind_dir_deg must be in -360..360", parse_err) ||
+        !read_opt_finite(L, 1, "wind_speed", has_ws, ws, 0.0, 50.0, "wind_speed must be in 0..50", parse_err) ||
+        !read_opt_finite(L, 1, "wind_lift", has_wl, wl, -20.0, 20.0, "wind_lift must be in -20..20", parse_err))
+        return failure(L, parse_err.c_str());
+    if (has_wo || has_wd || has_ws || has_wl) {
+        upd.has_wind = true;
+        if (has_wo) upd.wind_override = wo;
+        upd.wind_dir_deg = static_cast<float>(wd);
+        upd.wind_speed = static_cast<float>(ws);
+        upd.wind_lift = static_cast<float>(wl);
+    }
+
+    bool has_go = false, go = false, has_gs = false;
+    double gs = upd.gravity_scale;
+    if (!read_opt_bool(L, 1, "gravity_override", has_go, go, "gravity_override must be a boolean", parse_err) ||
+        !read_opt_finite(L, 1, "gravity_scale", has_gs, gs, -5.0, 5.0, "gravity_scale must be in -5..5", parse_err))
+        return failure(L, parse_err.c_str());
+    if (has_go || has_gs) {
+        upd.has_gravity = true;
+        if (has_go) upd.gravity_override = go;
+        upd.gravity_scale = static_cast<float>(gs);
+    }
+
+    bool has_rc = false;
+    if (!read_opt_bool(L, 1, "reset_cloth", has_rc, upd.reset_cloth, "reset_cloth must be a boolean", parse_err))
+        return failure(L, parse_err.c_str());
+
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.photo_set_cloth(s.owner.requirements.user, upd, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "set_cloth failed" : reason.c_str());
+    s.used_photo = true;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+int photo_reset_cloth(lua_State* L) {
+    auto& s = script(L);
+    if (lua_gettop(L) != 0) return failure(L, "reset_cloth takes no arguments");
+    if (const auto why = photo_change_gate(s, true)) return failure(L, why);
+    if (!s.owner.requirements.photo_reset_cloth) return failure(L, "photo studio unavailable");
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.photo_reset_cloth(s.owner.requirements.user, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "reset_cloth failed" : reason.c_str());
+    s.used_photo = true;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+int photo_set_world_speed(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = photo_change_gate(s, true)) return failure(L, why);
+    if (!s.owner.requirements.photo_set_world_speed) return failure(L, "photo studio unavailable");
+    bool active = true, frozen = false;
+    double speed = 1.0;
+    if (lua_isnoneornil(L, 1)) {
+        active = false;
+    } else if (lua_type(L, 1) == LUA_TTABLE) {
+        bool has_a = false, has_f = false, has_s = false;
+        std::string parse_err;
+        if (!read_opt_bool(L, 1, "active", has_a, active, "active must be a boolean", parse_err) ||
+            !read_opt_bool(L, 1, "frozen", has_f, frozen, "frozen must be a boolean", parse_err) ||
+            !read_opt_finite(L, 1, "speed", has_s, speed, 0.0, 3.0, "speed must be in 0.0..3.0", parse_err))
+            return failure(L, parse_err.c_str());
+    } else if (lua_type(L, 1) == LUA_TNUMBER) {
+        speed = lua_tonumber(L, 1);
+        if (!std::isfinite(speed) || speed < 0.0 || speed > 3.0)
+            return failure(L, "speed must be in 0.0..3.0");
+        if (!lua_isnoneornil(L, 2)) {
+            if (lua_type(L, 2) != LUA_TBOOLEAN) return failure(L, "frozen must be a boolean");
+            frozen = (lua_toboolean(L, 2) != 0);
+        }
+        active = frozen || std::fabs(speed - 1.0) >= 0.005;
+    } else {
+        return failure(L, "set_world_speed expects nil, opts table, or speed number");
+    }
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.photo_set_world_speed(
+            s.owner.requirements.user, active, static_cast<float>(speed), frozen, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "set_world_speed failed" : reason.c_str());
+    s.used_photo = true;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+int photo_set_light(lua_State* L) {
+    auto& s = script(L);
+    if (const auto why = photo_change_gate(s, true)) return failure(L, why);
+    if (!s.owner.requirements.photo_set_light) return failure(L, "photo studio unavailable");
+    if (lua_type(L, 1) != LUA_TNUMBER) return failure(L, "light slot must be an integer 1..3");
+    const double slot_num = lua_tonumber(L, 1);
+    if (!std::isfinite(slot_num) || slot_num != std::floor(slot_num) || slot_num < 1 || slot_num > photo_pose_core::kStudioLightCount)
+        return failure(L, "light slot must be an integer 1..3");
+    if (lua_type(L, 2) != LUA_TTABLE) return failure(L, "set_light expects an opts table");
+
+    PhotoLightConfig cfg{};
+    std::string parse_err;
+    bool has_en = false, has_two = false;
+    int64_t kind = 0, r_i = 255, g_i = 255, b_i = 255;
+    bool has_kind = false, has_r = false, has_g = false, has_b = false;
+    double inten = 12.0, rng = 10.0, soft = 0.35, wd = 1.2, ht = 1.0, yaw = 0.0, pitch = 0.0;
+    bool has_in = false, has_rng = false, has_soft = false, has_wd = false, has_ht = false, has_yaw = false, has_pitch = false;
+    if (!read_opt_bool(L, 2, "enabled", has_en, cfg.enabled, "enabled must be a boolean", parse_err) ||
+        !read_opt_int(L, 2, "kind", has_kind, kind, 0, 4, "kind must be 0..4", parse_err) ||
+        !read_opt_int(L, 2, "r", has_r, r_i, 0, 255, "r must be 0..255", parse_err) ||
+        !read_opt_int(L, 2, "g", has_g, g_i, 0, 255, "g must be 0..255", parse_err) ||
+        !read_opt_int(L, 2, "b", has_b, b_i, 0, 255, "b must be 0..255", parse_err) ||
+        !read_opt_finite(L, 2, "intensity", has_in, inten, 0.0, 150.0, "intensity must be in 0..150", parse_err) ||
+        !read_opt_finite(L, 2, "range", has_rng, rng, 0.5, 50.0, "range must be in 0.5..50", parse_err) ||
+        !read_opt_finite(L, 2, "softness", has_soft, soft, 0.01, 3.0, "softness must be in 0.01..3.0", parse_err) ||
+        !read_opt_finite(L, 2, "width", has_wd, wd, 0.05, 6.0, "width must be in 0.05..6.0", parse_err) ||
+        !read_opt_finite(L, 2, "height", has_ht, ht, 0.10, 6.0, "height must be in 0.10..6.0", parse_err) ||
+        !read_opt_finite(L, 2, "yaw", has_yaw, yaw, -180.0, 180.0, "yaw must be in -180..180", parse_err) ||
+        !read_opt_finite(L, 2, "pitch", has_pitch, pitch, -89.0, 89.0, "pitch must be in -89..89", parse_err) ||
+        !read_opt_bool(L, 2, "two_side", has_two, cfg.two_side, "two_side must be a boolean", parse_err))
+        return failure(L, parse_err.c_str());
+
+    if (!has_yaw) {
+        if (!read_opt_finite(L, 2, "yaw_deg", has_yaw, yaw, -180.0, 180.0, "yaw_deg must be in -180..180", parse_err))
+            return failure(L, parse_err.c_str());
+    }
+    if (!has_pitch) {
+        if (!read_opt_finite(L, 2, "pitch_deg", has_pitch, pitch, -89.0, 89.0, "pitch_deg must be in -89..89", parse_err))
+            return failure(L, parse_err.c_str());
+    }
+    lua_getfield(L, 2, "pos");
+    if (!lua_isnil(L, -1)) {
+        if (lua_type(L, -1) != LUA_TTABLE) { lua_pop(L, 1); return failure(L, "pos must be {x, y, z}"); }
+        const char* keys[3] = {"x", "y", "z"};
+        for (int i = 0; i < 3; ++i) {
+            lua_getfield(L, -1, keys[i]);
+            if (lua_isnil(L, -1)) {
+                lua_pop(L, 1);
+                lua_rawgeti(L, -1, i + 1);
+            }
+            if (lua_type(L, -1) != LUA_TNUMBER) { lua_pop(L, 2); return failure(L, "pos coordinates must be finite numbers"); }
+            const double pv = lua_tonumber(L, -1);
+            lua_pop(L, 1);
+            if (!std::isfinite(pv)) { lua_pop(L, 1); return failure(L, "pos coordinates must be finite numbers"); }
+            cfg.pos[i] = static_cast<float>(pv);
+        }
+    }
+    lua_pop(L, 1);
+
+    cfg.kind = static_cast<int32_t>(kind);
+    cfg.r = static_cast<uint8_t>(r_i);
+    cfg.g = static_cast<uint8_t>(g_i);
+    cfg.b = static_cast<uint8_t>(b_i);
+    cfg.intensity = static_cast<float>(inten);
+    cfg.range = static_cast<float>(rng);
+    cfg.softness = static_cast<float>(soft);
+    cfg.width = static_cast<float>(wd);
+    cfg.height = static_cast<float>(ht);
+    cfg.yaw_deg = static_cast<float>(yaw);
+    cfg.pitch_deg = static_cast<float>(pitch);
+
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.photo_set_light(
+            s.owner.requirements.user, static_cast<int32_t>(slot_num) - 1, cfg, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "set_light failed" : reason.c_str());
+    s.used_photo = true;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+int photo_set_lantern_suppressed(lua_State* L) {
+    auto& s = script(L);
+    if (lua_type(L, 1) != LUA_TBOOLEAN) return failure(L, "set_lantern_suppressed expects a boolean");
+    if (const auto why = photo_change_gate(s, true)) return failure(L, why);
+    if (!s.owner.requirements.photo_set_lantern_suppressed) return failure(L, "photo studio unavailable");
+    const bool sup = (lua_toboolean(L, 1) != 0);
+    std::string reason;
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.photo_set_lantern_suppressed(s.owner.requirements.user, sup, reason);
+    }
+    if (!ok) return failure(L, reason.empty() ? "set_lantern_suppressed failed" : reason.c_str());
+    s.used_photo = true;
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+int photo_reset(lua_State* L) {
+    auto& s = script(L);
+    if (lua_gettop(L) != 0) return failure(L, "reset takes no arguments");
+    if (const auto why = photo_change_gate(s, false)) return failure(L, why);
+    if (!s.owner.requirements.photo_reset_overrides) return failure(L, "photo studio unavailable");
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        s.owner.requirements.photo_reset_overrides(
+            s.owner.requirements.user, s.owner.world_ready.load(std::memory_order_acquire));
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
 void setup_modules(lua_State* L, int globals) {
     register_game_hook_type(L);
     register_vfx_type(L);
@@ -10540,6 +11351,30 @@ void setup_modules(lua_State* L, int globals) {
                         lua_pushcfunction(L, physics_reset); lua_setfield(L, -2, "reset");
                     }
                     lua_setfield(L, -2, "physics");
+                    lua_newtable(L);
+                    lua_pushcfunction(L, photo_availability); lua_setfield(L, -2, "availability");
+                    lua_pushcfunction(L, photo_status); lua_setfield(L, -2, "status");
+                    lua_pushcfunction(L, photo_bones); lua_setfield(L, -2, "bones");
+                    if (script(L).changes_allowed && !script(L).console) {
+                        lua_pushcfunction(L, photo_play_pose); lua_setfield(L, -2, "play_pose");
+                        lua_pushcfunction(L, photo_stop_pose); lua_setfield(L, -2, "stop_pose");
+                        lua_pushcfunction(L, photo_set_pose_control); lua_setfield(L, -2, "set_pose_control");
+                        lua_pushcfunction(L, photo_set_expression); lua_setfield(L, -2, "set_expression");
+                        lua_pushcfunction(L, photo_set_look_at); lua_setfield(L, -2, "set_look_at");
+                        lua_pushcfunction(L, photo_set_character_transform); lua_setfield(L, -2, "set_character_transform");
+                        lua_pushcfunction(L, photo_set_idle_props); lua_setfield(L, -2, "set_idle_props");
+                        lua_pushcfunction(L, photo_set_bone_gizmo); lua_setfield(L, -2, "set_bone_gizmo");
+                        lua_pushcfunction(L, photo_clear_bones); lua_setfield(L, -2, "clear_bones");
+                        lua_pushcfunction(L, photo_set_ik_target); lua_setfield(L, -2, "set_ik_target");
+                        lua_pushcfunction(L, photo_clear_ik); lua_setfield(L, -2, "clear_ik");
+                        lua_pushcfunction(L, photo_set_cloth); lua_setfield(L, -2, "set_cloth");
+                        lua_pushcfunction(L, photo_reset_cloth); lua_setfield(L, -2, "reset_cloth");
+                        lua_pushcfunction(L, photo_set_world_speed); lua_setfield(L, -2, "set_world_speed");
+                        lua_pushcfunction(L, photo_set_light); lua_setfield(L, -2, "set_light");
+                        lua_pushcfunction(L, photo_set_lantern_suppressed); lua_setfield(L, -2, "set_lantern_suppressed");
+                        lua_pushcfunction(L, photo_reset); lua_setfield(L, -2, "reset");
+                    }
+                    lua_setfield(L, -2, "photo");
                 }
                 lua_newtable(L);
                 lua_pushcfunction(L, hooks_list); lua_setfield(L, -2, "list");

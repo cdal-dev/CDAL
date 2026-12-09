@@ -20612,6 +20612,130 @@
     "6290": {
       "name": "ClientRequest::InteractionPreemptionPacketKind",
       "kind": "offset"
+    },
+    "6291": {
+      "name": "Movement::SetPendingRotation",
+      "kind": "function"
+    },
+    "6292": {
+      "name": "AnimationManager::gInstance",
+      "kind": "data"
+    },
+    "6293": {
+      "name": "AnimationManager::LoadAnimationData",
+      "kind": "function"
+    },
+    "6294": {
+      "name": "AnimPlayRequest::Reset",
+      "kind": "function"
+    },
+    "6295": {
+      "name": "AnimPlayer::PlayLayerClip",
+      "kind": "function"
+    },
+    "6296": {
+      "name": "AnimPlayer::PlayLayerClipQueued",
+      "kind": "function"
+    },
+    "6297": {
+      "name": "AnimPlayer::StopLayer",
+      "kind": "function"
+    },
+    "6298": {
+      "name": "AnimPlayer::StopLayerAlt",
+      "kind": "function"
+    },
+    "6299": {
+      "name": "AnimPlayer::SetLayerWeight",
+      "kind": "function"
+    },
+    "6300": {
+      "name": "Model::EnsureAnimPlayer",
+      "kind": "function"
+    },
+    "6301": {
+      "name": "EmotionAnimationSet::Lookup",
+      "kind": "function"
+    },
+    "6302": {
+      "name": "EmotionAnimationSet::sEmptyHandle",
+      "kind": "data"
+    },
+    "6303": {
+      "name": "CharacterScene::UpdateBones",
+      "kind": "function"
+    },
+    "6304": {
+      "name": "PoseModifierLookAt::Update",
+      "kind": "function"
+    },
+    "6305": {
+      "name": "PoseModifierEyeAt::Update",
+      "kind": "function"
+    },
+    "6306": {
+      "name": "FaceMask::sSystem",
+      "kind": "data"
+    },
+    "6307": {
+      "name": "Appearance::DetachTransitionProp",
+      "kind": "function"
+    },
+    "6308": {
+      "name": "Appearance::DetachPrefab",
+      "kind": "function"
+    },
+    "6309": {
+      "name": "LayerNode::GetClipNode",
+      "kind": "function"
+    },
+    "6310": {
+      "name": "ClipNode::Seek",
+      "kind": "function"
+    },
+    "6311": {
+      "name": "CharacterScene::LocalToModel",
+      "kind": "function"
+    },
+    "6312": {
+      "name": "Cloth::WindFrameUpdate",
+      "kind": "function"
+    },
+    "6313": {
+      "name": "Cloth::SplineStateUpdate",
+      "kind": "function"
+    },
+    "6314": {
+      "name": "Pbd::UpdateAll",
+      "kind": "function"
+    },
+    "6315": {
+      "name": "Pbd::SchedulePasses",
+      "kind": "function"
+    },
+    "6316": {
+      "name": "Pbd::WriteSceneObjParams",
+      "kind": "function"
+    },
+    "6317": {
+      "name": "Pbd::UpdateFrameParams",
+      "kind": "function"
+    },
+    "6318": {
+      "name": "AnimPlayer::Update",
+      "kind": "function"
+    },
+    "6319": {
+      "name": "LightRenderBuffers::PackBegin_Mid",
+      "kind": "code"
+    },
+    "6320": {
+      "name": "LightRenderBuffers::AltPackBegin_Mid",
+      "kind": "code"
+    },
+    "6321": {
+      "name": "LightRenderBuffers::AddLight",
+      "kind": "function"
     }
   }
 }
