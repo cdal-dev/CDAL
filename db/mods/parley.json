@@ -1,0 +1,61 @@
+{
+  "name": "Parley - NPC Dialogue Framework",
+  "author": "Mikael0",
+  "site_pack": true,
+  "pack": {
+    "sites": 6,
+    "signed": 6
+  },
+  "script": {
+    "version": "0.6.0",
+    "needs_plugins": [],
+    "packs": []
+  },
+  "features": [
+    {
+      "name": "Script",
+      "core": true,
+      "ids": [
+        "WorldSystem::sInstance",
+        "WorldSystem::ActorManager",
+        "ClientActorManager::ControlledActor",
+        "Actor::Components",
+        "ActorComponents::Status",
+        "CommonStatusActorComponent::StatContainer",
+        "ActorComponents::Equipment",
+        "pa::ClientEquipSlotActorComponent::vftable",
+        "pa::ClientActorManager::vftable",
+        "pa::ClientChildOnlyInGameActor::vftable",
+        "ActorComponents::TransformSync",
+        "pa::ClientTransformSyncActorComponent::vftable",
+        "CommonTransformSyncActorComponent::TransformSnapshot",
+        "ClientTransformSyncActorComponent::Owner",
+        "TransformSnapshot::RelativeFrame",
+        "ViewRenderer::sInstance",
+        "ViewRenderer::CameraPosition",
+        "ViewRenderer::ActiveCameraReference",
+        "ClientActorManager::FindActorScope",
+        "ClientActorScope::Release",
+        "ReadLockScope::Acquire",
+        "ClientActor::GetCutsceneHandle",
+        "FieldTime::sClientTime",
+        "WorldSystem::RenderManager",
+        "RenderManager::WeatherState",
+        "WeatherState::Resource",
+        "WeatherResource::Climate",
+        "Climate::RainBase",
+        "Climate::SnowBase",
+        "Climate::DustTermA",
+        "Climate::DustTermB",
+        "Weather::GetRainIntensity",
+        "Weather::GetSnowIntensity"
+      ]
+    },
+    {
+      "name": "Talk interaction observer",
+      "ids": [
+        "ClientRequest::Framework"
+      ]
+    }
+  ]
+}

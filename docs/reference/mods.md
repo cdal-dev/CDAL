@@ -12,6 +12,7 @@ Mods built on CDAL whose authors listed the IDs each feature needs, and whether 
 | [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) | Ratrider | 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | [world, 1.0.0.2976, 2026-10-28](compat/3768-Crimson-FastLoad.md) |
 | [Havok Physics - Ragdoll - Destruction and Blood Control](https://www.nexusmods.com/crimsondesert/mods/4799) | Ratrider | 6 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | – |
 | [KC - Start Menu Changer](https://www.nexusmods.com/crimsondesert/mods/4606) | Naesia | 4 | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| Parley - NPC Dialogue Framework | Mikael0 | 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | [Player Status Modifier (Updated)](https://www.nexusmods.com/crimsondesert/mods/2356) | sreerajjay | 24 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | [world, 1.0.0.3732, 2026-11-22](compat/2356-Player-Status-Modifier-Updated.md) |
 | [Super Axiom Force (Updated)](https://www.nexusmods.com/crimsondesert/mods/2852) | sreerajjay | 7 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | [world, 1.0.0.3732, 2026-11-22](compat/2852-Super-Axiom-Force-Updated.md) |
 
@@ -22,6 +23,7 @@ These entries use the same CDAL-ID status rules as ASI mods. Required plugins an
 | Script | Version | Required plugins | Site packs |
 |---|---|---|---|
 | [Havok Physics - Ragdoll - Destruction and Blood Control](https://www.nexusmods.com/crimsondesert/mods/4799) | `1.0.0` | none | none |
+| Parley - NPC Dialogue Framework | `0.6.0` | none | none |
 
 ## IDs an enrollment doesn't list
 
@@ -40,6 +42,7 @@ Where each mod's game addresses come from. CDAL IDs are updated by CDAL after ev
 | [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) | 32 | – | – | – | 100% |
 | [Havok Physics - Ragdoll - Destruction and Blood Control](https://www.nexusmods.com/crimsondesert/mods/4799) | 196 | – | – | – | 100% |
 | [KC - Start Menu Changer](https://www.nexusmods.com/crimsondesert/mods/4606) | 10 | – | – | – | 100% |
+| Parley - NPC Dialogue Framework | 34 | 6 | 6 | 0 | 100% |
 | [Player Status Modifier (Updated)](https://www.nexusmods.com/crimsondesert/mods/2356) | 74 | 99 | 99 | 0 | 100% |
 | [Super Axiom Force (Updated)](https://www.nexusmods.com/crimsondesert/mods/2852) | 59 | 23 | 23 | 0 | 100% |
 

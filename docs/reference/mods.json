@@ -2898,6 +2898,122 @@
    }
   },
   {
+   "key": "parley",
+   "name": "Parley - NPC Dialogue Framework",
+   "author": "Mikael0",
+   "site_pack": true,
+   "pack": {
+    "sites": 6,
+    "signed": 6
+   },
+   "script": {
+    "version": "0.6.0",
+    "needs_plugins": [],
+    "packs": []
+   },
+   "features": [
+    {
+     "name": "Script",
+     "core": true,
+     "ids": [
+      "WorldSystem::sInstance",
+      "WorldSystem::ActorManager",
+      "ClientActorManager::ControlledActor",
+      "Actor::Components",
+      "ActorComponents::Status",
+      "CommonStatusActorComponent::StatContainer",
+      "ActorComponents::Equipment",
+      "pa::ClientEquipSlotActorComponent::vftable",
+      "pa::ClientActorManager::vftable",
+      "pa::ClientChildOnlyInGameActor::vftable",
+      "ActorComponents::TransformSync",
+      "pa::ClientTransformSyncActorComponent::vftable",
+      "CommonTransformSyncActorComponent::TransformSnapshot",
+      "ClientTransformSyncActorComponent::Owner",
+      "TransformSnapshot::RelativeFrame",
+      "ViewRenderer::sInstance",
+      "ViewRenderer::CameraPosition",
+      "ViewRenderer::ActiveCameraReference",
+      "ClientActorManager::FindActorScope",
+      "ClientActorScope::Release",
+      "ReadLockScope::Acquire",
+      "ClientActor::GetCutsceneHandle",
+      "FieldTime::sClientTime",
+      "WorldSystem::RenderManager",
+      "RenderManager::WeatherState",
+      "WeatherState::Resource",
+      "WeatherResource::Climate",
+      "Climate::RainBase",
+      "Climate::SnowBase",
+      "Climate::DustTermA",
+      "Climate::DustTermB",
+      "Weather::GetRainIntensity",
+      "Weather::GetSnowIntensity"
+     ]
+    },
+    {
+     "name": "Talk interaction observer",
+     "ids": [
+      "ClientRequest::Framework"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3392": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3424": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3446": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3460": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3462": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3479": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3527": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3576": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3663": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3732": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3840": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3850": {
+     "status": "ok",
+     "off": []
+    }
+   }
+  },
+  {
    "key": "player-status-modifier-updated",
    "name": "Player Status Modifier (Updated)",
    "author": "sreerajjay",
