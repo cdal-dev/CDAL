@@ -42,14 +42,14 @@ def build_recipes(root: Path) -> list[dict]:
     return [
         {
             "id": "recipe_photo_studio_pose",
-            "title": "Recipe: Photo Studio Pose (15-Language API 9 Suite)",
+            "title": "Recipe: Photo Studio Pose (Poses, Bones, Lights & Presets)",
             "category": "Cookbook Recipes",
             "featured": True,
             "kind": "lua",
             "tier": "changes",
             "lua_api": 9,
             "uses": ["ui", "hud", "camera", "photo", "snapshots", "positions", "world", "server_commands"],
-            "description": "4-tab localized (15-language) Photo Studio suite with 4,806 archive .paa poses, timeline scrub, 23 native emotions, LookAt, 19-bone gizmo and Free-Hand IK, 3 movable Studio Lights, wind/cloth overrides, composition grid, and full-scene JSON presets built on native game.photo.*.",
+            "description": "4-tab Photo Studio suite with 4,806 archive .paa poses, timeline scrub, 23 native emotions, LookAt, 19-bone gizmo and Free-Hand IK, 3 movable Studio Lights, wind/cloth overrides, composition grid, and full-scene JSON presets built on native game.photo.*.",
             "path": "bsx/lua/cookbook/photo_studio_pose",
             "files": psp_files,
         },
