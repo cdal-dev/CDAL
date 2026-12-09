@@ -383,4 +383,57 @@ void i18n_tests(const fs::path& root) {
         }
         CHECK(saw_aktiv && saw_de_reset && saw_de_save);
     }
+    // 5. Folder-mode catalog deduplication and 16-catalog cap on distinct loads
+    {
+        const auto dir = root / "folder_dedup_limit";
+        script(dir, "dedupmod", R"lua(
+            local T = bsx.i18n.load()
+            assert(T("msg") == "EN msg")
+            for i = 1, 20 do
+                local t2 = bsx.i18n.load("locales")
+                assert(t2("msg") == "EN msg")
+            end
+
+            -- Distinct inline catalogs consume remaining slots up to max 16; 17th rejects cleanly.
+            for i = 2, 16 do
+                local it = bsx.i18n.load({ ENG = { n = tostring(i) } })
+                assert(it("n") == tostring(i))
+            end
+            local ok17, err17 = pcall(bsx.i18n.load, { ENG = { n = "17" } })
+            assert(not ok17 and tostring(err17):find("i18n catalog limit exceeded", 1, true) ~= nil)
+
+            -- Existing folder catalog still resolves/reuses even while 16 catalogs are allocated.
+            local switches = 0
+            bsx.on("language_changed", function(ev)
+                local t_switch = bsx.i18n.load()
+                switches = switches + 1
+                local expected = (ev.language == "GER") and "DE msg" or "EN msg"
+                assert(t_switch("msg") == expected)
+                if switches == 1 or switches == 20 then
+                    bsx.log("DEDUP_SW:" .. tostring(switches) .. ":" .. t_switch("msg"))
+                end
+            end)
+            bsx.log("DEDUP_INIT_OK")
+        )lua", R"({"name":"DedupMod","version":"1","lua_api":4})");
+        put(dir / "dedupmod/locales/ENG.json", R"({"msg":"EN msg"})");
+        put(dir / "dedupmod/locales/GER.json", R"({"msg":"DE msg"})");
+
+        FakeLocaleService loc("ENG", BSX_LOCALE_SOURCE_GAME);
+        Fake fake;
+        loc.attach(fake);
+        Host host(fake.api, dir);
+        CHECK(host.start());
+        fake.frame(1);
+        on(host, 1);
+        CHECK(fake.logged("DEDUP_INIT_OK"));
+
+        for (int s = 1; s <= 20; ++s) {
+            const char* code = (s % 2 == 1) ? "GER" : "ENG";
+            loc.set(code, BSX_LOCALE_SOURCE_OVERRIDE);
+            fake.frame(static_cast<uint64_t>(s + 1));
+        }
+        on(host, 1);
+        CHECK(fake.logged("DEDUP_SW:1:DE msg"));
+        CHECK(fake.logged("DEDUP_SW:20:EN msg"));
+    }
 }

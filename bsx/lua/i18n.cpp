@@ -698,9 +698,6 @@ __declspec(noinline) const char* build_catalog_from_lua(lua_State* L, std::size_
     auto& s = self(L);
     if (s.stopping) return "script is stopping";
     if (!s.i18n) s.i18n = std::make_unique<I18nState>();
-    if (s.i18n->catalogs.size() >= kMaxCatalogsPerScript) {
-        return "i18n catalog limit exceeded (max 16)";
-    }
 
     auto cat = std::make_shared<I18nCatalog>();
     const int argc = lua_gettop(L);
@@ -749,6 +746,25 @@ __declspec(noinline) const char* build_catalog_from_lua(lua_State* L, std::size_
         if (lower_dir == "data" || lower_dir.compare(0, 5, "data/") == 0 || lower_dir.compare(0, 5, "data\\") == 0) {
             return "i18n.load cannot read writable data/ directory";
         }
+        for (char& ch : dir) {
+            if (ch == '\\') ch = '/';
+        }
+        for (std::size_t i = 0; i < s.i18n->catalogs.size(); ++i) {
+            const auto& existing = s.i18n->catalogs[i];
+            if (existing && existing->from_folder && existing->dir == dir &&
+                existing->fallbacks == cat->fallbacks) {
+                const LocaleState loc = query_active_locale(s.owner);
+                if (existing->loaded_lang != loc.code) {
+                    reload_catalog_for_language(s, *existing, loc.code);
+                }
+                out_idx = i;
+                s.i18n->last_catalog = existing;
+                return nullptr;
+            }
+        }
+        if (s.i18n->catalogs.size() >= kMaxCatalogsPerScript) {
+            return "i18n catalog limit exceeded (max 16)";
+        }
         cat->from_folder = true;
         cat->dir = dir;
         const std::string eng_raw = read_script_locale_file(s, cat->dir, "ENG");
@@ -761,6 +777,9 @@ __declspec(noinline) const char* build_catalog_from_lua(lua_State* L, std::size_
             }
         }
     } else {
+        if (s.i18n->catalogs.size() >= kMaxCatalogsPerScript) {
+            return "i18n catalog limit exceeded (max 16)";
+        }
         cat->from_folder = false;
         if (!parse_inline_tables(L, 1, *cat, err)) {
             return err;

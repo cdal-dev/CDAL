@@ -1121,7 +1121,6 @@ end
 update_sync_labels(); update_gizmo_status(); refresh_ui_state_line(); emit_all_ram()
 
 pcall(bsx.on, "language_changed", function()
-  T = bsx.i18n.load()
   presets.set_translator(T)
   lights.set_translator(T)
   L = catalog.build_locale_caches(T)
