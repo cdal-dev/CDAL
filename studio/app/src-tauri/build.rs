@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-fn copy_dir_filtered(src: &Path, dst: &Path) {
+fn copy_dir_filtered_inner(src: &Path, dst: &Path, inside_data: bool) {
     let Ok(entries) = std::fs::read_dir(src) else {
         return;
     };
@@ -9,13 +9,23 @@ fn copy_dir_filtered(src: &Path, dst: &Path) {
         let p = entry.path();
         let name = entry.file_name();
         let n = name.to_string_lossy();
-        if n == ".git" || n == "data" || n.ends_with(".tmp") || n.ends_with(".zip") {
+        if n == ".git" || n.ends_with(".tmp") || n.ends_with(".zip") {
             continue;
         }
-        let target = dst.join(&name);
         if p.is_dir() {
-            copy_dir_filtered(&p, &target);
-        } else if p.is_file() {
+            if n.eq_ignore_ascii_case("data") {
+                copy_dir_filtered_inner(&p, &dst.join(&name), true);
+                continue;
+            }
+            if inside_data
+                && !n.eq_ignore_ascii_case("catalogs")
+                && !n.eq_ignore_ascii_case("presets")
+            {
+                continue;
+            }
+            copy_dir_filtered_inner(&p, &dst.join(&name), false);
+        } else if p.is_file() && !inside_data {
+            let target = dst.join(&name);
             let needs_copy = match (std::fs::metadata(&p), std::fs::metadata(&target)) {
                 (Ok(sm), Ok(tm)) => {
                     sm.len() != tm.len()
@@ -28,6 +38,10 @@ fn copy_dir_filtered(src: &Path, dst: &Path) {
             }
         }
     }
+}
+
+fn copy_dir_filtered(src: &Path, dst: &Path) {
+    copy_dir_filtered_inner(src, dst, false);
 }
 
 fn main() {

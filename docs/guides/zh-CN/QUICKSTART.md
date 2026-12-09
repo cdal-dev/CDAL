@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 74c3c747 -->
+<!-- translated from QUICKSTART.md#players @ 052bf421 -->
 # 快速入门：玩家
 
 > 本页为自动翻译，以[英文版](../QUICKSTART.md#players)为准；发现错误请在 CDAL Discord 的 #help 中反馈。这里只翻译了玩家部分；插件作者部分为[英文](../QUICKSTART.md#plugin-authors)。
@@ -72,7 +72,7 @@ CDAL 0.7.0 或更早版本附带的 `Update CDAL.cmd` 无法安装新版本：�
 
 ## BSX（Public Alpha）
 
-BSX（`0.5.0`，Public Alpha）是基于 CDAL 的插件加载器和 Lua 脚本运行时。只有当某个模组或脚本要求时才安装。（`BSX.Overlay.dll` 为实验性功能，默认关闭。）
+BSX（`0.6.0`，Public Alpha）是基于 CDAL 的插件加载器和 Lua 脚本运行时。只有当某个模组或脚本要求时才安装。（`BSX.Overlay.dll` 为实验性功能，默认关闭。）
 
 1. 打开你的 `cdal.dll` 所属的**同一个版本**，从中下载 `CDAL-BSX-<version>.zip`。`<version>` 必须与你的 `CDAL-<version>.zip` 一致。
 2. 解压到 `bin64`。你会得到 `BSX.asi` 和一个 `BSX/` 文件夹（内含 `BSX.Overlay.dll`，默认在 `BSX/plugins/BSX.Overlay.dll.ini` 中关闭）。

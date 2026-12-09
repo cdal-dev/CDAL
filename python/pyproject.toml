@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cdal-tools"
-version = "0.8.2"
+version = "0.8.3"
 description = "Crimson Desert Address Library tooling: signature resolution and database compilation"
 requires-python = ">=3.10"
 license = { text = "LicenseRef-CDAL-BSX-Source-Available-1.0" }

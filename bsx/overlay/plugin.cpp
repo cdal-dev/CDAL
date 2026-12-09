@@ -362,7 +362,7 @@ void key_reset_callback(uint32_t, const void* data, void*) {
 }
 namespace {
 // Capture swap-chain creation before the normal plugin delay when supported.
-const bsx_plugin_info info{sizeof(bsx_plugin_info), BSX_API_VERSION, "BSX.Overlay", "0.5.0", "Ratty123",
+const bsx_plugin_info info{sizeof(bsx_plugin_info), BSX_API_VERSION, "BSX.Overlay", "0.6.0", "Ratty123",
     nullptr, 0, nullptr, nullptr, BSX_PLUGIN_EARLY, 3};
 }
 }

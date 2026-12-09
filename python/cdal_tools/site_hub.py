@@ -765,7 +765,7 @@ def strip_em_dash(value):
 
 
 def _read_versions(root: Path) -> tuple[str, str]:
-    cdal_ver, bsx_ver = "0.8.2", "0.5.0"
+    cdal_ver, bsx_ver = "0.8.3", "0.6.0"
     cmake = root / "CMakeLists.txt"
     if cmake.is_file():
         m = re.search(r"project\s*\(\s*CDAL\s+VERSION\s+([0-9]+(?:\.[0-9]+)+)", cmake.read_text(encoding="utf-8"))
@@ -4103,7 +4103,7 @@ def _build_report_api(api: dict, stats: dict, **shell_kw) -> str:
         </div>
         <div class="report-field">
           <label for="rep-cdal">CDAL / BSX release</label>
-          <input type="text" id="rep-cdal" value="{escape(cdal_default)}" placeholder="e.g. CDAL 0.8.2 / BSX 0.5.0">
+          <input type="text" id="rep-cdal" value="{escape(cdal_default)}" placeholder="e.g. CDAL 0.8.3 / BSX 0.6.0">
         </div>
       </div>
 

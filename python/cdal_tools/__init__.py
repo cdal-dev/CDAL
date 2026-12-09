@@ -1,3 +1,3 @@
 """CDAL tooling: signature resolution, database validation and compilation."""
 
-__version__ = "0.8.2"
+__version__ = "0.8.3"

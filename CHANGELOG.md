@@ -4,6 +4,14 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+## 0.8.3
+
+CDAL 0.8.3 brings **CDAL Studio 0.8.3** (`CDAL-Studio-v0.8.3-setup.exe`), **BSX 0.6.0 / BSX Lua 0.6.0 / BSX Overlay 0.6.0** (`CDAL-BSX-v0.8.3.zip`: 15-language UI/locale support across `BSX.asi`, DX12 Overlay, and Lua `bsx.i18n`, plus `"BSX.Lua.Bus/1"`, Safe-tier `interaction_request` and `game.camera.pose()`, and the localized [photo_studio_pose](bsx/lua/cookbook/photo_studio_pose/README.md) + [PhotoPoseBridge](bsx/examples/photo_pose_bridge/README.md) Photo Mode suite), **6 new NPC dialogue IDs** (`6285`-`6290`), and Studio bundled `data/catalogs` / `data/presets` packaging.
+
+- **CDAL Studio, Hub Cookbook, Packaging & Backup Fixes (`studio/`, `python/cdal_tools/`, `tools/`)**:
+  - Updated `studio/app/src-tauri/build.rs` and `studio/core/src/scripter.rs` so cloning, deploying, and exporting BSX Lua examples preserves static `data/catalogs/` and `data/presets/` assets (such as `photo_studio_pose` pose catalogs and `spellcraft_recipes` presets) while excluding them from `changes_sha256` and preserving runtime `data/` files on re-deploy; added `photo_studio_pose` to Studio's `FEATURED_EXAMPLES` gallery and corrected `havok_physics_ragdoll_blood`'s 4-tab summary.
+  - Added `recipe_photo_studio_pose` and `photo_pose_bridge` (plus `"BSX.Locale/1"` coverage on `world_hud`) to the CDAL & BSX Hub cookbook (`python/cdal_tools/site_cookbook.py`) and updated `tools/package-showcase.ps1` to package `photo_studio_pose` together with `PhotoPoseBridge.dll`, `PhotoPoseBridge.dll.ini`, and its `.cdal` site pack.
+  - Updated `tools/backup-cdal.ps1` (`#602`) to skip reserved Windows device filenames when mirroring files, and updated `db/` Tier-0 signatures and mod enrollments (`Parley - NPC Dialogue Framework`, `Super Axiom Force (Updated)`, `Havok Physics - Ragdoll - Destruction and Blood Control`, `Player Status Modifier (Updated)`).
 - **Photo Studio Pose & `PhotoPoseBridge` (`bsx/lua/cookbook/photo_studio_pose/`, `bsx/examples/photo_pose_bridge/`)**:
   - Promoted `photo_studio_pose` (`lua_api` 9) and its companion native C++ BSX API 3 plugin `PhotoPoseBridge.dll` with CMake targets (`photo_pose_bridge`, `photo_pose_bridge_test`) and mock/offline tests (`bsx_photo_pose_bridge`, `bsx_lua_run_mock_photo_studio_pose`).
   - Added full 15-language localization via `bsx.i18n` (`locales/*.json` for `ENG`..`ARA` with live `language_changed` UI rebuilds across all 4 overlay tabs) in `photo_studio_pose` and `"BSX.Locale/1"` in `PhotoPoseBridge`, alongside `"BSX.Lua.Bus/1"` (`"photo_pose:ram.*"` topics) for locale-agnostic live RAM sync between Lua and native code.

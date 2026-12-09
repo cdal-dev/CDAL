@@ -171,6 +171,23 @@ fn collect_files(root: &Path, dir: &Path, out: &mut Vec<String>, ignore_data_dir
     Ok(())
 }
 
+fn is_bundled_data_rel(rel: &str) -> bool {
+    let lower = rel.to_ascii_lowercase();
+    lower.starts_with("data/catalogs/") || lower.starts_with("data/presets/")
+}
+
+fn collect_files_with_bundled_data(root: &Path, out: &mut Vec<String>) -> Result<()> {
+    let mut all = Vec::new();
+    collect_files(root, root, &mut all, false)?;
+    for rel in all {
+        let lower = rel.to_ascii_lowercase();
+        if !lower.starts_with("data/") || is_bundled_data_rel(&lower) {
+            out.push(rel);
+        }
+    }
+    Ok(())
+}
+
 pub fn list_files(root: &Path) -> Result<Vec<String>> {
     if !root.is_dir() {
         return Err(Error::new(format!("not a folder: {}", root.display())));
@@ -485,7 +502,7 @@ pub fn deploy_and_approve(source_dir: &Path, bin64: &Path, script_id: Option<&st
     let target = bin64.join("BSX").join("scripts").join(&id);
     fs::create_dir_all(&target)?;
     let mut files = Vec::new();
-    collect_files(source_dir, source_dir, &mut files, true)?;
+    collect_files_with_bundled_data(source_dir, &mut files)?;
     let same_dir = fs::canonicalize(source_dir)
         .and_then(|a| fs::canonicalize(&target).map(|b| a == b))
         .unwrap_or(false);
@@ -504,6 +521,9 @@ pub fn deploy_and_approve(source_dir: &Path, bin64: &Path, script_id: Option<&st
         for old in old_files {
             let lower = old.to_ascii_lowercase();
             if lower.ends_with(".tmp") || lower.ends_with(".zip") {
+                continue;
+            }
+            if lower.starts_with("data/") && !is_bundled_data_rel(&lower) {
                 continue;
             }
             if !wanted.contains(&old) {
@@ -640,7 +660,8 @@ const FEATURED_EXAMPLES: &[(&str, &str)] = &[
     ("dps_meter", "Safe combat DPS meter, floating combat text, and 3D nameplates with manual exclusions & buff filters"),
     ("camera_gamepad_studio", "API 9 interactive TPS camera rig, FOV, turn speed, and right-stick gamepad curve/deadzone studio"),
     ("adaptive_hud_demo", "API 9 native HUD panel toggle, style class, float property, and letterbox controller"),
-    ("havok_physics_ragdoll_blood", "API 9 6-tab Havok physics, destruction, active ragdolls, blood/gore, combat & profile manager"),
+    ("havok_physics_ragdoll_blood", "API 9 4-tab Havok physics, destruction, active ragdolls, blood/gore, combat & profile manager"),
+    ("photo_studio_pose", "API 9 4-tab 15-language Photo Studio with 4,806 archive poses, timeline scrub, 19-bone gizmo/IK, Studio Lights, wind/cloth, grid & presets (pairs with PhotoPoseBridge)"),
     ("zero_code_camera_pack", "Data-only tweaks.json v6 mod tuning TPS camera rig and right-stick gamepad feel with zero Lua"),
     ("zero_code_hud_pack", "Data-only tweaks.json v6 mod configuring letterbox and hidden native HUD panels"),
     ("zero_code_blood_physics_pack", "Data-only tweaks.json v6 mod for persistent blood decals, ground pools, ragdolls, and debris physics"),
@@ -851,7 +872,7 @@ pub fn clone_gallery_example(
         )));
     }
     let mut files = Vec::new();
-    collect_files(&src, &src, &mut files, true)?;
+    collect_files_with_bundled_data(&src, &mut files)?;
     fs::create_dir_all(&dest)?;
     let mut copied = Vec::new();
     for rel in files {
@@ -1687,7 +1708,7 @@ pub fn export_mod_zip_with_layout(
     };
 
     let mut rels = Vec::new();
-    collect_files(source_dir, source_dir, &mut rels, true)?;
+    collect_files_with_bundled_data(source_dir, &mut rels)?;
     let mut entries: Vec<(String, Vec<u8>)> = Vec::new();
     let mut has_install_doc = false;
     for rel in rels {
@@ -2927,6 +2948,52 @@ Mock-world run only: simulated snapshot/server state. Verify in game too.\n";
         assert!(prompt.contains("Add an F10 God Mode toggle"));
         assert!(prompt.contains("require('lib.kit')"));
         assert!(prompt.contains("list_bsx_lua_api"));
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn photo_studio_pose_gallery_clone_deploy_export_keeps_catalogs_and_locales() {
+        let examples = list_gallery_examples(None);
+        let psp = examples
+            .iter()
+            .find(|e| e.id == "photo_studio_pose")
+            .expect("photo_studio_pose in gallery");
+        assert!(psp.summary.contains("4,806 archive poses"));
+
+        let root = temp_dir("psp-bundled-data");
+        let work = root.join("work");
+        fs::create_dir_all(&work).unwrap();
+        let created = clone_gallery_example(None, "photo_studio_pose", &work, "My Pose Studio", "AuthorY").unwrap();
+        let mod_dir = PathBuf::from(&created.folder);
+        assert!(mod_dir.join("locales/ENG.json").is_file());
+        assert!(mod_dir.join("data/catalogs/manifest.tsv").is_file());
+
+        let h_before = changes_sha256(&mod_dir).unwrap();
+        fs::write(mod_dir.join("data/secret.json"), b"{\"token\":1}").unwrap();
+        let h_after = changes_sha256(&mod_dir).unwrap();
+        assert_eq!(h_before, h_after);
+
+        let bin64 = root.join("game/bin64");
+        fs::create_dir_all(&bin64).unwrap();
+        fs::write(bin64.join("CrimsonDesert.exe"), b"").unwrap();
+        let target_data = bin64.join("BSX/scripts/my_pose_studio/data");
+        fs::create_dir_all(&target_data).unwrap();
+        fs::write(target_data.join("bookmarks.json"), b"{\"keep\":true}").unwrap();
+
+        deploy_and_approve(&mod_dir, &bin64, None).unwrap();
+        assert!(bin64.join("BSX/scripts/my_pose_studio/locales/ENG.json").is_file());
+        assert!(bin64.join("BSX/scripts/my_pose_studio/data/catalogs/manifest.tsv").is_file());
+        assert!(target_data.join("bookmarks.json").is_file());
+
+        let cat = Catalog::embedded().unwrap();
+        let zip_path = root.join("psp_export.zip");
+        export_mod_zip(&cat, &mod_dir, &zip_path).unwrap();
+        let raw = fs::read(&zip_path).unwrap();
+        let has_entry = |needle: &str| raw.windows(needle.len()).any(|w| w == needle.as_bytes());
+        assert!(has_entry("data/catalogs/manifest.tsv"));
+        assert!(has_entry("locales/ENG.json"));
+        assert!(!has_entry("data/secret.json"));
 
         let _ = fs::remove_dir_all(&root);
     }

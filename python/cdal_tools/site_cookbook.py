@@ -25,7 +25,7 @@ def _load_cookbook_files(root: Path, folder: str, specs: list[tuple[str, str]]) 
 
 
 def build_recipes(root: Path) -> list[dict]:
-    """Modder cookbook recipes using BSX Lua 1-8 and CDAL/BSX C/C++ APIs."""
+    """Modder cookbook recipes using BSX Lua 1-9 and CDAL/BSX C/C++ APIs."""
     ra_files = _load_cookbook_files(root, "resume_anywhere", [("main.lua", "lua"), ("script.json", "json"), ("settings.ini", "ini")])
     smt_files = _load_cookbook_files(root, "smart_memory_trim", [("main.lua", "lua"), ("script.json", "json"), ("settings.ini", "ini")])
     ph_files = _load_cookbook_files(root, "perf_hud", [("main.lua", "lua"), ("script.json", "json"), ("settings.ini", "ini")])
@@ -33,12 +33,26 @@ def build_recipes(root: Path) -> list[dict]:
     lp_files = _load_cookbook_files(root, "load_profiler", [("main.lua", "lua"), ("script.json", "json")])
     flq_files = _load_cookbook_files(root, "fastload_qol", [("main.lua", "lua"), ("script.json", "json")])
     sc_files = _load_cookbook_files(root, "spellcraft_enchants", [("main.lua", "lua"), ("presets.lua", "lua"), ("catalogs.lua", "lua"), ("gizmo.lua", "lua"), ("ui_studio.lua", "lua"), ("ui_assets.lua", "lua"), ("script.json", "json"), ("settings.ini", "ini")])
+    psp_files = _load_cookbook_files(root, "photo_studio_pose", [("main.lua", "lua"), ("pose_catalog.lua", "lua"), ("gizmo_math.lua", "lua"), ("studio_lights.lua", "lua"), ("studio_presets.lua", "lua"), ("script.json", "json"), ("settings.ini", "ini")])
     ft_files = _load_cookbook_files(root, "fast_travel_bookmarks", [("main.lua", "lua"), ("script.json", "json")])
     ap_files = _load_cookbook_files(root, "auto_potion_lifesaver", [("main.lua", "lua"), ("script.json", "json")])
     fg_files = _load_cookbook_files(root, "fishing_gathering_qol", [("main.lua", "lua"), ("script.json", "json")])
     gm_files = _load_cookbook_files(root, "godmode_sandbox", [("main.lua", "lua"), ("script.json", "json"), ("settings.ini", "ini")])
 
     return [
+        {
+            "id": "recipe_photo_studio_pose",
+            "title": "Recipe: Photo Studio Pose (15-Language API 9 Suite + PhotoPoseBridge)",
+            "category": "Cookbook Recipes",
+            "featured": True,
+            "kind": "lua",
+            "tier": "changes",
+            "lua_api": 9,
+            "uses": ["ui", "hud", "camera", "snapshots", "positions", "world", "bus", "server_commands"],
+            "description": "4-tab localized (15-language) Photo Studio suite with 4,806 archive .paa poses, timeline scrub, 23 native emotions, LookAt, 19-bone gizmo and Free-Hand IK, 3 movable Studio Lights, wind/cloth overrides, composition grid, and full-scene JSON presets paired with PhotoPoseBridge over BSX.Lua.Bus/1.",
+            "path": "bsx/lua/cookbook/photo_studio_pose",
+            "files": psp_files,
+        },
         {
             "id": "recipe_resume_anywhere",
             "title": "Recipe: Resume Anywhere (Save Location & Auto-Teleport)",
@@ -1761,7 +1775,12 @@ def collect_examples(root: Path) -> list[dict]:
         ], "Standalone BSX SDK C plugin counting combat hits/kills/revives and persisting totals."),
         ("world_hud", "World HUD (BSX C++)", "cpp", "bsx/examples/world_hud", [
             ("world_hud.cpp", root / "bsx" / "examples" / "world_hud" / "world_hud.cpp", "cpp"),
-        ], "Native C++ BSX plugin reading player coordinates, time-of-day, and weather snapshots."),
+        ], "Native C++ BSX plugin consuming BSX.Overlay.UI/1, BSX.World/1, and 15-language BSX.Locale/1 for player coordinates, time-of-day, and weather snapshots."),
+        ("photo_pose_bridge", "Photo Pose Bridge (BSX C++)", "cpp", "bsx/examples/photo_pose_bridge", [
+            ("photo_pose_bridge.cpp", root / "bsx" / "examples" / "photo_pose_bridge" / "photo_pose_bridge.cpp", "cpp"),
+            ("photo_pose_service.h", root / "bsx" / "examples" / "photo_pose_bridge" / "photo_pose_service.h", "cpp"),
+            ("PhotoPoseBridge.dll.ini", root / "bsx" / "examples" / "photo_pose_bridge" / "PhotoPoseBridge.dll.ini", "ini"),
+        ], "Native C++ BSX API 3 Photo Mode bridge pairing with photo_studio_pose over BSX.Lua.Bus/1 and 15-language BSX.Locale/1."),
         ("bsx_selftest", "BSX Selftest (Diagnostics)", "c", "bsx/examples/bsx_selftest", [
             ("bsx_selftest.c", root / "bsx" / "examples" / "bsx_selftest" / "bsx_selftest.c", "c"),
         ], "Comprehensive native diagnostic plugin exercising BSX event streams, snapshot reads, and request tracing."),

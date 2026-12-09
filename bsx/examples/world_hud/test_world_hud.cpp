@@ -164,7 +164,7 @@ int main() {
         bsx_interface api{};
         api.struct_size = sizeof(api);
         api.api_version = BSX_API_VERSION;
-        api.bsx_version = "0.5.0";
+        api.bsx_version = "0.6.0";
         api.self = reinterpret_cast<bsx_plugin*>(1);
         api.log = [](bsx_plugin*, bsx_log_level, const char*) {};
         api.subscribe = [](bsx_plugin*, uint32_t ev, bsx_event_fn fn, void*) -> bsx_result {

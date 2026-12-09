@@ -161,7 +161,7 @@ typedef struct bsx_plugin_status {
 typedef struct bsx_interface {
     uint32_t struct_size; /* sizeof(bsx_interface) of the BSX that is running */
     uint32_t api_version; /* BSX_API_VERSION of the BSX that is running */
-    const char* bsx_version;       /* e.g. "0.5.0" */
+    const char* bsx_version;       /* e.g. "0.6.0" */
     bsx_plugin* self;              /* this plugin; pass it to the functions below */
     const char* plugin_dir_utf8;   /* BSX/plugins, for the plugin's own config files */
 
