@@ -1,5 +1,7 @@
 -- World Inspector: safe-tier Lua API 4 read-only overlay panel with actor names, target picker, co-save, and bus.
 
+local T = bsx.i18n.load()
+
 local function clamp(value, low, high)
     if type(value) ~= "number" or value ~= value then return low end
     if value < low then return low end
@@ -7,18 +9,24 @@ local function clamp(value, low, high)
     return value
 end
 
-local function clamp_text(text)
+local function clamp_text(text, limit)
+    local max_b = limit or 127
     local s = tostring(text or ""):gsub("%z", " ")
-    if #s <= 127 then return s end
-    return string.sub(s, 1, 124) .. "..."
+    if #s <= max_b then return s end
+    local cut = max_b - 3
+    while cut > 0 do
+        local b = string.byte(s, cut + 1)
+        if not b or b < 0x80 or b >= 0xC0 then break end
+        cut = cut - 1
+    end
+    return string.sub(s, 1, cut) .. "..."
 end
 
 local function pack_combo_items(list, fallback)
     local out = {}
     local bytes = 0
     for i = 1, #list do
-        local s = tostring(list[i] or ""):gsub("%z", " ")
-        if #s > 28 then s = string.sub(s, 1, 25) .. "..." end
+        local s = clamp_text(tostring(list[i] or ""), 28)
         if #s > 0 and (bytes + #s + 1) <= 250 then
             out[#out + 1] = s
             bytes = bytes + #s + 1
@@ -26,7 +34,7 @@ local function pack_combo_items(list, fallback)
         if #out >= 8 then break end
     end
     if #out == 0 then
-        out[1] = fallback or "(none)"
+        out[1] = fallback or T("val.none_parens")
     end
     return out
 end
@@ -38,7 +46,8 @@ local alive_only = config.bool("Inspector", "AliveOnly", true)
 local hide_objects = config.bool("Inspector", "HideObjects", true)
 local mini_hud = config.bool("Inspector", "MiniHud", false)
 
-local SORT_LABELS = { "Distance", "Name", "Row", "Kind" }
+local SORT_KEYS = { "Distance", "Name", "Row", "Kind" }
+local SORT_LABEL_KEYS = { "sort.distance", "sort.name", "sort.row", "sort.kind" }
 local PAGE_SIZE = 8
 local sort_mode = 1
 local filter_text = "all"
@@ -49,7 +58,7 @@ local logged_ready = false
 local all_target_candidates = {}
 local target_page = 1
 local target_candidates = {}
-local target_labels = { "(no target actor)" }
+local target_labels = { T("list.no_target") }
 local selected_target_key = nil
 local selected_target_idx = 1
 local last_locked = nil
@@ -58,26 +67,28 @@ local hud_panel = nil
 local hud_pos_id = nil
 local hud_target_id = nil
 
+local status_key = "status.waiting"
+local status_vars = nil
+local status_raw = nil
+
 local last_summary = {
     world_ready = false,
     actor_count = 0,
     total_actors = 0,
-    sort = SORT_LABELS[sort_mode],
+    sort = SORT_KEYS[sort_mode],
     filter = filter_text,
     zone = "waiting",
     time = "--:--",
     weather = "unknown",
 }
 
-local panel = bsx.ui.panel("World Inspector")
-local status_id = panel:text("Waiting for world...")
-
-local player_id = panel:text("Player: waiting for world")
-local hp_bar_id = panel:progress(0.0, "HP: -- / --")
-local env_id = panel:text("Zone/Time/Weather: --")
-panel:separator()
-local actors_bar_id = panel:progress(0.0, "Actors: 0")
-local locked_target_id = panel:text("Lock-On: none")
+local panel = bsx.ui.panel(T("ui.title"))
+local status_id
+local player_id
+local hp_bar_id
+local env_id
+local actors_bar_id
+local locked_target_id
 local sort_combo_id
 local filter_input_id
 local alive_cb_id
@@ -87,13 +98,37 @@ local target_combo_id
 local selected_info_id
 local top_actors_id
 
+local function format_status()
+    if status_raw ~= nil then return clamp_text(status_raw) end
+    local vars = status_vars
+    if vars and vars.action_key then
+        local resolved = {}
+        for k, v in pairs(vars) do resolved[k] = v end
+        resolved.action = T(vars.action_key)
+        vars = resolved
+    end
+    return clamp_text(T(status_key, vars))
+end
+
+local function set_status(key, vars)
+    status_key = key
+    status_vars = vars
+    status_raw = nil
+    if status_id then panel:set_text(status_id, format_status()) end
+end
+
+local function set_status_raw(msg)
+    status_raw = msg
+    if status_id then panel:set_text(status_id, clamp_text(msg)) end
+end
+
 local function save_pref(key, value)
     bsx.save.set(key, value)
 end
 
 local function load_prefs()
     local saved_sort = bsx.save.get("wi.sort")
-    if type(saved_sort) == "number" and saved_sort >= 1 and saved_sort <= #SORT_LABELS then
+    if type(saved_sort) == "number" and saved_sort >= 1 and saved_sort <= #SORT_KEYS then
         sort_mode = math.floor(saved_sort)
         panel:set_value(sort_combo_id, sort_mode)
     end
@@ -182,12 +217,16 @@ local function sort_actors(list)
 end
 
 local function update_selected_info()
+    if not selected_info_id then return end
     local target = target_candidates[selected_target_idx]
     local total = #all_target_candidates
     local total_pages = math.max(1, math.ceil(total / PAGE_SIZE))
     if not target then
-        panel:set_text(selected_info_id, clamp_text(string.format("Page %d/%d (%d targets): none",
-            target_page, total_pages, total)))
+        panel:set_text(selected_info_id, clamp_text(T("target.page_none", {
+            page = target_page,
+            pages = total_pages,
+            total = total,
+        })))
         return
     end
     local hp_text = "--"
@@ -197,17 +236,18 @@ local function update_selected_info()
             hp_text = string.format("%d/%d", st.current or 0, st.max)
         end
     end
-    local alive_str = target.dead == true and "dead" or "alive"
-    local fac = target.faction ~= nil and (" fac=" .. tostring(target.faction)) or ""
-    panel:set_text(selected_info_id, clamp_text(string.format("[P%d/%d] %s | r=%s | %.1fm | HP %s | %s%s",
-        target_page,
-        total_pages,
-        actor_display_name(target),
-        tostring(target.character_row or "?"),
-        target.distance or 0.0,
-        hp_text,
-        alive_str,
-        fac)))
+    local alive_str = target.dead == true and T("state.dead") or T("state.alive")
+    local fac = target.faction ~= nil and (" " .. T("target.fac", { fac = tostring(target.faction) })) or ""
+    panel:set_text(selected_info_id, clamp_text(T("target.detail", {
+        page = target_page,
+        pages = total_pages,
+        name = actor_display_name(target),
+        row = tostring(target.character_row or "?"),
+        dist = string.format("%.1f", target.distance or 0.0),
+        hp = hp_text,
+        alive = alive_str,
+        fac = fac,
+    })))
 end
 
 local function apply_target_page(page_num, keep_selected_key)
@@ -231,11 +271,10 @@ local function apply_target_page(page_num, keep_selected_key)
     for i = start_i, end_i do
         local a = all_target_candidates[i]
         slice[#slice + 1] = a
-        local nm = actor_display_name(a)
-        if #nm > 16 then nm = string.sub(nm, 1, 13) .. "..." end
+        local nm = clamp_text(actor_display_name(a), 16)
         raw_labels[#raw_labels + 1] = string.format("#%d %s (%.0fm)", i, nm, a.distance or 0.0)
     end
-    local packed = pack_combo_items(raw_labels, "(no target actor)")
+    local packed = pack_combo_items(raw_labels, T("list.no_target"))
     target_candidates = {}
     for i = 1, math.min(#slice, #packed) do
         target_candidates[i] = slice[i]
@@ -256,7 +295,9 @@ local function apply_target_page(page_num, keep_selected_key)
     elseif #target_candidates == 0 then
         selected_target_key = nil
     end
-    panel:set_items(target_combo_id, target_labels, selected_target_idx)
+    if target_combo_id then
+        panel:set_items(target_combo_id, target_labels, selected_target_idx)
+    end
     update_selected_info()
 end
 
@@ -267,41 +308,48 @@ local function refresh(log_actors)
     local w = game.weather()
     local actors, why_a = game.actors(max_actors)
 
-    local zone_label = "open"
+    local zone_key = "open"
+    local zone_ui = T("zone.open")
     if pstate then
         if pstate.in_town then
-            zone_label = "town"
+            zone_key = "town"
+            zone_ui = T("zone.town")
         elseif pstate.in_safe_zone then
-            zone_label = "safe"
+            zone_key = "safe"
+            zone_ui = T("zone.safe")
         elseif pstate.in_battle then
-            zone_label = "combat"
+            zone_key = "combat"
+            zone_ui = T("zone.combat")
         end
     elseif why_ps then
-        zone_label = why_ps
+        zone_key = why_ps
+        zone_ui = why_ps
     end
 
     local time_label = tm and string.format("D%d %02d:%02d", tm.day or 0, tm.hour or 0, tm.minute or 0) or "--:--"
-    local weather_label = "unknown"
+    local weather_log = "unknown"
+    local weather_ui = T("weather.unknown")
     if w then
         local base = string.format("r=%.2f s=%.2f", w.rain_base or 0, w.snow_base or 0)
         if w.override_count and w.override_count > 0 then
-            weather_label = string.format("%s ovr=%d p=%.2f c=%.2f", base, w.override_count, w.precipitation or 0, w.cloudiness or 0)
+            weather_log = string.format("%s ovr=%d p=%.2f c=%.2f", base, w.override_count, w.precipitation or 0, w.cloudiness or 0)
         else
-            weather_label = base
+            weather_log = base
         end
+        weather_ui = weather_log
     end
 
     if pos then
-        local yaw = pos.yaw_deg and string.format(" yaw=%.0f", pos.yaw_deg) or ""
+        local yaw = pos.yaw_deg and (" " .. T("player.yaw", { yaw = string.format("%.0f", pos.yaw_deg) })) or ""
         local pname = (pstate and (pstate.display_name or pstate.character_name)) or ("row=" .. tostring(pstate and pstate.character_row or "?"))
         panel:set_text(player_id, clamp_text(string.format("%s | (%.1f, %.1f, %.1f)%s",
             tostring(pname), pos.x, pos.y, pos.z, yaw)))
     else
-        panel:set_text(player_id, clamp_text("Player: waiting (" .. tostring(why_ps or "no pos") .. ")"))
+        panel:set_text(player_id, clamp_text(T("player.waiting_why", { why = tostring(why_ps or T("player.no_pos")) })))
     end
-    panel:set_text(env_id, clamp_text(string.format("Zone=%s | %s | %s", zone_label, time_label, weather_label)))
+    panel:set_text(env_id, clamp_text(T("env.line", { zone = zone_ui, time = time_label, weather = weather_ui })))
 
-    local lock_line = "Lock-On: none"
+    local lock_line = T("lock.none")
     local lt = game.world and game.world.target and game.world.target() or nil
     if lt and lt.actor_key and lt.actor_key ~= 0 then
         last_locked = lt
@@ -310,16 +358,18 @@ local function refresh(log_actors)
         if lt.actor and lt.actor.actor then
             local lst = game.stats.read(lt.actor.actor, 0)
             if lst and lst.max then
-                hp_s = string.format(" HP %d/%d", lst.current or 0, lst.max)
+                hp_s = " " .. T("lock.hp", { cur = lst.current or 0, max = lst.max })
             end
         end
-        lock_line = clamp_text(string.format("Lock-On: %s%s (#%u)", nm, hp_s, lt.actor_key))
+        lock_line = clamp_text(T("lock.target", { name = nm, hp = hp_s, key = string.format("%u", lt.actor_key) }))
     else
         last_locked = nil
     end
     panel:set_text(locked_target_id, lock_line)
     if hud_panel and hud_panel:active() then
-        local pos_s = pos and string.format("(%.0f, %.0f, %.0f) | %s", pos.x, pos.y, pos.z, zone_label) or ("Zone: " .. zone_label)
+        local pos_s = pos
+            and string.format("(%.0f, %.0f, %.0f) | %s", pos.x, pos.y, pos.z, zone_ui)
+            or T("hud.zone", { zone = zone_ui })
         hud_panel:set_text(hud_pos_id, clamp_text(pos_s))
         hud_panel:set_text(hud_target_id, lock_line)
     end
@@ -338,10 +388,10 @@ local function refresh(log_actors)
         if st then
             local frac = (st.max and st.max > 0) and (st.current / st.max) or 0.0
             panel:set_value(hp_bar_id, clamp(frac, 0.0, 1.0))
-            panel:set_text(hp_bar_id, clamp_text(string.format("HP: %d / %d", st.current, st.max)))
+            panel:set_text(hp_bar_id, clamp_text(T("hp.val", { cur = st.current, max = st.max })))
         else
             panel:set_value(hp_bar_id, 0.0)
-            panel:set_text(hp_bar_id, "HP: unavailable")
+            panel:set_text(hp_bar_id, clamp_text(T("hp.unavailable")))
         end
     end
 
@@ -349,23 +399,23 @@ local function refresh(log_actors)
         all_target_candidates = {}
         target_page = 1
         target_candidates = {}
-        target_labels = { "(no target actor)" }
+        target_labels = { T("list.no_target") }
         selected_target_idx = 1
         panel:set_items(target_combo_id, target_labels, 1)
-        panel:set_text(status_id, clamp_text("Snapshots waiting: " .. tostring(why_a)))
+        set_status("status.snapshots_waiting", { why = tostring(why_a) })
         panel:set_value(actors_bar_id, 0.0)
-        panel:set_text(actors_bar_id, "Actors: unavailable")
-        panel:set_text(selected_info_id, "Selected: waiting for SnapshotProvider=1")
-        panel:set_text(top_actors_id, "Top: waiting for SnapshotProvider=1")
+        panel:set_text(actors_bar_id, clamp_text(T("actors.unavailable")))
+        panel:set_text(selected_info_id, clamp_text(T("target.wait_provider")))
+        panel:set_text(top_actors_id, clamp_text(T("top.wait_provider")))
         last_summary = {
             world_ready = world_ready,
             actor_count = 0,
             total_actors = 0,
-            sort = SORT_LABELS[sort_mode],
+            sort = SORT_KEYS[sort_mode],
             filter = filter_text,
-            zone = zone_label,
+            zone = zone_key,
             time = time_label,
-            weather = weather_label,
+            weather = weather_log,
         }
         return
     end
@@ -390,36 +440,34 @@ local function refresh(log_actors)
     end
     apply_target_page(target_page, selected_target_key)
 
-    panel:set_text(status_id, clamp_text(string.format("Live: %d shown (%d total) | dev=%s",
-        #sorted, total, tostring(bsx.dev_mode))))
+    set_status("status.live", { shown = #sorted, total = total, dev = tostring(bsx.dev_mode) })
     panel:set_value(actors_bar_id, clamp(#actors / math.max(1, max_actors), 0.0, 1.0))
-    panel:set_text(actors_bar_id, clamp_text(string.format("Actors: %d captured / %d total", #actors, total)))
+    panel:set_text(actors_bar_id, clamp_text(T("actors.captured", { count = #actors, total = total })))
 
     local parts = {}
     local limit = math.min(3, #sorted)
     for i = 1, limit do
         local a = sorted[i]
-        local nm = actor_display_name(a)
-        if #nm > 18 then nm = string.sub(nm, 1, 15) .. "..." end
+        local nm = clamp_text(actor_display_name(a), 18)
         parts[#parts + 1] = string.format("#%d %s %.0fm", i, nm, a.distance or 0.0)
     end
-    panel:set_text(top_actors_id, clamp_text(#parts > 0 and table.concat(parts, " | ") or "No actors match filter"))
+    panel:set_text(top_actors_id, clamp_text(#parts > 0 and table.concat(parts, " | ") or T("top.no_match")))
 
     last_summary = {
         world_ready = world_ready,
         actor_count = #sorted,
         total_actors = total,
-        sort = SORT_LABELS[sort_mode],
+        sort = SORT_KEYS[sort_mode],
         filter = filter_text,
-        zone = zone_label,
+        zone = zone_key,
         time = time_label,
-        weather = weather_label,
+        weather = weather_log,
     }
 
     if world_ready and not logged_ready then
         logged_ready = true
         bsx.log(string.format("WORLD_INSPECTOR_READY actors=%d total=%d zone=%s time=%s weather=%s",
-            #actors, total, zone_label, time_label, weather_label))
+            #actors, total, zone_key, time_label, weather_log))
     end
 
     if log_actors then
@@ -430,7 +478,7 @@ local function refresh(log_actors)
                 i, actor_display_name(a), tostring(a.character_row or "?"), a.distance or 0.0)
         end
         bsx.log(string.format("world_inspector: shown=%d total=%d sort=%s filter=%s [%s]",
-            #sorted, total, SORT_LABELS[sort_mode], filter_text, table.concat(all_lines, "; ")))
+            #sorted, total, SORT_KEYS[sort_mode], filter_text, table.concat(all_lines, "; ")))
     end
 end
 
@@ -438,12 +486,12 @@ local function apply_mini_hud(enabled)
     mini_hud = enabled == true
     if mini_hud then
         if (not hud_panel or not hud_panel:active()) and bsx.ui and bsx.ui.hud then
-            hud_panel = bsx.ui.hud("World HUD", { alpha = 0.65, x = 24, y = 128 })
-            hud_pos_id = hud_panel:text("Pos: waiting")
-            hud_target_id = hud_panel:text("Lock-On: none")
+            hud_panel = bsx.ui.hud(T("hud.title"), { alpha = 0.65, x = 24, y = 128 })
+            hud_pos_id = hud_panel:text(T("hud.pos_wait"))
+            hud_target_id = hud_panel:text(T("lock.none"))
         end
         if world_ready then refresh(false) end
-        panel:set_text(status_id, "Mini HUD: ON")
+        set_status("status.hud_on")
     else
         if hud_panel then
             pcall(function() hud_panel:remove() end)
@@ -451,17 +499,17 @@ local function apply_mini_hud(enabled)
             hud_pos_id = nil
             hud_target_id = nil
         end
-        panel:set_text(status_id, "Mini HUD: OFF")
+        set_status("status.hud_off")
     end
 end
 
-local function send_actor_stat(delta, label)
+local function send_actor_stat(delta, action_key, log_label)
     local t = target_candidates[selected_target_idx]
     local key = t and t.key or (last_locked and last_locked.actor_key) or nil
     local name = t and actor_display_name(t) or (last_locked and last_locked.actor and actor_display_name(last_locked.actor)) or tostring(key or "?")
     if not key or key == 0 then
-        panel:set_text(status_id, "No target actor selected or locked")
-        return bsx.log("world_inspector: " .. label .. " skipped (no actor)")
+        set_status("status.no_target_locked")
+        return bsx.log("world_inspector: " .. log_label .. " skipped (no actor)")
     end
     local ok, res = bsx.bus.call("world_controller.actor_stat", {
         key = key,
@@ -469,125 +517,158 @@ local function send_actor_stat(delta, label)
         delta = delta,
     })
     if ok and type(res) == "table" and res.ok then
-        local msg = string.format("%s %s (%+d)", label, name, delta)
-        panel:set_text(status_id, clamp_text(msg))
-        bsx.log("world_inspector: " .. msg)
+        set_status("status.stat_applied", { action_key = action_key, name = name, delta = string.format("%+d", delta) })
+        bsx.log(string.format("world_inspector: %s %s (%+d)", log_label, name, delta))
         bsx.after(120, function() refresh(false) end)
     else
-        local reason = (type(res) == "table" and res.reason) or res or "world_controller required"
-        local msg = string.format("%s blocked: %s", label, tostring(reason))
-        panel:set_text(status_id, clamp_text(msg))
-        bsx.log("world_inspector: " .. msg)
+        local reason = (type(res) == "table" and res.reason) or res or T("err.ctrl_required")
+        local log_reason = (type(res) == "table" and res.reason) or res or "world_controller required"
+        set_status("status.stat_blocked", { action_key = action_key, reason = tostring(reason) })
+        bsx.log(string.format("world_inspector: %s blocked: %s", log_label, tostring(log_reason)))
     end
 end
 
-panel:checkbox("Mini HUD", mini_hud, function(checked)
-    apply_mini_hud(checked)
-end)
+local function build_panel()
+    if not panel then return end
+    panel:clear()
+    status_id = panel:text(format_status())
 
-sort_combo_id = panel:combo("Sort by", SORT_LABELS, sort_mode, function(idx)
-    sort_mode = idx
-    save_pref("wi.sort", sort_mode)
-    refresh(false)
-end)
+    player_id = panel:text(T("player.waiting"))
+    hp_bar_id = panel:progress(0.0, T("hp.empty"))
+    env_id = panel:text(T("env.empty"))
+    panel:separator()
+    actors_bar_id = panel:progress(0.0, T("actors.empty"))
+    locked_target_id = panel:text(T("lock.none"))
 
-filter_input_id = panel:input_text("Filter name/row", filter_text, function(text)
-    filter_text = text ~= "" and text or "all"
-    save_pref("wi.filter", filter_text)
-    refresh(false)
-end)
+    panel:checkbox(T("opt.mini_hud"), mini_hud, function(checked)
+        apply_mini_hud(checked)
+    end)
 
-alive_cb_id = panel:checkbox("Alive only", alive_only, function(checked)
-    alive_only = checked
-    save_pref("wi.alive", checked and 1 or 0)
-    refresh(false)
-end)
-panel:same_line()
-hide_obj_cb_id = panel:checkbox("Hide Objects", hide_objects, function(checked)
-    hide_objects = checked
-    save_pref("wi.hide_obj", checked and 1 or 0)
-    refresh(false)
-end)
-panel:same_line()
-auto_cb_id = panel:checkbox("Auto refresh", auto_refresh, function(checked)
-    auto_refresh = checked
-    save_pref("wi.auto", checked and 1 or 0)
-end)
+    sort_combo_id = panel:combo(T("opt.sort_by"), T.list(SORT_LABEL_KEYS), sort_mode, function(idx)
+        sort_mode = idx
+        save_pref("wi.sort", sort_mode)
+        refresh(false)
+    end)
 
-target_combo_id = panel:combo("Target Actor", target_labels, 1, function(idx)
-    selected_target_idx = idx
-    local target = target_candidates[idx]
-    selected_target_key = target and target.key or nil
-    update_selected_info()
-end)
+    filter_input_id = panel:input_text(T("opt.filter"), filter_text, function(text)
+        filter_text = text ~= "" and text or "all"
+        save_pref("wi.filter", filter_text)
+        refresh(false)
+    end)
 
-selected_info_id = panel:text("Selected: waiting")
+    alive_cb_id = panel:checkbox(T("opt.alive_only"), alive_only, function(checked)
+        alive_only = checked
+        save_pref("wi.alive", checked and 1 or 0)
+        refresh(false)
+    end)
+    panel:same_line()
+    hide_obj_cb_id = panel:checkbox(T("opt.hide_objects"), hide_objects, function(checked)
+        hide_objects = checked
+        save_pref("wi.hide_obj", checked and 1 or 0)
+        refresh(false)
+    end)
+    panel:same_line()
+    auto_cb_id = panel:checkbox(T("opt.auto_refresh"), auto_refresh, function(checked)
+        auto_refresh = checked
+        save_pref("wi.auto", checked and 1 or 0)
+    end)
 
-panel:button("< Prev", function()
-    selected_target_key = nil
-    local total_pages = math.max(1, math.ceil(#all_target_candidates / PAGE_SIZE))
-    apply_target_page(target_page <= 1 and total_pages or (target_page - 1), false)
-end)
-panel:same_line()
-panel:button("Next >", function()
-    selected_target_key = nil
-    local total_pages = math.max(1, math.ceil(#all_target_candidates / PAGE_SIZE))
-    apply_target_page(target_page >= total_pages and 1 or (target_page + 1), false)
-end)
-panel:same_line()
-panel:button("TP to Selected", function()
-    local target = target_candidates[selected_target_idx]
-    if not target then
-        panel:set_text(status_id, "No target actor selected")
-        return bsx.log("world_inspector: TP to Selected skipped (no target)")
+    if #target_candidates == 0 then
+        target_labels = { T("list.no_target") }
+        selected_target_idx = 1
     end
-    local label = string.format("%s r=%s", actor_display_name(target), tostring(target.character_row or "?"))
-    bsx.bus.emit("world_controller.teleport_request", {
-        x = target.x,
-        y = target.y + 1.5,
-        z = target.z,
-        yaw_deg = target.yaw_deg,
-        label = label,
-    })
-    local has_ctrl, st = bsx.bus.call("world_controller.state")
-    if not has_ctrl then
-        local msg = "World Controller not active; enable it to teleport"
-        panel:set_text(status_id, clamp_text(msg))
-        if bsx.ui and bsx.ui.toast then bsx.ui.toast(msg, { level = "warn", duration_ms = 2600 }) end
-    elseif type(st) == "table" and st.allow_bus_teleports == false then
-        local msg = "Allow Bus Teleports is OFF in World Controller"
-        panel:set_text(status_id, clamp_text(msg))
-        if bsx.ui and bsx.ui.toast then bsx.ui.toast(msg, { level = "warn", duration_ms = 2600 }) end
-    else
-        panel:set_text(status_id, clamp_text("Requested teleport to " .. label))
+    target_combo_id = panel:combo(T("opt.target_actor"), target_labels, selected_target_idx, function(idx)
+        selected_target_idx = idx
+        local target = target_candidates[idx]
+        selected_target_key = target and target.key or nil
+        update_selected_info()
+    end)
+
+    selected_info_id = panel:text(T("target.waiting"))
+
+    panel:button(T("btn.prev"), function()
+        selected_target_key = nil
+        local total_pages = math.max(1, math.ceil(#all_target_candidates / PAGE_SIZE))
+        apply_target_page(target_page <= 1 and total_pages or (target_page - 1), false)
+    end)
+    panel:same_line()
+    panel:button(T("btn.next"), function()
+        selected_target_key = nil
+        local total_pages = math.max(1, math.ceil(#all_target_candidates / PAGE_SIZE))
+        apply_target_page(target_page >= total_pages and 1 or (target_page + 1), false)
+    end)
+    panel:same_line()
+    panel:button(T("btn.tp_selected"), function()
+        local target = target_candidates[selected_target_idx]
+        if not target then
+            set_status("status.no_target_selected")
+            return bsx.log("world_inspector: TP to Selected skipped (no target)")
+        end
+        local label = string.format("%s r=%s", actor_display_name(target), tostring(target.character_row or "?"))
+        bsx.bus.emit("world_controller.teleport_request", {
+            x = target.x,
+            y = target.y + 1.5,
+            z = target.z,
+            yaw_deg = target.yaw_deg,
+            label = label,
+        })
+        local has_ctrl, st = bsx.bus.call("world_controller.state")
+        if not has_ctrl then
+            set_status("status.ctrl_inactive")
+            if bsx.ui and bsx.ui.toast then bsx.ui.toast(clamp_text(T("toast.ctrl_inactive"), 159), { level = "warn", duration_ms = 2600 }) end
+        elseif type(st) == "table" and st.allow_bus_teleports == false then
+            set_status("status.bus_tp_off")
+            if bsx.ui and bsx.ui.toast then bsx.ui.toast(clamp_text(T("toast.bus_tp_off"), 159), { level = "warn", duration_ms = 2600 }) end
+        else
+            set_status("status.tp_requested", { label = label })
+        end
+        bsx.log(string.format("world_inspector: requested teleport to %s (%.1f, %.1f, %.1f)",
+            label, target.x, target.y + 1.5, target.z))
+    end)
+    panel:button(T("btn.heal"), function() send_actor_stat(5000, "act.heal", "Heal") end)
+    panel:same_line()
+    panel:button(T("btn.dmg"), function() send_actor_stat(-5000, "act.damage", "Damage") end)
+    panel:same_line()
+    panel:button(T("btn.kill"), function() send_actor_stat(-999999, "act.kill", "Kill") end)
+    panel:button(T("btn.refresh"), function()
+        refresh(false)
+        bsx.bus.emit("world_inspector.snapshot", last_summary)
+    end)
+    panel:same_line()
+    panel:button(T("btn.log_actors"), function()
+        refresh(true)
+        bsx.bus.emit("world_inspector.snapshot", last_summary)
+    end)
+    top_actors_id = panel:text(T("top.waiting"))
+end
+
+build_panel()
+
+bsx.on("language_changed", function()
+    if panel and panel:active() then
+        panel:set_title(T("ui.title"))
+        build_panel()
     end
-    bsx.log(string.format("world_inspector: requested teleport to %s (%.1f, %.1f, %.1f)",
-        label, target.x, target.y + 1.5, target.z))
+    if hud_panel and hud_panel:active() then
+        hud_panel:set_title(T("hud.title"))
+        if not world_ready then
+            hud_panel:set_text(hud_pos_id, T("hud.pos_wait"))
+            hud_panel:set_text(hud_target_id, T("lock.none"))
+        end
+    end
+    if world_ready then
+        refresh(false)
+    end
 end)
-panel:button("Heal +5k", function() send_actor_stat(5000, "Heal") end)
-panel:same_line()
-panel:button("Dmg -5k", function() send_actor_stat(-5000, "Damage") end)
-panel:same_line()
-panel:button("Kill Target", function() send_actor_stat(-999999, "Kill") end)
-panel:button("Refresh", function()
-    refresh(false)
-    bsx.bus.emit("world_inspector.snapshot", last_summary)
-end)
-panel:same_line()
-panel:button("Log Actors", function()
-    refresh(true)
-    bsx.bus.emit("world_inspector.snapshot", last_summary)
-end)
-top_actors_id = panel:text("Top: waiting")
 
 bsx.bus.on("world_controller.teleport_result", function(res)
     if type(res) ~= "table" then return end
     if res.ok then
-        panel:set_text(status_id, clamp_text("Teleported to " .. tostring(res.label or "target")))
+        set_status("status.teleported", { label = tostring(res.label or T("val.target")) })
     else
-        local msg = tostring(res.reason or "Teleport failed")
-        panel:set_text(status_id, clamp_text(msg))
-        if bsx.ui and bsx.ui.toast then bsx.ui.toast(clamp_text(msg), { level = "warn", duration_ms = 2600 }) end
+        local msg = res.reason and tostring(res.reason) or T("status.tp_failed")
+        set_status_raw(msg)
+        if bsx.ui and bsx.ui.toast then bsx.ui.toast(clamp_text(msg, 159), { level = "warn", duration_ms = 2600 }) end
     end
 end)
 

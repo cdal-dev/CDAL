@@ -1,0 +1,13 @@
+{
+  "_mod_name": "API 4 オーバーレイパネル",
+  "ui.title": "API 4 ライブパネル",
+  "status.waiting": "ワールド待機中...",
+  "status.world_ready": "ワールド準備完了 | {line}",
+  "status.snapshot_unavail": "スナップショット利用不可: {why}",
+  "status.hp": "HP: {cur} / {max} (アクター={actors})",
+  "status.hp_unavail": "HP 利用不可: {why}",
+  "status.no_controlled": "スナップショットに操作対象アクターがありません",
+  "btn.refresh": "更新してログ出力",
+  "opt.auto_refresh": "自動更新",
+  "opt.poll_seconds": "取得間隔 (秒)"
+}

@@ -1,0 +1,12 @@
+{
+  "_mod_name": "شعاع الربط VFX",
+  "panel.title": "شعاع الربط VFX",
+  "status.line": "الحالة: {status}",
+  "status.waiting_world": "بانتظار world_ready...",
+  "status.unavailable": "ميزة شعاع الربط غير متاحة",
+  "status.waiting_player": "بانتظار شخصية اللاعب...",
+  "status.spawn_failed": "فشل توليد الشعاع: {err}",
+  "status.active": "ربط {src} -> {target}:{bone}",
+  "btn.respawn": "إعادة توليد الشعاع",
+  "btn.stop": "إيقاف الشعاع"
+}

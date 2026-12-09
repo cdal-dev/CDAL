@@ -769,10 +769,15 @@ int actors_nearby(lua_State* L) {
     if (!snapshot_ready(s, false, "actor enumeration requires native ownership and read locks", reason))
         return failure(L, reason.c_str());
     WorldSnapshot snap;
-    const auto snap_fn = s.owner.requirements.snapshot_world_actors
-        ? s.owner.requirements.snapshot_world_actors
-        : s.owner.requirements.snapshot_world;
-    if (!snap_fn(s.owner.requirements.user, 256, snap, reason))
+    bool got_world = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        const auto snap_fn = s.owner.requirements.snapshot_world_actors
+            ? s.owner.requirements.snapshot_world_actors
+            : s.owner.requirements.snapshot_world;
+        got_world = snap_fn(s.owner.requirements.user, 256, snap, reason);
+    }
+    if (!got_world)
         return failure(L, reason.c_str());
     bool have_ctrl_pos = false;
     double ctrl_pos[3]{};
@@ -850,10 +855,15 @@ int actors_screen_bounds(lua_State* L) {
     if (!snapshot_ready(s, false, "actor bounds require SnapshotProvider=1", reason))
         return failure(L, reason.c_str());
     WorldSnapshot snap;
-    const auto snap_fn = s.owner.requirements.snapshot_world_actors
-        ? s.owner.requirements.snapshot_world_actors
-        : s.owner.requirements.snapshot_world;
-    if (!snap_fn(s.owner.requirements.user, 256, snap, reason))
+    bool got_world = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        const auto snap_fn = s.owner.requirements.snapshot_world_actors
+            ? s.owner.requirements.snapshot_world_actors
+            : s.owner.requirements.snapshot_world;
+        got_world = snap_fn(s.owner.requirements.user, 256, snap, reason);
+    }
+    if (!got_world)
         return failure(L, reason.c_str());
     const uint32_t target_key = static_cast<uint32_t>(raw_key);
     const SnapshotActor* match = nullptr;
@@ -897,10 +907,15 @@ int game_position(lua_State* L) {
     if (!snapshot_ready(s, false, "position requires native ownership and a relative-transform snapshot; bounded acquisition and FRAME lock phase are not verified", reason))
         return failure(L, reason.c_str());
     WorldSnapshot snap;
-    const auto snap_fn = s.owner.requirements.snapshot_world_actors
-        ? s.owner.requirements.snapshot_world_actors
-        : s.owner.requirements.snapshot_world;
-    if (!snap_fn(s.owner.requirements.user, 256, snap, reason))
+    bool got_world = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        const auto snap_fn = s.owner.requirements.snapshot_world_actors
+            ? s.owner.requirements.snapshot_world_actors
+            : s.owner.requirements.snapshot_world;
+        got_world = snap_fn(s.owner.requirements.user, 256, snap, reason);
+    }
+    if (!got_world)
         return failure(L, reason.c_str());
     for (const auto& a : snap.actors) {
         if (a.address == actor) {
@@ -926,7 +941,12 @@ int stats_read(lua_State* L) {
     if (!snapshot_ready(s, true, "stat snapshot requires native actor ownership and read locks; bounded acquisition, FRAME lock phase and non-loading current-value evaluation are not verified", reason))
         return failure(L, reason.c_str());
     StatSnapshot stat;
-    if (!s.owner.requirements.snapshot_stat(s.owner.requirements.user, actor, id, stat, reason))
+    bool got_stat = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        got_stat = s.owner.requirements.snapshot_stat(s.owner.requirements.user, actor, id, stat, reason);
+    }
+    if (!got_stat)
         return failure(L, reason.c_str());
     const auto fits_exact = [](int64_t v) {
         constexpr int64_t limit = 9007199254740991LL;
@@ -953,7 +973,12 @@ int game_in_cutscene(lua_State* L) {
     if (!snapshot_ready(s, false, "cutscene handle requires a native read scope; bounded acquisition, dependent actor lifetime and FRAME lock phase are not verified", reason))
         return failure(L, reason.c_str());
     WorldSnapshot snap;
-    if (!s.owner.requirements.snapshot_world(s.owner.requirements.user, 1, snap, reason))
+    bool got_world = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        got_world = s.owner.requirements.snapshot_world(s.owner.requirements.user, 1, snap, reason);
+    }
+    if (!got_world)
         return failure(L, reason.c_str());
     if (!snap.has_cutscene) return failure(L, "cutscene handle unavailable");
     lua_pushboolean(L, (snap.in_cutscene || s.owner.movie_depth.load(std::memory_order_relaxed) > 0) ? 1 : 0);
@@ -973,7 +998,12 @@ int game_player_state(lua_State* L) {
     if (!snapshot_ready(s, false, "player state flags are not established for lock-free snapshots", reason))
         return failure(L, reason.c_str());
     WorldSnapshot snap;
-    if (!s.owner.requirements.snapshot_world(s.owner.requirements.user, 1, snap, reason))
+    bool got_world = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        got_world = s.owner.requirements.snapshot_world(s.owner.requirements.user, 1, snap, reason);
+    }
+    if (!got_world)
         return failure(L, reason.c_str());
     lua_createtable(L, 0, 18);
     lua_pushboolean(L, 1); lua_setfield(L, -2, "world_ready");
@@ -990,6 +1020,7 @@ int game_player_state(lua_State* L) {
     PlayerStateSnapshot ps;
     if (s.manifest.lua_api >= 5 && s.owner.requirements.read_player_state) {
         std::string ps_err;
+        Watchdog::HostPause pause(s.owner.watchdog);
         if (!s.owner.requirements.read_player_state(s.owner.requirements.user, ps, ps_err)) ps = {};
     }
     const bool has_battle = snap.has_in_battle || ps.has_in_battle || s.owner.has_battle.load(std::memory_order_relaxed);
@@ -1043,7 +1074,12 @@ int game_player_state(lua_State* L) {
     if (s.manifest.lua_api >= 8 && s.owner.requirements.read_ui_state) {
         UiStateSnapshot ui{};
         std::string ui_err;
-        if (s.owner.requirements.read_ui_state(s.owner.requirements.user, ui, ui_err) && ui.available) {
+        bool got_ui = false;
+        {
+            Watchdog::HostPause pause(s.owner.watchdog);
+            got_ui = s.owner.requirements.read_ui_state(s.owner.requirements.user, ui, ui_err) && ui.available;
+        }
+        if (got_ui) {
             lua_pushboolean(L, ui.world_map_open ? 1 : 0);
             lua_setfield(L, -2, "world_map_open");
             lua_pushboolean(L, ui.main_menu_open ? 1 : 0);

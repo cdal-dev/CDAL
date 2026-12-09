@@ -5,16 +5,31 @@
 --   - Resolves target actor from `game.actors.nearby()` / `game.actors()` (with MockWorld actor fallback)
 -- 100% native .effect visuals (no 2D overlay drawing).
 
+local T = bsx.i18n.load()
+
 local state = {
     world_ready = false,
     started = false,
     done = false,
     beam = nil,
     t = 0.0,
-    status = "Waiting for world_ready...",
+    status_key = "status.waiting_world",
+    status_vars = nil,
 }
 
 local panel, status_lbl
+
+local function format_status()
+    return T("status.line", { status = T(state.status_key, state.status_vars) })
+end
+
+local function set_status(key, vars)
+    state.status_key = key
+    state.status_vars = vars
+    if panel and status_lbl then
+        panel:set_text(status_lbl, format_status())
+    end
+end
 
 local function detect_mock_world()
     if game.actors then
@@ -102,16 +117,14 @@ local function spawn_tether()
         assert(av.can_set_target == false, "unexpected can_set_target=true")
     elseif not (av and av.available and av.can_tether) then
         state.started = true
-        state.status = "Tether capability unavailable"
-        if panel and status_lbl then panel:set_text(status_lbl, "Status: " .. state.status) end
+        set_status("status.unavailable")
         bsx.log("VFX_TETHER_SKIP: tether unavailable")
         return false
     end
 
     local p_actor, t_actor = resolve_actors()
     if p_actor == 0 then
-        state.status = "Waiting for player actor..."
-        if panel and status_lbl then panel:set_text(status_lbl, "Status: " .. state.status) end
+        set_status("status.waiting_player")
         return false
     end
 
@@ -141,34 +154,41 @@ local function spawn_tether()
         assert(inf.target_bone == t_sock, "target_bone mismatch")
     elseif not h then
         state.started = true
-        state.status = "Tether spawn failed: " .. tostring(err)
-        if panel and status_lbl then panel:set_text(status_lbl, "Status: " .. state.status) end
+        set_status("status.spawn_failed", { err = tostring(err) })
         bsx.log("VFX_TETHER_WARN spawn failed: " .. tostring(err))
         return false
     end
 
     state.beam = h
     state.started = true
-    state.status = string.format("Tether %s -> 0x%X:%s", p_sock, t_actor, t_sock)
-    if panel and status_lbl then panel:set_text(status_lbl, "Status: " .. state.status) end
+    set_status("status.active", { src = p_sock, target = string.format("0x%X", t_actor), bone = t_sock })
     bsx.log(string.format("VFX_TETHER_OK src=%s target=0x%X target_bone=%s", p_sock, t_actor, t_sock))
     return true
 end
 
-if bsx.ui and bsx.ui.panel then
-    panel = bsx.ui.panel("VFX Beam Tether")
-    if panel then
-        status_lbl = panel:text("Status: " .. state.status)
-        panel:button("Respawn Tether", function()
-            if state.beam then pcall(function() state.beam:stop(0.05) end); state.beam = nil end
-            spawn_tether()
-        end)
-        panel:same_line()
-        panel:button("Stop Tether", function()
-            if state.beam then pcall(function() state.beam:stop(0.1) end); state.beam = nil end
-        end)
-    end
+local function build_panel()
+    if not panel then return end
+    panel:set_title(T("panel.title"))
+    panel:clear()
+    status_lbl = panel:text(format_status())
+    panel:button(T("btn.respawn"), function()
+        if state.beam then pcall(function() state.beam:stop(0.05) end); state.beam = nil end
+        spawn_tether()
+    end)
+    panel:same_line()
+    panel:button(T("btn.stop"), function()
+        if state.beam then pcall(function() state.beam:stop(0.1) end); state.beam = nil end
+    end)
 end
+
+if bsx.ui and bsx.ui.panel then
+    panel = bsx.ui.panel(T("panel.title"))
+    if panel then build_panel() end
+end
+
+bsx.on("language_changed", function()
+    build_panel()
+end)
 
 bsx.on("world_ready", function()
     state.world_ready = true

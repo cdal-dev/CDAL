@@ -1,0 +1,22 @@
+{
+  "_mod_name": "Overlay HUD",
+  "ui.title": "Overlay HUD",
+  "sec.master": "Principal et raccourci",
+  "opt.enabled": "Activer le canevas 2D",
+  "opt.toggle_key": "Touche d'affichage",
+  "sec.layers": "Calques",
+  "opt.reticle": "Réticule central",
+  "opt.markers": "Étiquettes d'acteurs 3D",
+  "opt.compass": "Bandeau boussole",
+  "opt.reticle_radius": "Rayon du réticule (px)",
+  "opt.max_actors": "Max marqueurs 3D",
+  "opt.color_hex": "Accent #RRGGBBAA",
+  "btn.clear": "Effacer le canevas",
+  "hud.heading_none": "Cap : --",
+  "hud.heading": "Cap : {deg} deg",
+  "hud.banner": "BSX HUD | {heading}",
+  "hud.dist": "{dist}m",
+  "hud.actor": "Acteur",
+  "toast.enabled": "Overlay HUD activé",
+  "toast.disabled": "Overlay HUD désactivé"
+}

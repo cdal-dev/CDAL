@@ -1,8 +1,27 @@
 -- God Mode & Sandbox (BSX Lua API 8 showcase mod)
 -- Clean single-panel cheats without overlapping Combat Overhaul Kit or Player Toolkit.
 
+local T = bsx.i18n.load()
+
+local function trim_utf8(text, max_bytes, ellipsis)
+    local s = tostring(text or ""):gsub("[%z\1-\31]", " ")
+    if #s <= max_bytes then return s end
+    local suf = ellipsis or "..."
+    local cap = math.max(1, max_bytes - #suf)
+    while cap > 1 do
+        local b = string.byte(s, cap + 1)
+        if not b or b < 0x80 or b >= 0xC0 then break end
+        cap = cap - 1
+    end
+    return string.sub(s, 1, cap) .. suf
+end
+
+local function clamp_text(text)
+    return trim_utf8(text, 127, "...")
+end
+
 local S = "GodModeSandbox"
-local INF_ITEMS_LABELS = { "Off (Vanilla)", "Keep Minimum 1", "Never Consume" }
+local INF_ITEMS_KEYS = { "combo.inf_off", "combo.inf_keep1", "combo.inf_never" }
 
 local function clamp(v, lo, hi)
     if v < lo then return lo end
@@ -36,8 +55,10 @@ local cfg_dirty = false
 local world_ready = false
 local syncing_ui = false
 local hotkey_handle = nil
+local lang_handle = nil
+local last_status_key = nil
 
-local panel = bsx.ui.panel("God Mode & Sandbox")
+local panel = bsx.ui.panel(T("panel.title"))
 local status_lbl = nil
 local w = {}
 
@@ -62,7 +83,7 @@ end
 
 local function toast_msg(msg, level)
     if bsx.ui and bsx.ui.toast then
-        pcall(bsx.ui.toast, msg, { level = level or "info", duration_ms = 2400 })
+        pcall(bsx.ui.toast, trim_utf8(msg, 159, "..."), { level = level or "info", duration_ms = 2400 })
     end
 end
 
@@ -72,26 +93,28 @@ local function safe_call(fn, ...)
     return ok and res ~= false
 end
 
-local function update_status(override_msg)
+local function update_status(override_key)
     if not status_lbl then return end
-    if override_msg and override_msg ~= "" then
-        panel:set_text(status_lbl, override_msg)
+    if override_key and override_key ~= "" then
+        last_status_key = override_key
+        panel:set_text(status_lbl, clamp_text(T(override_key)))
         return
     end
+    last_status_key = nil
     local active = {}
-    if cfg.god_mode then active[#active + 1] = "GodMode" end
-    if cfg.infinite_stamina then active[#active + 1] = "InfStam" end
-    if cfg.infinite_mp then active[#active + 1] = "InfMP" end
-    if cfg.free_fly then active[#active + 1] = "FreeFly" end
-    if cfg.no_fall_damage then active[#active + 1] = "NoFall" end
-    if cfg.unbreakable_gear then active[#active + 1] = "Unbreakable" end
-    if cfg.infinite_ammo then active[#active + 1] = "InfAmmo" end
-    if cfg.infinite_items > 0 then active[#active + 1] = "InfItems" end
-    if cfg.stealth then active[#active + 1] = "Stealth" end
+    if cfg.god_mode then active[#active + 1] = T("tag.god_mode") end
+    if cfg.infinite_stamina then active[#active + 1] = T("tag.inf_stam") end
+    if cfg.infinite_mp then active[#active + 1] = T("tag.inf_mp") end
+    if cfg.free_fly then active[#active + 1] = T("tag.free_fly") end
+    if cfg.no_fall_damage then active[#active + 1] = T("tag.no_fall") end
+    if cfg.unbreakable_gear then active[#active + 1] = T("tag.unbreakable") end
+    if cfg.infinite_ammo then active[#active + 1] = T("tag.inf_ammo") end
+    if cfg.infinite_items > 0 then active[#active + 1] = T("tag.inf_items") end
+    if cfg.stealth then active[#active + 1] = T("tag.stealth") end
     if #active == 0 then
-        panel:set_text(status_lbl, world_ready and "Status: Vanilla (all toggles off)" or "Status: Waiting for world_ready...")
+        panel:set_text(status_lbl, clamp_text(world_ready and T("status.vanilla") or T("status.waiting_world")))
     else
-        panel:set_text(status_lbl, "Active: " .. table.concat(active, ", "))
+        panel:set_text(status_lbl, clamp_text(T("status.active", { list = table.concat(active, ", ") })))
     end
 end
 
@@ -158,7 +181,7 @@ local function sync_ui()
     if w.no_fall_damage then panel:set_value(w.no_fall_damage, cfg.no_fall_damage) end
     if w.unbreakable_gear then panel:set_value(w.unbreakable_gear, cfg.unbreakable_gear) end
     if w.infinite_ammo then panel:set_value(w.infinite_ammo, cfg.infinite_ammo) end
-    if w.infinite_items then panel:set_items(w.infinite_items, INF_ITEMS_LABELS, cfg.infinite_items + 1) end
+    if w.infinite_items then panel:set_items(w.infinite_items, T.list(INF_ITEMS_KEYS), cfg.infinite_items + 1) end
     if w.no_timewrap_cd then panel:set_value(w.no_timewrap_cd, cfg.no_timewrap_cd) end
     if w.free_fly then panel:set_value(w.free_fly, cfg.free_fly) end
     if w.fly_speed then panel:set_value(w.fly_speed, cfg.fly_speed) end
@@ -184,7 +207,7 @@ local function toggle_free_fly()
     apply_setting("movement", "set_free_fly", cfg.free_fly, false, false)
     sync_ui()
     update_status()
-    toast_msg(cfg.free_fly and "Free Fly: ON" or "Free Fly: OFF", cfg.free_fly and "ok" or "info")
+    toast_msg(cfg.free_fly and T("toast.free_fly_on") or T("toast.free_fly_off"), cfg.free_fly and "ok" or "info")
 end
 
 local function rebind_fly_hotkey(new_key, persist)
@@ -207,7 +230,7 @@ local function rebind_fly_hotkey(new_key, persist)
                 if pok then hotkey_handle = ph end
             end
             if w.fly_hotkey then panel:set_value(w.fly_hotkey, prev) end
-            toast_msg("Busy or invalid hotkey: " .. key, "warn")
+            toast_msg(T("toast.hotkey_busy", { key = key }), "warn")
             return false
         end
         hotkey_handle = h
@@ -217,191 +240,203 @@ local function rebind_fly_hotkey(new_key, persist)
     return true
 end
 
-status_lbl = panel:text("Status: Initializing...")
-panel:text("Toggle cheats cleanly here without overlapping other mods.")
+local function build_ui()
+    w = {}
+    status_lbl = panel:text(clamp_text(T("status.init")))
+    panel:text(T("text.intro"))
 
-panel:separator()
-panel:text("Survival & Cheats")
-w.god_mode = panel:checkbox("God Mode (No Damage Taken)", cfg.god_mode, function(v)
-    if syncing_ui then return end
-    cfg.god_mode = (v == true)
-    set_cfg("GodMode", cfg.god_mode, true)
-    apply_setting("gameplay", "set_damage_taken", cfg.god_mode and 0.0 or 1.0, false, false)
-    update_status()
-end)
-w.infinite_stamina = panel:checkbox("Infinite Stamina (No Drain)", cfg.infinite_stamina, function(v)
-    if syncing_ui then return end
-    cfg.infinite_stamina = (v == true)
-    set_cfg("InfiniteStamina", cfg.infinite_stamina, true)
-    apply_setting("gameplay", "set_stamina_cost_scale", cfg.infinite_stamina and 0.0 or 1.0, false, false)
-    update_status()
-end)
-w.infinite_mp = panel:checkbox("Infinite MP / Resource", cfg.infinite_mp, function(v)
-    if syncing_ui then return end
-    cfg.infinite_mp = (v == true)
-    set_cfg("InfiniteMP", cfg.infinite_mp, true)
-    apply_setting("gameplay", "set_mp_cost_scale", cfg.infinite_mp and 0.0 or 1.0, false, false)
-    update_status()
-end)
-w.no_fall_damage = panel:checkbox("No Fall Damage", cfg.no_fall_damage, function(v)
-    if syncing_ui then return end
-    cfg.no_fall_damage = (v == true)
-    set_cfg("NoFallDamage", cfg.no_fall_damage, true)
-    apply_setting("gameplay", "set_no_fall_damage", cfg.no_fall_damage, false, false)
-    update_status()
-end)
-w.unbreakable_gear = panel:checkbox("Unbreakable Gear (No Durability Loss)", cfg.unbreakable_gear, function(v)
-    if syncing_ui then return end
-    cfg.unbreakable_gear = (v == true)
-    set_cfg("UnbreakableGear", cfg.unbreakable_gear, true)
-    apply_setting("gameplay", "set_durability_wear", cfg.unbreakable_gear and 0.0 or 1.0, false, false)
-    update_status()
-end)
-w.infinite_ammo = panel:checkbox("Infinite Ammo", cfg.infinite_ammo, function(v)
-    if syncing_ui then return end
-    cfg.infinite_ammo = (v == true)
-    set_cfg("InfiniteAmmo", cfg.infinite_ammo, true)
-    apply_setting("gameplay", "set_ammo_saving", cfg.infinite_ammo, false, false)
-    update_status()
-end)
-w.infinite_items = panel:combo("Infinite Consumables", INF_ITEMS_LABELS, cfg.infinite_items + 1, function(idx)
-    if syncing_ui then return end
-    cfg.infinite_items = math.max(0, math.min(2, math.floor(idx - 1)))
-    set_cfg("InfiniteItems", cfg.infinite_items, true)
-    apply_setting("gameplay", "set_infinite_items", cfg.infinite_items, false, false)
-    update_status()
-end)
-w.no_timewrap_cd = panel:checkbox("No Time-Wrap Cooldown", cfg.no_timewrap_cd, function(v)
-    if syncing_ui then return end
-    cfg.no_timewrap_cd = (v == true)
-    set_cfg("NoTimeWrapCooldown", cfg.no_timewrap_cd, true)
-    apply_setting("gameplay", "set_no_timewrap_cooldown", cfg.no_timewrap_cd, false, false)
-    update_status()
-end)
+    panel:separator()
+    panel:text(T("sec.survival"))
+    w.god_mode = panel:checkbox(T("cb.god_mode"), cfg.god_mode, function(v)
+        if syncing_ui then return end
+        cfg.god_mode = (v == true)
+        set_cfg("GodMode", cfg.god_mode, true)
+        apply_setting("gameplay", "set_damage_taken", cfg.god_mode and 0.0 or 1.0, false, false)
+        update_status()
+    end)
+    w.infinite_stamina = panel:checkbox(T("cb.inf_stamina"), cfg.infinite_stamina, function(v)
+        if syncing_ui then return end
+        cfg.infinite_stamina = (v == true)
+        set_cfg("InfiniteStamina", cfg.infinite_stamina, true)
+        apply_setting("gameplay", "set_stamina_cost_scale", cfg.infinite_stamina and 0.0 or 1.0, false, false)
+        update_status()
+    end)
+    w.infinite_mp = panel:checkbox(T("cb.inf_mp"), cfg.infinite_mp, function(v)
+        if syncing_ui then return end
+        cfg.infinite_mp = (v == true)
+        set_cfg("InfiniteMP", cfg.infinite_mp, true)
+        apply_setting("gameplay", "set_mp_cost_scale", cfg.infinite_mp and 0.0 or 1.0, false, false)
+        update_status()
+    end)
+    w.no_fall_damage = panel:checkbox(T("cb.no_fall"), cfg.no_fall_damage, function(v)
+        if syncing_ui then return end
+        cfg.no_fall_damage = (v == true)
+        set_cfg("NoFallDamage", cfg.no_fall_damage, true)
+        apply_setting("gameplay", "set_no_fall_damage", cfg.no_fall_damage, false, false)
+        update_status()
+    end)
+    w.unbreakable_gear = panel:checkbox(T("cb.unbreakable"), cfg.unbreakable_gear, function(v)
+        if syncing_ui then return end
+        cfg.unbreakable_gear = (v == true)
+        set_cfg("UnbreakableGear", cfg.unbreakable_gear, true)
+        apply_setting("gameplay", "set_durability_wear", cfg.unbreakable_gear and 0.0 or 1.0, false, false)
+        update_status()
+    end)
+    w.infinite_ammo = panel:checkbox(T("cb.inf_ammo"), cfg.infinite_ammo, function(v)
+        if syncing_ui then return end
+        cfg.infinite_ammo = (v == true)
+        set_cfg("InfiniteAmmo", cfg.infinite_ammo, true)
+        apply_setting("gameplay", "set_ammo_saving", cfg.infinite_ammo, false, false)
+        update_status()
+    end)
+    w.infinite_items = panel:combo(T("combo.inf_items"), T.list(INF_ITEMS_KEYS), cfg.infinite_items + 1, function(idx)
+        if syncing_ui then return end
+        cfg.infinite_items = math.max(0, math.min(2, math.floor(idx - 1)))
+        set_cfg("InfiniteItems", cfg.infinite_items, true)
+        apply_setting("gameplay", "set_infinite_items", cfg.infinite_items, false, false)
+        update_status()
+    end)
+    w.no_timewrap_cd = panel:checkbox(T("cb.no_timewrap_cd"), cfg.no_timewrap_cd, function(v)
+        if syncing_ui then return end
+        cfg.no_timewrap_cd = (v == true)
+        set_cfg("NoTimeWrapCooldown", cfg.no_timewrap_cd, true)
+        apply_setting("gameplay", "set_no_timewrap_cooldown", cfg.no_timewrap_cd, false, false)
+        update_status()
+    end)
 
-panel:separator()
-panel:text("Movement & Free Fly")
-w.free_fly = panel:checkbox("Free Fly (WASD/Space/Ctrl/Shift)", cfg.free_fly, function(v)
-    if syncing_ui then return end
-    cfg.free_fly = (v == true)
-    if cfg.free_fly and not cfg.no_fall_damage then
-        cfg.no_fall_damage = true
-        set_cfg("NoFallDamage", true, false)
-        apply_setting("gameplay", "set_no_fall_damage", true, false, false)
+    panel:separator()
+    panel:text(T("sec.movement"))
+    w.free_fly = panel:checkbox(T("cb.free_fly"), cfg.free_fly, function(v)
+        if syncing_ui then return end
+        cfg.free_fly = (v == true)
+        if cfg.free_fly and not cfg.no_fall_damage then
+            cfg.no_fall_damage = true
+            set_cfg("NoFallDamage", true, false)
+            apply_setting("gameplay", "set_no_fall_damage", true, false, false)
+            sync_ui()
+        end
+        set_cfg("FreeFly", cfg.free_fly, true)
+        apply_setting("movement", "set_free_fly", cfg.free_fly, false, false)
+        update_status()
+    end)
+    w.fly_hotkey = panel:hotkey(T("hk.free_fly"), cfg.fly_hotkey, function(new_key)
+        rebind_fly_hotkey(new_key, true)
+    end)
+    w.fly_speed = panel:slider(T("slider.fly_speed"), 5.0, 150.0, cfg.fly_speed, function(v)
+        if syncing_ui then return end
+        cfg.fly_speed = math.floor(clamp(v, 5.0, 150.0) + 0.5)
+        set_cfg("FlySpeed", cfg.fly_speed, false)
+        apply_setting("movement", "set_fly_speed", cfg.fly_speed, false, false)
+    end)
+    w.move_speed = panel:slider(T("slider.move_speed"), 0.5, 4.0, cfg.move_speed, function(v)
+        if syncing_ui then return end
+        cfg.move_speed = math.floor(clamp(v, 0.5, 4.0) * 10 + 0.5) / 10
+        set_cfg("MoveSpeed", cfg.move_speed, false)
+        apply_setting("movement", "set_speed", cfg.move_speed, false, false)
+    end)
+    w.jump_scale = panel:slider(T("slider.jump_scale"), 0.5, 4.0, cfg.jump_scale, function(v)
+        if syncing_ui then return end
+        cfg.jump_scale = math.floor(clamp(v, 0.5, 4.0) * 10 + 0.5) / 10
+        set_cfg("JumpScale", cfg.jump_scale, false)
+        apply_setting("movement", "set_jump_scale", cfg.jump_scale, false, false)
+    end)
+    w.flight_freedom = panel:checkbox(T("cb.flight_freedom"), cfg.flight_freedom, function(v)
+        if syncing_ui then return end
+        cfg.flight_freedom = (v == true)
+        set_cfg("FlightFreedom", cfg.flight_freedom, true)
+        apply_setting("gameplay", "set_flight_freedom", cfg.flight_freedom, false, false)
+        update_status()
+    end)
+
+    panel:separator()
+    panel:text(T("sec.sandbox"))
+    w.stealth = panel:checkbox(T("cb.stealth"), cfg.stealth, function(v)
+        if syncing_ui then return end
+        cfg.stealth = (v == true)
+        set_cfg("Stealth", cfg.stealth, true)
+        apply_setting("gameplay", "set_stealth", cfg.stealth, false, false)
+        update_status()
+    end)
+    w.no_wanted = panel:checkbox(T("cb.no_wanted"), cfg.no_wanted, function(v)
+        if syncing_ui then return end
+        cfg.no_wanted = (v == true)
+        set_cfg("NoWanted", cfg.no_wanted, true)
+        apply_setting("gameplay", "set_no_wanted", cfg.no_wanted, false, false)
+        update_status()
+    end)
+    w.craft_cost_scale = panel:slider(T("slider.craft_cost"), 0.0, 1.0, cfg.craft_cost_scale, function(v)
+        if syncing_ui then return end
+        cfg.craft_cost_scale = math.floor(clamp(v, 0.0, 1.0) * 20 + 0.5) / 20
+        set_cfg("CraftCostScale", cfg.craft_cost_scale, false)
+        apply_setting("gameplay", "set_craft_cost_scale", cfg.craft_cost_scale, false, false)
+    end)
+    w.shop_price_scale = panel:slider(T("slider.shop_price"), 0.0, 2.0, cfg.shop_price_scale, function(v)
+        if syncing_ui then return end
+        cfg.shop_price_scale = math.floor(clamp(v, 0.0, 2.0) * 20 + 0.5) / 20
+        set_cfg("ShopPriceScale", cfg.shop_price_scale, false)
+        apply_setting("gameplay", "set_shop_price_scale", cfg.shop_price_scale, false, false)
+    end)
+    w.skill_xp_mult = panel:slider(T("slider.skill_xp"), 0.5, 20.0, cfg.skill_xp_mult, function(v)
+        if syncing_ui then return end
+        cfg.skill_xp_mult = math.floor(clamp(v, 0.5, 20.0) * 10 + 0.5) / 10
+        set_cfg("SkillXpMultiplier", cfg.skill_xp_mult, false)
+        apply_setting("gameplay", "set_skill_xp_multiplier", cfg.skill_xp_mult, false, false)
+    end)
+
+    panel:separator()
+    panel:button(T("btn.reset_all"), function()
+        cfg.god_mode = false
+        cfg.infinite_stamina = false
+        cfg.infinite_mp = false
+        cfg.no_fall_damage = false
+        cfg.unbreakable_gear = false
+        cfg.infinite_ammo = false
+        cfg.infinite_items = 0
+        cfg.no_timewrap_cd = false
+        cfg.free_fly = false
+        cfg.fly_speed = 25.0
+        cfg.move_speed = 1.0
+        cfg.jump_scale = 1.0
+        cfg.flight_freedom = false
+        cfg.stealth = false
+        cfg.no_wanted = false
+        cfg.craft_cost_scale = 1.0
+        cfg.shop_price_scale = 1.0
+        cfg.skill_xp_mult = 1.0
+
+        set_cfg("GodMode", false, false)
+        set_cfg("InfiniteStamina", false, false)
+        set_cfg("InfiniteMP", false, false)
+        set_cfg("NoFallDamage", false, false)
+        set_cfg("UnbreakableGear", false, false)
+        set_cfg("InfiniteAmmo", false, false)
+        set_cfg("InfiniteItems", 0, false)
+        set_cfg("NoTimeWrapCooldown", false, false)
+        set_cfg("FreeFly", false, false)
+        set_cfg("FlySpeed", 25.0, false)
+        set_cfg("MoveSpeed", 1.0, false)
+        set_cfg("JumpScale", 1.0, false)
+        set_cfg("FlightFreedom", false, false)
+        set_cfg("Stealth", false, false)
+        set_cfg("NoWanted", false, false)
+        set_cfg("CraftCostScale", 1.0, false)
+        set_cfg("ShopPriceScale", 1.0, false)
+        set_cfg("SkillXpMultiplier", 1.0, true)
+
         sync_ui()
-    end
-    set_cfg("FreeFly", cfg.free_fly, true)
-    apply_setting("movement", "set_free_fly", cfg.free_fly, false, false)
-    update_status()
-end)
-w.fly_hotkey = panel:hotkey("Free Fly Hotkey", cfg.fly_hotkey, function(new_key)
-    rebind_fly_hotkey(new_key, true)
-end)
-w.fly_speed = panel:slider("Free Fly Speed", 5.0, 150.0, cfg.fly_speed, function(v)
-    if syncing_ui then return end
-    cfg.fly_speed = math.floor(clamp(v, 5.0, 150.0) + 0.5)
-    set_cfg("FlySpeed", cfg.fly_speed, false)
-    apply_setting("movement", "set_fly_speed", cfg.fly_speed, false, false)
-end)
-w.move_speed = panel:slider("Movement Speed Scale", 0.5, 4.0, cfg.move_speed, function(v)
-    if syncing_ui then return end
-    cfg.move_speed = math.floor(clamp(v, 0.5, 4.0) * 10 + 0.5) / 10
-    set_cfg("MoveSpeed", cfg.move_speed, false)
-    apply_setting("movement", "set_speed", cfg.move_speed, false, false)
-end)
-w.jump_scale = panel:slider("Jump Height Scale", 0.5, 4.0, cfg.jump_scale, function(v)
-    if syncing_ui then return end
-    cfg.jump_scale = math.floor(clamp(v, 0.5, 4.0) * 10 + 0.5) / 10
-    set_cfg("JumpScale", cfg.jump_scale, false)
-    apply_setting("movement", "set_jump_scale", cfg.jump_scale, false, false)
-end)
-w.flight_freedom = panel:checkbox("Mount Flight Freedom (No-Fly Override)", cfg.flight_freedom, function(v)
-    if syncing_ui then return end
-    cfg.flight_freedom = (v == true)
-    set_cfg("FlightFreedom", cfg.flight_freedom, true)
-    apply_setting("gameplay", "set_flight_freedom", cfg.flight_freedom, false, false)
-    update_status()
-end)
+        restore_vanilla()
+        update_status("status.reset")
+        toast_msg(T("toast.reset"), "info")
+    end)
+end
 
-panel:separator()
-panel:text("Stealth, Crime & Sandbox Multipliers")
-w.stealth = panel:checkbox("Stealth (Hide from Enemies)", cfg.stealth, function(v)
-    if syncing_ui then return end
-    cfg.stealth = (v == true)
-    set_cfg("Stealth", cfg.stealth, true)
-    apply_setting("gameplay", "set_stealth", cfg.stealth, false, false)
-    update_status()
-end)
-w.no_wanted = panel:checkbox("No Wanted / Crime Bounty", cfg.no_wanted, function(v)
-    if syncing_ui then return end
-    cfg.no_wanted = (v == true)
-    set_cfg("NoWanted", cfg.no_wanted, true)
-    apply_setting("gameplay", "set_no_wanted", cfg.no_wanted, false, false)
-    update_status()
-end)
-w.craft_cost_scale = panel:slider("Crafting Cost Scale (0 = Free)", 0.0, 1.0, cfg.craft_cost_scale, function(v)
-    if syncing_ui then return end
-    cfg.craft_cost_scale = math.floor(clamp(v, 0.0, 1.0) * 20 + 0.5) / 20
-    set_cfg("CraftCostScale", cfg.craft_cost_scale, false)
-    apply_setting("gameplay", "set_craft_cost_scale", cfg.craft_cost_scale, false, false)
-end)
-w.shop_price_scale = panel:slider("Shop Price Scale (0 = Free)", 0.0, 2.0, cfg.shop_price_scale, function(v)
-    if syncing_ui then return end
-    cfg.shop_price_scale = math.floor(clamp(v, 0.0, 2.0) * 20 + 0.5) / 20
-    set_cfg("ShopPriceScale", cfg.shop_price_scale, false)
-    apply_setting("gameplay", "set_shop_price_scale", cfg.shop_price_scale, false, false)
-end)
-w.skill_xp_mult = panel:slider("Skill XP Multiplier", 0.5, 20.0, cfg.skill_xp_mult, function(v)
-    if syncing_ui then return end
-    cfg.skill_xp_mult = math.floor(clamp(v, 0.5, 20.0) * 10 + 0.5) / 10
-    set_cfg("SkillXpMultiplier", cfg.skill_xp_mult, false)
-    apply_setting("gameplay", "set_skill_xp_multiplier", cfg.skill_xp_mult, false, false)
-end)
+build_ui()
 
-panel:separator()
-panel:button("Reset All to Vanilla", function()
-    cfg.god_mode = false
-    cfg.infinite_stamina = false
-    cfg.infinite_mp = false
-    cfg.no_fall_damage = false
-    cfg.unbreakable_gear = false
-    cfg.infinite_ammo = false
-    cfg.infinite_items = 0
-    cfg.no_timewrap_cd = false
-    cfg.free_fly = false
-    cfg.fly_speed = 25.0
-    cfg.move_speed = 1.0
-    cfg.jump_scale = 1.0
-    cfg.flight_freedom = false
-    cfg.stealth = false
-    cfg.no_wanted = false
-    cfg.craft_cost_scale = 1.0
-    cfg.shop_price_scale = 1.0
-    cfg.skill_xp_mult = 1.0
-
-    set_cfg("GodMode", false, false)
-    set_cfg("InfiniteStamina", false, false)
-    set_cfg("InfiniteMP", false, false)
-    set_cfg("NoFallDamage", false, false)
-    set_cfg("UnbreakableGear", false, false)
-    set_cfg("InfiniteAmmo", false, false)
-    set_cfg("InfiniteItems", 0, false)
-    set_cfg("NoTimeWrapCooldown", false, false)
-    set_cfg("FreeFly", false, false)
-    set_cfg("FlySpeed", 25.0, false)
-    set_cfg("MoveSpeed", 1.0, false)
-    set_cfg("JumpScale", 1.0, false)
-    set_cfg("FlightFreedom", false, false)
-    set_cfg("Stealth", false, false)
-    set_cfg("NoWanted", false, false)
-    set_cfg("CraftCostScale", 1.0, false)
-    set_cfg("ShopPriceScale", 1.0, false)
-    set_cfg("SkillXpMultiplier", 1.0, true)
-
-    sync_ui()
-    restore_vanilla()
-    update_status("Status: Reset to vanilla")
-    toast_msg("God Mode & Sandbox: Reset to vanilla", "info")
+lang_handle = bsx.on("language_changed", function()
+    panel:set_title(T("panel.title"))
+    panel:clear()
+    build_ui()
+    update_status(last_status_key)
 end)
 
 bsx.every(350, flush_settings)
@@ -416,6 +451,10 @@ function on_unload()
     if hotkey_handle then
         pcall(function() hotkey_handle:off() end)
         hotkey_handle = nil
+    end
+    if lang_handle then
+        pcall(function() lang_handle:off() end)
+        lang_handle = nil
     end
 end
 

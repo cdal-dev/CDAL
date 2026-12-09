@@ -1,0 +1,12 @@
+{
+  "_mod_name": "VFX 光束牵引",
+  "panel.title": "VFX 光束牵引",
+  "status.line": "状态: {status}",
+  "status.waiting_world": "等待 world_ready...",
+  "status.unavailable": "牵引功能不可用",
+  "status.waiting_player": "等待玩家角色...",
+  "status.spawn_failed": "牵引生成失败: {err}",
+  "status.active": "牵引 {src} -> {target}:{bone}",
+  "btn.respawn": "重新生成牵引",
+  "btn.stop": "停止牵引"
+}

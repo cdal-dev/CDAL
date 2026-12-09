@@ -7,6 +7,41 @@
 
 local M = {}
 
+local tr = nil
+
+function M.set_translator(t)
+    tr = t
+end
+
+local function loc(key, vars, fallback)
+    if tr then
+        return tr(key, vars, fallback)
+    end
+    return fallback
+end
+
+local function utf8_trim_bytes(s, max_bytes)
+    if #s <= max_bytes then return s end
+    local i = max_bytes
+    while i > 0 do
+        local b = string.byte(s, i)
+        if b < 0x80 then
+            break
+        elseif b >= 0xC0 then
+            local seq_len = (b >= 0xF0 and 4) or (b >= 0xE0 and 3) or 2
+            if i + seq_len - 1 <= max_bytes then
+                i = i + seq_len - 1
+            else
+                i = i - 1
+            end
+            break
+        end
+        i = i - 1
+    end
+    if i < 0 then i = 0 end
+    return string.sub(s, 1, i)
+end
+
 M.SCHEMA = "havok_physics_ragdoll_blood.profile.v1"
 M.BUILTIN_REVISION = 6
 local LEGACY_SCHEMA = "blood_physics_lab.profile.v1"
@@ -222,7 +257,7 @@ local function sanitize_text(s, max_len)
     out = string.gsub(out, "^%s+", "")
     out = string.gsub(out, "%s+$", "")
     if #out > max_len then
-        out = string.sub(out, 1, max_len)
+        out = utf8_trim_bytes(out, max_len)
         out = string.gsub(out, "%s+$", "")
     end
     return out
@@ -279,7 +314,7 @@ end
 
 local function unique_display_name(raw_name, ignore_id)
     local base = sanitize_text(raw_name, 48)
-    if base == "" then base = "Imported Profile" end
+    if base == "" then base = loc("pe.imp_def", nil, "Imported Profile") end
     local function taken(cand)
         local low = string.lower(cand)
         for id, p in pairs(state.by_id) do
@@ -292,7 +327,7 @@ local function unique_display_name(raw_name, ignore_id)
     if not taken(base) then
         return base
     end
-    local stem = #base > 40 and string.sub(base, 1, 40) or base
+    local stem = #base > 40 and utf8_trim_bytes(base, 40) or base
     stem = string.gsub(stem, "%s+$", "")
     for n = 2, 999 do
         local cand = string.format("%s (%d)", stem, n)
@@ -300,7 +335,7 @@ local function unique_display_name(raw_name, ignore_id)
             return cand
         end
     end
-    return stem .. " (Copy)"
+    return sanitize_text(loc("pe.copy_p", { name = stem }, stem .. " (Copy)"), 48)
 end
 
 local function validate_field(spec, v, fallback)
@@ -737,7 +772,7 @@ end
 
 function M.load_profile(id, target_cfg)
     local p = state.by_id[id]
-    if not p then return nil, "profile not found" end
+    if not p then return nil, loc("pe.not_found", nil, "profile not found") end
     if target_cfg then
         M.apply_to_cfg(p, target_cfg)
     end
@@ -748,7 +783,7 @@ end
 function M.create_profile(raw_name, live_cfg, raw_notes)
     local cleaned = sanitize_text(raw_name, 48)
     if cleaned == "" then
-        return nil, "enter a profile name first"
+        return nil, loc("pe.need_name", nil, "enter a profile name first")
     end
     local name = unique_display_name(cleaned, nil)
     local id = unique_id(name)
@@ -762,7 +797,7 @@ function M.create_profile(raw_name, live_cfg, raw_notes)
     }
     local ok, werr = write_profile_disk(p)
     if not ok then
-        return nil, "save failed: " .. tostring(werr)
+        return nil, loc("pe.save_err", { err = tostring(werr) }, "save failed: " .. tostring(werr))
     end
     state.by_id[id] = p
     state.order[#state.order + 1] = id
@@ -773,7 +808,7 @@ end
 
 function M.save_profile(id, live_cfg, notes_opt)
     local p = state.by_id[id]
-    if not p then return nil, "profile not found" end
+    if not p then return nil, loc("pe.not_found", nil, "profile not found") end
     p.settings = M.validate_settings(live_cfg, state.vanilla_defaults)
     if notes_opt ~= nil then
         p.notes = sanitize_text(notes_opt, 110)
@@ -781,7 +816,7 @@ function M.save_profile(id, live_cfg, notes_opt)
     p.user_modified = true
     local ok, werr = write_profile_disk(p)
     if not ok then
-        return nil, "save failed: " .. tostring(werr)
+        return nil, loc("pe.save_err", { err = tostring(werr) }, "save failed: " .. tostring(werr))
     end
     state.active_id = p.id
     return p, nil
@@ -789,10 +824,10 @@ end
 
 function M.rename_profile(id, raw_name, notes_opt)
     local p = state.by_id[id]
-    if not p then return nil, "profile not found" end
+    if not p then return nil, loc("pe.not_found", nil, "profile not found") end
     local cleaned = sanitize_text(raw_name, 48)
     if cleaned == "" then
-        return nil, "enter a new profile name"
+        return nil, loc("pe.need_rename", nil, "enter a new profile name")
     end
     p.name = unique_display_name(cleaned, id)
     if notes_opt ~= nil then
@@ -801,15 +836,15 @@ function M.rename_profile(id, raw_name, notes_opt)
     p.user_modified = true
     local ok, werr = write_profile_disk(p)
     if not ok then
-        return nil, "rename failed: " .. tostring(werr)
+        return nil, loc("pe.ren_err", { err = tostring(werr) }, "rename failed: " .. tostring(werr))
     end
     return p, nil
 end
 
 function M.duplicate_profile(id)
     local src = state.by_id[id]
-    if not src then return nil, "profile not found" end
-    local copy_name = unique_display_name(src.name .. " Copy", nil)
+    if not src then return nil, loc("pe.not_found", nil, "profile not found") end
+    local copy_name = unique_display_name(loc("pe.copy", { name = src.name }, src.name .. " Copy"), nil)
     local new_id = unique_id(src.id .. "_copy")
     local p = {
         id = new_id,
@@ -819,7 +854,7 @@ function M.duplicate_profile(id)
     }
     local ok, werr = write_profile_disk(p)
     if not ok then
-        return nil, "duplicate failed: " .. tostring(werr)
+        return nil, loc("pe.dup_err", { err = tostring(werr) }, "duplicate failed: " .. tostring(werr))
     end
     state.by_id[new_id] = p
     state.order[#state.order + 1] = new_id
@@ -829,7 +864,7 @@ end
 
 function M.delete_profile(id)
     local p = state.by_id[id]
-    if not p then return false, "profile not found" end
+    if not p then return false, loc("pe.not_found", nil, "profile not found") end
     fs_delete(profile_path(id))
     state.by_id[id] = nil
     local new_order = {}
@@ -857,7 +892,7 @@ function M.set_startup(id_or_nil)
         return true, nil
     end
     if not state.by_id[id_or_nil] then
-        return false, "profile not found"
+        return false, loc("pe.not_found", nil, "profile not found")
     end
     state.startup_id = id_or_nil
     write_index_disk()
@@ -866,13 +901,13 @@ end
 
 function M.export_to_json(id)
     local p = state.by_id[id]
-    if not p then return nil, "profile not found" end
+    if not p then return nil, loc("pe.not_found", nil, "profile not found") end
     return serialize_profile(p)
 end
 
 function M.export_to_file(id)
     local p = state.by_id[id]
-    if not p then return nil, nil, "profile not found" end
+    if not p then return nil, nil, loc("pe.not_found", nil, "profile not found") end
     local text, err = serialize_profile(p)
     if not text then return nil, nil, err end
     fs_mkdir(EXPORTS_DIR)
@@ -880,30 +915,31 @@ function M.export_to_file(id)
     local rel = EXPORTS_DIR .. "/" .. slug .. ".json"
     local ok, werr = fs_write(rel, text)
     if not ok then
-        return nil, text, "export write failed: " .. tostring(werr)
+        return nil, text, loc("pe.exp_err", { err = tostring(werr) }, "export write failed: " .. tostring(werr))
     end
     return "data/" .. rel, text, nil
 end
 
 function M.import_from_json(raw_json, fallback_name)
     if type(raw_json) ~= "string" or sanitize_text(raw_json, 8) == "" then
-        return nil, "empty JSON input"
+        return nil, loc("pe.imp_empty", nil, "empty JSON input")
     end
     if not bsx or not bsx.json or not bsx.json.decode then
-        return nil, "bsx.json unavailable"
+        return nil, loc("pe.no_json", nil, "bsx.json unavailable")
     end
     local ok_dec, doc, derr = pcall(bsx.json.decode, raw_json)
     if not ok_dec or type(doc) ~= "table" then
-        return nil, "invalid JSON: " .. tostring(ok_dec and derr or doc)
+        local derr_s = tostring(ok_dec and derr or doc)
+        return nil, loc("pe.bad_json", { err = derr_s }, "invalid JSON: " .. derr_s)
     end
     local src_settings = type(doc.settings) == "table" and doc.settings or doc
     local settings, matched = M.validate_settings(src_settings, state.vanilla_defaults)
     if not is_supported_schema(doc.schema) and matched == 0 then
-        return nil, "JSON has no Havok Physics, Ragdoll & Blood Control settings"
+        return nil, loc("pe.no_cfg", nil, "JSON has no Havok Physics, Ragdoll & Blood Control settings")
     end
     local raw_name = (type(doc.name) == "string" and sanitize_text(doc.name, 48) ~= "")
         and doc.name
-        or (fallback_name or "Imported Profile")
+        or (fallback_name or loc("pe.imp_def", nil, "Imported Profile"))
     local name = unique_display_name(raw_name, nil)
     local id = unique_id(name)
     local notes = sanitize_text(doc.notes or "", 110)
@@ -915,7 +951,7 @@ function M.import_from_json(raw_json, fallback_name)
     }
     local ok, werr = write_profile_disk(p)
     if not ok then
-        return nil, "import write failed: " .. tostring(werr)
+        return nil, loc("pe.imp_werr", { err = tostring(werr) }, "import write failed: " .. tostring(werr))
     end
     state.by_id[id] = p
     state.order[#state.order + 1] = id
@@ -927,7 +963,7 @@ function M.import_from_folder()
     ensure_folders()
     local files, lerr = fs_list(IMPORTS_DIR)
     if not files then
-        return {}, 0, "cannot read data/imports/: " .. tostring(lerr)
+        return {}, 0, loc("pe.dir_err", { err = tostring(lerr) }, "cannot read data/imports/: " .. tostring(lerr))
     end
     local imported = {}
     local skipped = 0
@@ -956,7 +992,7 @@ function M.import_from_folder()
         end
     end
     if found_json == 0 then
-        return {}, 0, "no .json files in data/imports/"
+        return {}, 0, loc("pe.no_files", nil, "no .json files in data/imports/")
     end
     return imported, skipped, nil
 end

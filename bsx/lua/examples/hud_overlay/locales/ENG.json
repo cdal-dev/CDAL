@@ -1,0 +1,22 @@
+{
+  "_mod_name": "HUD Overlay",
+  "ui.title": "HUD Overlay",
+  "sec.master": "Master & Hotkey",
+  "opt.enabled": "Enable 2D Canvas",
+  "opt.toggle_key": "Toggle Overlay Key",
+  "sec.layers": "Layers",
+  "opt.reticle": "Center Reticle",
+  "opt.markers": "3D Actor Labels",
+  "opt.compass": "Compass Banner",
+  "opt.reticle_radius": "Reticle Radius (px)",
+  "opt.max_actors": "Max 3D Markers",
+  "opt.color_hex": "Accent #RRGGBBAA",
+  "btn.clear": "Clear Canvas Now",
+  "hud.heading_none": "Heading: --",
+  "hud.heading": "Heading: {deg} deg",
+  "hud.banner": "BSX HUD | {heading}",
+  "hud.dist": "{dist}m",
+  "hud.actor": "Actor",
+  "toast.enabled": "HUD Overlay enabled",
+  "toast.disabled": "HUD Overlay disabled"
+}

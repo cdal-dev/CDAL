@@ -8,6 +8,7 @@
 --   - Elemental Combos: Fire+Frost (Thermal Shatter), Storm+Wind (Tempest Vortex), Shadow+Fire, Holy+Storm
 -- 100% native .effect visuals (no 2D overlay drawing).
 
+local T = bsx.i18n.load()
 local CatalogResolver = require("lib.catalog_resolver")
 local RecipeEngine = require("lib.spellcraft_recipe")
 
@@ -23,7 +24,8 @@ local cfg = {
     low_hp_threshold = 0.35,
 }
 
-local status_text = "Waiting for world_ready..."
+local status_state = { key = "status.waiting_world", vars = nil, recipe = nil, skip_reason = nil }
+local stats_seen = false
 local selected_idx = 1
 local panel, preset_combo, status_lbl, stats_lbl
 
@@ -34,26 +36,90 @@ local engine = RecipeEngine.new({
     on_log = function(msg) bsx.log(msg) end,
 })
 
+local function trim_utf8(s, max_bytes)
+    s = tostring(s or ""):gsub("[%z\1-\31]", " ")
+    if #s <= max_bytes then return s end
+    local keep = math.max(0, max_bytes - 2)
+    while keep > 0 do
+        local b = s:byte(keep + 1)
+        if b and b >= 0x80 and b < 0xC0 then
+            keep = keep - 1
+        else
+            break
+        end
+    end
+    return s:sub(1, keep) .. ".."
+end
+
+local function preset_display_name(r)
+    if not r then return "" end
+    if type(r.id) == "string" and #r.id > 0 then
+        return T("preset." .. r.id, r.name)
+    end
+    return tostring(r.name or "")
+end
+
+local function format_status()
+    local body
+    if status_state.key == "status.cast" and status_state.recipe then
+        body = T("status.cast", { name = preset_display_name(status_state.recipe) })
+    elseif status_state.key == "status.skip" then
+        local reason = tostring(status_state.skip_reason or "")
+        body = T("status.skip", { reason = T("skip." .. reason, reason) })
+    else
+        body = T(status_state.key, status_state.vars)
+    end
+    return T("status.line", { status = body })
+end
+
+local function set_status(key, vars, extra)
+    status_state.key = key
+    status_state.vars = vars
+    status_state.recipe = extra and extra.recipe or nil
+    status_state.skip_reason = extra and extra.skip_reason or nil
+    if panel and status_lbl then
+        panel:set_text(status_lbl, format_status())
+    end
+end
+
+local function format_stats()
+    if not stats_seen then
+        return T("stats.waiting")
+    end
+    return T("text.stats_summary", {
+        presets = #engine.presets,
+        casts = engine.stats.casts,
+        hits = engine.stats.hits,
+        bounces = engine.stats.bounces,
+        zones = engine.stats.zones_spawned,
+        combos = engine.stats.combos_triggered,
+    })
+end
+
 local function clamp_combo_items(names, max_bytes)
-    local cap = math.min(245, max_bytes or 245)
+    local cap = math.min(1900, max_bytes or 1900)
     local out, bytes = {}, 0
     for i = 1, math.min(60, #names) do
-        local s = tostring(names[i]):sub(1, 36)
+        local s = trim_utf8(names[i], 120)
         if bytes + #s + 1 > cap then break end
         out[#out + 1] = s
         bytes = bytes + #s + 1
     end
-    if #out == 0 then out[1] = "(no presets)" end
+    if #out == 0 then out[1] = T("combo.none") end
     return out
+end
+
+local function build_preset_items()
+    local names = {}
+    for i = 1, #engine.presets do
+        names[i] = preset_display_name(engine.presets[i])
+    end
+    return clamp_combo_items(names, 1900)
 end
 
 local function sync_preset_combo()
     if preset_combo and panel then
-        local names = {}
-        for i = 1, #engine.presets do
-            names[i] = engine.presets[i].name
-        end
-        local items = clamp_combo_items(names, 245)
+        local items = build_preset_items()
         selected_idx = math.max(1, math.min(selected_idx, #items))
         pcall(function() panel:set_items(preset_combo, items, selected_idx) end)
     end
@@ -66,40 +132,53 @@ local function refresh_preset_list(force)
     sync_preset_combo()
 end
 
-if bsx.ui and bsx.ui.panel then
-    panel = bsx.ui.panel("Spellcraft Recipes")
-    if panel then
-        status_lbl = panel:text("Status: " .. status_text)
-        stats_lbl = panel:text("Stats: waiting...")
-        preset_combo = panel:combo("JSON Preset", { "(loading...)" }, 1, function(idx)
-            selected_idx = idx
-        end)
-        panel:button("Cast Selected Preset", function()
-            local r = engine.presets[selected_idx]
-            if r then
-                local ok, res = engine:cast_recipe(r, { ignore_cooldown = true })
-                status_text = ok and ("Cast: " .. r.name) or ("Skip: " .. tostring(res))
-                if status_lbl then panel:set_text(status_lbl, "Status: " .. status_text) end
+local function build_panel()
+    if not panel then return end
+    panel:set_title(T("panel.title"))
+    panel:clear()
+    status_lbl = panel:text(format_status())
+    stats_lbl = panel:text(format_stats())
+    local initial_items = (#engine.presets > 0) and build_preset_items() or { T("combo.loading") }
+    selected_idx = math.max(1, math.min(selected_idx, #initial_items))
+    preset_combo = panel:combo(T("lbl.preset"), initial_items, selected_idx, function(idx)
+        selected_idx = idx
+    end)
+    panel:button(T("btn.cast"), function()
+        local r = engine.presets[selected_idx]
+        if r then
+            local ok, res = engine:cast_recipe(r, { ignore_cooldown = true })
+            if ok then
+                set_status("status.cast", nil, { recipe = r })
+            else
+                set_status("status.skip", nil, { skip_reason = tostring(res) })
             end
-        end)
-        panel:same_line()
-        panel:button("Reload JSON Presets", function()
-            refresh_preset_list(true)
-            status_text = string.format("Loaded %d presets", #engine.presets)
-            if status_lbl then panel:set_text(status_lbl, "Status: " .. status_text) end
-        end)
-        panel:same_line()
-        panel:button("Stop All VFX", function()
-            engine:stop_all()
-            if game.vfx and game.vfx.stop_all then pcall(game.vfx.stop_all, 0.1) end
-        end)
-        panel:checkbox("Deal Damage", cfg.deal_damage, function(v) cfg.deal_damage = (v == true) end)
-        panel:same_line()
-        panel:checkbox("Elemental Combos", cfg.combos_enabled, function(v) cfg.combos_enabled = (v == true) end)
-        panel:slider("Spell Power", 100, 10000, cfg.spell_power, function(v) cfg.spell_power = math.floor(v + 0.5) end)
-        panel:slider("Projectile Speed", 8.0, 50.0, cfg.proj_speed, function(v) cfg.proj_speed = v end)
-    end
+        end
+    end)
+    panel:same_line()
+    panel:button(T("btn.reload"), function()
+        refresh_preset_list(true)
+        set_status("status.loaded_presets", { count = #engine.presets })
+    end)
+    panel:same_line()
+    panel:button(T("btn.stop_all"), function()
+        engine:stop_all()
+        if game.vfx and game.vfx.stop_all then pcall(game.vfx.stop_all, 0.1) end
+    end)
+    panel:checkbox(T("chk.deal_damage"), cfg.deal_damage, function(v) cfg.deal_damage = (v == true) end)
+    panel:same_line()
+    panel:checkbox(T("chk.combos"), cfg.combos_enabled, function(v) cfg.combos_enabled = (v == true) end)
+    panel:slider(T("lbl.spell_power"), 100, 10000, cfg.spell_power, function(v) cfg.spell_power = math.floor(v + 0.5) end)
+    panel:slider(T("lbl.proj_speed"), 8.0, 50.0, cfg.proj_speed, function(v) cfg.proj_speed = v end)
 end
+
+if bsx.ui and bsx.ui.panel then
+    panel = bsx.ui.panel(T("panel.title"))
+    if panel then build_panel() end
+end
+
+bsx.on("language_changed", function()
+    build_panel()
+end)
 
 refresh_preset_list(false)
 
@@ -267,8 +346,7 @@ bsx.on("frame", function()
                 step_selftest_casts(mp)
             else
                 selftest.done = true
-                status_text = string.format("Ready (%d presets)", #engine.presets)
-                if panel and status_lbl then panel:set_text(status_lbl, "Status: " .. status_text) end
+                set_status("status.ready", { count = #engine.presets })
             end
         elseif selftest.cast_phase < 3 then
             step_selftest_casts(selftest.mock_pctx)
@@ -307,12 +385,9 @@ bsx.on("frame", function()
                 end
             end
         end
+        stats_seen = true
         if panel and stats_lbl then
-            panel:set_text(stats_lbl, string.format(
-                "Presets=%d | Casts=%d Hits=%d Bounces=%d Zones=%d Combos=%d",
-                #engine.presets, engine.stats.casts, engine.stats.hits,
-                engine.stats.bounces, engine.stats.zones_spawned, engine.stats.combos_triggered
-            ))
+            panel:set_text(stats_lbl, format_stats())
         end
     end
 end)

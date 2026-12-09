@@ -264,3 +264,24 @@ def test_approve_detects_and_enables_capabilities_across_inis(tmp_path):
     assert "; keep comment" in core_ini and "Delay=10" in core_ini
     assert "cosave=1" in core_ini and "Gamepad=1" in core_ini
     assert doctor.diagnose(root).problems == 0
+
+
+def test_language_setting_in_core_and_overlay_inis(tmp_path):
+    root = install(tmp_path)
+    (root / "BSX/bsx.ini").write_text("[BSX]\nLanguage=auto\n", encoding="utf-8")
+    (root / "BSX/plugins/BSX.Overlay.dll.ini").write_text("[Overlay]\nEnabled=0\nLanguage=spa-es\n", encoding="utf-8")
+    assert doctor.diagnose(root).problems == 0
+
+    (root / "BSX/bsx.ini").write_text("[BSX]\nLanguage=JPN ; Japanese\n", encoding="utf-8")
+    assert doctor.diagnose(root).problems == 0
+
+    (root / "BSX/bsx.ini").write_bytes("[BSX]\nLanguage=ARA\n".encode("utf-16"))
+    assert doctor.diagnose(root).problems == 0
+
+    (root / "BSX/bsx.ini").write_text("[BSX]\nLanguage=NotALang\n", encoding="utf-8")
+    (root / "BSX/plugins/BSX.Overlay.dll.ini").write_text("[Overlay]\nLanguage=BadLang\n", encoding="utf-8")
+    report = doctor.diagnose(root)
+    text = "\n".join(report.lines)
+    assert report.problems == 2
+    assert "[BSX] Language: expected auto or a game language code" in text
+    assert "[Overlay] Language: expected auto or a game language code" in text

@@ -1,0 +1,22 @@
+{
+  "_mod_name": "HUD 오버레이",
+  "ui.title": "HUD 오버레이",
+  "sec.master": "기본 설정 및 단축키",
+  "opt.enabled": "2D 캔버스 활성화",
+  "opt.toggle_key": "오버레이 전환 키",
+  "sec.layers": "레이어",
+  "opt.reticle": "중앙 조준선",
+  "opt.markers": "3D 액터 라벨",
+  "opt.compass": "나침반 배너",
+  "opt.reticle_radius": "조준선 반경 (px)",
+  "opt.max_actors": "최대 3D 마커 수",
+  "opt.color_hex": "강조색 #RRGGBBAA",
+  "btn.clear": "캔버스 지금 지우기",
+  "hud.heading_none": "방위: --",
+  "hud.heading": "방위: {deg}도",
+  "hud.banner": "BSX HUD | {heading}",
+  "hud.dist": "{dist}m",
+  "hud.actor": "액터",
+  "toast.enabled": "HUD 오버레이 활성화됨",
+  "toast.disabled": "HUD 오버레이 비활성화됨"
+}

@@ -6,6 +6,8 @@
 --   - Low-HP reactive ward check via `game.stats.read(p_actor, 0)` (HP ratio <= 0.35)
 -- 100% native .effect visuals (no 2D overlay drawing).
 
+local T = bsx.i18n.load()
+
 local state = {
     world_ready = false,
     checked = false,
@@ -15,10 +17,23 @@ local state = {
     sheathe_events = 0,
     subs_ok = 0,
     low_hp_ok = false,
-    status = "Waiting for world_ready...",
+    status_key = "status.waiting_world",
+    status_vars = nil,
 }
 
 local panel, status_lbl
+
+local function format_status()
+    return T("status.line", { status = T(state.status_key, state.status_vars) })
+end
+
+local function set_status(key, vars)
+    state.status_key = key
+    state.status_vars = vars
+    if panel and status_lbl then
+        panel:set_text(status_lbl, format_status())
+    end
+end
 
 local function pick_fx(query, fallback)
     if game.vfx and game.vfx.catalog then
@@ -76,8 +91,7 @@ local function set_weapon_aura(drawn)
         local sock = pick_weapon_socket(p_actor)
         local fx = pick_fx("fire_blade", "effect/weapon/fire_blade_aura.level.effect")
         if not (game and game.vfx and game.vfx.spawn) then
-            state.status = "Weapon aura skipped: game.vfx.spawn unavailable"
-            if panel and status_lbl then panel:set_text(status_lbl, "Status: " .. state.status) end
+            set_status("status.aura_skipped")
             return
         end
         local ok_s, h, err = pcall(game.vfx.spawn, {
@@ -89,19 +103,19 @@ local function set_weapon_aura(drawn)
         })
         if ok_s and h then
             state.weapon_aura = h
-            state.status = "Weapon drawn: aura on " .. sock
+            set_status("status.aura_on", { socket = sock })
         else
-            state.status = "Weapon aura spawn failed: " .. tostring(err or h or "unknown")
-            bsx.log("reactive_combat_vfx: " .. state.status)
+            local err_s = tostring(err or h or "unknown")
+            set_status("status.aura_failed", { err = err_s })
+            bsx.log("reactive_combat_vfx: Weapon aura spawn failed: " .. err_s)
         end
     else
         if state.weapon_aura then
             pcall(function() state.weapon_aura:stop(0.1) end)
             state.weapon_aura = nil
         end
-        state.status = "Weapon sheathed: aura off"
+        set_status("status.aura_off")
     end
-    if panel and status_lbl then panel:set_text(status_lbl, "Status: " .. state.status) end
 end
 
 local function trigger_reactive_burst(tag)
@@ -109,19 +123,18 @@ local function trigger_reactive_burst(tag)
     if p_actor == 0 then return end
     local fx = pick_fx("holy_shield", "effect/magic/holy_shield_aura.level.effect")
     if not (game and game.vfx and game.vfx.spawn) then
-        state.status = "Reactive burst skipped (" .. tostring(tag) .. "): game.vfx.spawn unavailable"
-        if panel and status_lbl then panel:set_text(status_lbl, "Status: " .. state.status) end
+        set_status("status.burst_skipped", { tag = tostring(tag) })
         return
     end
     local ok_s, h, err = pcall(game.vfx.spawn, { path = fx, attach_actor = p_actor, scale = 1.1, duration = 1.5 })
     if ok_s and h then
         if tag == "low_hp" then state.ward_handle = h end
-        state.status = "Reactive burst: " .. tostring(tag)
+        set_status("status.burst_ok", { tag = tostring(tag) })
     else
-        state.status = "Reactive burst failed (" .. tostring(tag) .. "): " .. tostring(err or h or "unknown")
-        bsx.log("reactive_combat_vfx: " .. state.status)
+        local err_s = tostring(err or h or "unknown")
+        set_status("status.burst_failed", { tag = tostring(tag), err = err_s })
+        bsx.log("reactive_combat_vfx: Reactive burst failed (" .. tostring(tag) .. "): " .. err_s)
     end
-    if panel and status_lbl then panel:set_text(status_lbl, "Status: " .. state.status) end
 end
 
 local ok_wd = pcall(bsx.on, "weapon_draw", function(e)
@@ -141,34 +154,42 @@ for _, ev in ipairs({ "combat_damage", "battle_state", "weapon_swap", "hit", "de
     local ok = pcall(bsx.on, ev, function(e)
         if ev == "combat_damage" and type(e) == "table" and (e.is_player_attacker or e.is_player_target) then
             trigger_reactive_burst("combat_damage")
-            state.status = "Triggered: combat_damage"
+            set_status("status.triggered", { event = "combat_damage" })
         elseif ev == "battle_state" and type(e) == "table" and e.in_battle then
             trigger_reactive_burst("battle_state")
-            state.status = "Triggered: battle_state"
+            set_status("status.triggered", { event = "battle_state" })
         elseif ev == "weapon_swap" then
             trigger_reactive_burst("weapon_swap")
-            state.status = "Triggered: weapon_swap"
+            set_status("status.triggered", { event = "weapon_swap" })
         elseif ev == "hit" then
             trigger_reactive_burst("hit")
-            state.status = "Triggered: hit"
+            set_status("status.triggered", { event = "hit" })
         elseif ev == "death" then
             trigger_reactive_burst("death")
-            state.status = "Triggered: death"
+            set_status("status.triggered", { event = "death" })
         end
-        if panel and status_lbl then panel:set_text(status_lbl, "Status: " .. state.status) end
     end)
     if ok then state.subs_ok = state.subs_ok + 1 end
 end
 
-if bsx.ui and bsx.ui.panel then
-    panel = bsx.ui.panel("Reactive Combat VFX")
-    if panel then
-        status_lbl = panel:text("Status: " .. state.status)
-        panel:button("Toggle Weapon Aura", function()
-            set_weapon_aura(state.weapon_aura == nil)
-        end)
-    end
+local function build_panel()
+    if not panel then return end
+    panel:set_title(T("panel.title"))
+    panel:clear()
+    status_lbl = panel:text(format_status())
+    panel:button(T("btn.toggle_aura"), function()
+        set_weapon_aura(state.weapon_aura == nil)
+    end)
 end
+
+if bsx.ui and bsx.ui.panel then
+    panel = bsx.ui.panel(T("panel.title"))
+    if panel then build_panel() end
+end
+
+bsx.on("language_changed", function()
+    build_panel()
+end)
 
 bsx.on("world_ready", function()
     state.world_ready = true
@@ -188,8 +209,7 @@ bsx.on("frame", function()
                 state.low_hp_ok = true
             end
         end
-        state.status = string.format("Ready (subs=%d, world_ready=%s)", state.subs_ok, tostring(ps and ps.world_ready))
-        if panel and status_lbl then panel:set_text(status_lbl, "Status: " .. state.status) end
+        set_status("status.ready", { subs = state.subs_ok, world_ready = tostring(ps and ps.world_ready) })
         bsx.log(string.format("REACTIVE_COMBAT_VFX_OK subs=%d low_hp_check=%s", state.subs_ok, tostring(state.low_hp_ok)))
     end
 

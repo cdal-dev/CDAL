@@ -1,0 +1,18 @@
+{
+  "_mod_name": "Закладки телепорта",
+  "panel.title": "Точки и закладки",
+  "default.spot_name": "Мое место",
+  "default.fallback_name": "Закладка",
+  "input.new_name": "Новое имя",
+  "btn.save_here": "Сохранить здесь",
+  "input.search": "Поиск",
+  "list.saved_spots": "Сохраненные точки",
+  "list.empty_saved": "(нет сохраненных закладок)",
+  "list.empty_match": "(нет подходящих закладок)",
+  "btn.teleport": "Телепорт к выбранной",
+  "btn.copy_json": "Копировать JSON",
+  "btn.delete": "Удалить",
+  "toast.saved": "Закладка сохранена: {name}",
+  "toast.warped": "Перемещение к {name}",
+  "toast.copied": "JSON точки скопирован в буфер обмена!"
+}

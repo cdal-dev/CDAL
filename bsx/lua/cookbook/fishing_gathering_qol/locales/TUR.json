@@ -1,0 +1,15 @@
+{
+  "_mod_name": "Rahat Yaşam Becerisi QoL",
+  "panel.title": "Yaşam Becerisi ve Binek QoL",
+  "status.initial": "Oturum balık avı: 0",
+  "status.caught": "Oturum avı: {count} (eşleşme={matched} kat={cat})",
+  "bool.yes": "evet",
+  "bool.no": "hayır",
+  "slider.fish_mult": "Balık Avı Çarpanı",
+  "slider.bug_mult": "Böcek Avı Çarpanı",
+  "slider.trap_scale": "Balık Tuzağı Şans Ölçeği",
+  "slider.gather_mult": "Toplama Çarpanı",
+  "check.instant_interact": "Anında Etkileşim",
+  "check.dragon_anywhere": "Her Yerde Ejderha Çağır",
+  "check.lock_stamina": "Binek Dayanıklılığını Sabitle"
+}

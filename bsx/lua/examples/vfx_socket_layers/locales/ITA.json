@@ -1,0 +1,10 @@
+{
+  "_mod_name": "Livelli socket VFX",
+  "panel.title": "Livelli socket VFX",
+  "status.line": "Stato: {status}",
+  "status.waiting_world": "In attesa di world_ready...",
+  "status.waiting_player": "In attesa dell'attore giocatore...",
+  "status.attached": "Collegati {count}/3 livelli ({s1}, {s2}, {s3})",
+  "btn.attach": "Collega 3 livelli",
+  "btn.clear": "Pulisci livelli"
+}

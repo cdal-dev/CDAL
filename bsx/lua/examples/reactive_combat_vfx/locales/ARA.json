@@ -1,0 +1,16 @@
+{
+  "_mod_name": "VFX القتال التفاعلي",
+  "panel.title": "VFX القتال التفاعلي",
+  "status.line": "الحالة: {status}",
+  "status.waiting_world": "بانتظار world_ready...",
+  "status.aura_skipped": "تم تخطي هالة السلاح: game.vfx.spawn غير متاح",
+  "status.aura_on": "السلاح مسلول: هالة على {socket}",
+  "status.aura_failed": "فشل هالة السلاح: {err}",
+  "status.aura_off": "السلاح مغمد: الهالة متوقفة",
+  "status.burst_skipped": "تخطي الانفجار ({tag}): game.vfx.spawn غير متاح",
+  "status.burst_ok": "انفجار تفاعلي: {tag}",
+  "status.burst_failed": "فشل الانفجار التفاعلي ({tag}): {err}",
+  "status.triggered": "تم التفعيل: {event}",
+  "status.ready": "جاهز (اشتراكات={subs}, world_ready={world_ready})",
+  "btn.toggle_aura": "تبديل هالة السلاح"
+}

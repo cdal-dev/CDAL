@@ -1,0 +1,15 @@
+{
+  "_mod_name": "Confort métiers et récolte",
+  "panel.title": "Métiers et montures QoL",
+  "status.initial": "Prises de pêche (session) : 0",
+  "status.caught": "Prises : {count} (corresp={matched} cat={cat})",
+  "bool.yes": "oui",
+  "bool.no": "non",
+  "slider.fish_mult": "Multiplicateur de pêche",
+  "slider.bug_mult": "Multiplicateur d'insectes",
+  "slider.trap_scale": "Facteur chance nasse de pêche",
+  "slider.gather_mult": "Multiplicateur de récolte",
+  "check.instant_interact": "Interaction instantanée",
+  "check.dragon_anywhere": "Invoquer le dragon partout",
+  "check.lock_stamina": "Figer l'endurance affichée de monture"
+}

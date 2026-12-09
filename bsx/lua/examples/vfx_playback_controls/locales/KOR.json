@@ -1,0 +1,22 @@
+{
+  "_mod_name": "VFX 재생 제어",
+  "panel.title": "VFX 재생 제어",
+  "status.line": "상태: {status}",
+  "status.waiting_world": "world_ready 대기 중...",
+  "status.api_unavailable": "VFX API 사용 불가",
+  "status.waiting_pos": "플레이어 위치 대기 중...",
+  "status.verifying": "검증 실행 중...",
+  "status.spawn_failed": "생성 실패: {err}",
+  "status.live_active": "라이브 핸들 활성 ({probe})",
+  "status.ok": "OK wrap={wrap} gpu_fail_closed={gpu_refused}",
+  "probe.none": "gpu_probe=none",
+  "probe.pure_gpu": "gpu_probe=pure_gpu_fail_closed:{refused}",
+  "probe.cpu_capable": "gpu_probe=cpu_capable",
+  "probe.spawn_skipped": "gpu_probe=spawn_skipped",
+  "btn.spawn": "생성 / 재생성",
+  "btn.pause": "일시 정지",
+  "btn.resume": "재개",
+  "btn.restart": "다시 시작",
+  "lbl.speed": "속도",
+  "chk.looping": "반복"
+}

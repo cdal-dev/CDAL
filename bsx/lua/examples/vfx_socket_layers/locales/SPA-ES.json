@@ -1,0 +1,10 @@
+{
+  "_mod_name": "Capas de anclaje VFX",
+  "panel.title": "Capas de anclaje VFX",
+  "status.line": "Estado: {status}",
+  "status.waiting_world": "Esperando a world_ready...",
+  "status.waiting_player": "Esperando al actor jugador...",
+  "status.attached": "Acopladas {count}/3 capas ({s1}, {s2}, {s3})",
+  "btn.attach": "Acoplar 3 capas",
+  "btn.clear": "Vaciar capas"
+}

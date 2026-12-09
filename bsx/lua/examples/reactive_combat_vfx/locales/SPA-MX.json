@@ -1,0 +1,16 @@
+{
+  "_mod_name": "VFX reactivos de combate",
+  "panel.title": "VFX reactivos de combate",
+  "status.line": "Estado: {status}",
+  "status.waiting_world": "Esperando world_ready...",
+  "status.aura_skipped": "Aura del arma saltada: game.vfx.spawn no disponible",
+  "status.aura_on": "Arma empuñada: aura en {socket}",
+  "status.aura_failed": "Error al generar aura del arma: {err}",
+  "status.aura_off": "Arma guardada: aura apagada",
+  "status.burst_skipped": "Ráfaga reactiva saltada ({tag}): game.vfx.spawn no disponible",
+  "status.burst_ok": "Ráfaga reactiva: {tag}",
+  "status.burst_failed": "Error en ráfaga reactiva ({tag}): {err}",
+  "status.triggered": "Detonado: {event}",
+  "status.ready": "Listo (susc.={subs}, world_ready={world_ready})",
+  "btn.toggle_aura": "Cambiar aura del arma"
+}

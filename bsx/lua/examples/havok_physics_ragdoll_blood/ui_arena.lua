@@ -5,6 +5,7 @@ local M = {}
 function M.build(ctx)
     local cfg = ctx.cfg
     local P = ctx.P
+    local T = ctx.T
     local w = ctx.w
     local arena = ctx.arena
 
@@ -18,15 +19,15 @@ function M.build(ctx)
         return arena.route_busy and arena.route_gen == gen
     end
 
-    local function finish_route(msg)
+    local function finish_route(msg_or_spec)
         arena.route_busy = false
-        arena.route_msg = msg
+        ctx.set_arena_msg("route", msg_or_spec)
         ctx.refresh_status()
     end
 
     local function send_sky_teleport()
         if not (game.world and game.world.teleport) then
-            return nil, ctx.mutator_missing_msg("Teleport")
+            return nil, ctx.mutator_missing_msg({ _key = "a.tp" })
         end
         return game.world.teleport(
             arena.FIELD_ARRIVAL.x,
@@ -55,10 +56,10 @@ function M.build(ctx)
         if on_floor then
             stable_streak = stable_streak + 1
             if stable_streak >= 4 then
-                finish_route("Arrived at Test Area. Click Return From Test Area to go back.")
+                finish_route({ key = "a.arr" })
                 return
             end
-            arena.route_msg = "Arrived at Test Area; stabilizing..."
+            ctx.set_arena_msg("route", { key = "a.stab" })
             ctx.refresh_status()
         else
             stable_streak = 0
@@ -70,15 +71,15 @@ function M.build(ctx)
                     last_resend_tick = tick_idx
                 end
             end
-            arena.route_msg = string.format("Teleporting to Test Area (streaming %.1fs)...", tick_idx * 0.4)
+            ctx.set_arena_msg("route", { key = "a.strm", vars = { sec = string.format("%.1f", tick_idx * 0.4) } })
             ctx.refresh_status()
         end
 
         if tick_idx >= MAX_SETTLE_TICKS then
             if on_floor then
-                finish_route("Arrived at Test Area. Click Return From Test Area to go back.")
+                finish_route({ key = "a.arr" })
             else
-                finish_route("Test Area floor absent at Y=1300 (enable Crimson Live Edit test field in DMM and remount).")
+                finish_route({ key = "a.noflr" })
             end
             return
         end
@@ -90,7 +91,7 @@ function M.build(ctx)
 
     local function start_go_test_area()
         if not (game.world and game.world.teleport) then
-            finish_route(ctx.mutator_missing_msg("Teleport"))
+            finish_route(ctx.mutator_missing_spec({ _key = "a.tp" }))
             return
         end
         local pos = ctx.get_player_pos_safe()
@@ -105,10 +106,10 @@ function M.build(ctx)
         arena.route_busy = true
         local ok, err = send_sky_teleport()
         if not ok then
-            finish_route("Teleport to Test Area failed: " .. tostring(err))
+            finish_route({ key = "a.tperr", vars = { err = tostring(err) } })
             return
         end
-        arena.route_msg = "Teleporting directly to Test Area..."
+        ctx.set_arena_msg("route", { key = "a.tpgo" })
         ctx.refresh_status()
         bsx.after(SETTLE_TICK_MS, function()
             settle_test_area(gen, 1, 0, 0)
@@ -117,19 +118,20 @@ function M.build(ctx)
 
     local function spawn_actors_with(char_key, mode, count, dist)
         if not (game.world and game.world.spawn_actor) then
-            arena.spawner_msg = ctx.mutator_missing_msg("Spawner")
+            ctx.set_arena_msg("spawner", ctx.mutator_missing_spec({ _key = "a.spw" }))
             ctx.refresh_status()
             return
         end
+        local cnt_n = math.floor(count + 0.5)
         local ok, err = game.world.spawn_actor(char_key, {
             mode = mode,
-            count = math.floor(count + 0.5),
+            count = cnt_n,
             distance = dist,
         })
         if ok then
-            arena.spawner_msg = string.format("Spawned %dx key %d (%s).", math.floor(count + 0.5), char_key, mode)
+            ctx.set_arena_msg("spawner", { key = "a.sp_ok", vars = { n = cnt_n, key = char_key, mode = mode } })
         else
-            arena.spawner_msg = "Spawn error: " .. tostring(err)
+            ctx.set_arena_msg("spawner", { key = "a.sp_err", vars = { err = tostring(err) } })
         end
         ctx.refresh_status()
     end
@@ -162,27 +164,29 @@ function M.build(ctx)
                         local lbl = short_prefab_label(e.prefab_path, e.gimmick_key)
                         items[#items + 1] = {
                             label = lbl,
+                            log_label = lbl,
                             target = (e.prefab_path and #e.prefab_path > 0) and e.prefab_path or e.gimmick_key,
                         }
                         labels[#labels + 1] = lbl
                     end
-                    arena.prop_msg = string.format("Live Catalog: showing %d of %d destructibles.", #items, total or #items)
+                    ctx.set_arena_msg("prop", { key = "a.lc_ok", vars = { n = #items, tot = total or #items } })
                 else
-                    arena.prop_msg = "Live Catalog: load into world to browse live gimmicks."
+                    ctx.set_arena_msg("prop", { key = "a.lc_nd" })
                 end
             else
-                arena.prop_msg = "Live Catalog requires updated BSX.Lua.dll."
+                ctx.set_arena_msg("prop", { key = "a.lc_dl" })
             end
         else
             for i = 1, #cat.items do
                 local it = cat.items[i]
-                items[i] = { label = it.label, target = it.path }
-                labels[i] = it.label
+                local lbl = it.i18n and T(it.i18n, it.label) or it.label
+                items[i] = { label = lbl, log_label = it.label, i18n = it.i18n, target = it.path }
+                labels[i] = lbl
             end
         end
         prop_view_items = items
         if #labels == 0 then
-            return { "(No props loaded)" }, 0
+            return { T("a.no_pr") }, 0
         end
         local sel = cfg.prop_item_idx
         if sel < 1 or sel > #labels then
@@ -213,9 +217,9 @@ function M.build(ctx)
         return ppos, fx, fz, rx, rz, yaw_deg
     end
 
-    local function spawn_prop_ahead(target, label, count, scale, dist, base_spacing)
+    local function spawn_prop_ahead(target, log_label, count, scale, dist, base_spacing, label_key)
         if not (game.world and game.world.spawn_prop) then
-            arena.prop_msg = ctx.mutator_missing_msg("Prop Spawner")
+            ctx.set_arena_msg("prop", ctx.mutator_missing_spec({ _key = "a.pspw" }))
             ctx.refresh_status()
             return false
         end
@@ -235,20 +239,24 @@ function M.build(ctx)
         local ok, err = game.world.spawn_prop(target, opts)
         if bsx.log then
             bsx.log(string.format("havok_physics_ragdoll_blood: Spawn Prop '%s' x%d -> %s",
-                tostring(label), n, ok and "ok" or tostring(err)))
+                tostring(log_label), n, ok and "ok" or tostring(err)))
         end
         if ok then
-            arena.prop_msg = string.format("Spawned %dx %s (scale %.2fx).", n, tostring(label), sc)
+            local lbl_var = label_key and { _key = label_key, _fb = tostring(log_label) } or tostring(log_label)
+            ctx.set_arena_msg("prop", {
+                key = "a.pr_ok",
+                vars = { n = n, label = lbl_var, sc = string.format("%.2f", sc) },
+            })
         else
-            arena.prop_msg = "Prop spawn err: " .. tostring(err)
+            ctx.set_arena_msg("prop", { key = "a.pr_err", vars = { err = tostring(err) } })
         end
         ctx.refresh_status()
         return ok == true
     end
 
-    local function spawn_prop_batch(title, specs)
+    local function spawn_prop_batch(log_title, specs, title_key)
         if not (game.world and game.world.spawn_prop) then
-            arena.prop_msg = ctx.mutator_missing_msg("Prop Spawner")
+            ctx.set_arena_msg("prop", ctx.mutator_missing_spec({ _key = "a.pspw" }))
             ctx.refresh_status()
             return
         end
@@ -265,25 +273,26 @@ function M.build(ctx)
         end
         if bsx.log then
             bsx.log(string.format("havok_physics_ragdoll_blood: Spawn %s -> %d/%d ok (err=%s)",
-                title, ok_n, #specs, tostring(last_err)))
+                log_title, ok_n, #specs, tostring(last_err)))
         end
+        local ttl_var = title_key and { _key = title_key, _fb = log_title } or log_title
         if ok_n > 0 then
-            arena.prop_msg = string.format("Spawned %s (%d/%d pieces).", title, ok_n, #specs)
+            ctx.set_arena_msg("prop", { key = "a.bt_ok", vars = { title = ttl_var, ok = ok_n, tot = #specs } })
         else
-            arena.prop_msg = title .. " err: " .. tostring(last_err)
+            ctx.set_arena_msg("prop", { key = "m.act_err", vars = { label = ttl_var, err = tostring(last_err) } })
         end
         ctx.refresh_status()
     end
 
     local function spawn_crate_pyramid()
         if not (game.world and game.world.spawn_prop) then
-            arena.prop_msg = ctx.mutator_missing_msg("Prop Spawner")
+            ctx.set_arena_msg("prop", ctx.mutator_missing_spec({ _key = "a.pspw" }))
             ctx.refresh_status()
             return
         end
         local ppos, fx, fz, rx, rz, yaw_deg = get_aim_basis()
         if not ppos then
-            arena.prop_msg = "Player position unavailable."
+            ctx.set_arena_msg("prop", { key = "m.no_pos" })
             ctx.refresh_status()
             return
         end
@@ -314,18 +323,18 @@ function M.build(ctx)
                 }
             end
         end
-        spawn_prop_batch("Crate Pyramid", specs)
+        spawn_prop_batch("Crate Pyramid", specs, "a.qcp")
     end
 
     local function spawn_explosive_barrel_cluster()
         if not (game.world and game.world.spawn_prop) then
-            arena.prop_msg = ctx.mutator_missing_msg("Prop Spawner")
+            ctx.set_arena_msg("prop", ctx.mutator_missing_spec({ _key = "a.pspw" }))
             ctx.refresh_status()
             return
         end
         local ppos, fx, fz, rx, rz, yaw_deg = get_aim_basis()
         if not ppos then
-            arena.prop_msg = "Player position unavailable."
+            ctx.set_arena_msg("prop", { key = "m.no_pos" })
             ctx.refresh_status()
             return
         end
@@ -354,18 +363,18 @@ function M.build(ctx)
                 },
             }
         end
-        spawn_prop_batch("Explosive Barrels", specs)
+        spawn_prop_batch("Explosive Barrels", specs, "a.qeb")
     end
 
     local function spawn_barricade_wall()
         if not (game.world and game.world.spawn_prop) then
-            arena.prop_msg = ctx.mutator_missing_msg("Prop Spawner")
+            ctx.set_arena_msg("prop", ctx.mutator_missing_spec({ _key = "a.pspw" }))
             ctx.refresh_status()
             return
         end
         local ppos, fx, fz, rx, rz, yaw_deg = get_aim_basis()
         if not ppos then
-            arena.prop_msg = "Player position unavailable."
+            ctx.set_arena_msg("prop", { key = "m.no_pos" })
             ctx.refresh_status()
             return
         end
@@ -403,132 +412,147 @@ function M.build(ctx)
                 },
             }
         end
-        spawn_prop_batch("Barricade Wall", specs)
+        spawn_prop_batch("Barricade Wall", specs, "a.qbw")
     end
 
-    local p5 = bsx.ui.panel("Test Arena & Spawner", {
-        title = "Test Arena & Spawner",
-        width = 480,
-    })
-    ctx.panels.p5 = p5
+    local p5 = ctx.panels.p5
+    if p5 then
+        p5:set_title(T("p5"))
+        p5:clear()
+    else
+        p5 = bsx.ui.panel(T("p5"), {
+            title = T("p5"),
+            width = 480,
+        })
+        ctx.panels.p5 = p5
+    end
 
-    w.s5 = p5:text("Pos: unread | Actors:0 Props:0 | Pacify:OFF")
+    w.s5 = p5:text(T("st.p5", {
+        pos = T("st.unread"),
+        ac = 0,
+        pr = 0,
+        pac = cfg.pacify_all_enemies and T("st.on") or T("st.off"),
+    }))
 
-    p5:section("Test Area")
-    w.route_lbl = p5:text(arena.route_msg)
-    p5:button("Go to Test Area", start_go_test_area)
-    p5:tooltip("Teleports to sky Test Area (Y=1300; requires Crimson Live Edit test field mounted in DMM).")
+    p5:section(T("s.a1"))
+    w.route_lbl = p5:text(ctx.clip_str(arena.route_msg, 240))
+    p5:button(T("a.go"), start_go_test_area)
+    p5:tooltip(T("a.go.tip"))
     p5:same_line()
-    p5:button("Return From Test Area", function()
+    p5:button(T("a.ret"), function()
         arena.route_gen = arena.route_gen + 1
         arena.route_busy = false
         if not (game.world and game.world.teleport) then
-            arena.route_msg = ctx.mutator_missing_msg("Teleport")
+            ctx.set_arena_msg("route", ctx.mutator_missing_spec({ _key = "a.tp" }))
             ctx.refresh_status()
             return
         end
         if not arena.return_point then
-            arena.route_msg = "No saved return point yet. Click Go to Test Area first."
+            ctx.set_arena_msg("route", { key = "a.no_rt" })
             ctx.refresh_status()
             return
         end
         local ok, err = game.world.teleport(arena.return_point.x, arena.return_point.y, arena.return_point.z, nil, false)
         if ok then
             arena.return_point = nil
-            arena.route_msg = "Returned to where you started."
+            ctx.set_arena_msg("route", { key = "a.rt_ok" })
         else
-            arena.route_msg = "Return failed: " .. tostring(err)
+            ctx.set_arena_msg("route", { key = "a.rt_er", vars = { err = tostring(err) } })
         end
         ctx.refresh_status()
     end)
-    p5:tooltip("Teleports back to where you were before clicking Go to Test Area.")
+    p5:tooltip(T("a.ret.tip"))
 
-    p5:section("Actor Spawner (Physics & Ragdoll Targets)")
-    w.spawn_lbl = p5:text(arena.spawner_msg)
-    w.sp_preset = p5:combo("Character Preset", P.spawn_preset_labels, cfg.spawn_preset_idx, function(idx)
+    p5:section(T("s.a2"))
+    w.spawn_lbl = p5:text(ctx.clip_str(arena.spawner_msg, 240))
+    w.sp_preset = p5:combo(T("a.cpr"), T.list(P.spawn_preset_keys), cfg.spawn_preset_idx, function(idx)
         cfg.spawn_preset_idx = idx
     end)
-    p5:tooltip("Which NPC, bandit, warrior, training dummy, or animal key to spawn.")
-    w.sp_mode = p5:combo("AI / Faction Behavior", P.spawn_mode_labels, cfg.spawn_mode_idx, function(idx)
+    p5:tooltip(T("a.cpr.tip"))
+    w.sp_mode = p5:combo(T("a.mod"), T.list(P.spawn_mode_keys), cfg.spawn_mode_idx, function(idx)
         cfg.spawn_mode_idx = idx
     end)
-    p5:tooltip("Passive = attackable enemy that will not hit back.\nEnemy = hostile AI.\nFriendly = allied NPC.")
-    w.sp_count = p5:slider("Spawn Count", 1.0, 4.0, cfg.spawn_count, function(v)
+    p5:tooltip(T("a.mod.tip"))
+    w.sp_count = p5:slider(T("a.cnt"), 1.0, 4.0, cfg.spawn_count, function(v)
         cfg.spawn_count = math.floor(v + 0.5)
     end)
-    p5:tooltip("How many targets to spawn side by side.\nLower: 1 target.\nHigher: up to 4 targets. Default: 1")
-    w.sp_dist = p5:slider("Spawn Distance (m)", 2.0, 15.0, cfg.spawn_distance, function(v)
+    p5:tooltip(T("a.cnt.tip"))
+    w.sp_dist = p5:slider(T("a.dst"), 2.0, 15.0, cfg.spawn_distance, function(v)
         cfg.spawn_distance = v
     end)
-    p5:tooltip("Distance ahead of Kliff along camera view.\nLower: close melee range.\nHigher: far away. Default: 4.5m")
+    p5:tooltip(T("a.dst.tip"))
 
-    p5:button("Spawn Selected Ahead", function()
+    p5:button(T("a.ssa"), function()
         local preset = P.spawn_presets[cfg.spawn_preset_idx] or P.spawn_presets[1]
         local mode = (P.spawn_modes[cfg.spawn_mode_idx] or P.spawn_modes[1]).mode
         spawn_actors_with(preset.key, mode, cfg.spawn_count, cfg.spawn_distance)
     end)
-    p5:tooltip("Spawns the chosen Character Preset with the chosen AI/Faction Mode ahead of Kliff.")
+    p5:tooltip(T("a.ssa.tip"))
     p5:same_line()
-    p5:button("Quick: Punching Bag", function()
+    p5:button(T("a.qpb"), function()
         spawn_actors_with(54104, "passive", 1, 4.0)
     end)
-    p5:tooltip("One-click spawns a non-aggressive Bleed Bandit you can hit, flinch, trip, and kill.")
+    p5:tooltip(T("a.qpb.tip"))
 
-    p5:button("Quick: Hostile Bandit", function()
+    p5:button(T("a.qhb"), function()
         spawn_actors_with(54104, "enemy", 1, 5.0)
     end)
-    p5:tooltip("One-click spawns a normal hostile Bleed Bandit that fights back.")
+    p5:tooltip(T("a.qhb.tip"))
     p5:same_line()
-    p5:button("Quick: Friendly Ally", function()
+    p5:button(T("a.qfa"), function()
         spawn_actors_with(54104, "friendly", 1, 4.0)
     end)
-    p5:tooltip("One-click spawns a friendly Bleed Bandit allied to Kliff.")
+    p5:tooltip(T("a.qfa.tip"))
 
-    p5:button("Quick: Dummy", function()
+    p5:button(T("a.qdm"), function()
         spawn_actors_with(1002198, "passive", 1, 3.5)
     end)
-    p5:tooltip("One-click spawns a neutral Training Dummy 3.5m ahead.")
+    p5:tooltip(T("a.qdm.tip"))
     p5:same_line()
-    p5:button("Remove Last", function()
+    p5:button(T("a.rml"), function()
         if not (game.world and game.world.spawned_actors and game.world.despawn_actor) then
-            arena.spawner_msg = ctx.mutator_missing_msg("Actor Spawner")
+            ctx.set_arena_msg("spawner", ctx.mutator_missing_spec({ _key = "a.aspw" }))
             ctx.refresh_status()
             return
         end
         local items = game.world.spawned_actors()
         if #items == 0 then
-            arena.spawner_msg = "No tracked spawned actors to remove."
+            ctx.set_arena_msg("spawner", { key = "a.no_ra" })
             ctx.refresh_status()
             return
         end
         local last = items[#items]
         local ok, err = game.world.despawn_actor(last.summon_id ~= 0 and last.summon_id or last.actor_key)
-        arena.spawner_msg = ok and ("Removed actor " .. tostring(last.actor_key)) or ("Remove err: " .. tostring(err))
+        ctx.set_arena_msg("spawner", ok
+            and { key = "a.rm_a", vars = { key = tostring(last.actor_key) } }
+            or { key = "a.rm_ae", vars = { err = tostring(err) } })
         ctx.refresh_status()
     end)
-    p5:tooltip("Despawns the most recently spawned test actor.")
+    p5:tooltip(T("a.rml.tip"))
     p5:same_line()
-    p5:button("Clear All", function()
+    p5:button(T("a.cla"), function()
         if not (game.world and game.world.clear_spawned_actors) then
-            arena.spawner_msg = ctx.mutator_missing_msg("Actor Spawner")
+            ctx.set_arena_msg("spawner", ctx.mutator_missing_spec({ _key = "a.aspw" }))
             ctx.refresh_status()
             return
         end
         local n, err = game.world.clear_spawned_actors()
-        arena.spawner_msg = n and string.format("Cleared %d spawned actor(s).", n) or ("Clear err: " .. tostring(err))
+        ctx.set_arena_msg("spawner", n
+            and { key = "a.cl_a", vars = { n = n } }
+            or { key = "b.clrp_err", vars = { err = tostring(err) } })
         ctx.refresh_status()
     end)
-    p5:tooltip("Logs out and despawns every tracked target spawned by this panel.")
+    p5:tooltip(T("a.cla.tip"))
 
-    w.pacify_all = p5:checkbox("Pacify All Nearby Enemies (Global Non-Aggression)", cfg.pacify_all_enemies, function(v)
+    w.pacify_all = p5:checkbox(T("a.pac"), cfg.pacify_all_enemies, function(v)
         cfg.pacify_all_enemies = v
         ctx.apply_all()
     end)
-    p5:tooltip("Stops ALL enemies from noticing or attacking Kliff so you can test hits safely anywhere.\nVanilla: OFF")
+    p5:tooltip(T("a.pac.tip"))
 
-    p5:section("Destructible Prop & Structure Spawner")
-    w.prop_lbl = p5:text(arena.prop_msg)
-    w.prop_cat = p5:combo("Prop Category", P.prop_category_labels, cfg.prop_cat_idx, function(idx)
+    p5:section(T("s.a3"))
+    w.prop_lbl = p5:text(ctx.clip_str(arena.prop_msg, 240))
+    w.prop_cat = p5:combo(T("a.pcat"), T.list(P.prop_category_keys), cfg.prop_cat_idx, function(idx)
         cfg.prop_cat_idx = idx
         cfg.prop_item_idx = 1
         local labels, sel = build_prop_list(idx)
@@ -537,10 +561,10 @@ function M.build(ctx)
         end
         ctx.refresh_status()
     end)
-    p5:tooltip("Choose a curated destructible category or Live Game Catalog to browse live GimmickInfo prefabs.")
+    p5:tooltip(T("a.pcat.tip"))
 
     local init_prop_labels, init_prop_sel = build_prop_list(cfg.prop_cat_idx)
-    w.prop_list = p5:listbox("Prop", init_prop_labels, {
+    w.prop_list = p5:listbox(T("a.plst"), init_prop_labels, {
         height = 170,
         searchable = true,
         selected = init_prop_sel,
@@ -548,87 +572,92 @@ function M.build(ctx)
         local item = prop_view_items[idx]
         if not item then return end
         cfg.prop_item_idx = idx
-        arena.prop_msg = "Selected prop: " .. item.label
+        local lbl_var = item.i18n and { _key = item.i18n, _fb = item.log_label } or item.label
+        ctx.set_arena_msg("prop", { key = "a.pr_sel", vars = { label = lbl_var } })
         ctx.refresh_status()
     end)
-    p5:tooltip("Searchable list of destructible props and structures in the selected category.")
+    p5:tooltip(T("a.plst.tip"))
 
-    w.prop_count = p5:slider("Prop Count", 1.0, 10.0, cfg.prop_count, function(v)
+    w.prop_count = p5:slider(T("a.pcnt"), 1.0, 10.0, cfg.prop_count, function(v)
         cfg.prop_count = math.floor(v + 0.5)
     end)
-    p5:tooltip("Number of props spawned in a row ahead of Kliff (1-10). Default: 1")
-    w.prop_scale = p5:slider("Prop Scale", 0.5, 2.5, cfg.prop_scale, function(v)
+    p5:tooltip(T("a.pcnt.tip"))
+    w.prop_scale = p5:slider(T("a.pscl"), 0.5, 2.5, cfg.prop_scale, function(v)
         cfg.prop_scale = v
     end)
-    p5:tooltip("Uniform size multiplier on spawned props and quick structures (0.5x to 2.5x). Default: 1.0")
-    w.prop_dist = p5:slider("Prop Distance (m)", 2.5, 18.0, cfg.prop_distance, function(v)
+    p5:tooltip(T("a.pscl.tip"))
+    w.prop_dist = p5:slider(T("a.pdst"), 2.5, 18.0, cfg.prop_distance, function(v)
         cfg.prop_distance = v
     end)
-    p5:tooltip("Distance ahead of Kliff along camera view (meters). Default: 6.0m")
+    p5:tooltip(T("a.pdst.tip"))
 
-    p5:button("Spawn Selected Prop", function()
+    p5:button(T("a.ssp"), function()
         local item = prop_view_items[cfg.prop_item_idx]
         if not item then
-            arena.prop_msg = "No prop selected."
+            ctx.set_arena_msg("prop", { key = "a.no_ps" })
             ctx.refresh_status()
             return
         end
         local cat = P.prop_categories[cfg.prop_cat_idx]
-        spawn_prop_ahead(item.target, item.label, cfg.prop_count, cfg.prop_scale, cfg.prop_distance,
-            cat and cat.spacing or 1.6)
+        spawn_prop_ahead(item.target, item.log_label or item.label, cfg.prop_count, cfg.prop_scale, cfg.prop_distance,
+            cat and cat.spacing or 1.6, item.i18n)
     end)
-    p5:tooltip("Spawns the selected destructible prop ahead of Kliff with Count, Scale, and Distance above.")
+    p5:tooltip(T("a.ssp.tip"))
     p5:same_line()
-    p5:button("Remove Last Prop", function()
+    p5:button(T("a.rmp"), function()
         if not (game.world and game.world.spawned_props and game.world.despawn_prop) then
-            arena.prop_msg = ctx.mutator_missing_msg("Prop Spawner")
+            ctx.set_arena_msg("prop", ctx.mutator_missing_spec({ _key = "a.pspw" }))
             ctx.refresh_status()
             return
         end
         local items = game.world.spawned_props()
         if #items == 0 then
-            arena.prop_msg = "No tracked spawned props to remove."
+            ctx.set_arena_msg("prop", { key = "a.no_rp" })
             ctx.refresh_status()
             return
         end
         local last = items[#items]
         local key = (last.summon_id and last.summon_id ~= 0) and last.summon_id or last.actor_key
         local ok, err = game.world.despawn_prop(key)
-        arena.prop_msg = ok and ("Removed prop " .. tostring(key)) or ("Remove prop err: " .. tostring(err))
+        ctx.set_arena_msg("prop", ok
+            and { key = "a.rm_p", vars = { key = tostring(key) } }
+            or { key = "a.rm_pe", vars = { err = tostring(err) } })
         ctx.refresh_status()
     end)
-    p5:tooltip("Despawns the most recently spawned destructible prop.")
+    p5:tooltip(T("a.rmp.tip"))
     p5:same_line()
-    p5:button("Clear All Props", function()
+    p5:button(T("a.clp"), function()
         if not (game.world and game.world.clear_spawned_props) then
-            arena.prop_msg = ctx.mutator_missing_msg("Prop Spawner")
+            ctx.set_arena_msg("prop", ctx.mutator_missing_spec({ _key = "a.pspw" }))
             ctx.refresh_status()
             return
         end
         local n, err = game.world.clear_spawned_props()
-        arena.prop_msg = n and string.format("Cleared %d spawned prop(s).", n) or ("Clear props err: " .. tostring(err))
+        ctx.set_arena_msg("prop", n
+            and { key = "a.cl_p", vars = { n = n } }
+            or { key = "a.cl_pe", vars = { err = tostring(err) } })
         ctx.refresh_status()
     end)
-    p5:tooltip("Despawns every tracked destructible prop spawned by this panel.")
+    p5:tooltip(T("a.clp.tip"))
 
-    p5:button("Wooden Watchtower", function()
-        spawn_prop_ahead(P.quick_props.watchtower, "Wooden Watchtower", 1, cfg.prop_scale, math.max(cfg.prop_distance, 8.0))
+    p5:button(T("pr.12"), function()
+        spawn_prop_ahead(P.quick_props.watchtower, "Wooden Watchtower", 1, cfg.prop_scale, math.max(cfg.prop_distance, 8.0), nil, "pr.12")
     end)
-    p5:tooltip("One-click spawns a full destructible wooden watchtower ahead of Kliff.")
+    p5:tooltip(T("a.qwt.tip"))
     p5:same_line()
-    p5:button("Crate Pyramid", spawn_crate_pyramid)
-    p5:tooltip("One-click builds a stacked 10-crate (4-3-2-1) wooden pyramid ahead of Kliff.")
+    p5:button(T("a.qcp"), spawn_crate_pyramid)
+    p5:tooltip(T("a.qcp.tip"))
     p5:same_line()
-    p5:button("Explosive Barrels", spawn_explosive_barrel_cluster)
-    p5:tooltip("One-click spawns a tight 5-barrel explosive fire cluster for chain-reaction blasts.")
+    p5:button(T("a.qeb"), spawn_explosive_barrel_cluster)
+    p5:tooltip(T("a.qeb.tip"))
 
-    p5:button("Siege Catapult", function()
-        spawn_prop_ahead(P.quick_props.catapult, "Siege Catapult", 1, cfg.prop_scale, math.max(cfg.prop_distance, 7.5))
+    p5:button(T("pr.32"), function()
+        spawn_prop_ahead(P.quick_props.catapult, "Siege Catapult", 1, cfg.prop_scale, math.max(cfg.prop_distance, 7.5), nil, "pr.32")
     end)
-    p5:tooltip("One-click spawns a destructible wooden siege catapult ahead of Kliff.")
+    p5:tooltip(T("a.qsc.tip"))
     p5:same_line()
-    p5:button("Barricade Wall", spawn_barricade_wall)
-    p5:tooltip("One-click builds a 3-mantlet siege barricade wall backed by 2 explosive fire barrels.")
+    p5:button(T("a.qbw"), spawn_barricade_wall)
+    p5:tooltip(T("a.qbw.tip"))
 end
 
 function M.sync(ctx)

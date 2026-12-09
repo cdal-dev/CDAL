@@ -1,0 +1,22 @@
+{
+  "_mod_name": "VFX再生コントロール",
+  "panel.title": "VFX再生コントロール",
+  "status.line": "状態: {status}",
+  "status.waiting_world": "world_ready を待機中...",
+  "status.api_unavailable": "VFX API 利用不可",
+  "status.waiting_pos": "プレイヤー座標を待機中...",
+  "status.verifying": "検証を実行中...",
+  "status.spawn_failed": "生成失敗: {err}",
+  "status.live_active": "ライブハンドル有効 ({probe})",
+  "status.ok": "OK wrap={wrap} gpu_fail_closed={gpu_refused}",
+  "probe.none": "gpu_probe=none",
+  "probe.pure_gpu": "gpu_probe=pure_gpu_fail_closed:{refused}",
+  "probe.cpu_capable": "gpu_probe=cpu_capable",
+  "probe.spawn_skipped": "gpu_probe=spawn_skipped",
+  "btn.spawn": "生成 / 再生成",
+  "btn.pause": "一時停止",
+  "btn.resume": "再開",
+  "btn.restart": "最初から再生",
+  "lbl.speed": "再生速度",
+  "chk.looping": "ループ再生"
+}

@@ -1,0 +1,22 @@
+{
+  "_mod_name": "HUD-оверлей",
+  "ui.title": "HUD-оверлей",
+  "sec.master": "Основное и клавиша",
+  "opt.enabled": "Включить 2D-холст",
+  "opt.toggle_key": "Клавиша оверлея",
+  "sec.layers": "Слои",
+  "opt.reticle": "Прицел по центру",
+  "opt.markers": "3D-метки акторов",
+  "opt.compass": "Лента компаса",
+  "opt.reticle_radius": "Радиус прицела (px)",
+  "opt.max_actors": "Макс. 3D-меток",
+  "opt.color_hex": "Акцент #RRGGBBAA",
+  "btn.clear": "Очистить холст",
+  "hud.heading_none": "Курс: --",
+  "hud.heading": "Курс: {deg} град.",
+  "hud.banner": "BSX HUD | {heading}",
+  "hud.dist": "{dist}м",
+  "hud.actor": "Актор",
+  "toast.enabled": "HUD-оверлей включён",
+  "toast.disabled": "HUD-оверлей выключен"
+}

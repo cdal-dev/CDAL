@@ -1,0 +1,15 @@
+{
+  "_mod_name": "悠閒生活技能最佳化",
+  "panel.title": "生活技能與坐騎最佳化",
+  "status.initial": "本次遊玩釣魚漁獲: 0",
+  "status.caught": "本次收穫: {count} (符合={matched} 分類={cat})",
+  "bool.yes": "是",
+  "bool.no": "否",
+  "slider.fish_mult": "釣魚漁獲倍率",
+  "slider.bug_mult": "捕蟲收穫倍率",
+  "slider.trap_scale": "魚籠觸發機率倍率",
+  "slider.gather_mult": "採集收穫倍率",
+  "check.instant_interact": "瞬間互動",
+  "check.dragon_anywhere": "隨處召喚巨龍",
+  "check.lock_stamina": "鎖定坐騎耐力顯示"
+}

@@ -1,4 +1,6 @@
 -- FastLoad-Inspired Load-Time Profiler & History CSV Logger (Safe tier, Lua API 7+)
+local T = bsx.i18n.load()
+
 local CSV_FILE = "load_history.csv"
 local startup_time = os.clock()
 local first_world_done = false
@@ -16,6 +18,13 @@ end
 
 local pending = nil -- { kind, start_t, stage, prev_stage, save_key }
 local records = {}  -- { kind, sec, ram_mb, stage, follow_save }
+
+local function kind_label(kind)
+    if kind == "Startup" then return T("kind.startup") end
+    if kind == "SaveLoad" then return T("kind.saveload") end
+    if kind == "Travel" then return T("kind.travel") end
+    return tostring(kind or "")
+end
 
 local function split_plain_fields(line, sep)
     local out = {}
@@ -76,7 +85,7 @@ end
 
 parse_csv_history()
 
-local ok_p, panel = pcall(bsx.ui.panel, "Load-Time Profiler")
+local ok_p, panel = pcall(bsx.ui.panel, T("panel.title"))
 if not ok_p then panel = nil end
 if panel and panel.set_theme then
     pcall(panel.set_theme, panel, {
@@ -87,13 +96,12 @@ if panel and panel.set_theme then
     })
 end
 
-local w_stats = panel and panel:text("No loads recorded yet.") or nil
-local w_last = panel and panel:text("Last Load: --") or nil
+local w_stats, w_last = nil, nil
 local w_recent = {}
 
 local function compute_summary()
     if #records == 0 then
-        return "No loads recorded yet (waiting for startup or travel load)."
+        return T("status.none_waiting")
     end
     local sum, best, worst = 0.0, 999999.0, 0.0
     for i = 1, #records do
@@ -102,58 +110,95 @@ local function compute_summary()
         if s < best then best = s end
         if s > worst then worst = s end
     end
-    return string.format("Loads: %d | Avg: %.2fs | Best: %.2fs | Worst: %.2fs", #records, sum / #records, best, worst)
+    return T("status.summary", {
+        count = #records,
+        avg = string.format("%.2f", sum / #records),
+        best = string.format("%.2f", best),
+        worst = string.format("%.2f", worst),
+    })
 end
 
 local function refresh_ui()
     if not panel then return end
-    panel:set_text(w_stats, compute_summary())
+    if w_stats then
+        panel:set_text(w_stats, compute_summary())
+    end
     local last = records[#records]
-    if last then
-        panel:set_text(w_last, string.format("Last: %s in %.2fs (RAM %.0f MB, stage %d)",
-            last.kind, last.sec, last.ram_mb or 0, last.stage or 0))
-    else
-        panel:set_text(w_last, "Last Load: --")
+    if w_last then
+        if last then
+            panel:set_text(w_last, T("status.last_fmt", {
+                kind = kind_label(last.kind),
+                sec = string.format("%.2f", last.sec),
+                ram = string.format("%.0f", last.ram_mb or 0),
+                stage = last.stage or 0,
+            }))
+        else
+            panel:set_text(w_last, T("status.last_empty"))
+        end
     end
     for idx = 1, #w_recent do
         local r = records[#records - idx + 1]
         if r then
-            panel:set_text(w_recent[idx], string.format("#%d %-8s  %6.2fs  |  %.0f MB RAM",
-                #records - idx + 1, r.kind, r.sec, r.ram_mb or 0))
+            panel:set_text(w_recent[idx], T("row.entry", {
+                num = #records - idx + 1,
+                kind = kind_label(r.kind),
+                sec = string.format("%6.2f", r.sec),
+                ram = string.format("%.0f", r.ram_mb or 0),
+            }))
         else
-            panel:set_text(w_recent[idx], string.format("#%d --", idx))
+            panel:set_text(w_recent[idx], T("row.empty", { num = idx }))
         end
     end
 end
 
-if panel then
+local function build_panel()
+    if not panel then return end
+    w_stats = panel:text(T("status.none"))
+    w_last = panel:text(T("status.last_empty"))
+    w_recent = {}
     panel:separator()
-    panel:checkbox("Show Load-Time Toast on World Ready", cfg.show_toast, function(v) cfg.show_toast = v; save_cfg() end)
+    panel:checkbox(T("check.show_toast"), cfg.show_toast, function(v) cfg.show_toast = v; save_cfg() end)
     panel:same_line()
-    panel:checkbox("Save data/load_history.csv", cfg.save_csv, function(v) cfg.save_csv = v; save_cfg() end)
-    panel:section("Recent Loads (Newest First)", true)
+    panel:checkbox(T("check.save_csv"), cfg.save_csv, function(v) cfg.save_csv = v; save_cfg() end)
+    panel:section(T("sec.recent"), true)
     for i = 1, 6 do
-        w_recent[i] = panel:text(string.format("#%d --", i))
+        w_recent[i] = panel:text(T("row.empty", { num = i }))
     end
     panel:end_section()
-    panel:button("Copy Benchmark Report", function()
-        local out = { "BSX Load-Time Profiler Report", compute_summary(), "" }
+    panel:button(T("btn.copy_report"), function()
+        local out = { T("report.header"), compute_summary(), "" }
         for i = #records, math.max(1, #records - 14), -1 do
             local r = records[i]
-            out[#out + 1] = string.format("- #%d [%s] %.2fs (RAM: %.0f MB, stage %d)", i, r.kind, r.sec, r.ram_mb or 0, r.stage or 0)
+            out[#out + 1] = T("report.line", {
+                num = i,
+                kind = kind_label(r.kind),
+                sec = string.format("%.2f", r.sec),
+                ram = string.format("%.0f", r.ram_mb or 0),
+                stage = r.stage or 0,
+            })
         end
         local ok = bsx.system.copy_text(table.concat(out, "\n"))
-        bsx.ui.toast(ok and "Load benchmark copied!" or "Clipboard busy", { level = ok and "ok" or "warn" })
+        bsx.ui.toast(ok and T("toast.copied") or T("toast.clipboard_busy"), { level = ok and "ok" or "warn" })
     end)
     panel:same_line()
-    panel:button("Clear History", function()
+    panel:button(T("btn.clear"), function()
         records = {}
         write_csv_history()
         refresh_ui()
-        bsx.ui.toast("Cleared load history", { level = "info" })
+        bsx.ui.toast(T("toast.cleared"), { level = "info" })
     end)
     refresh_ui()
 end
+
+build_panel()
+
+bsx.on("language_changed", function()
+    if panel then
+        panel:set_title(T("panel.title"))
+        panel:clear()
+        build_panel()
+    end
+end)
 
 bsx.on("load_request", function(e)
     pending = {
@@ -208,7 +253,11 @@ bsx.on("world_ready", function(e)
     write_csv_history()
     refresh_ui()
     if cfg.show_toast and bsx.ui and bsx.ui.toast then
-        bsx.ui.toast(string.format("%s load finished in %.2fs (RAM %.0f MB)", kind, elapsed, ram_mb), { level = "ok", duration_ms = 3200 })
+        bsx.ui.toast(T("toast.load_finished", {
+            kind = kind_label(kind),
+            sec = string.format("%.2f", elapsed),
+            ram = string.format("%.0f", ram_mb),
+        }), { level = "ok", duration_ms = 3200 })
     end
 end)
 

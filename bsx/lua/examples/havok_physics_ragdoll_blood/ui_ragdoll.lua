@@ -5,231 +5,238 @@ local M = {}
 function M.build(ctx)
     local cfg = ctx.cfg
     local P = ctx.P
+    local T = ctx.T
     local w = ctx.w
     local snap = ctx.snap_optional
 
-    local p3 = bsx.ui.panel("Ragdoll Motors & Collisions", {
-        title = "Ragdoll Motors & Collisions",
-        width = 480,
-    })
-    ctx.panels.p3 = p3
+    local p3 = ctx.panels.p3
+    if p3 then
+        p3:set_title(T("p3"))
+        p3:clear()
+    else
+        p3 = bsx.ui.panel(T("p3"), {
+            title = T("p3"),
+            width = 480,
+        })
+        ctx.panels.p3 = p3
+    end
 
-    w.s3 = p3:text("Ragdoll Motors & Collisions ready")
+    w.s3 = p3:text(T("r.rdy"))
 
-    p3:section("Ragdoll Presets")
-    p3:button("Realistic Heavy", function()
-        ctx.apply_preset(P.ragdoll_realistic_heavy, "Realistic Heavy ragdoll preset")
+    p3:section(T("s.r1"))
+    p3:button(T("r.p1"), function()
+        ctx.apply_preset(P.ragdoll_realistic_heavy, { key = "r.p1_ok" })
     end)
-    p3:tooltip("Grounded, weighty limbs that collapse naturally and pile without balloon launches.")
+    p3:tooltip(T("r.p1.tip"))
     p3:same_line()
-    p3:button("Cinematic Launch", function()
-        ctx.apply_preset(P.ragdoll_cinematic_launch, "Cinematic Launch ragdoll preset")
+    p3:button(T("r.p2"), function()
+        ctx.apply_preset(P.ragdoll_cinematic_launch, { key = "r.p2_ok" })
     end)
-    p3:tooltip("High-flying dramatic ragdoll launches with loose limp limbs and localized whip.")
+    p3:tooltip(T("r.p2.tip"))
     p3:same_line()
-    p3:button("Native Ragdolls", function()
+    p3:button(T("r.p3"), function()
         ctx.reset_ragdoll_to_vanilla_cfg()
         ctx.apply_all()
         ctx.sync_widgets()
-        ctx.refresh_status("Native ragdoll tuning restored")
+        ctx.refresh_status({ key = "r.p3_ok" })
     end)
-    p3:tooltip("Resets ragdoll, motor, collision, and realism settings back to vanilla behavior.")
+    p3:tooltip(T("r.p3.tip"))
 
-    p3:section("Joints, Gravity & Momentum")
-    w.freefall = p3:checkbox("Instant Free-Fall Deaths", cfg.instant_free_fall, function(v)
+    p3:section(T("s.r2"))
+    w.freefall = p3:checkbox(T("r.ff"), cfg.instant_free_fall, function(v)
         cfg.instant_free_fall = v
         ctx.apply_all()
     end)
-    p3:tooltip("Skips baked death pose so Havok ragdoll takes over immediately.\nVanilla: OFF")
+    p3:tooltip(T("r.ff.tip"))
     p3:same_line()
-    w.nf = p3:checkbox("Never-Freeze Ragdolls", cfg.never_freeze, function(v)
+    w.nf = p3:checkbox(T("r.nf"), cfg.never_freeze, function(v)
         cfg.never_freeze = v
         ctx.apply_all()
     end)
-    p3:tooltip("Prevents corpses from freezing in mid-air or half-fallen poses.\nVanilla: OFF")
-    w.unc = p3:checkbox("Unclamp Max Speed", cfg.unclamp_speed, function(v)
+    p3:tooltip(T("r.nf.tip"))
+    w.unc = p3:checkbox(T("r.unc"), cfg.unclamp_speed, function(v)
         cfg.unclamp_speed = v
         ctx.apply_all()
     end)
-    p3:tooltip("Removes speed stabilizer caps so big explosions launch bodies fast.\nVanilla: OFF")
+    p3:tooltip(T("r.unc.tip"))
 
-    w.rgrav = p3:slider("Ragdoll Gravity Factor", -2.0, 4.0, cfg.ragdoll_gravity, function(v)
+    w.rgrav = p3:slider(T("r.grv"), -2.0, 4.0, cfg.ragdoll_gravity, function(v)
         cfg.ragdoll_gravity = v
         ctx.apply_all()
     end)
-    p3:tooltip("Gravity per-body on active ragdolls.\nLower/Negative: float upward.\nHigher: drop heavily fast. Vanilla: 1.0")
-    w.rlindamp = p3:slider("Linear Damping (-1=Vanilla)", -1.0, 4.0, cfg.ragdoll_lin_damp, function(v)
+    p3:tooltip(T("r.grv.tip"))
+    w.rlindamp = p3:slider(T("r.ldp"), -1.0, 4.0, cfg.ragdoll_lin_damp, function(v)
         local sv = snap(v, 0.0)
         cfg.ragdoll_lin_damp = sv
         if sv ~= v and w.rlindamp then p3:set_value(w.rlindamp, sv) end
         ctx.apply_all()
     end)
-    p3:tooltip("Air drag slowing linear flying speed (-1 = Vanilla).\nLower (0): glides endlessly.\nHigher: thick air brake.")
-    w.rangdamp = p3:slider("Angular Damping (-1=Vanilla)", -1.0, 4.0, cfg.ragdoll_ang_damp, function(v)
+    p3:tooltip(T("r.ldp.tip"))
+    w.rangdamp = p3:slider(T("r.adp"), -1.0, 4.0, cfg.ragdoll_ang_damp, function(v)
         local sv = snap(v, 0.0)
         cfg.ragdoll_ang_damp = sv
         if sv ~= v and w.rangdamp then p3:set_value(w.rangdamp, sv) end
         ctx.apply_all()
     end)
-    p3:tooltip("Air drag slowing joint spin/tumbling (-1 = Vanilla).\nLower (0): limbs whip freely.\nHigher: resists spin.")
-    w.dlaunch = p3:slider("Death Hit Launch Scale", 0.0, 5.0, cfg.death_launch, function(v)
+    p3:tooltip(T("r.adp.tip"))
+    w.dlaunch = p3:slider(T("r.dln"), 0.0, 5.0, cfg.death_launch, function(v)
         cfg.death_launch = v
         ctx.apply_all()
     end)
-    p3:tooltip("Velocity boost from lethal weapon hit.\nLower (0): collapse on the spot.\nHigher: dramatic knockback. Vanilla: 1.0")
-    w.rimp = p3:slider("Impulse Scale", 0.0, 5.0, cfg.ragdoll_impulse, function(v)
+    p3:tooltip(T("r.dln.tip"))
+    w.rimp = p3:slider(T("r.imp"), 0.0, 5.0, cfg.ragdoll_impulse, function(v)
         cfg.ragdoll_impulse = v
         ctx.apply_all()
     end)
-    p3:tooltip("Global multiplier on ragdoll impulse strength.\nLower: soft topple.\nHigher: huge ragdoll throw. Vanilla: 1.0")
-    w.rhoriz = p3:slider("Horizontal Knockback", 0.0, 5.0, cfg.ragdoll_horizontal, function(v)
+    p3:tooltip(T("r.imp.tip"))
+    w.rhoriz = p3:slider(T("r.hrz"), 0.0, 5.0, cfg.ragdoll_horizontal, function(v)
         cfg.ragdoll_horizontal = v
         ctx.apply_all()
     end)
-    p3:tooltip("Sideways push multiplier when entering ragdoll.\nLower: drops straight down.\nHigher: slides far. Vanilla: 1.0")
-    w.rlift = p3:slider("Upward Lift (m/s)", -5.0, 10.0, cfg.ragdoll_lift, function(v)
+    p3:tooltip(T("r.hrz.tip"))
+    w.rlift = p3:slider(T("r.lft"), -5.0, 10.0, cfg.ragdoll_lift, function(v)
         cfg.ragdoll_lift = v
         ctx.apply_all()
     end)
-    p3:tooltip("Vertical pop added when ragdoll triggers.\nLower/Negative: slams into floor.\nHigher: pops upward. Vanilla: 0.0")
-    w.rvel = p3:slider("Ragdoll Momentum", 0.0, 4.0, cfg.ragdoll_velocity, function(v)
+    p3:tooltip(T("r.lft.tip"))
+    w.rvel = p3:slider(T("r.vel"), 0.0, 4.0, cfg.ragdoll_velocity, function(v)
         cfg.ragdoll_velocity = v
         ctx.apply_all()
     end)
-    p3:tooltip("How much animation velocity carries into ragdoll.\nLower (0): dead drop.\nHigher: exaggerates motion. Vanilla: 1.0")
-    w.rtrans = p3:slider("Limp Blend Time Scale", 0.1, 4.0, cfg.ragdoll_transition, function(v)
+    p3:tooltip(T("r.vel.tip"))
+    w.rtrans = p3:slider(T("r.trn"), 0.1, 4.0, cfg.ragdoll_transition, function(v)
         cfg.ragdoll_transition = v
         ctx.apply_all()
     end)
-    p3:tooltip("Blend speed from animation into physics (bypassed while Instant Free-Fall is ON).\nLower: faster. Vanilla: 1.0")
-    w.clife = p3:slider("Corpse Persistence (s)", 10.0, 600.0, cfg.corpse_lifetime, function(v)
+    p3:tooltip(T("r.trn.tip"))
+    w.clife = p3:slider(T("r.clf"), 10.0, 600.0, cfg.corpse_lifetime, function(v)
         cfg.corpse_lifetime = v
         ctx.apply_all()
     end)
-    p3:tooltip("Minimum seconds before dead bodies despawn.\nLower: clears quickly.\nHigher: battlefields stay piled. Vanilla: 10s")
-    w.cmax = p3:slider("Max Dead Bodies", 10.0, 200.0, cfg.max_dead_bodies, function(v)
+    p3:tooltip(T("r.clf.tip"))
+    w.cmax = p3:slider(T("r.cmx"), 10.0, 200.0, cfg.max_dead_bodies, function(v)
         cfg.max_dead_bodies = math.floor(v + 0.5)
         ctx.apply_all()
     end)
-    p3:tooltip("Maximum corpses allowed in world before culling old ones.\nLower: saves FPS.\nHigher: more corpses. Vanilla: 30")
+    p3:tooltip(T("r.cmx.tip"))
 
-    p3:section("Active Muscle Motors")
-    w.stiff = p3:slider("Motor Stiffness", 0.0, 1.0, cfg.motor_stiffness, function(v)
+    p3:section(T("s.r3"))
+    w.stiff = p3:slider(T("r.stf"), 0.0, 1.0, cfg.motor_stiffness, function(v)
         cfg.motor_stiffness = v
         ctx.apply_all()
     end)
-    p3:tooltip("Overall active-ragdoll drive strength.\nLower (0): completely limp.\nHigher (1): strong pose drive. Vanilla: 1.0")
-    w.mtau = p3:slider("Motor Tau Scale", 0.0, 5.0, cfg.motor_tau_scale, function(v)
+    p3:tooltip(T("r.stf.tip"))
+    w.mtau = p3:slider(T("r.tau"), 0.0, 5.0, cfg.motor_tau_scale, function(v)
         cfg.motor_tau_scale = v
         ctx.apply_all()
     end)
-    p3:tooltip("Joint spring stiffness (TauUpper/Lower).\nLower (0): floppy wobble.\nHigher (2+): snappy muscle bounce. Vanilla: 1.0")
-    w.mdamp = p3:slider("Motor Damping Scale", 0.0, 5.0, cfg.motor_damping_scale, function(v)
+    p3:tooltip(T("r.tau.tip"))
+    w.mdamp = p3:slider(T("r.dmp"), 0.0, 5.0, cfg.motor_damping_scale, function(v)
         cfg.motor_damping_scale = v
         ctx.apply_all()
     end)
-    p3:tooltip("Joint oscillation damping.\nLower (0): springy elastic recoil.\nHigher (2+): heavy damped resistance. Vanilla: 1.0")
-    w.mforce = p3:slider("Motor Max Force Scale", 0.0, 5.0, cfg.motor_max_force_scale, function(v)
+    p3:tooltip(T("r.dmp.tip"))
+    w.mforce = p3:slider(T("r.frc"), 0.0, 5.0, cfg.motor_max_force_scale, function(v)
         cfg.motor_max_force_scale = v
         ctx.apply_all()
     end)
-    p3:tooltip("Peak joint torque cap.\nLower (0): easily overpowered.\nHigher (2+): fights impacts strongly. Vanilla: 1.0")
-    w.hgain = p3:slider("Hierarchy Gain Scale", 0.0, 5.0, cfg.hierarchy_gain_scale, function(v)
+    p3:tooltip(T("r.frc.tip"))
+    w.hgain = p3:slider(T("r.hgn"), 0.0, 5.0, cfg.hierarchy_gain_scale, function(v)
         cfg.hierarchy_gain_scale = v
         ctx.apply_all()
     end)
-    p3:tooltip("Pose-tracking pull in hierarchical active ragdolls.\nLower (0): loose flop.\nHigher (2+): snaps to anim. Vanilla: 1.0")
+    p3:tooltip(T("r.hgn.tip"))
 
-    p3:section("Hit Impulse Mode & Bone Whip")
-    w.impmode = p3:combo("Hit Impulse Mode", P.impulse_mode_labels, cfg.impulse_mode + 1, function(idx)
+    p3:section(T("s.r4"))
+    w.impmode = p3:combo(T("r.imd"), T.list(P.impulse_mode_keys), cfg.impulse_mode + 1, function(idx)
         cfg.impulse_mode = idx - 1
         ctx.apply_all()
     end)
-    p3:tooltip("Directional = uniform vanilla push.\nLimb-Whip = localized bone torque.\nSpin-Less = linear push without spin.")
-    w.dirfall = p3:slider("Directional Falloff (-1=Vanilla)", -1.0, 1.0, cfg.directional_falloff, function(v)
+    p3:tooltip(T("r.imd.tip"))
+    w.dirfall = p3:slider(T("r.dfl"), -1.0, 1.0, cfg.directional_falloff, function(v)
         local sv = snap(v, 0.0)
         cfg.directional_falloff = sv
         if sv ~= v and w.dirfall then p3:set_value(w.dirfall, sv) end
         ctx.apply_all()
     end)
-    p3:tooltip("Root-to-limb decay on directional hits (-1 = Vanilla).\nLower: pelvis leads.\nHigher (1): equal push on all bones.")
-    w.ptfall = p3:slider("Point Falloff (-1=Vanilla)", -1.0, 1.0, cfg.point_falloff, function(v)
+    p3:tooltip(T("r.dfl.tip"))
+    w.ptfall = p3:slider(T("r.pfl"), -1.0, 1.0, cfg.point_falloff, function(v)
         local sv = snap(v, 0.0)
         cfg.point_falloff = sv
         if sv ~= v and w.ptfall then p3:set_value(w.ptfall, sv) end
         ctx.apply_all()
     end)
-    p3:tooltip("Bone-tree hop decay on localized hits (-1 = Vanilla).\nLower (0.2): tight limb whip.\nHigher (1): whole body moves.")
-    p3:button("Head/Limb Whip Test", function()
+    p3:tooltip(T("r.pfl.tip"))
+    p3:button(T("r.whp"), function()
         ctx.test_head_limb_whip()
     end)
-    p3:tooltip("Ragdolls the nearest NPC (or uses the last ragdolled NPC) and applies a localized whip impulse to its head.")
+    p3:tooltip(T("r.whp.tip"))
 
-    p3:section("Collisions & Human Bowling")
-    w.cpile = p3:checkbox("Corpse Piling", cfg.corpse_piling, function(v)
+    p3:section(T("s.r5"))
+    w.cpile = p3:checkbox(T("r.cpl"), cfg.corpse_piling, function(v)
         cfg.corpse_piling = v
         ctx.apply_all()
     end)
-    p3:tooltip("Enables dead-ragdoll on dead-ragdoll Havok collisions so corpses stack into realistic piles.\nVanilla: OFF")
+    p3:tooltip(T("r.cpl.tip"))
     p3:same_line()
-    w.dhrag = p3:checkbox("Debris Hits Ragdolls", cfg.debris_hits_ragdolls, function(v)
+    w.dhrag = p3:checkbox(T("r.dhr"), cfg.debris_hits_ragdolls, function(v)
         cfg.debris_hits_ragdolls = v
         ctx.apply_all()
     end)
-    p3:tooltip("Allows flying shattered debris chunks to collide with and knock around ragdolls and corpses.\nVanilla: OFF")
-    w.dhnpc = p3:checkbox("Debris Hits NPCs", cfg.debris_hits_npcs, function(v)
+    p3:tooltip(T("r.dhr.tip"))
+    w.dhnpc = p3:checkbox(T("r.dhn"), cfg.debris_hits_npcs, function(v)
         cfg.debris_hits_npcs = v
         ctx.apply_all()
     end)
-    p3:tooltip("Allows dynamic debris chunks to collide solidly with living NPC character controllers.\nVanilla: OFF")
+    p3:tooltip(T("r.dhn.tip"))
     p3:same_line()
-    w.chnpc = p3:checkbox("Corpses Hit NPCs", cfg.corpses_hit_npcs, function(v)
+    w.chnpc = p3:checkbox(T("r.chn"), cfg.corpses_hit_npcs, function(v)
         cfg.corpses_hit_npcs = v
         ctx.apply_all()
     end)
-    p3:tooltip("Allows launched dead ragdoll bodies to collide with living NPCs.\nVanilla: OFF")
-    w.bowl = p3:slider("Bowling Trip Speed (m/s, 0=Off)", 0.0, 30.0, cfg.bowling_trip_threshold, function(v)
+    p3:tooltip(T("r.chn.tip"))
+    w.bowl = p3:slider(T("r.bwl"), 0.0, 30.0, cfg.bowling_trip_threshold, function(v)
         cfg.bowling_trip_threshold = v
         ctx.apply_all()
     end)
-    p3:tooltip("Speed needed for flying debris or corpses to trip living NPCs.\nLower (3-6): frequent bowling.\n0 = OFF. Vanilla: 0")
+    p3:tooltip(T("r.bwl.tip"))
 
-    p3:section("Direct Ragdoll Test Triggers")
-    p3:button("Ragdoll Player", function()
+    p3:section(T("s.r6"))
+    p3:button(T("r.rpl"), function()
         if not (game.physics and game.physics.trigger_ragdoll) then
-            ctx.refresh_status(ctx.mutator_missing_msg("trigger_ragdoll"))
+            ctx.refresh_status(ctx.mutator_missing_spec("trigger_ragdoll"))
             return
         end
         local ok, err = game.physics.trigger_ragdoll("dynamic")
         if bsx.log then bsx.log("havok_physics_ragdoll_blood: Ragdoll Player -> " .. (ok and "ok" or tostring(err))) end
-        ctx.refresh_status(ok and "Player ragdoll triggered" or ("Ragdoll error: " .. tostring(err)))
+        ctx.refresh_status(ok and { key = "r.rpl_ok" } or { key = "r.rpl_err", vars = { err = tostring(err) } })
     end)
-    p3:tooltip("Puts Kliff immediately into dynamic ragdoll.")
+    p3:tooltip(T("r.rpl.tip"))
     p3:same_line()
-    p3:button("Stand Up Player", function()
+    p3:button(T("r.spl"), function()
         if not (game.physics and game.physics.trigger_ragdoll) then
-            ctx.refresh_status(ctx.mutator_missing_msg("trigger_ragdoll"))
+            ctx.refresh_status(ctx.mutator_missing_spec("trigger_ragdoll"))
             return
         end
         local ok, err = game.physics.trigger_ragdoll("off")
         if bsx.log then bsx.log("havok_physics_ragdoll_blood: Stand Up Player -> " .. (ok and "ok" or tostring(err))) end
-        ctx.refresh_status(ok and "Player stood up" or ("Stand up error: " .. tostring(err)))
+        ctx.refresh_status(ok and { key = "r.spl_ok" } or { key = "r.spl_err", vars = { err = tostring(err) } })
     end)
-    p3:tooltip("Restores Kliff from manual ragdoll state back to animation control.")
+    p3:tooltip(T("r.spl.tip"))
 
-    p3:button("Ragdoll Nearest NPC", function()
-        ctx.trigger_nearest_npc_ragdoll("dynamic", nil, "Ragdolled")
+    p3:button(T("r.rnp"), function()
+        ctx.trigger_nearest_npc_ragdoll("dynamic", nil, "Ragdolled", nil, "r.act_rag")
     end)
-    p3:tooltip("Forces the closest NPC within 25m into dynamic ragdoll.")
+    p3:tooltip(T("r.rnp.tip"))
     p3:same_line()
-    p3:button("Stand Up Nearest NPC", function()
+    p3:button(T("r.snp"), function()
         ctx.stand_up_nearest_npc()
     end)
-    p3:tooltip("Recovers the nearest manually ragdolled NPC back to animation control.")
+    p3:tooltip(T("r.snp.tip"))
 
-    p3:button("Launch Player Up", function()
+    p3:button(T("r.lpl"), function()
         if not (game.physics and game.physics.trigger_ragdoll and game.physics.apply_ragdoll_impulse) then
-            ctx.refresh_status(ctx.mutator_missing_msg("apply_ragdoll_impulse"))
+            ctx.refresh_status(ctx.mutator_missing_spec("apply_ragdoll_impulse"))
             return
         end
         local rag_ok, rag_err = game.physics.trigger_ragdoll("dynamic")
@@ -238,14 +245,14 @@ function M.build(ctx)
             bsx.log(string.format("havok_physics_ragdoll_blood: Launch Player Up -> rag=%s imp=%s",
                 rag_ok and "ok" or tostring(rag_err), ok and "ok" or tostring(err)))
         end
-        ctx.refresh_status(ok and "Launched player up" or ("Impulse err: " .. tostring(err)))
+        ctx.refresh_status(ok and { key = "r.lpl_ok" } or { key = "r.lpl_err", vars = { err = tostring(err) } })
     end)
-    p3:tooltip("Ragdolls Kliff and applies a strong upward physics impulse.")
+    p3:tooltip(T("r.lpl.tip"))
     p3:same_line()
-    p3:button("Blast Nearby NPCs", function()
+    p3:button(T("r.bnp"), function()
         ctx.blast_nearby_npcs()
     end)
-    p3:tooltip("Throws every nearby actor outward from Kliff with radial ragdoll force.")
+    p3:tooltip(T("r.bnp.tip"))
 end
 
 function M.sync(ctx)

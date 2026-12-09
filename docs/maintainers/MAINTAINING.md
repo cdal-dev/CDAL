@@ -834,7 +834,7 @@ Everything in the Python toolkit runs via `python -m cdal_tools` (Python 3.10+, 
 
 | Command | Does |
 |---|---|
-| `validate --check-generated` | Checks ids, names, signatures, build files, the id lock, and generated headers, catalogs and `bsx/lua/ids.lua` |
+| `validate --check-generated` | Checks ids, names, signatures, build files, the id lock, and generated headers, catalogs, `bsx/lua/ids.lua`, and `bsx/overlay/locale_tables.inc` |
 | `resolve <exe or dump> --build <exe version>` | Resolves every signature, reports FAIL loudly, writes `db/builds/<exe version>.json` |
 | `disasm <exe or dump> <rva> [--function] [-n N]` | Prints the instructions at an address, read-only, naming the CDAL IDs and strings that calls, jumps and data references reach (needs `capstone`) |
 | `xrefs <exe or dump> <rva> [--limit N]` | Lists the code that calls, jumps to or reads an address, with the function each is in, and the vtable slots that point to it, read-only (needs `capstone` and `numpy`) |
@@ -846,7 +846,7 @@ Everything in the Python toolkit runs via `python -m cdal_tools` (Python 3.10+, 
 | `shipped-builds` | Prints the builds the data and release zips carry, newest first |
 | `publish --to <repo>` | Copies the new commits on `main` to the clean repository players and authors see ([The two repositories](#the-two-repositories)) |
 | `take-pr <number> [--from-repo R]` | Applies an external PR onto `take-<number>`, rewriting commit authors to `<id>+<login>@users.noreply.github.com` so `publish` keeps GitHub contributor credit ([A pull request from an author](#the-two-repositories)) |
-| `gen` / `lock` / `next-id` | Regenerates the ID headers, `docs/reference/ids.*`, `docs/reference/mods.*` and `docs/reference/compat/`; records new ids; prints the next free id |
+| `gen` / `lock` / `next-id` | Regenerates the ID headers, `bsx/lua/ids.lua`, `bsx/overlay/locale_tables.inc` (from `bsx/overlay/locales/*.json` via `overlay_i18n.py`), `docs/reference/ids.*`, `docs/reference/mods.*` and `docs/reference/compat/`; records new ids; prints the next free id |
 | `site [-o build/site]` | Writes the static 6-tab CDAL & BSX Hub (`index.html`, `docs.html`, `lua-api.html`, `examples.html`, `game-builds.html`, `mods.html`, `status.json`, and assets), without publishing ([STATUS_SITE.md](STATUS_SITE.md)) |
 | `site-flips <published db>` | Lists the mods a new export turns broken, not updated or places not found on the same game build, and exits with 3 when a person should check them first ([Check a change](STATUS_SITE.md#check-a-change)) |
 | `rtti <exe or dump> [--json F] [--grep T] [--symbols]` | Lists every class with RTTI: vtables, slot counts, base classes |
@@ -861,6 +861,7 @@ Everything in the Python toolkit runs via `python -m cdal_tools` (Python 3.10+, 
 | `lua-new <folder> [--template hello\|hotkey\|status\|native\|rule\|panel]` | Creates a BSX Lua script folder to start from; never overwrites one ([first mod](../../bsx/lua/FIRST_MOD.md)) |
 | `lua-check <folder> [--json] [--fix-ids]` | Checks a Lua script offline: manifest, declared IDs, tier and API needs, hotkey clashes, unavailable string functions and syntax; `--fix-ids` adds the IDs its calls need to `needs_ids` ([first mod](../../bsx/lua/FIRST_MOD.md#13-when-something-doesnt-work)) |
 | `lua-bytes <exe or dump> [folders] [--previous-image <exe>]` | Checks the bytes Lua scripts expect (rule `expect` values) with a game build; with the previous build it tells new breaks apart ([hook rules](../../bsx/lua/HOOK_RULES.md#hook-rules-native-tier)) |
+| `python -m cdal_tools.lua_locale_check <folder>...` | Validates BSX Lua `locales/*.json` catalogs across all 15 Crimson Desert languages (UTF-8, 64 KiB cap, key/`{placeholder}` parity, em-dash checks, and `BSX.Lua.UI/5` byte budgets; [bsx.i18n](../../bsx/lua/README.md#multi-language-mods-bsxi18n)) |
 | `audit <new exe> --previous-image <old exe>` | Checks a new build's values against the previous build's, with a second opinion from matching functions and a check that each description's struct offsets are still read; patch day merges by itself only when it flags nothing ([The value audit](#the-value-audit)) |
 | `suggest <new exe> --previous-image <old exe>` | Repairs for IDs that broke on a new build ([Repair suggestions](#repair-suggestions)) |
 | `patch-analyze <new exe> --previous-image <old exe> --build <name>` | Resolve, audit, suggest and add safe repairs in one process ([Patch analysis in one process](#patch-analysis-in-one-process)) |

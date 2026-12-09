@@ -1,0 +1,22 @@
+{
+  "_mod_name": "Contrôles de lecture VFX",
+  "panel.title": "Contrôles de lecture VFX",
+  "status.line": "État : {status}",
+  "status.waiting_world": "En attente de world_ready...",
+  "status.api_unavailable": "API VFX indisponible",
+  "status.waiting_pos": "En attente de la position du joueur...",
+  "status.verifying": "Vérification en cours...",
+  "status.spawn_failed": "Échec d'apparition : {err}",
+  "status.live_active": "Instance active ({probe})",
+  "status.ok": "OK boucle={wrap} refus_GPU={gpu_refused}",
+  "probe.none": "sonde_GPU=aucune",
+  "probe.pure_gpu": "sonde_GPU=refus_GPU_pur:{refused}",
+  "probe.cpu_capable": "sonde_GPU=compatible_CPU",
+  "probe.spawn_skipped": "sonde_GPU=apparition_ignorée",
+  "btn.spawn": "Apparaître / Réapparaître",
+  "btn.pause": "Pause",
+  "btn.resume": "Reprendre",
+  "btn.restart": "Redémarrer",
+  "lbl.speed": "Vitesse",
+  "chk.looping": "En boucle"
+}

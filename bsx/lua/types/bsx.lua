@@ -139,6 +139,13 @@
 ---@field prev_weather_mask integer
 ---@field precipitation number
 
+---@class BsxLanguageChangedEvent
+---@field language string # Canonical active code ("ENG".."ARA").
+---@field previous string # Previous canonical code.
+---@field source 'default'|'game'|'override' # Source of the active language.
+---@field is_rtl boolean # True for right-to-left languages ("ARA").
+---@field native_name string # UTF-8 native display name (e.g. "Deutsch").
+
 ---@class BsxGamepadEvent
 ---@field button string
 ---@field name string
@@ -427,7 +434,7 @@
 ---@field entry? boolean # With after = true: walk when the function is entered, after before; set runs at return.
 ---@field set BsxRuleSet[] # Operations per element; @ is the element's address ([@+0x10].u32). A false check step skips to the next element; a failed change with stop_on_failure stops the walk, the rest of set and jump/ret. Shares the 32 operations with before and set.
 
----@alias BsxEventName 'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'
+---@alias BsxEventName 'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'
 
 ---@class CdalRule # Native Lua API 3; removed on stop, error or reload. Methods return true or nil and a reason.
 local rule = {}
@@ -858,10 +865,67 @@ function system.paste_text() end
 
 ---@class Bsx
 ---@field api_version integer # Running native BSX interface version.
+---@class BsxLocaleInfo
+---@field code string # Canonical 15-language game code ("ENG", "GER", "SPA-ES", "ARA", etc.).
+---@field native_name string # UTF-8 native display name (e.g. "Deutsch").
+---@field source 'default'|'game'|'override' # Active language source.
+---@field is_rtl boolean # True for right-to-left languages ("ARA").
+
+---@class BsxLanguageEntry
+---@field code string # Canonical game language code.
+---@field native_name string # UTF-8 native display name.
+---@field is_rtl boolean # True for right-to-left languages.
+
+---@class BsxI18nLoadOptions
+---@field dir? string # Static subfolder inside the script folder (default "locales").
+---@field fallbacks? table<string, string|string[]> # Optional per-code fallback chain before "ENG".
+
+---@class BsxI18nTranslator
+---@field t fun(key: string, vars_or_fallback?: table<string, string|number|boolean>|string, fallback?: string): string
+---@field list fun(keys: string[], vars?: table<string, string|number|boolean>): string[]
+---@field language fun(): string, BsxLocaleInfo
+---@field is_rtl fun(): boolean
+---@overload fun(key: string, vars_or_fallback?: table<string, string|number|boolean>|string, fallback?: string): string
+
+---@class BsxI18n
+local i18n = {}
+
+---Return the active canonical language code ("ENG".."ARA") and metadata table. Safe, Lua API 4+.
+---@return string code
+---@return BsxLocaleInfo info
+function i18n.language() end
+
+---Return true when the active language is right-to-left ("ARA"). Safe, Lua API 4+.
+---@return boolean rtl
+function i18n.is_rtl() end
+
+---Return all 15 supported Crimson Desert languages with canonical codes, native names, and RTL flags. Safe, Lua API 4+.
+---@return BsxLanguageEntry[] languages
+function i18n.languages() end
+
+---Load static read-only translation catalogs from `<script>/locales/<CODE>.json` (or an inline table `{ ENG = {...}, ... }`) and return a callable translator handle that auto-reloads on language changes. Safe, Lua API 4+.
+---@param dir_or_table? string|table<string, table<string, string>>|BsxI18nLoadOptions
+---@param opts? BsxI18nLoadOptions
+---@return BsxI18nTranslator translator
+function i18n.load(dir_or_table, opts) end
+
+---Look up a key in this script's most recently loaded i18n catalog with `{name}` substitution and English/key fallback. Safe, Lua API 4+.
+---@param key string
+---@param vars_or_fallback? table<string, string|number|boolean>|string
+---@param fallback? string
+---@return string text
+function i18n.t(key, vars_or_fallback, fallback) end
+
+---Subscribe to live language changes (equivalent to `bsx.on("language_changed", fn)`). Safe, Lua API 4+.
+---@param callback fun(e: BsxLanguageChangedEvent)
+---@return BsxHandle handle
+function i18n.on_change(callback) end
+
 ---@field lua_api integer # This script's selected Lua API.
 ---@field dev_mode boolean # True when [Lua] DevMode=1 (Lua API 4+).
 ---@field fs BsxFs
 ---@field json BsxJson # Deterministic JSON encoder/decoder (Lua API 4+).
+---@field i18n BsxI18n # Multi-language localization helpers (Lua API 4+; Safe tier).
 ---@field save BsxSave # Lua API 3; calls can refuse until the service is ready.
 ---@field bus BsxBus # Lua API 4+; absent from console.
 ---@field mods BsxMods # Lua API 4+; absent from console.
@@ -874,6 +938,8 @@ function system.paste_text() end
 ---@field config BsxConfig # Same table as global config.
 ---@field mem BsxMemory # Same table as global mem.
 bsx = {}
+---@type BsxI18n
+bsx.i18n = {}
 ---@type BsxBus
 bsx.bus = {}
 ---@type BsxAudio
@@ -889,7 +955,7 @@ bsx.system = {}
 local ui_panel = {}
 
 ---Append a text line to the panel and return its widget ID.
----@param text string # At most 127 UTF-8 bytes, NUL-free.
+---@param text string # At most 512 UTF-8 bytes, NUL-free (overflows cleanly past 127 bytes in BSX.Lua.UI/5).
 ---@return integer widget_id
 function ui_panel:text(text) end
 
@@ -931,12 +997,17 @@ function ui_panel:set_text(widget_id, text) end
 ---@return boolean updated
 function ui_panel:set_value(widget_id, value) end
 
----Replace the item list of an existing combo or listbox widget on this panel and optionally set its 1-based selected index (or 0 to clear listbox selection).
+---Replace the item list of an existing combo, listbox, or table header widget on this panel and optionally set its 1-based selected index (or 0 to clear listbox selection).
 ---@param widget_id integer
----@param items (string|BsxListboxItem)[] # Combo: 1..64 labels (<= 254 bytes). Listbox: 0..2048 labels or `{ label, category }` tables (<= 128 KiB).
+---@param items (string|BsxListboxItem)[] # Combo: 1..64 labels (<= 2048 bytes total). Table: up to column count headers (<= 2048 bytes total). Listbox: 0..2048 labels or `{ label, category }` tables (<= 128 KiB).
 ---@param selected_index? integer # Optional 1-based selected index (or 0 for listbox).
 ---@return boolean updated
 function ui_panel:set_items(widget_id, items, selected_index) end
+
+---Update this panel's displayed title in place without recreating it. Safe, Lua API 4+.
+---@param title string # Nonempty UTF-8 title, at most 127 bytes.
+---@return boolean updated
+function ui_panel:set_title(title) end
 
 ---Keep the next widget on the same horizontal line as the previous widget.
 ---@return integer widget_id
@@ -950,7 +1021,7 @@ function ui_panel:progress(fraction, overlay_text) end
 
 ---Append a combo dropdown and return its widget ID; callback receives (index, item) on FRAME.
 ---@param label string # Nonempty UTF-8 label, at most 127 bytes.
----@param items string[] # Nonempty item labels (1..64), total serialized size <= 254 bytes.
+---@param items string[] # Nonempty item labels (1..64), total serialized size <= 2048 bytes.
 ---@param initial_index integer # 1-based selected index.
 ---@param callback fun(index: integer, item: string)
 ---@return integer widget_id
@@ -1237,10 +1308,12 @@ function ui.mouse() end
 ---@field set fun(key: string, value: any): boolean Update widget + `settings.ini` cache + invoke `on_change`.
 ---@field reset fun() Restore all schema items to their configured `default` values.
 ---@field save fun(): boolean|nil, string? Persist `settings.ini` to disk (`config.save()`).
+---@field rebuild fun(next_title_or_opts?: string|BsxMcmOptions, next_schema?: BsxMcmItem[]): boolean Rebuild widgets and title in place while preserving live values.
+---@field language_handle? BsxHandle Event subscription handle when built via a builder function.
 
----Build a schema-driven Mod Configuration Menu backed by `settings.ini` with Reset Defaults / Save INI controls; Safe, Lua API 4+.
----@param title_or_opts string|BsxMcmOptions Panel title or MCM options table.
----@param schema BsxMcmItem[] Ordered list of section/control schema descriptors.
+---Build a schema-driven Mod Configuration Menu backed by `settings.ini` with localized Reset Defaults / Save INI controls; accepts either `(title_or_opts, schema)` or a builder function `fun(): (string|BsxMcmOptions, BsxMcmItem[])` that auto-rebuilds on `language_changed`. Safe, Lua API 4+.
+---@param title_or_opts string|BsxMcmOptions|fun(): (string|BsxMcmOptions, BsxMcmItem[]) Panel title, MCM options table, or live builder function.
+---@param schema? BsxMcmItem[] Ordered list of section/control schema descriptors (omitted when passing a builder function).
 ---@return BsxMcmController
 function ui.mcm(title_or_opts, schema) end
 
@@ -1422,6 +1495,7 @@ bsx.draw = {}
 ---@overload fun(event: 'revive', callback: fun(e: BsxReviveEvent)): BsxHandle?
 ---@overload fun(event: 'zone_changed', callback: fun(e: BsxZoneChangedEvent)): BsxHandle?
 ---@overload fun(event: 'weather_changed', callback: fun(e: BsxWeatherChangedEvent)): BsxHandle?
+---@overload fun(event: 'language_changed', callback: fun(e: BsxLanguageChangedEvent)): BsxHandle?
 ---@overload fun(event: 'fishing_result', callback: fun(e: BsxFishingResultEvent)): BsxHandle?
 ---@overload fun(event: 'loot_pickup', callback: fun(e: BsxLootPickupEvent)): BsxHandle?
 ---@overload fun(event: 'skill_learned', callback: fun(e: BsxSkillLearnedEvent)): BsxHandle?

@@ -1,0 +1,18 @@
+{
+  "_mod_name": "传送书签",
+  "panel.title": "路标与书签",
+  "default.spot_name": "我的地点",
+  "default.fallback_name": "书签",
+  "input.new_name": "新名称",
+  "btn.save_here": "保存当前位置",
+  "input.search": "搜索",
+  "list.saved_spots": "已保存地点",
+  "list.empty_saved": "(暂无保存的书签)",
+  "list.empty_match": "(没有匹配的书签)",
+  "btn.teleport": "传送到所选位置",
+  "btn.copy_json": "复制分享 JSON",
+  "btn.delete": "删除",
+  "toast.saved": "已保存书签: {name}",
+  "toast.warped": "已传送至 {name}",
+  "toast.copied": "已将路标 JSON 复制到剪贴板!"
+}

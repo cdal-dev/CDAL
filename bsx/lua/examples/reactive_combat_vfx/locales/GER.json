@@ -1,0 +1,16 @@
+{
+  "_mod_name": "Reaktive Kampf-VFX",
+  "panel.title": "Reaktive Kampf-VFX",
+  "status.line": "Status: {status}",
+  "status.waiting_world": "Warte auf world_ready...",
+  "status.aura_skipped": "Waffenaura übersprungen: game.vfx.spawn nicht verfügbar",
+  "status.aura_on": "Waffe gezogen: Aura auf {socket}",
+  "status.aura_failed": "Waffenaura-Spawn fehlgeschlagen: {err}",
+  "status.aura_off": "Waffe weggesteckt: Aura aus",
+  "status.burst_skipped": "Reaktiver Impuls übersprungen ({tag}): game.vfx.spawn nicht verfügbar",
+  "status.burst_ok": "Reaktiver Impuls: {tag}",
+  "status.burst_failed": "Reaktiver Impuls fehlgeschlagen ({tag}): {err}",
+  "status.triggered": "Ausgelöst: {event}",
+  "status.ready": "Bereit (Abos={subs}, world_ready={world_ready})",
+  "btn.toggle_aura": "Waffenaura umschalten"
+}

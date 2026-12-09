@@ -1,0 +1,11 @@
+{
+  "_mod_name": "레이캐스트 투사체",
+  "panel.title": "레이캐스트 투사체",
+  "status.line": "상태: {status}",
+  "status.waiting_world": "world_ready 대기 중...",
+  "status.launched_live": "실시간 레이캐스트 투사체 데모 4종 발사됨",
+  "status.launched_mock": "MockWorld 레이캐스트 투사체 데모 4종 발사됨",
+  "status.waiting_pos": "플레이어 위치 대기 중...",
+  "status.ok": "OK 포물={arc} 장판={zones} 튕김={bounces} 관통={pierces}",
+  "btn.launch": "데모 발사"
+}

@@ -1,0 +1,18 @@
+{
+  "_mod_name": "Signets de téléportation",
+  "panel.title": "Repères et signets",
+  "default.spot_name": "Mon repère",
+  "default.fallback_name": "Signet",
+  "input.new_name": "Nouveau nom",
+  "btn.save_here": "Enregistrer ici",
+  "input.search": "Rechercher",
+  "list.saved_spots": "Lieux enregistrés",
+  "list.empty_saved": "(aucun signet enregistré)",
+  "list.empty_match": "(aucun signet correspondant)",
+  "btn.teleport": "Téléporter à la sélection",
+  "btn.copy_json": "Copier le JSON",
+  "btn.delete": "Supprimer",
+  "toast.saved": "Signet enregistré : {name}",
+  "toast.warped": "Téléporté vers {name}",
+  "toast.copied": "JSON du repère copié dans le presse-papiers !"
+}

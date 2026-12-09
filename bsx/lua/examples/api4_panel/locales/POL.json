@@ -1,0 +1,13 @@
+{
+  "_mod_name": "Panel nakładki API 4",
+  "ui.title": "Panel na żywo API 4",
+  "status.waiting": "Oczekiwanie na świat...",
+  "status.world_ready": "Świat gotowy | {line}",
+  "status.snapshot_unavail": "Migawka niedostępna: {why}",
+  "status.hp": "HP: {cur} / {max} (aktorzy={actors})",
+  "status.hp_unavail": "HP niedostępne: {why}",
+  "status.no_controlled": "Brak sterowanego aktora w migawce",
+  "btn.refresh": "Odśwież i loguj",
+  "opt.auto_refresh": "Auto-odświeżanie",
+  "opt.poll_seconds": "Interwał (s)"
+}

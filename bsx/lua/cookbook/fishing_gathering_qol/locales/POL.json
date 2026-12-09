@@ -1,0 +1,15 @@
+{
+  "_mod_name": "Udogodnienia profesji życiowych",
+  "panel.title": "QoL profesji i wierzchowców",
+  "status.initial": "Złowione ryby w sesji: 0",
+  "status.caught": "Złowione: {count} (zgodne={matched} kat={cat})",
+  "bool.yes": "tak",
+  "bool.no": "nie",
+  "slider.fish_mult": "Mnożnik połowu ryb",
+  "slider.bug_mult": "Mnożnik łapania owadów",
+  "slider.trap_scale": "Skala szansy pułapki rybackiej",
+  "slider.gather_mult": "Mnożnik zbieractwa",
+  "check.instant_interact": "Natychmiastowa interakcja",
+  "check.dragon_anywhere": "Przyzwij smoka w dowolnym miejscu",
+  "check.lock_stamina": "Zablokuj wyświetlaną wytrzymałość wierzchowca"
+}

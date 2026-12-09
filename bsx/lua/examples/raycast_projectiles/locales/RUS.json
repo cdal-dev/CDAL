@@ -1,0 +1,11 @@
+{
+  "_mod_name": "Снаряды с рейкастом",
+  "panel.title": "Снаряды с рейкастом",
+  "status.line": "Статус: {status}",
+  "status.waiting_world": "Ожидание world_ready...",
+  "status.launched_live": "Запущено 4 живых демо снарядов с рейкастом",
+  "status.launched_mock": "Запущено 4 демо MockWorld снарядов с рейкастом",
+  "status.waiting_pos": "Ожидание позиции игрока...",
+  "status.ok": "OK дуга={arc} зоны={zones} отскоки={bounces} пробития={pierces}",
+  "btn.launch": "Запустить демо"
+}

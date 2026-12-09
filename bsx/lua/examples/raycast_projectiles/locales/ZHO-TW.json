@@ -1,0 +1,11 @@
+{
+  "_mod_name": "射線檢測投射物",
+  "panel.title": "射線檢測投射物",
+  "status.line": "狀態: {status}",
+  "status.waiting_world": "等待 world_ready...",
+  "status.launched_live": "已發射 4 個即時射線投射物展示",
+  "status.launched_mock": "已發射 4 個 MockWorld 射線投射物展示",
+  "status.waiting_pos": "等待玩家座標...",
+  "status.ok": "OK 弧線={arc} 區域={zones} 反彈={bounces} 貫穿={pierces}",
+  "btn.launch": "啟動展示"
+}

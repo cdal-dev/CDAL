@@ -1,0 +1,22 @@
+{
+  "_mod_name": "Nakładka HUD",
+  "ui.title": "Nakładka HUD",
+  "sec.master": "Główne i skrót",
+  "opt.enabled": "Włącz płótno 2D",
+  "opt.toggle_key": "Klawisz przełączania",
+  "sec.layers": "Warstwy",
+  "opt.reticle": "Centralny celownik",
+  "opt.markers": "Etykiety aktorów 3D",
+  "opt.compass": "Pasek kompasu",
+  "opt.reticle_radius": "Promień celownika (px)",
+  "opt.max_actors": "Maks. znaczników 3D",
+  "opt.color_hex": "Akcent #RRGGBBAA",
+  "btn.clear": "Wyczyść płótno",
+  "hud.heading_none": "Kurs: --",
+  "hud.heading": "Kurs: {deg} st.",
+  "hud.banner": "BSX HUD | {heading}",
+  "hud.dist": "{dist}m",
+  "hud.actor": "Aktor",
+  "toast.enabled": "Nakładka HUD włączona",
+  "toast.disabled": "Nakładka HUD wyłączona"
+}

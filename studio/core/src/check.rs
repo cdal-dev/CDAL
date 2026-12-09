@@ -1321,6 +1321,9 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
     let uses_off = lua_text.contains("bsx.off(");
     let uses_audio = lua_text.contains("bsx.audio.");
     let uses_tween = lua_text.contains("bsx.tween.");
+    let uses_i18n = lua_text.contains("bsx.i18n.")
+        || lua_text.contains("\"language_changed\"")
+        || lua_text.contains("'language_changed'");
     let uses_snap = lua_text.contains("game.actors")
         || lua_text.contains("game.player_state")
         || lua_text.contains("game.stats.read")
@@ -1645,9 +1648,9 @@ fn run_lua(cat: &Catalog, root: &Path, s: &features::Script, latest: &str) -> Re
             "game.item_is_dyeable",
         ]));
     }
-    if (uses_ui || uses_bus || uses_off || uses_audio || uses_tween || !s.uses.is_empty()) && api < 4 {
-        api_errs.push("uses, bsx.ui, bsx.draw, bsx.bus, bsx.audio, bsx.tween, and bsx.off require \"lua_api\": 4 in script.json".into());
-        api_locs.extend(find_lua_locs(&lua_sources, &["bsx.ui", "bsx.draw", "bsx.bus", "bsx.audio.", "bsx.tween.", "bsx.off("]));
+    if (uses_ui || uses_bus || uses_off || uses_audio || uses_tween || uses_i18n || !s.uses.is_empty()) && api < 4 {
+        api_errs.push("uses, bsx.ui, bsx.draw, bsx.bus, bsx.audio, bsx.tween, bsx.i18n, language_changed, and bsx.off require \"lua_api\": 4 in script.json".into());
+        api_locs.extend(find_lua_locs(&lua_sources, &["bsx.ui", "bsx.draw", "bsx.bus", "bsx.audio.", "bsx.tween.", "bsx.i18n.", "language_changed", "bsx.off("]));
     }
     if uses_save && api < 3 {
         api_errs.push("bsx.save requires \"lua_api\": 3 or higher in script.json".into());

@@ -1,0 +1,18 @@
+{
+  "_mod_name": "Işınlanma Yer İmleri",
+  "panel.title": "Rota Noktaları ve Yer İmleri",
+  "default.spot_name": "Konumum",
+  "default.fallback_name": "Yer İmi",
+  "input.new_name": "Yeni Ad",
+  "btn.save_here": "Burayı Kaydet",
+  "input.search": "Ara",
+  "list.saved_spots": "Kayıtlı Konumlar",
+  "list.empty_saved": "(kayıtlı yer imi yok)",
+  "list.empty_match": "(eşleşen yer imi yok)",
+  "btn.teleport": "Seçiliye Işınlan",
+  "btn.copy_json": "Paylaşım JSON Kopyala",
+  "btn.delete": "Sil",
+  "toast.saved": "Yer imi kaydedildi: {name}",
+  "toast.warped": "{name} konumuna ışınlanıldı",
+  "toast.copied": "Rota noktası JSON panoya kopyalandı!"
+}

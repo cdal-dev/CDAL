@@ -1,0 +1,15 @@
+{
+  "_mod_name": "تحسين مهارات الحياة",
+  "panel.title": "مهارات الحياة والمركوبات",
+  "status.initial": "صيد الجلسة: 0",
+  "status.caught": "حصيلة الجلسة: {count} (مطابق={matched} فئة={cat})",
+  "bool.yes": "نعم",
+  "bool.no": "لا",
+  "slider.fish_mult": "مضاعف صيد الأسماك",
+  "slider.bug_mult": "مضاعف صيد الحشرات",
+  "slider.trap_scale": "معدل فرصة مصيدة الصيد",
+  "slider.gather_mult": "مضاعف الجمع",
+  "check.instant_interact": "تفاعل فوري",
+  "check.dragon_anywhere": "استدعاء التنين في أي مكان",
+  "check.lock_stamina": "تثبيت عرض طاقة المركوب"
+}

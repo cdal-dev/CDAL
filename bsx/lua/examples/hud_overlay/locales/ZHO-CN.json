@@ -1,0 +1,22 @@
+{
+  "_mod_name": "HUD 覆盖层",
+  "ui.title": "HUD 覆盖层",
+  "sec.master": "主开关与快捷键",
+  "opt.enabled": "启用 2D 画布",
+  "opt.toggle_key": "覆盖层切换键",
+  "sec.layers": "图层",
+  "opt.reticle": "中心准星",
+  "opt.markers": "3D 实体标签",
+  "opt.compass": "指南针横幅",
+  "opt.reticle_radius": "准星半径 (px)",
+  "opt.max_actors": "最大 3D 标记数",
+  "opt.color_hex": "强调色 #RRGGBBAA",
+  "btn.clear": "立即清空画布",
+  "hud.heading_none": "航向: --",
+  "hud.heading": "航向: {deg} 度",
+  "hud.banner": "BSX HUD | {heading}",
+  "hud.dist": "{dist}m",
+  "hud.actor": "实体",
+  "toast.enabled": "已启用 HUD 覆盖层",
+  "toast.disabled": "已禁用 HUD 覆盖层"
+}

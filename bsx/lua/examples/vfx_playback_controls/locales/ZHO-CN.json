@@ -1,0 +1,22 @@
+{
+  "_mod_name": "VFX 播放控制",
+  "panel.title": "VFX 播放控制",
+  "status.line": "状态: {status}",
+  "status.waiting_world": "等待 world_ready...",
+  "status.api_unavailable": "VFX API 不可用",
+  "status.waiting_pos": "等待玩家坐标...",
+  "status.verifying": "正在验证...",
+  "status.spawn_failed": "生成失败: {err}",
+  "status.live_active": "实时句柄已激活 ({probe})",
+  "status.ok": "OK wrap={wrap} gpu_fail_closed={gpu_refused}",
+  "probe.none": "gpu_probe=none",
+  "probe.pure_gpu": "gpu_probe=pure_gpu_fail_closed:{refused}",
+  "probe.cpu_capable": "gpu_probe=cpu_capable",
+  "probe.spawn_skipped": "gpu_probe=spawn_skipped",
+  "btn.spawn": "生成 / 重新生成",
+  "btn.pause": "暂停",
+  "btn.resume": "继续",
+  "btn.restart": "重新播放",
+  "lbl.speed": "速度",
+  "chk.looping": "循环播放"
+}

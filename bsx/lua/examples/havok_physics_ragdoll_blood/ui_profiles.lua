@@ -14,15 +14,29 @@ function M.attach_controller(ctx)
     local profiles = ctx.profiles
     local cfg = ctx.cfg
     local w = ctx.w
+    local T = ctx.T
     local prof_ui = ctx.prof_ui
 
-    local function set_feedback(msg, show_in_tabs)
-        prof_ui.feedback = msg
-        if w.p6_action and ctx.panels.p6 then
-            ctx.panels.p6:set_text(w.p6_action, ctx.clip_str(msg, 124))
+    local function render_profile_feedback()
+        if prof_ui.feedback_spec then
+            prof_ui.feedback = ctx.render_spec(prof_ui.feedback_spec)
         end
+    end
+    ctx.render_profile_feedback = render_profile_feedback
+
+    local function set_feedback(msg_or_spec, show_in_tabs)
+        local msg
+        if type(msg_or_spec) == "table" and msg_or_spec.key then
+            prof_ui.feedback_spec = msg_or_spec
+            msg = ctx.render_spec(msg_or_spec)
+        else
+            prof_ui.feedback_spec = nil
+            msg = tostring(msg_or_spec or "")
+        end
+        prof_ui.feedback = msg
+        ctx.set_text_cached(ctx.panels.p6, w.p6_action, ctx.clip_str(msg, 240))
         if show_in_tabs ~= false then
-            ctx.refresh_status(msg)
+            ctx.refresh_status(msg_or_spec)
         end
     end
     ctx.set_profile_feedback = set_feedback
@@ -31,7 +45,7 @@ function M.attach_controller(ctx)
         local plist = profiles.list()
         if #plist == 0 then
             prof_ui.selected_id = nil
-            return { "(No profiles saved)" }, {}, 0
+            return { T("p.none_sv") }, {}, 0
         end
         local active_id = profiles.get_active_id()
         local startup_id = profiles.get_startup_id()
@@ -40,12 +54,12 @@ function M.attach_controller(ctx)
         local sel_idx = 0
         for i = 1, #plist do
             local p = plist[i]
-            local lbl = p.name
+            local lbl = ctx.profile_display_name(p)
             if p.id == active_id then
-                lbl = lbl .. (dirty and " [Active*]" or " [Active]")
+                lbl = lbl .. (dirty and T("p.tag_am") or T("p.tag_a"))
             end
             if p.id == startup_id then
-                lbl = lbl .. " [Startup]"
+                lbl = lbl .. T("p.tag_s")
             end
             labels[i] = ctx.clip_str(lbl, 118)
             ids[i] = p.id
@@ -70,21 +84,23 @@ function M.attach_controller(ctx)
 
         local active_str
         if active_p then
-            active_str = active_p.name .. (dirty and " (modified)" or " (saved)")
+            local aname = ctx.profile_display_name(active_p)
+            active_str = dirty and T("p.mod", { name = aname }) or T("p.svd", { name = aname })
         else
-            active_str = "None (unsaved)"
+            active_str = T("p.none_u")
         end
 
         if w.s6 and ctx.panels.p6 then
-            local s6_msg = string.format("Active: %s | Startup: %s | %d saved",
-                active_str,
-                startup_p and startup_p.name or "None",
-                profiles.count())
-            ctx.panels.p6:set_text(w.s6, ctx.clip_str(s6_msg, 124))
+            local s6_msg = T("p.s6", {
+                act = active_str,
+                st = startup_p and ctx.profile_display_name(startup_p) or T("p.none"),
+                n = profiles.count(),
+            })
+            ctx.set_text_cached(ctx.panels.p6, w.s6, ctx.clip_str(s6_msg, 240))
         end
 
         if w.p6_action and ctx.panels.p6 and prof_ui.feedback then
-            ctx.panels.p6:set_text(w.p6_action, ctx.clip_str(prof_ui.feedback, 124))
+            ctx.set_text_cached(ctx.panels.p6, w.p6_action, ctx.clip_str(prof_ui.feedback, 240))
         end
 
         if dirty ~= prof_ui.last_dirty then
@@ -107,8 +123,9 @@ function M.attach_controller(ctx)
         end
         if fill_inputs and ctx.panels.p6 then
             local p = prof_ui.selected_id and profiles.get(prof_ui.selected_id) or nil
-            prof_ui.name_buf = p and p.name or ""
-            prof_ui.notes_buf = p and (p.notes or "") or ""
+            prof_ui.name_buf = p and ctx.profile_display_name(p) or ""
+            prof_ui.notes_buf = p and ctx.profile_display_notes(p) or ""
+            prof_ui.user_edited_inputs = false
             if w.p6_name then ctx.panels.p6:set_value(w.p6_name, prof_ui.name_buf) end
             if w.p6_notes then ctx.panels.p6:set_value(w.p6_notes, prof_ui.notes_buf) end
         end
@@ -119,7 +136,7 @@ function M.attach_controller(ctx)
     ctx.load_profile_by_id = function(id)
         local p, err = profiles.load_profile(id, cfg)
         if not p then
-            set_feedback("Load failed: " .. tostring(err))
+            set_feedback({ key = "p.ld_e", vars = { err = tostring(err) } })
             return false
         end
         cfg.mod_enabled = true
@@ -128,37 +145,37 @@ function M.attach_controller(ctx)
         ctx.sync_widgets()
         sync_profile_views(true)
         log_prof("loaded '" .. p.name .. "' (" .. p.id .. ")")
-        set_feedback("Loaded '" .. p.name .. "'")
+        set_feedback({ key = "p.ld_ok", vars = { name = { _pid = p.id, _fb = p.name } } })
         return true
     end
 
     ctx.save_active_profile = function()
         local active_id = profiles.get_active_id()
         if not active_id then
-            set_feedback("No active profile: load one or click Create New first")
+            set_feedback({ key = "p.no_act" })
             return false
         end
         local notes_opt = (prof_ui.selected_id == active_id) and prof_ui.notes_buf or nil
         local p, err = profiles.save_profile(active_id, cfg, notes_opt)
         if not p then
-            set_feedback("Save failed: " .. tostring(err))
+            set_feedback({ key = "p.sv_e", vars = { err = tostring(err) } })
             return false
         end
         sync_profile_views(false)
         log_prof("saved changes to '" .. p.name .. "' (" .. p.id .. ")")
-        set_feedback("Saved changes to '" .. p.name .. "'")
+        set_feedback({ key = "p.sv_ok", vars = { name = { _pid = p.id, _fb = p.name } } })
         return true
     end
 
     ctx.revert_active_profile = function()
         local active_id = profiles.get_active_id()
         if not active_id then
-            set_feedback("No active profile to revert")
+            set_feedback({ key = "p.no_rv" })
             return false
         end
         local p, err = profiles.load_profile(active_id, cfg)
         if not p then
-            set_feedback("Revert failed: " .. tostring(err))
+            set_feedback({ key = "p.rv_e", vars = { err = tostring(err) } })
             return false
         end
         cfg.mod_enabled = true
@@ -166,84 +183,86 @@ function M.attach_controller(ctx)
         ctx.sync_widgets()
         sync_profile_views(true)
         log_prof("reverted '" .. p.name .. "' (" .. p.id .. ")")
-        set_feedback("Reverted '" .. p.name .. "' to saved settings")
+        set_feedback({ key = "p.rv_ok", vars = { name = { _pid = p.id, _fb = p.name } } })
         return true
     end
 
     ctx.save_over_selected_profile = function()
         local id = prof_ui.selected_id
         if not id then
-            set_feedback("Select a profile first (or click Create New)")
+            set_feedback({ key = "p.sel_so" })
             return false
         end
         local p, err = profiles.save_profile(id, cfg, prof_ui.notes_buf)
         if not p then
-            set_feedback("Save Over failed: " .. tostring(err))
+            set_feedback({ key = "p.so_e", vars = { err = tostring(err) } })
             return false
         end
         sync_profile_views(false)
         log_prof("saved over '" .. p.name .. "' (" .. p.id .. ")")
-        set_feedback("Saved live settings over '" .. p.name .. "'")
+        set_feedback({ key = "p.so_ok", vars = { name = { _pid = p.id, _fb = p.name } } })
         return true
     end
 
     ctx.create_new_profile = function()
         local p, err = profiles.create_profile(prof_ui.name_buf, cfg, prof_ui.notes_buf)
         if not p then
-            set_feedback("Create failed: " .. tostring(err))
+            set_feedback({ key = "p.cr_e", vars = { err = tostring(err) } })
             return false
         end
         prof_ui.selected_id = p.id
         sync_profile_views(true)
         log_prof("created '" .. p.name .. "' (" .. p.id .. ")")
-        set_feedback("Created profile '" .. p.name .. "'")
+        set_feedback({ key = "p.cr_ok", vars = { name = p.name } })
         return true
     end
 
     ctx.rename_selected_profile = function()
         local id = prof_ui.selected_id
         if not id then
-            set_feedback("No profile selected to rename")
+            set_feedback({ key = "p.no_rn" })
             return false
         end
         local p, err = profiles.rename_profile(id, prof_ui.name_buf, prof_ui.notes_buf)
         if not p then
-            set_feedback("Rename failed: " .. tostring(err))
+            set_feedback({ key = "p.rn_e", vars = { err = tostring(err) } })
             return false
         end
         sync_profile_views(true)
         log_prof("renamed " .. p.id .. " to '" .. p.name .. "'")
-        set_feedback("Renamed profile to '" .. p.name .. "'")
+        set_feedback({ key = "p.rn_ok", vars = { name = p.name } })
         return true
     end
 
     ctx.duplicate_selected_profile = function()
         local id = prof_ui.selected_id
         if not id then
-            set_feedback("No profile selected to duplicate")
+            set_feedback({ key = "p.no_dp" })
             return false
         end
         local p, err = profiles.duplicate_profile(id)
         if not p then
-            set_feedback("Duplicate failed: " .. tostring(err))
+            set_feedback({ key = "p.dp_e", vars = { err = tostring(err) } })
             return false
         end
         prof_ui.selected_id = p.id
         sync_profile_views(true)
         log_prof("duplicated " .. id .. " as '" .. p.name .. "' (" .. p.id .. ")")
-        set_feedback("Duplicated as '" .. p.name .. "'")
+        set_feedback({ key = "p.dp_ok", vars = { name = p.name } })
         return true
     end
 
     ctx.delete_selected_profile = function()
         local id = prof_ui.selected_id
         if not id then
-            set_feedback("No profile selected to delete")
+            set_feedback({ key = "p.no_dl" })
             return false
         end
         -- Pick neighbor before deletion so cursor stays near deleted row.
         local plist = profiles.list()
         local next_id = nil
+        local del_p = profiles.get(id)
+        local del_disp = del_p and ctx.profile_display_name(del_p) or nil
         for i = 1, #plist do
             if plist[i].id == id then
                 if plist[i + 1] then
@@ -256,30 +275,30 @@ function M.attach_controller(ctx)
         end
         local ok, deleted_name = profiles.delete_profile(id)
         if not ok then
-            set_feedback("Delete failed: " .. tostring(deleted_name))
+            set_feedback({ key = "p.dl_e", vars = { err = tostring(deleted_name) } })
             return false
         end
         prof_ui.selected_id = next_id
         sync_profile_views(true)
         log_prof("deleted '" .. tostring(deleted_name) .. "' (" .. id .. ")")
-        set_feedback("Deleted '" .. tostring(deleted_name) .. "' permanently")
+        set_feedback({ key = "p.dl_ok", vars = { name = tostring(del_disp or deleted_name) } })
         return true
     end
 
     ctx.set_selected_startup = function()
         local id = prof_ui.selected_id
         if not id then
-            set_feedback("Select a profile to set as Startup")
+            set_feedback({ key = "p.sel_st" })
             return false
         end
         local ok, name_or_err = profiles.set_startup(id)
         if not ok then
-            set_feedback("Startup set failed: " .. tostring(name_or_err))
+            set_feedback({ key = "p.st_e", vars = { err = tostring(name_or_err) } })
             return false
         end
         sync_profile_views(false)
         log_prof("startup profile set to '" .. tostring(name_or_err) .. "' (" .. id .. ")")
-        set_feedback("Startup profile set to '" .. tostring(name_or_err) .. "'")
+        set_feedback({ key = "p.st_ok", vars = { name = { _pid = id, _fb = tostring(name_or_err) } } })
         return true
     end
 
@@ -287,7 +306,7 @@ function M.attach_controller(ctx)
         profiles.set_startup(nil)
         sync_profile_views(false)
         log_prof("startup profile cleared")
-        set_feedback("Cleared startup auto-load profile")
+        set_feedback({ key = "p.st_cl" })
         return true
     end
 
@@ -300,9 +319,9 @@ function M.attach_controller(ctx)
         sync_profile_views(true)
         if n > 0 then
             log_prof("restored " .. tostring(n) .. " default profile(s)")
-            set_feedback(string.format("Restored %d default profile(s)", n))
+            set_feedback({ key = "p.rs_ok", vars = { n = n } })
         else
-            set_feedback("All built-in defaults already exist (click Refresh Built-ins to update them)")
+            set_feedback({ key = "p.rs_al" })
         end
         return n
     end
@@ -320,9 +339,9 @@ function M.attach_controller(ctx)
         sync_profile_views(true)
         if n > 0 then
             log_prof("refreshed " .. tostring(n) .. " built-in profile(s)")
-            set_feedback(string.format("Refreshed %d built-in profile(s) to latest defaults", n))
+            set_feedback({ key = "p.rf_ok", vars = { n = n } })
         else
-            set_feedback("No built-in profiles present (click Restore Defaults first)")
+            set_feedback({ key = "p.rf_no" })
         end
         return n
     end
@@ -330,7 +349,7 @@ function M.attach_controller(ctx)
     ctx.export_selected_to_file = function()
         local id = prof_ui.selected_id
         if not id then
-            set_feedback("Select a profile to export")
+            set_feedback({ key = "p.sel_ex" })
             return false
         end
         local rel_path, json_text, err = profiles.export_to_file(id)
@@ -338,109 +357,120 @@ function M.attach_controller(ctx)
             set_feedback(err)
             return false
         end
-        local clip_sfx = ""
+        local clip_var = ""
         if json_text and bsx.system and bsx.system.copy_text then
             local ok_call, ok_cp = pcall(bsx.system.copy_text, json_text)
-            if ok_call and ok_cp then clip_sfx = " (+ clipboard)" end
+            if ok_call and ok_cp then clip_var = { _key = "p.cp_sfx" } end
         end
         log_prof("exported " .. id .. " -> " .. tostring(rel_path))
-        set_feedback("Exported " .. tostring(rel_path) .. clip_sfx)
+        set_feedback({ key = "p.ex_ok", vars = { path = tostring(rel_path), clip = clip_var } })
         return true
     end
 
     ctx.copy_selected_json = function()
         local id = prof_ui.selected_id
         if not id then
-            set_feedback("Select a profile to copy")
+            set_feedback({ key = "p.sel_cp" })
             return false
         end
         if not bsx.system or not bsx.system.copy_text then
-            set_feedback("Clipboard API unavailable")
+            set_feedback({ key = "p.no_cb" })
             return false
         end
         local json_text, err = profiles.export_to_json(id)
         if not json_text then
-            set_feedback("Export failed: " .. tostring(err))
+            set_feedback({ key = "p.ex_e", vars = { err = tostring(err) } })
             return false
         end
         local ok_call, ok_cp, cp_err = pcall(bsx.system.copy_text, json_text)
         if not ok_call or not ok_cp then
-            set_feedback("Clipboard copy failed: " .. tostring(ok_call and cp_err or ok_cp))
+            set_feedback({ key = "p.cb_e", vars = { err = tostring(ok_call and cp_err or ok_cp) } })
             return false
         end
         local p = profiles.get(id)
-        set_feedback("Copied JSON for '" .. (p and p.name or id) .. "' to clipboard")
+        set_feedback({ key = "p.cp_ok", vars = { name = p and { _pid = p.id, _fb = p.name } or id } })
         return true
     end
 
     ctx.import_from_clipboard = function()
         if not bsx.system or not bsx.system.paste_text then
-            set_feedback("Clipboard API unavailable")
+            set_feedback({ key = "p.no_cb" })
             return false
         end
         local ok_call, raw, paste_err = pcall(bsx.system.paste_text)
         if not ok_call or not raw then
-            set_feedback("Clipboard read failed: " .. tostring(ok_call and paste_err or raw))
+            set_feedback({ key = "p.cr_rd", vars = { err = tostring(ok_call and paste_err or raw) } })
             return false
         end
-        local p, err = profiles.import_from_json(raw, "Clipboard Profile")
+        local p, err = profiles.import_from_json(raw, T("pe.clip_def"))
         if not p then
-            set_feedback("Import failed: " .. tostring(err))
+            set_feedback({ key = "p.im_e", vars = { err = tostring(err) } })
             return false
         end
         prof_ui.selected_id = p.id
         sync_profile_views(true)
         log_prof("imported from clipboard -> '" .. p.name .. "' (" .. p.id .. ")")
-        set_feedback("Imported '" .. p.name .. "' (click Load Selected to apply)")
+        set_feedback({ key = "p.im_ok", vars = { name = p.name } })
         return true
     end
 
     ctx.import_from_folder = function()
         local imported, skipped, err = profiles.import_from_folder()
         if err then
-            set_feedback("Import Folder: " .. tostring(err))
+            set_feedback({ key = "p.if_e", vars = { err = tostring(err) } })
             return false
         end
         if #imported > 0 then
             prof_ui.selected_id = imported[#imported].id
             sync_profile_views(true)
         end
-        local msg = string.format("Imported %d profile(s) from data/imports/", #imported)
+        local log_msg_s = string.format("Imported %d profile(s) from data/imports/", #imported)
         if skipped > 0 then
-            msg = msg .. string.format(" (%d skipped)", skipped)
+            log_msg_s = log_msg_s .. string.format(" (%d skipped)", skipped)
         end
-        log_prof(msg)
-        set_feedback(msg)
+        log_prof(log_msg_s)
+        if skipped > 0 then
+            set_feedback({ key = "p.if_sk", vars = { n = #imported, sk = skipped } })
+        else
+            set_feedback({ key = "p.if_ok", vars = { n = #imported } })
+        end
         return #imported > 0
     end
 end
 
 function M.build(ctx)
     local w = ctx.w
+    local T = ctx.T
     local prof_ui = ctx.prof_ui
 
-    local p6 = bsx.ui.panel("Profiles", {
-        title = "Profiles",
-        width = 480,
-    })
-    ctx.panels.p6 = p6
+    local p6 = ctx.panels.p6
+    if p6 then
+        p6:set_title(T("p6"))
+        p6:clear()
+    else
+        p6 = bsx.ui.panel(T("p6"), {
+            title = T("p6"),
+            width = 480,
+        })
+        ctx.panels.p6 = p6
+    end
 
-    w.s6 = p6:text("Profiles ready")
-    w.p6_action = p6:text(ctx.clip_str(prof_ui.feedback or "Profiles ready", 124))
-    w.p6_autoload = p6:checkbox("Auto-Load on Click", prof_ui.auto_load_on_click ~= false, function(v)
+    w.s6 = p6:text(T("p.rdy"))
+    w.p6_action = p6:text(ctx.clip_str(prof_ui.feedback or T("p.rdy"), 240))
+    w.p6_autoload = p6:checkbox(T("p.al"), prof_ui.auto_load_on_click ~= false, function(v)
         prof_ui.auto_load_on_click = (v == true)
         if prof_ui.auto_load_on_click then
-            ctx.set_profile_feedback("Auto-Load ON: clicking a profile loads it immediately", false)
+            ctx.set_profile_feedback({ key = "p.al_on" }, false)
         else
-            ctx.set_profile_feedback("Auto-Load OFF: click a profile to browse, then Load Selected", false)
+            ctx.set_profile_feedback({ key = "p.al_off" }, false)
         end
     end)
-    p6:tooltip("ON: clicking any profile in the list immediately loads it across Tabs 1-4.\nOFF: select first, then click Load Selected.")
+    p6:tooltip(T("p.al.tip"))
 
-    p6:section("Saved Profiles")
+    p6:section(T("s.p1"))
     local labels, ids, sel_idx = ctx.build_listbox_items()
     prof_ui.list_ids = ids
-    w.p6_list = p6:listbox("Profiles", labels, {
+    w.p6_list = p6:listbox(T("p6"), labels, {
         height = 200,
         searchable = true,
         selected = sel_idx,
@@ -461,126 +491,136 @@ function M.build(ctx)
         end
         local p = ctx.profiles.get(id)
         if p then
-            prof_ui.name_buf = p.name
-            prof_ui.notes_buf = p.notes or ""
+            prof_ui.name_buf = ctx.profile_display_name(p)
+            prof_ui.notes_buf = ctx.profile_display_notes(p)
+            prof_ui.user_edited_inputs = false
             if w.p6_name then p6:set_value(w.p6_name, prof_ui.name_buf) end
             if w.p6_notes then p6:set_value(w.p6_notes, prof_ui.notes_buf) end
-            local base = "Selected '" .. p.name .. "' (NOT loaded yet: click Load Selected)"
-            if p.notes and #p.notes > 0 then
-                prof_ui.feedback = base .. " | Notes: " .. p.notes
+            local pname_var = { _pid = p.id, _fb = p.name }
+            local pnotes = ctx.profile_display_notes(p)
+            if pnotes and #pnotes > 0 then
+                local bi = (p.builtin_id and not p.user_modified and ctx.P.builtin_i18n) and ctx.P.builtin_i18n[p.builtin_id] or nil
+                local notes_var = (bi and bi.notes_key) and { _key = bi.notes_key, _fb = p.notes or "" } or pnotes
+                prof_ui.feedback_spec = { key = "p.sel_nt", vars = { name = pname_var, notes = notes_var } }
             else
-                prof_ui.feedback = base
+                prof_ui.feedback_spec = { key = "p.sel_n", vars = { name = pname_var } }
             end
+            prof_ui.feedback = ctx.render_spec(prof_ui.feedback_spec)
         end
         ctx.sync_profile_views(false)
     end)
-    p6:tooltip("Click a profile to load (Auto-Load ON) or select (OFF). [Active] = loaded, * = modified, [Startup] = auto-load.")
+    p6:tooltip(T("p.lst.tip"))
 
-    p6:button("Load Selected", function()
+    p6:button(T("p.ld"), function()
         if not prof_ui.selected_id then
-            ctx.set_profile_feedback("No profile selected to load")
+            ctx.set_profile_feedback({ key = "p.no_ld" })
             return
         end
         ctx.load_profile_by_id(prof_ui.selected_id)
     end)
-    p6:tooltip("Applies the highlighted profile across Tabs 1-4 and tracks it as Active.")
+    p6:tooltip(T("p.ld.tip"))
     p6:same_line()
-    p6:button("Save Changes", function()
+    p6:button(T("p.sv"), function()
         ctx.save_active_profile()
     end)
-    p6:tooltip("Overwrites the Active profile in place with live sliders, keeping its ID, order, and Startup flag.")
+    p6:tooltip(T("p.sv.tip"))
     p6:same_line()
-    p6:button("Revert Active", function()
+    p6:button(T("p.rv"), function()
         ctx.revert_active_profile()
     end)
-    p6:tooltip("Discards unsaved tweaks by reloading the saved version of the Active profile.")
+    p6:tooltip(T("p.rv.tip"))
 
     local init_p = prof_ui.selected_id and ctx.profiles.get(prof_ui.selected_id) or nil
-    prof_ui.name_buf = init_p and init_p.name or ""
-    prof_ui.notes_buf = init_p and (init_p.notes or "") or ""
+    if not prof_ui.inputs_initialized or not prof_ui.user_edited_inputs then
+        prof_ui.name_buf = init_p and ctx.profile_display_name(init_p) or ""
+        prof_ui.notes_buf = init_p and ctx.profile_display_notes(init_p) or ""
+        prof_ui.inputs_initialized = true
+    end
 
-    w.p6_name = p6:input_text("Profile Name", prof_ui.name_buf, function(txt)
+    w.p6_name = p6:input_text(T("p.nm"), prof_ui.name_buf, function(txt)
         prof_ui.name_buf = txt or ""
+        prof_ui.user_edited_inputs = true
     end, { live = true })
-    p6:tooltip("Name used by Create New and Rename Selected (up to 48 characters).")
+    p6:tooltip(T("p.nm.tip"))
 
-    w.p6_notes = p6:input_text("Notes", prof_ui.notes_buf, function(txt)
+    w.p6_notes = p6:input_text(T("p.nt"), prof_ui.notes_buf, function(txt)
         prof_ui.notes_buf = txt or ""
+        prof_ui.user_edited_inputs = true
     end, { live = true })
-    p6:tooltip("Optional description saved on Create New, Save Changes, Save Over, or Rename.")
+    p6:tooltip(T("p.nt.tip"))
 
-    p6:section("Create, Overwrite & Reset")
-    p6:button("Save Over Selected", function()
+    p6:section(T("s.p2"))
+    p6:button(T("p.so"), function()
         ctx.save_over_selected_profile()
     end)
-    p6:tooltip("Overwrites the highlighted profile with current live settings and Notes, keeping its name and ID.")
+    p6:tooltip(T("p.so.tip"))
     p6:same_line()
-    p6:button("Create New", function()
+    p6:button(T("p.cr"), function()
         ctx.create_new_profile()
     end)
-    p6:tooltip("Saves current live sliders and toggles as a new profile using Profile Name and Notes above.")
+    p6:tooltip(T("p.cr.tip"))
     p6:same_line()
-    p6:button("Reset All Vanilla", function()
+    p6:button(T("p.rva"), function()
         ctx.reset_all_vanilla()
     end)
-    p6:tooltip("Stops vortex and restores every slider and toggle across all tabs back to native game values.")
+    p6:tooltip(T("p.rva.tip"))
 
-    p6:section("Organize & Startup")
-    p6:button("Rename Selected", function()
+    p6:section(T("s.p3"))
+    p6:button(T("p.rn"), function()
         ctx.rename_selected_profile()
     end)
-    p6:tooltip("Renames the highlighted profile to Profile Name (and saves Notes), preserving its ID and Startup flag.")
+    p6:tooltip(T("p.rn.tip"))
     p6:same_line()
-    p6:button("Duplicate", function()
+    p6:button(T("p.dp"), function()
         ctx.duplicate_selected_profile()
     end)
-    p6:tooltip("Creates an independent copy of the highlighted profile so you can iterate safely.")
+    p6:tooltip(T("p.dp.tip"))
     p6:same_line()
-    p6:button("Delete Selected", function()
+    p6:button(T("p.dl"), function()
         ctx.delete_selected_profile()
     end)
-    p6:tooltip("Permanently removes the highlighted profile (including defaults); deleted defaults do not return.")
+    p6:tooltip(T("p.dl.tip"))
 
-    p6:button("Set as Startup", function()
+    p6:button(T("p.sst"), function()
         ctx.set_selected_startup()
     end)
-    p6:tooltip("Marks the highlighted profile to auto-load whenever Havok Physics, Ragdoll & Blood Control starts.")
+    p6:tooltip(T("p.sst.tip"))
     p6:same_line()
-    p6:button("Clear Startup", function()
+    p6:button(T("p.cst"), function()
         ctx.clear_startup_profile()
     end)
-    p6:tooltip("Disables startup auto-load so no profile loads automatically on launch.")
+    p6:tooltip(T("p.cst.tip"))
 
-    p6:button("Restore Defaults", function()
+    p6:button(T("p.rdf"), function()
         ctx.restore_default_profiles()
     end)
-    p6:tooltip("Re-adds any deleted built-in default profiles without overwriting existing or custom profiles.")
+    p6:tooltip(T("p.rdf.tip"))
     p6:same_line()
-    p6:button("Refresh Built-ins", function()
+    p6:button(T("p.rbi"), function()
         ctx.refresh_builtin_profiles()
     end)
-    p6:tooltip("Resets present built-in profiles to latest stock defaults without touching custom profiles.")
+    p6:tooltip(T("p.rbi.tip"))
 
-    p6:section("Export & Import (Share Profiles)")
-    p6:button("Export File (.json)", function()
+    p6:section(T("s.p4"))
+    p6:button(T("p.exf"), function()
         ctx.export_selected_to_file()
     end)
-    p6:tooltip("Writes the highlighted profile to data/exports/<slug>.json and copies its JSON to the clipboard.")
+    p6:tooltip(T("p.exf.tip"))
     p6:same_line()
-    p6:button("Copy JSON", function()
+    p6:button(T("p.cpj"), function()
         ctx.copy_selected_json()
     end)
-    p6:tooltip("Copies the highlighted profile's JSON directly to the Windows clipboard for quick sharing.")
+    p6:tooltip(T("p.cpj.tip"))
 
-    p6:button("Import Clipboard", function()
+    p6:button(T("p.imc"), function()
         ctx.import_from_clipboard()
     end)
-    p6:tooltip("Reads profile JSON from the Windows clipboard, validates every slider, and saves it as a new profile.")
+    p6:tooltip(T("p.imc.tip"))
     p6:same_line()
-    p6:button("Import Folder", function()
+    p6:button(T("p.imf"), function()
         ctx.import_from_folder()
     end)
-    p6:tooltip("Imports all valid .json files placed in this script's data/imports/ folder.")
+    p6:tooltip(T("p.imf.tip"))
 
     ctx.update_profile_status_labels()
 end

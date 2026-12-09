@@ -21,194 +21,201 @@ end
 function M.build(ctx)
     local cfg = ctx.cfg
     local P = ctx.P
+    local T = ctx.T
     local w = ctx.w
     local snap = ctx.snap_optional
 
-    local p1 = bsx.ui.panel("Blood & Gore", {
-        title = "Blood & Gore",
-        width = 480,
-        toggle_key = "ctrl+alt+shift+f3",
-    })
-    ctx.panels.p1 = p1
+    local p1 = ctx.panels.p1
+    if p1 then
+        p1:set_title(T("p1"))
+        p1:clear()
+    else
+        p1 = bsx.ui.panel(T("p1"), {
+            title = T("p1"),
+            width = 480,
+            toggle_key = "ctrl+alt+shift+f3",
+        })
+        ctx.panels.p1 = p1
+    end
 
-    w.s1 = p1:text("Havok Physics, Ragdoll & Blood Control ready (Ctrl+Alt+Shift+F3)")
+    w.s1 = p1:text(T("b.rdy"))
 
-    w.master = p1:checkbox("Enable Havok Physics, Ragdoll & Blood Control", cfg.mod_enabled, function(v)
+    w.master = p1:checkbox(T("b.en"), cfg.mod_enabled, function(v)
         cfg.mod_enabled = v
         if not v then ctx.stop_vortex() end
         ctx.apply_all()
         ctx.sync_widgets()
     end)
-    p1:tooltip("Master switch.\nOFF: stops vortex and reverts blood, physics, ragdolls, and pacify to vanilla.\nON: reapplies sliders.")
+    p1:tooltip(T("b.en.tip"))
 
-    p1:section("Body Blood & Wounds")
-    w.dl = p1:slider("Body Decal Lifetime", 0.1, 20.0, cfg.decal_lifetime, function(v)
+    p1:section(T("s.b1"))
+    w.dl = p1:slider(T("b.dl"), 0.1, 20.0, cfg.decal_lifetime, function(v)
         cfg.decal_lifetime = v
         ctx.apply_all()
     end)
-    p1:tooltip("How long blood wounds stay on skin and armor.\nLower: vanishes faster.\nHigher: stays longer. Vanilla: 1.0")
-    w.df = p1:slider("Body Fade Speed", 0.1, 5.0, cfg.decal_fade, function(v)
+    p1:tooltip(T("b.dl.tip"))
+    w.df = p1:slider(T("b.df"), 0.1, 5.0, cfg.decal_fade, function(v)
         cfg.decal_fade = v
         ctx.apply_all()
     end)
-    p1:tooltip("Fade-out speed for body wounds.\nLower: slower smooth fade.\nHigher: disappears abruptly. Vanilla: 1.0")
-    w.mbd = p1:slider("Max Body Decals", 6.0, 32.0, cfg.max_body_decals, function(v)
+    p1:tooltip(T("b.df.tip"))
+    w.mbd = p1:slider(T("b.mbd"), 6.0, 32.0, cfg.max_body_decals, function(v)
         cfg.max_body_decals = math.floor(v + 0.5)
         ctx.apply_all()
     end)
-    p1:tooltip("Maximum blood decals kept per character (24 GPU slots).\nLower: cleans early.\nHigher: full soak. Vanilla: 6")
-    w.mhb = p1:slider("Wounds Per Hit", 1.0, 5.0, cfg.multi_hit_blood_count, function(v)
+    p1:tooltip(T("b.mbd.tip"))
+    w.mhb = p1:slider(T("b.mhb"), 1.0, 5.0, cfg.multi_hit_blood_count, function(v)
         cfg.multi_hit_blood_count = math.floor(v + 0.5)
         ctx.apply_all()
     end)
-    p1:tooltip("Body wounds applied per melee hit (primary + secondary bones).\nLower: 1 cut.\nHigher: 5 wounds. Vanilla: 3")
-    w.pspat = p1:checkbox("Player Attacker Spatter", cfg.player_attacker_spatter, function(v)
+    p1:tooltip(T("b.mhb.tip"))
+    w.pspat = p1:checkbox(T("b.psp"), cfg.player_attacker_spatter, function(v)
         cfg.player_attacker_spatter = v
         ctx.apply_all()
     end)
-    p1:tooltip("Spatter dark enemy blood onto Kliff's front armor and sleeves during close melee combat.\nVanilla: OFF")
-    w.pspati = p1:slider("Player Spatter Intensity", 0.2, 3.0, cfg.player_spatter_intensity, function(v)
+    p1:tooltip(T("b.psp.tip"))
+    w.pspati = p1:slider(T("b.pspi"), 0.2, 3.0, cfg.player_spatter_intensity, function(v)
         cfg.player_spatter_intensity = v
         ctx.apply_all()
     end)
-    p1:tooltip("Size and density of close-range blood spatter on Kliff.\nLower: light mist.\nHigher: heavy drench. Vanilla: 1.0")
-    w.pspatd = p1:slider("Player Blood Duration (s)", 15.0, 300.0, cfg.player_blood_duration_sec, function(v)
+    p1:tooltip(T("b.pspi.tip"))
+    w.pspatd = p1:slider(T("b.pspd"), 15.0, 300.0, cfg.player_blood_duration_sec, function(v)
         cfg.player_blood_duration_sec = v
         ctx.apply_all()
     end)
-    p1:tooltip("Seconds before spattered blood fades off Kliff.\nLower: fades fast.\nHigher: lingers across fights. Vanilla: 90")
-    w.bcleanp = p1:button("Clean Player Blood", function()
+    p1:tooltip(T("b.pspd.tip"))
+    w.bcleanp = p1:button(T("b.clnp"), function()
         if not (game.blood and game.blood.clean_player_blood) then
-            ctx.refresh_status(ctx.mutator_missing_msg("clean_player_blood"))
+            ctx.refresh_status(ctx.mutator_missing_spec("clean_player_blood"))
             return
         end
         local ok, err = game.blood.clean_player_blood()
-        ctx.refresh_status(ok and "Cleaned player blood" or ("Clean err: " .. tostring(err)))
+        ctx.refresh_status(ok and { key = "b.clnp_ok" } or { key = "b.clnp_err", vars = { err = tostring(err) } })
     end)
-    p1:tooltip("Immediately wash off spattered blood decals from Kliff.")
-    w.po = p1:checkbox("Player-Only Body Blood", cfg.player_only, function(v)
+    p1:tooltip(T("b.clnp.tip"))
+    w.po = p1:checkbox(T("b.po"), cfg.player_only, function(v)
         cfg.player_only = v
         if v then cfg.npc_only = false end
         ctx.apply_all()
         ctx.sync_widgets()
     end)
-    p1:tooltip("Only apply scaled body blood decals to Kliff (NPCs stay vanilla).\nVanilla: OFF")
+    p1:tooltip(T("b.po.tip"))
     p1:same_line()
-    w.no = p1:checkbox("NPC-Only Body Blood", cfg.npc_only, function(v)
+    w.no = p1:checkbox(T("b.no"), cfg.npc_only, function(v)
         cfg.npc_only = v
         if v then cfg.player_only = false end
         ctx.apply_all()
         ctx.sync_widgets()
     end)
-    p1:tooltip("Only apply scaled body blood decals to NPCs/enemies (Kliff stays vanilla).\nVanilla: OFF")
+    p1:tooltip(T("b.no.tip"))
 
-    p1:section("Ground Pools, Wall Splatters & Corpse Bleeding")
-    w.unlim = p1:checkbox("Unlimited Blood Pools", cfg.unlimited_blood_pools, function(v)
+    p1:section(T("s.b2"))
+    w.unlim = p1:checkbox(T("b.unl"), cfg.unlimited_blood_pools, function(v)
         cfg.unlimited_blood_pools = v
         ctx.apply_all()
     end)
-    p1:tooltip("Bypass vanilla 5-pool eviction cap so combat blood accumulates across fights.\nVanilla: OFF")
-    w.shpools = p1:checkbox("Spawn Blood on Hits & Kills", cfg.spawn_hit_blood_pools, function(v)
+    p1:tooltip(T("b.unl.tip"))
+    w.shpools = p1:checkbox(T("b.shp"), cfg.spawn_hit_blood_pools, function(v)
         cfg.spawn_hit_blood_pools = v
         ctx.apply_all()
     end)
-    p1:tooltip("Spawn raycast-snapped floor pools and directional wall splatters on hits and kills.\nVanilla: OFF")
-    w.sbscale = p1:slider("Spawned Blood Size", 0.15, 2.5, cfg.spawned_blood_scale, function(v)
+    p1:tooltip(T("b.shp.tip"))
+    w.sbscale = p1:slider(T("b.sbs"), 0.15, 2.5, cfg.spawned_blood_scale, function(v)
         cfg.spawned_blood_scale = v
         ctx.apply_all()
     end)
-    p1:tooltip("Size for spawned hit splatters, wall splashes, and corpse pools.\nLower: fine spots.\nHigher: large pools. Default: 0.75")
-    w.cbleed = p1:checkbox("Corpse Bleed-Out Pools", cfg.corpse_bleed_pools, function(v)
+    p1:tooltip(T("b.sbs.tip"))
+    w.cbleed = p1:checkbox(T("b.cbl"), cfg.corpse_bleed_pools, function(v)
         cfg.corpse_bleed_pools = v
         ctx.apply_all()
     end)
-    p1:tooltip("Spawn a floor blood pool under each settled dead enemy.\nWorks with instant death ragdolls. Vanilla: OFF")
-    w.aspray = p1:checkbox("Arterial Spray Bursts", cfg.arterial_spray_bursts, function(v)
+    p1:tooltip(T("b.cbl.tip"))
+    w.aspray = p1:checkbox(T("b.asp"), cfg.arterial_spray_bursts, function(v)
         cfg.arterial_spray_bursts = v
         ctx.apply_all()
     end)
-    p1:tooltip("Add clean smoke-free arterial spray bursts on heavy melee hits and kills.\nVanilla: OFF")
-    w.bfoot = p1:checkbox("Bloody Footprints", cfg.bloody_footprints, function(v)
+    p1:tooltip(T("b.asp.tip"))
+    w.bfoot = p1:checkbox(T("b.bft"), cfg.bloody_footprints, function(v)
         cfg.bloody_footprints = v
         ctx.apply_all()
     end)
-    p1:tooltip("Leave alternating bloody bootprints after Kliff steps through a fresh blood pool.\nVanilla: OFF")
-    w.mspools = p1:slider("Max Spawned Pools", 32.0, 256.0, cfg.max_spawned_blood_pools, function(v)
+    p1:tooltip(T("b.bft.tip"))
+    w.mspools = p1:slider(T("b.msp"), 32.0, 256.0, cfg.max_spawned_blood_pools, function(v)
         cfg.max_spawned_blood_pools = math.floor(v + 0.5)
         ctx.apply_all()
     end)
-    p1:tooltip("Ring-buffer cap for spawned floor pools, wall splatters, and footprints.\nOldest fade cleanly first. Vanilla: 128")
-    w.bclearp = p1:button("Clear Spawned Blood", function()
+    p1:tooltip(T("b.msp.tip"))
+    w.bclearp = p1:button(T("b.clrp"), function()
         if not (game.blood and game.blood.clear_spawned_blood) then
-            ctx.refresh_status(ctx.mutator_missing_msg("clear_spawned_blood"))
+            ctx.refresh_status(ctx.mutator_missing_spec("clear_spawned_blood"))
             return
         end
         local ok, err = game.blood.clear_spawned_blood()
-        ctx.refresh_status(ok and "Cleared spawned blood pools" or ("Clear err: " .. tostring(err)))
+        ctx.refresh_status(ok and { key = "b.clrp_ok" } or { key = "b.clrp_err", vars = { err = tostring(err) } })
     end)
-    p1:tooltip("Immediately remove all mod-spawned blood pools, splatters, and footprints.")
-    w.ps = p1:slider("Ground Pool Size", 0.25, 4.0, cfg.pool_scale, function(v)
+    p1:tooltip(T("b.clrp.tip"))
+    w.ps = p1:slider(T("b.ps"), 0.25, 4.0, cfg.pool_scale, function(v)
         cfg.pool_scale = v
         ctx.apply_all()
     end)
-    p1:tooltip("Width of floor, hit, and corpse blood pools.\nLower: compact drops.\nHigher: large puddles. Vanilla: 1.0")
-    w.pl = p1:slider("Ground Pool Lifetime", 0.1, 30.0, cfg.pool_lifetime, function(v)
+    p1:tooltip(T("b.ps.tip"))
+    w.pl = p1:slider(T("b.pl"), 0.1, 30.0, cfg.pool_lifetime, function(v)
         cfg.pool_lifetime = v
         ctx.apply_all()
     end)
-    p1:tooltip("How long ground blood pools last before fading.\nLower: clears fast.\nHigher: stains remain. Vanilla: 1.0")
-    w.ss = p1:slider("Splatter Size", 0.25, 3.0, cfg.splatter_scale, function(v)
+    p1:tooltip(T("b.pl.tip"))
+    w.ss = p1:slider(T("b.ss"), 0.25, 3.0, cfg.splatter_scale, function(v)
         cfg.splatter_scale = v
         ctx.apply_all()
     end)
-    p1:tooltip("Size of wall splatters, directional streaks, and sprays.\nLower: crisp fine spots.\nHigher: large splatters. Vanilla: 1.0")
-    w.sl = p1:slider("Splatter Lifetime", 0.1, 5.0, cfg.splatter_lifetime, function(v)
+    p1:tooltip(T("b.ss.tip"))
+    w.sl = p1:slider(T("b.sl"), 0.1, 5.0, cfg.splatter_lifetime, function(v)
         cfg.splatter_lifetime = v
         ctx.apply_all()
     end)
-    p1:tooltip("How long air/surface splatter emitters remain active.\nLower: brisk burst.\nHigher: lingering mist. Vanilla: 1.0")
-    w.bdrop = p1:slider("Droplet Count Scale", 0.25, 6.0, cfg.droplet_count, function(v)
+    p1:tooltip(T("b.sl.tip"))
+    w.bdrop = p1:slider(T("b.drp"), 0.25, 6.0, cfg.droplet_count, function(v)
         cfg.droplet_count = v
         ctx.apply_all()
     end)
-    p1:tooltip("Multiplier on blood droplet particle counts.\nLower: sparse drops.\nHigher: dense gore shower. Vanilla: 1.0")
-    w.bvel = p1:slider("Spray Velocity Scale", 0.1, 5.0, cfg.spray_velocity, function(v)
+    p1:tooltip(T("b.drp.tip"))
+    w.bvel = p1:slider(T("b.vel"), 0.1, 5.0, cfg.spray_velocity, function(v)
         cfg.spray_velocity = v
         ctx.apply_all()
     end)
-    p1:tooltip("Initial speed of blood droplets flying off hits.\nLower: tight close drips.\nHigher: fast far arcs. Vanilla: 1.0")
-    w.bgrav = p1:slider("Blood Gravity Scale", -2.0, 4.0, cfg.blood_gravity, function(v)
+    p1:tooltip(T("b.vel.tip"))
+    w.bgrav = p1:slider(T("b.grv"), -2.0, 4.0, cfg.blood_gravity, function(v)
         cfg.blood_gravity = v
         ctx.apply_all()
     end)
-    p1:tooltip("Gravity pulling blood droplets in flight.\nLower/Negative: float or rise.\nHigher: slams down fast. Vanilla: 1.0")
-    w.bsim = p1:slider("Blood Sim Speed", 0.2, 4.0, cfg.blood_sim_speed, function(v)
+    p1:tooltip(T("b.grv.tip"))
+    w.bsim = p1:slider(T("b.sim"), 0.2, 4.0, cfg.blood_sim_speed, function(v)
         cfg.blood_sim_speed = v
         ctx.apply_all()
     end)
-    p1:tooltip("Playback speed of blood spray simulation.\nLower: slow-motion droplets.\nHigher: snappy burst. Vanilla: 1.0")
-    w.bop = p1:slider("Blood Opacity Scale", 0.1, 3.0, cfg.blood_opacity, function(v)
+    p1:tooltip(T("b.sim.tip"))
+    w.bop = p1:slider(T("b.op"), 0.1, 3.0, cfg.blood_opacity, function(v)
         cfg.blood_opacity = v
         ctx.apply_all()
     end)
-    p1:tooltip("Opacity/thickness of blood particles and pools.\nLower: faint mist.\nHigher: dark thick crimson. Vanilla: 1.0")
-    w.ballsurf = p1:checkbox("Decals On All Surfaces", cfg.decal_all_surfaces, function(v)
+    p1:tooltip(T("b.op.tip"))
+    w.ballsurf = p1:checkbox(T("b.asf"), cfg.decal_all_surfaces, function(v)
         cfg.decal_all_surfaces = v
         ctx.apply_all()
     end)
-    p1:tooltip("Allow ground blood decals on walls, props, and steep surfaces.\nVanilla: OFF")
+    p1:tooltip(T("b.asf.tip"))
 
-    p1:section("Weapon Blood & Dripping")
-    w.wblife = p1:slider("Weapon Blood Duration", 0.5, 10.0, cfg.weapon_blood_lifetime_scale, function(v)
+    p1:section(T("s.b3"))
+    w.wblife = p1:slider(T("b.wbl"), 0.5, 10.0, cfg.weapon_blood_lifetime_scale, function(v)
         cfg.weapon_blood_lifetime_scale = v
         ctx.apply_all()
     end)
-    p1:tooltip("How long blood coats blades and drips after melee hits.\nLower: cleans quickly.\nHigher: stays bloody. Vanilla: 1.0")
-    w.wbop = p1:slider("Weapon Blood Opacity", 0.5, 3.0, cfg.weapon_blood_opacity_scale, function(v)
+    p1:tooltip(T("b.wbl.tip"))
+    w.wbop = p1:slider(T("b.wbo"), 0.5, 3.0, cfg.weapon_blood_opacity_scale, function(v)
         cfg.weapon_blood_opacity_scale = v
         ctx.apply_all()
     end)
-    p1:tooltip("Opacity of blood decals and drips on weapons.\nLower: subtle streak.\nHigher: heavy blood coat. Vanilla: 1.0")
+    p1:tooltip(T("b.wbo.tip"))
 
     local function sync_look_combo()
         if w.blook then
@@ -216,8 +223,8 @@ function M.build(ctx)
         end
     end
 
-    p1:section("Blood Visuals & Crispness (Runtime, No Archive Patch)")
-    w.blook = p1:combo("Blood Look Preset", P.blood_look_labels, match_blood_look(cfg, P.blood_look_presets), function(idx)
+    p1:section(T("s.b4"))
+    w.blook = p1:combo(T("b.lk"), T.list(P.blood_look_keys), match_blood_look(cfg, P.blood_look_presets), function(idx)
         local pr = P.blood_look_presets[idx]
         if not pr then return end
         for k, val in pairs(pr) do
@@ -226,62 +233,63 @@ function M.build(ctx)
         ctx.apply_all()
         ctx.sync_widgets()
         if cfg.mod_enabled then
-            ctx.refresh_status("Blood look: " .. tostring(P.blood_look_labels[idx]))
+            local lk_key = P.blood_look_keys[idx]
+            ctx.refresh_status({ key = "b.lk_set", vars = { name = lk_key and { _key = lk_key } or "" } })
         end
     end)
-    p1:tooltip("Apply a curated runtime blood color, contrast, and sharpness look.\nSelect Custom / Vanilla to reset visuals.")
-    w.bcrisp = p1:checkbox("Crisp Blood Decals (No Coarse VRS)", cfg.crisp_blood_decals, function(v)
+    p1:tooltip(T("b.lk.tip"))
+    w.bcrisp = p1:checkbox(T("b.crp"), cfg.crisp_blood_decals, function(v)
         cfg.crisp_blood_decals = v
         ctx.apply_all()
         sync_look_combo()
     end)
-    p1:tooltip("Disable coarse VRS shading on ground blood decals so native 1K/2K PBR normal and specular maps stay sharp.\nVanilla: OFF")
-    w.bwscale = p1:slider("Body Wound Scale", 0.25, 3.0, cfg.body_blood_scale, function(v)
+    p1:tooltip(T("b.crp.tip"))
+    w.bwscale = p1:slider(T("b.bws"), 0.25, 3.0, cfg.body_blood_scale, function(v)
         cfg.body_blood_scale = v
         ctx.apply_all()
         sync_look_combo()
     end)
-    p1:tooltip("Size multiplier for skeletal blood wounds on characters.\nLower: small cuts.\nHigher: huge soaking wounds. Vanilla: 1.0")
-    w.bstain = p1:slider("Body Stain Contrast (-1=Van)", -1.0, 2.5, cfg.body_stain_opacity, function(v)
+    p1:tooltip(T("b.bws.tip"))
+    w.bstain = p1:slider(T("b.bst"), -1.0, 2.5, cfg.body_stain_opacity, function(v)
         local sv = snap(v, 0.2)
         cfg.body_stain_opacity = sv
         if sv ~= v and w.bstain then p1:set_value(w.bstain, sv) end
         ctx.apply_all()
         sync_look_combo()
     end)
-    p1:tooltip("Opacity contrast multiplier for body blood stains (-1 = Vanilla).\nLower: faint tint.\nHigher (1.5+): deep bold stains.")
-    w.bslope = p1:slider("Body Edge Sharpness (-1=Van)", -1.0, 1.0, cfg.body_slope_sharpness, function(v)
+    p1:tooltip(T("b.bst.tip"))
+    w.bslope = p1:slider(T("b.bsl"), -1.0, 1.0, cfg.body_slope_sharpness, function(v)
         local sv = snap(v, 0.0)
         cfg.body_slope_sharpness = sv
         if sv ~= v and w.bslope then p1:set_value(w.bslope, sv) end
         ctx.apply_all()
         sync_look_combo()
     end)
-    p1:tooltip("Slope sharpness on curved armor and limbs (-1 = Vanilla).\nLower: soft falloff.\nHigher (0.7+): crisp decal borders.")
-    w.btintr = p1:slider("Blood Color Tint R (-1=Van)", -1.0, 2.0, cfg.blood_tint_r, function(v)
+    p1:tooltip(T("b.bsl.tip"))
+    w.btintr = p1:slider(T("b.tr"), -1.0, 2.0, cfg.blood_tint_r, function(v)
         local sv = snap(v, 0.05)
         cfg.blood_tint_r = sv
         if sv ~= v and w.btintr then p1:set_value(w.btintr, sv) end
         ctx.apply_all()
         sync_look_combo()
     end)
-    p1:tooltip("Multiplies native blood red (-1/1.0 = Vanilla).\n< 1.0 darkens red; > 1.0 boosts brighter arterial red.")
-    w.btintg = p1:slider("Blood Color Tint G (-1=Van)", -1.0, 2.0, cfg.blood_tint_g, function(v)
+    p1:tooltip(T("b.tr.tip"))
+    w.btintg = p1:slider(T("b.tg"), -1.0, 2.0, cfg.blood_tint_g, function(v)
         local sv = snap(v, 0.05)
         cfg.blood_tint_g = sv
         if sv ~= v and w.btintg then p1:set_value(w.btintg, sv) end
         ctx.apply_all()
         sync_look_combo()
     end)
-    p1:tooltip("Multiplies native blood green (-1/1.0 = Vanilla).\n< 1.0 deepens pure crimson; > 1.0 shifts warmer.")
-    w.btintb = p1:slider("Blood Color Tint B (-1=Van)", -1.0, 2.0, cfg.blood_tint_b, function(v)
+    p1:tooltip(T("b.tg.tip"))
+    w.btintb = p1:slider(T("b.tb"), -1.0, 2.0, cfg.blood_tint_b, function(v)
         local sv = snap(v, 0.05)
         cfg.blood_tint_b = sv
         if sv ~= v and w.btintb then p1:set_value(w.btintb, sv) end
         ctx.apply_all()
         sync_look_combo()
     end)
-    p1:tooltip("Multiplies native blood blue (-1/1.0 = Vanilla).\n< 1.0 deepens rich red; > 1.0 shifts brighter magenta/violet.")
+    p1:tooltip(T("b.tb.tip"))
 end
 
 function M.sync(ctx)

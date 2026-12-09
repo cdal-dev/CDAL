@@ -1,0 +1,10 @@
+{
+  "_mod_name": "VFX 插槽圖層",
+  "panel.title": "VFX 插槽圖層",
+  "status.line": "狀態: {status}",
+  "status.waiting_world": "等待 world_ready...",
+  "status.waiting_player": "等待玩家角色...",
+  "status.attached": "已附加 {count}/3 層 ({s1}, {s2}, {s3})",
+  "btn.attach": "附加 3 個圖層",
+  "btn.clear": "清除圖層"
+}

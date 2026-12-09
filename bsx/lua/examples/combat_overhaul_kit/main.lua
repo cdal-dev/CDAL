@@ -2,6 +2,25 @@
 -- Demonstrates combat scalars, hitstop, reactive combat events, stat lookup,
 -- regen tuning, buff/groggy observation, and overlay panel controls.
 
+local T = bsx.i18n.load()
+
+local function trim_utf8(text, max_bytes, ellipsis)
+    local s = tostring(text or ""):gsub("[%z\1-\31]", " ")
+    if #s <= max_bytes then return s end
+    local suf = ellipsis or "..."
+    local cap = math.max(1, max_bytes - #suf)
+    while cap > 1 do
+        local b = string.byte(s, cap + 1)
+        if not b or b < 0x80 or b >= 0xC0 then break end
+        cap = cap - 1
+    end
+    return string.sub(s, 1, cap) .. suf
+end
+
+local function clamp_text(text)
+    return trim_utf8(text, 127, "...")
+end
+
 local S = "CombatOverhaulKit"
 local cfg = {
     enabled          = bsx.config.bool(S, "Enabled", true),
@@ -50,6 +69,7 @@ local stats = {
 
 local cfg_dirty = false
 local labels_dirty = false
+local has_refreshed = false
 
 local function flush_settings()
     if not cfg_dirty then return end
@@ -147,7 +167,7 @@ local function restore_vanilla()
     stats.applied_changes = false
 end
 
-local panel = bsx.ui and bsx.ui.panel and bsx.ui.panel("Combat Overhaul Kit") or nil
+local panel = bsx.ui and bsx.ui.panel and bsx.ui.panel(T("panel.title")) or nil
 local status_lbl = nil
 local live_speed_lbl = nil
 local telemetry_lbl = nil
@@ -194,11 +214,18 @@ end
 
 local function refresh_labels()
     labels_dirty = false
+    has_refreshed = true
     if not panel then return end
     if status_lbl then
-        local mode = cfg.enabled and (stats.applied_changes and "ACTIVE" or "READY (ServerCommands=0 fallback)") or "PAUSED"
-        panel:set_text(status_lbl, string.format("Status: %s | Hitstop=%s (%dms @ %.2fx)", mode,
-            cfg.hitstop_on_hit and "ON" or "OFF", cfg.hitstop_ms, cfg.hitstop_scale))
+        local mode = cfg.enabled
+            and (stats.applied_changes and T("status.mode_active") or T("status.mode_ready_fallback"))
+            or T("status.mode_paused")
+        panel:set_text(status_lbl, clamp_text(T("status.summary", {
+            mode = mode,
+            hitstop = cfg.hitstop_on_hit and T("state.on") or T("state.off"),
+            ms = tostring(cfg.hitstop_ms),
+            scale = string.format("%.2f", cfg.hitstop_scale),
+        })))
     end
     if live_speed_lbl then
         local atk_cur, mov_cur = nil, nil
@@ -213,36 +240,55 @@ local function refresh_labels()
             end
         end
         local act_cur = (game and game.combat and game.combat.action_speed_scale) and game.combat.action_speed_scale() or cfg.action_speed
-        panel:set_text(live_speed_lbl, string.format(
-            "Live Speeds -> AtkStat:%s | MovStat:%s | Anim:%.2fx",
-            atk_cur and string.format("%.2fx", atk_cur) or "--",
-            mov_cur and string.format("%.2fx", mov_cur) or "--",
-            tonumber(act_cur) or cfg.action_speed))
+        panel:set_text(live_speed_lbl, clamp_text(T("status.live_speeds", {
+            atk = atk_cur and string.format("%.2fx", atk_cur) or "--",
+            mov = mov_cur and string.format("%.2fx", mov_cur) or "--",
+            anim = string.format("%.2f", tonumber(act_cur) or cfg.action_speed),
+        })))
     end
     if telemetry_lbl then
-        panel:set_text(telemetry_lbl, string.format(
-            "Hits:%d Kills:%d Just:%d/%d Groggy:%d Buffs:+%d/-%d",
-            stats.hits, stats.kills, stats.just_guards, stats.just_dodges,
-            stats.groggy_triggers, stats.buffs_applied, stats.buffs_removed))
+        panel:set_text(telemetry_lbl, clamp_text(T("status.telemetry", {
+            hits = stats.hits,
+            kills = stats.kills,
+            guards = stats.just_guards,
+            dodges = stats.just_dodges,
+            groggy = stats.groggy_triggers,
+            applied = stats.buffs_applied,
+            removed = stats.buffs_removed,
+        })))
     end
 end
 
-if panel then
-    status_lbl = panel:text("Status: Waiting for world...")
-    live_speed_lbl = panel:text("Live Speeds -> AtkStat:-- | MovStat:-- | Anim:1.00x")
-    telemetry_lbl = panel:text("Hits:0 Kills:0 Just:0/0 Groggy:0 Buffs:+0/-0")
+local function build_ui()
+    if not panel then return end
+    w_sliders = {}
+    status_lbl = panel:text(clamp_text(T("status.waiting_world")))
+    live_speed_lbl = panel:text(clamp_text(T("status.live_speeds", {
+        atk = "--",
+        mov = "--",
+        anim = "1.00",
+    })))
+    telemetry_lbl = panel:text(clamp_text(T("status.telemetry", {
+        hits = stats.hits,
+        kills = stats.kills,
+        guards = stats.just_guards,
+        dodges = stats.just_dodges,
+        groggy = stats.groggy_triggers,
+        applied = stats.buffs_applied,
+        removed = stats.buffs_removed,
+    })))
     panel:separator()
 
-    panel:checkbox("Enable Combat Overhaul", cfg.enabled, function(v)
+    panel:checkbox(T("cb.enable"), cfg.enabled, function(v)
         cfg.enabled = (v == true)
         save_setting("Enabled", cfg.enabled, true)
         if cfg.enabled then apply_all() else restore_vanilla() end
         refresh_labels()
     end)
 
-    if panel:section("Tempo, Hitstop & Speed", true) then
-        panel:text("Attack Speed boosts AttackSpeedRate + melee swing pace; Action Speed scales all character animations.")
-        w_sliders.attack_speed = panel:slider("Attack Speed", 0.25, 5.0, cfg.attack_speed, function(v)
+    if panel:section(T("sec.tempo"), true) then
+        panel:text(T("text.tempo_desc"))
+        w_sliders.attack_speed = panel:slider(T("slider.attack_speed"), 0.25, 5.0, cfg.attack_speed, function(v)
             cfg.attack_speed = v
             save_setting("AttackSpeed", v)
             if cfg.enabled and game.combat.set_attack_speed_scale then
@@ -251,7 +297,7 @@ if panel then
             end
             refresh_labels()
         end)
-        w_sliders.action_speed = panel:slider("Action Animation Speed", 0.25, 5.0, cfg.action_speed, function(v)
+        w_sliders.action_speed = panel:slider(T("slider.action_speed"), 0.25, 5.0, cfg.action_speed, function(v)
             cfg.action_speed = v
             save_setting("ActionSpeed", v)
             if cfg.enabled and game.combat.set_action_speed_scale then
@@ -260,7 +306,7 @@ if panel then
             end
             refresh_labels()
         end)
-        w_sliders.move_speed_stat = panel:slider("Combat Move Speed", 0.25, 5.0, cfg.move_speed_stat, function(v)
+        w_sliders.move_speed_stat = panel:slider(T("slider.move_speed"), 0.25, 5.0, cfg.move_speed_stat, function(v)
             cfg.move_speed_stat = v
             save_setting("MoveSpeedStat", v)
             if cfg.enabled and game.combat.set_move_speed_scale then
@@ -269,12 +315,12 @@ if panel then
             end
             refresh_labels()
         end)
-        w_sliders.hitstop_on_hit = panel:checkbox("Hitstop on Player Hit", cfg.hitstop_on_hit, function(v)
+        w_sliders.hitstop_on_hit = panel:checkbox(T("cb.hitstop"), cfg.hitstop_on_hit, function(v)
             cfg.hitstop_on_hit = (v == true)
             save_setting("HitstopOnHit", cfg.hitstop_on_hit)
             refresh_labels()
         end)
-        w_sliders.hitstop_ms = panel:slider("Hitstop Duration (ms)", 10, 200, cfg.hitstop_ms, function(v)
+        w_sliders.hitstop_ms = panel:slider(T("slider.hitstop_ms"), 10, 200, cfg.hitstop_ms, function(v)
             cfg.hitstop_ms = math.floor(v)
             save_setting("HitstopMs", cfg.hitstop_ms)
             refresh_labels()
@@ -282,8 +328,8 @@ if panel then
         panel:end_section()
     end
 
-    if panel:section("Damage, Stagger & Life Steal", false) then
-        w_sliders.damage_dealt = panel:slider("Damage Dealt", 0.1, 5.0, cfg.damage_dealt, function(v)
+    if panel:section(T("sec.damage"), false) then
+        w_sliders.damage_dealt = panel:slider(T("slider.damage_dealt"), 0.1, 5.0, cfg.damage_dealt, function(v)
             cfg.damage_dealt = v
             save_setting("DamageDealt", v)
             if cfg.enabled and game.combat.set_damage_dealt_scale then
@@ -291,7 +337,7 @@ if panel then
                 if ok and res == true then stats.applied_changes = true end
             end
         end)
-        w_sliders.damage_taken = panel:slider("Damage Taken", 0.1, 3.0, cfg.damage_taken, function(v)
+        w_sliders.damage_taken = panel:slider(T("slider.damage_taken"), 0.1, 3.0, cfg.damage_taken, function(v)
             cfg.damage_taken = v
             save_setting("DamageTaken", v)
             if cfg.enabled and game.combat.set_damage_taken_scale and not is_godmode_zero_damage() then
@@ -299,7 +345,7 @@ if panel then
                 if ok and res == true then stats.applied_changes = true end
             end
         end)
-        w_sliders.knockback_scale = panel:slider("Knockback Scale", 0.0, 4.0, cfg.knockback_scale, function(v)
+        w_sliders.knockback_scale = panel:slider(T("slider.knockback"), 0.0, 4.0, cfg.knockback_scale, function(v)
             cfg.knockback_scale = v
             save_setting("KnockbackScale", v)
             if cfg.enabled and game.combat.set_knockback_scale then
@@ -307,7 +353,7 @@ if panel then
                 if ok and res == true then stats.applied_changes = true end
             end
         end)
-        w_sliders.life_steal = panel:slider("Life Steal Ratio", 0.0, 0.5, cfg.life_steal, function(v)
+        w_sliders.life_steal = panel:slider(T("slider.life_steal"), 0.0, 0.5, cfg.life_steal, function(v)
             cfg.life_steal = v
             save_setting("LifeSteal", v)
             if cfg.enabled and game.combat.set_life_steal then
@@ -315,7 +361,7 @@ if panel then
                 if ok and res == true then stats.applied_changes = true end
             end
         end)
-        w_sliders.groggy_scale = panel:slider("Groggy / Stagger Scale", 0.1, 5.0, cfg.groggy_scale, function(v)
+        w_sliders.groggy_scale = panel:slider(T("slider.groggy"), 0.1, 5.0, cfg.groggy_scale, function(v)
             cfg.groggy_scale = v
             save_setting("GroggyScale", v)
             if cfg.enabled and game.combat.set_groggy_scale then
@@ -326,8 +372,8 @@ if panel then
         panel:end_section()
     end
 
-    if panel:section("Regen & Mobility", false) then
-        w_sliders.hp_regen = panel:slider("HP Regen Scale", 0.0, 5.0, cfg.hp_regen, function(v)
+    if panel:section(T("sec.regen"), false) then
+        w_sliders.hp_regen = panel:slider(T("slider.hp_regen"), 0.0, 5.0, cfg.hp_regen, function(v)
             cfg.hp_regen = v
             save_setting("HpRegenScale", v)
             if cfg.enabled and game.gameplay.set_hp_regen_scale then
@@ -335,7 +381,7 @@ if panel then
                 if ok and res == true then stats.applied_changes = true end
             end
         end)
-        w_sliders.stam_regen = panel:slider("Stamina Regen Scale", 0.0, 5.0, cfg.stam_regen, function(v)
+        w_sliders.stam_regen = panel:slider(T("slider.stam_regen"), 0.0, 5.0, cfg.stam_regen, function(v)
             cfg.stam_regen = v
             save_setting("StaminaRegenScale", v)
             if cfg.enabled and game.gameplay.set_stamina_regen_scale then
@@ -343,7 +389,7 @@ if panel then
                 if ok and res == true then stats.applied_changes = true end
             end
         end)
-        w_sliders.mp_regen = panel:slider("MP Regen Scale", 0.0, 5.0, cfg.mp_regen, function(v)
+        w_sliders.mp_regen = panel:slider(T("slider.mp_regen"), 0.0, 5.0, cfg.mp_regen, function(v)
             cfg.mp_regen = v
             save_setting("MpRegenScale", v)
             if cfg.enabled and game.gameplay.set_mp_regen_scale then
@@ -355,17 +401,29 @@ if panel then
     end
 
     panel:separator()
-    panel:button("Apply Defaults (1.0x)", function()
+    panel:button(T("btn.defaults"), function()
         reset_defaults()
         refresh_labels()
     end)
     panel:same_line()
-    panel:button("Clear Stat Bonuses", function()
+    panel:button(T("btn.clear_bonuses"), function()
         if game and game.combat and game.combat.clear_stat_bonuses then
             pcall(game.combat.clear_stat_bonuses)
         end
     end)
 end
+
+build_ui()
+
+handles[#handles + 1] = bsx.on("language_changed", function()
+    if not panel then return end
+    panel:set_title(T("panel.title"))
+    panel:clear()
+    build_ui()
+    if has_refreshed then
+        refresh_labels()
+    end
+end)
 
 handles[#handles + 1] = bsx.on("attack_hit", function(e)
     stats.hits = stats.hits + 1

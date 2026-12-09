@@ -1,0 +1,18 @@
+{
+  "_mod_name": "Teleport-Lesezeichen",
+  "panel.title": "Wegpunkte & Lesezeichen",
+  "default.spot_name": "Mein Ort",
+  "default.fallback_name": "Lesezeichen",
+  "input.new_name": "Neuer Name",
+  "btn.save_here": "Hier speichern",
+  "input.search": "Suchen",
+  "list.saved_spots": "Gespeicherte Orte",
+  "list.empty_saved": "(keine gespeicherten Lesezeichen)",
+  "list.empty_match": "(keine passenden Lesezeichen)",
+  "btn.teleport": "Auswahl teleportieren",
+  "btn.copy_json": "Teilen-JSON kopieren",
+  "btn.delete": "Löschen",
+  "toast.saved": "Lesezeichen gespeichert: {name}",
+  "toast.warped": "Teleportiert zu {name}",
+  "toast.copied": "Wegpunkt-JSON in Zwischenablage kopiert!"
+}

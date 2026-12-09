@@ -1,6 +1,8 @@
 -- Resume Anywhere: save exact XYZ/world state and restore seamlessly on save loads / restarts.
 -- Covers loading hand-off + terrain streaming hover with a FastLoad-safe fade curtain.
 
+local T = bsx.i18n.load()
+
 local STATE_FILE = "last_location.json"
 local COSAVE_KEY = "ra.state"
 
@@ -23,7 +25,8 @@ local curtain_state = "off" -- "off" | "loading" | "settling" | "fading"
 local curtain_alpha = 0
 local curtain_tween = nil
 local curtain_started = 0.0
-local curtain_label = "Resuming saved location..."
+local curtain_label_key = "curtain.resuming"
+local curtain_label = T("curtain.resuming")
 local settle_start = 0.0
 local settle_min = 0.9
 local settle_max = 5.8
@@ -35,13 +38,59 @@ local nudge_until = 0.0
 local nudge_next_probe = 0.0
 local nudge_count = 0
 
-local panel = bsx.ui and bsx.ui.panel("Resume Anywhere") or nil
+local panel = bsx.ui and bsx.ui.panel(T("panel.title")) or nil
 local status_id, cur_lbl_id, saved_lbl_id
+local status_state = { key = "status.waiting" }
 
-local function set_status(msg)
-    if panel and status_id then
-        panel:set_text(status_id, tostring(msg):sub(1, 120))
+local function clamp_utf8(s, max_b)
+    s = tostring(s or "")
+    if #s <= max_b then return s end
+    local i = max_b
+    while i > 0 do
+        local b = string.byte(s, i)
+        if b < 0x80 or b >= 0xC0 then
+            local seq = (b >= 0xF0 and 4) or (b >= 0xE0 and 3) or (b >= 0xC0 and 2) or 1
+            return string.sub(s, 1, (i + seq - 1 <= max_b) and (i + seq - 1) or (i - 1))
+        end
+        i = i - 1
     end
+    return ""
+end
+
+local function source_label(src)
+    if src == "Disk" then return T("src.disk") end
+    if src == "CoSave" then return T("src.cosave") end
+    if src == "CoSave+Disk" then return T("src.cosave_disk") end
+    if src == "Memory" then return T("src.memory") end
+    if src == "CoSave (loading)" then return T("src.cosave_loading") end
+    if src == "none" then return T("src.none") end
+    return tostring(src or "")
+end
+
+local function render_status_text()
+    local st = status_state
+    local vars = nil
+    if st.vars then
+        vars = {}
+        for k, v in pairs(st.vars) do vars[k] = v end
+        if st.raw_source ~= nil then vars.source = source_label(st.raw_source) end
+        if st.raw_snap ~= nil then vars.snap = st.raw_snap and T("bool.yes") or T("bool.no") end
+    elseif st.raw_source ~= nil or st.raw_snap ~= nil then
+        vars = {
+            source = st.raw_source ~= nil and source_label(st.raw_source) or nil,
+            snap = st.raw_snap ~= nil and (st.raw_snap and T("bool.yes") or T("bool.no")) or nil,
+        }
+    end
+    return clamp_utf8(T(st.key, vars), 120)
+end
+
+local function set_status_state(key, vars, raw_source, raw_snap)
+    status_state = { key = key, vars = vars, raw_source = raw_source, raw_snap = raw_snap }
+    local text = render_status_text()
+    if panel and status_id then
+        panel:set_text(status_id, text)
+    end
+    return text
 end
 
 local function is_finite(v)
@@ -68,7 +117,7 @@ end
 
 local function toast(msg, level)
     if bsx.ui and bsx.ui.toast then
-        bsx.ui.toast(tostring(msg):sub(1, 120), { level = level or "info", duration_ms = 2400 })
+        bsx.ui.toast(clamp_utf8(msg, 120), { level = level or "info", duration_ms = 2400 })
     end
 end
 
@@ -113,7 +162,7 @@ local function clear_curtain()
     if bsx.draw then pcall(bsx.draw.clear) end
 end
 
-local function start_loading_curtain(subtitle)
+local function start_loading_curtain(subtitle_key)
     if not fade_curtain or not bsx.draw then return end
     if curtain_tween then
         pcall(function() curtain_tween:off() end)
@@ -122,7 +171,8 @@ local function start_loading_curtain(subtitle)
     curtain_state = "loading"
     curtain_alpha = 255
     curtain_started = os.clock()
-    curtain_label = subtitle or "Resuming saved location..."
+    curtain_label_key = subtitle_key or "curtain.resuming"
+    curtain_label = T(curtain_label_key)
     draw_curtain(255, curtain_label)
 end
 
@@ -169,21 +219,35 @@ local function update_coord_labels(pos)
     if not panel then return end
     if cur_lbl_id then
         if pos then
-            panel:set_text(cur_lbl_id, string.format("Current: (%.1f, %.1f, %.1f)", pos.x, pos.y, pos.z))
+            panel:set_text(cur_lbl_id, clamp_utf8(T("coord.cur", {
+                x = string.format("%.1f", pos.x),
+                y = string.format("%.1f", pos.y),
+                z = string.format("%.1f", pos.z),
+            }), 120))
         else
-            panel:set_text(cur_lbl_id, "Current: waiting for world...")
+            panel:set_text(cur_lbl_id, T("coord.cur_waiting"))
         end
     end
     if saved_lbl_id then
         if last_saved then
-            local d_str = ""
             if pos then
-                d_str = string.format(" | dist=%.1fm", dist3(pos, last_saved))
+                panel:set_text(saved_lbl_id, clamp_utf8(T("coord.saved_dist", {
+                    source = source_label(last_source),
+                    x = string.format("%.1f", last_saved.x),
+                    y = string.format("%.1f", last_saved.y),
+                    z = string.format("%.1f", last_saved.z),
+                    dist = string.format("%.1f", dist3(pos, last_saved)),
+                }), 120))
+            else
+                panel:set_text(saved_lbl_id, clamp_utf8(T("coord.saved", {
+                    source = source_label(last_source),
+                    x = string.format("%.1f", last_saved.x),
+                    y = string.format("%.1f", last_saved.y),
+                    z = string.format("%.1f", last_saved.z),
+                }), 120))
             end
-            panel:set_text(saved_lbl_id, string.format("Saved [%s]: (%.1f, %.1f, %.1f)%s",
-                last_source, last_saved.x, last_saved.y, last_saved.z, d_str))
         else
-            panel:set_text(saved_lbl_id, "Saved: none yet")
+            panel:set_text(saved_lbl_id, T("coord.saved_none"))
         end
     end
 end
@@ -245,8 +309,7 @@ local function save_now(manual)
     local pos, p_err = game.player_position()
     if not pos or not is_finite(pos.x) or not is_finite(pos.y) or not is_finite(pos.z) then
         if manual then
-            local msg = "Position unavailable: " .. tostring(p_err)
-            set_status(msg)
+            local msg = set_status_state("status.pos_unavailable", { err = tostring(p_err) })
             toast(msg, "warn")
         end
         return false
@@ -287,7 +350,7 @@ local function save_now(manual)
     local payload, enc_err = bsx.json.encode(snap)
     if not payload then
         if manual then
-            set_status("Encode failed: " .. tostring(enc_err))
+            set_status_state("status.encode_failed", { err = tostring(enc_err) })
         end
         return false
     end
@@ -307,13 +370,17 @@ local function save_now(manual)
     last_source = wrote_cosave and "CoSave+Disk" or (wrote_disk and "Disk" or "Memory")
     update_coord_labels(pos)
 
+    local xyz_vars = {
+        x = string.format("%.1f", snap.x),
+        y = string.format("%.1f", snap.y),
+        z = string.format("%.1f", snap.z),
+    }
     if manual then
-        local msg = string.format("Saved (%s): %.1f, %.1f, %.1f", last_source, snap.x, snap.y, snap.z)
-        set_status(msg)
+        local msg = set_status_state("status.saved", xyz_vars, last_source)
         toast(msg, "ok")
-        bsx.log("RESUME_ANYWHERE_SAVED " .. msg)
+        bsx.log(string.format("RESUME_ANYWHERE_SAVED Saved (%s): %.1f, %.1f, %.1f", last_source, snap.x, snap.y, snap.z))
     else
-        set_status(string.format("Auto-tracked (%s) at %.1f, %.1f, %.1f", last_source, snap.x, snap.y, snap.z))
+        set_status_state("status.auto_tracked", xyz_vars, last_source)
     end
     return true
 end
@@ -323,8 +390,8 @@ local function restore_now(from_load)
     local saved, src = load_saved()
     if not saved then
         if not from_load then
-            set_status("No saved coordinates yet (press Ctrl+F6 first)")
-            toast("No saved coordinates yet", "warn")
+            set_status_state("status.no_saved")
+            toast(T("toast.no_saved"), "warn")
         end
         return "skip", false, "no saved spot"
     end
@@ -333,16 +400,16 @@ local function restore_now(from_load)
     if from_load then
         local cut = game.in_cutscene and game.in_cutscene()
         if cut then
-            set_status("Auto-resume skipped (cutscene active)")
+            set_status_state("status.skip_cutscene")
             return "skip", false, "cutscene"
         end
         local ps = game.player_state and game.player_state() or nil
         if ps and (ps.dead or ps.in_cutscene or ps.in_movie) then
-            set_status("Auto-resume skipped (player dead or in cutscene)")
+            set_status_state("status.skip_dead")
             return "skip", false, "dead or movie"
         end
         if pos and dist3(pos, saved) < 5.0 then
-            set_status("Already within 5m of saved spot (" .. src .. ")")
+            set_status_state("status.already_near", nil, src)
             return "skip", false, "already there"
         end
     end
@@ -359,10 +426,9 @@ local function restore_now(from_load)
 
     local ok, err = game.world.teleport(saved.x, target_y, saved.z, saved.yaw_deg, use_snap)
     if not ok then
-        local msg = "Teleport blocked: " .. tostring(err)
-        set_status(msg)
+        local msg = set_status_state("status.tp_blocked", { err = tostring(err) })
         if not from_load then toast(msg, "warn") end
-        bsx.log("Resume Anywhere: " .. msg)
+        bsx.log("Resume Anywhere: Teleport blocked: " .. tostring(err))
         return "retry", use_snap, msg
     end
 
@@ -379,9 +445,11 @@ local function restore_now(from_load)
         pcall(game.world.set_weather, saved.weather)
     end
 
-    local msg = string.format("Resumed (%s, snap=%s) -> (%.1f, %.1f, %.1f)",
-        src, tostring(use_snap), saved.x, target_y, saved.z)
-    set_status(msg)
+    local msg = set_status_state("status.resumed", {
+        x = string.format("%.1f", saved.x),
+        y = string.format("%.1f", target_y),
+        z = string.format("%.1f", saved.z),
+    }, src, use_snap)
     if not from_load or not fade_curtain then
         toast(msg, "ok")
     end
@@ -395,7 +463,8 @@ local function begin_settle(use_snap, saved)
     if not fade_curtain or not bsx.draw then return end
     curtain_state = "settling"
     curtain_alpha = 255
-    curtain_label = "Settling terrain at saved spot..."
+    curtain_label_key = "curtain.settling"
+    curtain_label = T(curtain_label_key)
     settle_start = os.clock()
     settle_min = use_snap and 1.6 or 0.9
     settle_max = use_snap and 7.5 or 2.8
@@ -417,52 +486,68 @@ local function clear_saved()
         pcall(bsx.save.set, COSAVE_KEY, "")
     end
     update_coord_labels(game.player_position())
-    set_status("Cleared saved coordinates")
-    toast("Cleared saved location", "info")
+    set_status_state("status.cleared")
+    toast(T("toast.cleared"), "info")
 end
 
-if panel then
-    panel:set_theme({ accent = "#D7263D", child_bg = "#141318" })
-    status_id = panel:text("Waiting for world_ready...")
-    cur_lbl_id = panel:text("Current: waiting for world...")
-    saved_lbl_id = panel:text("Saved: none yet")
+local function build_panel()
+    if not panel then return end
+    status_id = panel:text(render_status_text())
+    cur_lbl_id = panel:text(T("coord.cur_waiting"))
+    saved_lbl_id = panel:text(T("coord.saved_none"))
     panel:separator()
-    panel:button("Save Now (Ctrl+F6)", function() save_now(true) end)
+    panel:button(T("btn.save_now"), function() save_now(true) end)
     panel:same_line()
-    panel:button("Teleport Now (Ctrl+F7)", function() restore_now(false) end)
+    panel:button(T("btn.tp_now"), function() restore_now(false) end)
     panel:same_line()
-    panel:button("Clear Saved", clear_saved)
+    panel:button(T("btn.clear"), clear_saved)
     panel:separator()
-    panel:checkbox("Auto-track position on interval (overwrites saved spot)", auto_save, function(v)
+    panel:checkbox(T("check.auto_save"), auto_save, function(v)
         auto_save = (v == true)
         persist_cfg("AutoSave", auto_save)
     end)
-    panel:checkbox("Auto-resume on save load / restart only", auto_resume, function(v)
+    panel:checkbox(T("check.auto_resume"), auto_resume, function(v)
         auto_resume = (v == true)
         persist_cfg("AutoResume", auto_resume)
     end)
-    panel:checkbox("Seamless fade curtain while resuming", fade_curtain, function(v)
+    panel:checkbox(T("check.fade_curtain"), fade_curtain, function(v)
         fade_curtain = (v == true)
         persist_cfg("FadeCurtain", fade_curtain)
         if not fade_curtain then clear_curtain() end
     end)
-    panel:checkbox("Safe ground & rock snap on resume", snap_to_ground, function(v)
+    panel:checkbox(T("check.snap_ground"), snap_to_ground, function(v)
         snap_to_ground = (v == true)
         persist_cfg("SnapToGround", snap_to_ground)
     end)
-    panel:checkbox("Also restore saved time of day", restore_time, function(v)
+    panel:checkbox(T("check.restore_time"), restore_time, function(v)
         restore_time = (v == true)
         persist_cfg("RestoreTime", restore_time)
     end)
-    panel:checkbox("Also restore saved weather", restore_weather, function(v)
+    panel:checkbox(T("check.restore_weather"), restore_weather, function(v)
         restore_weather = (v == true)
         persist_cfg("RestoreWeather", restore_weather)
     end)
-    panel:slider("Auto-track interval (seconds)", 2, 30, interval_sec, function(v)
+    panel:slider(T("slider.interval"), 2, 30, interval_sec, function(v)
         interval_sec = math.floor(v)
         persist_cfg("IntervalSec", interval_sec)
     end)
 end
+
+if panel then
+    panel:set_theme({ accent = "#D7263D", child_bg = "#141318" })
+    build_panel()
+end
+
+bsx.on("language_changed", function()
+    curtain_label = T(curtain_label_key)
+    if panel then
+        panel:set_title(T("panel.title"))
+        panel:clear()
+        build_panel()
+        local pos = world_up and game.player_position() or nil
+        update_coord_labels(pos)
+    end
+end)
 
 pcall(bsx.hotkey, "Ctrl+F6", function() save_now(true) end)
 pcall(bsx.hotkey, "Ctrl+F7", function() restore_now(false) end)
@@ -470,14 +555,14 @@ pcall(bsx.hotkey, "Ctrl+F7", function() restore_now(false) end)
 bsx.on("save_load", function(e)
     if e and e.replayed then return end
     if auto_resume and fade_curtain and load_saved() then
-        start_loading_curtain("Resuming saved location...")
+        start_loading_curtain("curtain.resuming")
     end
 end)
 
 bsx.on("save_loaded", function(e)
     if e and e.replayed then return end
     if auto_resume and fade_curtain and curtain_state == "off" and load_saved() then
-        start_loading_curtain("Resuming saved location...")
+        start_loading_curtain("curtain.resuming")
     end
     update_coord_labels(game.player_position())
 end)
@@ -495,7 +580,7 @@ bsx.on("world_ready", function(e)
     update_coord_labels(game.player_position())
     if not is_save_load then
         clear_curtain()
-        set_status("Fast-travel/zone load (auto-resume skipped)")
+        set_status_state("status.fast_travel_skip")
         return
     end
 
@@ -509,7 +594,7 @@ bsx.on("world_ready", function(e)
         begin_settle(use_snap, saved_or_why)
     elseif status == "retry" then
         if fade_curtain and curtain_state == "off" then
-            start_loading_curtain("Resuming saved location...")
+            start_loading_curtain("curtain.resuming")
         end
         bsx.after(300, function()
             if not world_up or load_gen ~= my_gen then return end
@@ -529,7 +614,7 @@ bsx.on("title_screen", function()
     world_up = false
     nudge_target = nil
     clear_curtain()
-    set_status("At title screen")
+    set_status_state("status.title_screen")
 end)
 
 bsx.on("frame", function()
@@ -588,7 +673,7 @@ bsx.on("frame", function()
                 last_y = pos.y
             end
             if settled or elapsed >= settle_max then
-                toast("Resumed saved location", "ok")
+                toast(T("toast.resumed"), "ok")
                 fade_out_curtain(0.5)
             end
         end

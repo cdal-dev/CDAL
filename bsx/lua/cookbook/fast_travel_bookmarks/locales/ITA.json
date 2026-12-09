@@ -1,0 +1,18 @@
+{
+  "_mod_name": "Segnalibri teletrasporto",
+  "panel.title": "Waypoint e segnalibri",
+  "default.spot_name": "Il mio punto",
+  "default.fallback_name": "Segnalibro",
+  "input.new_name": "Nuovo nome",
+  "btn.save_here": "Salva qui",
+  "input.search": "Cerca",
+  "list.saved_spots": "Punti salvati",
+  "list.empty_saved": "(nessun segnalibro salvato)",
+  "list.empty_match": "(nessun segnalibro corrispondente)",
+  "btn.teleport": "Teletrasporta al selezionato",
+  "btn.copy_json": "Copia JSON condivisibile",
+  "btn.delete": "Elimina",
+  "toast.saved": "Segnalibro salvato: {name}",
+  "toast.warped": "Teletrasportato a {name}",
+  "toast.copied": "JSON del waypoint copiato negli appunti!"
+}

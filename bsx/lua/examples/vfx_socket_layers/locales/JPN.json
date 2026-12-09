@@ -1,0 +1,10 @@
+{
+  "_mod_name": "VFXソケットレイヤー",
+  "panel.title": "VFXソケットレイヤー",
+  "status.line": "状態: {status}",
+  "status.waiting_world": "world_ready を待機中...",
+  "status.waiting_player": "プレイヤーアクターを待機中...",
+  "status.attached": "{count}/3 レイヤー装着済み ({s1}, {s2}, {s3})",
+  "btn.attach": "3レイヤー装着",
+  "btn.clear": "レイヤークリア"
+}

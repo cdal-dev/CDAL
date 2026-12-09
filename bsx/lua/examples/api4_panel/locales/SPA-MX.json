@@ -1,0 +1,13 @@
+{
+  "_mod_name": "Panel Overlay API 4",
+  "ui.title": "Panel en vivo API 4",
+  "status.waiting": "Esperando el mundo...",
+  "status.world_ready": "Mundo listo | {line}",
+  "status.snapshot_unavail": "Captura no disponible: {why}",
+  "status.hp": "HP: {cur} / {max} (actores={actors})",
+  "status.hp_unavail": "HP no disponible: {why}",
+  "status.no_controlled": "Sin actor controlado en la captura",
+  "btn.refresh": "Actualizar y log",
+  "opt.auto_refresh": "Actualización automática",
+  "opt.poll_seconds": "Intervalo (seg)"
+}

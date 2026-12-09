@@ -1,0 +1,12 @@
+{
+  "_mod_name": "Луч-привязка VFX",
+  "panel.title": "Луч-привязка VFX",
+  "status.line": "Статус: {status}",
+  "status.waiting_world": "Ожидание world_ready...",
+  "status.unavailable": "Функция луча-привязки недоступна",
+  "status.waiting_player": "Ожидание актора игрока...",
+  "status.spawn_failed": "Сбой создания луча: {err}",
+  "status.active": "Луч {src} -> {target}:{bone}",
+  "btn.respawn": "Пересоздать луч",
+  "btn.stop": "Остановить луч"
+}

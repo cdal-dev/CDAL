@@ -277,10 +277,92 @@ void hdr_tests() {
     CHECK(!f.r.descriptors[62] && !f.r.descriptors[63]);
     CHECK(f.r.hdr_ui_rtv.ptr == 0 && f.r.hdr_srv_gpu.ptr == 0);
 }
+struct FakeSrvHeap final : ID3D12DescriptorHeap {
+    ULONG refs = 1;
+    SIZE_T cpu_base = 0x10000;
+    UINT64 gpu_base = 0x20000;
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID, void** out) override { *out = this; AddRef(); return S_OK; }
+    ULONG STDMETHODCALLTYPE AddRef() override { return ++refs; }
+    ULONG STDMETHODCALLTYPE Release() override { CHECK(refs); return --refs; }
+    HRESULT STDMETHODCALLTYPE GetPrivateData(REFGUID, UINT*, void*) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE SetPrivateData(REFGUID, UINT, const void*) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE SetPrivateDataInterface(REFGUID, const IUnknown*) override { return E_NOTIMPL; }
+    HRESULT STDMETHODCALLTYPE SetName(LPCWSTR) override { return S_OK; }
+    HRESULT STDMETHODCALLTYPE GetDevice(REFIID, void**) override { return E_NOTIMPL; }
+    D3D12_DESCRIPTOR_HEAP_DESC STDMETHODCALLTYPE GetDesc() override { return {}; }
+    D3D12_CPU_DESCRIPTOR_HANDLE STDMETHODCALLTYPE GetCPUDescriptorHandleForHeapStart() override {
+        return D3D12_CPU_DESCRIPTOR_HANDLE{cpu_base};
+    }
+    D3D12_GPU_DESCRIPTOR_HANDLE STDMETHODCALLTYPE GetGPUDescriptorHandleForHeapStart() override {
+        return D3D12_GPU_DESCRIPTOR_HANDLE{gpu_base};
+    }
+};
+void font_rebuild_tests() {
+    // 1. Live font profile switch with GPU fence timeout abandons cleanly without touching ImGui.
+    {
+        Fixture f;
+        f.own_gpu(1);
+        f.r.event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+        f.fence.methods[9] = reinterpret_cast<void*>(+[](Fake*, UINT64, HANDLE) -> HRESULT { return S_OK; });
+        f.r.dx_ready = true;
+        f.r.draw_ready = true;
+        f.r.context = reinterpret_cast<ImGuiContext*>(1);
+        FakeSrvHeap heap;
+        f.r.srv = &heap;
+        f.r.loaded_font_profile = FontProfile::Base;
+        f.a.locale.display_index = locale_index_from_code("JPN");
+        CHECK(!f.r.rebuild_fonts_if_needed());
+        CHECK(f.r.gpu_abandoned && !f.r.draw_ready && f.a.off);
+        f.r.context = nullptr;
+        f.r.dx_ready = false;
+        f.r.srv.Reset();
+        CloseHandle(f.r.event);
+        f.r.event = nullptr;
+    }
+    // 2. Live font profile switch with device removed retires GPU cleanly.
+    {
+        Fixture f;
+        f.own_gpu(0);
+        f.device.methods[37] = reinterpret_cast<void*>(+[](Fake*) -> HRESULT { return DXGI_ERROR_DEVICE_REMOVED; });
+        f.r.dx_ready = true;
+        f.r.draw_ready = true;
+        f.r.context = reinterpret_cast<ImGuiContext*>(1);
+        FakeSrvHeap heap;
+        f.r.srv = &heap;
+        f.r.loaded_font_profile = FontProfile::Base;
+        f.a.locale.display_index = locale_index_from_code("KOR");
+        CHECK(!f.r.rebuild_fonts_if_needed());
+        CHECK(f.a.off && !f.r.draw_ready);
+        f.r.context = nullptr;
+        f.r.dx_ready = false;
+        f.r.srv.Reset();
+    }
+    // 3. Repeated font SRV descriptor alloc/free stays balanced and never collides with HDR or Lua texture slots.
+    {
+        Fixture f;
+        FakeSrvHeap heap;
+        f.r.srv = &heap;
+        f.r.descriptor_size = 32;
+        f.r.descriptors[1] = true;  // simulated Lua texture
+        f.r.descriptors[62] = true; // HDR UI SRV
+        f.r.descriptors[63] = true; // HDR BG SRV
+        ImGui_ImplDX12_InitInfo info = f.r.make_dx12_init_info(2, DXGI_FORMAT_R8G8B8A8_UNORM);
+        for (int iter = 0; iter < 12; ++iter) {
+            D3D12_CPU_DESCRIPTOR_HANDLE cpu{};
+            D3D12_GPU_DESCRIPTOR_HANDLE gpu{};
+            info.SrvDescriptorAllocFn(&info, &cpu, &gpu);
+            CHECK(cpu.ptr == heap.cpu_base && gpu.ptr == heap.gpu_base);
+            CHECK(f.r.descriptors[0] && f.r.descriptors[1] && f.r.descriptors[62] && f.r.descriptors[63]);
+            info.SrvDescriptorFreeFn(&info, cpu, gpu);
+            CHECK(!f.r.descriptors[0] && f.r.descriptors[1] && f.r.descriptors[62] && f.r.descriptors[63]);
+        }
+        f.r.srv.Reset();
+    }
+}
 }
 int main() {
     try {
-        resize_tests(); present_tests(); replacement_tests(); forwarding_tests(); creation_tests(); hdr_tests();
+        resize_tests(); present_tests(); replacement_tests(); forwarding_tests(); creation_tests(); hdr_tests(); font_rebuild_tests();
         std::cout << "PASS native forwarding: exact args/HRESULT, resize cleanup failure/throw/timeout, Present1 parameters, scoped buffer refs, replacement releases old chain, HDR classification and composite shaders\n";
         return 0;
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

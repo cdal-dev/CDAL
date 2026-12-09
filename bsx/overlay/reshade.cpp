@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "overlay.hpp"
+#include "bidi_arabic.hpp"
 #include "hotkey_capture.hpp"
 #include "item_width.hpp"
 #include <algorithm>
@@ -86,6 +87,34 @@ void draw(reshade::api::effect_runtime* runtime) {
             }
         }
         if (!menu_open && !want_hud && !want_toasts && !want_draws) return;
+        // Probe ReShade's active ImGui font for representative glyphs of the active language.
+        // ReShade owns its own font atlas (ReShade.ini); fall back Overlay chrome to ENG if missing.
+        {
+            const uint32_t probe_cp = probe_codepoint_for_locale(app->locale.active_index);
+            bool need_fallback = false;
+            if (probe_cp != 0u && table->GetFont && table->ImFont_FindGlyphNoFallback) {
+                ImFont* cur_font = table->GetFont();
+                need_fallback = !cur_font ||
+                    table->ImFont_FindGlyphNoFallback(cur_font, static_cast<ImWchar>(probe_cp)) == nullptr;
+            }
+            if (need_fallback) {
+                if (!app->locale.reshade_glyph_fallback) {
+                    app->locale.reshade_glyph_fallback = true;
+                    app->locale.display_index = 0u;
+                    app->force_refresh.store(true, std::memory_order_release);
+                    if (!app->locale.reshade_fallback_logged) {
+                        app->locale.reshade_fallback_logged = true;
+                        const std::string msg = "ReShade font lacks glyphs for " + app->locale.active_code +
+                            "; showing English in BSX Overlay (set a Unicode/CJK font in ReShade.ini).";
+                        app->log(msg.c_str());
+                    }
+                }
+            } else if (app->locale.reshade_glyph_fallback) {
+                app->locale.reshade_glyph_fallback = false;
+                app->locale.display_index = app->locale.active_index;
+                app->force_refresh.store(true, std::memory_order_release);
+            }
+        }
         if (menu_interactive) {
             runtime->block_input_next_frame();
             CURSORINFO ci{sizeof ci};
@@ -99,21 +128,21 @@ void draw(reshade::api::effect_runtime* runtime) {
             }
         }
         const WidgetsV1 widgets{
-            [](const char* text) { table->TextUnformatted(text, nullptr); },
+            [](const char* text) { table->TextUnformatted(shape_imgui_text(text).c_str(), nullptr); },
             [] { table->Separator(); },
-            [](const char* label) { return table->CollapsingHeader(label, ImGuiTreeNodeFlags_DefaultOpen); },
+            [](const char* label) { return table->CollapsingHeader(shape_imgui_label(label).c_str(), ImGuiTreeNodeFlags_DefaultOpen); },
             [](char* data, size_t size) { return table->InputText("##console", data, size, ImGuiInputTextFlags_EnterReturnsTrue, nullptr, nullptr); },
-            [](const char* label) { return table->Button(label, ImVec2(0, 0)); },
-            [](const char* label, bool* value) { return table->Checkbox(label, value); },
-            [](const char* label, float* value, float lo, float hi) { fit_labeled_item_width(label); return table->SliderFloat(label, value, lo, hi, "%.2f", 0); },
+            [](const char* label) { return table->Button(shape_imgui_label(label).c_str(), ImVec2(0, 0)); },
+            [](const char* label, bool* value) { return table->Checkbox(shape_imgui_label(label).c_str(), value); },
+            [](const char* label, float* value, float lo, float hi) { const auto s = shape_imgui_label(label); fit_labeled_item_width(s.c_str()); return table->SliderFloat(s.c_str(), value, lo, hi, "%.2f", 0); },
             [](int id) { table->PushID4(id); },
             [] { table->PopID(); },
             [] { table->SameLine(0.0f, -1.0f); },
-            [](float frac, const char* ov) { table->ProgressBar(frac, ImVec2(-1.0f, 0.0f), ov && ov[0] ? ov : nullptr); },
-            [](const char* label, int* cur, const char* items_nul) { fit_labeled_item_width(label); return table->Combo2(label, cur, items_nul, -1); },
-            [](const char* label, char* data, size_t size) { fit_labeled_item_width(label); return table->InputText(label, data, size, ImGuiInputTextFlags_EnterReturnsTrue, nullptr, nullptr); },
+            [](float frac, const char* ov) { const auto s = shape_imgui_text(ov); table->ProgressBar(frac, ImVec2(-1.0f, 0.0f), (ov && ov[0]) ? s.c_str() : nullptr); },
+            [](const char* label, int* cur, const char* items_nul) { const auto s = shape_imgui_label(label); const auto si = shape_imgui_items_nul(items_nul); fit_labeled_item_width(s.c_str()); return table->Combo2(s.c_str(), cur, si.c_str(), -1); },
+            [](const char* label, char* data, size_t size) { const auto s = shape_imgui_label(label); fit_labeled_item_width(s.c_str()); return table->InputText(s.c_str(), data, size, ImGuiInputTextFlags_EnterReturnsTrue, nullptr, nullptr); },
             [](const char* label, bool default_open) {
-                return table->CollapsingHeader(label, default_open ? ImGuiTreeNodeFlags_DefaultOpen : 0);
+                return table->CollapsingHeader(shape_imgui_label(label).c_str(), default_open ? ImGuiTreeNodeFlags_DefaultOpen : 0);
             },
             nullptr,
             [](char* data, size_t size, bool (*on_hist)(char*, size_t, int, void*), void* user) {
@@ -139,8 +168,9 @@ void draw(reshade::api::effect_runtime* runtime) {
                     out, cap, cancelled, cleared);
             },
             [](const char* label, float col[4]) {
-                fit_labeled_item_width(label);
-                return table->ColorEdit4 && table->ColorEdit4(label, col, 0);
+                const auto s = shape_imgui_label(label);
+                fit_labeled_item_width(s.c_str());
+                return table->ColorEdit4 && table->ColorEdit4(s.c_str(), col, 0);
             },
             [](const char* str_id) {
                 return table->BeginTabBar && table->BeginTabBar(str_id, 0);
@@ -149,7 +179,7 @@ void draw(reshade::api::effect_runtime* runtime) {
                 if (table->EndTabBar) table->EndTabBar();
             },
             [](const char* label) {
-                return table->BeginTabItem && table->BeginTabItem(label, nullptr, 0);
+                return table->BeginTabItem && table->BeginTabItem(shape_imgui_label(label).c_str(), nullptr, 0);
             },
             [] {
                 if (table->EndTabItem) table->EndTabItem();
@@ -162,7 +192,7 @@ void draw(reshade::api::effect_runtime* runtime) {
                 if (table->EndChild) table->EndChild();
             },
             [](const char* label, bool selected) {
-                return table->Selectable && table->Selectable(label, selected, 0, ImVec2(0, 0));
+                return table->Selectable && table->Selectable(shape_imgui_label(label).c_str(), selected, 0, ImVec2(0, 0));
             },
             [](float width) {
                 if (table->SetNextItemWidth) table->SetNextItemWidth(width);
@@ -177,19 +207,21 @@ void draw(reshade::api::effect_runtime* runtime) {
                 if (table->EndTooltip) table->EndTooltip();
             },
             [](const char* label, bool default_open) {
-                return table->TreeNodeEx && table->TreeNodeEx(label, default_open ? ImGuiTreeNodeFlags_DefaultOpen : 0);
+                return table->TreeNodeEx && table->TreeNodeEx(shape_imgui_label(label).c_str(), default_open ? ImGuiTreeNodeFlags_DefaultOpen : 0);
             },
             [] {
                 if (table->TreePop) table->TreePop();
             },
             [](const char* label, float* v, float speed, float vmin, float vmax) {
-                fit_labeled_item_width(label);
-                return table->DragFloat && table->DragFloat(label, v, speed, vmin, vmax, "%.2f", 0);
+                const auto s = shape_imgui_label(label);
+                fit_labeled_item_width(s.c_str());
+                return table->DragFloat && table->DragFloat(s.c_str(), v, speed, vmin, vmax, "%.2f", 0);
             },
             [](const char* label, char* buf, size_t cap, float height) {
-                fit_labeled_item_width(label);
+                const auto s = shape_imgui_label(label);
+                fit_labeled_item_width(s.c_str());
                 return table->InputTextMultiline &&
-                    table->InputTextMultiline(label, buf, cap, ImVec2(0.0f, height), 0, nullptr, nullptr);
+                    table->InputTextMultiline(s.c_str(), buf, cap, ImVec2(0.0f, height), 0, nullptr, nullptr);
             },
             [](const char* str_id, int columns) {
                 return table->BeginTable && table->BeginTable(str_id, columns,
@@ -206,18 +238,19 @@ void draw(reshade::api::effect_runtime* runtime) {
                 return table->TableNextColumn && table->TableNextColumn();
             },
             [](const char* label) {
-                if (table->TableSetupColumn) table->TableSetupColumn(label, 0, 0.0f, 0);
+                if (table->TableSetupColumn) table->TableSetupColumn(shape_imgui_label(label).c_str(), 0, 0.0f, 0);
             },
             [] {
                 if (table->TableHeadersRow) table->TableHeadersRow();
             },
             [](const char* text, const float col[4]) {
+                const auto s = shape_imgui_text(text);
                 if (col && table->PushStyleColor2 && table->PopStyleColor) {
                     table->PushStyleColor2(ImGuiCol_Text, ImVec4(col[0], col[1], col[2], col[3]));
-                    table->TextUnformatted(text, nullptr);
+                    table->TextUnformatted(s.c_str(), nullptr);
                     table->PopStyleColor(1);
                 } else {
-                    table->TextUnformatted(text, nullptr);
+                    table->TextUnformatted(s.c_str(), nullptr);
                 }
             },
             [](int idx, const float col[4]) {
@@ -230,12 +263,15 @@ void draw(reshade::api::effect_runtime* runtime) {
                 if (table->PopStyleColor) table->PopStyleColor(count);
             },
             [](const char* label, char* data, size_t size) {
-                fit_labeled_item_width(label);
-                return table->InputText && table->InputText(label, data, size, 0, nullptr, nullptr);
+                const auto s = shape_imgui_label(label);
+                fit_labeled_item_width(s.c_str());
+                return table->InputText && table->InputText(s.c_str(), data, size, 0, nullptr, nullptr);
             },
             [](const char* label, const char* preview) {
-                fit_labeled_item_width(label);
-                return table->BeginCombo && table->BeginCombo(label, preview, 0);
+                const auto s = shape_imgui_label(label);
+                const auto sp = shape_imgui_text(preview);
+                fit_labeled_item_width(s.c_str());
+                return table->BeginCombo && table->BeginCombo(s.c_str(), sp.c_str(), 0);
             },
             [] {
                 if (table->EndCombo) table->EndCombo();
@@ -262,7 +298,9 @@ void draw(reshade::api::effect_runtime* runtime) {
             }
             {
                 ScopedWindowEnd win_guard{true};
-                if (table->Begin("BSX status", menu_play ? nullptr : &open, win_flags)) {
+                const std::string raw_title = std::string(tr(app->locale.display_index, StrId::WindowTitle)) + "###BSX status";
+                const auto win_title = shape_imgui_label(raw_title.c_str());
+                if (table->Begin(win_title.c_str(), menu_play ? nullptr : &open, win_flags)) {
                     ScopedItemWidthClamp clamp(true);
                     replay_ui(*app, widgets);
                 }
@@ -285,7 +323,8 @@ void draw(reshade::api::effect_runtime* runtime) {
                     : (ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                        ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav |
                        ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
-                const bool ok = table->Begin(title, nullptr, flags);
+                const auto shaped = shape_imgui_label(title);
+                const bool ok = table->Begin(shaped.c_str(), nullptr, flags);
                 if (ok && out_x && out_y && table->GetWindowPos) {
                     const ImVec2 pos = table->GetWindowPos();
                     *out_x = pos.x;
@@ -308,12 +347,13 @@ void draw(reshade::api::effect_runtime* runtime) {
                 return ok;
             };
             auto text_line = [](uint32_t level, const char* text) {
+                const auto shaped = shape_imgui_text(text);
                 if (table->PushStyleColor2 && table->PopStyleColor) {
                     table->PushStyleColor2(ImGuiCol_Text, toast_level_color(level));
-                    table->TextUnformatted(text, nullptr);
+                    table->TextUnformatted(shaped.c_str(), nullptr);
                     table->PopStyleColor(1);
                 } else {
-                    table->TextUnformatted(text, nullptr);
+                    table->TextUnformatted(shaped.c_str(), nullptr);
                 }
             };
             auto end_toast = [] { table->End(); };
@@ -342,22 +382,26 @@ void draw(reshade::api::effect_runtime* runtime) {
                 },
                 [](float x, float y, uint32_t col, const char* txt) {
                     auto* dl = table->GetForegroundDrawList(nullptr);
-                    if (dl && table->ImDrawList_AddText) table->ImDrawList_AddText(dl, ImVec2(x, y), col, txt, nullptr);
+                    if (dl && table->ImDrawList_AddText) {
+                        const auto shaped = shape_imgui_text(txt);
+                        table->ImDrawList_AddText(dl, ImVec2(x, y), col, shaped.c_str(), nullptr);
+                    }
                 },
                 [](float x, float y, uint32_t col, float scale, const char* txt) {
                     auto* dl = table->GetForegroundDrawList(nullptr);
                     if (!dl) return;
+                    const auto shaped = shape_imgui_text(txt);
                     if (scale > 0.0f && scale != 1.0f && table->ImDrawList_AddText2 &&
                         table->GetFont && table->GetFontSize) {
                         if (ImFont* font = table->GetFont()) {
                             const float base = table->GetFontSize();
                             if (base > 0.0f) {
-                                table->ImDrawList_AddText2(dl, font, base * scale, ImVec2(x, y), col, txt, nullptr, 0.0f, nullptr);
+                                table->ImDrawList_AddText2(dl, font, base * scale, ImVec2(x, y), col, shaped.c_str(), nullptr, 0.0f, nullptr);
                                 return;
                             }
                         }
                     }
-                    if (table->ImDrawList_AddText) table->ImDrawList_AddText(dl, ImVec2(x, y), col, txt, nullptr);
+                    if (table->ImDrawList_AddText) table->ImDrawList_AddText(dl, ImVec2(x, y), col, shaped.c_str(), nullptr);
                 },
                 [](float x1, float y1, float x2, float y2, float x3, float y3, uint32_t col, bool filled, float th) {
                     auto* dl = table->GetForegroundDrawList(nullptr);
@@ -371,14 +415,16 @@ void draw(reshade::api::effect_runtime* runtime) {
                 [](float x, float y, uint32_t col, float scale, uint8_t, uint8_t text_style, const char* txt) {
                     auto* dl = table->GetForegroundDrawList(nullptr);
                     if (!dl || !txt || !txt[0]) return;
+                    const auto shaped = shape_imgui_text(txt);
+                    const char* draw_txt = shaped.c_str();
                     ImFont* font = table->GetFont ? table->GetFont() : nullptr;
                     const float base = table->GetFontSize ? table->GetFontSize() : 14.0f;
                     const float px = (base > 0.0f ? base : 14.0f) * (scale > 0.0f ? scale : 1.0f);
                     auto emit = [&](float px_x, float px_y, uint32_t c) {
                         if (font && px > 0.0f && table->ImDrawList_AddText2) {
-                            table->ImDrawList_AddText2(dl, font, px, ImVec2(px_x, px_y), c, txt, nullptr, 0.0f, nullptr);
+                            table->ImDrawList_AddText2(dl, font, px, ImVec2(px_x, px_y), c, draw_txt, nullptr, 0.0f, nullptr);
                         } else if (table->ImDrawList_AddText) {
-                            table->ImDrawList_AddText(dl, ImVec2(px_x, px_y), c, txt, nullptr);
+                            table->ImDrawList_AddText(dl, ImVec2(px_x, px_y), c, draw_txt, nullptr);
                         }
                     };
                     if (text_style == BSX_LUA_TEXT_STYLE_SHADOW ||

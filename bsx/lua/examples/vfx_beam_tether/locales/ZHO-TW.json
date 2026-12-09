@@ -1,0 +1,12 @@
+{
+  "_mod_name": "VFX 光束連結",
+  "panel.title": "VFX 光束連結",
+  "status.line": "狀態: {status}",
+  "status.waiting_world": "等待 world_ready...",
+  "status.unavailable": "連結功能無法使用",
+  "status.waiting_player": "等待玩家角色...",
+  "status.spawn_failed": "連結生成失敗: {err}",
+  "status.active": "連結 {src} -> {target}:{bone}",
+  "btn.respawn": "重新生成連結",
+  "btn.stop": "停止連結"
+}

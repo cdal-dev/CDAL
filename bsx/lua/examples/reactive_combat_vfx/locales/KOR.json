@@ -1,0 +1,16 @@
+{
+  "_mod_name": "반응형 전투 VFX",
+  "panel.title": "반응형 전투 VFX",
+  "status.line": "상태: {status}",
+  "status.waiting_world": "world_ready 대기 중...",
+  "status.aura_skipped": "무기 오라 건너뜀: game.vfx.spawn 사용 불가",
+  "status.aura_on": "발도: {socket}에 오라 적용",
+  "status.aura_failed": "무기 오라 생성 실패: {err}",
+  "status.aura_off": "납도: 오라 해제",
+  "status.burst_skipped": "반응 폭발 건너뜀 ({tag}): game.vfx.spawn 사용 불가",
+  "status.burst_ok": "반응 폭발: {tag}",
+  "status.burst_failed": "반응 폭발 실패 ({tag}): {err}",
+  "status.triggered": "발동: {event}",
+  "status.ready": "준비됨 (구독={subs}, world_ready={world_ready})",
+  "btn.toggle_aura": "무기 오라 전환"
+}

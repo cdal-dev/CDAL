@@ -1,0 +1,16 @@
+{
+  "_mod_name": "Reaktywne VFX walki",
+  "panel.title": "Reaktywne VFX walki",
+  "status.line": "Status: {status}",
+  "status.waiting_world": "Oczekiwanie na world_ready...",
+  "status.aura_skipped": "Pominięto aurę broni: game.vfx.spawn niedostępne",
+  "status.aura_on": "Broń dobyta: aura na {socket}",
+  "status.aura_failed": "Błąd tworzenia aury broni: {err}",
+  "status.aura_off": "Broń schowana: aura wyłączona",
+  "status.burst_skipped": "Pominięto rozbłysk ({tag}): game.vfx.spawn niedostępne",
+  "status.burst_ok": "Reaktywny rozbłysk: {tag}",
+  "status.burst_failed": "Błąd rozbłysku ({tag}): {err}",
+  "status.triggered": "Wyzwolono: {event}",
+  "status.ready": "Gotowe (suby={subs}, world_ready={world_ready})",
+  "btn.toggle_aura": "Przełącz aurę broni"
+}

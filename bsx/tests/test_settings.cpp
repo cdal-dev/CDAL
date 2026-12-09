@@ -50,12 +50,23 @@ int main(int argc, char** argv) {
         CHECK(o.get("Overlay", "PinnedAlpha", 78) == 65);
         CHECK(o.warnings.size() == 2);
         CHECK(o.warnings[0].find("expected integer 0..1") != std::string::npos);
-        { std::ofstream f(overlay); f << "[Overlay]\nDefaultTab=Bogus\nKeepVisible=2\nPinnedAlpha=10\n"; }
+        { std::ofstream f(overlay); f << "[Overlay]\nDefaultTab=Bogus\nKeepVisible=2\nPinnedAlpha=10\nLanguage=BadCode\n"; }
         const auto o2 = bsx::settings::read(overlay);
-        CHECK(o2.warnings.size() == 3);
+        CHECK(o2.warnings.size() == 4);
         CHECK(o2.warnings[0].find("expected Mods, Status, Console, Log, All, or 0..4") != std::string::npos);
         CHECK(o2.warnings[1].find("expected integer 0..1") != std::string::npos);
         CHECK(o2.warnings[2].find("expected integer 20..100") != std::string::npos);
+        CHECK(o2.warnings[3].find("expected auto or a game language code") != std::string::npos);
+        { std::ofstream f(core); f << "[BSX]\nLanguage=spa-mx ; Mexican Spanish\n"; }
+        const auto lang_ok = bsx::settings::read(core);
+        CHECK(lang_ok.warnings.empty() && lang_ok.get_string("BSX", "Language", "auto") == "spa-mx");
+        { std::ofstream f(core); f << "[BSX]\nLanguage=Bogus\n"; }
+        const auto lang_bad = bsx::settings::read(core);
+        CHECK(lang_bad.warnings.size() == 1 && lang_bad.warnings[0].find("expected auto or a game language code") != std::string::npos);
+        CHECK(lang_bad.get_string("BSX", "Language", "auto") == "auto");
+        { std::ofstream f(overlay); f << "[Overlay]\nLanguage=JPN\n"; }
+        const auto ov_lang = bsx::settings::read(overlay);
+        CHECK(ov_lang.warnings.empty() && ov_lang.get_string("Overlay", "Language", "auto") == "JPN");
         std::cout << "PASS settings: nearest keys, ranges, approval keys, invalid opt-in fallback\n";
         return 0;
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

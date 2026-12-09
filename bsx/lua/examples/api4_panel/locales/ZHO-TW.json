@@ -1,0 +1,13 @@
+{
+  "_mod_name": "API 4 覆蓋介面面板",
+  "ui.title": "API 4 即時面板",
+  "status.waiting": "正在等待世界...",
+  "status.world_ready": "世界已就緒 | {line}",
+  "status.snapshot_unavail": "快照無法使用: {why}",
+  "status.hp": "HP: {cur} / {max} (角色={actors})",
+  "status.hp_unavail": "HP 無法使用: {why}",
+  "status.no_controlled": "快照中無受控角色",
+  "btn.refresh": "重新整理並寫入紀錄",
+  "opt.auto_refresh": "自動重新整理",
+  "opt.poll_seconds": "輪詢間隔 (秒)"
+}

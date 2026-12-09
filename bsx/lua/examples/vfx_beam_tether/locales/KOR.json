@@ -1,0 +1,12 @@
+{
+  "_mod_name": "VFX 빔 테더",
+  "panel.title": "VFX 빔 테더",
+  "status.line": "상태: {status}",
+  "status.waiting_world": "world_ready 대기 중...",
+  "status.unavailable": "테더 기능 사용 불가",
+  "status.waiting_player": "플레이어 액터 대기 중...",
+  "status.spawn_failed": "테더 생성 실패: {err}",
+  "status.active": "테더 {src} -> {target}:{bone}",
+  "btn.respawn": "테더 재생성",
+  "btn.stop": "테더 중지"
+}

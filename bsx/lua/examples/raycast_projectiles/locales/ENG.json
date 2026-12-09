@@ -1,0 +1,11 @@
+{
+  "_mod_name": "Raycast Projectiles",
+  "panel.title": "Raycast Projectiles",
+  "status.line": "Status: {status}",
+  "status.waiting_world": "Waiting for world_ready...",
+  "status.launched_live": "Launched 4 live raycast projectile demos",
+  "status.launched_mock": "Launched 4 MockWorld raycast projectile demos",
+  "status.waiting_pos": "Waiting for player position...",
+  "status.ok": "OK arc={arc} zones={zones} bounces={bounces} pierces={pierces}",
+  "btn.launch": "Launch Demos"
+}

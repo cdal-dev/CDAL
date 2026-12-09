@@ -1,0 +1,18 @@
+{
+  "_mod_name": "إشارات الانتقال السريع",
+  "panel.title": "نقاط الطريق والإشارات",
+  "default.spot_name": "موقعي",
+  "default.fallback_name": "إشارة",
+  "input.new_name": "اسم جديد",
+  "btn.save_here": "حفظ هنا",
+  "input.search": "بحث",
+  "list.saved_spots": "المواقع المحفوظة",
+  "list.empty_saved": "(لا توجد إشارات محفوظة)",
+  "list.empty_match": "(لا توجد إشارات مطابقة)",
+  "btn.teleport": "انتقال للمحدد",
+  "btn.copy_json": "نسخ JSON للمشاركة",
+  "btn.delete": "حذف",
+  "toast.saved": "تم حفظ الإشارة: {name}",
+  "toast.warped": "تم الانتقال إلى {name}",
+  "toast.copied": "تم نسخ JSON لنقطة الطريق إلى الحافظة!"
+}

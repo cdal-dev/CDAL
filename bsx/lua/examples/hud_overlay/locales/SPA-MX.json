@@ -1,0 +1,22 @@
+{
+  "_mod_name": "Overlay HUD",
+  "ui.title": "Overlay HUD",
+  "sec.master": "Control y tecla rápida",
+  "opt.enabled": "Habilitar lienzo 2D",
+  "opt.toggle_key": "Tecla para alternar overlay",
+  "sec.layers": "Capas",
+  "opt.reticle": "Mira central",
+  "opt.markers": "Etiquetas de actores 3D",
+  "opt.compass": "Barra de brújula",
+  "opt.reticle_radius": "Radio de la mira (px)",
+  "opt.max_actors": "Máx. marcadores 3D",
+  "opt.color_hex": "Color acento #RRGGBBAA",
+  "btn.clear": "Limpiar lienzo ahora",
+  "hud.heading_none": "Rumbo: --",
+  "hud.heading": "Rumbo: {deg} deg",
+  "hud.banner": "BSX HUD | {heading}",
+  "hud.dist": "{dist}m",
+  "hud.actor": "Actor",
+  "toast.enabled": "Overlay HUD habilitado",
+  "toast.disabled": "Overlay HUD deshabilitado"
+}

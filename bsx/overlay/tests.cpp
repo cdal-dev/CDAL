@@ -1,16 +1,30 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "model.hpp"
 #include "overlay.hpp"
+#include "bidi_arabic.hpp"
 #include "dx12_safety.hpp"
 #include <algorithm>
 #include <cstring>
 #include <fstream>
 #include <iostream>
 #include <memory>
+#include <set>
 #include <stdexcept>
 using namespace bsx::overlay;
 #define CHECK(x) do { if (!(x)) throw std::runtime_error(#x); } while (false)
 namespace {
+std::string_view label_text(const char* lbl) noexcept {
+    if (!lbl) return {};
+    const std::string_view sv(lbl);
+    const size_t pos = sv.find("##");
+    return pos == std::string_view::npos ? sv : sv.substr(0, pos);
+}
+std::string_view label_id(const char* lbl) noexcept {
+    if (!lbl) return {};
+    const std::string_view sv(lbl);
+    const size_t pos = sv.find("##");
+    return pos == std::string_view::npos ? std::string_view{} : sv.substr(pos);
+}
 std::string key, received;
 int lines = 200, debug = 0, start_open = 0, nits = 200;
 bsx_status_service_v1 statuses{sizeof(statuses), 1, []() -> uint32_t { return 2; },
@@ -228,7 +242,7 @@ int main(int argc, char** argv) {
                 [](const char* txt) { if (std::strcmp(txt, "SecretText") == 0) secret_drawn = true; },
                 [] {}, [](const char*) { return true; },
                 [](char*, size_t) { return false; },
-                [](const char* lbl) { return std::strcmp(lbl, "Reload All") == 0 || std::strcmp(lbl, "Pause") == 0; },
+                [](const char* lbl) { return label_text(lbl) == "Reload All" || label_text(lbl) == "Pause"; },
                 [](const char*, bool*) { return false; },
                 [](const char*, float*, float, float) { return false; },
                 [](int) {}, [] {},
@@ -266,7 +280,7 @@ int main(int argc, char** argv) {
             const WidgetsV1 log_btns{
                 [](const char*) {}, [] {}, [](const char*) { return true; },
                 [](char*, size_t) { return false; },
-                [](const char* lbl) { return std::strcmp(lbl, "Clear") == 0; },
+                [](const char* lbl) { return label_text(lbl) == "Clear"; },
                 [](const char*, bool*) { return false; },
                 [](const char*, float*, float, float) { return false; },
                 [](int) {}, [] {}
@@ -426,7 +440,7 @@ int main(int argc, char** argv) {
             const WidgetsV1 clear_widgets{
                 [](const char*) {}, [] {}, [](const char*) { return true; },
                 [](char*, size_t) { return false; },
-                [](const char* lbl) { return std::strcmp(lbl, "Clear") == 0; },
+                [](const char* lbl) { return label_text(lbl) == "Clear"; },
                 [](const char*, bool*) { return false; },
                 [](const char*, float*, float, float) { return false; },
                 [](int) {}, [] {},
@@ -465,19 +479,19 @@ int main(int argc, char** argv) {
                 [](const char*) {}, [] {},
                 [](const char* lbl) { seen_headers.emplace_back(lbl); return true; },
                 [](char*, size_t) { return false; },
-                [](const char* lbl) { return std::strcmp(lbl, "Console") == 0; },
+                [](const char* lbl) { return label_text(lbl) == "Console"; },
                 [](const char*, bool*) { return false; },
                 [](const char*, float*, float, float) { return false; },
                 [](int) {}, [] {}
             };
             record_ui(tab_app);
             replay_ui(tab_app, tab_widgets);
-            CHECK(seen_headers.size() == 1 && seen_headers[0] == "DemoPanel [demo]");
+            CHECK(seen_headers.size() == 1 && seen_headers[0] == "DemoPanel [demo]##hdr_panel");
             CHECK(tab_app.active_tab == 3); // clicking "Console" button switched active_tab -> 3
             seen_headers.clear();
             record_ui(tab_app);
             replay_ui(tab_app, tab_widgets);
-            CHECK(seen_headers.size() == 1 && seen_headers[0] == "Lua console");
+            CHECK(seen_headers.size() == 1 && seen_headers[0] == "Lua console##hdr_console");
         }
         // Wave A: corner toasts, BSX_LUA_UI_HOTKEY capture (chord/cancel/clear), and overlay ToggleKey rebind/persistence.
         {
@@ -947,7 +961,7 @@ int main(int argc, char** argv) {
             const WidgetsV1 v2_widgets{
                 [](const char*) {}, [] {}, [](const char*) { return false; },
                 [](char*, size_t) { return false; },
-                [](const char* lbl) { return std::strcmp(lbl, "Approve & Enable") == 0; },
+                [](const char* lbl) { return label_text(lbl) == "Approve & Enable"; },
                 [](const char*, bool*) { return false; }, [](const char*, float*, float, float) { return false; },
                 [](int) {}, [] {}
             };
@@ -1011,9 +1025,9 @@ int main(int argc, char** argv) {
             conf_app.active_tab = 2;
             const WidgetsV1 conf_widgets{
                 [](const char*) {}, [] {},
-                [](const char* lbl) { return std::strcmp(lbl, "Conflicts & Load Order") == 0; },
+                [](const char* lbl) { return label_text(lbl) == "Conflicts & Load Order"; },
                 [](char*, size_t) { return false; },
-                [](const char* lbl) { return std::strcmp(lbl, "Mute") == 0 || std::strcmp(lbl, "+") == 0; },
+                [](const char* lbl) { return label_text(lbl) == "Mute" || label_text(lbl) == "+"; },
                 [](const char*, bool*) { return false; }, [](const char*, float*, float, float) { return false; },
                 [](int) {}, [] {}
             };
@@ -1072,7 +1086,7 @@ int main(int argc, char** argv) {
                 },
                 [](const char*) { ++bar_begins; return true; },
                 [] { ++bar_ends; },
-                [](const char* lbl) { ++tab_begins; return std::string(lbl) == "TabA"; },
+                [](const char* lbl) { ++tab_begins; return label_text(lbl) == "TabA" && label_id(lbl) == "##tab_401_2"; },
                 [] { ++tab_ends; }
             };
             record_ui(ui3_app);
@@ -1363,7 +1377,7 @@ int main(int argc, char** argv) {
                 [](const char* t) { if (t) sb_tooltips.emplace_back(t); },
                 [] {}, [](const char*) { return true; },
                 [](char*, size_t) { return false; },
-                [](const char* lbl) { return toggle_all_off && lbl && std::strcmp(lbl, "All Off") == 0; },
+                [](const char* lbl) { return toggle_all_off && lbl && label_text(lbl) == "All Off"; },
                 [](const char* lbl, bool* v) {
                     if (lbl && std::strcmp(lbl, "##mod_en") == 0 && v) {
                         sb_chk_states.push_back(*v);
@@ -1461,7 +1475,7 @@ int main(int argc, char** argv) {
                 ui.end_child = [] {};
                 ui.selectable = [](const char*, bool) { return false; };
                 ui.collapsing_header = [](const char* lbl, bool def_open) {
-                    return (lbl && std::strcmp(lbl, "Presets") == 0) ? false : def_open;
+                    return (lbl && label_text(lbl) == "Presets") ? false : def_open;
                 };
                 ui.begin_tab_bar = [](const char*) { ++bar_balance; return true; };
                 ui.end_tab_bar = [] { --bar_balance; };
@@ -1479,13 +1493,373 @@ int main(int argc, char** argv) {
                 }
                 CHECK(bar_balance == 0 && tab_balance == 0);
                 CHECK(seen_tabs.size() == 2);
-                CHECK(seen_tabs[0] == "Blood & Gore" && seen_tabs[1] == "Test Arena & Spawner");
+                CHECK(seen_tabs[0] == "Blood & Gore##tab_501_1001" && seen_tabs[1] == "Test Arena & Spawner##tab_501_1007");
                 CHECK(std::find(seen_texts.begin(), seen_texts.end(), "HiddenInPresets") == seen_texts.end());
                 CHECK(std::find(seen_texts.begin(), seen_texts.end(), "VisibleInBodyBlood") != seen_texts.end());
                 CHECK(std::find(seen_buttons.begin(), seen_buttons.end(), "Spawn Selected") != seen_buttons.end());
             };
             run_check(false);
             run_check(true);
+        }
+        // i18n: all 15 languages, invariant ImGui ## IDs & expand keys, BSX.Locale/1 + Control/1,
+        // [Overlay] Language compat, HUD position stability across live title translation,
+        // BSX.Lua.UI/5 overflow text/items, and Arabic contextual shaper + visual RTL BiDi.
+        {
+            // 1. All 15 locales render every tab/subtab with identical invariant ## IDs.
+            std::set<std::string> baseline_ids;
+            for (size_t li = 0; li < i18n_data::kLocaleCount; ++li) {
+                CHECK(locale_index_from_code(locale_code(li)) == li);
+                CHECK(is_valid_locale_code(locale_code(li)));
+                CHECK(locale_is_rtl(li) == (std::string_view(locale_code(li)) == "ARA"));
+                std::set<std::string> seen_ids;
+                static std::set<std::string>* active_id_set = nullptr;
+                active_id_set = &seen_ids;
+                WidgetsV1 w{
+                    [](const char*) {}, [] {},
+                    [](const char* lbl) {
+                        const auto id = label_id(lbl);
+                        if (!id.empty() && active_id_set) active_id_set->emplace(id);
+                        return true;
+                    },
+                    [](char*, size_t) { return false; },
+                    [](const char* lbl) {
+                        const auto id = label_id(lbl);
+                        if (!id.empty() && active_id_set) active_id_set->emplace(id);
+                        return false;
+                    },
+                    [](const char*, bool*) { return false; },
+                    [](const char*, float*, float, float) { return false; },
+                    [](int) {}, [] {}
+                };
+                w.same_line = [] {};
+                w.begin_child = [](const char* id, float, float, bool) {
+                    if (id && active_id_set) active_id_set->emplace(id);
+                    return true;
+                };
+                w.end_child = [] {};
+                w.selectable = [](const char* lbl, bool) {
+                    const auto id = label_id(lbl);
+                    if (!id.empty() && active_id_set) active_id_set->emplace(id);
+                    return false;
+                };
+                w.begin_combo = [](const char* lbl, const char*) {
+                    const auto id = label_id(lbl);
+                    if (!id.empty() && active_id_set) active_id_set->emplace(id);
+                    return true;
+                };
+                w.end_combo = [] {};
+                w.input_text = [](const char* lbl, char*, size_t) {
+                    const auto id = label_id(lbl);
+                    if (!id.empty() && active_id_set) active_id_set->emplace(id);
+                    return false;
+                };
+                w.set_next_item_width = [](float) {};
+                w.colored_text = [](const char*, const float*) {};
+                w.push_style_color = [](int, const float*) {};
+                w.pop_style_color = [](int) {};
+
+                for (bool structured_mode : {false, true}) {
+                    App la;
+                    la.structured_ui = structured_mode;
+                    la.model.console_available = true;
+                    la.locale.active_index = li;
+                    la.locale.display_index = li;
+                    la.locale.active_code = locale_code(li);
+                    la.locale.active_native = locale_native_name(li);
+                    for (int tab = 0; tab <= 4; ++tab) {
+                        la.active_tab = tab;
+                        if (tab == 2 && structured_mode) {
+                            for (int st = 0; st <= 3; ++st) {
+                                la.selected_status_subtab = st;
+                                record_ui(la);
+                                replay_ui(la, w);
+                            }
+                        } else {
+                            record_ui(la);
+                            replay_ui(la, w);
+                        }
+                    }
+                    if (!structured_mode) {
+                        CHECK(la.expanded.count("hdr_plugins") == 1);
+                        CHECK(la.expanded.count("hdr_scripts") == 1);
+                        CHECK(la.expanded.count("hdr_conflicts") == 1);
+                        CHECK(la.expanded.count("hdr_console") == 1);
+                        CHECK(la.expanded.count("hdr_log") == 1);
+                    }
+                }
+                CHECK(seen_ids.count("##overlay_language") == 1);
+                CHECK(seen_ids.count("##top_lang") == 1);
+                CHECK(seen_ids.count("##nav_mods") == 1);
+                if (li == 0) baseline_ids = seen_ids;
+                else CHECK(seen_ids == baseline_ids);
+            }
+
+            // 2. BSX.Locale/1 + BSX.Locale.Control/1 sync, compat bridge, @lang: / @open_lang, INI cleanup.
+            struct MockLocale {
+                uint64_t rev = 1;
+                uint32_t source = BSX_LOCALE_SOURCE_GAME;
+                std::string code = "GER";
+                std::string game_code = "GER";
+                std::string override_code = "auto";
+                int refreshes = 0;
+                uint8_t last_persist = 0;
+            };
+            static MockLocale ml;
+            ml = {};
+            bsx_locale_service_v1 lsvc{
+                sizeof(lsvc), BSX_LOCALE_VERSION, &ml,
+                [](void* ctx) -> uint64_t { return static_cast<MockLocale*>(ctx)->rev; },
+                [](void* ctx, bsx_locale_snapshot_v1* out) -> bsx_result {
+                    auto* m = static_cast<MockLocale*>(ctx);
+                    if (!out || out->struct_size < sizeof(*out)) return BSX_E_ARGS;
+                    out->api_version = BSX_LOCALE_VERSION;
+                    out->revision = m->rev;
+                    out->source = m->source;
+                    const size_t idx = locale_index_from_code(m->code);
+                    out->flags = locale_is_rtl(idx) ? BSX_LOCALE_FLAG_RTL : 0u;
+                    strcpy_s(out->code, locale_code(idx));
+                    strcpy_s(out->native_name, locale_native_name(idx));
+                    strcpy_s(out->game_code, m->game_code.c_str());
+                    strcpy_s(out->override_code, m->override_code.c_str());
+                    return BSX_OK;
+                },
+                [](void* ctx) -> bsx_result { ++static_cast<MockLocale*>(ctx)->refreshes; return BSX_OK; },
+                [](void*) -> uint32_t { return static_cast<uint32_t>(i18n_data::kLocaleCount); },
+                [](void*, uint32_t idx, bsx_locale_info_v1* out) -> bsx_result {
+                    if (!out || idx >= i18n_data::kLocaleCount) return BSX_E_ARGS;
+                    out->flags = locale_is_rtl(idx) ? BSX_LOCALE_FLAG_RTL : 0u;
+                    strcpy_s(out->code, locale_code(idx));
+                    strcpy_s(out->native_name, locale_native_name(idx));
+                    return BSX_OK;
+                }
+            };
+            bsx_locale_control_service_v1 lctrl{
+                sizeof(lctrl), BSX_LOCALE_CONTROL_VERSION, &ml,
+                [](void* ctx, bsx_plugin*, const char* val, uint8_t persist, char* err, size_t cap) -> bsx_result {
+                    auto* m = static_cast<MockLocale*>(ctx);
+                    if (err && cap) err[0] = 0;
+                    m->last_persist = persist;
+                    if (!val || std::strcmp(val, "auto") == 0) {
+                        m->override_code = "auto";
+                        m->code = m->game_code;
+                        m->source = BSX_LOCALE_SOURCE_GAME;
+                    } else {
+                        m->override_code = val;
+                        m->code = val;
+                        m->source = BSX_LOCALE_SOURCE_OVERRIDE;
+                    }
+                    ++m->rev;
+                    return BSX_OK;
+                }
+            };
+            static bsx_locale_service_v1* p_lsvc = &lsvc;
+            static bsx_locale_control_service_v1* p_lctrl = &lctrl;
+            bsx_interface lapi = api;
+            lapi.get_service = [](const char* name) -> void* {
+                if (std::strcmp(name, BSX_LOCALE_SERVICE_V1) == 0) return p_lsvc;
+                if (std::strcmp(name, BSX_LOCALE_CONTROL_SERVICE_V1) == 0) return p_lctrl;
+                return nullptr;
+            };
+            LocaleState ls;
+            apply_startup_overlay_language_compat(lapi, "JPN", ls);
+            CHECK(ls.active_code == "JPN" && ml.last_persist == 0 && ls.source == BSX_LOCALE_SOURCE_OVERRIDE);
+            CHECK(sync_locale(lapi, ls, true) == false && ml.refreshes == 1);
+
+            const auto lang_ini = std::filesystem::u8path(argv[1]) / "lang-compat.ini";
+            std::filesystem::create_directories(lang_ini.parent_path());
+            { std::ofstream out(lang_ini, std::ios::binary); out << "[Overlay]\nEnabled=1\nLanguage=JPN\n"; }
+            std::string cfg_lang = "JPN";
+            CHECK(apply_language_selection(lapi, lang_ini.u8string(), cfg_lang, "ARA", ls));
+            CHECK(ls.active_code == "ARA" && ls.is_rtl && ml.last_persist == 1 && cfg_lang == "auto");
+            {
+                std::ifstream in(lang_ini, std::ios::binary);
+                const std::string ini_txt((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+                CHECK(ini_txt.find("Language=auto") != std::string::npos);
+            }
+            CHECK(apply_language_selection(lapi, lang_ini.u8string(), cfg_lang, "auto", ls));
+            CHECK(ls.active_code == "GER" && ls.override_code == "auto" && ls.source == BSX_LOCALE_SOURCE_GAME);
+            std::filesystem::remove(lang_ini);
+
+            // UI @open_lang shortcut and @lang:KOR selection via record_ui/replay_ui.
+            App lang_app;
+            lang_app.structured_ui = true;
+            lang_app.active_tab = 1;
+            lang_app.locale = ls;
+            WidgetsV1 lang_ui{
+                [](const char*) {}, [] {}, [](const char*) { return true; },
+                [](char*, size_t) { return false; },
+                [](const char* lbl) { return label_id(lbl) == "##top_lang"; },
+                [](const char*, bool*) { return false; },
+                [](const char*, float*, float, float) { return false; },
+                [](int) {}, [] {}
+            };
+            lang_ui.begin_child = [](const char*, float, float, bool) { return true; };
+            lang_ui.end_child = [] {};
+            lang_ui.selectable = [](const char* lbl, bool) { return label_id(lbl) == "##lang_opt_KOR"; };
+            lang_ui.begin_combo = [](const char*, const char*) { return true; };
+            lang_ui.end_combo = [] {};
+            record_ui(lang_app);
+            replay_ui(lang_app, lang_ui);
+            CHECK(lang_app.active_tab == 2 && lang_app.selected_status_subtab == 3);
+            lang_ui.button = [](const char*) { return false; };
+            record_ui(lang_app);
+            replay_ui(lang_app, lang_ui);
+            CHECK(lang_app.locale.pending_override_code == "KOR");
+
+            // 3. HUD dragged position stays pinned across live title translation.
+            App hud_tr;
+            bsx_lua_ui_panel_v5 hp{};
+            hp.panel_id = 777;
+            strcpy_s(hp.owner, "demo");
+            strcpy_s(hp.title, "Combat HUD");
+            hp.widget_count = 1;
+            hp.widgets[0].kind = BSX_LUA_UI_HUD_CONFIG;
+            hp.widgets[0].bool_value = 1;
+            hp.widgets[0].float_value = 0.5f;
+            hp.widgets[0].min_value = 20.0f;
+            hp.widgets[0].max_value = 30.0f;
+            hud_tr.model.script_panels = {hp};
+            hud_tr.open = true;
+            const WidgetsV1 noop_w{
+                [](const char*) {}, [] {}, [](const char*) { return true; },
+                [](char*, size_t) { return false; }, [](const char*) { return false; },
+                [](const char*, bool*) { return false; }, [](const char*, float*, float, float) { return false; },
+                [](int) {}, [] {}
+            };
+            draw_hud_panels(hud_tr, noop_w,
+                [](const char*, float, float, float, bool, float* ox, float* oy) -> bool {
+                    *ox = 310.0f; *oy = 145.0f; return true;
+                }, [] {});
+            strcpy_s(hud_tr.model.script_panels[0].title, "Kampf-HUD");
+            static float seen_hx = 0.0f, seen_hy = 0.0f;
+            draw_hud_panels(hud_tr, noop_w,
+                [](const char*, float, float x, float y, bool, float* ox, float* oy) -> bool {
+                    seen_hx = x; seen_hy = y; *ox = x; *oy = y; return true;
+                }, [] {});
+            CHECK(seen_hx == 310.0f && seen_hy == 145.0f);
+
+            // 4. BSX.Lua.UI/5 overflow reader for TOOLTIP, COMBO, BEGIN_TABLE, TEXT, COLORED_TEXT.
+            static const std::string kLongTip = std::string(140, 'A') + "\nSecond line of localized tooltip";
+            static const std::string kLongText = std::string(150, 'B') + " tail";
+            static const std::string kLongColored = std::string(150, 'C') + " tail";
+            static const std::string kLongCombo = std::string(90, 'X') + '\0' + std::string(90, 'Y') + '\0' +
+                std::string(90, 'Z') + '\0' + '\0';
+            static const std::string kLongHeaders = std::string(95, 'H') + '\0' + std::string(95, 'I') + '\0' +
+                std::string(95, 'J') + '\0' + '\0';
+            static bsx_lua_ui_service_v5 ov_svc{
+                sizeof(ov_svc), BSX_LUA_UI_V5_VERSION, nullptr,
+                [](void*, bsx_lua_ui_panel_v5*, size_t) -> size_t { return 0; },
+                [](void*, uint64_t, uint64_t, uint32_t, uint8_t, float, int32_t, const char*, const float*) -> int { return 1; },
+                [](void*, uint64_t pid, uint64_t wid, uint32_t* ver, char* out, size_t cap, size_t* needed) -> int {
+                    if (pid != 900) return 0;
+                    std::string payload;
+                    if (wid == 1) payload = kLongTip + '\0' + '\0';
+                    else if (wid == 2) payload = kLongCombo;
+                    else if (wid == 3) payload = kLongHeaders;
+                    else if (wid == 4) payload = kLongText + '\0' + '\0';
+                    else if (wid == 5) payload = kLongColored + '\0' + '\0';
+                    else return 0;
+                    if (ver) *ver = 7;
+                    if (needed) *needed = payload.size();
+                    if (!out || cap == 0) return 1;
+                    if (cap < payload.size()) return 0;
+                    std::memcpy(out, payload.data(), payload.size());
+                    return 1;
+                }
+            };
+            bsx_interface ov_api = api;
+            ov_api.get_service = [](const char* n) -> void* {
+                return std::strcmp(n, BSX_LUA_UI_SERVICE_V5) == 0 ? &ov_svc : nullptr;
+            };
+            App ov_app;
+            ov_app.api = ov_api;
+            ov_app.structured_ui = true;
+            ov_app.active_tab = 1;
+            ov_app.selected_mod_owner = "ov";
+            ov_app.model.script_rows = {{"ov", "Overflow Mod", "on", true, false}};
+            bsx_lua_ui_panel_v5 ovp{};
+            ovp.panel_id = 900; strcpy_s(ovp.owner, "ov"); strcpy_s(ovp.title, "Ov");
+            ovp.widget_count = 6;
+            ovp.widgets[0].widget_id = 4; ovp.widgets[0].kind = BSX_LUA_UI_TEXT; ovp.widgets[0].list_count = 1; ovp.widgets[0].list_version = 7; strcpy_s(ovp.widgets[0].label, "short");
+            ovp.widgets[1].widget_id = 1; ovp.widgets[1].kind = BSX_LUA_UI_TOOLTIP; ovp.widgets[1].list_count = 1; ovp.widgets[1].list_version = 7; strcpy_s(ovp.widgets[1].label, "short");
+            ovp.widgets[2].widget_id = 5; ovp.widgets[2].kind = BSX_LUA_UI_COLORED_TEXT; ovp.widgets[2].list_count = 1; ovp.widgets[2].list_version = 7; strcpy_s(ovp.widgets[2].label, "short");
+            ovp.widgets[3].widget_id = 2; ovp.widgets[3].kind = BSX_LUA_UI_COMBO; ovp.widgets[3].list_count = 3; ovp.widgets[3].list_version = 7; strcpy_s(ovp.widgets[3].label, "BigCombo");
+            ovp.widgets[4].widget_id = 3; ovp.widgets[4].kind = BSX_LUA_UI_BEGIN_TABLE; ovp.widgets[4].int_value = 3; ovp.widgets[4].list_count = 3; ovp.widgets[4].list_version = 7; strcpy_s(ovp.widgets[4].label, "BigTbl");
+            ovp.widgets[5].widget_id = 6; ovp.widgets[5].kind = BSX_LUA_UI_END_TABLE;
+            ov_app.model.script_panels = {ovp};
+
+            static std::vector<std::string> ov_texts, ov_colored, ov_cols;
+            static std::string ov_combo_items;
+            ov_texts.clear(); ov_colored.clear(); ov_cols.clear(); ov_combo_items.clear();
+            WidgetsV1 ov_w = noop_w;
+            ov_w.text = [](const char* t) { if (t) ov_texts.emplace_back(t); };
+            ov_w.colored_text = [](const char* t, const float*) { if (t) ov_colored.emplace_back(t); };
+            ov_w.combo = [](const char*, int*, const char* items) {
+                if (items) {
+                    size_t n = 0;
+                    while (items[n] || items[n + 1]) ++n;
+                    ov_combo_items.assign(items, n + 2);
+                }
+                return false;
+            };
+            ov_w.begin_child = [](const char*, float, float, bool) { return true; };
+            ov_w.end_child = [] {};
+            ov_w.selectable = [](const char*, bool) { return false; };
+            ov_w.is_item_hovered = [] { return true; };
+            ov_w.begin_tooltip = [] { return true; };
+            ov_w.end_tooltip = [] {};
+            ov_w.begin_table = [](const char*, int) { return true; };
+            ov_w.end_table = [] {};
+            ov_w.table_setup_column = [](const char* c) { if (c) ov_cols.emplace_back(c); };
+            ov_w.table_headers_row = [] {};
+            contents(ov_app, ov_w);
+            CHECK(std::find(ov_texts.begin(), ov_texts.end(), kLongText) != ov_texts.end());
+            CHECK(std::find(ov_texts.begin(), ov_texts.end(), kLongTip) != ov_texts.end());
+            CHECK(std::find(ov_colored.begin(), ov_colored.end(), kLongColored) != ov_colored.end());
+            CHECK(ov_combo_items == kLongCombo);
+            CHECK(ov_cols.size() == 3 && ov_cols[0] == std::string(95, 'H') && ov_cols[2] == std::string(95, 'J'));
+
+            // 5. Arabic contextual shaper + visual RTL BiDi unit tests.
+            {
+                const char* ascii = "Reload All##mods_reload_all";
+                const auto fast = shape_imgui_label(ascii);
+                CHECK(fast.owned.empty() && fast.c_str() == ascii);
+
+                // Three Behs (U+0628 x3): initial (FE91), medial (FE92), final (FE90) -> visually reversed: FE90 FE92 FE91.
+                const std::string three_beh = "\xD8\xA8\xD8\xA8\xD8\xA8";
+                const auto shaped_beh = shape_imgui_text(three_beh.c_str());
+                CHECK(std::string(shaped_beh.c_str()) == "\xEF\xBA\x90\xEF\xBA\x92\xEF\xBA\x91");
+
+                // All 4 Lam-Alef ligatures (isolated and final after Beh) + tashkeel stripping.
+                const std::string lam_alef_madda = "\xD9\x84\xD8\xA2";
+                const std::string lam_alef_hamza_up = "\xD9\x84\xD8\xA3";
+                const std::string lam_alef_hamza_dn = "\xD9\x84\xD8\xA5";
+                const std::string lam_alef_plain = "\xD9\x84\xD9\x8E\xD8\xA7"; // Fatha between Lam & Alef stripped
+                CHECK(std::string(shape_imgui_text(lam_alef_madda.c_str()).c_str()) == "\xEF\xBB\xB5");
+                CHECK(std::string(shape_imgui_text(lam_alef_hamza_up.c_str()).c_str()) == "\xEF\xBB\xB7");
+                CHECK(std::string(shape_imgui_text(lam_alef_hamza_dn.c_str()).c_str()) == "\xEF\xBB\xB9");
+                CHECK(std::string(shape_imgui_text(lam_alef_plain.c_str()).c_str()) == "\xEF\xBB\xBB");
+                const std::string beh_lam_alef = "\xD8\xA8\xD9\x84\xD8\xA7"; // Beh(ini FE91) + Lam-Alef(fin FEFC) -> visual FEFC FE91
+                CHECK(std::string(shape_imgui_text(beh_lam_alef.c_str()).c_str()) == "\xEF\xBB\xBC\xEF\xBA\x91");
+
+                // Mixed Arabic + LTR token + brackets + ImGui ### suffix preservation.
+                const std::string ar_play = "\xD8\xAA\xD8\xB4\xD8\xBA\xD9\x8A\xD9\x84 (F10)###BSX status";
+                const auto shaped_play = shape_imgui_label(ar_play.c_str());
+                const std::string sp(shaped_play.c_str());
+                CHECK(sp.find("(F10)") != std::string::npos);
+                CHECK(sp.size() > 13 && sp.substr(sp.size() - 13) == "###BSX status");
+
+                const std::string ar_svc = "BSX.Lua.Console/1 \xD8\xBA\xD9\x8A\xD8\xB1 \xD9\x85\xD8\xAA\xD8\xA7\xD8\xAD";
+                const auto shaped_svc = shape_imgui_text(ar_svc.c_str());
+                CHECK(std::string(shaped_svc.c_str()).rfind("BSX.Lua.Console/1 ", 0) == 0);
+
+                // Double-NUL combo items shaping.
+                const std::string nul_items = std::string("\xD9\x84\xD8\xA7") + '\0' + "OK" + '\0' + '\0';
+                const auto shaped_nul = shape_imgui_items_nul(nul_items.data());
+                CHECK(!shaped_nul.owned.empty());
+                CHECK(std::string(shaped_nul.c_str()) == "\xEF\xBB\xBB");
+                CHECK(std::string(shaped_nul.c_str() + 4) == "OK");
+            }
         }
         const auto root = std::filesystem::u8path(argv[1]); std::filesystem::create_directories(root);
         const auto log = root / "tail.log";

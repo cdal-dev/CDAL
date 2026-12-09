@@ -1,0 +1,18 @@
+{
+  "_mod_name": "순간이동 북마크",
+  "panel.title": "웨이포인트 및 북마크",
+  "default.spot_name": "내 위치",
+  "default.fallback_name": "북마크",
+  "input.new_name": "새 이름",
+  "btn.save_here": "현재 위치 저장",
+  "input.search": "검색",
+  "list.saved_spots": "저장된 위치",
+  "list.empty_saved": "(저장된 북마크 없음)",
+  "list.empty_match": "(일치하는 북마크 없음)",
+  "btn.teleport": "선택 위치로 이동",
+  "btn.copy_json": "공유 JSON 복사",
+  "btn.delete": "삭제",
+  "toast.saved": "북마크 저장 완료: {name}",
+  "toast.warped": "{name}(으)로 이동했어요",
+  "toast.copied": "웨이포인트 JSON을 클립보드에 복사했어요!"
+}

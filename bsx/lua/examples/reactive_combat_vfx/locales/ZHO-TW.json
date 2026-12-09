@@ -1,0 +1,16 @@
+{
+  "_mod_name": "反應式戰鬥 VFX",
+  "panel.title": "反應式戰鬥 VFX",
+  "status.line": "狀態: {status}",
+  "status.waiting_world": "等待 world_ready...",
+  "status.aura_skipped": "略過武器光環: game.vfx.spawn 無法使用",
+  "status.aura_on": "武器已拔出: 光環位於 {socket}",
+  "status.aura_failed": "武器光環生成失敗: {err}",
+  "status.aura_off": "武器已收鞘: 光環已關閉",
+  "status.burst_skipped": "略過爆發 ({tag}): game.vfx.spawn 無法使用",
+  "status.burst_ok": "反應爆發: {tag}",
+  "status.burst_failed": "反應爆發失敗 ({tag}): {err}",
+  "status.triggered": "已觸發: {event}",
+  "status.ready": "就緒 (訂閱={subs}, world_ready={world_ready})",
+  "btn.toggle_aura": "切換武器光環"
+}

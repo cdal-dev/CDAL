@@ -1,0 +1,16 @@
+{
+  "_mod_name": "VFX de combat réactifs",
+  "panel.title": "VFX de combat réactifs",
+  "status.line": "État : {status}",
+  "status.waiting_world": "En attente de world_ready...",
+  "status.aura_skipped": "Aura d'arme ignorée : game.vfx.spawn indisponible",
+  "status.aura_on": "Arme dégainée : aura sur {socket}",
+  "status.aura_failed": "Échec d'apparition de l'aura : {err}",
+  "status.aura_off": "Arme rengainée : aura désactivée",
+  "status.burst_skipped": "Éclat réactif ignoré ({tag}) : game.vfx.spawn indisponible",
+  "status.burst_ok": "Éclat réactif : {tag}",
+  "status.burst_failed": "Échec d'éclat réactif ({tag}) : {err}",
+  "status.triggered": "Déclenché : {event}",
+  "status.ready": "Prêt (abos={subs}, world_ready={world_ready})",
+  "btn.toggle_aura": "Basculer l'aura d'arme"
+}

@@ -7,6 +7,7 @@
 
 #include <bsx/bsx.h>
 #include <bsx/external_menu.h>
+#include <bsx/locale.h>
 #include <bsx/status.h>
 #include <bsx/hotkeys.h>
 #include "key_observer.hpp"
@@ -59,6 +60,7 @@ namespace bsx {
 class BufferedLog;
 class CoSave;
 class CombatEvents;
+class LocaleManager;
 class WindowInput;
 struct ExternalMenuState;
 
@@ -78,6 +80,11 @@ struct Config {
     bool observe_window = false; // Windows ASI only; fake hosts inject scalar messages
     std::shared_ptr<const settings::Document> settings;
     void (*crash_context_sink)(const char* context) noexcept = nullptr; // tests only; null uses cdal_set_crash_context
+    // Optional locale overrides for deterministic offline tests; empty uses default Windows XML path & 1000 ms poll.
+    std::filesystem::path locale_option_file;
+    bool locale_use_default_option_file = true;
+    std::uint64_t locale_poll_interval_ms = 1000;
+    std::function<std::uint64_t()> locale_clock_ms;
 };
 
 // One per process: the interface functions plugins call find it through a global.
@@ -216,6 +223,7 @@ private:
     bsx_save_load_event last_save_{};
     std::uint64_t save_count_ = 0; // save loads seen; 0: none yet
     std::unique_ptr<BufferedLog> log_;
+    std::unique_ptr<LocaleManager> locale_;
 #if defined(_WIN32)
     std::unique_ptr<CoSave> cosave_;
     std::atomic<CoSave*> cosave_visible_{nullptr};

@@ -1,0 +1,15 @@
+{
+  "_mod_name": "Cozy Life-Skill QoL",
+  "panel.title": "Life-Skill & Mount QoL",
+  "status.initial": "Session fishing catches: 0",
+  "status.caught": "Session catches: {count} (matched={matched} cat={cat})",
+  "bool.yes": "yes",
+  "bool.no": "no",
+  "slider.fish_mult": "Fish Catch Multiplier",
+  "slider.bug_mult": "Bug Catch Multiplier",
+  "slider.trap_scale": "Fishing Trap Chance Scale",
+  "slider.gather_mult": "Gather Multiplier",
+  "check.instant_interact": "Instant Interact",
+  "check.dragon_anywhere": "Summon Dragon Anywhere",
+  "check.lock_stamina": "Lock Display Mount Stamina"
+}

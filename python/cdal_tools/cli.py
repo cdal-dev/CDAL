@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import (__version__, audit, binfmt, bsx_events, catalog, compat, docs_check, fixture, headergen, mod_review,
-               mods, nexus, pack, pe, port_scan, publish, request, rtti, site, sourcedb)
+               mods, nexus, overlay_i18n, pack, pe, port_scan, publish, request, rtti, site, sourcedb)
 from .pattern import parse_ops, resolve_signature
 
 REPO = Path(__file__).resolve().parents[2]
@@ -36,12 +36,22 @@ def _fail_on_mod_errors(db: sourcedb.SourceDB) -> bool:
     return bool(errors)
 
 
+def _fail_on_overlay_i18n_errors(db: sourcedb.SourceDB) -> bool:
+    locales_dir = Path(db.root).resolve().parent / "bsx" / "overlay" / "locales"
+    if not (locales_dir / "ENG.json").is_file():
+        return False
+    errors = overlay_i18n.problems(locales_dir)
+    for e in errors:
+        print(f"error: overlay i18n: {e}", file=sys.stderr)
+    return bool(errors)
+
+
 def cmd_validate(args) -> int:
     db = _db(args)
     collapsed = [f"{b.file}: {msg}" for b, msg in sourcedb.collapsed_addresses(db)]
     for e in collapsed:
         print(f"error: {e}", file=sys.stderr)
-    if _fail_on_errors(db) | _fail_on_mod_errors(db) | bool(collapsed):
+    if _fail_on_errors(db) | _fail_on_mod_errors(db) | _fail_on_overlay_i18n_errors(db) | bool(collapsed):
         return 1
     stale = [p for p, text in _generated(db, args).items() if not p.exists() or p.read_text(encoding="utf-8") != text]
     stale += compat.stale_pages(db, catalog.docs_dir(db))
@@ -75,12 +85,15 @@ def _generated(db: sourcedb.SourceDB, args) -> dict[Path, str]:
     lua_dir = Path(db.root).resolve().parent / "bsx" / "lua"
     if lua_dir.is_dir():
         out[lua_dir / "ids.lua"] = headergen.lua_editor_ids(db)
+    overlay_dir = Path(db.root).resolve().parent / "bsx" / "overlay"
+    if (overlay_dir / "locales" / "ENG.json").is_file():
+        out[overlay_dir / "locale_tables.inc"] = overlay_i18n.render_inc(overlay_dir / "locales")
     return out
 
 
 def cmd_gen(args) -> int:
     db = _db(args)
-    if _fail_on_errors(db) | _fail_on_mod_errors(db):
+    if _fail_on_errors(db) | _fail_on_mod_errors(db) | _fail_on_overlay_i18n_errors(db):
         return 1
     for p, text in _generated(db, args).items():
         data = text.encode("utf-8")

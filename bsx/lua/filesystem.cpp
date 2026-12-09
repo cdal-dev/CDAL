@@ -59,11 +59,15 @@ HANDLE create_tmp_file_retry(const fs::path& path) noexcept {
 std::uint64_t size(const BY_HANDLE_FILE_INFORMATION& i) {
     return (std::uint64_t(i.nFileSizeHigh) << 32) | i.nFileSizeLow;
 }
-Handle directory(const fs::path& p) {
+Handle directory(const fs::path& p, bool optional = false) {
     Handle h(CreateFileW(p.c_str(), FILE_READ_ATTRIBUTES,
         FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING,
         FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, nullptr));
-    if (h.value == INVALID_HANDLE_VALUE) denied("cannot open directory");
+    if (h.value == INVALID_HANDLE_VALUE) {
+        const DWORD err = GetLastError();
+        if (optional && (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND)) return h;
+        denied("cannot open directory");
+    }
     if (!(info(h.value).dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) denied("not a directory");
     return h;
 }
@@ -92,13 +96,16 @@ Handle file(const fs::path& root, std::string_view name, bool write,
             std::error_code ec;
             fs::create_directory(current, ec);
         }
-        parents.push_back(directory(current));
+        auto dir_handle = directory(current, !write && optional);
+        if (dir_handle.value == INVALID_HANDLE_VALUE) return dir_handle;
+        parents.push_back(std::move(dir_handle));
     }
     Handle h(CreateFileW((root / relative).c_str(), GENERIC_READ | (write ? GENERIC_WRITE : 0),
         write ? 0 : FILE_SHARE_READ, nullptr, write ? OPEN_ALWAYS : OPEN_EXISTING,
         FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
     if (h.value == INVALID_HANDLE_VALUE) {
-        if (optional && GetLastError() == ERROR_FILE_NOT_FOUND) return h;
+        const DWORD err = GetLastError();
+        if (optional && (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND)) return h;
         denied("cannot open file");
     }
     if (info(h.value).dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) denied("not a regular file");

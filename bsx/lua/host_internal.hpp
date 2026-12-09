@@ -2,6 +2,7 @@
 #pragma once
 #include "host.hpp"
 #include "filesystem.hpp"
+#include "i18n.hpp"
 #include "manifest.hpp"
 #include "watcher.hpp"
 #include "policies.hpp"
@@ -104,6 +105,7 @@ constexpr uint32_t BSX_EVENT_BUFF_REMOVED = BSX_EVENT_WEAPON_DRAW + 6u;
 constexpr uint32_t BSX_EVENT_INTERACTION_REQUEST = BSX_EVENT_BUFF_REMOVED + 1u;
 constexpr uint32_t BSX_EVENT_API8_FIRST = BSX_EVENT_ATTACK_HIT;
 constexpr uint32_t BSX_EVENT_API8_LAST = BSX_EVENT_INTERACTION_REQUEST;
+constexpr uint32_t BSX_EVENT_LANGUAGE_CHANGED = BSX_EVENT_INTERACTION_REQUEST + 1u;
 class DevBridge;
 struct AudioRuntime;
 struct Runtime;
@@ -136,6 +138,10 @@ struct Script {
     // a script without changes or native approval: its require reads the folder when called.
     ScriptFiles modules;
     bool module_snapshot = false;
+    ScriptFiles locale_files;
+    bool locale_snapshot = false;
+    std::string localized_name;
+    std::unique_ptr<I18nState> i18n;
     lua_State* L = nullptr;
     std::size_t memory = 0, peak = 0;
     bool memory_failed = false;
@@ -527,6 +533,9 @@ struct Runtime {
     bool last_in_town = false;
     std::atomic<bool> has_weather_obs{false};
     uint32_t last_weather_mask = 0;
+    bool has_locale_obs = false;
+    uint64_t last_locale_revision = 0;
+    LocaleState current_locale;
     std::mutex queue_mutex;
     std::vector<Pending> queue;
     std::size_t queue_global_cap = 256;
@@ -757,6 +766,7 @@ struct Runtime {
 };
 struct Host::Impl : Runtime { using Runtime::Runtime; };
 int setup_sandbox(lua_State*);
+int register_event_callback(lua_State*, uint32_t event, int fn_idx);
 void setup_modules(lua_State*, int globals);
 void setup_save_module(lua_State*, int bsx_table);
 void register_save(Script&);

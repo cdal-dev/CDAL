@@ -1,0 +1,22 @@
+{
+  "_mod_name": "Управление воспроизведением VFX",
+  "panel.title": "Управление воспр. VFX",
+  "status.line": "Статус: {status}",
+  "status.waiting_world": "Ожидание world_ready...",
+  "status.api_unavailable": "VFX API недоступен",
+  "status.waiting_pos": "Ожидание позиции игрока...",
+  "status.verifying": "Выполняется проверка...",
+  "status.spawn_failed": "Сбой создания: {err}",
+  "status.live_active": "Живой дескриптор активен ({probe})",
+  "status.ok": "OK wrap={wrap} gpu_fail_closed={gpu_refused}",
+  "probe.none": "gpu_probe=none",
+  "probe.pure_gpu": "gpu_probe=pure_gpu_fail_closed:{refused}",
+  "probe.cpu_capable": "gpu_probe=cpu_capable",
+  "probe.spawn_skipped": "gpu_probe=spawn_skipped",
+  "btn.spawn": "Создать / Пересоздать",
+  "btn.pause": "Пауза",
+  "btn.resume": "Возобновить",
+  "btn.restart": "Перезапуск",
+  "lbl.speed": "Скорость",
+  "chk.looping": "Зациклить"
+}

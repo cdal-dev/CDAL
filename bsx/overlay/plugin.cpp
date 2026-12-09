@@ -36,9 +36,20 @@ void App::frame() {
     if (!startup.ready()) return; // observation only while discovery is pending
     std::unique_lock<std::recursive_mutex> lock(mutex, std::try_to_lock);
     if (!lock || off) return;
+    if (!locale.pending_override_code.empty()) {
+        const std::string chosen = std::move(locale.pending_override_code);
+        locale.pending_override_code.clear();
+        (void)apply_language_selection(api, overlay_ini_path, config.language, chosen, locale);
+        force_refresh.store(true, std::memory_order_release);
+    }
+    const bool want_locale_refresh = force_locale_refresh.exchange(false, std::memory_order_acq_rel);
+    if (sync_locale(api, locale, want_locale_refresh)) {
+        force_refresh.store(true, std::memory_order_release);
+    }
+    const size_t lang_idx = locale.display_index;
     bool submitted_to_lua = false;
     if (!pending.empty()) {
-        console_notice = submit(api, pending.c_str()) ? "" : "Console unavailable or its input queue is full.";
+        console_notice = submit(api, pending.c_str()) ? "" : tr(lang_idx, StrId::NoticeConsoleUnavail);
         pending.clear();
         submitted_to_lua = true;
     }
@@ -46,7 +57,7 @@ void App::frame() {
         size_t sent = 0;
         while (sent < pending_commands.size()) {
             if (!submit(api, pending_commands[sent].c_str())) {
-                console_notice = "Console unavailable or its input queue is full.";
+                console_notice = tr(lang_idx, StrId::NoticeConsoleUnavail);
                 break;
             }
             ++sent;
@@ -65,23 +76,23 @@ void App::frame() {
     }
     if (!pending_approvals.empty()) {
         for (const auto& folder : pending_approvals) {
-            (void)approve_script_changes(api, folder, approval_notice);
+            (void)approve_script_changes(api, folder, approval_notice, lang_idx);
         }
         pending_approvals.clear();
         submitted_to_lua = true;
     }
     if (!pending_cap_approvals.empty()) {
         for (const auto& [folder, mask] : pending_cap_approvals) {
-            (void)approve_script_with_caps(api, folder, mask, approval_notice);
+            (void)approve_script_with_caps(api, folder, mask, approval_notice, lang_idx);
         }
         pending_cap_approvals.clear();
         submitted_to_lua = true;
     }
     if (!pending_conflicts.empty()) {
         for (const auto& ca : pending_conflicts) {
-            if (ca.clear) (void)clear_hook_overrides(api, conflict_notice);
+            if (ca.clear) (void)clear_hook_overrides(api, conflict_notice, lang_idx);
             else (void)set_hook_override(api, ca.channel, ca.script_id,
-                                         ca.has_priority, ca.priority, ca.has_muted, ca.muted, conflict_notice);
+                                         ca.has_priority, ca.priority, ca.has_muted, ca.muted, conflict_notice, lang_idx);
         }
         pending_conflicts.clear();
         submitted_to_lua = true;
@@ -96,13 +107,14 @@ void App::frame() {
         const std::string saved_folder = pending_settings.front().folder;
         pending_settings.clear();
         if (all_ok) {
-            settings_notice = "Saved settings.ini";
             if (pending_settings_reload && !saved_folder.empty()) {
                 pending_commands.push_back(":reload " + saved_folder);
-                settings_notice += " and queued reload.";
+                settings_notice = tr(lang_idx, StrId::NoticeSettingsSavedReload);
+            } else {
+                settings_notice = tr(lang_idx, StrId::NoticeSettingsSaved);
             }
         } else {
-            settings_notice = "Failed to save one or more settings entries.";
+            settings_notice = tr(lang_idx, StrId::NoticeSettingsSaveFailed);
         }
         pending_settings_reload = false;
         settings_refresh_requested = true;
@@ -115,9 +127,8 @@ void App::frame() {
         const std::string canonical = toggle_key_name(new_vk);
         if (new_vk == config.toggle_key) {
             const bool saved = save_overlay_toggle_key(overlay_ini_path, canonical);
-            toggle_key_notice = saved
-                ? ("Overlay toggle key set to " + canonical)
-                : ("Overlay toggle key active (" + canonical + "); INI save skipped.");
+            toggle_key_notice = tr_fmt(lang_idx, saved ? StrId::OverlayToggleSet : StrId::OverlayToggleActiveSkip,
+                                       {{"key", canonical}});
         } else {
             const auto* hotkeys = api.get_service
                 ? static_cast<const bsx_hotkeys_service_v1*>(api.get_service(BSX_HOTKEYS_SERVICE))
@@ -131,14 +142,13 @@ void App::frame() {
                     toggle_registration = next_reg;
                     config.toggle_key = new_vk;
                     const bool saved = save_overlay_toggle_key(overlay_ini_path, canonical);
-                    toggle_key_notice = saved
-                        ? ("Overlay toggle key set to " + canonical)
-                        : ("Overlay toggle key active (" + canonical + "); failed to save INI.");
+                    toggle_key_notice = tr_fmt(lang_idx, saved ? StrId::OverlayToggleSet : StrId::OverlayToggleActiveFail,
+                                               {{"key", canonical}});
                 } else {
-                    toggle_key_notice = "Could not register toggle key " + canonical;
+                    toggle_key_notice = tr_fmt(lang_idx, StrId::OverlayToggleRegFail, {{"key", canonical}});
                 }
             } else {
-                toggle_key_notice = "BSX.Hotkeys/1 unavailable; toggle key unchanged.";
+                toggle_key_notice = tr(lang_idx, StrId::OverlayToggleHotkeysUnavail);
             }
         }
         force_refresh.store(true, std::memory_order_release);
@@ -187,7 +197,7 @@ void App::frame() {
     } else if (const bool need_refresh = (deferred_refresh | force_refresh.exchange(false, std::memory_order_acq_rel));
                need_refresh || (now - refreshed >= interval)) {
         deferred_refresh = false;
-        auto next_model = snapshot(api, config, cdal_library_version(), cdal_build_name(), is_open);
+        auto next_model = snapshot(api, config, cdal_library_version(), cdal_build_name(), is_open, lang_idx);
         if (!is_open) {
             next_model.plugins = std::move(model.plugins);
             next_model.scripts = std::move(model.scripts);
@@ -233,6 +243,44 @@ void App::frame() {
             prune_map(listbox_filters);
             prune_map(listbox_cat_idx);
         }
+        // Sync BSX.Lua.UI/5 overflow text/item buffers for tooltips, combos, tables, and long text
+        // across all live panels (including HUD panels rendered while the main overlay is closed).
+        {
+            std::vector<std::pair<uint64_t, uint64_t>> live_overflows;
+            std::vector<uint64_t> live_panel_ids;
+            for (const auto& sp : next_model.script_panels) {
+                live_panel_ids.push_back(sp.panel_id);
+                const uint32_t wc = (std::min)(sp.widget_count, uint32_t(BSX_LUA_UI_V5_MAX_WIDGETS));
+                for (uint32_t wi = 0; wi < wc; ++wi) {
+                    const auto& w = sp.widgets[wi];
+                    if (w.list_count == 0) continue;
+                    if (w.kind != BSX_LUA_UI_TOOLTIP && w.kind != BSX_LUA_UI_COMBO &&
+                        w.kind != BSX_LUA_UI_BEGIN_TABLE && w.kind != BSX_LUA_UI_TEXT &&
+                        w.kind != BSX_LUA_UI_COLORED_TEXT) {
+                        continue;
+                    }
+                    const auto key = std::make_pair(sp.panel_id, w.widget_id);
+                    live_overflows.push_back(key);
+                    auto it = widget_overflow_cache.find(key);
+                    if (it == widget_overflow_cache.end() || it->second.version != w.list_version) {
+                        OverflowTextCache next;
+                        if (copy_widget_overflow_raw(api, sp.panel_id, w.widget_id, next.version, next.raw_nul)) {
+                            widget_overflow_cache[key] = std::move(next);
+                        }
+                    }
+                }
+            }
+            for (auto it = widget_overflow_cache.begin(); it != widget_overflow_cache.end();) {
+                if (std::find(live_overflows.begin(), live_overflows.end(), it->first) == live_overflows.end())
+                    it = widget_overflow_cache.erase(it);
+                else ++it;
+            }
+            for (auto it = hud_panel_keys.begin(); it != hud_panel_keys.end();) {
+                if (std::find(live_panel_ids.begin(), live_panel_ids.end(), it->first) == live_panel_ids.end())
+                    it = hud_panel_keys.erase(it);
+                else ++it;
+            }
+        }
         model = std::move(next_model);
         refreshed = now;
         has_hud.store(model_has_hud(model), std::memory_order_relaxed);
@@ -259,11 +307,13 @@ void toggle_callback(uint32_t, const void*, void*) {
         app->play_through = false;
         app->open = true;
         app->force_refresh.store(true, std::memory_order_release);
+        app->force_locale_refresh.store(true, std::memory_order_release);
     } else if (app->keep_visible.load(std::memory_order_relaxed)) {
         const bool next_play = !app->play_through.load(std::memory_order_relaxed);
         app->play_through = next_play;
         if (!next_play) {
             app->force_refresh.store(true, std::memory_order_release);
+            app->force_locale_refresh.store(true, std::memory_order_release);
         } else {
             app->capturing_hotkey = false;
             app->capture_is_overlay_toggle = false;
@@ -293,6 +343,7 @@ void key_reset_callback(uint32_t, const void* data, void*) {
             app->play_through = false;
             app->open = true;
             app->force_refresh.store(true, std::memory_order_release);
+            app->force_locale_refresh.store(true, std::memory_order_release);
             app->pending_keep_visible_save = true;
         } else if (!app->keep_visible.load(std::memory_order_relaxed)) {
             app->keep_visible = true;

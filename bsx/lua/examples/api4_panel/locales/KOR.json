@@ -1,0 +1,13 @@
+{
+  "_mod_name": "API 4 오버레이 패널",
+  "ui.title": "API 4 실시간 패널",
+  "status.waiting": "월드 대기 중...",
+  "status.world_ready": "월드 준비됨 | {line}",
+  "status.snapshot_unavail": "스냅샷 사용 불가: {why}",
+  "status.hp": "HP: {cur} / {max} (액터={actors})",
+  "status.hp_unavail": "HP 사용 불가: {why}",
+  "status.no_controlled": "스냅샷에 조작 중인 액터가 없습니다",
+  "btn.refresh": "새로고침 및 로그",
+  "opt.auto_refresh": "자동 새로고침",
+  "opt.poll_seconds": "조회 주기 (초)"
+}

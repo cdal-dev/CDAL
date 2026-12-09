@@ -3024,4 +3024,221 @@ void api9_tests(const fs::path& root) {
         CHECK(saw_vortex_off);
         CHECK(arena_readonly_msgs == 3);
     }
+
+    // 12A. Watchdog::HostPause coverage for game.player_position, game.player_state,
+    //      and API 9 blood/physics/world status getters and batch setters.
+    {
+        const auto hp9_dir = root / "v9_hostpause";
+        script(hp9_dir, "hp9_mod", R"lua(
+            bsx.on("world_ready", function()
+                local bs = assert(game.blood.status())
+                local bcfg = assert(game.blood.settings())
+                local dcfg = assert(game.physics.destruction())
+                local rcfg = assert(game.physics.ragdoll_tuning())
+                local acts = assert(game.world.spawned_actors())
+                local props = assert(game.world.spawned_props())
+                local ps = assert(game.player_state())
+                local pos, pos_err = game.player_position()
+                assert(pos == nil and pos_err == "no world yet", tostring(pos_err))
+                assert(bs and bcfg and dcfg and rcfg and ps.world_ready)
+                assert(type(acts) == "table" and type(props) == "table")
+                assert(game.blood.set_settings({ decal_lifetime_scale = 2.0 }))
+                assert(game.physics.set_destruction({ persistent = true }))
+                assert(game.physics.set_ragdoll_tuning({ impulse_scale = 1.5 }))
+                bsx.log("API9_HOST_PAUSE_OK")
+            end)
+        )lua", R"({"name":"Hp9Mod","version":"1.0.0","lua_api":9,"changes":true,"uses":["blood","physics","snapshots","positions","server_commands"]})");
+
+        Fake h9_fake;
+        h9_fake.settings["HotReload"] = 0;
+        h9_fake.settings["TimeBudgetMs"] = 15;
+        h9_fake.settings["SnapshotProvider"] = 1;
+        h9_fake.settings["ServerCommands"] = 1;
+        const auto snap9 = Directory(hp9_dir / "hp9_mod").changes_snapshot();
+        h9_fake.settings["Changes/hp9_mod"] = 1;
+        h9_fake.strings["Changes.SHA256/hp9_mod"] = changes_fingerprint(snap9);
+
+        static std::uintptr_t zero_world_ptr = 0;
+        Requirements h9_req{};
+        h9_req.user = &zero_world_ptr;
+        h9_req.require_ids = [](void*, const std::vector<std::string>&) { return std::string{}; };
+        h9_req.address = [](void* u, std::string_view name) -> Address {
+            if (name == "WorldSystem::sInstance") {
+                std::this_thread::sleep_for(std::chrono::milliseconds(25));
+                return {reinterpret_cast<std::uintptr_t>(u), "resolved"};
+            }
+            return {0x1000u, "resolved"};
+        };
+        h9_req.value = [](void*, std::string_view name) -> Value {
+            if (name == "TransformSnapshot::RelativeFrame") return {true, 0x38u, "resolved"};
+            return {true, 0u, "resolved"};
+        };
+        h9_req.exact_build = [](void*) -> uint32_t { return 3850u; };
+        h9_req.install_snapshot = [](void*, std::string&) -> bool { return true; };
+        h9_req.snapshot_world = [](void*, uint32_t, WorldSnapshot& out, std::string&) -> bool {
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            out.sequence = 1;
+            return true;
+        };
+        h9_req.read_player_state = [](void*, PlayerStateSnapshot& out, std::string&) -> bool {
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            out.has_in_safe_zone = true;
+            return true;
+        };
+        h9_req.get_blood_settings = [](void*, BloodSettingsConfig& out) -> bool {
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            out = BloodSettingsConfig{};
+            return true;
+        };
+        h9_req.set_blood_decal_lifetime_scale = [](void*, float, std::string&) -> bool {
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            return true;
+        };
+        h9_req.get_destruction_settings = [](void*, DestructionSettingsConfig& out) -> bool {
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            out = DestructionSettingsConfig{};
+            return true;
+        };
+        h9_req.set_destruction_persistent = [](void*, bool, std::string&) -> bool {
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            return true;
+        };
+        h9_req.get_ragdoll_tuning = [](void*, RagdollTuningConfig& out) -> bool {
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            out = RagdollTuningConfig{};
+            return true;
+        };
+        h9_req.set_ragdoll_impulse_scale = [](void*, float, std::string&) -> bool {
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            return true;
+        };
+        h9_req.list_spawned_actors = [](void*, std::vector<SpawnedActorInfo>&) -> bool {
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            return true;
+        };
+        h9_req.list_spawned_props = [](void*, std::vector<SpawnedPropInfo>&) -> bool {
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            return true;
+        };
+
+        Host h9_host(h9_fake.api, hp9_dir, h9_req, configured_limits(h9_fake.api));
+        CHECK(h9_host.start());
+        h9_fake.send(BSX_EVENT_PLUGINS_LOADED);
+        h9_fake.frame(1);
+        bsx_world_ready_event h9_wr{sizeof h9_wr, 1, reinterpret_cast<void*>(0x100000ULL), 1, 0};
+        h9_fake.send(BSX_EVENT_WORLD_READY, &h9_wr);
+        h9_fake.frame(2);
+        on(h9_host, 1);
+        CHECK(h9_fake.logged("API9_HOST_PAUSE_OK"));
+        CHECK(h9_host.status()[0].error_count == 0);
+    }
+
+    // 12B. havok_physics_ragdoll_blood must not poll status/position before world_ready or after title_screen,
+    //      must not retry deterministic player_position failures, and must survive slow host calls under TimeBudgetMs=20.
+    {
+        const auto wd_dir = root / "v9_havok_watchdog";
+        fs::create_directories(wd_dir);
+        fs::copy(fs::u8path(BSX_LUA_EXAMPLES_DIR) / "havok_physics_ragdoll_blood",
+                 wd_dir / "havok_physics_ragdoll_blood", fs::copy_options::recursive);
+
+        struct WatchdogCounters {
+            std::uintptr_t zero_world = 0;
+            int blood_calls = 0;
+            int dest_calls = 0;
+            int rag_calls = 0;
+            int world_pos_lookups = 0;
+        } counters;
+
+        Fake wd_fake;
+        wd_fake.settings["Lua/HotReload"] = 0;
+        wd_fake.settings["TimeBudgetMs"] = 20;
+        wd_fake.settings["SnapshotProvider"] = 1;
+        wd_fake.settings["ServerCommands"] = 1;
+
+        Requirements wd_req{};
+        wd_req.user = &counters;
+        wd_req.require_ids = [](void*, const std::vector<std::string>&) { return std::string{}; };
+        wd_req.address = [](void* u, std::string_view name) -> Address {
+            auto& c = *static_cast<WatchdogCounters*>(u);
+            if (name == "WorldSystem::sInstance") {
+                ++c.world_pos_lookups;
+                std::this_thread::sleep_for(std::chrono::milliseconds(25));
+                return {reinterpret_cast<std::uintptr_t>(&c.zero_world), "resolved"};
+            }
+            return {0x1000u, "resolved"};
+        };
+        wd_req.value = [](void*, std::string_view name) -> Value {
+            if (name == "TransformSnapshot::RelativeFrame") return {true, 0x38u, "resolved"};
+            return {true, 0u, "resolved"};
+        };
+        wd_req.exact_build = [](void*) -> uint32_t { return 3850u; };
+        wd_req.install_snapshot = [](void*, std::string&) -> bool { return true; };
+        wd_req.snapshot_world = [](void*, uint32_t, WorldSnapshot& out, std::string&) -> bool {
+            out.sequence = 1;
+            return true;
+        };
+        wd_req.get_blood_settings = [](void* u, BloodSettingsConfig& out) -> bool {
+            ++static_cast<WatchdogCounters*>(u)->blood_calls;
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            out = BloodSettingsConfig{};
+            return true;
+        };
+        wd_req.get_destruction_settings = [](void* u, DestructionSettingsConfig& out) -> bool {
+            ++static_cast<WatchdogCounters*>(u)->dest_calls;
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            out = DestructionSettingsConfig{};
+            return true;
+        };
+        wd_req.get_ragdoll_tuning = [](void* u, RagdollTuningConfig& out) -> bool {
+            ++static_cast<WatchdogCounters*>(u)->rag_calls;
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            out = RagdollTuningConfig{};
+            return true;
+        };
+
+        Host wd_host(wd_fake.api, wd_dir, wd_req, configured_limits(wd_fake.api));
+        CHECK(wd_host.start());
+        wd_fake.send(BSX_EVENT_PLUGINS_LOADED);
+        uint64_t frame_no = 0;
+        for (int i = 0; i < 65; ++i) {
+            wd_fake.frame(++frame_no);
+        }
+        CHECK(counters.blood_calls == 0);
+        CHECK(counters.dest_calls == 0);
+        CHECK(counters.rag_calls == 0);
+        CHECK(counters.world_pos_lookups == 0);
+        CHECK(wd_host.status()[0].error_count == 0);
+
+        bsx_world_ready_event wd_wr{sizeof wd_wr, 1, reinterpret_cast<void*>(0x100000ULL), 1, 0};
+        wd_fake.send(BSX_EVENT_WORLD_READY, &wd_wr);
+        for (int i = 0; i < 35; ++i) {
+            wd_fake.frame(++frame_no);
+        }
+        {
+            const auto st_rows = wd_host.status();
+            CHECK(st_rows.size() == 1);
+            CHECK(st_rows[0].state.find("on (read-only:") == 0);
+            CHECK(st_rows[0].error_count == 0);
+            CHECK(st_rows[0].last_error.empty());
+        }
+        CHECK(counters.blood_calls >= 1);
+        CHECK(counters.dest_calls >= 1);
+        CHECK(counters.rag_calls >= 1);
+        CHECK(counters.world_pos_lookups <= 2);
+
+        bsx_title_screen_event wd_title{sizeof(wd_title), reinterpret_cast<void*>(0x10)};
+        wd_fake.send(BSX_EVENT_TITLE_SCREEN, &wd_title);
+        counters.blood_calls = 0;
+        counters.dest_calls = 0;
+        counters.rag_calls = 0;
+        counters.world_pos_lookups = 0;
+        for (int i = 0; i < 35; ++i) {
+            wd_fake.frame(++frame_no);
+        }
+        CHECK(counters.blood_calls == 0);
+        CHECK(counters.dest_calls == 0);
+        CHECK(counters.rag_calls == 0);
+        CHECK(counters.world_pos_lookups == 0);
+        CHECK(wd_host.status()[0].error_count == 0);
+    }
 }

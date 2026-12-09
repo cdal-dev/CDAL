@@ -1,0 +1,12 @@
+{
+  "_mod_name": "VFX Beam Tether",
+  "panel.title": "VFX Beam Tether",
+  "status.line": "Status: {status}",
+  "status.waiting_world": "Waiting for world_ready...",
+  "status.unavailable": "Tether capability unavailable",
+  "status.waiting_player": "Waiting for player actor...",
+  "status.spawn_failed": "Tether spawn failed: {err}",
+  "status.active": "Tether {src} -> {target}:{bone}",
+  "btn.respawn": "Respawn Tether",
+  "btn.stop": "Stop Tether"
+}

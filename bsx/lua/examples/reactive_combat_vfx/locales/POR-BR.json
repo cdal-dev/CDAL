@@ -1,0 +1,16 @@
+{
+  "_mod_name": "VFX Reativos de Combate",
+  "panel.title": "VFX Reativos de Combate",
+  "status.line": "Status: {status}",
+  "status.waiting_world": "Aguardando world_ready...",
+  "status.aura_skipped": "Aura de arma ignorada: game.vfx.spawn indisponível",
+  "status.aura_on": "Arma empunhada: aura em {socket}",
+  "status.aura_failed": "Falha ao gerar aura da arma: {err}",
+  "status.aura_off": "Arma guardada: aura desativada",
+  "status.burst_skipped": "Explosão reativa ignorada ({tag}): game.vfx.spawn indisponível",
+  "status.burst_ok": "Explosão reativa: {tag}",
+  "status.burst_failed": "Falha na explosão reativa ({tag}): {err}",
+  "status.triggered": "Acionado: {event}",
+  "status.ready": "Pronto (inscr.={subs}, world_ready={world_ready})",
+  "btn.toggle_aura": "Alternar Aura da Arma"
+}

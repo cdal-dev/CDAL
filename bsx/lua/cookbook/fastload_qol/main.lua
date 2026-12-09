@@ -1,4 +1,6 @@
 -- FastLoad Companion: Custom Loading Music, Instant Hold, Menu Slow-Mo & Quick-Freeze Trim (Changes tier, Lua API 7+)
+local T = bsx.i18n.load()
+
 local AUDIO_FILE = "loading.wav"
 
 local cfg = {
@@ -25,12 +27,20 @@ local function save_cfg()
 end
 
 local frozen = false
+local freeze_toggled = false
 local had_banner = false
 local loading_voice = nil
 
+local function current_status_text()
+    if frozen then
+        return T("status.frozen")
+    end
+    return freeze_toggled and T("status.normal") or T("status.normal_initial")
+end
+
 -- Generate a soft mono 16-bit PCM chord chime into data/loading.wav when requested
 local function write_sample_chime_wav()
-    if not (bsx.fs and bsx.fs.write) then return false, "filesystem unavailable" end
+    if not (bsx.fs and bsx.fs.write) then return false, T("err.fs_unavailable") end
     local sr = 22050
     local secs = 1.35 -- keep total RIFF <= 65536 bytes for sandbox table.concat limit
     local n = math.floor(sr * secs)
@@ -90,34 +100,7 @@ local function stop_music()
     end
 end
 
-local function toggle_quick_freeze(status_label, panel_ref)
-    if not (game.world and game.world.set_game_speed) then
-        bsx.ui.toast("Quick-Freeze requires ServerCommands=1 & Changes approval", { level = "warn" })
-        return
-    end
-    frozen = not frozen
-    local ok, res, reason = pcall(game.world.set_game_speed, frozen and 0.05 or nil)
-    if not ok or res == nil then
-        frozen = false
-        bsx.ui.toast("Quick-Freeze blocked: " .. tostring(reason or res), { level = "warn" })
-        return
-    end
-    if frozen and cfg.trim_on_freeze and bsx.memory and bsx.memory.trim then
-        local ok_t, tr = pcall(bsx.memory.trim)
-        if ok_t and tr then
-            bsx.ui.toast(string.format("Quick-Freeze ON (0.05x) + Trimming RAM (%.0f MB)", tr.before_mb or 0), { level = "ok" })
-        else
-            bsx.ui.toast("Quick-Freeze ON (0.05x speed)", { level = "ok" })
-        end
-    else
-        bsx.ui.toast(frozen and "Quick-Freeze ON (0.05x speed)" or "Quick-Freeze OFF (1.0x native)", { level = "info" })
-    end
-    if panel_ref and status_label then
-        panel_ref:set_text(status_label, frozen and "State: FROZEN (0.05x speed) | Ctrl+Shift+P to resume" or "State: Normal Speed")
-    end
-end
-
-local ok_p, panel = pcall(bsx.ui.panel, "FastLoad Companion QoL")
+local ok_p, panel = pcall(bsx.ui.panel, T("panel.title"))
 if not ok_p then panel = nil end
 if panel and panel.set_theme then
     pcall(panel.set_theme, panel, {
@@ -128,57 +111,100 @@ if panel and panel.set_theme then
     })
 end
 
-local w_status = panel and panel:text("State: Normal Speed (Changes tier)") or nil
-if panel then
+local w_status = nil
+
+local function refresh_status_label()
+    if panel and w_status then
+        panel:set_text(w_status, current_status_text())
+    end
+end
+
+local function toggle_quick_freeze()
+    if not (game.world and game.world.set_game_speed) then
+        bsx.ui.toast(T("toast.freeze_requires"), { level = "warn" })
+        return
+    end
+    frozen = not frozen
+    local ok, res, reason = pcall(game.world.set_game_speed, frozen and 0.05 or nil)
+    if not ok or res == nil then
+        frozen = false
+        bsx.ui.toast(T("toast.freeze_blocked", { reason = tostring(reason or res) }), { level = "warn" })
+        return
+    end
+    freeze_toggled = true
+    if frozen and cfg.trim_on_freeze and bsx.memory and bsx.memory.trim then
+        local ok_t, tr = pcall(bsx.memory.trim)
+        if ok_t and tr then
+            bsx.ui.toast(T("toast.freeze_on_trim", { mb = string.format("%.0f", tr.before_mb or 0) }), { level = "ok" })
+        else
+            bsx.ui.toast(T("toast.freeze_on"), { level = "ok" })
+        end
+    else
+        bsx.ui.toast(frozen and T("toast.freeze_on") or T("toast.freeze_off"), { level = "info" })
+    end
+    refresh_status_label()
+end
+
+local function build_panel()
+    if not panel then return end
+    w_status = panel:text(current_status_text())
     panel:separator()
-    panel:section("Hold-to-Interact & Menu Speed", true)
-    panel:checkbox("Instant / Fast Hold-to-Interact", cfg.fast_hold, function(v)
+    panel:section(T("sec.hold_menu"), true)
+    panel:checkbox(T("check.fast_hold"), cfg.fast_hold, function(v)
         cfg.fast_hold = v; save_cfg(); apply_gameplay_tweaks()
     end)
-    panel:slider("Hold Duration (s)", 0.0, 0.5, cfg.hold_sec, function(v)
+    panel:slider(T("slider.hold_sec"), 0.0, 0.5, cfg.hold_sec, function(v)
         cfg.hold_sec = v; save_cfg(); apply_gameplay_tweaks()
     end)
-    panel:checkbox("Custom Menu Slow-Mo Scale", cfg.menu_scale_on, function(v)
+    panel:checkbox(T("check.menu_scale"), cfg.menu_scale_on, function(v)
         cfg.menu_scale_on = v; save_cfg(); apply_gameplay_tweaks()
     end)
-    panel:slider("Menu Time Scale (0=Pause)", 0.0, 1.0, cfg.menu_scale, function(v)
+    panel:slider(T("slider.menu_scale"), 0.0, 1.0, cfg.menu_scale, function(v)
         cfg.menu_scale = v; save_cfg(); apply_gameplay_tweaks()
     end)
     panel:end_section()
 
-    panel:section("Quick-Freeze & Loading Music", true)
-    panel:checkbox("Show On-Screen Banner When Frozen", cfg.freeze_banner, function(v) cfg.freeze_banner = v; save_cfg() end)
+    panel:section(T("sec.freeze_music"), true)
+    panel:checkbox(T("check.freeze_banner"), cfg.freeze_banner, function(v) cfg.freeze_banner = v; save_cfg() end)
     panel:same_line()
-    panel:checkbox("Auto-Trim RAM On Freeze", cfg.trim_on_freeze, function(v) cfg.trim_on_freeze = v; save_cfg() end)
-    panel:button("Toggle Quick-Freeze + Trim (Ctrl+Shift+P)", function() toggle_quick_freeze(w_status, panel) end)
+    panel:checkbox(T("check.trim_on_freeze"), cfg.trim_on_freeze, function(v) cfg.trim_on_freeze = v; save_cfg() end)
+    panel:button(T("btn.toggle_freeze"), toggle_quick_freeze)
     panel:separator()
-    panel:checkbox("Play data/loading.wav While Loading", cfg.load_music, function(v)
+    panel:checkbox(T("check.load_music"), cfg.load_music, function(v)
         cfg.load_music = v; save_cfg()
         if not v then stop_music() end
     end)
-    panel:slider("Loading Music Volume", 0.0, 1.0, cfg.music_vol, function(v) cfg.music_vol = v; save_cfg() end)
-    panel:button("Create Sample loading.wav", function()
+    panel:slider(T("slider.music_vol"), 0.0, 1.0, cfg.music_vol, function(v) cfg.music_vol = v; save_cfg() end)
+    panel:button(T("btn.create_wav"), function()
         local ok, err = write_sample_chime_wav()
-        bsx.ui.toast(ok and "Created data/loading.wav" or ("Failed: " .. tostring(err)), { level = ok and "ok" or "warn" })
+        bsx.ui.toast(ok and T("toast.wav_created") or T("toast.wav_failed", { err = tostring(err) }), { level = ok and "ok" or "warn" })
     end)
     panel:same_line()
-    panel:button("Test / Stop Audio", function()
+    panel:button(T("btn.test_audio"), function()
         if loading_voice then
             stop_music()
         elseif bsx.fs and bsx.fs.exists(AUDIO_FILE) and bsx.audio and bsx.audio.play then
             local v, err = bsx.audio.play(AUDIO_FILE, { volume = cfg.music_vol, loop = false })
             loading_voice = v
-            if not v then bsx.ui.toast("Audio error: " .. tostring(err), { level = "warn" }) end
+            if not v then bsx.ui.toast(T("toast.audio_error", { err = tostring(err) }), { level = "warn" }) end
         else
-            bsx.ui.toast("Drop data/loading.wav or click Create Sample first", { level = "info" })
+            bsx.ui.toast(T("toast.audio_missing"), { level = "info" })
         end
     end)
     panel:end_section()
 end
 
-bsx.hotkey("ctrl+shift+p", function()
-    toggle_quick_freeze(w_status, panel)
+build_panel()
+
+bsx.on("language_changed", function()
+    if panel then
+        panel:set_title(T("panel.title"))
+        panel:clear()
+        build_panel()
+    end
 end)
+
+bsx.hotkey("ctrl+shift+p", toggle_quick_freeze)
 
 bsx.on("world_ready", function()
     stop_music()
@@ -186,6 +212,7 @@ bsx.on("world_ready", function()
     if frozen and game.world and game.world.set_game_speed then
         frozen = false
         pcall(game.world.set_game_speed, nil)
+        refresh_status_label()
     end
 end)
 
@@ -199,7 +226,10 @@ end)
 
 bsx.on("title_screen", function()
     stop_music()
-    frozen = false
+    if frozen then
+        frozen = false
+        refresh_status_label()
+    end
 end)
 
 bsx.on("frame", function()
@@ -209,11 +239,19 @@ bsx.on("frame", function()
         local si = bsx.system and bsx.system.info and bsx.system.info() or nil
         local vw = (si and si.viewport_w and si.viewport_w > 0) and si.viewport_w or 1920
         local mem = bsx.memory and bsx.memory.info and bsx.memory.info() or nil
-        local ram_str = mem and string.format(" | RAM %.0f MB", mem.working_set_mb or 0) or ""
-        local bx = math.floor(vw * 0.5 - 170)
-        bsx.draw.rect(bx, 18, 340, 32, "#11131AE0", true)
-        bsx.draw.rect(bx, 18, 340, 32, "#F59E0BFF", false, 1.5)
-        bsx.draw.text(bx + 14, 25, "PAUSED (0.05x) - Ctrl+Shift+P" .. ram_str, "#FDE68AFF", 1.0, "bold", "shadow")
+        local banner = mem
+            and T("banner.paused_ram", { mb = string.format("%.0f", mem.working_set_mb or 0) })
+            or T("banner.paused")
+        local tw = #banner * 8
+        if bsx.draw.measure_text then
+            local ok_m, w = pcall(bsx.draw.measure_text, banner, 1.0, "bold")
+            if ok_m and type(w) == "number" and w > 0 then tw = w end
+        end
+        local bw = math.max(340, math.ceil(tw) + 28)
+        local bx = math.floor(vw * 0.5 - bw * 0.5)
+        bsx.draw.rect(bx, 18, bw, 32, "#11131AE0", true)
+        bsx.draw.rect(bx, 18, bw, 32, "#F59E0BFF", false, 1.5)
+        bsx.draw.text(bx + 14, 25, banner, "#FDE68AFF", 1.0, "bold", "shadow")
         had_banner = true
     elseif had_banner then
         bsx.draw.clear()

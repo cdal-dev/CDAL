@@ -1,0 +1,16 @@
+{
+  "_mod_name": "Tepkisel Savaş VFX",
+  "panel.title": "Tepkisel Savaş VFX",
+  "status.line": "Durum: {status}",
+  "status.waiting_world": "world_ready bekleniyor...",
+  "status.aura_skipped": "Silah aurası atlandı: game.vfx.spawn kullanılamıyor",
+  "status.aura_on": "Silah çekildi: {socket} üzerinde aura",
+  "status.aura_failed": "Silah aurası başarısız: {err}",
+  "status.aura_off": "Silah kında: aura kapalı",
+  "status.burst_skipped": "Tepki patlaması atlandı ({tag}): game.vfx.spawn yok",
+  "status.burst_ok": "Tepkisel patlama: {tag}",
+  "status.burst_failed": "Tepkisel patlama başarısız ({tag}): {err}",
+  "status.triggered": "Tetiklendi: {event}",
+  "status.ready": "Hazır (abone={subs}, world_ready={world_ready})",
+  "btn.toggle_aura": "Silah Aurasını Aç/Kapat"
+}

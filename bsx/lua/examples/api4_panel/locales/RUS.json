@@ -1,0 +1,13 @@
+{
+  "_mod_name": "Панель оверлея API 4",
+  "ui.title": "Живая панель API 4",
+  "status.waiting": "Ожидание мира...",
+  "status.world_ready": "Мир готов | {line}",
+  "status.snapshot_unavail": "Снимок недоступен: {why}",
+  "status.hp": "HP: {cur} / {max} (акторы={actors})",
+  "status.hp_unavail": "HP недоступно: {why}",
+  "status.no_controlled": "В снимке нет управляемого актора",
+  "btn.refresh": "Обновить и в лог",
+  "opt.auto_refresh": "Автообновление",
+  "opt.poll_seconds": "Интервал опроса (с)"
+}

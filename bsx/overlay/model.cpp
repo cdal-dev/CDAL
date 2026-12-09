@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "model.hpp"
+#include "locale.hpp"
 #include <algorithm>
 #include <cctype>
 #include <charconv>
@@ -164,6 +165,11 @@ Config configuration(const bsx_interface& api) {
         char tab[32]{};
         const auto tn = api.config_string(api.self, "Overlay", "DefaultTab", "Mods", tab, sizeof tab);
         if (tn <= sizeof tab) c.default_tab = parse_tab(tab);
+        char lang[32]{};
+        const auto ln = api.config_string(api.self, "Overlay", "Language", "auto", lang, sizeof lang);
+        if (ln <= sizeof lang && lang[0] && is_valid_locale_code(lang)) {
+            c.language = locale_code(locale_index_from_code(lang));
+        }
     }
     if (api.config_int) {
         const auto n = api.config_int(api.self, "Overlay", "LogLines", 200);
@@ -178,11 +184,11 @@ Config configuration(const bsx_interface& api) {
     }
     return c;
 }
-std::string log_tail(const std::filesystem::path& path, size_t lines) {
+std::string log_tail(const std::filesystem::path& path, size_t lines, size_t lang_idx) {
     std::ifstream file(path, std::ios::binary | std::ios::ate);
-    if (!file) return "bsx.log unavailable";
+    if (!file) return tr(lang_idx, StrId::LogUnavailable);
     const auto end = file.tellg();
-    if (end < 0) return "bsx.log unavailable";
+    if (end < 0) return tr(lang_idx, StrId::LogUnavailable);
     const auto n = (std::min)(static_cast<size_t>(end), size_t(256 * 1024));
     std::string text(n, '\0'); file.seekg(end - static_cast<std::streamoff>(n));
     file.read(text.data(), static_cast<std::streamsize>(n)); text.resize(static_cast<size_t>(file.gcount()));
@@ -275,6 +281,31 @@ bool copy_listbox_items(const bsx_interface& api, uint64_t panel_id, uint64_t wi
         pos += len + 1;
     }
     std::sort(out_categories.begin(), out_categories.end());
+    return true;
+}
+bool copy_widget_overflow_raw(const bsx_interface& api, uint64_t panel_id, uint64_t widget_id,
+                              uint32_t& out_version, std::string& out_raw_nul) {
+    out_version = 0;
+    out_raw_nul.clear();
+    const auto* s5 = ui_service_v5(api);
+    if (!s5) return false;
+    uint32_t ver = 0;
+    size_t needed = 0;
+    if (s5->copy_list_items(s5->context, panel_id, widget_id, &ver, nullptr, 0, &needed) != 1)
+        return false;
+    if (needed > BSX_LUA_UI_V5_MAX_LIST_BYTES + 16) return false;
+    out_version = ver;
+    if (needed <= 1) return true;
+    std::string buf(needed, '\0');
+    size_t copied = 0;
+    if (s5->copy_list_items(s5->context, panel_id, widget_id, &ver, buf.data(), buf.size(), &copied) != 1)
+        return false;
+    out_version = ver;
+    buf.resize((std::min)(copied, buf.size()));
+    while (buf.size() < 2 || buf[buf.size() - 1] != '\0' || buf[buf.size() - 2] != '\0') {
+        buf.push_back('\0');
+    }
+    out_raw_nul = std::move(buf);
     return true;
 }
 const bsx_lua_toast_service_v1* toast_service(const bsx_interface& api) {
@@ -472,18 +503,18 @@ std::vector<bsx_lua_pending_approval_v1> snapshot_pending_approvals(const bsx_in
     out.assign(buf.begin(), buf.begin() + static_cast<std::ptrdiff_t>(n));
     return out;
 }
-bool approve_script_changes(const bsx_interface& api, const std::string& folder, std::string& notice_out) {
+bool approve_script_changes(const bsx_interface& api, const std::string& folder, std::string& notice_out, size_t lang_idx) {
     const auto* as = approval_service(api);
     if (!as || folder.empty()) {
-        notice_out = "BSX.Lua.Approval/1 unavailable";
+        notice_out = tr(lang_idx, StrId::NoticeApprovalUnavailable);
         return false;
     }
     char err[256]{};
     if (as->approve_and_reload(as->context, folder.c_str(), err, sizeof err) == BSX_OK) {
-        notice_out = "Approved and queued reload for " + folder;
+        notice_out = tr_fmt(lang_idx, StrId::NoticeApprovedReload, {{"folder", folder}});
         return true;
     }
-    notice_out = err[0] ? std::string(err) : ("Failed to approve " + folder);
+    notice_out = err[0] ? std::string(err) : tr_fmt(lang_idx, StrId::NoticeApproveFailed, {{"folder", folder}});
     return false;
 }
 const bsx_lua_approval_service_v2* approval_service_v2(const bsx_interface& api) {
@@ -513,23 +544,23 @@ std::vector<bsx_lua_pending_approval_v2> snapshot_pending_approvals_v2(const bsx
     }
     return out;
 }
-bool approve_script_with_caps(const bsx_interface& api, const std::string& folder, uint32_t caps_mask, std::string& notice_out) {
+bool approve_script_with_caps(const bsx_interface& api, const std::string& folder, uint32_t caps_mask, std::string& notice_out, size_t lang_idx) {
     if (const auto* as2 = approval_service_v2(api)) {
         if (folder.empty()) {
-            notice_out = "Invalid script folder";
+            notice_out = tr(lang_idx, StrId::NoticeInvalidFolder);
             return false;
         }
         uint8_t restart = 0;
         char err[256]{};
         if (as2->approve_and_enable_caps(as2->context, folder.c_str(), caps_mask, &restart, err, sizeof err) == BSX_OK) {
-            notice_out = "Approved and enabled " + folder +
-                (restart ? " (restart game once to activate Co-Save)" : " (active now)");
+            notice_out = tr_fmt(lang_idx, restart ? StrId::NoticeApprovedRestart : StrId::NoticeApprovedActive,
+                                {{"folder", folder}});
             return true;
         }
-        notice_out = err[0] ? std::string(err) : ("Failed to approve " + folder);
+        notice_out = err[0] ? std::string(err) : tr_fmt(lang_idx, StrId::NoticeApproveFailed, {{"folder", folder}});
         return false;
     }
-    return approve_script_changes(api, folder, notice_out);
+    return approve_script_changes(api, folder, notice_out, lang_idx);
 }
 const bsx_lua_settings_service_v1* settings_service(const bsx_interface& api) {
     if (!api.get_service) return nullptr;
@@ -945,42 +976,47 @@ std::vector<HookConflictChannel> snapshot_conflicts(const bsx_interface& api) {
 }
 
 bool set_hook_override(const bsx_interface& api, const std::string& channel, const std::string& script_id,
-                       bool has_priority, int priority, bool has_muted, bool muted, std::string& notice_out) {
+                       bool has_priority, int priority, bool has_muted, bool muted, std::string& notice_out, size_t lang_idx) {
     const auto* cs = conflicts_service(api);
     if (!cs) {
-        notice_out = "BSX.Lua.Conflicts/1 unavailable";
+        notice_out = tr(lang_idx, StrId::NoticeConflictsUnavailable);
         return false;
     }
     char err[256]{};
     if (cs->set_hook_override(cs->context, channel.c_str(), script_id.c_str(),
                               has_priority ? 1 : 0, priority, has_muted ? 1 : 0, muted ? 1 : 0,
                               err, sizeof err) == BSX_OK) {
-        notice_out = "Updated override for " + script_id + " on " + channel;
+        notice_out = tr_fmt(lang_idx, StrId::NoticeOverrideUpdated, {{"script", script_id}, {"channel", channel}});
         return true;
     }
-    notice_out = err[0] ? std::string(err) : "Failed updating hook override";
+    notice_out = err[0] ? std::string(err) : tr(lang_idx, StrId::NoticeOverrideFailed);
     return false;
 }
 
-bool clear_hook_overrides(const bsx_interface& api, std::string& notice_out) {
+bool clear_hook_overrides(const bsx_interface& api, std::string& notice_out, size_t lang_idx) {
     const auto* cs = conflicts_service(api);
     if (!cs) {
-        notice_out = "BSX.Lua.Conflicts/1 unavailable";
+        notice_out = tr(lang_idx, StrId::NoticeConflictsUnavailable);
         return false;
     }
     char err[256]{};
     if (cs->clear_overrides(cs->context, err, sizeof err) == BSX_OK) {
-        notice_out = "Cleared all hook priority/mute overrides";
+        notice_out = tr(lang_idx, StrId::NoticeOverridesCleared);
         return true;
     }
-    notice_out = err[0] ? std::string(err) : "Failed clearing hook overrides";
+    notice_out = err[0] ? std::string(err) : tr(lang_idx, StrId::NoticeOverridesClearFailed);
     return false;
 }
 
-Model snapshot(const bsx_interface& api, const Config& config, const std::string& version, const std::string& build, bool full) {
+Model snapshot(const bsx_interface& api, const Config& config, const std::string& version, const std::string& build, bool full, size_t lang_idx) {
     Model m;
-    m.versions = "BSX " + std::string(api.bsx_version ? api.bsx_version : "unknown") + " / API " +
-        std::to_string(api.api_version) + " | CDAL " + version + " | database " + (build.empty() ? "unavailable" : build);
+    const std::string api_ver_str = std::to_string(api.api_version);
+    m.versions = tr_fmt(lang_idx, StrId::VersionsBar, {
+        {"bsx_ver", api.bsx_version ? std::string_view(api.bsx_version) : std::string_view(tr(lang_idx, StrId::CommonUnknown))},
+        {"api_ver", api_ver_str},
+        {"cdal_ver", version},
+        {"db_build", build.empty() ? std::string_view(tr(lang_idx, StrId::CommonUnavailable)) : std::string_view(build)}
+    });
     if (full) {
         const auto* status = api.get_service ? static_cast<const bsx_status_service_v1*>(api.get_service("BSX.Status/1")) : nullptr;
         if (status && status->struct_size >= sizeof(*status) && status->api_version == 1 && status->count && status->at) {
@@ -990,7 +1026,7 @@ Model snapshot(const bsx_interface& api, const Config& config, const std::string
                 if (status->at(i, &row) != BSX_OK) continue;
                 m.plugins.push_back({row.name, row.version, row.state == BSX_PLUGIN_LOADED ? "on" : "off", row.reason, row.status});
             }
-        } else m.plugins.push_back({"Plugin details unavailable", "", "", "BSX.Status/1 requires the updated BSX loader", ""});
+        } else m.plugins.push_back({tr(lang_idx, StrId::StatusPluginDetailsUnavail), "", "", tr(lang_idx, StrId::StatusPluginStatusNeedsLoader), ""});
         const auto* lua = console_service(api);
         if (lua) {
             // Bounded copies; the service may change between calls, so no size-query allocation.
@@ -999,7 +1035,7 @@ Model snapshot(const bsx_interface& api, const Config& config, const std::string
             m.script_rows = parse_script_rows(m.scripts);
             lua->output(lua->context, buffer.data(), buffer.size()); m.output = buffer.data();
             m.console_available = true;
-        } else m.scripts = "BSX.Lua.Console/1 unavailable (Lua host missing, disabled or older).";
+        } else m.scripts = tr(lang_idx, StrId::StatusLuaConsoleUnavail);
     }
     m.settings_available = settings_service(api) != nullptr;
     m.textures_available = textures_service(api) != nullptr;
@@ -1108,7 +1144,7 @@ Model snapshot(const bsx_interface& api, const Config& config, const std::string
             }
         }
     }
-    if (full && api.plugin_dir_utf8) m.log = log_tail(std::filesystem::u8path(api.plugin_dir_utf8).parent_path() / "bsx.log", config.log_lines);
+    if (full && api.plugin_dir_utf8) m.log = log_tail(std::filesystem::u8path(api.plugin_dir_utf8).parent_path() / "bsx.log", config.log_lines, lang_idx);
     m.toasts = snapshot_toasts(api);
     snapshot_draws_into(api, m.draws);
     if (full) {

@@ -1,0 +1,13 @@
+{
+  "_mod_name": "API 4 Arayüz Paneli",
+  "ui.title": "API 4 Canlı Panel",
+  "status.waiting": "Dünya bekleniyor...",
+  "status.world_ready": "Dünya hazır | {line}",
+  "status.snapshot_unavail": "Anlık görüntü kullanılamıyor: {why}",
+  "status.hp": "HP: {cur} / {max} (aktörler={actors})",
+  "status.hp_unavail": "HP kullanılamıyor: {why}",
+  "status.no_controlled": "Anlık görüntüde kontrol edilen aktör yok",
+  "btn.refresh": "Yenile ve Günlüğe Yaz",
+  "opt.auto_refresh": "Otomatik yenile",
+  "opt.poll_seconds": "Yoklama aralığı (sn)"
+}

@@ -1,0 +1,12 @@
+{
+  "_mod_name": "VFXビームテザー",
+  "panel.title": "VFXビームテザー",
+  "status.line": "状態: {status}",
+  "status.waiting_world": "world_ready を待機中...",
+  "status.unavailable": "テザー機能は利用できません",
+  "status.waiting_player": "プレイヤーアクターを待機中...",
+  "status.spawn_failed": "テザー生成失敗: {err}",
+  "status.active": "テザー {src} -> {target}:{bone}",
+  "btn.respawn": "テザー再生成",
+  "btn.stop": "テザー停止"
+}

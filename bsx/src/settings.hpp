@@ -82,13 +82,24 @@ inline std::string nearest(const std::string& key, const std::vector<std::string
     }
     return result;
 }
+inline bool valid_language(const std::string& value) {
+    const auto v = lower(value);
+    if (v == "auto") return true;
+    static constexpr const char* kCodes[] = {
+        "eng", "ger", "fre", "spa-es", "spa-mx", "ita", "pol", "por-br",
+        "rus", "tur", "jpn", "kor", "zho-cn", "zho-tw", "ara"
+    };
+    for (const auto* code : kCodes) if (v == code) return true;
+    return false;
+}
 struct Rule { std::string section, key; int32_t low = 0, high = 1, fallback = 0; std::string kind; };
 inline std::vector<Rule> schema(const std::string& file) {
     if (lower(file) == "bsx.ini") return {
         {"BSX", "Delay", 0, 3600, 20, ""}, {"BSX", "SafeMode", 0, 1, 0, ""}, {"BSX", "Keys", 0, 1, 1, ""}, {"BSX", "Gamepad", 0, 1, 0, ""},
         {"BSX", "EarlySaveLoad", 0, 1, 1, ""}, {"BSX", "EarlySaveLoaded", 0, 1, 1, ""},
         {"BSX", "CompletionTrace", 0, 1, 0, ""}, {"BSX", "StatChange", 0, 1, 1, ""}, {"BSX", "StatChangePlayerOnly", 0, 1, 0, ""},
-        {"BSX", "CombatEvents", 0, 1, 1, ""}, {"BSX", "WorldReady", 0, 1, 1, ""}, {"BSX", "CoSave", 0, 1, 0, ""}, {"BSX", "UncheckedBuild", 0, 1, 0, ""}};
+        {"BSX", "CombatEvents", 0, 1, 1, ""}, {"BSX", "WorldReady", 0, 1, 1, ""}, {"BSX", "CoSave", 0, 1, 0, ""}, {"BSX", "UncheckedBuild", 0, 1, 0, ""},
+        {"BSX", "Language", 0, 0, 0, "language"}};
     if (lower(file) == "bsx.lua.dll.ini") return {
         {"Lua", "TimeBudgetMs", 1, 2000, 50, ""}, {"Lua", "MaxScriptMemoryMB", 1, 64, 64, ""},
         {"Lua", "HotReload", 0, 1, 1, ""}, {"Lua", "SnapshotProvider", 0, 1, 0, ""}, {"Lua", "ServerCommands", 0, 1, 0, ""}, {"Lua", "DevMode", 0, 1, 0, ""}, {"Console", "Changes", 0, 1, 0, ""},
@@ -98,7 +109,7 @@ inline std::vector<Rule> schema(const std::string& file) {
         {"Overlay", "DefaultTab", 0, 0, 0, "tab"},
         {"Overlay", "LogLines", 1, 1000, 200, ""}, {"Overlay", "HdrPaperWhiteNits", 80, 1000, 200, ""},
         {"Overlay", "KeepVisible", 0, 1, 0, ""}, {"Overlay", "PinnedAlpha", 20, 100, 78, ""},
-        {"Overlay", "ToggleKey", 0, 0, 0, "key"}};
+        {"Overlay", "ToggleKey", 0, 0, 0, "key"}, {"Overlay", "Language", 0, 0, 0, "language"}};
     return {};
 }
 struct Document {
@@ -107,6 +118,10 @@ struct Document {
     int32_t get(const std::string& section, const std::string& key, int32_t fallback) const {
         const auto it = values.find({section, key}); int32_t n;
         return it != values.end() && integer(it->second, n) ? n : fallback;
+    }
+    std::string get_string(const std::string& section, const std::string& key, const std::string& fallback = "") const {
+        const auto it = values.find({section, key});
+        return it != values.end() ? it->second : fallback;
     }
 };
 inline Document read(const std::filesystem::path& path) {
@@ -168,9 +183,9 @@ inline Document read(const std::filesystem::path& path) {
             if (warned.insert(input).second) warning(number, "[" + section + "] " + key + ": " + message);
         };
         auto value = trim(line.substr(split + 1));
-        // GetPrivateProfileInt read only the leading number, so "Keys=0 ; off" and
-        // "Keys=0;off" both meant 0. Every bsx.ini value is an integer: cut at the
-        // first ';' or '#'.
+        // GetPrivateProfileInt read only the leading value, so "Keys=0 ; off" and
+        // "Keys=0;off" both meant 0. Every bsx.ini value is an integer or language
+        // code: cut at the first ';' or '#'.
         if (core) value = trim(value.substr(0, value.find_first_of(";#")));
         const auto rule = std::find_if(rules.begin(), rules.end(), [&](const Rule& r) {
             return core ? lower(r.section) == lower(section) && lower(r.key) == lower(key)
@@ -201,6 +216,9 @@ inline Document read(const std::filesystem::path& path) {
                 if (value != "Insert" && !(value.size() >= 2 && value[0] == 'F' &&
                     integer(value.substr(1), n) && n >= 1 && n <= 12 && value == "F" + std::to_string(n)))
                     expected = "F1..F12 or Insert";
+            } else if (rule->kind == "language") {
+                if (!valid_language(value))
+                    expected = "auto or a game language code (ENG, GER, FRE, SPA-ES, SPA-MX, ITA, POL, POR-BR, RUS, TUR, JPN, KOR, ZHO-CN, ZHO-TW, ARA)";
             } else if (!integer(value, n) || n < rule->low || n > rule->high)
                 expected = "integer " + std::to_string(rule->low) + ".." + std::to_string(rule->high);
             if (!expected.empty()) { warn("expected " + expected + "; default used"); continue; }

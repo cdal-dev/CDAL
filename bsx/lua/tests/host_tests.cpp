@@ -1,6 +1,7 @@
 #include "host_internal.hpp"
 #include "request_observer.hpp"
 #include "clock_rate.hpp"
+#include <bsx/locale.h>
 #include <windows.h>
 #include <winioctl.h>
 #include <algorithm>
@@ -1635,6 +1636,7 @@ void request_events(const fs::path& root) {
 #include "console_tests.inc"
 #include "cosave_tests.inc"
 #include "keys_tests.inc"
+#include "i18n_tests.inc"
 int main(int argc, char** argv) {
     try {
         std::cout.setf(std::ios::unitbuf);
@@ -1753,6 +1755,7 @@ int main(int argc, char** argv) {
         else if (which == "dev_bridge") dev_bridge_test(root);
         else if (which == "cosave") cosave_test(root);
         else if (which == "keys") keys_test(root);
+        else if (which == "i18n") i18n_tests(root);
         else CHECK(false);
         std::cout << "PASS " << which << '\n'; return 0;
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

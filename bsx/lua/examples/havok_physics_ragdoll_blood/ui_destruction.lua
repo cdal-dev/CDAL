@@ -5,183 +5,193 @@ local M = {}
 function M.build(ctx)
     local cfg = ctx.cfg
     local P = ctx.P
+    local T = ctx.T
     local w = ctx.w
     local snap = ctx.snap_optional
 
-    local p2 = bsx.ui.panel("Destruction & Havok Powers", {
-        title = "Destruction & Havok Powers",
-        width = 480,
-    })
-    ctx.panels.p2 = p2
+    local p2 = ctx.panels.p2
+    if p2 then
+        p2:set_title(T("p2"))
+        p2:clear()
+    else
+        p2 = bsx.ui.panel(T("p2"), {
+            title = T("p2"),
+            width = 480,
+        })
+        ctx.panels.p2 = p2
+    end
 
-    w.s2 = p2:text("Destruction & Havok Powers ready")
-    w.dest_lbl = p2:text("Dest: brk=0 | cnt=0 | atk=0 | chk=0 | rad=0 | unl=0 | tuned=0 | cap=100000")
+    w.s2 = p2:text(T("d.rdy"))
+    w.dest_lbl = p2:text(T("st.dest", {
+        brk = 0, cnt = 0, atk = 0, chk = 0, rad = 0, unl = 0, t = 0,
+        cap = math.floor(cfg.destruction_max_pieces + 0.5),
+    }))
 
-    p2:section("Breakability & Persistence")
-    w.pers = p2:checkbox("Persistent Destruction", cfg.persistent_destruction, function(v)
+    p2:section(T("s.d1"))
+    w.pers = p2:checkbox(T("d.pers"), cfg.persistent_destruction, function(v)
         cfg.persistent_destruction = v
         ctx.apply_all()
     end)
-    p2:tooltip("Keep shattered ruins permanently instead of despawning.\nOverrides Lifetime/Fade/Distance/Max Pieces. Vanilla: OFF")
+    p2:tooltip(T("d.pers.tip"))
     p2:same_line()
-    w.fullphys = p2:checkbox("Full Physics Debris", cfg.full_physics_debris, function(v)
+    w.fullphys = p2:checkbox(T("d.fph"), cfg.full_physics_debris, function(v)
         cfg.full_physics_debris = v
         ctx.apply_all()
     end)
-    p2:tooltip("Keep all broken chunks as solid Havok bodies (disables stand-in culling).\nVanilla: OFF")
+    p2:tooltip(T("d.fph.tip"))
 
-    w.onehit = p2:checkbox("One-Hit Destroy", cfg.one_hit_destroy, function(v)
+    w.onehit = p2:checkbox(T("d.one"), cfg.one_hit_destroy, function(v)
         cfg.one_hit_destroy = v
         ctx.apply_all()
     end)
-    p2:tooltip("Instant-break destructibles on hit and lowers physics-break thresholds (solid walls untouched).\nVanilla: OFF")
+    p2:tooltip(T("d.one.tip"))
     p2:same_line()
-    w.dshatter = p2:checkbox("Easy Shatter Breakables", cfg.easy_shatter, function(v)
+    w.dshatter = p2:checkbox(T("d.sht"), cfg.easy_shatter, function(v)
         cfg.easy_shatter = v
         ctx.apply_all()
     end)
-    p2:tooltip("Lowers breakable thresholds so light attacks smash props without affecting solid walls.\nVanilla: OFF")
+    p2:tooltip(T("d.sht.tip"))
 
-    w.dnocull = p2:checkbox("No Small-Debris Culling", cfg.debris_no_cull, function(v)
+    w.dnocull = p2:checkbox(T("d.ncl"), cfg.debris_no_cull, function(v)
         cfg.debris_no_cull = v
         ctx.apply_all()
     end)
-    p2:tooltip("Disables early distance/piece culling when Persistent Destruction is OFF.\nRedundant while Persistent is ON. Vanilla: OFF")
+    p2:tooltip(T("d.ncl.tip"))
 
-    w.dunlock = p2:combo("Unlock Disabled Destructibles", P.unlock_disabled_labels, cfg.unlock_disabled_destructibles + 1, function(idx)
+    w.dunlock = p2:combo(T("d.unl"), T.list(P.unlock_disabled_keys), cfg.unlock_disabled_destructibles + 1, function(idx)
         cfg.unlock_disabled_destructibles = idx - 1
         ctx.apply_all()
     end)
-    p2:tooltip("Unlock props with loaded fracture geometry.\nSafe skips doors and quest/boss props.\nSandbox unlocks all fractured.")
+    p2:tooltip(T("d.unl.tip"))
 
-    w.ddmg = p2:slider("Destruction Damage Scale", 0.1, 25.0, cfg.destruction_damage_scale, function(v)
+    w.ddmg = p2:slider(T("d.dmg"), 0.1, 25.0, cfg.destruction_damage_scale, function(v)
         cfg.destruction_damage_scale = v
         ctx.apply_all()
     end)
-    p2:tooltip("Multiplier on prop HP and multi-hit structure hits.\nLower: tougher.\nHigher: breaks towers fast. Vanilla: 1.0")
-    w.dfrag = p2:slider("Fragility (0-10)", 0.0, 10.0, cfg.destruction_fragility, function(v)
+    p2:tooltip(T("d.dmg.tip"))
+    w.dfrag = p2:slider(T("d.frg"), 0.0, 10.0, cfg.destruction_fragility, function(v)
         cfg.destruction_fragility = math.floor(v + 0.5)
         ctx.apply_all()
     end)
-    p2:tooltip("Shatters breakables and towers in fewer hits.\nLower (0): vanilla or multi-hit.\nHigher (10): crumbles fast.")
-    w.dchain = p2:slider("Chain-Reaction Scale", 0.1, 10.0, cfg.chain_reaction_scale, function(v)
+    p2:tooltip(T("d.frg.tip"))
+    w.dchain = p2:slider(T("d.chn"), 0.1, 10.0, cfg.chain_reaction_scale, function(v)
         cfg.chain_reaction_scale = v
         ctx.apply_all()
     end)
-    p2:tooltip("Boosts flying-debris and cascading physics breaks.\nLower: isolated breaks.\nHigher: chain collapses. Vanilla: 1.0")
-    w.dcontact = p2:slider("Contact Break Sensitivity", 0.05, 20.0, cfg.contact_break_scale, function(v)
+    p2:tooltip(T("d.chn.tip"))
+    w.dcontact = p2:slider(T("d.cnt"), 0.05, 20.0, cfg.contact_break_scale, function(v)
         cfg.contact_break_scale = v
         ctx.apply_all()
     end)
-    p2:tooltip("Collision breaking sensitivity for props and debris.\nLower: tougher.\nHigher: shatters on contact. Vanilla: 1.0")
-    w.dlife = p2:slider("Debris Lifetime Scale", 0.25, 50.0, cfg.destruction_lifetime, function(v)
+    p2:tooltip(T("d.cnt.tip"))
+    w.dlife = p2:slider(T("d.lif"), 0.25, 50.0, cfg.destruction_lifetime, function(v)
         cfg.destruction_lifetime = v
         ctx.apply_all()
     end)
-    p2:tooltip("How long debris lasts before dissolving (active when Persistent Destruction is OFF).\nHigher: lingers longer. Vanilla: 1.0")
-    w.dfade = p2:slider("Debris Fade Scale", 0.25, 10.0, cfg.debris_fade, function(v)
+    p2:tooltip(T("d.lif.tip"))
+    w.dfade = p2:slider(T("d.fad"), 0.25, 10.0, cfg.debris_fade, function(v)
         cfg.debris_fade = v
         ctx.apply_all()
     end)
-    p2:tooltip("Duration of debris fade-out (active when Persistent Destruction is OFF).\nLower: fast pop. Higher: slow fade. Vanilla: 1.0")
-    w.ddist = p2:slider("Debris Draw Distance", 0.25, 10.0, cfg.destruction_distance, function(v)
+    p2:tooltip(T("d.fad.tip"))
+    w.ddist = p2:slider(T("d.dst"), 0.25, 10.0, cfg.destruction_distance, function(v)
         cfg.destruction_distance = v
         ctx.apply_all()
     end)
-    p2:tooltip("Distance before debris culls (active when Persistent and No-Cull are OFF).\nHigher: stays visible farther. Vanilla: 1.0")
-    w.dmax = p2:slider("Max Debris Pieces", 100.0, 500000.0, cfg.destruction_max_pieces, function(v)
+    p2:tooltip(T("d.dst.tip"))
+    w.dmax = p2:slider(T("d.max"), 100.0, 500000.0, cfg.destruction_max_pieces, function(v)
         cfg.destruction_max_pieces = math.floor(v + 0.5)
         ctx.apply_all()
     end)
-    p2:tooltip("Global cap on active debris pieces (applied even with Persistent Destruction ON; up to 500k).\nVanilla: 100000")
+    p2:tooltip(T("d.max.tip"))
 
-    p2:section("Debris Physics & Materials")
-    w.dscatter = p2:slider("Debris Scatter Force", 0.0, 10.0, cfg.debris_scatter_scale, function(v)
+    p2:section(T("s.d2"))
+    w.dscatter = p2:slider(T("d.sct"), 0.0, 10.0, cfg.debris_scatter_scale, function(v)
         cfg.debris_scatter_scale = v
         ctx.apply_all()
     end)
-    p2:tooltip("Launch speed multiplier for broken chunks.\nLower (0): crumbles in place.\nHigher (3+): flies outward. Vanilla: 1.0")
-    w.dmass = p2:slider("Debris Mass (kg, -1=Vanilla)", -1.0, 250.0, cfg.debris_mass, function(v)
+    p2:tooltip(T("d.sct.tip"))
+    w.dmass = p2:slider(T("d.mas"), -1.0, 250.0, cfg.debris_mass, function(v)
         local sv = snap(v, 0.5)
         cfg.debris_mass = sv
         if sv ~= v and w.dmass then p2:set_value(w.dmass, sv) end
         ctx.apply_all()
     end)
-    p2:tooltip("Explicit mass in kg on new debris (-1 = Vanilla).\nOverrides Debris Density when set. Higher: heavy impacts.")
-    w.ddens = p2:slider("Debris Density (-1=Vanilla)", -1.0, 100.0, cfg.debris_density, function(v)
+    p2:tooltip(T("d.mas.tip"))
+    w.ddens = p2:slider(T("d.den"), -1.0, 100.0, cfg.debris_density, function(v)
         local sv = snap(v, 0.01)
         cfg.debris_density = sv
         if sv ~= v and w.ddens then p2:set_value(w.ddens, sv) end
         ctx.apply_all()
     end)
-    p2:tooltip("Density on new debris (-1 = Vanilla; used when Debris Mass is -1).\nLower: light. Higher: dense metal/rock.")
-    w.drest = p2:slider("Debris Restitution (-1=Vanilla)", -1.0, 0.98, cfg.debris_restitution, function(v)
+    p2:tooltip(T("d.den.tip"))
+    w.drest = p2:slider(T("d.rst"), -1.0, 0.98, cfg.debris_restitution, function(v)
         local sv = snap(v, 0.0)
         cfg.debris_restitution = sv
         if sv ~= v and w.drest then p2:set_value(w.drest, sv) end
         ctx.apply_all()
     end)
-    p2:tooltip("Bounciness of broken debris (-1 = Vanilla).\nLower (0): dead thud.\nHigher (0.9+): bouncy superball rubble.")
-    w.dfric = p2:slider("Debris Friction (-1=Vanilla)", -1.0, 4.0, cfg.debris_friction, function(v)
+    p2:tooltip(T("d.rst.tip"))
+    w.dfric = p2:slider(T("d.frc"), -1.0, 4.0, cfg.debris_friction, function(v)
         local sv = snap(v, 0.0)
         cfg.debris_friction = sv
         if sv ~= v and w.dfric then p2:set_value(w.dfric, sv) end
         ctx.apply_all()
     end)
-    p2:tooltip("Surface grip on broken debris (-1 = Vanilla).\nLower (0): slides like ice.\nHigher (2+): grips and piles solidly.")
-    w.dgrav = p2:slider("Debris Gravity Factor", -2.0, 6.0, cfg.debris_gravity, function(v)
+    p2:tooltip(T("d.frc.tip"))
+    w.dgrav = p2:slider(T("d.grv"), -2.0, 6.0, cfg.debris_gravity, function(v)
         cfg.debris_gravity = v
         ctx.apply_all()
     end)
-    p2:tooltip("Downward pull on each broken chunk.\nLower: floaty debris.\nHigher (2+): heavy weighty stone rubble. Vanilla: 1.0")
-    w.dlindamp = p2:slider("Debris Lin Damping (-1=Vanilla)", -1.0, 10.0, cfg.debris_lin_damp, function(v)
+    p2:tooltip(T("d.grv.tip"))
+    w.dlindamp = p2:slider(T("d.ldp"), -1.0, 10.0, cfg.debris_lin_damp, function(v)
         local sv = snap(v, 0.0)
         cfg.debris_lin_damp = sv
         if sv ~= v and w.dlindamp then p2:set_value(w.dlindamp, sv) end
         ctx.apply_all()
     end)
-    p2:tooltip("Air drag slowing flying debris (-1 = Vanilla).\nLower (0): flies far.\nHigher: heavy grounded chunks.")
-    w.dangdamp = p2:slider("Debris Ang Damping (-1=Vanilla)", -1.0, 10.0, cfg.debris_ang_damp, function(v)
+    p2:tooltip(T("d.ldp.tip"))
+    w.dangdamp = p2:slider(T("d.adp"), -1.0, 10.0, cfg.debris_ang_damp, function(v)
         local sv = snap(v, 0.0)
         cfg.debris_ang_damp = sv
         if sv ~= v and w.dangdamp then p2:set_value(w.dangdamp, sv) end
         ctx.apply_all()
     end)
-    p2:tooltip("Rotational drag on broken chunks (-1 = Vanilla).\nLower (0): spins wildly.\nHigher: heavy solid tumbles.")
-    w.dmaxlin = p2:slider("Debris Max Lin Speed (-1=Van)", -1.0, 500.0, cfg.debris_max_linear_speed, function(v)
+    p2:tooltip(T("d.adp.tip"))
+    w.dmaxlin = p2:slider(T("d.mls"), -1.0, 500.0, cfg.debris_max_linear_speed, function(v)
         local sv = snap(v, 1.0)
         cfg.debris_max_linear_speed = sv
         if sv ~= v and w.dmaxlin then p2:set_value(w.dmaxlin, sv) end
         ctx.apply_all()
     end)
-    p2:tooltip("Top linear speed cap for debris (-1 = Vanilla).\nLower: slow chunks.\nHigher (200+): supersonic shrapnel.")
-    w.dmaxang = p2:slider("Debris Max Ang Speed (-1=Van)", -1.0, 500.0, cfg.debris_max_angular_speed, function(v)
+    p2:tooltip(T("d.mls.tip"))
+    w.dmaxang = p2:slider(T("d.masp"), -1.0, 500.0, cfg.debris_max_angular_speed, function(v)
         local sv = snap(v, 1.0)
         cfg.debris_max_angular_speed = sv
         if sv ~= v and w.dmaxang then p2:set_value(w.dmaxang, sv) end
         ctx.apply_all()
     end)
-    p2:tooltip("Top spin speed cap for debris (-1 = Vanilla).\nLower: gentle tumble.\nHigher (100+): rapid spinning shards.")
+    p2:tooltip(T("d.masp.tip"))
 
-    p2:section("World Havok & Powers")
-    w.wgrav = p2:slider("World Gravity Scale", 0.0, 3.0, cfg.world_gravity, function(v)
+    p2:section(T("s.d3"))
+    w.wgrav = p2:slider(T("d.wgr"), 0.0, 3.0, cfg.world_gravity, function(v)
         cfg.world_gravity = v
         ctx.apply_all()
     end)
-    p2:tooltip("Global Havok physics world gravity.\nLower (0): zero-G floating debris/ragdolls.\nHigher: heavy slam. Vanilla: 1.0")
-    w.npccol = p2:checkbox("NPC Collision Enabled", cfg.npc_collision, function(v)
+    p2:tooltip(T("d.wgr.tip"))
+    w.npccol = p2:checkbox(T("d.npc"), cfg.npc_collision, function(v)
         cfg.npc_collision = v
         ctx.apply_all()
     end)
-    p2:tooltip("Toggle solid capsule collision between living NPCs and actors.\nOFF: walk right through crowds. Vanilla: ON")
+    p2:tooltip(T("d.npc.tip"))
     p2:same_line()
-    w.vortex = p2:checkbox("Physics Vortex (Active)", ctx.rt_obs.vortex_active, function(v)
+    w.vortex = p2:checkbox(T("d.vrt"), ctx.rt_obs.vortex_active, function(v)
         if v and not (game.physics and game.physics.vortex_step) then
             ctx.rt_obs.vortex_active = false
             ctx.rt_obs.vortex_last_n = 0
             ctx.rt_obs.vortex_err_logged = false
             ctx.sync_widgets()
-            ctx.refresh_status(ctx.mutator_missing_msg("vortex_step"))
+            ctx.refresh_status(ctx.mutator_missing_spec("vortex_step"))
             return
         end
         if v and not cfg.mod_enabled then
@@ -192,26 +202,26 @@ function M.build(ctx)
         ctx.rt_obs.vortex_last_n = 0
         ctx.rt_obs.vortex_err_logged = false
         ctx.sync_widgets()
-        ctx.refresh_status(v and "Vortex: ON (16m)" or "Vortex: OFF")
+        ctx.refresh_status(v and { key = "d.vrt_on" } or { key = "d.vrt_off" })
     end)
-    p2:tooltip("Continuously pulls, swirls, and lifts nearby dynamic debris and ragdolls into a tornado around Kliff.")
+    p2:tooltip(T("d.vrt.tip"))
 
-    p2:button("Break Radius (12m)", function()
+    p2:button(T("d.brk"), function()
         if not (game.physics and game.physics.break_radius) then
-            ctx.refresh_status(ctx.mutator_missing_msg("break_radius"))
+            ctx.refresh_status(ctx.mutator_missing_spec("break_radius"))
             return
         end
         local ok, err = game.physics.break_radius(12.0, 10)
         if bsx.log then
             bsx.log(string.format("havok_physics_ragdoll_blood: Break Radius (12m) -> ok=%s err=%s", tostring(ok), tostring(err)))
         end
-        ctx.refresh_status(ok and "Queued radial break (12m)" or ("Break err: " .. tostring(err)))
+        ctx.refresh_status(ok and { key = "d.brk_ok" } or { key = "d.brk_err", vars = { err = tostring(err) } })
     end)
-    p2:tooltip("Triggers a radial destruction shockwave shattering all breakable props within 12m of Kliff.")
+    p2:tooltip(T("d.brk.tip"))
     p2:same_line()
-    p2:button("Blast ALL Bodies (16m)", function()
+    p2:button(T("d.bls"), function()
         if not (game.physics and game.physics.blast_bodies) then
-            ctx.refresh_status(ctx.mutator_missing_msg("blast_bodies"))
+            ctx.refresh_status(ctx.mutator_missing_spec("blast_bodies"))
             return
         end
         local n, err = game.physics.blast_bodies(16.0, 28.0, {
@@ -223,35 +233,35 @@ function M.build(ctx)
         if bsx.log then
             bsx.log(string.format("havok_physics_ragdoll_blood: Blast ALL Bodies (16m) -> n=%s err=%s", tostring(n), tostring(err)))
         end
-        ctx.refresh_status(n and string.format("Blasted %d bodies", n) or ("Blast err: " .. tostring(err)))
+        ctx.refresh_status(n and { key = "d.bls_ok", vars = { n = n } } or { key = "m.blast_err", vars = { err = tostring(err) } })
     end)
-    p2:tooltip("Blasts every dynamic Havok body (debris, props, and ragdolls) outward within 16m of Kliff.")
+    p2:tooltip(T("d.bls.tip"))
 
-    p2:button("Anti-Grav Pulse (16m)", function()
+    p2:button(T("d.agv"), function()
         if not (game.physics and game.physics.antigrav_pulse) then
-            ctx.refresh_status(ctx.mutator_missing_msg("antigrav_pulse"))
+            ctx.refresh_status(ctx.mutator_missing_spec("antigrav_pulse"))
             return
         end
         local n, err = game.physics.antigrav_pulse(16.0, 6.5, 4.5, 2.0)
         if bsx.log then
             bsx.log(string.format("havok_physics_ragdoll_blood: Anti-Grav Pulse (16m) -> n=%s err=%s", tostring(n), tostring(err)))
         end
-        ctx.refresh_status(n and string.format("Anti-Grav: %d bodies", n) or ("Anti-grav err: " .. tostring(err)))
+        ctx.refresh_status(n and { key = "d.agv_ok", vars = { n = n } } or { key = "d.agv_err", vars = { err = tostring(err) } })
     end)
-    p2:tooltip("Suspends gravity for 4.5s on all dynamic bodies within 16m and lifts them into slow tumble.")
+    p2:tooltip(T("d.agv.tip"))
     p2:same_line()
-    p2:button("Wake Nearby Physics (16m)", function()
+    p2:button(T("d.wak"), function()
         if not (game.physics and game.physics.wake_area) then
-            ctx.refresh_status(ctx.mutator_missing_msg("wake_area"))
+            ctx.refresh_status(ctx.mutator_missing_spec("wake_area"))
             return
         end
         local ok, err = game.physics.wake_area(16.0)
         if bsx.log then
             bsx.log(string.format("havok_physics_ragdoll_blood: Wake Nearby Physics (16m) -> ok=%s err=%s", tostring(ok), tostring(err)))
         end
-        ctx.refresh_status(ok and "Woke Havok bodies (16m)" or ("Wake err: " .. tostring(err)))
+        ctx.refresh_status(ok and { key = "d.wak_ok" } or { key = "d.wak_err", vars = { err = tostring(err) } })
     end)
-    p2:tooltip("Wakes sleeping Havok bodies within 16m of Kliff so debris and ragdolls react immediately.")
+    p2:tooltip(T("d.wak.tip"))
 end
 
 function M.sync(ctx)

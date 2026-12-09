@@ -1,0 +1,10 @@
+{
+  "_mod_name": "Couches d'attache VFX",
+  "panel.title": "Couches d'attache VFX",
+  "status.line": "État : {status}",
+  "status.waiting_world": "En attente de world_ready...",
+  "status.waiting_player": "En attente de l'acteur joueur...",
+  "status.attached": "{count}/3 couches attachées ({s1}, {s2}, {s3})",
+  "btn.attach": "Attacher 3 couches",
+  "btn.clear": "Effacer les couches"
+}

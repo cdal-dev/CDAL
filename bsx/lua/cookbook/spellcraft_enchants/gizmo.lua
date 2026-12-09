@@ -228,6 +228,7 @@ function M.create(ctx, P)
                     qx = qx, qy = qy, qz = qz, qw = qw,
                     sx = inf.parent_sx or 1.0, sy = inf.parent_sy or 1.0, sz = inf.parent_sz or 1.0,
                     source = "Live",
+                    source_key = "gizmo.src_live",
                     bone = (type(inf.bone) == "string" and #inf.bone > 0) and inf.bone or bone,
                 }
             end
@@ -241,6 +242,7 @@ function M.create(ctx, P)
                     qx = qx, qy = qy, qz = qz, qw = qw,
                     sx = st.sx or 1.0, sy = st.sy or 1.0, sz = st.sz or 1.0,
                     source = st.matched and "Socket" or "Root",
+                    source_key = st.matched and "gizmo.src_socket" or "gizmo.src_root",
                     bone = bone,
                 }
             end
@@ -250,6 +252,7 @@ function M.create(ctx, P)
             qx = 0.0, qy = 0.0, qz = 0.0, qw = 1.0,
             sx = 1.0, sy = 1.0, sz = 1.0,
             source = "Approx",
+            source_key = "gizmo.src_approx",
             bone = bone,
         }
     end
@@ -655,28 +658,40 @@ function M.create(ctx, P)
                 end
                 if bsx_p then
                     pcall(bsx.draw.circle, bsx_p, bsy_p, 4.0, "#FFD166DD", true)
-                    if bsx.draw.text then pcall(bsx.draw.text, bsx_p + 6, bsy_p - 6, "Base", "#FFD166EE", 0.9) end
+                    if bsx.draw.text then pcall(bsx.draw.text, bsx_p + 6, bsy_p - 6, P.tr(ctx, "gizmo.base", "Base"), "#FFD166EE", 0.9) end
                 end
                 if msx_p then
                     pcall(bsx.draw.circle, msx_p, msy_p, 3.5, "#FFD166CC", true)
-                    if bsx.draw.text then pcall(bsx.draw.text, msx_p + 6, msy_p - 6, "Mid", "#FFD166DD", 0.9) end
+                    if bsx.draw.text then pcall(bsx.draw.text, msx_p + 6, msy_p - 6, P.tr(ctx, "gizmo.mid", "Mid"), "#FFD166DD", 0.9) end
                 end
                 if tsx_p then
                     pcall(bsx.draw.circle, tsx_p, tsy_p, 4.0, "#FFD166EE", true)
-                    if bsx.draw.text then pcall(bsx.draw.text, tsx_p + 6, tsy_p - 6, "Tip", "#FFD166FF", 0.9) end
+                    if bsx.draw.text then pcall(bsx.draw.text, tsx_p + 6, tsy_p - 6, P.tr(ctx, "gizmo.tip", "Tip"), "#FFD166FF", 0.9) end
                 end
             end
         end
 
         if bsx.draw.text then
-            local mname = P.GIZMO_MODES[op] or "Move"
-            local bname = (basis.bone and #basis.bone > 0) and basis.bone or "Root"
-            local pose_tag = (pose == "sheathed") and "Sheathed" or "Drawn"
-            local info_txt = string.format(
-                "3D Gizmo [%s%s | %s | %s:%s] %s | Pos=(%.2f, %.2f, %.2f) Rot=(%.0f, %.0f, %.0f) Scale=%.2f | Drag axis/ring (Shift=Fine)",
-                mname, ctx.gizmo_snap and "+Snap" or "", pose_tag, basis.source or "Socket", bname, e.name or "Layer",
-                pdata.offset_x or 0, pdata.offset_y or 0, pdata.offset_z or 0,
-                pdata.rx or 0, pdata.ry or 0, pdata.rz or 0, pdata.scale or 1)
+            local mkey = P.GIZMO_MODE_KEYS and P.GIZMO_MODE_KEYS[op] or "gizmo.mode_move"
+            local mname = P.tr(ctx, mkey, P.GIZMO_MODES[op] or "Move")
+            local bname = (basis.bone and #basis.bone > 0) and basis.bone or P.tr(ctx, "gizmo.src_root", "Root")
+            local pose_tag = (pose == "sheathed") and P.tr(ctx, "pose.sheathed", "Sheathed") or P.tr(ctx, "pose.drawn", "Drawn")
+            local src_txt = P.tr(ctx, basis.source_key or "gizmo.src_socket", basis.source or "Socket")
+            local info_txt = P.trim_text(P.tr(ctx, "text.gizmo_hud", {
+                mode = mname,
+                snap = ctx.gizmo_snap and P.tr(ctx, "gizmo.snap_suffix", "+Snap") or "",
+                pose = pose_tag,
+                src = src_txt,
+                bone = bname,
+                layer = e.name or P.tr(ctx, "gizmo.default_layer", "Layer"),
+                ox = string.format("%.2f", pdata.offset_x or 0),
+                oy = string.format("%.2f", pdata.offset_y or 0),
+                oz = string.format("%.2f", pdata.offset_z or 0),
+                rx = string.format("%.0f", pdata.rx or 0),
+                ry = string.format("%.0f", pdata.ry or 0),
+                rz = string.format("%.0f", pdata.rz or 0),
+                scale = string.format("%.2f", pdata.scale or 1),
+            }, "3D Gizmo [{mode}{snap} | {pose} | {src}:{bone}] {layer} | Pos=({ox}, {oy}, {oz}) Rot=({rx}, {ry}, {rz}) Scale={scale} | Drag axis/ring (Shift=Fine)"), 250)
             pcall(bsx.draw.rect, 20, 18, math.min(vw - 40, #info_txt * 7.6 + 24), 28, "#0F141CCC", true)
             pcall(bsx.draw.text, 30, 25, info_txt, "#E8EAEDFF", 1.0)
         end

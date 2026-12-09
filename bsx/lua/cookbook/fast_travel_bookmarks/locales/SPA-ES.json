@@ -1,0 +1,18 @@
+{
+  "_mod_name": "Marcadores de teletransporte",
+  "panel.title": "Puntos y marcadores",
+  "default.spot_name": "Mi lugar",
+  "default.fallback_name": "Marcador",
+  "input.new_name": "Nuevo nombre",
+  "btn.save_here": "Guardar aquí",
+  "input.search": "Buscar",
+  "list.saved_spots": "Lugares guardados",
+  "list.empty_saved": "(sin marcadores guardados)",
+  "list.empty_match": "(sin marcadores coincidentes)",
+  "btn.teleport": "Teletransportar al elegido",
+  "btn.copy_json": "Copiar JSON compartido",
+  "btn.delete": "Eliminar",
+  "toast.saved": "Marcador guardado: {name}",
+  "toast.warped": "Teletransportado a {name}",
+  "toast.copied": "¡JSON del punto copiado al portapapeles!"
+}

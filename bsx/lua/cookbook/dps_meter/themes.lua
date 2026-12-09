@@ -20,7 +20,19 @@ end
 function M.trim_text(s, max_len)
     s = tostring(s or ""):gsub("[%z\1-\31]", " ")
     if #s <= max_len then return s end
-    return s:sub(1, math.max(1, max_len - 2)) .. ".."
+    local cut = math.max(1, max_len - 2)
+    local i = cut
+    while i > 0 do
+        local b = string.byte(s, i)
+        if b < 0x80 or b >= 0xC0 then
+            local seq = (b >= 0xF0 and 4) or (b >= 0xE0 and 3) or (b >= 0xC0 and 2) or 1
+            cut = (i + seq - 1 <= cut) and (i + seq - 1) or (i - 1)
+            break
+        end
+        i = i - 1
+    end
+    if cut < 0 then cut = 0 end
+    return s:sub(1, cut) .. ".."
 end
 
 function M.tidy_name(s)
@@ -319,11 +331,21 @@ function M.draw_debuff_strip(cfg, st_buffs, bw, bar_x, bar_y, bh, name_top_y, bo
 end
 
 M.FCT_STYLES = { "3D Above Enemy", "WoW Arc", "Side Scroll", "Radial Burst", "Combo Stacker", "HUD Only" }
+M.FCT_STYLE_KEYS = {
+    "fct_style.3d", "fct_style.arc", "fct_style.side",
+    "fct_style.radial", "fct_style.combo", "fct_style.hud_only",
+}
 M.FONT_LABELS = {
     "Impact", "Bold UI", "Serif", "Sans", "Mono",
     "Condensed", "Black", "Fantasy", "Cinematic",
     "Gothic", "Tactical", "Display", "Medieval",
     "Wide", "Semibold", "Custom TTF"
+}
+M.FONT_LABEL_KEYS = {
+    "font.impact", "font.bold", "font.serif", "font.sans", "font.mono",
+    "font.condensed", "font.black", "font.fantasy", "font.cinematic",
+    "font.gothic", "font.tactical", "font.display", "font.medieval",
+    "font.wide", "font.semibold", "font.custom_ttf",
 }
 M.FONT_NAMES = {
     "impact", "bold", "serif", "sans", "mono",
@@ -332,6 +354,7 @@ M.FONT_NAMES = {
     "wide", "clean", "custom"
 }
 M.OUTLINE_LABELS = { "Heavy Outline", "Bold Outline", "Drop Shadow", "Clean (None)" }
+M.OUTLINE_LABEL_KEYS = { "outline.heavy", "outline.bold", "outline.shadow", "outline.none" }
 M.OUTLINE_NAMES = { "heavy", "outline", "shadow", "none" }
 M.FILTER_LABELS = {
     "Nearby Non-Allied",
@@ -340,19 +363,41 @@ M.FILTER_LABELS = {
     "All Living (Debug)",
     "Target Only",
 }
+M.FILTER_LABEL_KEYS = {
+    "filter.nearby_non_allied",
+    "filter.hostile_aggro_target",
+    "filter.combat_aggro",
+    "filter.all_living",
+    "filter.target_only",
+}
 M.BAR_STYLE_LABELS = { "Clean Minimal", "Tactical Glass", "Soft Modern", "Framed Gloss", "Segmented (25%)", "Boss Bar" }
+M.BAR_STYLE_KEYS = {
+    "bar_style.clean", "bar_style.glass", "bar_style.soft",
+    "bar_style.gloss", "bar_style.segmented", "bar_style.boss",
+}
 M.NAME_POS_LABELS = { "Above Bar", "Below Bar", "Inside Left", "Hidden" }
+M.NAME_POS_KEYS = { "name_pos.above", "name_pos.below", "name_pos.inside_left", "name_pos.hidden" }
 M.ALIGN_LABELS = { "Center", "Left", "Right" }
+M.ALIGN_KEYS = { "align.center", "align.left", "align.right" }
 M.HP_FMT_LABELS = { "Current / Max", "Current (Pct%)", "Percent Only", "Current Only", "Hidden" }
+M.HP_FMT_KEYS = { "hp_fmt.cur_max", "hp_fmt.cur_pct", "hp_fmt.pct_only", "hp_fmt.cur_only", "hp_fmt.hidden" }
 M.HP_POS_LABELS = { "Inside Center", "Inside Right", "Above Right", "Right of Bar", "Below Bar" }
+M.HP_POS_KEYS = { "hp_pos.inside_center", "hp_pos.inside_right", "hp_pos.above_right", "hp_pos.right_of_bar", "hp_pos.below_bar" }
 M.DEBUFF_POS_LABELS = { "Above Name", "Below Bar", "Left of Bar", "Right of Bar" }
+M.DEBUFF_POS_KEYS = { "debuff_pos.above_name", "debuff_pos.below_bar", "debuff_pos.left_of_bar", "debuff_pos.right_of_bar" }
 M.DEBUFF_STYLE_LABELS = { "Dark Glass + Accent", "Vibrant Solid Pill", "Compact Tag" }
+M.DEBUFF_STYLE_KEYS = { "debuff_style.dark_glass", "debuff_style.solid_pill", "debuff_style.compact_tag" }
 M.PRESET_LABELS = { "Clean Modern", "Minimal Sleek", "Crimson Tactical", "RPG Classic", "Arcane Frost", "High Contrast" }
+M.PRESET_LABEL_KEYS = {
+    "preset.clean_modern", "preset.minimal_sleek", "preset.crimson_tactical",
+    "preset.rpg_classic", "preset.arcane_frost", "preset.high_contrast",
+}
 
 -- 1-click Element Visibility & Compact Layout Presets
 M.LAYOUT_PRESETS = {
     hp_only = {
         label = "HP Bar Only (Minimal)",
+        label_key = "layout.hp_only",
         np_show_name = false,
         np_show_hp_bar = true,
         np_show_hp_text = false,
@@ -368,6 +413,7 @@ M.LAYOUT_PRESETS = {
     },
     compact = {
         label = "Compact (Name + HP)",
+        label_key = "layout.compact",
         np_show_name = true,
         np_show_hp_bar = true,
         np_show_hp_text = false,
@@ -385,6 +431,7 @@ M.LAYOUT_PRESETS = {
     },
     combat = {
         label = "Combat (Name + HP + Stance)",
+        label_key = "layout.combat",
         np_show_name = true,
         np_show_hp_bar = true,
         np_show_hp_text = true,
@@ -405,6 +452,7 @@ M.LAYOUT_PRESETS = {
     },
     full = {
         label = "Full (All Elements)",
+        label_key = "layout.full",
         np_show_name = true,
         np_show_hp_bar = true,
         np_show_hp_text = true,

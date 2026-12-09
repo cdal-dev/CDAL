@@ -19,6 +19,7 @@ struct Config {
     int default_tab = 1; // F10, Mods tab
     bool keep_visible = false;
     int pinned_alpha = 78;
+    std::string language = "auto";
 };
 Config configuration(const bsx_interface&);
 unsigned toggle_key(std::string_view);
@@ -66,6 +67,10 @@ struct ListBoxCache {
     std::vector<ListBoxItem> items;
     std::vector<std::string> categories;
 };
+struct OverflowTextCache {
+    uint32_t version = 0;
+    std::string raw_nul;
+};
 struct Model {
     std::string versions, scripts, output, log;
     std::vector<Plugin> plugins;
@@ -82,9 +87,9 @@ struct Model {
     bool conflicts_available = false;
     bool textures_available = false;
 };
-Model snapshot(const bsx_interface&, const Config&, const std::string& cdal_version, const std::string& build, bool full = true);
+Model snapshot(const bsx_interface&, const Config&, const std::string& cdal_version, const std::string& build, bool full = true, size_t lang_idx = 0);
 std::vector<ScriptRow> parse_script_rows(std::string_view scripts_text);
-std::string log_tail(const std::filesystem::path&, size_t lines);
+std::string log_tail(const std::filesystem::path&, size_t lines, size_t lang_idx = 0);
 const bsx_lua_console_service_v1* console_service(const bsx_interface&);
 bool submit(const bsx_interface&, const char* source);
 const bsx_lua_ui_service_v1* ui_service(const bsx_interface&);
@@ -95,6 +100,8 @@ const bsx_lua_ui_service_v5* ui_service_v5(const bsx_interface&);
 bool copy_listbox_items(const bsx_interface&, uint64_t panel_id, uint64_t widget_id,
                         uint32_t& out_version, std::vector<ListBoxItem>& out_items,
                         std::vector<std::string>& out_categories);
+bool copy_widget_overflow_raw(const bsx_interface&, uint64_t panel_id, uint64_t widget_id,
+                              uint32_t& out_version, std::string& out_raw_nul);
 const bsx_lua_toast_service_v1* toast_service(const bsx_interface&);
 std::vector<bsx_lua_toast_v1> snapshot_toasts(const bsx_interface&);
 const bsx_lua_draw_service_v1* draw_service(const bsx_interface&);
@@ -110,10 +117,10 @@ std::vector<bsx_lua_draw_primitive_v4> snapshot_draws(const bsx_interface&);
 void set_draw_viewport(const bsx_interface&, float width, float height);
 const bsx_lua_approval_service_v1* approval_service(const bsx_interface&);
 std::vector<bsx_lua_pending_approval_v1> snapshot_pending_approvals(const bsx_interface&);
-bool approve_script_changes(const bsx_interface&, const std::string& folder, std::string& notice_out);
+bool approve_script_changes(const bsx_interface&, const std::string& folder, std::string& notice_out, size_t lang_idx = 0);
 const bsx_lua_approval_service_v2* approval_service_v2(const bsx_interface&);
 std::vector<bsx_lua_pending_approval_v2> snapshot_pending_approvals_v2(const bsx_interface&);
-bool approve_script_with_caps(const bsx_interface&, const std::string& folder, uint32_t caps_mask, std::string& notice_out);
+bool approve_script_with_caps(const bsx_interface&, const std::string& folder, uint32_t caps_mask, std::string& notice_out, size_t lang_idx = 0);
 const bsx_lua_settings_service_v1* settings_service(const bsx_interface&);
 std::vector<SettingEditRow> list_script_settings(const bsx_interface&, const std::string& folder);
 bool save_script_setting(const bsx_interface&, const std::string& folder,
@@ -122,8 +129,8 @@ const bsx_lua_conflicts_service_v1* conflicts_service(const bsx_interface&);
 std::vector<HookConflictChannel> parse_conflicts_json(std::string_view json);
 std::vector<HookConflictChannel> snapshot_conflicts(const bsx_interface&);
 bool set_hook_override(const bsx_interface&, const std::string& channel, const std::string& script_id,
-                       bool has_priority, int priority, bool has_muted, bool muted, std::string& notice_out);
-bool clear_hook_overrides(const bsx_interface&, std::string& notice_out);
+                       bool has_priority, int priority, bool has_muted, bool muted, std::string& notice_out, size_t lang_idx = 0);
+bool clear_hook_overrides(const bsx_interface&, std::string& notice_out, size_t lang_idx = 0);
 bool panel_is_hud(const bsx_lua_ui_panel_v2&, float& alpha_out, float& x_out, float& y_out) noexcept;
 bool panel_is_hud(const bsx_lua_ui_panel_v3&, float& alpha_out, float& x_out, float& y_out) noexcept;
 bool panel_is_hud(const bsx_lua_ui_panel_v4&, float& alpha_out, float& x_out, float& y_out) noexcept;

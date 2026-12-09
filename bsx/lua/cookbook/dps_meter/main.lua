@@ -1,4 +1,5 @@
 -- Combat Meter, Floating Combat Text (FCT) & High-Hz Custom 3D Enemy Nameplates (Safe tier, Lua API 8+)
+local L = bsx.i18n.load()
 local T = require("themes")
 local UI = require("ui")
 
@@ -94,9 +95,15 @@ local function reset_combat()
     in_fight, fight_start, last_activity = false, 0.0, 0.0
     dps_ring, floaters, combo_total, combo_ts = {}, {}, 0, 0.0
     if ui_refs then
-        ui_refs.hud:set_text(ui_refs.hud_l1, "IDLE | DPS: 0 | 5s: 0 | 0.0s")
-        ui_refs.hud:set_text(ui_refs.hud_l2, "Dmg: 0 | Peak: 0 | Hits: 0 | Kills: 0")
-        ui_refs.panel:set_text(ui_refs.panel_summary, "IDLE | DPS: 0 | Peak: 0 | Kills: 0")
+        ui_refs.hud:set_text(ui_refs.hud_l1, trim_text(L("hud.line1", {
+            state = L("hud.state_idle"), dps = "0", dps5 = "0", sec = "0.0",
+        }), 125))
+        ui_refs.hud:set_text(ui_refs.hud_l2, trim_text(L("hud.line2", {
+            dmg = "0", peak = "0", hits = 0, kills = 0,
+        }), 125))
+        ui_refs.panel:set_text(ui_refs.panel_summary, trim_text(L("hud.summary_idle", {
+            state = L("hud.state_idle"), dps = "0", peak = "0", kills = 0,
+        }), 125))
     end
 end
 
@@ -139,7 +146,7 @@ local function sync_excl_ui()
     if #excl_entries == 0 then
         excl_sel = 1
         if ui_refs and ui_refs.w.excl_list then
-            ui_refs.panel:set_items(ui_refs.w.excl_list, { "(no excluded names)" }, 1)
+            ui_refs.panel:set_items(ui_refs.w.excl_list, { L("list.no_excluded") }, 1)
         end
     else
         excl_sel = math.max(1, math.min(excl_sel, #excl_entries))
@@ -159,14 +166,14 @@ local function refresh_near_ui()
     near_names = items
     near_sel = 1
     if ui_refs and ui_refs.w.near_list then
-        ui_refs.panel:set_items(ui_refs.w.near_list, (#near_names > 0) and near_names or { "(none nearby)" }, 1)
+        ui_refs.panel:set_items(ui_refs.w.near_list, (#near_names > 0) and near_names or { L("list.none_nearby") }, 1)
     end
 end
 
 local function apply_excl_add(raw_name)
     local next_raw, added = T.add_exclusion(cfg.np_exclude_names, raw_name)
     if not added then
-        bsx.ui.toast("Enter a new non-empty name to exclude", { level = "warn" })
+        bsx.ui.toast(L("toast.excl_empty"), { level = "warn" })
         return false
     end
     cfg.np_exclude_names = next_raw
@@ -174,12 +181,13 @@ local function apply_excl_add(raw_name)
     refresh_near_ui()
     last_poll_t = -10.0
     save_cfg(true)
-    bsx.ui.toast("Excluded nameplate: " .. tostring(excl_entries[#excl_entries] or raw_name), { level = "ok" })
+    bsx.ui.toast(L("toast.excl_added", { name = tostring(excl_entries[#excl_entries] or raw_name) }), { level = "ok" })
     return true
 end
 
 ui_refs = UI.build({
     T = T,
+    L = L,
     cfg = cfg,
     diag = diag,
     save_cfg = save_cfg,
@@ -188,8 +196,13 @@ ui_refs = UI.build({
     reset_combat = reset_combat,
     refresh_near_ui = refresh_near_ui,
     initial_excl_items = function()
-        return (#excl_entries > 0) and excl_entries or { "(no excluded names)" }
+        return (#excl_entries > 0) and excl_entries or { L("list.no_excluded") }
     end,
+    current_near_items = function()
+        if #near_names > 0 then return near_names end
+        return diag.world and { L("list.none_nearby") } or { L("list.near_initial") }
+    end,
+    get_excl_draft = function() return excl_draft end,
     set_excl_draft = function(v) excl_draft = v end,
     set_excl_sel = function(idx) excl_sel = idx end,
     set_near_sel = function(idx) near_sel = idx end,
@@ -204,7 +217,7 @@ ui_refs = UI.build({
         local k = (tgt and tgt.actor_key and tgt.actor_key > 0) and tgt.actor_key or diag.tgt_key
         local name = (k and k > 0) and ((plate_state[k] and plate_state[k].name) or last_actor_names[k]) or nil
         if not name or #name == 0 then
-            bsx.ui.toast("No locked/targeted actor name found", { level = "warn" })
+            bsx.ui.toast(L("toast.excl_no_target"), { level = "warn" })
             return
         end
         apply_excl_add(name)
@@ -218,7 +231,7 @@ ui_refs = UI.build({
             refresh_near_ui()
             last_poll_t = -10.0
             save_cfg(true)
-            bsx.ui.toast("Removed exclusion: " .. removed, { level = "info" })
+            bsx.ui.toast(L("toast.excl_removed", { name = removed }), { level = "info" })
         end
     end,
     on_excl_clear = function()
@@ -228,12 +241,12 @@ ui_refs = UI.build({
         refresh_near_ui()
         last_poll_t = -10.0
         save_cfg(true)
-        bsx.ui.toast("Cleared all nameplate exclusions", { level = "info" })
+        bsx.ui.toast(L("toast.excl_cleared"), { level = "info" })
     end,
     on_excl_selected_near = function()
         local pick = near_names[near_sel]
         if not pick then
-            bsx.ui.toast("Press Refresh Nearby and select an actor first", { level = "warn" })
+            bsx.ui.toast(L("toast.excl_pick_near"), { level = "warn" })
             return
         end
         apply_excl_add(pick)
@@ -413,7 +426,7 @@ local function actor_display_name(a)
         local t = tidy_name(a.character_name)
         if #t > 0 then return t end
     end
-    return "Actor #" .. tostring(a.key)
+    return L("actor.fallback", { key = tostring(a.key) })
 end
 
 local function format_buff_tag(b)
@@ -760,9 +773,9 @@ local function draw_nameplate(cx, bar_y, bw, bh, scale_mul, st, opacity_mul, now
 
     local label = ""
     if show_name then
-        label = tostring(st.name or "Enemy")
+        label = tostring(st.name or L("actor.enemy"))
         if cfg.np_show_dist and st.dist and st.dist < 900 then
-            label = string.format("%s  %dm", label, math.floor(st.dist + 0.5))
+            label = L("np.dist_fmt", { name = label, dist = math.floor(st.dist + 0.5) })
         end
         if is_tgt and cfg.np_target_badge then
             label = "» " .. label .. " «"
@@ -1130,22 +1143,22 @@ bsx.on("frame", function()
         local wave = 0.55 + 0.12 * math.sin(now * 1.4)
         local gap = math.max(62, cfg.np_height + cfg.np_stance_height + 48)
         local p_buffs = cfg.np_show_debuffs and {
-            { text = "Burn 2", col = "#E84A1EFF" },
-            { text = "Stun", col = "#E8A618FF" },
+            { text = L("preview.burn"), col = "#E84A1EFF" },
+            { text = L("preview.stun"), col = "#E8A618FF" },
         } or nil
         draw_nameplate(px_s, py_s - gap, cfg.np_width, cfg.np_height, 1.0, {
-            name = "Pyromane Scout", dist = 18, hp_cur = 15400, hp_max = 18000, hp_frac = 0.85,
+            name = L("preview.scout"), dist = 18, hp_cur = 15400, hp_max = 18000, hp_frac = 0.85,
             trail_frac = 0.85, stat_ok = true, hostile = true, aggro = false, targeted = false,
             stance_ok = true, stance_max = 100, stance_frac = 0.68,
         }, cfg.np_non_target_opacity, now)
         draw_nameplate(px_s, py_s, cfg.np_width, cfg.np_height, 1.0, {
-            name = "Crimson Sentinel", dist = 9, hp_cur = math.floor(18500000 * wave), hp_max = 18500000,
+            name = L("preview.sentinel"), dist = 9, hp_cur = math.floor(18500000 * wave), hp_max = 18500000,
             hp_frac = wave, trail_frac = math.min(1.0, wave + 0.11), stat_ok = true,
             hostile = true, aggro = true, targeted = true, buffs = p_buffs,
             stance_ok = true, stance_max = 100, stance_frac = 1.0, groggy = true,
         }, 1.0, now)
         draw_nameplate(px_s, py_s + gap, cfg.np_width, cfg.np_height, 1.0, {
-            name = "Frost Warden", dist = 14, hp_cur = 4120, hp_max = 20000,
+            name = L("preview.warden"), dist = 14, hp_cur = 4120, hp_max = 20000,
             hp_frac = 0.21, trail_frac = 0.34, stat_ok = true,
             hostile = true, aggro = true, targeted = false,
             stance_ok = true, stance_max = 100, stance_frac = 0.28,
@@ -1197,36 +1210,78 @@ bsx.on("frame", function()
             local c_age = now - combo_ts
             local ca = (c_age > 2.0) and (1.0 - (c_age - 2.0) / 0.8) or 1.0
             local cscale = clamp(cfg.fct_scale * (c_age < 0.14 and 1.45 or 1.25), 0.8, 3.5)
-            bsx.draw.text(cx + 155, cy - 34, "COMBO " .. fmt_num(combo_total), scale_alpha(cfg.col_crit, ca), cscale, font_name, text_style)
+            bsx.draw.text(cx + 155, cy - 34, L("fct.combo", { total = fmt_num(combo_total) }), scale_alpha(cfg.col_crit, ca), cscale, font_name, text_style)
         end
     end
 
     diag.frame_ms = (os.clock() - t_start) * 1000.0
 end)
 
-bsx.every(250, function()
+local function update_hud_and_diag()
     local now = os.clock()
     local end_t = in_fight and now or ((last_activity > fight_start) and last_activity or fight_start)
     local elapsed = (fight_start > 0 and end_t > fight_start) and math.max(0.1, end_t - fight_start) or 0.0
     local dps = elapsed > 0 and (fight_dmg_out / elapsed) or 0.0
     local dps5 = in_fight and rolling_5s_dps(now) or 0.0
-    local l1 = string.format("%s | DPS: %s | 5s: %s | %.1fs",
-        in_fight and "IN COMBAT" or "IDLE", fmt_num(dps), fmt_num(dps5), elapsed)
-    local l2 = string.format("Dmg: %s | Peak: %s | Hits: %d | Kills: %d",
-        fmt_num(dmg_out), fmt_num(peak_hit), hits_out, kills)
+    local l1 = L("hud.line1", {
+        state = in_fight and L("hud.state_combat") or L("hud.state_idle"),
+        dps = fmt_num(dps),
+        dps5 = fmt_num(dps5),
+        sec = string.format("%.1f", elapsed),
+    })
+    local l2 = L("hud.line2", {
+        dmg = fmt_num(dmg_out),
+        peak = fmt_num(peak_hit),
+        hits = hits_out,
+        kills = kills,
+    })
     ui_refs.hud:set_text(ui_refs.hud_l1, trim_text(l1, 125))
     ui_refs.hud:set_text(ui_refs.hud_l2, trim_text(l2, 125))
-    ui_refs.panel:set_text(ui_refs.panel_summary, trim_text(l1 .. " | Heavy: " .. tostring(heavy_out) .. " | Taken: " .. fmt_num(dmg_in), 125))
+    ui_refs.panel:set_text(ui_refs.panel_summary, trim_text(L("hud.summary_live", {
+        line1 = l1,
+        heavy = heavy_out,
+        taken = fmt_num(dmg_in),
+    }), 125))
 
-    local dl1 = string.format("Diag: world=%s actors=%d near=%d cands=%d shown=%d %.2fms | %s",
-        diag.world and "Y" or "N", diag.total_actors, diag.near, diag.cands, diag.shown, diag.frame_ms, diag.cam)
-    local dl2 = string.format("Stats: ok=%d fail=%d | stanceId=%s pfac=%d tgt=%d | err=%s",
-        diag.stats_ok, diag.stats_fail, tostring(stance_stat_id or "groggy"), diag.pfac, diag.tgt_key, diag.last_err)
-    local dl3 = string.format("UI: map=%s menu=%s cut=%s scale=%.2f suppressed=%s",
-        diag.map_open and "OPEN" or "N", diag.menu_open and "OPEN" or "N", diag.cutscene and "Y" or "N",
-        diag.menu_scale, diag.suppressed and "YES" or "N")
+    local dl1 = L("diag.line1", {
+        world = diag.world and "Y" or "N",
+        actors = diag.total_actors,
+        near = diag.near,
+        cands = diag.cands,
+        shown = diag.shown,
+        ms = string.format("%.2f", diag.frame_ms),
+        cam = diag.cam,
+    })
+    local dl2 = L("diag.line2", {
+        ok = diag.stats_ok,
+        fail = diag.stats_fail,
+        stance = tostring(stance_stat_id or "groggy"),
+        pfac = diag.pfac,
+        tgt = diag.tgt_key,
+        err = diag.last_err,
+    })
+    local dl3 = L("diag.line3", {
+        map = diag.map_open and "OPEN" or "N",
+        menu = diag.menu_open and "OPEN" or "N",
+        cut = diag.cutscene and "Y" or "N",
+        scale = string.format("%.2f", diag.menu_scale),
+        sup = diag.suppressed and "YES" or "N",
+    })
     ui_refs.panel:set_text(ui_refs.diag_l1, trim_text(dl1, 125))
     ui_refs.panel:set_text(ui_refs.diag_l2, trim_text(dl2, 125))
     ui_refs.panel:set_text(ui_refs.diag_l3, trim_text(dl3, 125))
-    ui_refs.panel:set_text(ui_refs.diag_l4, trim_text("Near: " .. tostring(diag.near_dbg or "--"), 125))
+    ui_refs.panel:set_text(ui_refs.diag_l4, trim_text(L("diag.line4", { near = tostring(diag.near_dbg or "--") }), 125))
+end
+
+bsx.every(250, update_hud_and_diag)
+
+bsx.on("language_changed", function()
+    text_metrics_cache = {}
+    text_metrics_count = 0
+    if ui_refs and ui_refs.rebuild then
+        ui_refs.rebuild()
+        sync_excl_ui()
+        refresh_near_ui()
+        update_hud_and_diag()
+    end
 end)

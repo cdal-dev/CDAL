@@ -1,0 +1,13 @@
+{
+  "_mod_name": "API 4 Overlay-Panel",
+  "ui.title": "API 4 Live-Panel",
+  "status.waiting": "Warte auf Welt...",
+  "status.world_ready": "Welt bereit | {line}",
+  "status.snapshot_unavail": "Schnappschuss nicht verfügbar: {why}",
+  "status.hp": "HP: {cur} / {max} (Akteure={actors})",
+  "status.hp_unavail": "HP nicht verfügbar: {why}",
+  "status.no_controlled": "Kein gesteuerter Akteur im Schnappschuss",
+  "btn.refresh": "Aktualis. & Log",
+  "opt.auto_refresh": "Auto-Aktualisieren",
+  "opt.poll_seconds": "Abfrage-Intervall (s)"
+}

@@ -1,0 +1,12 @@
+{
+  "_mod_name": "Rayo de enlace VFX",
+  "panel.title": "Rayo de enlace VFX",
+  "status.line": "Estado: {status}",
+  "status.waiting_world": "Esperando world_ready...",
+  "status.unavailable": "Capacidad de enlace no disponible",
+  "status.waiting_player": "Esperando al actor del jugador...",
+  "status.spawn_failed": "Error al generar enlace: {err}",
+  "status.active": "Enlace {src} -> {target}:{bone}",
+  "btn.respawn": "Reaparecer enlace",
+  "btn.stop": "Detener enlace"
+}

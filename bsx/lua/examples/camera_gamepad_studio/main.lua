@@ -1,8 +1,10 @@
 -- Camera & Gamepad Studio: interactive Lua API 9 camera rig and right-stick response bench.
 
-local panel = bsx.ui.panel("Camera & Gamepad Studio")
-local status_id = panel:text("Waiting for world_ready...")
-local readback_id = panel:text("Dist: 1.00 | Offset: (0.00, 0.00, 0.00) | GP: x1.00")
+local T = bsx.i18n.load()
+
+local panel = bsx.ui.panel(T("ui.title"))
+local status_id
+local readback_id
 
 local world_ready = false
 local function is_world_ready()
@@ -30,40 +32,85 @@ local state = {
     gp_inner_dz = 0.15,
     gp_outer_dz = 0.0,
     gp_curve = 1.0,
+    status_key = "status.waiting",
+    status_vars = nil,
 }
 
 local s_dist, s_ox, s_oy, s_oz, s_yaw, s_pitch, s_sway
 local c_pzoom, c_shake
 local s_gpx, s_gpy, s_gidz, s_godz, s_gcurv
 
-local function refresh_ui()
-    panel:set_value(s_dist, state.distance_scale)
-    panel:set_value(s_ox, state.offset_x)
-    panel:set_value(s_oy, state.offset_y)
-    panel:set_value(s_oz, state.offset_z)
-    panel:set_value(s_yaw, state.yaw_speed)
-    panel:set_value(s_pitch, state.pitch_speed)
-    panel:set_value(s_sway, state.sway_scale)
-    panel:set_value(c_pzoom, state.pitch_zoom)
-    panel:set_value(c_shake, state.camera_shake)
-    panel:set_value(s_gpx, state.gp_sens_x)
-    panel:set_value(s_gpy, state.gp_sens_y)
-    panel:set_value(s_gidz, state.gp_inner_dz)
-    panel:set_value(s_godz, state.gp_outer_dz)
-    panel:set_value(s_gcurv, state.gp_curve)
+local function clamp_text(text, limit)
+    local max_b = limit or 127
+    local s = tostring(text or ""):gsub("%z", " ")
+    if #s <= max_b then return s end
+    local cut = max_b - 3
+    while cut > 0 do
+        local b = string.byte(s, cut + 1)
+        if not b or b < 0x80 or b >= 0xC0 then break end
+        cut = cut - 1
+    end
+    return string.sub(s, 1, cut) .. "..."
+end
+
+local function format_status()
+    local vars = state.status_vars
+    if vars and vars.preset_key then
+        local resolved = {}
+        for k, v in pairs(vars) do resolved[k] = v end
+        resolved.preset = T(vars.preset_key)
+        vars = resolved
+    end
+    return clamp_text(T(state.status_key, vars))
+end
+
+local function set_status(key, vars)
+    state.status_key = key
+    state.status_vars = vars
+    if status_id then panel:set_text(status_id, format_status()) end
+end
+
+local function format_readback()
     local rig = game.camera.rig()
     local gp = game.input.gamepad_camera()
     if rig and gp then
-        panel:set_text(readback_id, string.format(
-            "Dist: %.2f | Off: (%.2f, %.2f, %.2f) | GP: %.2f/%.2f dz=%.2f curve=%.2f",
-            rig.distance_scale, rig.offset_x, rig.offset_y, rig.offset_z,
-            gp.sensitivity_x, gp.sensitivity_y, gp.inner_deadzone, gp.curve))
+        return clamp_text(T("readback.live", {
+            dist = string.format("%.2f", rig.distance_scale),
+            ox = string.format("%.2f", rig.offset_x),
+            oy = string.format("%.2f", rig.offset_y),
+            oz = string.format("%.2f", rig.offset_z),
+            gpx = string.format("%.2f", gp.sensitivity_x),
+            gpy = string.format("%.2f", gp.sensitivity_y),
+            dz = string.format("%.2f", gp.inner_deadzone),
+            curve = string.format("%.2f", gp.curve),
+        }))
+    end
+    return clamp_text(T("readback.default"))
+end
+
+local function refresh_ui()
+    if s_dist then panel:set_value(s_dist, state.distance_scale) end
+    if s_ox then panel:set_value(s_ox, state.offset_x) end
+    if s_oy then panel:set_value(s_oy, state.offset_y) end
+    if s_oz then panel:set_value(s_oz, state.offset_z) end
+    if s_yaw then panel:set_value(s_yaw, state.yaw_speed) end
+    if s_pitch then panel:set_value(s_pitch, state.pitch_speed) end
+    if s_sway then panel:set_value(s_sway, state.sway_scale) end
+    if c_pzoom then panel:set_value(c_pzoom, state.pitch_zoom) end
+    if c_shake then panel:set_value(c_shake, state.camera_shake) end
+    if s_gpx then panel:set_value(s_gpx, state.gp_sens_x) end
+    if s_gpy then panel:set_value(s_gpy, state.gp_sens_y) end
+    if s_gidz then panel:set_value(s_gidz, state.gp_inner_dz) end
+    if s_godz then panel:set_value(s_godz, state.gp_outer_dz) end
+    if s_gcurv then panel:set_value(s_gcurv, state.gp_curve) end
+    if readback_id then
+        panel:set_text(readback_id, format_readback())
     end
 end
 
-local function apply_all(msg)
+local function apply_all(status_key, status_vars)
     if not is_world_ready() then
-        panel:set_text(status_id, "Wait for world_ready before applying camera settings")
+        set_status("status.wait_before_apply")
         return false
     end
     local ok1, e1 = game.camera.set_rig({
@@ -85,10 +132,10 @@ local function apply_all(msg)
         curve = state.gp_curve,
     })
     if not ok1 or not ok2 then
-        panel:set_text(status_id, "Apply error: " .. tostring(e1 or e2))
+        set_status("status.apply_err", { err = tostring(e1 or e2) })
         return false
     end
-    panel:set_text(status_id, msg or "Applied live camera and gamepad rig")
+    set_status(status_key or "status.applied", status_vars)
     refresh_ui()
     return true
 end
@@ -111,7 +158,7 @@ local function run_self_test()
     })
     if not ok then
         bsx.log("FAIL camera.set_rig: " .. tostring(err))
-        panel:set_text(status_id, "Self-test FAILED (camera)")
+        set_status("status.selftest_fail_cam")
         return
     end
     local rig = game.camera.rig()
@@ -124,7 +171,7 @@ local function run_self_test()
     })
     if not gok then
         bsx.log("FAIL input.set_gamepad_camera: " .. tostring(gerr))
-        panel:set_text(status_id, "Self-test FAILED (gamepad)")
+        set_status("status.selftest_fail_gp")
         return
     end
     local gp = game.input.gamepad_camera()
@@ -138,112 +185,127 @@ local function run_self_test()
         and r2.pitch_zoom == true and r2.camera_shake == true
     if pass and reverted then
         bsx.log("PASS camera_gamepad_studio self_test")
-        panel:set_text(status_id, "Self-test PASSED (readback + reset verified)")
+        set_status("status.selftest_pass")
     else
         bsx.log("FAIL camera_gamepad_studio self_test readback/reset mismatch")
-        panel:set_text(status_id, "Self-test FAILED (readback mismatch)")
+        set_status("status.selftest_fail_readback")
     end
     refresh_ui()
 end
 
-panel:section("Presets")
-panel:button("Snappy Action", function()
-    state.distance_scale = 1.25
-    state.offset_x = 0.20
-    state.offset_y = 0.08
-    state.offset_z = 0.0
-    state.yaw_speed = 1.45
-    state.pitch_speed = 1.25
-    state.sway_scale = 0.5
-    state.pitch_zoom = false
-    state.camera_shake = true
-    state.gp_sens_x = 1.75
-    state.gp_sens_y = 1.45
-    state.gp_inner_dz = 0.05
-    state.gp_outer_dz = 0.06
-    state.gp_curve = 0.72
-    apply_all("Preset: Snappy Action")
-end)
-panel:same_line()
-panel:button("Cinematic Shoulder", function()
-    state.distance_scale = 0.90
-    state.offset_x = 0.45
-    state.offset_y = 0.14
-    state.offset_z = 0.25
-    state.yaw_speed = 0.85
-    state.pitch_speed = 0.85
-    state.sway_scale = 1.15
-    state.pitch_zoom = true
-    state.camera_shake = true
-    apply_all("Preset: Cinematic Shoulder")
-end)
-panel:same_line()
-panel:button("Wide Exploration", function()
-    state.distance_scale = 1.65
-    state.offset_x = 0.0
-    state.offset_y = 0.20
-    state.offset_z = -0.35
-    state.pitch_zoom = false
-    state.camera_shake = false
-    apply_all("Preset: Wide Exploration")
-end)
-panel:same_line()
-panel:button("Reset All", function()
-    state.distance_scale = 1.0
-    state.offset_x = 0.0
-    state.offset_y = 0.0
-    state.offset_z = 0.0
-    state.yaw_speed = 1.0
-    state.pitch_speed = 1.0
-    state.sway_scale = 1.0
-    state.pitch_zoom = true
-    state.camera_shake = true
-    state.gp_sens_x = 1.0
-    state.gp_sens_y = 1.0
-    state.gp_inner_dz = 0.15
-    state.gp_outer_dz = 0.0
-    state.gp_curve = 1.0
-    if is_world_ready() then
-        game.camera.reset_rig()
-        game.input.reset_gamepad_camera()
+local function build_panel()
+    panel:clear()
+    status_id = panel:text(format_status())
+    readback_id = panel:text(format_readback())
+
+    panel:section(T("sec.presets"))
+    panel:button(T("btn.snappy"), function()
+        state.distance_scale = 1.25
+        state.offset_x = 0.20
+        state.offset_y = 0.08
+        state.offset_z = 0.0
+        state.yaw_speed = 1.45
+        state.pitch_speed = 1.25
+        state.sway_scale = 0.5
+        state.pitch_zoom = false
+        state.camera_shake = true
+        state.gp_sens_x = 1.75
+        state.gp_sens_y = 1.45
+        state.gp_inner_dz = 0.05
+        state.gp_outer_dz = 0.06
+        state.gp_curve = 0.72
+        apply_all("status.preset", { preset_key = "btn.snappy" })
+    end)
+    panel:same_line()
+    panel:button(T("btn.cinematic"), function()
+        state.distance_scale = 0.90
+        state.offset_x = 0.45
+        state.offset_y = 0.14
+        state.offset_z = 0.25
+        state.yaw_speed = 0.85
+        state.pitch_speed = 0.85
+        state.sway_scale = 1.15
+        state.pitch_zoom = true
+        state.camera_shake = true
+        apply_all("status.preset", { preset_key = "btn.cinematic" })
+    end)
+    panel:same_line()
+    panel:button(T("btn.wide"), function()
+        state.distance_scale = 1.65
+        state.offset_x = 0.0
+        state.offset_y = 0.20
+        state.offset_z = -0.35
+        state.pitch_zoom = false
+        state.camera_shake = false
+        apply_all("status.preset", { preset_key = "btn.wide" })
+    end)
+    panel:same_line()
+    panel:button(T("btn.reset_all"), function()
+        state.distance_scale = 1.0
+        state.offset_x = 0.0
+        state.offset_y = 0.0
+        state.offset_z = 0.0
+        state.yaw_speed = 1.0
+        state.pitch_speed = 1.0
+        state.sway_scale = 1.0
+        state.pitch_zoom = true
+        state.camera_shake = true
+        state.gp_sens_x = 1.0
+        state.gp_sens_y = 1.0
+        state.gp_inner_dz = 0.15
+        state.gp_outer_dz = 0.0
+        state.gp_curve = 1.0
+        if is_world_ready() then
+            game.camera.reset_rig()
+            game.input.reset_gamepad_camera()
+        end
+        set_status("status.reset")
+        refresh_ui()
+    end)
+
+    panel:section(T("sec.camera"))
+    s_dist = panel:slider(T("opt.distance_scale"), 0.4, 3.0, state.distance_scale, function(v) state.distance_scale = v; apply_all() end)
+    s_ox = panel:slider(T("opt.offset_x"), -1.5, 1.5, state.offset_x, function(v) state.offset_x = v; apply_all() end)
+    s_oy = panel:slider(T("opt.offset_y"), -1.5, 1.5, state.offset_y, function(v) state.offset_y = v; apply_all() end)
+    s_oz = panel:slider(T("opt.offset_z"), -2.5, 2.5, state.offset_z, function(v) state.offset_z = v; apply_all() end)
+    s_yaw = panel:slider(T("opt.yaw_speed"), 0.2, 3.5, state.yaw_speed, function(v) state.yaw_speed = v; apply_all() end)
+    s_pitch = panel:slider(T("opt.pitch_speed"), 0.2, 3.5, state.pitch_speed, function(v) state.pitch_speed = v; apply_all() end)
+    s_sway = panel:slider(T("opt.sway_scale"), 0.0, 2.5, state.sway_scale, function(v) state.sway_scale = v; apply_all() end)
+    c_pzoom = panel:checkbox(T("opt.pitch_zoom"), state.pitch_zoom, function(v) state.pitch_zoom = v; apply_all() end)
+    c_shake = panel:checkbox(T("opt.camera_shake"), state.camera_shake, function(v) state.camera_shake = v; apply_all() end)
+
+    panel:section(T("sec.gamepad"))
+    s_gpx = panel:slider(T("opt.gp_sens_x"), 0.25, 4.0, state.gp_sens_x, function(v) state.gp_sens_x = v; apply_all() end)
+    s_gpy = panel:slider(T("opt.gp_sens_y"), 0.25, 4.0, state.gp_sens_y, function(v) state.gp_sens_y = v; apply_all() end)
+    s_gidz = panel:slider(T("opt.gp_inner_dz"), 0.0, 0.45, state.gp_inner_dz, function(v) state.gp_inner_dz = v; apply_all() end)
+    s_godz = panel:slider(T("opt.gp_outer_dz"), 0.0, 0.35, state.gp_outer_dz, function(v) state.gp_outer_dz = v; apply_all() end)
+    s_gcurv = panel:slider(T("opt.gp_curve"), 0.35, 2.5, state.gp_curve, function(v) state.gp_curve = v; apply_all() end)
+
+    panel:section(T("sec.verification"))
+    panel:button(T("btn.selftest"), run_self_test)
+end
+
+build_panel()
+
+bsx.on("language_changed", function()
+    if panel and panel:active() then
+        panel:set_title(T("ui.title"))
+        build_panel()
     end
-    panel:set_text(status_id, "Reset to vanilla defaults")
-    refresh_ui()
 end)
-
-panel:section("TPS Camera Rig")
-s_dist = panel:slider("Distance Scale", 0.4, 3.0, state.distance_scale, function(v) state.distance_scale = v; apply_all() end)
-s_ox = panel:slider("Shoulder Offset X", -1.5, 1.5, state.offset_x, function(v) state.offset_x = v; apply_all() end)
-s_oy = panel:slider("Height Offset Y", -1.5, 1.5, state.offset_y, function(v) state.offset_y = v; apply_all() end)
-s_oz = panel:slider("Pivot Offset Z", -2.5, 2.5, state.offset_z, function(v) state.offset_z = v; apply_all() end)
-s_yaw = panel:slider("Yaw Turn Speed", 0.2, 3.5, state.yaw_speed, function(v) state.yaw_speed = v; apply_all() end)
-s_pitch = panel:slider("Pitch Turn Speed", 0.2, 3.5, state.pitch_speed, function(v) state.pitch_speed = v; apply_all() end)
-s_sway = panel:slider("Velocity Sway Scale", 0.0, 2.5, state.sway_scale, function(v) state.sway_scale = v; apply_all() end)
-c_pzoom = panel:checkbox("Pitch Auto-Zoom", state.pitch_zoom, function(v) state.pitch_zoom = v; apply_all() end)
-c_shake = panel:checkbox("Camera Shake", state.camera_shake, function(v) state.camera_shake = v; apply_all() end)
-
-panel:section("Gamepad Right Stick")
-s_gpx = panel:slider("Stick Sens X", 0.25, 4.0, state.gp_sens_x, function(v) state.gp_sens_x = v; apply_all() end)
-s_gpy = panel:slider("Stick Sens Y", 0.25, 4.0, state.gp_sens_y, function(v) state.gp_sens_y = v; apply_all() end)
-s_gidz = panel:slider("Inner Deadzone", 0.0, 0.45, state.gp_inner_dz, function(v) state.gp_inner_dz = v; apply_all() end)
-s_godz = panel:slider("Outer Deadzone", 0.0, 0.35, state.gp_outer_dz, function(v) state.gp_outer_dz = v; apply_all() end)
-s_gcurv = panel:slider("Response Curve", 0.35, 2.5, state.gp_curve, function(v) state.gp_curve = v; apply_all() end)
-
-panel:section("Verification")
-panel:button("Run Self-Test", run_self_test)
 
 bsx.on("save_load", function()
     world_ready = false
-    panel:set_text(status_id, "Loading save; waiting for world_ready...")
+    set_status("status.loading_save")
 end)
 
 bsx.on("world_ready", function()
     world_ready = true
-    panel:set_text(status_id, "World ready")
+    set_status("status.world_ready")
     refresh_ui()
 end)
 
 if is_world_ready() then
-    panel:set_text(status_id, "World ready (reloaded)")
+    set_status("status.world_ready_reloaded")
     refresh_ui()
 end

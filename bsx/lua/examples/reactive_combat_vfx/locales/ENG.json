@@ -1,0 +1,16 @@
+{
+  "_mod_name": "Reactive Combat VFX",
+  "panel.title": "Reactive Combat VFX",
+  "status.line": "Status: {status}",
+  "status.waiting_world": "Waiting for world_ready...",
+  "status.aura_skipped": "Weapon aura skipped: game.vfx.spawn unavailable",
+  "status.aura_on": "Weapon drawn: aura on {socket}",
+  "status.aura_failed": "Weapon aura spawn failed: {err}",
+  "status.aura_off": "Weapon sheathed: aura off",
+  "status.burst_skipped": "Reactive burst skipped ({tag}): game.vfx.spawn unavailable",
+  "status.burst_ok": "Reactive burst: {tag}",
+  "status.burst_failed": "Reactive burst failed ({tag}): {err}",
+  "status.triggered": "Triggered: {event}",
+  "status.ready": "Ready (subs={subs}, world_ready={world_ready})",
+  "btn.toggle_aura": "Toggle Weapon Aura"
+}

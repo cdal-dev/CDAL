@@ -54,52 +54,84 @@ int position_result(lua_State* L, const double (&position)[3], const double* yaw
 }
 
 int game_player_position(lua_State* L) {
-    Walk w(script(L)); uint32_t build = 0;
-    std::uintptr_t snapshot_offset = 0, relative_offset = 0;
-    if (!(w.build(build) && w.value("CommonTransformSyncActorComponent::TransformSnapshot", snapshot_offset) &&
-          w.value("TransformSnapshot::RelativeFrame", relative_offset))) return w.result(L, 0);
-    if (relative_offset < sizeof(PositionPackedTransform) || relative_offset > 0x78 - sizeof(PositionPackedTransform) ||
-        relative_offset % alignof(float)) return failure(L, "invalid relative transform offset");
-    PositionPlayer player, again; PositionTransform transform, transform_again;
-    std::array<unsigned char, 0x78> first{}, second{};
-    if (!(player.load(w) && transform.load(w, player.actor) &&
-          w.read(transform.component, snapshot_offset, first, "player transform") &&
-          again.load(w) && transform_again.load(w, again.actor) &&
-          w.read(transform.component, snapshot_offset, second, "player transform recheck"))) return w.result(L, 0);
-    if (!player.same(again) || transform.table != transform_again.table ||
-        transform.component != transform_again.component || first != second)
-        return failure(L, "player position changed while reading");
+    auto& s = script(L);
+    Walk w(s);
     double position[3]{}, yaw_deg = 0.0;
     bool has_yaw = false;
-    if (!position_world(w, first, relative_offset, position, has_yaw, yaw_deg)) return w.result(L, 0);
+    const char* fail_msg = nullptr;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        uint32_t build = 0;
+        std::uintptr_t snapshot_offset = 0, relative_offset = 0;
+        if (w.build(build) && w.value("CommonTransformSyncActorComponent::TransformSnapshot", snapshot_offset) &&
+            w.value("TransformSnapshot::RelativeFrame", relative_offset)) {
+            if (relative_offset < sizeof(PositionPackedTransform) || relative_offset > 0x78 - sizeof(PositionPackedTransform) ||
+                relative_offset % alignof(float)) {
+                fail_msg = "invalid relative transform offset";
+            } else {
+                PositionPlayer player, again; PositionTransform transform, transform_again;
+                std::array<unsigned char, 0x78> first{}, second{};
+                if (player.load(w) && transform.load(w, player.actor) &&
+                    w.read(transform.component, snapshot_offset, first, "player transform") &&
+                    again.load(w) && transform_again.load(w, again.actor) &&
+                    w.read(transform.component, snapshot_offset, second, "player transform recheck")) {
+                    if (!player.same(again) || transform.table != transform_again.table ||
+                        transform.component != transform_again.component || first != second) {
+                        fail_msg = "player position changed while reading";
+                    } else {
+                        (void)position_world(w, first, relative_offset, position, has_yaw, yaw_deg);
+                    }
+                }
+            }
+        }
+    }
+    if (fail_msg) return failure(L, fail_msg);
+    if (!w.reason().empty()) return w.result(L, 0);
     return position_result(L, position, has_yaw ? &yaw_deg : nullptr);
 }
 
 int game_camera_position(lua_State* L) {
-    Walk w(script(L)); uint32_t build = 0;
-    std::uintptr_t global = 0, position_offset = 0, active_offset = 0;
-    if (!(w.build(build) && w.address("ViewRenderer::sInstance", global) &&
-          w.value("ViewRenderer::CameraPosition", position_offset) &&
-          w.value("ViewRenderer::ActiveCameraReference", active_offset))) return w.result(L, 0);
-    PositionPlayer player, again;
-    std::uintptr_t renderer = 0, renderer_again = 0, active = 0, active_again = 0, vptr = 0, vptr_again = 0;
-    std::array<float, 3> first{}, second{};
-    if (!(player.load(w) && w.pointer(global, "no camera renderer", renderer) &&
-          w.pointer(renderer, "camera renderer has no vtable", vptr) &&
-          w.read(renderer, active_offset, active, "active camera reference") &&
-          w.read(renderer, position_offset, first, "camera position"))) return w.result(L, 0);
-    if (!active) return failure(L, "no active camera");
-    if (!(again.load(w) && w.pointer(global, "no camera renderer", renderer_again) &&
-          w.pointer(renderer, "camera renderer has no vtable", vptr_again) &&
-          w.read(renderer, active_offset, active_again, "active camera recheck") &&
-          w.read(renderer, position_offset, second, "camera position recheck"))) return w.result(L, 0);
-    if (!player.same(again) || renderer != renderer_again || active != active_again || vptr != vptr_again ||
-        std::memcmp(first.data(), second.data(), sizeof first) != 0)
-        return failure(L, "camera position changed while reading");
+    auto& s = script(L);
+    Walk w(s);
     double position[3]{};
-    for (unsigned i = 0; i != 3; ++i) {
-        if (!std::isfinite(first[i])) return failure(L, "non-finite camera position");
-        position[i] = first[i];
+    const char* fail_msg = nullptr;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        uint32_t build = 0;
+        std::uintptr_t global = 0, position_offset = 0, active_offset = 0;
+        if (w.build(build) && w.address("ViewRenderer::sInstance", global) &&
+            w.value("ViewRenderer::CameraPosition", position_offset) &&
+            w.value("ViewRenderer::ActiveCameraReference", active_offset)) {
+            PositionPlayer player, again;
+            std::uintptr_t renderer = 0, renderer_again = 0, active = 0, active_again = 0, vptr = 0, vptr_again = 0;
+            std::array<float, 3> first{}, second{};
+            if (player.load(w) && w.pointer(global, "no camera renderer", renderer) &&
+                w.pointer(renderer, "camera renderer has no vtable", vptr) &&
+                w.read(renderer, active_offset, active, "active camera reference") &&
+                w.read(renderer, position_offset, first, "camera position")) {
+                if (!active) {
+                    fail_msg = "no active camera";
+                } else if (again.load(w) && w.pointer(global, "no camera renderer", renderer_again) &&
+                           w.pointer(renderer, "camera renderer has no vtable", vptr_again) &&
+                           w.read(renderer, active_offset, active_again, "active camera recheck") &&
+                           w.read(renderer, position_offset, second, "camera position recheck")) {
+                    if (!player.same(again) || renderer != renderer_again || active != active_again || vptr != vptr_again ||
+                        std::memcmp(first.data(), second.data(), sizeof first) != 0) {
+                        fail_msg = "camera position changed while reading";
+                    } else {
+                        for (unsigned i = 0; i != 3; ++i) {
+                            if (!std::isfinite(first[i])) {
+                                fail_msg = "non-finite camera position";
+                                break;
+                            }
+                            position[i] = first[i];
+                        }
+                    }
+                }
+            }
+        }
     }
+    if (fail_msg) return failure(L, fail_msg);
+    if (!w.reason().empty()) return w.result(L, 0);
     return position_result(L, position);
 }

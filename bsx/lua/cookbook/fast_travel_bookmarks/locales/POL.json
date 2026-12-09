@@ -1,0 +1,18 @@
+{
+  "_mod_name": "Zakładki teleportacji",
+  "panel.title": "Punkty nawigacyjne i zakładki",
+  "default.spot_name": "Moje miejsce",
+  "default.fallback_name": "Zakładka",
+  "input.new_name": "Nowa nazwa",
+  "btn.save_here": "Zapisz tutaj",
+  "input.search": "Szukaj",
+  "list.saved_spots": "Zapisane miejsca",
+  "list.empty_saved": "(brak zapisanych zakładek)",
+  "list.empty_match": "(brak pasujących zakładek)",
+  "btn.teleport": "Teleportuj do wybranej",
+  "btn.copy_json": "Kopiuj JSON udostępniania",
+  "btn.delete": "Usuń",
+  "toast.saved": "Zapisano zakładkę: {name}",
+  "toast.warped": "Przeniesiono do {name}",
+  "toast.copied": "Skopiowano JSON punktu do schowka!"
+}

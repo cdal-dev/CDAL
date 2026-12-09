@@ -1,0 +1,10 @@
+{
+  "_mod_name": "VFX 소켓 레이어",
+  "panel.title": "VFX 소켓 레이어",
+  "status.line": "상태: {status}",
+  "status.waiting_world": "world_ready 대기 중...",
+  "status.waiting_player": "플레이어 액터 대기 중...",
+  "status.attached": "{count}/3 레이어 부착됨 ({s1}, {s2}, {s3})",
+  "btn.attach": "3개 레이어 부착",
+  "btn.clear": "레이어 지우기"
+}

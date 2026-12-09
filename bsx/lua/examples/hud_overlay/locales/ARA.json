@@ -1,0 +1,22 @@
+{
+  "_mod_name": "واجهة HUD",
+  "ui.title": "واجهة HUD",
+  "sec.master": "التحكم الرئيسي والمفتاح",
+  "opt.enabled": "تفعيل اللوحة ثنائية الأبعاد",
+  "opt.toggle_key": "مفتاح تبديل الواجهة",
+  "sec.layers": "الطبقات",
+  "opt.reticle": "علامة التصويب المركزية",
+  "opt.markers": "تسميات الكائنات ثلاثية الأبعاد",
+  "opt.compass": "شريط البوصلة",
+  "opt.reticle_radius": "نصف قطر التصويب (px)",
+  "opt.max_actors": "أقصى عدد للعلامات ثلاثية الأبعاد",
+  "opt.color_hex": "لون التمييز #RRGGBBAA",
+  "btn.clear": "مسح اللوحة الآن",
+  "hud.heading_none": "الاتجاه: --",
+  "hud.heading": "الاتجاه: {deg} درجة",
+  "hud.banner": "BSX HUD | {heading}",
+  "hud.dist": "{dist}م",
+  "hud.actor": "كائن",
+  "toast.enabled": "تم تفعيل واجهة HUD",
+  "toast.disabled": "تم إيقاف واجهة HUD"
+}

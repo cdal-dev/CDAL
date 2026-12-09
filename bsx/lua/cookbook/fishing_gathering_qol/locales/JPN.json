@@ -1,0 +1,15 @@
+{
+  "_mod_name": "まったり生活スキルQoL",
+  "panel.title": "生活スキル＆騎乗QoL",
+  "status.initial": "今回の釣果: 0",
+  "status.caught": "今回の獲得数: {count} (一致={matched} 分類={cat})",
+  "bool.yes": "はい",
+  "bool.no": "いいえ",
+  "slider.fish_mult": "釣り獲得倍率",
+  "slider.bug_mult": "虫採り獲得倍率",
+  "slider.trap_scale": "魚罠の確率倍率",
+  "slider.gather_mult": "採集獲得倍率",
+  "check.instant_interact": "即時インタラクト",
+  "check.dragon_anywhere": "どこでもドラゴン召喚",
+  "check.lock_stamina": "騎乗スタミナ表示を固定"
+}

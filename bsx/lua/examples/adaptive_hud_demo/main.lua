@@ -2,6 +2,8 @@
 -- Interactive BSX Overlay panel to hide/show named HUD elements, toggle cutscene letterbox,
 -- and inspect discovered UI views.
 
+local T = bsx.i18n.load()
+
 local state = {
     letterbox_enabled = true,
     letterbox_scale = 1.0,
@@ -10,6 +12,10 @@ local state = {
     hide_quickslot = false,
     hide_crosshair = false,
     hide_hud = false,
+    has_status = false,
+    extra_key = nil,
+    extra_vars = nil,
+    extra_raw = nil,
 }
 
 local panel
@@ -17,30 +23,60 @@ local s_lb_scale
 local c_lb, c_mm_hide, c_gauges_hide, c_qs_hide, c_ch_hide, c_hud_hide
 local l_status
 
+local function clamp_text(text, limit)
+    local max_b = limit or 127
+    local s = tostring(text or ""):gsub("%z", " ")
+    if #s <= max_b then return s end
+    local cut = max_b - 3
+    while cut > 0 do
+        local b = string.byte(s, cut + 1)
+        if not b or b < 0x80 or b >= 0xC0 then break end
+        cut = cut - 1
+    end
+    return string.sub(s, 1, cut) .. "..."
+end
+
 local function is_world_ready()
     local ps = game.player_state and game.player_state()
     return ps and ps.world_ready == true
 end
 
-local function refresh_status(extra)
+local function format_status_text()
+    if not state.has_status then
+        return clamp_text(T("status.ready_hint"))
+    end
     local elems = game.ui.hud_elements() or {}
     local found_cnt = 0
     for i = 1, #elems do
         if elems[i].found then found_cnt = found_cnt + 1 end
     end
-    local msg = string.format(
-        "Letterbox: %s (%.2fx) | Live Views: %d%s",
-        state.letterbox_enabled and "ON" or "OFF",
-        state.letterbox_scale,
-        found_cnt,
-        extra and (" | " .. extra) or ""
-    )
-    if l_status then panel:set_text(l_status, msg) end
+    local extra_str = ""
+    if state.extra_key then
+        extra_str = " | " .. T(state.extra_key, state.extra_vars)
+    elseif state.extra_raw and state.extra_raw ~= "" then
+        extra_str = " | " .. tostring(state.extra_raw)
+    end
+    return clamp_text(T("status.line", {
+        state = state.letterbox_enabled and T("val.on") or T("val.off"),
+        scale = string.format("%.2f", state.letterbox_scale),
+        count = found_cnt,
+        extra = extra_str,
+    }))
+end
+
+local function refresh_status(extra_key, extra_vars, extra_raw)
+    state.has_status = true
+    if extra_key ~= false then
+        state.extra_key = extra_key
+        state.extra_vars = extra_vars
+        state.extra_raw = extra_raw
+    end
+    if l_status then panel:set_text(l_status, format_status_text()) end
 end
 
 local function apply_all()
     if not is_world_ready() then
-        refresh_status("Wait for world_ready")
+        refresh_status("extra.wait_world", nil, nil)
         return
     end
     local err_msg = nil
@@ -51,7 +87,7 @@ local function apply_all()
     game.ui.set_hud_element("ItemQuickSlotView2", not state.hide_quickslot)
     game.ui.set_hud_element("CrossHairAutoTargetingView", not state.hide_crosshair)
     game.ui.set_hud_element("HudView", not state.hide_hud)
-    refresh_status(err_msg)
+    refresh_status(nil, nil, err_msg)
 end
 
 local function sync_widgets()
@@ -77,96 +113,109 @@ local function reset_defaults()
         game.ui.set_letterbox(true, 1.0)
     end
     sync_widgets()
-    refresh_status("Reset to native HUD")
+    refresh_status("extra.reset_native", nil, nil)
 end
 
-panel = bsx.ui.panel("Adaptive HUD Studio", {
-    title = "Adaptive HUD Studio",
+panel = bsx.ui.panel(T("ui.title"), {
+    title = T("ui.title"),
     width = 390,
     toggle_key = "ctrl+alt+shift+f2",
 })
 
-l_status = panel:text("Adaptive HUD ready (Ctrl+Alt+Shift+F2)")
+local function build_panel()
+    if not panel then return end
+    panel:clear()
+    l_status = panel:text(format_status_text())
 
-panel:section("Presets")
-panel:button("Minimal HUD", function()
-    state.letterbox_enabled = false
-    state.letterbox_scale = 0.0
-    state.hide_minimap = false
-    state.hide_gauges = true
-    state.hide_quickslot = true
-    state.hide_crosshair = true
-    state.hide_hud = false
-    apply_all()
-    sync_widgets()
-    refresh_status("Minimal HUD preset applied")
-end)
-panel:same_line()
-panel:button("Hide All HUD", function()
-    state.hide_minimap = true
-    state.hide_gauges = true
-    state.hide_quickslot = true
-    state.hide_crosshair = true
-    state.hide_hud = true
-    apply_all()
-    sync_widgets()
-    refresh_status("All HUD elements hidden")
-end)
-panel:same_line()
-panel:button("Reset Native HUD", reset_defaults)
+    panel:section(T("sec.presets"))
+    panel:button(T("btn.minimal_hud"), function()
+        state.letterbox_enabled = false
+        state.letterbox_scale = 0.0
+        state.hide_minimap = false
+        state.hide_gauges = true
+        state.hide_quickslot = true
+        state.hide_crosshair = true
+        state.hide_hud = false
+        apply_all()
+        sync_widgets()
+        refresh_status("extra.minimal_applied", nil, nil)
+    end)
+    panel:same_line()
+    panel:button(T("btn.hide_all"), function()
+        state.hide_minimap = true
+        state.hide_gauges = true
+        state.hide_quickslot = true
+        state.hide_crosshair = true
+        state.hide_hud = true
+        apply_all()
+        sync_widgets()
+        refresh_status("extra.all_hidden", nil, nil)
+    end)
+    panel:same_line()
+    panel:button(T("btn.reset_native"), reset_defaults)
 
-panel:section("HUD Element Visibility")
-c_mm_hide = panel:checkbox("Hide Minimap (MinimapView)", state.hide_minimap, function(v) state.hide_minimap = v; apply_all() end)
-c_gauges_hide = panel:checkbox("Hide Status Gauges (StatusGaugeView)", state.hide_gauges, function(v) state.hide_gauges = v; apply_all() end)
-c_qs_hide = panel:checkbox("Hide Quick Slots (ItemQuickSlotView2)", state.hide_quickslot, function(v) state.hide_quickslot = v; apply_all() end)
-c_ch_hide = panel:checkbox("Hide Crosshair (CrossHairAutoTargetingView)", state.hide_crosshair, function(v) state.hide_crosshair = v; apply_all() end)
-c_hud_hide = panel:checkbox("Hide Main HUD (HudView)", state.hide_hud, function(v) state.hide_hud = v; apply_all() end)
+    panel:section(T("sec.visibility"))
+    c_mm_hide = panel:checkbox(T("opt.hide_minimap", { view = "MinimapView" }), state.hide_minimap, function(v) state.hide_minimap = v; apply_all() end)
+    c_gauges_hide = panel:checkbox(T("opt.hide_gauges", { view = "StatusGaugeView" }), state.hide_gauges, function(v) state.hide_gauges = v; apply_all() end)
+    c_qs_hide = panel:checkbox(T("opt.hide_quickslot", { view = "ItemQuickSlotView2" }), state.hide_quickslot, function(v) state.hide_quickslot = v; apply_all() end)
+    c_ch_hide = panel:checkbox(T("opt.hide_crosshair", { view = "CrossHairAutoTargetingView" }), state.hide_crosshair, function(v) state.hide_crosshair = v; apply_all() end)
+    c_hud_hide = panel:checkbox(T("opt.hide_hud", { view = "HudView" }), state.hide_hud, function(v) state.hide_hud = v; apply_all() end)
 
-panel:section("Cutscene Letterbox")
-c_lb = panel:checkbox("Cutscene Letterbox Bars", state.letterbox_enabled, function(v) state.letterbox_enabled = v; apply_all() end)
-s_lb_scale = panel:slider("Letterbox Height Scale", 0.0, 2.0, state.letterbox_scale, function(v) state.letterbox_scale = v; apply_all() end)
+    panel:section(T("sec.letterbox"))
+    c_lb = panel:checkbox(T("opt.letterbox"), state.letterbox_enabled, function(v) state.letterbox_enabled = v; apply_all() end)
+    s_lb_scale = panel:slider(T("opt.letterbox_scale"), 0.0, 2.0, state.letterbox_scale, function(v) state.letterbox_scale = v; apply_all() end)
 
-panel:section("Inspector")
-panel:button("Log Discovered HUD Views", function()
-    local elems = game.ui.hud_elements() or {}
-    local names = {}
-    for i = 1, #elems do
-        if elems[i].found then
-            names[#names + 1] = elems[i].name
+    panel:section(T("sec.inspector"))
+    panel:button(T("btn.log_views"), function()
+        local elems = game.ui.hud_elements() or {}
+        local names = {}
+        for i = 1, #elems do
+            if elems[i].found then
+                names[#names + 1] = elems[i].name
+            end
         end
-    end
-    table.sort(names)
-    local total = #names
-    if total == 0 then
-        bsx.log("Discovered HUD views: none yet (wait for HUD activity)")
-        refresh_status("No HUD views discovered yet")
-        return
-    end
-    local max_lines = 6
-    local idx = 1
-    local lines = 0
-    local logged = 0
-    while idx <= total and lines < max_lines do
-        local first = idx
-        local buf = {}
-        local chars = 0
-        while idx <= total and #buf < 8 do
-            local n = names[idx]
-            local add = (#buf > 0 and 2 or 0) + #n
-            if #buf > 0 and (chars + add > 320) then break end
-            buf[#buf + 1] = n
-            chars = chars + add
-            idx = idx + 1
+        table.sort(names)
+        local total = #names
+        if total == 0 then
+            bsx.log("Discovered HUD views: none yet (wait for HUD activity)")
+            refresh_status("extra.no_views", nil, nil)
+            return
         end
-        local last = idx - 1
-        lines = lines + 1
-        logged = last
-        bsx.log(string.format("HUD views [%d-%d/%d]: %s", first, last, total, table.concat(buf, ", ")))
+        local max_lines = 6
+        local idx = 1
+        local lines = 0
+        local logged = 0
+        while idx <= total and lines < max_lines do
+            local first = idx
+            local buf = {}
+            local chars = 0
+            while idx <= total and #buf < 8 do
+                local n = names[idx]
+                local add = (#buf > 0 and 2 or 0) + #n
+                if #buf > 0 and (chars + add > 320) then break end
+                buf[#buf + 1] = n
+                chars = chars + add
+                idx = idx + 1
+            end
+            local last = idx - 1
+            lines = lines + 1
+            logged = last
+            bsx.log(string.format("HUD views [%d-%d/%d]: %s", first, last, total, table.concat(buf, ", ")))
+        end
+        if logged < total then
+            bsx.log(string.format("HUD views: %d more omitted (%d total)", total - logged, total))
+        end
+        refresh_status("extra.logged_views", { logged = logged, total = total }, nil)
+    end)
+end
+
+build_panel()
+
+bsx.on("language_changed", function()
+    if panel and panel:active() then
+        panel:set_title(T("ui.title"))
+        build_panel()
     end
-    if logged < total then
-        bsx.log(string.format("HUD views: %d more omitted (%d total)", total - logged, total))
-    end
-    refresh_status(string.format("Logged %d/%d views to bsx.log", logged, total))
 end)
 
 local function has_any_override()
@@ -183,16 +232,16 @@ bsx.on("world_ready", function()
     if has_any_override() then
         apply_all()
     else
-        refresh_status(nil)
+        refresh_status(nil, nil, nil)
     end
 end)
 
 if is_world_ready() then
-    refresh_status(nil)
+    refresh_status(nil, nil, nil)
 end
 
 bsx.every(1000, function()
-    refresh_status(nil)
+    refresh_status(nil, nil, nil)
 end)
 
 function on_unload()

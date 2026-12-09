@@ -180,6 +180,12 @@ HELPERS = {
     "bsx.save.get": (3, None, ()),
     "bsx.save.set": (3, None, ()),
     "bsx.off": (4, None, ()),
+    "bsx.i18n.language": (4, None, ()),
+    "bsx.i18n.is_rtl": (4, None, ()),
+    "bsx.i18n.languages": (4, None, ()),
+    "bsx.i18n.load": (4, None, ()),
+    "bsx.i18n.t": (4, None, ()),
+    "bsx.i18n.on_change": (4, None, ()),
     "bsx.bus.on": (4, None, ()),
     "bsx.bus.emit": (4, None, ()),
     "bsx.bus.provide": (4, None, ()),
@@ -764,7 +770,7 @@ def _add(issues: list[dict], severity: str, code: str, message: str, fix: str, l
 # bsx.on events that need Lua API 3 and BSX API 3 (BSX events 16-24).
 _API3_EVENTS = frozenset({"stat_change", "save_load_after", "equip_after", "unequip_after", "load_request_after",
                           "weapon_swap_after", "quick_slot_use_after", "movie_after", "battle_state_after"})
-_API4_EVENTS = frozenset({"zone_changed", "weather_changed", "gamepad"})
+_API4_EVENTS = frozenset({"zone_changed", "weather_changed", "gamepad", "language_changed"})
 _API7_EVENTS = frozenset({
     "fishing_result", "loot_pickup", "skill_learned", "skill_reset",
     "pet_summoned", "quest_dialogue", "journal_unlocked", "minigame_record", "boss_rush_event",

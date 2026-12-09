@@ -1,0 +1,13 @@
+{
+  "_mod_name": "لوحة واجهة API 4",
+  "ui.title": "لوحة API 4 المباشرة",
+  "status.waiting": "بانتظار العالم...",
+  "status.world_ready": "العالم جاهز | {line}",
+  "status.snapshot_unavail": "اللقطة غير متاحة: {why}",
+  "status.hp": "HP: {cur} / {max} (كائنات={actors})",
+  "status.hp_unavail": "HP غير متاح: {why}",
+  "status.no_controlled": "لا يوجد كائن متحكم به في اللقطة",
+  "btn.refresh": "تحديث وتسجيل",
+  "opt.auto_refresh": "تحديث تلقائي",
+  "opt.poll_seconds": "فترة الاستطلاع (ثانية)"
+}

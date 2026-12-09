@@ -4,6 +4,16 @@ local M = {}
 
 M.BUILTIN_REVISION = 6
 
+M.fx_suppress_keys = { "cb.off", "cb.fx1", "cb.fx2" }
+M.hit_react_keys = { "cb.off", "cb.hr1", "cb.hr2", "cb.hr3" }
+M.finisher_grab_keys = { "cb.off", "cb.fg1", "cb.fg2" }
+M.impulse_mode_keys = { "cb.im0", "cb.im1", "cb.im2" }
+M.flinch_preset_values = { 7, 8, 9, 10, 2, 3 }
+M.flinch_preset_keys = { "cb.fl0", "cb.fl1", "cb.fl2", "cb.fl3", "cb.fl4", "cb.fl5" }
+M.bump_target_keys = { "cb.bt0", "cb.bt1" }
+M.unlock_disabled_keys = { "cb.off_u", "cb.ul1", "cb.ul2" }
+M.blood_look_keys = { "cb.bl0", "cb.bl1", "cb.bl2", "cb.bl3" }
+
 M.fx_suppress_labels = { "Off (Vanilla)", "Kills Only", "All Combat" }
 M.hit_react_labels = {
     "Off (Vanilla)",
@@ -21,7 +31,6 @@ M.impulse_mode_labels = {
     "Limb-Whip (Localized)",
     "Spin-Less (No Spin)",
 }
-M.flinch_preset_values = { 7, 8, 9, 10, 2, 3 }
 M.flinch_preset_labels = {
     "Upper Additive Pulse (7)",
     "Upper Body Spring (8)",
@@ -89,109 +98,119 @@ M.blood_look_presets = {
 }
 
 M.spawn_presets = {
-    { label = "Bleed Bandit (Sword)", key = 54104 },
-    { label = "Bleed Bandit (Axe)", key = 54138 },
-    { label = "Bleed Bandit (Bow)", key = 54107 },
-    { label = "Bandit (Sword)", key = 50004 },
-    { label = "Bandit (2H Sword)", key = 51026 },
-    { label = "Black Bear (Sword)", key = 54009 },
-    { label = "Black Bear (Hammer)", key = 54007 },
-    { label = "Antumbra Warpriest", key = 53101 },
-    { label = "Training Dummy", key = 1002198 },
-    { label = "Wild Sheep", key = 32213 },
-    { label = "Wild Dairy Cow", key = 1001017 },
+    { label = "Bleed Bandit (Sword)", i18n = "sp.bb_sw", key = 54104 },
+    { label = "Bleed Bandit (Axe)", i18n = "sp.bb_ax", key = 54138 },
+    { label = "Bleed Bandit (Bow)", i18n = "sp.bb_bw", key = 54107 },
+    { label = "Bandit (Sword)", i18n = "sp.bd_sw", key = 50004 },
+    { label = "Bandit (2H Sword)", i18n = "sp.bd_2h", key = 51026 },
+    { label = "Black Bear (Sword)", i18n = "sp.br_sw", key = 54009 },
+    { label = "Black Bear (Hammer)", i18n = "sp.br_hm", key = 54007 },
+    { label = "Antumbra Warpriest", i18n = "sp.ant", key = 53101 },
+    { label = "Training Dummy", i18n = "sp.dum", key = 1002198 },
+    { label = "Wild Sheep", i18n = "sp.shp", key = 32213 },
+    { label = "Wild Dairy Cow", i18n = "sp.cow", key = 1001017 },
 }
 
 M.spawn_preset_labels = {}
+M.spawn_preset_keys = {}
 for i = 1, #M.spawn_presets do
     M.spawn_preset_labels[i] = M.spawn_presets[i].label
+    M.spawn_preset_keys[i] = M.spawn_presets[i].i18n
 end
 
 M.spawn_modes = {
-    { label = "Non-Aggressive Enemy (Punching Bag)", mode = "passive" },
-    { label = "Hostile Enemy (Fights Back)", mode = "enemy" },
-    { label = "Friendly Ally (Your Side)", mode = "friendly" },
+    { label = "Non-Aggressive Enemy (Punching Bag)", i18n = "sp.m0", mode = "passive" },
+    { label = "Hostile Enemy (Fights Back)", i18n = "sp.m1", mode = "enemy" },
+    { label = "Friendly Ally (Your Side)", i18n = "sp.m2", mode = "friendly" },
 }
 
 M.spawn_mode_labels = {}
+M.spawn_mode_keys = {}
 for i = 1, #M.spawn_modes do
     M.spawn_mode_labels[i] = M.spawn_modes[i].label
+    M.spawn_mode_keys[i] = M.spawn_modes[i].i18n
 end
 
 -- Verified destructible prop and structure prefab catalog (from game GimmickInfo / 0.pamt).
 M.prop_categories = {
     {
         label = "Crates & Barrels",
+        i18n = "pc.0",
         spacing = 1.6,
         items = {
-            { label = "Wooden Crate", path = "/object/cd_gimmick/00_common/box/gimmick_box_close_01.prefab" },
-            { label = "Open Wooden Crate", path = "/object/cd_gimmick/breakable/gimmick_breakable_box_open_03.prefab" },
-            { label = "Heavy Mining Crate", path = "/object/cd_gimmick/breakable/gimmick_breakable_product_mining_box_01.prefab" },
-            { label = "Wooden Chest", path = "/object/cd_gimmick/breakable/gimmick_breakable_box_chest_open_02.prefab" },
-            { label = "Wooden Barrel", path = "/object/cd_gimmick/breakable/gimmick_breakable_box_barrel_close_08.prefab" },
-            { label = "Large Brewery Barrel", path = "/object/cd_gimmick/breakable/gimmick_breakable_product_prop_brewery_barrel_01.prefab" },
-            { label = "Explosive Fire Barrel", path = "/object/cd_gimmick/00_common/box/gimmick_barrel_fire_01.prefab" },
-            { label = "Explosive Fire Barrel (Unpack)", path = "/object/cd_gimmick/breakable/gimmick_barrel_fire_01_unpack.prefab" },
-            { label = "Shock Barrel", path = "/object/cd_gimmick/00_common/box/gimmick_barrel_electric_01.prefab" },
-            { label = "Ice Barrel", path = "/object/cd_gimmick/00_common/box/gimmick_barrel_ice_01.prefab" },
-            { label = "Poison Barrel", path = "/object/cd_gimmick/00_common/box/gimmick_barrel_poison_01.prefab" },
+            { label = "Wooden Crate", i18n = "pr.01", path = "/object/cd_gimmick/00_common/box/gimmick_box_close_01.prefab" },
+            { label = "Open Wooden Crate", i18n = "pr.02", path = "/object/cd_gimmick/breakable/gimmick_breakable_box_open_03.prefab" },
+            { label = "Heavy Mining Crate", i18n = "pr.03", path = "/object/cd_gimmick/breakable/gimmick_breakable_product_mining_box_01.prefab" },
+            { label = "Wooden Chest", i18n = "pr.04", path = "/object/cd_gimmick/breakable/gimmick_breakable_box_chest_open_02.prefab" },
+            { label = "Wooden Barrel", i18n = "pr.05", path = "/object/cd_gimmick/breakable/gimmick_breakable_box_barrel_close_08.prefab" },
+            { label = "Large Brewery Barrel", i18n = "pr.06", path = "/object/cd_gimmick/breakable/gimmick_breakable_product_prop_brewery_barrel_01.prefab" },
+            { label = "Explosive Fire Barrel", i18n = "pr.07", path = "/object/cd_gimmick/00_common/box/gimmick_barrel_fire_01.prefab" },
+            { label = "Explosive Fire Barrel (Unpack)", i18n = "pr.08", path = "/object/cd_gimmick/breakable/gimmick_barrel_fire_01_unpack.prefab" },
+            { label = "Shock Barrel", i18n = "pr.09", path = "/object/cd_gimmick/00_common/box/gimmick_barrel_electric_01.prefab" },
+            { label = "Ice Barrel", i18n = "pr.10", path = "/object/cd_gimmick/00_common/box/gimmick_barrel_ice_01.prefab" },
+            { label = "Poison Barrel", i18n = "pr.11", path = "/object/cd_gimmick/00_common/box/gimmick_barrel_poison_01.prefab" },
         },
     },
     {
         label = "Towers & Structures",
+        i18n = "pc.1",
         spacing = 5.5,
         items = {
-            { label = "Wooden Watchtower", path = "/object/cd_gimmick/00_common/tower/gimmick_silence_wood_tower_01.prefab" },
-            { label = "Wooden Guard Tower", path = "/object/cd_gimmick/00_common/tower/gimmick_tower_wooden_15.prefab" },
-            { label = "Silverwolves Watchtower", path = "/object/cd_gimmick/breakable/gimmick_silverwolves_tower_01_dragonkiller.prefab" },
-            { label = "Wooden Scaffold", path = "/object/cd_gimmick/breakable/gimmick_breakable_foothold_scaffold_set02_02_p20.prefab" },
-            { label = "Wooden Staircase", path = "/object/cd_gimmick/breakable/gimmick_breakable_foothold_stair_wood_set01_03_p20.prefab" },
-            { label = "Wooden Henhouse", path = "/object/cd_gimmick/breakable/gimmick_breakable_ex_dpf_henhouse_02.prefab" },
-            { label = "Camp Tent", path = "/object/cd_gimmick/breakable/gimmick_breakable_tent_wolfrider_01.prefab" },
-            { label = "Wooden Cage", path = "/object/cd_gimmick/breakable/gimmick_breakable_ex_dpc_wooden_cage_01.prefab" },
-            { label = "Stone Arch", path = "/object/cd_gimmick/breakable/gimmick_breakable_spot_marni_wall_arch_06_boss_body.prefab" },
-            { label = "Stone Pillar", path = "/object/cd_gimmick/breakable/gimmick_breakable_spot_marni_pillar_08_boss.prefab" },
-            { label = "Building Structure", path = "/object/cd_gimmick/breakable/gimmick_breakable_crimsondesert_tommaso_str_attachbuilding_07.prefab" },
+            { label = "Wooden Watchtower", i18n = "pr.12", path = "/object/cd_gimmick/00_common/tower/gimmick_silence_wood_tower_01.prefab" },
+            { label = "Wooden Guard Tower", i18n = "pr.13", path = "/object/cd_gimmick/00_common/tower/gimmick_tower_wooden_15.prefab" },
+            { label = "Silverwolves Watchtower", i18n = "pr.14", path = "/object/cd_gimmick/breakable/gimmick_silverwolves_tower_01_dragonkiller.prefab" },
+            { label = "Wooden Scaffold", i18n = "pr.15", path = "/object/cd_gimmick/breakable/gimmick_breakable_foothold_scaffold_set02_02_p20.prefab" },
+            { label = "Wooden Staircase", i18n = "pr.16", path = "/object/cd_gimmick/breakable/gimmick_breakable_foothold_stair_wood_set01_03_p20.prefab" },
+            { label = "Wooden Henhouse", i18n = "pr.17", path = "/object/cd_gimmick/breakable/gimmick_breakable_ex_dpf_henhouse_02.prefab" },
+            { label = "Camp Tent", i18n = "pr.18", path = "/object/cd_gimmick/breakable/gimmick_breakable_tent_wolfrider_01.prefab" },
+            { label = "Wooden Cage", i18n = "pr.19", path = "/object/cd_gimmick/breakable/gimmick_breakable_ex_dpc_wooden_cage_01.prefab" },
+            { label = "Stone Arch", i18n = "pr.20", path = "/object/cd_gimmick/breakable/gimmick_breakable_spot_marni_wall_arch_06_boss_body.prefab" },
+            { label = "Stone Pillar", i18n = "pr.21", path = "/object/cd_gimmick/breakable/gimmick_breakable_spot_marni_pillar_08_boss.prefab" },
+            { label = "Building Structure", i18n = "pr.22", path = "/object/cd_gimmick/breakable/gimmick_breakable_crimsondesert_tommaso_str_attachbuilding_07.prefab" },
         },
     },
     {
         label = "Fences & Barricades",
+        i18n = "pc.2",
         spacing = 2.8,
         items = {
-            { label = "Siege Mantlet Barricade", path = "/object/cd_gimmick/breakable/gimmick_breakable_ex_dpf_siege_mantlet_02.prefab" },
-            { label = "Wooden Wall-Fence", path = "/object/cd_gimmick/breakable/gimmick_breakable_fences_mine_wood_wallfence_05.prefab" },
-            { label = "Wooden Fence", path = "/object/cd_gimmick/breakable/gimmick_breakable_fences_wood_set01_03_p02.prefab" },
-            { label = "Spiked Stake Barricade", path = "/object/cd_gimmick/breakable/gimmick_breakable_ex_dpf_stake_01.prefab" },
-            { label = "Wooden Barricade", path = "/object/cd_gimmick/00_common/barricade/gimmick_barricade_wood_05.prefab" },
-            { label = "Guard Barricade", path = "/object/cd_gimmick/00_common/barricade/gimmick_barricade_gaurd_01.prefab" },
+            { label = "Siege Mantlet Barricade", i18n = "pr.23", path = "/object/cd_gimmick/breakable/gimmick_breakable_ex_dpf_siege_mantlet_02.prefab" },
+            { label = "Wooden Wall-Fence", i18n = "pr.24", path = "/object/cd_gimmick/breakable/gimmick_breakable_fences_mine_wood_wallfence_05.prefab" },
+            { label = "Wooden Fence", i18n = "pr.25", path = "/object/cd_gimmick/breakable/gimmick_breakable_fences_wood_set01_03_p02.prefab" },
+            { label = "Spiked Stake Barricade", i18n = "pr.26", path = "/object/cd_gimmick/breakable/gimmick_breakable_ex_dpf_stake_01.prefab" },
+            { label = "Wooden Barricade", i18n = "pr.27", path = "/object/cd_gimmick/00_common/barricade/gimmick_barricade_wood_05.prefab" },
+            { label = "Guard Barricade", i18n = "pr.28", path = "/object/cd_gimmick/00_common/barricade/gimmick_barricade_gaurd_01.prefab" },
         },
     },
     {
         label = "Carts & Siege",
+        i18n = "pc.3",
         spacing = 3.6,
         items = {
-            { label = "Wooden Carriage", path = "/object/cd_gimmick/breakable/gimmick_breakable_cart_woodencarriage_04.prefab" },
-            { label = "Wooden Handcart", path = "/object/cd_gimmick/breakable/gimmick_breakable_cart_handcart_03.prefab" },
-            { label = "Prison Wagon", path = "/object/cd_gimmick/breakable/gimmick_breakable_cart_jail_02.prefab" },
-            { label = "Siege Catapult", path = "/object/cd_gimmick/breakable/gimmick_breakable_tool_catapult_01.prefab" },
-            { label = "Siege Ballista", path = "/object/cd_gimmick/breakable/gimmick_breakable_ex_dpf_siege_ballista_01.prefab" },
-            { label = "Siege Cannon", path = "/object/cd_gimmick/breakable/gimmick_breakable_ex_dpf_bigcannon_01.prefab" },
+            { label = "Wooden Carriage", i18n = "pr.29", path = "/object/cd_gimmick/breakable/gimmick_breakable_cart_woodencarriage_04.prefab" },
+            { label = "Wooden Handcart", i18n = "pr.30", path = "/object/cd_gimmick/breakable/gimmick_breakable_cart_handcart_03.prefab" },
+            { label = "Prison Wagon", i18n = "pr.31", path = "/object/cd_gimmick/breakable/gimmick_breakable_cart_jail_02.prefab" },
+            { label = "Siege Catapult", i18n = "pr.32", path = "/object/cd_gimmick/breakable/gimmick_breakable_tool_catapult_01.prefab" },
+            { label = "Siege Ballista", i18n = "pr.33", path = "/object/cd_gimmick/breakable/gimmick_breakable_ex_dpf_siege_ballista_01.prefab" },
+            { label = "Siege Cannon", i18n = "pr.34", path = "/object/cd_gimmick/breakable/gimmick_breakable_ex_dpf_bigcannon_01.prefab" },
         },
     },
     {
         label = "Pots & Furniture",
+        i18n = "pc.4",
         spacing = 1.6,
         items = {
-            { label = "Clay Pot", path = "/object/cd_gimmick/breakable/gimmick_breakable_pot_01.prefab" },
-            { label = "Clay Pot Cluster", path = "/object/cd_gimmick/breakable/gimmick_breakable_potset_01.prefab" },
-            { label = "Wooden Table", path = "/object/cd_gimmick/breakable/gimmick_breakable_ex_dff_table_01.prefab" },
-            { label = "Wooden Chair", path = "/object/cd_gimmick/breakable/gimmick_breakable_in_dff_chair_08.prefab" },
-            { label = "Wooden Bookcase", path = "/object/cd_gimmick/breakable/gimmick_breakable_in_dff_bookcase_03a.prefab" },
-            { label = "Wooden Bed", path = "/object/cd_gimmick/breakable/gimmick_breakable_in_dff_bed_03a.prefab" },
+            { label = "Clay Pot", i18n = "pr.35", path = "/object/cd_gimmick/breakable/gimmick_breakable_pot_01.prefab" },
+            { label = "Clay Pot Cluster", i18n = "pr.36", path = "/object/cd_gimmick/breakable/gimmick_breakable_potset_01.prefab" },
+            { label = "Wooden Table", i18n = "pr.37", path = "/object/cd_gimmick/breakable/gimmick_breakable_ex_dff_table_01.prefab" },
+            { label = "Wooden Chair", i18n = "pr.38", path = "/object/cd_gimmick/breakable/gimmick_breakable_in_dff_chair_08.prefab" },
+            { label = "Wooden Bookcase", i18n = "pr.39", path = "/object/cd_gimmick/breakable/gimmick_breakable_in_dff_bookcase_03a.prefab" },
+            { label = "Wooden Bed", i18n = "pr.40", path = "/object/cd_gimmick/breakable/gimmick_breakable_in_dff_bed_03a.prefab" },
         },
     },
     {
         label = "Live Game Catalog",
+        i18n = "pc.5",
         spacing = 2.2,
         live = true,
         items = {},
@@ -199,8 +218,10 @@ M.prop_categories = {
 }
 
 M.prop_category_labels = {}
+M.prop_category_keys = {}
 for i = 1, #M.prop_categories do
     M.prop_category_labels[i] = M.prop_categories[i].label
+    M.prop_category_keys[i] = M.prop_categories[i].i18n
 end
 
 M.quick_props = {
@@ -771,5 +792,14 @@ M.builtin_profiles = {
         fields = M.realistic_all,
     },
 }
+
+M.builtin_i18n = {}
+for i = 1, #M.builtin_profiles do
+    local bp = M.builtin_profiles[i]
+    M.builtin_i18n[bp.id] = {
+        name_key = "bp." .. bp.id,
+        notes_key = "bp." .. bp.id .. ".d",
+    }
+end
 
 return M

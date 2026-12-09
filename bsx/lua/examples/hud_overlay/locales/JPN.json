@@ -1,0 +1,22 @@
+{
+  "_mod_name": "HUDオーバーレイ",
+  "ui.title": "HUDオーバーレイ",
+  "sec.master": "基本設定とホットキー",
+  "opt.enabled": "2Dキャンバスを有効化",
+  "opt.toggle_key": "オーバーレイ切替キー",
+  "sec.layers": "レイヤー",
+  "opt.reticle": "中央レティクル",
+  "opt.markers": "3Dアクターラベル",
+  "opt.compass": "コンパスバナー",
+  "opt.reticle_radius": "レティクル半径 (px)",
+  "opt.max_actors": "最大3Dマーカー数",
+  "opt.color_hex": "アクセント #RRGGBBAA",
+  "btn.clear": "今すぐキャンバスをクリア",
+  "hud.heading_none": "方位: --",
+  "hud.heading": "方位: {deg}度",
+  "hud.banner": "BSX HUD | {heading}",
+  "hud.dist": "{dist}m",
+  "hud.actor": "アクター",
+  "toast.enabled": "HUDオーバーレイを有効化しました",
+  "toast.disabled": "HUDオーバーレイを無効化しました"
+}

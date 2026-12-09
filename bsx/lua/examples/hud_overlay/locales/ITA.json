@@ -1,0 +1,22 @@
+{
+  "_mod_name": "Overlay HUD",
+  "ui.title": "Overlay HUD",
+  "sec.master": "Controllo e Tasto Rapido",
+  "opt.enabled": "Attiva Tela 2D",
+  "opt.toggle_key": "Tasto Attiva Overlay",
+  "sec.layers": "Livelli",
+  "opt.reticle": "Mirino Centrale",
+  "opt.markers": "Etichette Attori 3D",
+  "opt.compass": "Barra Bussola",
+  "opt.reticle_radius": "Raggio Mirino (px)",
+  "opt.max_actors": "Max Indicatori 3D",
+  "opt.color_hex": "Accento #RRGGBBAA",
+  "btn.clear": "Pulisci Tela Ora",
+  "hud.heading_none": "Rotta: --",
+  "hud.heading": "Rotta: {deg} deg",
+  "hud.banner": "BSX HUD | {heading}",
+  "hud.dist": "{dist}m",
+  "hud.actor": "Attore",
+  "toast.enabled": "Overlay HUD attivato",
+  "toast.disabled": "Overlay HUD disattivato"
+}

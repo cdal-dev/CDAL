@@ -1,0 +1,12 @@
+{
+  "_mod_name": "Feixe de Vínculo VFX",
+  "panel.title": "Feixe de Vínculo VFX",
+  "status.line": "Status: {status}",
+  "status.waiting_world": "Aguardando world_ready...",
+  "status.unavailable": "Recurso de vínculo indisponível",
+  "status.waiting_player": "Aguardando ator do jogador...",
+  "status.spawn_failed": "Falha ao gerar vínculo: {err}",
+  "status.active": "Vínculo {src} -> {target}:{bone}",
+  "btn.respawn": "Regerar Vínculo",
+  "btn.stop": "Parar Vínculo"
+}

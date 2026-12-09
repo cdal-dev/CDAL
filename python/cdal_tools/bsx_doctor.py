@@ -9,13 +9,18 @@ import stat
 from pathlib import Path
 
 
+LANGUAGES = (
+    "ENG", "GER", "FRE", "SPA-ES", "SPA-MX", "ITA", "POL", "POR-BR",
+    "RUS", "TUR", "JPN", "KOR", "ZHO-CN", "ZHO-TW", "ARA",
+)
 CORE = {"Delay": (0, 3600), "SafeMode": (0, 1), "Keys": (0, 1), "Gamepad": (0, 1),
         "EarlySaveLoad": (0, 1), "EarlySaveLoaded": (0, 1), "CompletionTrace": (0, 1),
         "StatChange": (0, 1), "StatChangePlayerOnly": (0, 1), "CombatEvents": (0, 1),
-        "WorldReady": (0, 1), "CoSave": (0, 1), "UncheckedBuild": (0, 1)}
+        "WorldReady": (0, 1), "CoSave": (0, 1), "UncheckedBuild": (0, 1),
+        "Language": "language"}
 LUA = {"Lua": {"TimeBudgetMs": (1, 2000), "MaxScriptMemoryMB": (1, 64), "HotReload": (0, 1), "SnapshotProvider": (0, 1), "ServerCommands": (0, 1), "DevMode": (0, 1)},
        "Console": {"Changes": (0, 1)}}
-OVERLAY = {"Overlay": {"Enabled": (0, 1), "Debug": (0, 1), "StartOpen": (0, 1), "DefaultTab": "tab", "LogLines": (1, 1000), "HdrPaperWhiteNits": (80, 1000), "KeepVisible": (0, 1), "PinnedAlpha": (20, 100), "ToggleKey": "key"}}
+OVERLAY = {"Overlay": {"Enabled": (0, 1), "Debug": (0, 1), "StartOpen": (0, 1), "DefaultTab": "tab", "LogLines": (1, 1000), "HdrPaperWhiteNits": (80, 1000), "KeepVisible": (0, 1), "PinnedAlpha": (20, 100), "ToggleKey": "key", "Language": "language"}}
 FIELDS = ("name", "version", "author", "needs_ids", "needs_plugins", "packs", "lua_api", "uses", "requires", "changes", "native", "data_only")
 CAPABILITIES = {
     "player": (
@@ -273,6 +278,8 @@ def ini(path: Path, report: Report, schema=None, *, core=False) -> dict:
             continue
         key, sep, value = line.partition("=")
         key, value = key.strip(" \t"), value.strip(" \t")
+        if core:
+            value = value.split(";", 1)[0].split("#", 1)[0].strip(" \t")
         if not sep or not key or len(key.encode("utf-8")) > 256 or "\0" in line:
             report.problem(f"{path.name}:{number}: expected key=value (key at most 256 bytes)"); continue
         pair = (section, key)
@@ -298,6 +305,8 @@ def ini(path: Path, report: Report, schema=None, *, core=False) -> dict:
             expected = "F1..F12 or Insert"
         elif rule == "tab" and value.lower() not in ("all", "mods", "status", "console", "log", "0", "1", "2", "3", "4"):
             expected = "Mods, Status, Console, Log, All, or 0..4"
+        elif rule == "language" and value.lower() != "auto" and value.upper() not in LANGUAGES:
+            expected = "auto or a game language code (" + ", ".join(LANGUAGES) + ")"
         if expected:
             warn(f"expected {expected}; default used"); continue
         if duplicate:

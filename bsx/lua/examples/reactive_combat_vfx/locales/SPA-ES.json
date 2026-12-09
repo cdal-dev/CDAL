@@ -1,0 +1,16 @@
+{
+  "_mod_name": "VFX de combate reactivos",
+  "panel.title": "VFX de combate reactivos",
+  "status.line": "Estado: {status}",
+  "status.waiting_world": "Esperando a world_ready...",
+  "status.aura_skipped": "Aura de arma omitida: game.vfx.spawn no disponible",
+  "status.aura_on": "Arma desenvainada: aura en {socket}",
+  "status.aura_failed": "Fallo al generar aura de arma: {err}",
+  "status.aura_off": "Arma envainada: aura desactivada",
+  "status.burst_skipped": "Estallido reactivo omitido ({tag}): game.vfx.spawn no disponible",
+  "status.burst_ok": "Estallido reactivo: {tag}",
+  "status.burst_failed": "Fallo en estallido reactivo ({tag}): {err}",
+  "status.triggered": "Activado: {event}",
+  "status.ready": "Listo (suscr.={subs}, world_ready={world_ready})",
+  "btn.toggle_aura": "Alternar aura de arma"
+}

@@ -66,10 +66,15 @@ BSX plugins (`api->get_service(...)`, defined in [bsx/include/bsx/lua_service.h]
 - **`"BSX.Overlay.State/2"` and `"BSX.Overlay.State/1"`** (`bsx_overlay_state_service_v2`, `bsx_overlay_state_service_v1`): Provided by `BSX.Overlay.dll` so Safe-tier scripts and `bsx.ui.mouse()` know whether the BSX Overlay is open (`overlay_open`), hovered (`ui_hovered`), and where the overlay cursor/buttons are (`mouse_state`), while `game.input.set_capture` auto-releases.
 - **`"BSX.ExternalMenu.State/1"`** (`bsx_overlay_state_service_v1`): Registered by an external mod-menu bridge plugin in `BSX/plugins` via the built-in `"BSX.ExternalMenu.Host/1"` service (`register_external_menu` / `unregister_external_menu` in [bsx/include/bsx/external_menu.h](../../bsx/include/bsx/external_menu.h)) for a loader-owned, SEH-guarded, drainable proxy (raw `bsx->register_service(bsx->self, BSX_EXTERNAL_MENU_STATE_SERVICE_V1, &svc)` remains supported as a fallback). `BSX.Lua` re-queries `is_open()` dynamically so `game.input.set_capture` auto-releases and `bsx.ui.mouse().external_menu_open` reports when the external menu is open (kept separate from `overlay_open`).
 - **`"BSX.Status/1"`** (`bsx_status_service_v1`, defined in [bsx/include/bsx/status.h](../../bsx/include/bsx/status.h)): Read-only copied status rows for loaded BSX plugins and scripts (script rows use `file = "scripts/<folder>"`).
+- **`"BSX.Locale/1"`** (`bsx_locale_service_v1`, defined in [bsx/include/bsx/locale.h](../../bsx/include/bsx/locale.h)): Thread-safe, read-only active Crimson Desert text language across all 15 canonical codes (`ENG`..`ARA`), auto-detected from `user_engine_option_save.xml` or overridden via `[BSX] Language` / BSX Overlay (zero game hooks; available even when `BSX.Overlay.dll` is disabled). Poll `revision()` cheaply and call `snapshot()` when it advances (see [world_hud.cpp](../../bsx/examples/world_hud/world_hud.cpp)). Internal BSX-plugin-only **`"BSX.Locale.Control/1"`** (`bsx_locale_control_service_v1`) lets `BSX.Overlay` or an external menu bridge plugin update and persist `[BSX] Language`.
 
 Standalone `.asi` mods (such as an external mod menu) that are not BSX plugins can look up public BSX services through `BSX.asi`'s read-only `bsx_get_service` export (`bsx_get_service_fn` in [bsx/include/bsx/bsx.h](../../bsx/include/bsx/bsx.h)):
 
 ```c
+#include <bsx/bsx.h>
+#include <bsx/locale.h>
+#include <bsx/lua_service.h>
+
 HMODULE bsx = NULL;
 if (GetModuleHandleExA(0, "BSX.asi", &bsx) && bsx) {
     bsx_get_service_fn get_svc = (bsx_get_service_fn)GetProcAddress(bsx, "bsx_get_service");
@@ -77,12 +82,21 @@ if (GetModuleHandleExA(0, "BSX.asi", &bsx) && bsx) {
         const bsx_lua_ui_service_v5* ui =
             (const bsx_lua_ui_service_v5*)get_svc(BSX_LUA_UI_SERVICE_V5);
         // Check ui != NULL && ui->struct_size >= sizeof(*ui) && ui->api_version >= BSX_LUA_UI_V5_VERSION
+
+        const bsx_locale_service_v1* loc =
+            (const bsx_locale_service_v1*)get_svc(BSX_LOCALE_SERVICE_V1);
+        if (loc && loc->struct_size >= sizeof(*loc) && loc->api_version >= BSX_LOCALE_VERSION) {
+            bsx_locale_snapshot_v1 snap = { sizeof(snap) };
+            if (loc->snapshot(loc->context, &snap) == BSX_OK) {
+                // snap.code is "ENG".."ARA", (snap.flags & BSX_LOCALE_FLAG_RTL) for Arabic
+            }
+        }
     }
     FreeLibrary(bsx);
 }
 ```
 
-`bsx_get_service` is a read-only lookup and returns `NULL` before BSX finishes initializing, when a service is unavailable, or for internal services (`BSX.WindowInput/1`, `BSX.ExternalMenu.Host/1`, `BSX.Lua.Approval/1`, `BSX.Lua.Approval/2`, `BSX.Lua.Console/1`). It does not register services back into BSX; publishing `"BSX.ExternalMenu.State/1"` or accessing internal services requires a BSX plugin using `bsx->get_service` / `bsx->register_service`. External mod menus and native plugins should bridge Safe-tier BSX Lua mods through `"BSX.Lua.UI/5"`, `"BSX.Lua.Settings/1"`, and `"BSX.Lua.Bus/1"` instead of passing Lua FFI callbacks into native render or host threads.
+`bsx_get_service` is a read-only lookup and returns `NULL` before BSX finishes initializing, when a service is unavailable, or for internal services (`BSX.WindowInput/1`, `BSX.ExternalMenu.Host/1`, `BSX.Locale.Control/1`, `BSX.Lua.Approval/1`, `BSX.Lua.Approval/2`, `BSX.Lua.Console/1`). It does not register services back into BSX; publishing `"BSX.ExternalMenu.State/1"`, setting `[BSX] Language` through `"BSX.Locale.Control/1"`, or accessing internal services requires a BSX plugin using `bsx->get_service` / `bsx->register_service`. External mod menus and native plugins should bridge Safe-tier BSX Lua mods through `"BSX.Lua.UI/5"`, `"BSX.Lua.Settings/1"`, and `"BSX.Lua.Bus/1"` instead of passing Lua FFI callbacks into native render or host threads.
 
 ### Building an external menu bridge
 

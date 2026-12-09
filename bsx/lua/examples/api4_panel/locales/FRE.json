@@ -1,0 +1,13 @@
+{
+  "_mod_name": "Panneau Overlay API 4",
+  "ui.title": "Panneau direct API 4",
+  "status.waiting": "En attente du monde...",
+  "status.world_ready": "Monde prêt | {line}",
+  "status.snapshot_unavail": "Instantané indisponible : {why}",
+  "status.hp": "HP : {cur} / {max} (acteurs={actors})",
+  "status.hp_unavail": "HP indisponible : {why}",
+  "status.no_controlled": "Aucun acteur contrôlé dans l'instantané",
+  "btn.refresh": "Actualiser et log",
+  "opt.auto_refresh": "Actualisation auto",
+  "opt.poll_seconds": "Intervalle (sec)"
+}

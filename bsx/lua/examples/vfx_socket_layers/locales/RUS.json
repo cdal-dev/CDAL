@@ -1,0 +1,10 @@
+{
+  "_mod_name": "Слои сокетов VFX",
+  "panel.title": "Слои сокетов VFX",
+  "status.line": "Статус: {status}",
+  "status.waiting_world": "Ожидание world_ready...",
+  "status.waiting_player": "Ожидание актора игрока...",
+  "status.attached": "Прикреплено {count}/3 слоев ({s1}, {s2}, {s3})",
+  "btn.attach": "Прикрепить 3 слоя",
+  "btn.clear": "Очистить слои"
+}

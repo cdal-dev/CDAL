@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "loader.hpp"
+#include "locale.hpp"
 #if defined(_WIN32)
 #include "cosave.hpp"
 #endif
@@ -456,6 +457,22 @@ Loader::Loader(Config config) : config_(std::move(config)), plugin_dir_(utf8(con
     if (!config_.settings) config_.settings = std::make_shared<settings::Document>(
         settings::read(config_.log_path.parent_path() / "bsx.ini"));
     for (const auto& warning : config_.settings->warnings) log(nullptr, BSX_LOG_WARN, warning);
+    {
+        LocaleManager::Options locale_opts;
+        locale_opts.ini_path = config_.log_path.parent_path() / "bsx.ini";
+        locale_opts.option_file = config_.locale_option_file;
+        locale_opts.use_default_option_file = config_.locale_use_default_option_file;
+        locale_opts.initial_setting = config_.settings->get_string("BSX", "Language", "auto");
+        locale_opts.poll_interval_ms = config_.locale_poll_interval_ms;
+        locale_opts.clock_ms = config_.locale_clock_ms;
+        locale_opts.log = [this](bsx_log_level level, const std::string& msg) { log(nullptr, level, msg); };
+        locale_opts.allow_control = [this](bsx_plugin* plugin) {
+            if (!plugin) return false;
+            std::lock_guard<std::mutex> lock(mutex_);
+            return accepting_work(*plugin);
+        };
+        locale_ = std::make_unique<LocaleManager>(std::move(locale_opts));
+    }
     g_loader = this;
 #if defined(_WIN32)
     if (config_.observe_window) window_input_ = std::make_unique<WindowInput>(*this, keys_);
@@ -479,6 +496,7 @@ Loader::~Loader() {
 #if defined(_WIN32)
     cosave_.reset(); // finish worker before unloading callback owners/logging
 #endif
+    locale_.reset(); // stop locale logging before BufferedLog is destroyed
     log_.reset(); // flush/join before maintenance's snapshot storage is destroyed
     auto discard = [](Deferred* node) {
         while (node) { auto* next = node->next; delete node; node = next; }
@@ -1189,7 +1207,10 @@ void Loader::send(std::uint32_t event, const void* data) {
 #if defined(CDAL_HAS_HOOKS)
     if (auto* combat = combat_.load()) combat->on_event(event, data);
 #endif
-    if (event == BSX_EVENT_FRAME) drain_keys();
+    if (event == BSX_EVENT_FRAME) {
+        drain_keys();
+        if (locale_) locale_->poll_if_due();
+    }
     std::uint64_t save = 0; // this save load's number, for replays to late subscribers
     if (event == BSX_EVENT_SAVE_LOAD && data &&
         static_cast<const bsx_save_load_event*>(data)->struct_size >= offsetof(bsx_save_load_event, flags)) {
@@ -1278,6 +1299,8 @@ bsx_result Loader::register_service(bsx_plugin* plugin, const char* name, void* 
     if (!plugin || !name || !*name || !ptr) return BSX_E_ARGS;
     if (std::strcmp(name, "BSX.Status/1") == 0 || std::strcmp(name, BSX_HOTKEYS_SERVICE) == 0 ||
         std::strcmp(name, BSX_EXTERNAL_MENU_HOST_SERVICE) == 0 ||
+        std::strcmp(name, BSX_LOCALE_SERVICE_V1) == 0 ||
+        std::strcmp(name, BSX_LOCALE_CONTROL_SERVICE_V1) == 0 ||
         std::strcmp(name, BSX_COSAVE_SERVICE) == 0 || std::strcmp(name, window_input_service) == 0) return BSX_E_ARGS;
     std::lock_guard<std::mutex> lock(mutex_);
     if (!accepting_work(*plugin)) return BSX_E_ARGS;
@@ -1341,6 +1364,8 @@ void* Loader::get_service(const char* name) {
     if (std::strcmp(name, "BSX.Status/1") == 0) return &status_service;
     if (std::strcmp(name, BSX_HOTKEYS_SERVICE) == 0) return &hotkeys_service;
     if (std::strcmp(name, BSX_EXTERNAL_MENU_HOST_SERVICE) == 0) return &external_menu_host_service;
+    if (std::strcmp(name, BSX_LOCALE_SERVICE_V1) == 0) return locale_ ? locale_->service() : nullptr;
+    if (std::strcmp(name, BSX_LOCALE_CONTROL_SERVICE_V1) == 0) return locale_ ? locale_->control_service() : nullptr;
     if (std::strcmp(name, BSX_EXTERNAL_MENU_STATE_SERVICE_V1) == 0 && external_menu_) {
         std::lock_guard<std::mutex> menu_lock(external_menu_->mutex);
         if (external_menu_->enabled && external_menu_->plugin &&
@@ -1366,6 +1391,7 @@ void* Loader::get_public_service(const char* name) {
     if (std::strcmp(name, window_input_service) == 0) return nullptr;
 #endif
     if (std::strcmp(name, BSX_EXTERNAL_MENU_HOST_SERVICE) == 0 ||
+        std::strcmp(name, BSX_LOCALE_CONTROL_SERVICE_V1) == 0 ||
         std::strcmp(name, "BSX.Lua.Approval/1") == 0 ||
         std::strcmp(name, "BSX.Lua.Approval/2") == 0 ||
         std::strcmp(name, "BSX.Lua.Console/1") == 0)
@@ -1477,6 +1503,7 @@ void Loader::startup_summary() {
         if (rule.high == 1 && config_.settings->get(rule.section, rule.key, rule.fallback) == 1)
             switches += " " + rule.key + "=1";
     log(nullptr, BSX_LOG_INFO, switches);
+    if (locale_) log(nullptr, BSX_LOG_INFO, locale_->summary());
     {
         // One line that says which asked-for game events are off and why, so nobody has to read
         // the event lines one by one.

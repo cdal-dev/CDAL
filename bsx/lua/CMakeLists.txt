@@ -52,7 +52,7 @@ set_target_properties(bsx_luajit_static PROPERTIES IMPORTED_LOCATION "${lj_lib}"
     INTERFACE_INCLUDE_DIRECTORIES "${lj_build}/src")
 add_dependencies(bsx_luajit_static bsx_luajit_build)
 
-add_library(bsx_lua_host STATIC host.cpp sandbox.cpp modules.cpp bus.cpp ui.cpp world_service.cpp json_module.cpp filesystem.cpp manifest.cpp watcher.cpp console.cpp dev_bridge.cpp cosave.cpp request_observer.cpp policies.cpp rules.cpp clock_rate.cpp audio_module.cpp)
+add_library(bsx_lua_host STATIC host.cpp sandbox.cpp modules.cpp bus.cpp ui.cpp world_service.cpp json_module.cpp filesystem.cpp i18n.cpp manifest.cpp watcher.cpp console.cpp dev_bridge.cpp cosave.cpp request_observer.cpp policies.cpp rules.cpp clock_rate.cpp audio_module.cpp)
 target_include_directories(bsx_lua_host PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../include")
 target_link_libraries(bsx_lua_host PRIVATE bsx_luajit_static bcrypt advapi32 winmm windowscodecs ole32)
 target_compile_features(bsx_lua_host PUBLIC cxx_std_17)
@@ -146,7 +146,7 @@ if(CDAL_BUILD_TESTS)
                  use_item use_item_after quick_potion
                  stat_requests heal_hotkey policies policy_chain weather_dial
                  inventory_snapshots inventory_snapshot_races outfits inventory_dump
-                 native_permissions native_memory native_patches native_faults native_limits native_finalizers rules_engine native_rules rule_examples rule_examples_more rule_examples_gap api8 api9 bus_service console dev_bridge keys cosave diagnostics)
+                 native_permissions native_memory native_patches native_faults native_limits native_finalizers rules_engine native_rules rule_examples rule_examples_more rule_examples_gap api8 api9 bus_service console dev_bridge keys cosave i18n diagnostics)
         add_test(NAME bsx_lua_${case} COMMAND bsx_lua_tests ${case}
             "${CMAKE_CURRENT_BINARY_DIR}/test-data/${case}")
         set_tests_properties(bsx_lua_${case} PROPERTIES TIMEOUT 20)

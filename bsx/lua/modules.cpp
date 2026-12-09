@@ -878,6 +878,7 @@ int world_spawned_actors(lua_State* L) {
     auto& s = script(L);
     std::vector<SpawnedActorInfo> items;
     if (s.owner.requirements.list_spawned_actors) {
+        Watchdog::HostPause pause(s.owner.watchdog);
         (void)s.owner.requirements.list_spawned_actors(s.owner.requirements.user, items);
     }
     auto set_num = [&](const char* k, double v) { lua_pushnumber(L, v); lua_setfield(L, -2, k); };
@@ -1072,6 +1073,7 @@ int world_spawned_props(lua_State* L) {
     auto& s = script(L);
     std::vector<SpawnedPropInfo> items;
     if (s.owner.requirements.list_spawned_props) {
+        Watchdog::HostPause pause(s.owner.watchdog);
         (void)s.owner.requirements.list_spawned_props(s.owner.requirements.user, items);
     }
     auto set_num = [&](const char* k, double v) { lua_pushnumber(L, v); lua_setfield(L, -2, k); };
@@ -1486,7 +1488,11 @@ int push_float_getter(lua_State* L, const char* fn_name, float (*getter)(void*),
         return failure(L, msg.c_str());
     }
     auto& s = script(L);
-    const float v = getter ? getter(s.owner.requirements.user) : fallback;
+    float v = fallback;
+    if (getter) {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        v = getter(s.owner.requirements.user);
+    }
     lua_pushnumber(L, static_cast<double>(v));
     return 1;
 }
@@ -1496,7 +1502,11 @@ int push_bool_getter(lua_State* L, const char* fn_name, bool (*getter)(void*), b
         return failure(L, msg.c_str());
     }
     auto& s = script(L);
-    const bool v = getter ? getter(s.owner.requirements.user) : fallback;
+    bool v = fallback;
+    if (getter) {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        v = getter(s.owner.requirements.user);
+    }
     lua_pushboolean(L, v ? 1 : 0);
     return 1;
 }
@@ -1506,7 +1516,11 @@ int push_int_getter(lua_State* L, const char* fn_name, int32_t (*getter)(void*),
         return failure(L, msg.c_str());
     }
     auto& s = script(L);
-    const int32_t v = getter ? getter(s.owner.requirements.user) : fallback;
+    int32_t v = fallback;
+    if (getter) {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        v = getter(s.owner.requirements.user);
+    }
     lua_pushinteger(L, v);
     return 1;
 }
@@ -1517,7 +1531,12 @@ int push_optional_float_getter(lua_State* L, const char* fn_name, bool (*getter)
     }
     auto& s = script(L);
     float val = 0.0f;
-    if (!getter || !getter(s.owner.requirements.user, val)) {
+    bool ok = false;
+    if (getter) {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = getter(s.owner.requirements.user, val);
+    }
+    if (!ok) {
         lua_pushnil(L);
         return 1;
     }
@@ -1885,7 +1904,12 @@ int camera_rig(lua_State* L) {
     if (!s.owner.requirements.get_camera_rig)
         return failure(L, "camera rig observer unavailable");
     CameraRigConfig cfg{};
-    if (!s.owner.requirements.get_camera_rig(s.owner.requirements.user, cfg))
+    bool got_rig = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        got_rig = s.owner.requirements.get_camera_rig(s.owner.requirements.user, cfg);
+    }
+    if (!got_rig)
         return failure(L, "camera rig observer unavailable");
     lua_createtable(L, 0, 13);
     number_field(L, "distance_scale", cfg.distance_scale);
@@ -1915,8 +1939,11 @@ int camera_reset_rig(lua_State* L) {
         "camera_yaw_speed", "camera_pitch_speed", "camera_input_damping", "camera_pivot_smoothing",
         "camera_sway_scale", "camera_pitch_zoom", "camera_shake"
     };
-    std::string ignored;
-    for (const char* k : kCamKeys) (void)revert_gameplay_tweak(s, k, ignored);
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        std::string ignored;
+        for (const char* k : kCamKeys) (void)revert_gameplay_tweak(s, k, ignored);
+    }
     lua_pushboolean(L, 1);
     return 1;
 }
@@ -3320,85 +3347,89 @@ int blood_settings(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "settings takes no arguments");
     auto& s = script(L);
     BloodSettingsConfig cfg{};
-    if (s.owner.requirements.get_blood_settings) {
-        if (!s.owner.requirements.get_blood_settings(s.owner.requirements.user, cfg))
-            return failure(L, "blood observer unavailable");
-    } else {
-        if (s.owner.requirements.get_blood_decal_lifetime_scale)
-            cfg.decal_lifetime_scale = s.owner.requirements.get_blood_decal_lifetime_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_decal_fade_scale)
-            cfg.decal_fade_scale = s.owner.requirements.get_blood_decal_fade_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_splatter_scale)
-            cfg.splatter_scale = s.owner.requirements.get_blood_splatter_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_splatter_lifetime_scale)
-            cfg.splatter_lifetime_scale = s.owner.requirements.get_blood_splatter_lifetime_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_pool_scale)
-            cfg.pool_scale = s.owner.requirements.get_blood_pool_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_pool_lifetime_scale)
-            cfg.pool_lifetime_scale = s.owner.requirements.get_blood_pool_lifetime_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_max_body_decals)
-            cfg.max_body_decals = s.owner.requirements.get_blood_max_body_decals(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_player_only)
-            cfg.player_only = s.owner.requirements.get_blood_player_only(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_npc_only)
-            cfg.npc_only = s.owner.requirements.get_blood_npc_only(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_droplet_count_scale)
-            cfg.droplet_count_scale = s.owner.requirements.get_blood_droplet_count_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_spray_velocity_scale)
-            cfg.spray_velocity_scale = s.owner.requirements.get_blood_spray_velocity_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_gravity_scale)
-            cfg.gravity_scale = s.owner.requirements.get_blood_gravity_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_sim_speed_scale)
-            cfg.sim_speed_scale = s.owner.requirements.get_blood_sim_speed_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_opacity_scale)
-            cfg.opacity_scale = s.owner.requirements.get_blood_opacity_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_decal_all_surfaces)
-            cfg.decal_all_surfaces = s.owner.requirements.get_blood_decal_all_surfaces(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_wetness_duration_scale)
-            cfg.wetness_duration_scale = s.owner.requirements.get_blood_wetness_duration_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_crisp_decals)
-            cfg.crisp_blood_decals = s.owner.requirements.get_blood_crisp_decals(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_tint_r)
-            cfg.blood_tint_r = s.owner.requirements.get_blood_tint_r(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_tint_g)
-            cfg.blood_tint_g = s.owner.requirements.get_blood_tint_g(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_tint_b)
-            cfg.blood_tint_b = s.owner.requirements.get_blood_tint_b(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_body_wet_gloss)
-            cfg.body_wet_gloss = s.owner.requirements.get_blood_body_wet_gloss(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_body_stain_opacity)
-            cfg.body_stain_opacity = s.owner.requirements.get_blood_body_stain_opacity(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_body_slope_sharpness)
-            cfg.body_slope_sharpness = s.owner.requirements.get_blood_body_slope_sharpness(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_body_scale)
-            cfg.body_blood_scale = s.owner.requirements.get_blood_body_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_unlimited_pools)
-            cfg.unlimited_blood_pools = s.owner.requirements.get_blood_unlimited_pools(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_multi_hit_count)
-            cfg.multi_hit_blood_count = s.owner.requirements.get_blood_multi_hit_count(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_weapon_lifetime_scale)
-            cfg.weapon_blood_lifetime_scale = s.owner.requirements.get_blood_weapon_lifetime_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_weapon_opacity_scale)
-            cfg.weapon_blood_opacity_scale = s.owner.requirements.get_blood_weapon_opacity_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_player_attacker_spatter)
-            cfg.player_attacker_spatter = s.owner.requirements.get_blood_player_attacker_spatter(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_player_spatter_intensity)
-            cfg.player_spatter_intensity = s.owner.requirements.get_blood_player_spatter_intensity(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_player_duration_sec)
-            cfg.player_blood_duration_sec = s.owner.requirements.get_blood_player_duration_sec(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_spawn_hit_pools)
-            cfg.spawn_hit_blood_pools = s.owner.requirements.get_blood_spawn_hit_pools(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_corpse_bleed_pools)
-            cfg.corpse_bleed_pools = s.owner.requirements.get_blood_corpse_bleed_pools(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_arterial_spray_bursts)
-            cfg.arterial_spray_bursts = s.owner.requirements.get_blood_arterial_spray_bursts(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_footprints)
-            cfg.bloody_footprints = s.owner.requirements.get_blood_footprints(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_max_spawned_pools)
-            cfg.max_spawned_blood_pools = s.owner.requirements.get_blood_max_spawned_pools(s.owner.requirements.user);
-        if (s.owner.requirements.get_blood_spawned_scale)
-            cfg.spawned_blood_scale = s.owner.requirements.get_blood_spawned_scale(s.owner.requirements.user);
+    bool ok = true;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        if (s.owner.requirements.get_blood_settings) {
+            ok = s.owner.requirements.get_blood_settings(s.owner.requirements.user, cfg);
+        } else {
+            if (s.owner.requirements.get_blood_decal_lifetime_scale)
+                cfg.decal_lifetime_scale = s.owner.requirements.get_blood_decal_lifetime_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_decal_fade_scale)
+                cfg.decal_fade_scale = s.owner.requirements.get_blood_decal_fade_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_splatter_scale)
+                cfg.splatter_scale = s.owner.requirements.get_blood_splatter_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_splatter_lifetime_scale)
+                cfg.splatter_lifetime_scale = s.owner.requirements.get_blood_splatter_lifetime_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_pool_scale)
+                cfg.pool_scale = s.owner.requirements.get_blood_pool_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_pool_lifetime_scale)
+                cfg.pool_lifetime_scale = s.owner.requirements.get_blood_pool_lifetime_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_max_body_decals)
+                cfg.max_body_decals = s.owner.requirements.get_blood_max_body_decals(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_player_only)
+                cfg.player_only = s.owner.requirements.get_blood_player_only(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_npc_only)
+                cfg.npc_only = s.owner.requirements.get_blood_npc_only(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_droplet_count_scale)
+                cfg.droplet_count_scale = s.owner.requirements.get_blood_droplet_count_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_spray_velocity_scale)
+                cfg.spray_velocity_scale = s.owner.requirements.get_blood_spray_velocity_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_gravity_scale)
+                cfg.gravity_scale = s.owner.requirements.get_blood_gravity_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_sim_speed_scale)
+                cfg.sim_speed_scale = s.owner.requirements.get_blood_sim_speed_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_opacity_scale)
+                cfg.opacity_scale = s.owner.requirements.get_blood_opacity_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_decal_all_surfaces)
+                cfg.decal_all_surfaces = s.owner.requirements.get_blood_decal_all_surfaces(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_wetness_duration_scale)
+                cfg.wetness_duration_scale = s.owner.requirements.get_blood_wetness_duration_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_crisp_decals)
+                cfg.crisp_blood_decals = s.owner.requirements.get_blood_crisp_decals(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_tint_r)
+                cfg.blood_tint_r = s.owner.requirements.get_blood_tint_r(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_tint_g)
+                cfg.blood_tint_g = s.owner.requirements.get_blood_tint_g(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_tint_b)
+                cfg.blood_tint_b = s.owner.requirements.get_blood_tint_b(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_body_wet_gloss)
+                cfg.body_wet_gloss = s.owner.requirements.get_blood_body_wet_gloss(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_body_stain_opacity)
+                cfg.body_stain_opacity = s.owner.requirements.get_blood_body_stain_opacity(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_body_slope_sharpness)
+                cfg.body_slope_sharpness = s.owner.requirements.get_blood_body_slope_sharpness(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_body_scale)
+                cfg.body_blood_scale = s.owner.requirements.get_blood_body_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_unlimited_pools)
+                cfg.unlimited_blood_pools = s.owner.requirements.get_blood_unlimited_pools(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_multi_hit_count)
+                cfg.multi_hit_blood_count = s.owner.requirements.get_blood_multi_hit_count(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_weapon_lifetime_scale)
+                cfg.weapon_blood_lifetime_scale = s.owner.requirements.get_blood_weapon_lifetime_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_weapon_opacity_scale)
+                cfg.weapon_blood_opacity_scale = s.owner.requirements.get_blood_weapon_opacity_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_player_attacker_spatter)
+                cfg.player_attacker_spatter = s.owner.requirements.get_blood_player_attacker_spatter(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_player_spatter_intensity)
+                cfg.player_spatter_intensity = s.owner.requirements.get_blood_player_spatter_intensity(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_player_duration_sec)
+                cfg.player_blood_duration_sec = s.owner.requirements.get_blood_player_duration_sec(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_spawn_hit_pools)
+                cfg.spawn_hit_blood_pools = s.owner.requirements.get_blood_spawn_hit_pools(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_corpse_bleed_pools)
+                cfg.corpse_bleed_pools = s.owner.requirements.get_blood_corpse_bleed_pools(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_arterial_spray_bursts)
+                cfg.arterial_spray_bursts = s.owner.requirements.get_blood_arterial_spray_bursts(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_footprints)
+                cfg.bloody_footprints = s.owner.requirements.get_blood_footprints(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_max_spawned_pools)
+                cfg.max_spawned_blood_pools = s.owner.requirements.get_blood_max_spawned_pools(s.owner.requirements.user);
+            if (s.owner.requirements.get_blood_spawned_scale)
+                cfg.spawned_blood_scale = s.owner.requirements.get_blood_spawned_scale(s.owner.requirements.user);
+        }
     }
+    if (!ok) return failure(L, "blood observer unavailable");
     lua_createtable(L, 0, 51);
     number_field(L, "decal_lifetime_scale", cfg.decal_lifetime_scale);
     number_field(L, "decal_fade_scale", cfg.decal_fade_scale);
@@ -3457,10 +3488,12 @@ int blood_status(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "status takes no arguments");
     auto& s = script(L);
     BloodSettingsConfig cfg{};
+    bool ok = true;
     if (s.owner.requirements.get_blood_settings) {
-        if (!s.owner.requirements.get_blood_settings(s.owner.requirements.user, cfg))
-            return failure(L, "blood observer unavailable");
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.get_blood_settings(s.owner.requirements.user, cfg);
     }
+    if (!ok) return failure(L, "blood observer unavailable");
     lua_createtable(L, 0, 13);
     lua_pushboolean(L, cfg.hooks_ready ? 1 : 0); lua_setfield(L, -2, "hooks_ready");
     number_field(L, "active_decals_observed", static_cast<double>(cfg.active_decals_observed));
@@ -3717,7 +3750,12 @@ int blood_clear_spawned_blood(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "clear_spawned_blood takes no arguments");
     if (!s.owner.requirements.clear_spawned_blood) return failure(L, "clear_spawned_blood unavailable");
     std::string err;
-    if (!s.owner.requirements.clear_spawned_blood(s.owner.requirements.user, err))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.clear_spawned_blood(s.owner.requirements.user, err);
+    }
+    if (!ok)
         return failure(L, err.empty() ? "clear_spawned_blood failed" : err.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -3729,7 +3767,12 @@ int blood_clean_player_blood(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "clean_player_blood takes no arguments");
     if (!s.owner.requirements.clean_player_blood) return failure(L, "clean_player_blood unavailable");
     std::string err;
-    if (!s.owner.requirements.clean_player_blood(s.owner.requirements.user, err))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.clean_player_blood(s.owner.requirements.user, err);
+    }
+    if (!ok)
         return failure(L, err.empty() ? "clean_player_blood failed" : err.c_str());
     lua_pushboolean(L, 1);
     return 1;
@@ -3758,12 +3801,15 @@ int blood_reset(lua_State* L) {
         "blood_footprints", "blood_max_spawned_pools", "blood_spawned_scale",
         "blood_player_only", "blood_npc_only"
     };
-    std::string ignored;
-    for (const char* k : kBloodKeys) (void)revert_gameplay_tweak(s, k, ignored);
-    if (s.owner.requirements.clear_spawned_blood)
-        (void)s.owner.requirements.clear_spawned_blood(s.owner.requirements.user, ignored);
-    if (s.owner.requirements.clean_player_blood)
-        (void)s.owner.requirements.clean_player_blood(s.owner.requirements.user, ignored);
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        std::string ignored;
+        for (const char* k : kBloodKeys) (void)revert_gameplay_tweak(s, k, ignored);
+        if (s.owner.requirements.clear_spawned_blood)
+            (void)s.owner.requirements.clear_spawned_blood(s.owner.requirements.user, ignored);
+        if (s.owner.requirements.clean_player_blood)
+            (void)s.owner.requirements.clean_player_blood(s.owner.requirements.user, ignored);
+    }
     lua_pushboolean(L, 1);
     return 1;
 }
@@ -3901,13 +3947,16 @@ int blood_set_settings(lua_State* L) {
     if (has_npc_only && npc_only_val) ops.push_back({"blood_npc_only", true, true, 0.0});
 
     std::string first_err;
-    for (const auto& op : ops) {
-        std::string e;
-        const bool ok = op.is_bool
-            ? apply_gameplay_tweak_bool(s, op.key, op.bval, e)
-            : apply_gameplay_tweak_num(s, op.key, op.dval, e);
-        if (!ok && first_err.empty()) {
-            first_err = e.empty() ? "blood control unavailable" : std::move(e);
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        for (const auto& op : ops) {
+            std::string e;
+            const bool ok = op.is_bool
+                ? apply_gameplay_tweak_bool(s, op.key, op.bval, e)
+                : apply_gameplay_tweak_num(s, op.key, op.dval, e);
+            if (!ok && first_err.empty()) {
+                first_err = e.empty() ? "blood control unavailable" : std::move(e);
+            }
         }
     }
     if (!first_err.empty()) return failure(L, first_err.c_str());
@@ -3918,63 +3967,67 @@ int physics_destruction(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "destruction takes no arguments");
     auto& s = script(L);
     DestructionSettingsConfig cfg{};
-    if (s.owner.requirements.get_destruction_settings) {
-        if (!s.owner.requirements.get_destruction_settings(s.owner.requirements.user, cfg))
-            return failure(L, "destruction observer unavailable");
-    } else {
-        if (s.owner.requirements.get_destruction_persistent)
-            cfg.persistent = s.owner.requirements.get_destruction_persistent(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_full_physics_debris)
-            cfg.full_physics_debris = s.owner.requirements.get_destruction_full_physics_debris(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_lifetime_scale)
-            cfg.lifetime_scale = s.owner.requirements.get_destruction_lifetime_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_max_pieces)
-            cfg.max_pieces = s.owner.requirements.get_destruction_max_pieces(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_debris_fade_scale)
-            cfg.debris_fade_scale = s.owner.requirements.get_destruction_debris_fade_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_distance_scale)
-            cfg.distance_scale = s.owner.requirements.get_destruction_distance_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_fragility)
-            cfg.fragility = s.owner.requirements.get_destruction_fragility(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_easy_shatter)
-            cfg.easy_shatter = s.owner.requirements.get_destruction_easy_shatter(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_contact_break_scale)
-            cfg.contact_break_scale = s.owner.requirements.get_destruction_contact_break_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_debris_scatter_scale)
-            cfg.debris_scatter_scale = s.owner.requirements.get_destruction_debris_scatter_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_debris_gravity_factor)
-            cfg.debris_gravity_factor = s.owner.requirements.get_destruction_debris_gravity_factor(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_debris_linear_damping)
-            cfg.debris_linear_damping = s.owner.requirements.get_destruction_debris_linear_damping(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_debris_angular_damping)
-            cfg.debris_angular_damping = s.owner.requirements.get_destruction_debris_angular_damping(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_debris_mass)
-            cfg.debris_mass = s.owner.requirements.get_destruction_debris_mass(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_damage_scale)
-            cfg.destruction_damage_scale = s.owner.requirements.get_destruction_damage_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_one_hit_destroy)
-            cfg.one_hit_destroy = s.owner.requirements.get_destruction_one_hit_destroy(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_chain_reaction_scale)
-            cfg.chain_reaction_scale = s.owner.requirements.get_destruction_chain_reaction_scale(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_debris_no_cull)
-            cfg.debris_no_cull = s.owner.requirements.get_destruction_debris_no_cull(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_debris_restitution)
-            cfg.debris_restitution = s.owner.requirements.get_destruction_debris_restitution(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_debris_friction)
-            cfg.debris_friction = s.owner.requirements.get_destruction_debris_friction(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_debris_max_linear_speed)
-            cfg.debris_max_linear_speed = s.owner.requirements.get_destruction_debris_max_linear_speed(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_debris_max_angular_speed)
-            cfg.debris_max_angular_speed = s.owner.requirements.get_destruction_debris_max_angular_speed(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_debris_density)
-            cfg.debris_density = s.owner.requirements.get_destruction_debris_density(s.owner.requirements.user);
-        if (s.owner.requirements.get_destruction_unlock_disabled)
-            cfg.unlock_disabled_destructibles = s.owner.requirements.get_destruction_unlock_disabled(s.owner.requirements.user);
-        if (s.owner.requirements.get_air_density)
-            cfg.air_density = s.owner.requirements.get_air_density(s.owner.requirements.user);
-        if (s.owner.requirements.get_world_gravity_scale)
-            cfg.world_gravity_scale = s.owner.requirements.get_world_gravity_scale(s.owner.requirements.user);
+    bool ok = true;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        if (s.owner.requirements.get_destruction_settings) {
+            ok = s.owner.requirements.get_destruction_settings(s.owner.requirements.user, cfg);
+        } else {
+            if (s.owner.requirements.get_destruction_persistent)
+                cfg.persistent = s.owner.requirements.get_destruction_persistent(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_full_physics_debris)
+                cfg.full_physics_debris = s.owner.requirements.get_destruction_full_physics_debris(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_lifetime_scale)
+                cfg.lifetime_scale = s.owner.requirements.get_destruction_lifetime_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_max_pieces)
+                cfg.max_pieces = s.owner.requirements.get_destruction_max_pieces(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_debris_fade_scale)
+                cfg.debris_fade_scale = s.owner.requirements.get_destruction_debris_fade_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_distance_scale)
+                cfg.distance_scale = s.owner.requirements.get_destruction_distance_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_fragility)
+                cfg.fragility = s.owner.requirements.get_destruction_fragility(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_easy_shatter)
+                cfg.easy_shatter = s.owner.requirements.get_destruction_easy_shatter(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_contact_break_scale)
+                cfg.contact_break_scale = s.owner.requirements.get_destruction_contact_break_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_debris_scatter_scale)
+                cfg.debris_scatter_scale = s.owner.requirements.get_destruction_debris_scatter_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_debris_gravity_factor)
+                cfg.debris_gravity_factor = s.owner.requirements.get_destruction_debris_gravity_factor(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_debris_linear_damping)
+                cfg.debris_linear_damping = s.owner.requirements.get_destruction_debris_linear_damping(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_debris_angular_damping)
+                cfg.debris_angular_damping = s.owner.requirements.get_destruction_debris_angular_damping(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_debris_mass)
+                cfg.debris_mass = s.owner.requirements.get_destruction_debris_mass(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_damage_scale)
+                cfg.destruction_damage_scale = s.owner.requirements.get_destruction_damage_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_one_hit_destroy)
+                cfg.one_hit_destroy = s.owner.requirements.get_destruction_one_hit_destroy(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_chain_reaction_scale)
+                cfg.chain_reaction_scale = s.owner.requirements.get_destruction_chain_reaction_scale(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_debris_no_cull)
+                cfg.debris_no_cull = s.owner.requirements.get_destruction_debris_no_cull(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_debris_restitution)
+                cfg.debris_restitution = s.owner.requirements.get_destruction_debris_restitution(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_debris_friction)
+                cfg.debris_friction = s.owner.requirements.get_destruction_debris_friction(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_debris_max_linear_speed)
+                cfg.debris_max_linear_speed = s.owner.requirements.get_destruction_debris_max_linear_speed(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_debris_max_angular_speed)
+                cfg.debris_max_angular_speed = s.owner.requirements.get_destruction_debris_max_angular_speed(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_debris_density)
+                cfg.debris_density = s.owner.requirements.get_destruction_debris_density(s.owner.requirements.user);
+            if (s.owner.requirements.get_destruction_unlock_disabled)
+                cfg.unlock_disabled_destructibles = s.owner.requirements.get_destruction_unlock_disabled(s.owner.requirements.user);
+            if (s.owner.requirements.get_air_density)
+                cfg.air_density = s.owner.requirements.get_air_density(s.owner.requirements.user);
+            if (s.owner.requirements.get_world_gravity_scale)
+                cfg.world_gravity_scale = s.owner.requirements.get_world_gravity_scale(s.owner.requirements.user);
+        }
     }
+    if (!ok) return failure(L, "destruction observer unavailable");
     lua_createtable(L, 0, 33);
     lua_pushboolean(L, cfg.persistent ? 1 : 0); lua_setfield(L, -2, "persistent");
     lua_pushboolean(L, cfg.full_physics_debris ? 1 : 0); lua_setfield(L, -2, "full_physics_debris");
@@ -4032,8 +4085,11 @@ int physics_reset_destruction(lua_State* L) {
         "physics_air_density",
         "physics_world_gravity_scale"
     };
-    std::string ignored;
-    for (const char* k : kDestKeys) (void)revert_gameplay_tweak(s, k, ignored);
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        std::string ignored;
+        for (const char* k : kDestKeys) (void)revert_gameplay_tweak(s, k, ignored);
+    }
     lua_pushboolean(L, 1);
     return 1;
 }
@@ -4161,13 +4217,16 @@ int physics_set_destruction(lua_State* L) {
     if (const char* e = parse_num("world_gravity_scale", "physics_world_gravity_scale", 0.0, 5.0)) return failure(L, e);
 
     std::string first_err;
-    for (const auto& op : ops) {
-        std::string e;
-        const bool ok = op.is_bool
-            ? apply_gameplay_tweak_bool(s, op.key, op.bval, e)
-            : apply_gameplay_tweak_num(s, op.key, op.dval, e);
-        if (!ok && first_err.empty()) {
-            first_err = e.empty() ? "destruction control unavailable" : std::move(e);
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        for (const auto& op : ops) {
+            std::string e;
+            const bool ok = op.is_bool
+                ? apply_gameplay_tweak_bool(s, op.key, op.bval, e)
+                : apply_gameplay_tweak_num(s, op.key, op.dval, e);
+            if (!ok && first_err.empty()) {
+                first_err = e.empty() ? "destruction control unavailable" : std::move(e);
+            }
         }
     }
     if (!first_err.empty()) return failure(L, first_err.c_str());
@@ -4177,7 +4236,11 @@ int physics_set_destruction(lua_State* L) {
 int physics_npc_collision(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "npc_collision takes no arguments");
     auto& s = script(L);
-    const bool en = s.owner.requirements.get_npc_collision ? s.owner.requirements.get_npc_collision(s.owner.requirements.user) : true;
+    bool en = true;
+    if (s.owner.requirements.get_npc_collision) {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        en = s.owner.requirements.get_npc_collision(s.owner.requirements.user);
+    }
     lua_pushboolean(L, en ? 1 : 0);
     return 1;
 }
@@ -4338,90 +4401,94 @@ int physics_ragdoll_tuning(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "ragdoll_tuning takes no arguments");
     auto& s = script(L);
     RagdollTuningConfig cfg{};
-    if (s.owner.requirements.get_ragdoll_tuning) {
-        if (!s.owner.requirements.get_ragdoll_tuning(s.owner.requirements.user, cfg))
-            return failure(L, "ragdoll tuning observer unavailable");
-    } else {
-        void* u = s.owner.requirements.user;
-        if (s.owner.requirements.get_ragdoll_impulse_scale) cfg.impulse_scale = s.owner.requirements.get_ragdoll_impulse_scale(u);
-        if (s.owner.requirements.get_ragdoll_horizontal_scale) cfg.horizontal_scale = s.owner.requirements.get_ragdoll_horizontal_scale(u);
-        if (s.owner.requirements.get_ragdoll_upward_lift) cfg.upward_lift = s.owner.requirements.get_ragdoll_upward_lift(u);
-        if (s.owner.requirements.get_ragdoll_velocity_scale) cfg.velocity_scale = s.owner.requirements.get_ragdoll_velocity_scale(u);
-        if (s.owner.requirements.get_ragdoll_transition_scale) cfg.transition_scale = s.owner.requirements.get_ragdoll_transition_scale(u);
-        if (s.owner.requirements.get_corpse_lifetime_sec) cfg.corpse_lifetime_sec = s.owner.requirements.get_corpse_lifetime_sec(u);
-        if (s.owner.requirements.get_max_dead_bodies) cfg.max_dead_bodies = s.owner.requirements.get_max_dead_bodies(u);
-        if (s.owner.requirements.get_ragdoll_instant_free_fall) cfg.instant_free_fall = s.owner.requirements.get_ragdoll_instant_free_fall(u);
-        if (s.owner.requirements.get_ragdoll_motor_stiffness) cfg.motor_stiffness = s.owner.requirements.get_ragdoll_motor_stiffness(u);
-        if (s.owner.requirements.get_ragdoll_never_freeze) cfg.never_freeze = s.owner.requirements.get_ragdoll_never_freeze(u);
-        if (s.owner.requirements.get_ragdoll_unclamp_speed) cfg.unclamp_speed = s.owner.requirements.get_ragdoll_unclamp_speed(u);
-        if (s.owner.requirements.get_ragdoll_death_launch_scale) cfg.death_launch_scale = s.owner.requirements.get_ragdoll_death_launch_scale(u);
-        if (s.owner.requirements.get_ragdoll_gravity_factor) cfg.gravity_factor = s.owner.requirements.get_ragdoll_gravity_factor(u);
-        if (s.owner.requirements.get_ragdoll_linear_damping) cfg.linear_damping = s.owner.requirements.get_ragdoll_linear_damping(u);
-        if (s.owner.requirements.get_ragdoll_angular_damping) cfg.angular_damping = s.owner.requirements.get_ragdoll_angular_damping(u);
-        if (s.owner.requirements.get_ragdoll_frame0_death) cfg.frame0_death_ragdoll = s.owner.requirements.get_ragdoll_frame0_death(u);
-        if (s.owner.requirements.get_ragdoll_no_kill_animations) cfg.no_kill_animations = s.owner.requirements.get_ragdoll_no_kill_animations(u);
-        if (s.owner.requirements.get_ragdoll_bypass_fatal) cfg.bypass_fatal_bleedout = s.owner.requirements.get_ragdoll_bypass_fatal(u);
-        if (s.owner.requirements.get_ragdoll_suppress_kill_slowmo) cfg.suppress_kill_slowmo = s.owner.requirements.get_ragdoll_suppress_kill_slowmo(u);
-        if (s.owner.requirements.get_ragdoll_suppress_finisher_camera) cfg.suppress_finisher_camera = s.owner.requirements.get_ragdoll_suppress_finisher_camera(u);
-        if (s.owner.requirements.get_ragdoll_reduce_hit_reactions) cfg.reduce_hit_reactions = s.owner.requirements.get_ragdoll_reduce_hit_reactions(u);
-        if (s.owner.requirements.get_ragdoll_hit_flinch_enabled) cfg.hit_flinch_enabled = s.owner.requirements.get_ragdoll_hit_flinch_enabled(u);
-        if (s.owner.requirements.get_ragdoll_hit_flinch_preset) cfg.hit_flinch_preset = s.owner.requirements.get_ragdoll_hit_flinch_preset(u);
-        if (s.owner.requirements.get_ragdoll_hit_flinch_duration) cfg.hit_flinch_duration = s.owner.requirements.get_ragdoll_hit_flinch_duration(u);
-        if (s.owner.requirements.get_ragdoll_hit_flinch_stiffness) cfg.hit_flinch_stiffness = s.owner.requirements.get_ragdoll_hit_flinch_stiffness(u);
-        if (s.owner.requirements.get_ragdoll_hit_flinch_impulse) cfg.hit_flinch_impulse = s.owner.requirements.get_ragdoll_hit_flinch_impulse(u);
-        if (s.owner.requirements.get_ragdoll_hit_flinch_cooldown) cfg.hit_flinch_cooldown = s.owner.requirements.get_ragdoll_hit_flinch_cooldown(u);
-        if (s.owner.requirements.get_ragdoll_heavy_hit_trips) cfg.heavy_hit_trips = s.owner.requirements.get_ragdoll_heavy_hit_trips(u);
-        if (s.owner.requirements.get_ragdoll_heavy_hit_min_damage) cfg.heavy_hit_min_damage = s.owner.requirements.get_ragdoll_heavy_hit_min_damage(u);
-        if (s.owner.requirements.get_ragdoll_heavy_hit_chance) cfg.heavy_hit_chance = s.owner.requirements.get_ragdoll_heavy_hit_chance(u);
-        if (s.owner.requirements.get_ragdoll_heavy_hit_cooldown) cfg.heavy_hit_cooldown = s.owner.requirements.get_ragdoll_heavy_hit_cooldown(u);
-        if (s.owner.requirements.get_ragdoll_heavy_hit_impulse) cfg.heavy_hit_impulse = s.owner.requirements.get_ragdoll_heavy_hit_impulse(u);
-        if (s.owner.requirements.get_ragdoll_sprint_bump_trips) cfg.sprint_bump_trips = s.owner.requirements.get_ragdoll_sprint_bump_trips(u);
-        if (s.owner.requirements.get_ragdoll_sprint_bump_target) cfg.sprint_bump_target = s.owner.requirements.get_ragdoll_sprint_bump_target(u);
-        if (s.owner.requirements.get_ragdoll_sprint_bump_min_speed) cfg.sprint_bump_min_speed = s.owner.requirements.get_ragdoll_sprint_bump_min_speed(u);
-        if (s.owner.requirements.get_ragdoll_sprint_bump_cooldown) cfg.sprint_bump_cooldown = s.owner.requirements.get_ragdoll_sprint_bump_cooldown(u);
-        if (s.owner.requirements.get_ragdoll_sprint_bump_impulse) cfg.sprint_bump_impulse = s.owner.requirements.get_ragdoll_sprint_bump_impulse(u);
-        if (s.owner.requirements.get_ragdoll_hit_reaction_duration_scale) cfg.hit_reaction_duration_scale = s.owner.requirements.get_ragdoll_hit_reaction_duration_scale(u);
-        if (s.owner.requirements.get_ragdoll_hit_pushback_scale) cfg.hit_pushback_scale = s.owner.requirements.get_ragdoll_hit_pushback_scale(u);
-        if (s.owner.requirements.get_ragdoll_disable_finisher_grabs) cfg.disable_finisher_grabs = s.owner.requirements.get_ragdoll_disable_finisher_grabs(u);
-        if (s.owner.requirements.get_ragdoll_finisher_hp_threshold) cfg.finisher_hp_threshold = s.owner.requirements.get_ragdoll_finisher_hp_threshold(u);
-        if (s.owner.requirements.get_ragdoll_player_hitstop_scale) cfg.player_hitstop_scale = s.owner.requirements.get_ragdoll_player_hitstop_scale(u);
-        if (s.owner.requirements.get_ragdoll_npc_hitstop_scale) cfg.npc_hitstop_scale = s.owner.requirements.get_ragdoll_npc_hitstop_scale(u);
-        if (s.owner.requirements.get_ragdoll_player_attack_anim_speed) cfg.player_attack_anim_speed = s.owner.requirements.get_ragdoll_player_attack_anim_speed(u);
-        if (s.owner.requirements.get_ragdoll_player_recovery_speed) cfg.player_recovery_speed = s.owner.requirements.get_ragdoll_player_recovery_speed(u);
-        if (s.owner.requirements.get_ragdoll_npc_hit_reaction_speed) cfg.npc_hit_reaction_speed = s.owner.requirements.get_ragdoll_npc_hit_reaction_speed(u);
-        if (s.owner.requirements.get_ragdoll_attack_cancel_window_scale) cfg.attack_cancel_window_scale = s.owner.requirements.get_ragdoll_attack_cancel_window_scale(u);
-        if (s.owner.requirements.get_ragdoll_suppress_combat_camera_lock) cfg.suppress_combat_camera_lock = s.owner.requirements.get_ragdoll_suppress_combat_camera_lock(u);
-        if (s.owner.requirements.get_ragdoll_suppress_forced_attack_rotation) cfg.suppress_forced_attack_rotation = s.owner.requirements.get_ragdoll_suppress_forced_attack_rotation(u);
-        if (s.owner.requirements.get_ragdoll_motor_tau_scale) cfg.motor_tau_scale = s.owner.requirements.get_ragdoll_motor_tau_scale(u);
-        if (s.owner.requirements.get_ragdoll_motor_damping_scale) cfg.motor_damping_scale = s.owner.requirements.get_ragdoll_motor_damping_scale(u);
-        if (s.owner.requirements.get_ragdoll_motor_max_force_scale) cfg.motor_max_force_scale = s.owner.requirements.get_ragdoll_motor_max_force_scale(u);
-        if (s.owner.requirements.get_ragdoll_hierarchy_gain_scale) cfg.hierarchy_gain_scale = s.owner.requirements.get_ragdoll_hierarchy_gain_scale(u);
-        if (s.owner.requirements.get_ragdoll_impulse_mode) cfg.impulse_mode = s.owner.requirements.get_ragdoll_impulse_mode(u);
-        if (s.owner.requirements.get_ragdoll_directional_falloff) cfg.directional_falloff = s.owner.requirements.get_ragdoll_directional_falloff(u);
-        if (s.owner.requirements.get_ragdoll_point_falloff) cfg.point_falloff = s.owner.requirements.get_ragdoll_point_falloff(u);
-        if (s.owner.requirements.get_ragdoll_corpse_piling) cfg.corpse_piling = s.owner.requirements.get_ragdoll_corpse_piling(u);
-        if (s.owner.requirements.get_ragdoll_debris_hits_ragdolls) cfg.debris_hits_ragdolls = s.owner.requirements.get_ragdoll_debris_hits_ragdolls(u);
-        if (s.owner.requirements.get_ragdoll_debris_hits_npcs) cfg.debris_hits_npcs = s.owner.requirements.get_ragdoll_debris_hits_npcs(u);
-        if (s.owner.requirements.get_ragdoll_corpses_hit_npcs) cfg.corpses_hit_npcs = s.owner.requirements.get_ragdoll_corpses_hit_npcs(u);
-        if (s.owner.requirements.get_ragdoll_bowling_trip_threshold) cfg.bowling_trip_threshold = s.owner.requirements.get_ragdoll_bowling_trip_threshold(u);
-        cfg.available = (s.owner.requirements.set_ragdoll_impulse_scale != nullptr ||
-                         s.owner.requirements.set_ragdoll_velocity_scale != nullptr ||
-                         s.owner.requirements.set_corpse_lifetime_sec != nullptr ||
-                         s.owner.requirements.set_ragdoll_instant_free_fall != nullptr ||
-                         s.owner.requirements.set_ragdoll_motor_stiffness != nullptr ||
-                         s.owner.requirements.set_ragdoll_never_freeze != nullptr ||
-                         s.owner.requirements.set_ragdoll_unclamp_speed != nullptr ||
-                         s.owner.requirements.set_ragdoll_death_launch_scale != nullptr ||
-                         s.owner.requirements.set_ragdoll_gravity_factor != nullptr ||
-                         s.owner.requirements.set_ragdoll_frame0_death != nullptr ||
-                         s.owner.requirements.set_ragdoll_no_kill_animations != nullptr ||
-                         s.owner.requirements.set_ragdoll_reduce_hit_reactions != nullptr ||
-                         s.owner.requirements.set_ragdoll_hit_flinch_enabled != nullptr ||
-                         s.owner.requirements.set_ragdoll_heavy_hit_trips != nullptr ||
-                         s.owner.requirements.set_ragdoll_hit_reaction_duration_scale != nullptr ||
-                         s.owner.requirements.set_ragdoll_motor_tau_scale != nullptr ||
-                         s.owner.requirements.set_ragdoll_corpse_piling != nullptr);
+    bool ok = true;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        if (s.owner.requirements.get_ragdoll_tuning) {
+            ok = s.owner.requirements.get_ragdoll_tuning(s.owner.requirements.user, cfg);
+        } else {
+            void* u = s.owner.requirements.user;
+            if (s.owner.requirements.get_ragdoll_impulse_scale) cfg.impulse_scale = s.owner.requirements.get_ragdoll_impulse_scale(u);
+            if (s.owner.requirements.get_ragdoll_horizontal_scale) cfg.horizontal_scale = s.owner.requirements.get_ragdoll_horizontal_scale(u);
+            if (s.owner.requirements.get_ragdoll_upward_lift) cfg.upward_lift = s.owner.requirements.get_ragdoll_upward_lift(u);
+            if (s.owner.requirements.get_ragdoll_velocity_scale) cfg.velocity_scale = s.owner.requirements.get_ragdoll_velocity_scale(u);
+            if (s.owner.requirements.get_ragdoll_transition_scale) cfg.transition_scale = s.owner.requirements.get_ragdoll_transition_scale(u);
+            if (s.owner.requirements.get_corpse_lifetime_sec) cfg.corpse_lifetime_sec = s.owner.requirements.get_corpse_lifetime_sec(u);
+            if (s.owner.requirements.get_max_dead_bodies) cfg.max_dead_bodies = s.owner.requirements.get_max_dead_bodies(u);
+            if (s.owner.requirements.get_ragdoll_instant_free_fall) cfg.instant_free_fall = s.owner.requirements.get_ragdoll_instant_free_fall(u);
+            if (s.owner.requirements.get_ragdoll_motor_stiffness) cfg.motor_stiffness = s.owner.requirements.get_ragdoll_motor_stiffness(u);
+            if (s.owner.requirements.get_ragdoll_never_freeze) cfg.never_freeze = s.owner.requirements.get_ragdoll_never_freeze(u);
+            if (s.owner.requirements.get_ragdoll_unclamp_speed) cfg.unclamp_speed = s.owner.requirements.get_ragdoll_unclamp_speed(u);
+            if (s.owner.requirements.get_ragdoll_death_launch_scale) cfg.death_launch_scale = s.owner.requirements.get_ragdoll_death_launch_scale(u);
+            if (s.owner.requirements.get_ragdoll_gravity_factor) cfg.gravity_factor = s.owner.requirements.get_ragdoll_gravity_factor(u);
+            if (s.owner.requirements.get_ragdoll_linear_damping) cfg.linear_damping = s.owner.requirements.get_ragdoll_linear_damping(u);
+            if (s.owner.requirements.get_ragdoll_angular_damping) cfg.angular_damping = s.owner.requirements.get_ragdoll_angular_damping(u);
+            if (s.owner.requirements.get_ragdoll_frame0_death) cfg.frame0_death_ragdoll = s.owner.requirements.get_ragdoll_frame0_death(u);
+            if (s.owner.requirements.get_ragdoll_no_kill_animations) cfg.no_kill_animations = s.owner.requirements.get_ragdoll_no_kill_animations(u);
+            if (s.owner.requirements.get_ragdoll_bypass_fatal) cfg.bypass_fatal_bleedout = s.owner.requirements.get_ragdoll_bypass_fatal(u);
+            if (s.owner.requirements.get_ragdoll_suppress_kill_slowmo) cfg.suppress_kill_slowmo = s.owner.requirements.get_ragdoll_suppress_kill_slowmo(u);
+            if (s.owner.requirements.get_ragdoll_suppress_finisher_camera) cfg.suppress_finisher_camera = s.owner.requirements.get_ragdoll_suppress_finisher_camera(u);
+            if (s.owner.requirements.get_ragdoll_reduce_hit_reactions) cfg.reduce_hit_reactions = s.owner.requirements.get_ragdoll_reduce_hit_reactions(u);
+            if (s.owner.requirements.get_ragdoll_hit_flinch_enabled) cfg.hit_flinch_enabled = s.owner.requirements.get_ragdoll_hit_flinch_enabled(u);
+            if (s.owner.requirements.get_ragdoll_hit_flinch_preset) cfg.hit_flinch_preset = s.owner.requirements.get_ragdoll_hit_flinch_preset(u);
+            if (s.owner.requirements.get_ragdoll_hit_flinch_duration) cfg.hit_flinch_duration = s.owner.requirements.get_ragdoll_hit_flinch_duration(u);
+            if (s.owner.requirements.get_ragdoll_hit_flinch_stiffness) cfg.hit_flinch_stiffness = s.owner.requirements.get_ragdoll_hit_flinch_stiffness(u);
+            if (s.owner.requirements.get_ragdoll_hit_flinch_impulse) cfg.hit_flinch_impulse = s.owner.requirements.get_ragdoll_hit_flinch_impulse(u);
+            if (s.owner.requirements.get_ragdoll_hit_flinch_cooldown) cfg.hit_flinch_cooldown = s.owner.requirements.get_ragdoll_hit_flinch_cooldown(u);
+            if (s.owner.requirements.get_ragdoll_heavy_hit_trips) cfg.heavy_hit_trips = s.owner.requirements.get_ragdoll_heavy_hit_trips(u);
+            if (s.owner.requirements.get_ragdoll_heavy_hit_min_damage) cfg.heavy_hit_min_damage = s.owner.requirements.get_ragdoll_heavy_hit_min_damage(u);
+            if (s.owner.requirements.get_ragdoll_heavy_hit_chance) cfg.heavy_hit_chance = s.owner.requirements.get_ragdoll_heavy_hit_chance(u);
+            if (s.owner.requirements.get_ragdoll_heavy_hit_cooldown) cfg.heavy_hit_cooldown = s.owner.requirements.get_ragdoll_heavy_hit_cooldown(u);
+            if (s.owner.requirements.get_ragdoll_heavy_hit_impulse) cfg.heavy_hit_impulse = s.owner.requirements.get_ragdoll_heavy_hit_impulse(u);
+            if (s.owner.requirements.get_ragdoll_sprint_bump_trips) cfg.sprint_bump_trips = s.owner.requirements.get_ragdoll_sprint_bump_trips(u);
+            if (s.owner.requirements.get_ragdoll_sprint_bump_target) cfg.sprint_bump_target = s.owner.requirements.get_ragdoll_sprint_bump_target(u);
+            if (s.owner.requirements.get_ragdoll_sprint_bump_min_speed) cfg.sprint_bump_min_speed = s.owner.requirements.get_ragdoll_sprint_bump_min_speed(u);
+            if (s.owner.requirements.get_ragdoll_sprint_bump_cooldown) cfg.sprint_bump_cooldown = s.owner.requirements.get_ragdoll_sprint_bump_cooldown(u);
+            if (s.owner.requirements.get_ragdoll_sprint_bump_impulse) cfg.sprint_bump_impulse = s.owner.requirements.get_ragdoll_sprint_bump_impulse(u);
+            if (s.owner.requirements.get_ragdoll_hit_reaction_duration_scale) cfg.hit_reaction_duration_scale = s.owner.requirements.get_ragdoll_hit_reaction_duration_scale(u);
+            if (s.owner.requirements.get_ragdoll_hit_pushback_scale) cfg.hit_pushback_scale = s.owner.requirements.get_ragdoll_hit_pushback_scale(u);
+            if (s.owner.requirements.get_ragdoll_disable_finisher_grabs) cfg.disable_finisher_grabs = s.owner.requirements.get_ragdoll_disable_finisher_grabs(u);
+            if (s.owner.requirements.get_ragdoll_finisher_hp_threshold) cfg.finisher_hp_threshold = s.owner.requirements.get_ragdoll_finisher_hp_threshold(u);
+            if (s.owner.requirements.get_ragdoll_player_hitstop_scale) cfg.player_hitstop_scale = s.owner.requirements.get_ragdoll_player_hitstop_scale(u);
+            if (s.owner.requirements.get_ragdoll_npc_hitstop_scale) cfg.npc_hitstop_scale = s.owner.requirements.get_ragdoll_npc_hitstop_scale(u);
+            if (s.owner.requirements.get_ragdoll_player_attack_anim_speed) cfg.player_attack_anim_speed = s.owner.requirements.get_ragdoll_player_attack_anim_speed(u);
+            if (s.owner.requirements.get_ragdoll_player_recovery_speed) cfg.player_recovery_speed = s.owner.requirements.get_ragdoll_player_recovery_speed(u);
+            if (s.owner.requirements.get_ragdoll_npc_hit_reaction_speed) cfg.npc_hit_reaction_speed = s.owner.requirements.get_ragdoll_npc_hit_reaction_speed(u);
+            if (s.owner.requirements.get_ragdoll_attack_cancel_window_scale) cfg.attack_cancel_window_scale = s.owner.requirements.get_ragdoll_attack_cancel_window_scale(u);
+            if (s.owner.requirements.get_ragdoll_suppress_combat_camera_lock) cfg.suppress_combat_camera_lock = s.owner.requirements.get_ragdoll_suppress_combat_camera_lock(u);
+            if (s.owner.requirements.get_ragdoll_suppress_forced_attack_rotation) cfg.suppress_forced_attack_rotation = s.owner.requirements.get_ragdoll_suppress_forced_attack_rotation(u);
+            if (s.owner.requirements.get_ragdoll_motor_tau_scale) cfg.motor_tau_scale = s.owner.requirements.get_ragdoll_motor_tau_scale(u);
+            if (s.owner.requirements.get_ragdoll_motor_damping_scale) cfg.motor_damping_scale = s.owner.requirements.get_ragdoll_motor_damping_scale(u);
+            if (s.owner.requirements.get_ragdoll_motor_max_force_scale) cfg.motor_max_force_scale = s.owner.requirements.get_ragdoll_motor_max_force_scale(u);
+            if (s.owner.requirements.get_ragdoll_hierarchy_gain_scale) cfg.hierarchy_gain_scale = s.owner.requirements.get_ragdoll_hierarchy_gain_scale(u);
+            if (s.owner.requirements.get_ragdoll_impulse_mode) cfg.impulse_mode = s.owner.requirements.get_ragdoll_impulse_mode(u);
+            if (s.owner.requirements.get_ragdoll_directional_falloff) cfg.directional_falloff = s.owner.requirements.get_ragdoll_directional_falloff(u);
+            if (s.owner.requirements.get_ragdoll_point_falloff) cfg.point_falloff = s.owner.requirements.get_ragdoll_point_falloff(u);
+            if (s.owner.requirements.get_ragdoll_corpse_piling) cfg.corpse_piling = s.owner.requirements.get_ragdoll_corpse_piling(u);
+            if (s.owner.requirements.get_ragdoll_debris_hits_ragdolls) cfg.debris_hits_ragdolls = s.owner.requirements.get_ragdoll_debris_hits_ragdolls(u);
+            if (s.owner.requirements.get_ragdoll_debris_hits_npcs) cfg.debris_hits_npcs = s.owner.requirements.get_ragdoll_debris_hits_npcs(u);
+            if (s.owner.requirements.get_ragdoll_corpses_hit_npcs) cfg.corpses_hit_npcs = s.owner.requirements.get_ragdoll_corpses_hit_npcs(u);
+            if (s.owner.requirements.get_ragdoll_bowling_trip_threshold) cfg.bowling_trip_threshold = s.owner.requirements.get_ragdoll_bowling_trip_threshold(u);
+            cfg.available = (s.owner.requirements.set_ragdoll_impulse_scale != nullptr ||
+                             s.owner.requirements.set_ragdoll_velocity_scale != nullptr ||
+                             s.owner.requirements.set_corpse_lifetime_sec != nullptr ||
+                             s.owner.requirements.set_ragdoll_instant_free_fall != nullptr ||
+                             s.owner.requirements.set_ragdoll_motor_stiffness != nullptr ||
+                             s.owner.requirements.set_ragdoll_never_freeze != nullptr ||
+                             s.owner.requirements.set_ragdoll_unclamp_speed != nullptr ||
+                             s.owner.requirements.set_ragdoll_death_launch_scale != nullptr ||
+                             s.owner.requirements.set_ragdoll_gravity_factor != nullptr ||
+                             s.owner.requirements.set_ragdoll_frame0_death != nullptr ||
+                             s.owner.requirements.set_ragdoll_no_kill_animations != nullptr ||
+                             s.owner.requirements.set_ragdoll_reduce_hit_reactions != nullptr ||
+                             s.owner.requirements.set_ragdoll_hit_flinch_enabled != nullptr ||
+                             s.owner.requirements.set_ragdoll_heavy_hit_trips != nullptr ||
+                             s.owner.requirements.set_ragdoll_hit_reaction_duration_scale != nullptr ||
+                             s.owner.requirements.set_ragdoll_motor_tau_scale != nullptr ||
+                             s.owner.requirements.set_ragdoll_corpse_piling != nullptr);
+        }
     }
+    if (!ok) return failure(L, "ragdoll tuning observer unavailable");
     lua_createtable(L, 0, 84);
     lua_pushboolean(L, cfg.available ? 1 : 0); lua_setfield(L, -2, "available");
     number_field(L, "impulse_scale", cfg.impulse_scale);
@@ -4548,22 +4615,25 @@ int physics_reset_ragdoll_tuning(lua_State* L) {
         "physics_ragdoll_debris_ragdolls", "physics_ragdoll_debris_npcs",
         "physics_ragdoll_corpses_npcs", "physics_ragdoll_bowling_thresh"
     };
-    std::string ignored;
-    for (const char* k : kRagKeys) (void)revert_gameplay_tweak(s, k, ignored);
-    auto starts_with = [](std::string_view sv, std::string_view prefix) noexcept {
-        return sv.size() >= prefix.size() && sv.compare(0, prefix.size(), prefix) == 0;
-    };
-    bool other_ragdoll = false;
-    for (const auto& ov : s.owner.gameplay_tweaks) {
-        if (!ov.script || ov.script->stopping || ov.script->paused.load(std::memory_order_relaxed)) continue;
-        if (starts_with(ov.key, "physics_ragdoll_") || starts_with(ov.key, "physics_corpse_") ||
-            starts_with(ov.key, "physics_max_dead_")) {
-            other_ragdoll = true;
-            break;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        std::string ignored;
+        for (const char* k : kRagKeys) (void)revert_gameplay_tweak(s, k, ignored);
+        auto starts_with = [](std::string_view sv, std::string_view prefix) noexcept {
+            return sv.size() >= prefix.size() && sv.compare(0, prefix.size(), prefix) == 0;
+        };
+        bool other_ragdoll = false;
+        for (const auto& ov : s.owner.gameplay_tweaks) {
+            if (!ov.script || ov.script->stopping || ov.script->paused.load(std::memory_order_relaxed)) continue;
+            if (starts_with(ov.key, "physics_ragdoll_") || starts_with(ov.key, "physics_corpse_") ||
+                starts_with(ov.key, "physics_max_dead_")) {
+                other_ragdoll = true;
+                break;
+            }
         }
-    }
-    if (!other_ragdoll && s.owner.requirements.reset_ragdoll_runtime) {
-        s.owner.requirements.reset_ragdoll_runtime(s.owner.requirements.user);
+        if (!other_ragdoll && s.owner.requirements.reset_ragdoll_runtime) {
+            s.owner.requirements.reset_ragdoll_runtime(s.owner.requirements.user);
+        }
     }
     lua_pushboolean(L, 1);
     return 1;
@@ -4864,13 +4934,16 @@ int physics_set_ragdoll_tuning(lua_State* L) {
     if (const char* e = parse_num("bowling_trip_threshold", "physics_ragdoll_bowling_thresh", 0.0, 30.0, false)) return failure(L, e);
 
     std::string first_err;
-    for (const auto& op : ops) {
-        std::string e;
-        const bool ok = op.is_bool
-            ? apply_gameplay_tweak_bool(s, op.key, op.bval, e)
-            : apply_gameplay_tweak_num(s, op.key, op.dval, e);
-        if (!ok && first_err.empty()) {
-            first_err = e.empty() ? "ragdoll tuning control unavailable" : std::move(e);
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        for (const auto& op : ops) {
+            std::string e;
+            const bool ok = op.is_bool
+                ? apply_gameplay_tweak_bool(s, op.key, op.bval, e)
+                : apply_gameplay_tweak_num(s, op.key, op.dval, e);
+            if (!ok && first_err.empty()) {
+                first_err = e.empty() ? "ragdoll tuning control unavailable" : std::move(e);
+            }
         }
     }
     if (!first_err.empty()) return failure(L, first_err.c_str());
@@ -5748,23 +5821,26 @@ int physics_reset(lua_State* L) {
         "physics_ragdoll_debris_ragdolls", "physics_ragdoll_debris_npcs",
         "physics_ragdoll_corpses_npcs", "physics_ragdoll_bowling_thresh"
     };
-    std::string ignored;
-    for (const char* k : kPhysKeys) (void)revert_gameplay_tweak(s, k, ignored);
-    auto starts_with = [](std::string_view sv, std::string_view prefix) noexcept {
-        return sv.size() >= prefix.size() && sv.compare(0, prefix.size(), prefix) == 0;
-    };
-    bool other_physics = false;
-    bool other_ragdoll = false;
-    for (const auto& ov : s.owner.gameplay_tweaks) {
-        if (!ov.script || ov.script->stopping || ov.script->paused.load(std::memory_order_relaxed)) continue;
-        if (starts_with(ov.key, "physics_") || starts_with(ov.key, "destruction_")) other_physics = true;
-        if (starts_with(ov.key, "physics_ragdoll_") || starts_with(ov.key, "physics_corpse_") ||
-            starts_with(ov.key, "physics_max_dead_")) other_ragdoll = true;
-    }
-    if (!other_physics && s.owner.requirements.reset_physics_runtime) {
-        s.owner.requirements.reset_physics_runtime(s.owner.requirements.user);
-    } else if (!other_ragdoll && s.owner.requirements.reset_ragdoll_runtime) {
-        s.owner.requirements.reset_ragdoll_runtime(s.owner.requirements.user);
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        std::string ignored;
+        for (const char* k : kPhysKeys) (void)revert_gameplay_tweak(s, k, ignored);
+        auto starts_with = [](std::string_view sv, std::string_view prefix) noexcept {
+            return sv.size() >= prefix.size() && sv.compare(0, prefix.size(), prefix) == 0;
+        };
+        bool other_physics = false;
+        bool other_ragdoll = false;
+        for (const auto& ov : s.owner.gameplay_tweaks) {
+            if (!ov.script || ov.script->stopping || ov.script->paused.load(std::memory_order_relaxed)) continue;
+            if (starts_with(ov.key, "physics_") || starts_with(ov.key, "destruction_")) other_physics = true;
+            if (starts_with(ov.key, "physics_ragdoll_") || starts_with(ov.key, "physics_corpse_") ||
+                starts_with(ov.key, "physics_max_dead_")) other_ragdoll = true;
+        }
+        if (!other_physics && s.owner.requirements.reset_physics_runtime) {
+            s.owner.requirements.reset_physics_runtime(s.owner.requirements.user);
+        } else if (!other_ragdoll && s.owner.requirements.reset_ragdoll_runtime) {
+            s.owner.requirements.reset_ragdoll_runtime(s.owner.requirements.user);
+        }
     }
     lua_pushboolean(L, 1);
     return 1;
@@ -10632,6 +10708,7 @@ void setup_modules(lua_State* L, int globals) {
     if (script(L).manifest.lua_api >= 3) setup_save_module(L, lua_gettop(L));
     if (script(L).manifest.lua_api >= 4) {
         lua_pushboolean(L, script(L).owner.limits.dev_mode ? 1 : 0); lua_setfield(L, -2, "dev_mode");
+        setup_i18n_module(L, lua_gettop(L));
         if (!script(L).console) {
             setup_bus_module(L, lua_gettop(L));
             setup_ui_module(L, lua_gettop(L));

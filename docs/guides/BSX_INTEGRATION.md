@@ -65,6 +65,7 @@ static void bind_services() {
 | `BSX.Lua.Settings/1` | `BSX.Lua.dll` | [lua_service.h](../../bsx/include/bsx/lua_service.h) | Thread-safe `list_entries()` and atomic `set_entry()` for each script's `settings.ini` |
 | `BSX.World/1` | `BSX.Lua.dll` (`[Lua] SnapshotProvider=1`, `ServerCommands=1`) | [world.h](../../bsx/include/bsx/world.h) | Safe `FRAME` snapshots (player, actors, weather, stats) and queued stats/inventory/weather/teleport |
 | `BSX.Hotkeys/1` | `BSX.asi` (`[BSX] Keys=1`, default on) | [hotkeys.h](../../bsx/include/bsx/hotkeys.h) | Shared hotkey callbacks with exact modifier matching and optional `[BSX] Gamepad=1` support |
+| `BSX.Locale/1` | `BSX.asi` (`[BSX] Language=auto`, always on) | [locale.h](../../bsx/include/bsx/locale.h) | Active Crimson Desert text language across all 15 codes (`ENG`..`ARA`), RTL flag, and live revision polling (zero game hooks; BSX plugins can also persist overrides via internal `BSX.Locale.Control/1`) |
 | `BSX.CoSave/1` | `BSX.asi` (`[BSX] CoSave=1`) | [bsx.h](../../bsx/include/bsx/bsx.h) | Bounded per-save-slot binary storage keyed cleanly per DLL and registration name |
 | `BSX.Lua.Conflicts/1` | `BSX.Lua.dll` | [lua_service.h](../../bsx/include/bsx/lua_service.h) | JSON snapshot of shared `game.hooks` / `tweaks` channels plus priority override and mute calls |
 | `BSX.Lua.Bus/1` | `BSX.Lua.dll` | [lua_service.h](../../bsx/include/bsx/lua_service.h) | Thread-safe bidirectional JSON bridge (`emit_json`, `subscribe`, `poll`, `unsubscribe`) with `bsx.bus` |
@@ -84,12 +85,13 @@ Mods built in BSX Lua integrate at the script, hook, overlay, and persistence la
 - **Event bus**: Use `bsx.bus.on(topic, fn)` and `bsx.bus.emit(topic, payload)` (or `bsx.bus.provide` / `bsx.bus.call`) when scripts should talk without hard dependencies.
 - **Composable gameplay hooks &amp; tweaks**: Prefer `game.hooks.add(channel, ...)` and `tweaks.json` over private code patches so multiple mods multiply/add in priority order and players can tune overrides live in `BSX/lua_overrides.ini`.
 - **Shared F10 overlay &amp; CoSave**: Use `bsx.ui.panel(...)` and `bsx.ui.hud(...)` instead of separate DX12 hooks, and `bsx.save.set` / `bsx.save.get` for per-save state.
+- **Multi-language UI (`bsx.i18n`)**: Ship `locales/<CODE>.json` catalogs (including optional `"_mod_name"` for the Overlay sidebar, also supported on zero-code `tweaks.json` packs) and use `bsx.i18n.load()` + `bsx.i18n.on_change(...)` (`lua_api: 4+`, Safe tier) to follow the game's language and live overlay overrides across all 15 languages ([bsx/lua/README.md](../../bsx/lua/README.md#multi-language-mods-bsxi18n)).
 
 ### C++ and BSX Lua boundaries
 
 Native C/C++ plugins and BSX Lua scripts work side by side today through:
 
-- **Built-in BSX services**: A C++ BSX plugin (`bsx->get_service`) or standalone `.asi` (via read-only `bsx_get_service`, which hides internal `BSX.WindowInput/1`, `BSX.ExternalMenu.Host/1`, `BSX.Lua.Approval/1`, `BSX.Lua.Approval/2`, and `BSX.Lua.Console/1`) can consume public services (`BSX.Lua.UI/5` and `BSX.Lua.Settings/1` to host Safe-tier `settings.ini` settings in an external menu, `BSX.Lua.Bus/1` for native/Lua JSON messaging, `BSX.World/1`, `BSX.Overlay.UI/1`, `BSX.Lua.Conflicts/1`), while BSX plugins can also publish `"BSX.ExternalMenu.State/1"` via `"BSX.ExternalMenu.Host/1"` (or raw `bsx->register_service`) or trigger `:reload <folder>` via `BSX.Lua.Console/1` (see [INTEROP.md](INTEROP.md#building-an-external-menu-bridge)).
+- **Built-in BSX services**: A C++ BSX plugin (`bsx->get_service`) or standalone `.asi` (via read-only `bsx_get_service`, which hides internal `BSX.WindowInput/1`, `BSX.ExternalMenu.Host/1`, `BSX.Locale.Control/1`, `BSX.Lua.Approval/1`, `BSX.Lua.Approval/2`, and `BSX.Lua.Console/1`) can consume public services (`BSX.Locale/1`, `BSX.Lua.UI/5` and `BSX.Lua.Settings/1` to host Safe-tier `settings.ini` settings in an external menu, `BSX.Lua.Bus/1` for native/Lua JSON messaging, `BSX.World/1`, `BSX.Overlay.UI/1`, `BSX.Lua.Conflicts/1`), while BSX plugins can also publish `"BSX.ExternalMenu.State/1"` via `"BSX.ExternalMenu.Host/1"` (or raw `bsx->register_service`), switch `[BSX] Language` live via `"BSX.Locale.Control/1"`, or trigger `:reload <folder>` via `BSX.Lua.Console/1` (see [INTEROP.md](INTEROP.md#building-an-external-menu-bridge)).
 - **Shared CDAL hook chains**: Any `FunctionHook` or compatible hook installed through `cdal::hooks` chains automatically alongside BSX's and BSX Lua's own hooks.
 
 > **Important:** Third-party C++ plugins cannot register arbitrary native callbacks directly into the sandboxed BSX Lua global environment. If you want a shared API usable by Lua scripts, publish a Lua library script with `bsx.export(...)` or communicate over `BSX.Lua.Bus/1`, `BSX.Lua.UI/5`, `BSX.Lua.Settings/1`, `BSX.Lua.Console/1`, and `BSX.Overlay.UI/1`.
@@ -99,7 +101,7 @@ Start a new script with [Write your first Lua mod](../../bsx/lua/FIRST_MOD.md), 
 ## 4. Testing, packaging, and shipping
 
 1. **Test offline before launching the game**:
-   - **BSX Lua**: run `bsx-lua-run <folder>` (SDK `bsx/bin`) or `bsx-lua-run --mock-world`.
+   - **BSX Lua**: run `bsx-lua-run <folder>` (SDK `bsx/bin`), `bsx-lua-run --mock-world --language <CODE>` to test localized UIs across all 15 languages, and `python -m cdal_tools.lua_locale_check <folder>` to validate `locales/*.json` catalogs.
    - **C / C++ BSX plugins**: write a standalone fake-BSX host test alongside your plugin source (see [test_fight_tally.c](../../bsx/examples/fight_tally/test_fight_tally.c) and [test_world_hud.cpp](../../bsx/examples/world_hud/test_world_hud.cpp)).
    - **Pre-flight install check**: run `python -m cdal_tools bsx-doctor "<game>\bin64"` to verify layout, INIs, and script approval hashes.
 2. **Package only your own mod files**: ship `<plugin>.dll` + `<plugin>.dll.ini` under `BSX\plugins\`, or `<script>\script.json` + `.lua` / `tweaks.json` under `BSX\scripts\<id>\`. Never ship `cdal.dll`, `BSX.asi`, `BSX.Lua.dll`, or `BSX.Overlay.dll`.

@@ -1,0 +1,18 @@
+{
+  "_mod_name": "Teleport Bookmarks",
+  "panel.title": "Waypoints & Bookmarks",
+  "default.spot_name": "My Spot",
+  "default.fallback_name": "Bookmark",
+  "input.new_name": "New Name",
+  "btn.save_here": "Save Here",
+  "input.search": "Search",
+  "list.saved_spots": "Saved Spots",
+  "list.empty_saved": "(no saved bookmarks)",
+  "list.empty_match": "(no matching bookmarks)",
+  "btn.teleport": "Teleport Selected",
+  "btn.copy_json": "Copy Share JSON",
+  "btn.delete": "Delete",
+  "toast.saved": "Saved bookmark: {name}",
+  "toast.warped": "Warped to {name}",
+  "toast.copied": "Copied waypoint JSON to clipboard!"
+}

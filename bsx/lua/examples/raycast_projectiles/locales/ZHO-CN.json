@@ -1,0 +1,11 @@
+{
+  "_mod_name": "射线检测弹道",
+  "panel.title": "射线检测弹道",
+  "status.line": "状态: {status}",
+  "status.waiting_world": "等待 world_ready...",
+  "status.launched_live": "已发射 4 个实时射线弹道演示",
+  "status.launched_mock": "已发射 4 个 MockWorld 射线弹道演示",
+  "status.waiting_pos": "等待玩家坐标...",
+  "status.ok": "OK 弧线={arc} 区域={zones} 弹跳={bounces} 穿透={pierces}",
+  "btn.launch": "启动演示"
+}

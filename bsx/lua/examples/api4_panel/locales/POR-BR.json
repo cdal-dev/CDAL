@@ -1,0 +1,13 @@
+{
+  "_mod_name": "Painel Overlay API 4",
+  "ui.title": "Painel ao Vivo API 4",
+  "status.waiting": "Aguardando mundo...",
+  "status.world_ready": "Mundo pronto | {line}",
+  "status.snapshot_unavail": "Snapshot indisponível: {why}",
+  "status.hp": "HP: {cur} / {max} (atores={actors})",
+  "status.hp_unavail": "HP indisponível: {why}",
+  "status.no_controlled": "Nenhum ator controlado no snapshot",
+  "btn.refresh": "Atualizar e Log",
+  "opt.auto_refresh": "Atualização auto",
+  "opt.poll_seconds": "Intervalo (seg)"
+}

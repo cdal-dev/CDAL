@@ -205,6 +205,7 @@ If `luac` is on PATH, the command uses `luac -p`. Its Lua version may differ fro
 ## 14. Share it
 
 - Ship the script folder without `data/`.
+- To translate your mod into any of Crimson Desert's 15 languages (including the sidebar name via `"_mod_name"`), put `locales/<CODE>.json` files in your folder and use `bsx.i18n.load()` on `lua_api: 4+`; see [Multi-language mods (`bsx.i18n`)](README.md#multi-language-mods-bsxi18n).
 - Tell players which CDAL, BSX and BSX Lua versions it needs, and to install those first.
 - If it changes the game, tell players to expect the approval step and why the script needs it.
 - Enroll it, so its status after each game patch shows on the mod status board: `python -m cdal_tools enroll --source <your script folder>` ([ENROLLMENT.md](../../docs/reference/ENROLLMENT.md#enroll-a-bsx-lua-script)).

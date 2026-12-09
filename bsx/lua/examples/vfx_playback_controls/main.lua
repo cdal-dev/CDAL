@@ -6,6 +6,8 @@
 --   - Optional BSX Overlay UI controls for interactive live testing
 -- 100% native .effect visuals (no 2D overlay drawing).
 
+local T = bsx.i18n.load()
+
 local state = {
     world_ready = false,
     is_mock = false,
@@ -17,7 +19,12 @@ local state = {
     age_paused = 0.0,
     wrap_verified = false,
     gpu_refused = false,
-    status = "Waiting for world_ready...",
+    ui_speed = 1.0,
+    ui_looping = false,
+    status_key = "status.waiting_world",
+    status_vars = nil,
+    probe_key = nil,
+    probe_vars = nil,
 }
 
 local panel, status_lbl
@@ -82,10 +89,23 @@ local function safe_stop(h)
     if h and h.stop then pcall(function() h:stop(0.0) end) end
 end
 
-local function update_status(msg)
-    state.status = msg
+local function format_status()
+    local vars = state.status_vars
+    if state.status_key == "status.live_active" and state.probe_key then
+        vars = { probe = T(state.probe_key, state.probe_vars) }
+    end
+    return T("status.line", { status = T(state.status_key, vars) })
+end
+
+local function update_status(key, vars)
+    state.status_key = key
+    state.status_vars = vars
+    if key ~= "status.live_active" then
+        state.probe_key = nil
+        state.probe_vars = nil
+    end
     if panel and status_lbl then
-        panel:set_text(status_lbl, "Status: " .. state.status)
+        panel:set_text(status_lbl, format_status())
     end
 end
 
@@ -118,7 +138,7 @@ local function start_verification()
     if state.is_mock then
         assert(av and av.available and av.can_playback and av.can_restart and av.can_looping, "playback APIs unavailable")
     elseif not (av and av.available) then
-        update_status("VFX API unavailable")
+        update_status("status.api_unavailable")
         bsx.log("VFX_PLAYBACK_SKIP: game.vfx unavailable")
         state.done = true
         state.step = 1
@@ -127,7 +147,7 @@ local function start_verification()
 
     local ox, oy, oz = get_origin(state.is_mock)
     if not ox then
-        update_status("Waiting for player position...")
+        update_status("status.waiting_pos")
         return
     end
 
@@ -182,7 +202,7 @@ local function start_verification()
 
         state.step = 1
         state.done = false
-        update_status("Verification running...")
+        update_status("status.verifying")
     else
         -- Keep state.h_ctrl alive for interactive UI manipulation
         local ok_sp, h_ctrl, err_ctrl = pcall(game.vfx.spawn, {
@@ -194,7 +214,7 @@ local function start_verification()
             paused = false,
         })
         if not ok_sp or not h_ctrl then
-            update_status("Spawn failed: " .. tostring(err_ctrl or h_ctrl))
+            update_status("status.spawn_failed", { err = tostring(err_ctrl or h_ctrl) })
             bsx.log("VFX_PLAYBACK_WARN spawn failed: " .. tostring(err_ctrl or h_ctrl))
             state.step = 1
             state.done = true
@@ -204,6 +224,7 @@ local function start_verification()
 
         -- Safely probe pure-GPU catalog without crashing if absent or CPU-capable
         local gpu_note = "gpu_probe=none"
+        state.probe_key, state.probe_vars = "probe.none", nil
         local gpu_path = pick_pure_gpu_effect(false)
         if gpu_path then
             local ok_g, gh = pcall(game.vfx.spawn, gpu_path, { pos = { ox - 1.5, oy, oz }, duration = 5.0 })
@@ -214,68 +235,82 @@ local function start_verification()
                     local ok_s, res_s = pcall(function() return gh:set_speed(0.5) end)
                     state.gpu_refused = (not ok_s) or (res_s == nil)
                     gpu_note = "gpu_probe=pure_gpu_fail_closed:" .. tostring(state.gpu_refused)
+                    state.probe_key, state.probe_vars = "probe.pure_gpu", { refused = tostring(state.gpu_refused) }
                 else
                     gpu_note = "gpu_probe=cpu_capable"
+                    state.probe_key, state.probe_vars = "probe.cpu_capable", nil
                 end
             else
                 gpu_note = "gpu_probe=spawn_skipped"
+                state.probe_key, state.probe_vars = "probe.spawn_skipped", nil
             end
         end
 
         state.step = 1
         state.done = true
-        update_status("Live handle active (" .. gpu_note .. ")")
+        update_status("status.live_active")
         bsx.log("VFX_PLAYBACK_OK live=true " .. gpu_note .. " path=" .. cpu_path)
     end
 end
 
-if bsx.ui and bsx.ui.panel then
-    panel = bsx.ui.panel("VFX Playback Controls")
-    if panel then
-        status_lbl = panel:text("Status: " .. state.status)
-        panel:button("Spawn / Respawn", function()
-            start_verification()
-        end)
-        panel:same_line()
-        panel:button("Pause", function()
-            if state.h_ctrl then
-                local ok_i, inf = pcall(function() return state.h_ctrl:info() end)
-                if ok_i and inf and not (inf.gpu_active and not inf.cpu_active) then
-                    pcall(function() state.h_ctrl:pause() end)
-                end
+local function build_panel()
+    if not panel then return end
+    panel:set_title(T("panel.title"))
+    panel:clear()
+    status_lbl = panel:text(format_status())
+    panel:button(T("btn.spawn"), function()
+        start_verification()
+    end)
+    panel:same_line()
+    panel:button(T("btn.pause"), function()
+        if state.h_ctrl then
+            local ok_i, inf = pcall(function() return state.h_ctrl:info() end)
+            if ok_i and inf and not (inf.gpu_active and not inf.cpu_active) then
+                pcall(function() state.h_ctrl:pause() end)
             end
-        end)
-        panel:same_line()
-        panel:button("Resume", function()
-            if state.h_ctrl then
-                local ok_i, inf = pcall(function() return state.h_ctrl:info() end)
-                if ok_i and inf and not (inf.gpu_active and not inf.cpu_active) then
-                    pcall(function() state.h_ctrl:resume() end)
-                end
+        end
+    end)
+    panel:same_line()
+    panel:button(T("btn.resume"), function()
+        if state.h_ctrl then
+            local ok_i, inf = pcall(function() return state.h_ctrl:info() end)
+            if ok_i and inf and not (inf.gpu_active and not inf.cpu_active) then
+                pcall(function() state.h_ctrl:resume() end)
             end
-        end)
-        panel:same_line()
-        panel:button("Restart", function()
-            if state.h_ctrl then pcall(function() state.h_ctrl:restart() end) end
-        end)
-        panel:slider("Speed", 0.0, 4.0, 1.0, function(v)
-            if state.h_ctrl then
-                local ok_i, inf = pcall(function() return state.h_ctrl:info() end)
-                if ok_i and inf and not (inf.gpu_active and not inf.cpu_active) then
-                    pcall(function() state.h_ctrl:set_speed(v) end)
-                end
+        end
+    end)
+    panel:same_line()
+    panel:button(T("btn.restart"), function()
+        if state.h_ctrl then pcall(function() state.h_ctrl:restart() end) end
+    end)
+    panel:slider(T("lbl.speed"), 0.0, 4.0, state.ui_speed, function(v)
+        state.ui_speed = v
+        if state.h_ctrl then
+            local ok_i, inf = pcall(function() return state.h_ctrl:info() end)
+            if ok_i and inf and not (inf.gpu_active and not inf.cpu_active) then
+                pcall(function() state.h_ctrl:set_speed(v) end)
             end
-        end)
-        panel:checkbox("Looping", false, function(v)
-            if state.h_ctrl then
-                local ok_i, inf = pcall(function() return state.h_ctrl:info() end)
-                if ok_i and inf and not (inf.gpu_active and not inf.cpu_active) then
-                    pcall(function() state.h_ctrl:set_looping(v == true) end)
-                end
+        end
+    end)
+    panel:checkbox(T("chk.looping"), state.ui_looping, function(v)
+        state.ui_looping = (v == true)
+        if state.h_ctrl then
+            local ok_i, inf = pcall(function() return state.h_ctrl:info() end)
+            if ok_i and inf and not (inf.gpu_active and not inf.cpu_active) then
+                pcall(function() state.h_ctrl:set_looping(state.ui_looping) end)
             end
-        end)
-    end
+        end
+    end)
 end
+
+if bsx.ui and bsx.ui.panel then
+    panel = bsx.ui.panel(T("panel.title"))
+    if panel then build_panel() end
+end
+
+bsx.on("language_changed", function()
+    build_panel()
+end)
 
 bsx.on("world_ready", function()
     state.world_ready = true
@@ -320,7 +355,7 @@ bsx.on("frame", function()
         elseif state.step == 20 then
             assert(state.h_loop:alive() == false, "non-looping short handle should expire")
             state.done = true
-            update_status(string.format("OK wrap=%s gpu_fail_closed=%s", tostring(state.wrap_verified), tostring(state.gpu_refused)))
+            update_status("status.ok", { wrap = tostring(state.wrap_verified), gpu_refused = tostring(state.gpu_refused) })
             bsx.log(string.format("VFX_PLAYBACK_OK wrap=%s gpu_fail_closed=%s", tostring(state.wrap_verified), tostring(state.gpu_refused)))
             safe_stop(state.h_ctrl)
             safe_stop(state.h_gpu)

@@ -234,7 +234,7 @@ function M.create(ctx, P)
     function C.describe_resolved_vfx(path, element, stage, no_scan)
         if type(path) == "string" and #path > 0 then return path, false end
         local got = C.auto_vfx_for(element, stage, no_scan)
-        return (got ~= "" and got or "(none)"), true
+        return (got ~= "" and got or P.tr(ctx, "common.none_paren", "(none)")), true
     end
 
     return C

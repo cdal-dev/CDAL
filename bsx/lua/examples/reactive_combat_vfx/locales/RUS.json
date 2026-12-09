@@ -1,0 +1,16 @@
+{
+  "_mod_name": "Реактивные боевые VFX",
+  "panel.title": "Реактивные боевые VFX",
+  "status.line": "Статус: {status}",
+  "status.waiting_world": "Ожидание world_ready...",
+  "status.aura_skipped": "Аура пропущена: game.vfx.spawn недоступен",
+  "status.aura_on": "Оружие в руке: аура на {socket}",
+  "status.aura_failed": "Сбой ауры оружия: {err}",
+  "status.aura_off": "Оружие в ножнах: аура выкл.",
+  "status.burst_skipped": "Вспышка пропущена ({tag}): нет game.vfx.spawn",
+  "status.burst_ok": "Реактивная вспышка: {tag}",
+  "status.burst_failed": "Сбой реактивной вспышки ({tag}): {err}",
+  "status.triggered": "Сработало: {event}",
+  "status.ready": "Готово (подп.={subs}, world_ready={world_ready})",
+  "btn.toggle_aura": "Переключить ауру оружия"
+}

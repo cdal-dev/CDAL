@@ -1,12 +1,14 @@
 -- Weapon Enchants & VFX Studio (Changes tier, Lua API 8+)
 -- Real native `.effect` weapon visuals (`game.vfx`), multi-layer Weapon Enchant
 -- state machine & on-hit/on-kill procs, and 3D blade socket gizmo.
+local T = bsx.i18n.load()
 local P = require("presets")
 local clamp, trim_text, copy_shallow = P.clamp, P.trim_text, P.copy_shallow
 
 local ctx = {
+    T = T,
     cfg = P.load_cfg(config),
-    enchants = P.load_json("weapon_enchants.json") or P.default_enchants(),
+    enchants = nil,
     sel_ench_idx = 1,
 
     hk_handles = {},
@@ -18,7 +20,10 @@ local ctx = {
     socket_view = 1,
     socket_sort = 1,
     buff_candidates = {},
-    last_diag_str = "Ready (Native .effect VFX)",
+    buff_search_query = "",
+    diag_key = "diag.ready",
+    diag_vars = nil,
+    last_diag_str = T("diag.ready"),
 
     vfx_catalog_loaded = false,
     vfx_catalog_all = {},
@@ -40,6 +45,18 @@ local ctx = {
     weapon_drawn_live = false,
     last_p_actor = 0,
 }
+function ctx.set_diag(key, vars)
+    ctx.diag_key = key
+    ctx.diag_vars = vars
+    ctx.last_diag_str = trim_text(T(key, vars), 120)
+end
+function ctx.get_diag_text()
+    if ctx.diag_key then
+        return trim_text(T(ctx.diag_key, ctx.diag_vars), 200)
+    end
+    return trim_text(ctx.last_diag_str or "", 200)
+end
+ctx.enchants = P.load_json("weapon_enchants.json") or P.default_enchants(ctx)
 P.migrate_stores(ctx)
 
 ctx._cfg_dirty = false
@@ -163,7 +180,7 @@ function ctx.rebuild_socket_list()
     local e = ctx.selected_enchant()
     local cur_pose = ctx.active_edit_pose and ctx.active_edit_pose(e) or "drawn"
     local cur_sock = (cur_pose == "sheathed" and e.sheathed_separate == true) and (e.sheathed_socket or "") or (e.socket or "")
-    ctx.sorted_sockets = P.sort_sockets_for_ui(ctx.live_sockets, ctx.socket_view, ctx.socket_sort, cur_sock)
+    ctx.sorted_sockets = P.sort_sockets_for_ui(ctx.live_sockets, ctx.socket_view, ctx.socket_sort, cur_sock, ctx)
     ctx.socket_idx = 1
     for i = 1, #ctx.sorted_sockets do
         if ctx.sorted_sockets[i].raw == cur_sock then ctx.socket_idx = i; break end
@@ -232,7 +249,7 @@ local function spawn_native(path, opts, style_src)
     params.scale = clamp(params.scale or 1.0, 0.05, 15.0)
     local ok, h, err = pcall(game.vfx.spawn, path, params)
     if ok and h then return h end
-    if err then ctx.last_diag_str = trim_text("VFX error: " .. tostring(err), 95) end
+    if err then ctx.set_diag("diag.vfx_error", { err = tostring(err) }) end
     return nil
 end
 
@@ -268,7 +285,7 @@ function ctx.rebuild_hotkeys()
         local chord = tostring(en.hotkey or ""):gsub("^%s+", ""):gsub("%s+$", "")
         if #chord > 0 then
             local lo = chord:lower()
-            if used[lo] then ctx.last_diag_str = trim_text("Hotkey overlap: " .. chord, 95) end
+            if used[lo] then ctx.set_diag("diag.hotkey_overlap", { chord = chord }) end
             used[lo] = en.name
             local ok, h = pcall(bsx.hotkey, chord, function()
                 local e = ctx.enchants[idx]
@@ -276,7 +293,10 @@ function ctx.rebuild_hotkeys()
                 e.manual_active = not e.manual_active
                 if e.state_mode == 7 then e.enabled = e.manual_active end
                 ctx.save_stores()
-                bsx.ui.toast(string.format("%s: %s", e.name, e.manual_active and "ON" or "OFF"), { level = "info" })
+                bsx.ui.toast(trim_text(T("toast.hotkey_toggle", {
+                    name = e.name,
+                    state = e.manual_active and T("tag.on") or T("tag.off"),
+                }), 155), { level = "info" })
             end)
             if ok and h then ctx.hk_handles[#ctx.hk_handles + 1] = h end
         end
@@ -327,7 +347,7 @@ end
 function ctx.preview_vfx(path, mode, bone_override, style_src)
     local fx = tostring(path or "")
     if #fx == 0 then
-        bsx.ui.toast("No .effect path selected", { level = "warn" })
+        bsx.ui.toast(trim_text(T("toast.no_effect_selected"), 155), { level = "warn" })
         return false
     end
     local ps, pk, pfac, px, py, pz, yaw, p_actor = get_player_light()
@@ -336,7 +356,7 @@ function ctx.preview_vfx(path, mode, bone_override, style_src)
         px, py, pz, yaw, p_actor = ax, ay, az, ayaw, aa
     end
     if not px then
-        bsx.ui.toast("Enter world first to preview VFX", { level = "warn" })
+        bsx.ui.toast(trim_text(T("toast.enter_world_preview"), 155), { level = "warn" })
         return false
     end
     local h
@@ -353,7 +373,10 @@ function ctx.preview_vfx(path, mode, bone_override, style_src)
             offset_x = pdata.offset_x or 0.0, offset_y = pdata.offset_y or 0.0, offset_z = pdata.offset_z or 0.0,
             rx = pdata.rx or 0.0, ry = pdata.ry or 0.0, rz = pdata.rz or 0.0,
         }, e)
-        bsx.ui.toast(h and ("Attached preview [" .. pose .. " -> " .. sock .. "]: " .. fx) or ("Spawn failed: " .. ctx.last_diag_str), { level = h and "ok" or "warn" })
+        local pose_lbl = (pose == "sheathed") and T("pose.sheathed") or T("pose.drawn")
+        local msg = h and T("toast.preview_attached", { pose = pose_lbl, sock = sock, fx = fx })
+            or T("toast.spawn_failed", { err = ctx.get_diag_text() })
+        bsx.ui.toast(trim_text(msg, 155), { level = h and "ok" or "warn" })
     else
         local cam = game.camera and game.camera.pose and game.camera.pose() or nil
         local fvx, fvy, fvz = 0.0, 0.0, 1.0
@@ -365,16 +388,18 @@ function ctx.preview_vfx(path, mode, bone_override, style_src)
             x = px + fvx * 3.5, y = py + 1.25 + fvy * 2.0, z = pz + fvz * 3.5,
             scale = 1.6, duration = 3.5,
         }, style_src)
-        bsx.ui.toast(h and ("Spawned 3.5m ahead: " .. fx) or ("Spawn failed: " .. ctx.last_diag_str), { level = h and "ok" or "warn" })
+        local msg = h and T("toast.preview_ahead", { fx = fx })
+            or T("toast.spawn_failed", { err = ctx.get_diag_text() })
+        bsx.ui.toast(trim_text(msg, 155), { level = h and "ok" or "warn" })
     end
     if h and bsx.after then
         bsx.after(250, function()
             local ok_a, alive = pcall(function() return h.alive and h:alive() end)
             if ok_a and alive == false then
                 local vav = (game.vfx and game.vfx.available) and game.vfx.available() or nil
-                local why = (vav and type(vav.last_error) == "string" and #vav.last_error > 0) and vav.last_error or "native spawn rejected"
-                ctx.last_diag_str = trim_text("VFX failed: " .. why, 95)
-                bsx.ui.toast("VFX failed: " .. trim_text(why, 110), { level = "warn" })
+                local why = (vav and type(vav.last_error) == "string" and #vav.last_error > 0) and vav.last_error or T("diag.native_rejected")
+                ctx.set_diag("diag.vfx_failed", { err = why })
+                bsx.ui.toast(trim_text(T("toast.vfx_failed", { err = why }), 155), { level = "warn" })
             end
         end)
     end
@@ -502,7 +527,7 @@ local function update_weapon_enchants(now, ps, pk, px, py, pz, p_actor)
                 rt.active = false
                 rt.handle = nil
                 if rt.fail_count >= 3 then
-                    ctx.last_diag_str = trim_text("Enchant VFX paused after 3 failed spawns: " .. tostring(e.name), 95)
+                    ctx.set_diag("diag.paused_fails", { name = tostring(e.name) })
                 end
             end
             local need_spawn = (not rt.active) or (not rt.handle) or path_or_sock_changed or style_changed
@@ -693,6 +718,12 @@ UI.sync_enchant_editor_ui()
 ctx.rebuild_hotkeys()
 ctx.boot_complete = true
 
+bsx.on("language_changed", function()
+    if UI and UI.rebuild_ui then
+        pcall(UI.rebuild_ui)
+    end
+end)
+
 local function schedule_warmup(force_vfx, log_tag)
     warmup_gen = warmup_gen + 1
     local gen = warmup_gen
@@ -809,7 +840,7 @@ bsx.every(350, function()
     if vav and type(vav.last_error) == "string" and #vav.last_error > 0 and (vav.failed_spawns or 0) > 0 then
         if ctx.last_vfx_err_seen ~= vav.last_error then
             ctx.last_vfx_err_seen = vav.last_error
-            ctx.last_diag_str = trim_text("VFX failed: " .. vav.last_error, 95)
+            ctx.set_diag("diag.vfx_failed", { err = vav.last_error })
         end
     end
     local act = (game.vfx and game.vfx.active) and game.vfx.active() or {}

@@ -20,6 +20,7 @@ LOCAL_PREFIX_MAP = {
     "mods.": "bsx.mods.",
     "fs.": "bsx.fs.",
     "json.": "bsx.json.",
+    "i18n.": "bsx.i18n.",
     "save.": "bsx.save.",
     "ui.": "bsx.ui.",
     "draw.": "bsx.draw.",
@@ -87,7 +88,7 @@ def _normalize_name(raw_name: str) -> tuple[str, str]:
             public_name = mapped + raw_name[len(prefix):]
             if prefix == "ui_panel:":
                 return public_name, "bsx.ui.panel"
-            if prefix in {"bus.", "mods.", "fs.", "json.", "save.", "ui.", "draw.", "audio.", "tween.", "memory.", "system."}:
+            if prefix in {"bus.", "mods.", "fs.", "json.", "i18n.", "save.", "ui.", "draw.", "audio.", "tween.", "memory.", "system."}:
                 return public_name, "bsx." + prefix.rstrip(".")
             return public_name, prefix.rstrip(".:")
     if "." in raw_name:
@@ -106,7 +107,7 @@ def _infer_tier(summary: str, name: str) -> str:
     for tier, pat in TIER_PATTERNS:
         if pat.search(summary):
             return tier
-    if name.startswith(":") or name.startswith("bsx.ui") or name.startswith("bsx.draw") or name.startswith("bsx.bus") or name.startswith("bsx.mods"):
+    if name.startswith(":") or name.startswith("bsx.ui") or name.startswith("bsx.draw") or name.startswith("bsx.bus") or name.startswith("bsx.mods") or name.startswith("bsx.i18n"):
         return "safe"
     if "cdal.patch" in name or "cdal.rule" in name or name.startswith("rule:"):
         return "native"
@@ -158,7 +159,7 @@ def _infer_requires(name: str, category: str, summary: str, tier: str, lua_api: 
         min_api = max(min_api, 6)
     elif category in {"game.tweaks", "game.hooks", "game.input", "game.actors", "game.appearance"}:
         min_api = max(min_api, 5)
-    elif category in {"bsx.bus", "bsx.mods", "bsx.json", "bsx.ui", "bsx.ui.panel", "bsx.draw", "bsx.audio", "bsx.tween", "handle"} or name.startswith("game_hook:"):
+    elif category in {"bsx.bus", "bsx.mods", "bsx.json", "bsx.i18n", "bsx.ui", "bsx.ui.panel", "bsx.draw", "bsx.audio", "bsx.tween", "handle"} or name.startswith("game_hook:"):
         min_api = max(min_api, 4)
 
     ini: list[str] = []

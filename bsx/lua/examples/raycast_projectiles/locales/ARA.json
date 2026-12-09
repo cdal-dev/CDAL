@@ -1,0 +1,11 @@
+{
+  "_mod_name": "مقذوفات تتبع الأشعة",
+  "panel.title": "مقذوفات تتبع الأشعة",
+  "status.line": "الحالة: {status}",
+  "status.waiting_world": "بانتظار world_ready...",
+  "status.launched_live": "تم إطلاق 4 عروض حية لمقذوفات تتبع الأشعة",
+  "status.launched_mock": "تم إطلاق 4 عروض MockWorld لمقذوفات تتبع الأشعة",
+  "status.waiting_pos": "بانتظار موضع اللاعب...",
+  "status.ok": "OK قوس={arc} مناطق={zones} ارتداد={bounces} اختراق={pierces}",
+  "btn.launch": "إطلاق العروض"
+}

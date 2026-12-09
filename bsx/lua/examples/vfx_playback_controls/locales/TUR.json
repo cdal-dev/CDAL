@@ -1,0 +1,22 @@
+{
+  "_mod_name": "VFX Oynatma Kontrolleri",
+  "panel.title": "VFX Oynatma Kontrolleri",
+  "status.line": "Durum: {status}",
+  "status.waiting_world": "world_ready bekleniyor...",
+  "status.api_unavailable": "VFX API kullanılamıyor",
+  "status.waiting_pos": "Oyuncu konumu bekleniyor...",
+  "status.verifying": "Doğrulama çalışıyor...",
+  "status.spawn_failed": "Oluşturma başarısız: {err}",
+  "status.live_active": "Canlı tanıtıcı aktif ({probe})",
+  "status.ok": "OK wrap={wrap} gpu_fail_closed={gpu_refused}",
+  "probe.none": "gpu_probe=none",
+  "probe.pure_gpu": "gpu_probe=pure_gpu_fail_closed:{refused}",
+  "probe.cpu_capable": "gpu_probe=cpu_capable",
+  "probe.spawn_skipped": "gpu_probe=spawn_skipped",
+  "btn.spawn": "Oluştur / Yeniden Oluştur",
+  "btn.pause": "Duraklat",
+  "btn.resume": "Devam Et",
+  "btn.restart": "Yeniden Başlat",
+  "lbl.speed": "Hız",
+  "chk.looping": "Döngü"
+}

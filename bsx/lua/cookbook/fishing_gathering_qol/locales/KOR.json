@@ -1,0 +1,15 @@
+{
+  "_mod_name": "쾌적한 생활 스킬 QoL",
+  "panel.title": "생활 스킬 및 탈것 QoL",
+  "status.initial": "이번 세션 낚시 횟수: 0",
+  "status.caught": "이번 세션 획득: {count} (일치={matched} 분류={cat})",
+  "bool.yes": "예",
+  "bool.no": "아니오",
+  "slider.fish_mult": "낚시 획득 배율",
+  "slider.bug_mult": "곤충 채집 배율",
+  "slider.trap_scale": "통발 낚시 확률 배율",
+  "slider.gather_mult": "채집 획득 배율",
+  "check.instant_interact": "즉시 상호작용",
+  "check.dragon_anywhere": "어디서나 드래곤 소환",
+  "check.lock_stamina": "탈것 스태미나 표시 고정"
+}

@@ -1,0 +1,15 @@
+{
+  "_mod_name": "QoL professioni rilassante",
+  "panel.title": "QoL professioni e cavalcature",
+  "status.initial": "Pesche sessione: 0",
+  "status.caught": "Pesche sessione: {count} (corrisp={matched} cat={cat})",
+  "bool.yes": "sì",
+  "bool.no": "no",
+  "slider.fish_mult": "Moltiplicatore pesca",
+  "slider.bug_mult": "Moltiplicatore insetti",
+  "slider.trap_scale": "Scala probabilità trappola pesca",
+  "slider.gather_mult": "Moltiplicatore raccolta",
+  "check.instant_interact": "Interazione istantanea",
+  "check.dragon_anywhere": "Evoca drago ovunque",
+  "check.lock_stamina": "Blocca vigore visualizzato cavalcatura"
+}

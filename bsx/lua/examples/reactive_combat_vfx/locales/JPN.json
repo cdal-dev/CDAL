@@ -1,0 +1,16 @@
+{
+  "_mod_name": "リアクティブ戦闘VFX",
+  "panel.title": "リアクティブ戦闘VFX",
+  "status.line": "状態: {status}",
+  "status.waiting_world": "world_ready を待機中...",
+  "status.aura_skipped": "武器オーラをスキップ: game.vfx.spawn 利用不可",
+  "status.aura_on": "抜刀: {socket} にオーラ展開",
+  "status.aura_failed": "武器オーラ生成失敗: {err}",
+  "status.aura_off": "納刀: オーラ解除",
+  "status.burst_skipped": "バーストをスキップ ({tag}): game.vfx.spawn 利用不可",
+  "status.burst_ok": "リアクティブバースト: {tag}",
+  "status.burst_failed": "リアクティブバースト失敗 ({tag}): {err}",
+  "status.triggered": "発動: {event}",
+  "status.ready": "準備完了 (購読={subs}, world_ready={world_ready})",
+  "btn.toggle_aura": "武器オーラ切替"
+}

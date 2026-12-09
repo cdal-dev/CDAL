@@ -1,0 +1,15 @@
+{
+  "_mod_name": "QoL de profissões e coleta",
+  "panel.title": "QoL de profissões e montarias",
+  "status.initial": "Pescas na sessão: 0",
+  "status.caught": "Pescas: {count} (corresp={matched} cat={cat})",
+  "bool.yes": "sim",
+  "bool.no": "não",
+  "slider.fish_mult": "Multiplicador de pesca",
+  "slider.bug_mult": "Multiplicador de insetos",
+  "slider.trap_scale": "Escala de chance da armadilha de pesca",
+  "slider.gather_mult": "Multiplicador de coleta",
+  "check.instant_interact": "Interação instantânea",
+  "check.dragon_anywhere": "Invocar dragão em qualquer lugar",
+  "check.lock_stamina": "Travar vigor exibido da montaria"
+}

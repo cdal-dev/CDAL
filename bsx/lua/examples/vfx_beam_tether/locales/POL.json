@@ -1,0 +1,12 @@
+{
+  "_mod_name": "Wiązka połączenia VFX",
+  "panel.title": "Wiązka połączenia VFX",
+  "status.line": "Status: {status}",
+  "status.waiting_world": "Oczekiwanie na world_ready...",
+  "status.unavailable": "Funkcja więzi niedostępna",
+  "status.waiting_player": "Oczekiwanie na aktora gracza...",
+  "status.spawn_failed": "Błąd tworzenia więzi: {err}",
+  "status.active": "Więź {src} -> {target}:{bone}",
+  "btn.respawn": "Odtwórz więź",
+  "btn.stop": "Zatrzymaj więź"
+}

@@ -324,20 +324,16 @@ constexpr const char* events[] = {"", "plugins_loaded", "frame", "save_load", "e
     "fishing_result", "loot_pickup", "skill_learned", "skill_reset",
     "pet_summoned", "quest_dialogue", "journal_unlocked", "minigame_record",
     "boss_rush_event", "combat_damage", "weapon_draw",
-    "attack_hit", "kill", "just_action", "groggy_changed", "buff_applied", "buff_removed", "interaction_request"};
-static_assert(std::size(events) == BSX_EVENT_INTERACTION_REQUEST + 1);
-int on(lua_State* L) {
+    "attack_hit", "kill", "just_action", "groggy_changed", "buff_applied", "buff_removed",
+    "interaction_request", "language_changed"};
+static_assert(std::size(events) == BSX_EVENT_LANGUAGE_CHANGED + 1);
+int on_event_by_id(lua_State* L, uint32_t event, int fn_idx) {
     if (self(L).console) return luaL_error(L, "console subscriptions are disabled");
-    std::size_t n;
-    const char* name = text(L, 1, n, 32);
-    luaL_checktype(L, 2, LUA_TFUNCTION);
+    luaL_checktype(L, fn_idx, LUA_TFUNCTION);
     auto& s = self(L);
     if (s.active_callbacks() >= callback_limit) return luaL_error(L, "subscription limit");
-    uint32_t event = 0;
-    for (uint32_t i = 1; i < std::size(events); ++i)
-        if (events[i] && std::string_view(name, n) == events[i]) event = i;
-    if (!event) return luaL_error(L, "unknown BSX event");
-    if ((event == BSX_EVENT_ZONE_CHANGED || event == BSX_EVENT_WEATHER_CHANGED || event == BSX_EVENT_GAMEPAD) && s.manifest.lua_api < 4)
+    if ((event == BSX_EVENT_ZONE_CHANGED || event == BSX_EVENT_WEATHER_CHANGED ||
+         event == BSX_EVENT_GAMEPAD || event == BSX_EVENT_LANGUAGE_CHANGED) && s.manifest.lua_api < 4)
         return luaL_error(L, "%s requires Lua API 4", events[event]);
     if (((event >= BSX_EVENT_WAVE21_FIRST && event <= BSX_EVENT_WAVE21_LAST) ||
          event == BSX_EVENT_WEAPON_DRAW) && s.manifest.lua_api < 7)
@@ -356,7 +352,7 @@ int on(lua_State* L) {
     bsx_result result = BSX_E_UNAVAILABLE;
     try { result = s.subscribe(event); } catch (...) {}
     if (result != BSX_OK) return luaL_error(L, "BSX event unavailable (%d)", int(result));
-    lua_pushvalue(L, 2);
+    lua_pushvalue(L, fn_idx);
     const int ref = luaL_ref(L, LUA_REGISTRYINDEX);
     const uint64_t id = s.next_handle_id++;
     bool reused = false;
@@ -378,6 +374,17 @@ int on(lua_State* L) {
     }
     if (s.manifest.lua_api >= 4) { push_lua_handle(L, s, HandleRef::cb_event, id); return 1; }
     return 0;
+}
+int on(lua_State* L) {
+    if (self(L).console) return luaL_error(L, "console subscriptions are disabled");
+    std::size_t n;
+    const char* name = text(L, 1, n, 32);
+    luaL_checktype(L, 2, LUA_TFUNCTION);
+    uint32_t event = 0;
+    for (uint32_t i = 1; i < std::size(events); ++i)
+        if (events[i] && std::string_view(name, n) == events[i]) event = i;
+    if (!event) return luaL_error(L, "unknown BSX event");
+    return on_event_by_id(L, event, 2);
 }
 int hotkey(lua_State* L) {
     auto& s = self(L);
@@ -1101,7 +1108,20 @@ void push_event(lua_State* L, const Event& e) {
         number(L, "interaction_key", e.skill_key);
         number(L, "route", e.stage);
         break;
+    case BSX_EVENT_LANGUAGE_CHANGED: {
+        lua_pushstring(L, e.tag_text.data()); lua_setfield(L, -2, "language");
+        lua_pushstring(L, e.sub_text.data()); lua_setfield(L, -2, "previous");
+        const char* src = e.stage == 1 ? "game" : (e.stage == 2 ? "override" : "default");
+        lua_pushstring(L, src); lua_setfield(L, -2, "source");
+        lua_pushboolean(L, e.cur_bool0 ? 1 : 0); lua_setfield(L, -2, "is_rtl");
+        lua_pushstring(L, e.path.data()); lua_setfield(L, -2, "native_name");
+        break;
+    }
     default: break;
     }
+}
+
+int register_event_callback(lua_State* L, uint32_t event, int fn_idx) {
+    return on_event_by_id(L, event, fn_idx);
 }
 } // namespace bsx::lua

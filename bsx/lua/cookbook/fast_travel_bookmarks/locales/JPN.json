@@ -1,0 +1,18 @@
+{
+  "_mod_name": "テレポートブックマーク",
+  "panel.title": "ウェイポイント＆ブックマーク",
+  "default.spot_name": "マイスポット",
+  "default.fallback_name": "ブックマーク",
+  "input.new_name": "新しい名前",
+  "btn.save_here": "現在地を保存",
+  "input.search": "検索",
+  "list.saved_spots": "保存済み地点",
+  "list.empty_saved": "(保存済みブックマークなし)",
+  "list.empty_match": "(一致するブックマークなし)",
+  "btn.teleport": "選択地点へテレポート",
+  "btn.copy_json": "共有JSONをコピー",
+  "btn.delete": "削除",
+  "toast.saved": "ブックマークを保存しました: {name}",
+  "toast.warped": "{name} へ移動しました",
+  "toast.copied": "ウェイポイントJSONをクリップボードにコピーしました!"
+}

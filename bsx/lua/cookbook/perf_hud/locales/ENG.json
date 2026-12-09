@@ -1,0 +1,40 @@
+{
+  "@combos": {
+    "corner": [
+      "corner.tl",
+      "corner.tr",
+      "corner.bl",
+      "corner.br"
+    ]
+  },
+  "_mod_name": "Performance HUD",
+  "panel.title": "Performance HUD",
+  "hud.fps": "FPS {fps}",
+  "hud.low_1pct": "1% low {low}",
+  "hud.frame_ms": "{ms} ms",
+  "hud.ram_line": "RAM {ws} MB (Peak {peak})  |  Sys {sys}%",
+  "panel.fps_waiting": "FPS: waiting for samples...",
+  "panel.viewport_reading": "Viewport: reading...",
+  "panel.ram_reading": "RAM: reading...",
+  "panel.viewport_fmt": "Viewport: {w}x{h} @ {hz} Hz  |  Frames: {frames}",
+  "panel.ram_fmt": "RAM: {ws} MB  |  Peak: {peak} MB  |  Private: {priv} MB",
+  "btn.copy_snapshot": "Copy Benchmark Snapshot",
+  "btn.trim_ram": "Trim RAM Now",
+  "check.show_hud": "Show Corner HUD (Ctrl+F9)",
+  "combo.corner": "Corner Anchor",
+  "corner.tl": "Top Left",
+  "corner.tr": "Top Right",
+  "corner.bl": "Bottom Left",
+  "corner.br": "Bottom Right",
+  "check.show_ram": "Show RAM & Peak row",
+  "check.show_low": "Show 1% Low FPS",
+  "check.show_ms": "Show Frame Time (ms)",
+  "slider.opacity": "HUD Opacity",
+  "toast.copied": "Benchmark snapshot copied to clipboard!",
+  "toast.copy_failed": "Copy failed: {err}",
+  "toast.trim_queued": "Background RAM trim queued!",
+  "toast.hud_shown": "Performance HUD shown",
+  "toast.hud_hidden": "Performance HUD hidden",
+  "err.clipboard_busy": "clipboard busy",
+  "err.cooldown": "cooldown"
+}

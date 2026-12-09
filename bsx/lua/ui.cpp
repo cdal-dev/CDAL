@@ -16,6 +16,8 @@ namespace {
 constexpr std::size_t ui_max_panels_per_script = 4;
 constexpr std::size_t ui_max_panels_per_script_v9 = 8;
 constexpr std::size_t ui_max_text_bytes = 127;
+constexpr std::size_t ui_max_overflow_text_bytes = 512;
+constexpr std::size_t ui_max_overflow_items_bytes = 2048;
 constexpr std::size_t ui_max_category_bytes = 63;
 constexpr std::size_t ui_action_queue_limit = 64;
 constexpr char ui_list_sep = '\x1F';
@@ -32,10 +34,21 @@ struct CleanText {
     std::string_view view() const noexcept { return {data, len}; }
 };
 
+struct CleanLongText {
+    char data[ui_max_overflow_text_bytes + 1]{};
+    std::size_t len = 0;
+    char prefix[128]{};
+    std::size_t prefix_len = 0;
+    bool needs_overflow = false;
+};
+
 struct CleanItems {
     char data[BSX_LUA_UI_MAX_ITEMS]{};
     std::size_t len = 0;
+    char all_data[ui_max_overflow_items_bytes + 1]{};
+    std::size_t all_len = 0;
     int32_t count = 0;
+    bool needs_overflow = false;
 };
 
 Script& self(lua_State* L) {
@@ -118,12 +131,55 @@ CleanText clean_ui_multiline_string(lua_State* L, int idx, std::size_t max_len) 
     return out;
 }
 
+std::size_t utf8_clamp_len(const char* data, std::size_t len, std::size_t max_bytes) noexcept {
+    if (len <= max_bytes) return len;
+    std::size_t n = max_bytes;
+    while (n > 0 && (static_cast<unsigned char>(data[n]) & 0xC0u) == 0x80u) --n;
+    return n;
+}
+
+CleanLongText clean_ui_long_string(lua_State* L, int idx, std::size_t max_len, bool nonempty, bool keep_newlines) {
+    std::size_t len = 0;
+    const char* raw = luaL_checklstring(L, idx, &len);
+    if (nonempty && len == 0) luaL_error(L, "UI label must be nonempty");
+    if (len > max_len) luaL_error(L, "UI string exceeds %zu bytes", max_len);
+    if (len && std::memchr(raw, 0, len)) luaL_error(L, "UI string cannot contain NUL");
+    CleanLongText out;
+    std::size_t dst = 0;
+    bool has_nl = false;
+    for (std::size_t i = 0; i < len; ++i) {
+        const unsigned char ch = static_cast<unsigned char>(raw[i]);
+        if (keep_newlines) {
+            if (ch == '\r') continue;
+            if (ch == '\n') { out.data[dst++] = '\n'; has_nl = true; }
+            else if (ch >= 32) out.data[dst++] = static_cast<char>(ch);
+            else out.data[dst++] = ' ';
+        } else {
+            out.data[dst++] = ch < 32 ? ' ' : static_cast<char>(ch);
+        }
+    }
+    out.len = dst;
+    out.data[dst] = 0;
+    if (nonempty && out.len == 0) luaL_error(L, "UI label must be nonempty");
+
+    const std::size_t p_len = utf8_clamp_len(out.data, out.len, ui_max_text_bytes);
+    out.prefix_len = p_len;
+    for (std::size_t i = 0; i < p_len; ++i) {
+        const unsigned char ch = static_cast<unsigned char>(out.data[i]);
+        out.prefix[i] = ch < 32 ? ' ' : static_cast<char>(ch);
+    }
+    out.prefix[p_len] = 0;
+    out.needs_overflow = (out.len > ui_max_text_bytes) || (keep_newlines && has_nl);
+    return out;
+}
+
 CleanItems clean_ui_table_headers(lua_State* L, int idx, int32_t max_cols) {
     luaL_checktype(L, idx, LUA_TTABLE);
     const std::size_t n = lua_objlen(L, idx);
     if (n > static_cast<std::size_t>(max_cols))
         luaL_error(L, "table headers exceed column count (%d)", max_cols);
     CleanItems out;
+    bool prefix_full = false;
     for (std::size_t i = 1; i <= n; ++i) {
         lua_rawgeti(L, idx, static_cast<int>(i));
         if (lua_type(L, -1) != LUA_TSTRING) {
@@ -140,19 +196,27 @@ CleanItems clean_ui_table_headers(lua_State* L, int idx, int32_t max_cols) {
             raw = " ";
             hlen = 1;
         }
-        if (out.len + hlen + 2 > BSX_LUA_UI_MAX_ITEMS) {
+        if (out.all_len + hlen + 2 > ui_max_overflow_items_bytes) {
             lua_pop(L, 1);
-            luaL_error(L, "table headers exceed %d bytes", BSX_LUA_UI_MAX_ITEMS - 2);
+            luaL_error(L, "table headers exceed %zu bytes", ui_max_overflow_items_bytes - 2);
         }
         for (std::size_t j = 0; j < hlen; ++j) {
-            out.data[out.len + j] = static_cast<unsigned char>(raw[j]) < 32 ? ' ' : raw[j];
+            out.all_data[out.all_len + j] = static_cast<unsigned char>(raw[j]) < 32 ? ' ' : raw[j];
         }
-        out.data[out.len + hlen] = 0;
-        out.len += hlen + 1;
+        out.all_data[out.all_len + hlen] = 0;
+        if (!prefix_full && out.len + hlen + 2 <= BSX_LUA_UI_MAX_ITEMS) {
+            std::memcpy(out.data + out.len, out.all_data + out.all_len, hlen + 1);
+            out.len += hlen + 1;
+        } else {
+            prefix_full = true;
+            out.needs_overflow = true;
+        }
+        out.all_len += hlen + 1;
         ++out.count;
         lua_pop(L, 1);
     }
     out.data[out.len] = 0;
+    out.all_data[out.all_len] = 0;
     return out;
 }
 
@@ -161,6 +225,7 @@ CleanItems clean_ui_items(lua_State* L, int idx) {
     const std::size_t n = lua_objlen(L, idx);
     if (n == 0 || n > 64) luaL_error(L, "combo requires 1..64 items");
     CleanItems out;
+    bool prefix_full = false;
     for (std::size_t i = 1; i <= n; ++i) {
         lua_rawgeti(L, idx, static_cast<int>(i));
         if (lua_type(L, -1) != LUA_TSTRING) {
@@ -173,19 +238,27 @@ CleanItems clean_ui_items(lua_State* L, int idx) {
             lua_pop(L, 1);
             luaL_error(L, "combo item must be nonempty, NUL-free and <= 127 bytes");
         }
-        if (out.len + ilen + 2 > BSX_LUA_UI_MAX_ITEMS) {
+        if (out.all_len + ilen + 2 > ui_max_overflow_items_bytes) {
             lua_pop(L, 1);
-            luaL_error(L, "combo items exceed %d bytes", BSX_LUA_UI_MAX_ITEMS - 2);
+            luaL_error(L, "combo items exceed %zu bytes", ui_max_overflow_items_bytes - 2);
         }
         for (std::size_t j = 0; j < ilen; ++j) {
-            out.data[out.len + j] = static_cast<unsigned char>(raw[j]) < 32 ? ' ' : raw[j];
+            out.all_data[out.all_len + j] = static_cast<unsigned char>(raw[j]) < 32 ? ' ' : raw[j];
         }
-        out.data[out.len + ilen] = 0;
-        out.len += ilen + 1;
+        out.all_data[out.all_len + ilen] = 0;
+        if (!prefix_full && out.len + ilen + 2 <= BSX_LUA_UI_MAX_ITEMS) {
+            std::memcpy(out.data + out.len, out.all_data + out.all_len, ilen + 1);
+            out.len += ilen + 1;
+        } else {
+            prefix_full = true;
+            out.needs_overflow = true;
+        }
+        out.all_len += ilen + 1;
         ++out.count;
         lua_pop(L, 1);
     }
     out.data[out.len] = 0;
+    out.all_data[out.all_len] = 0;
     return out;
 }
 
@@ -270,6 +343,10 @@ struct NewWidgetSpec {
     std::size_t text_len = 0;
     const char* items_nul = nullptr;
     std::size_t items_len = 0;
+    const char* overflow_single = nullptr;
+    std::size_t overflow_single_len = 0;
+    const char* overflow_items_nul = nullptr;
+    std::size_t overflow_items_len = 0;
 };
 
 float clamp01(float v) noexcept {
@@ -409,6 +486,14 @@ __declspec(noinline) const char* create_panel_locked(Script& s, const CleanText&
     return nullptr;
 }
 
+__declspec(noinline) bool set_title_locked(Script& s, const UiPanelRef& ref, const CleanText& title) {
+    std::lock_guard<std::mutex> lock(s.owner.ui_mutex);
+    auto* p = find_panel_locked(s.owner, ref);
+    if (!p) return false;
+    p->title.assign(title.data, title.len);
+    return true;
+}
+
 __declspec(noinline) bool set_hud_locked(Script& s, const UiPanelRef& ref, const HudConfigSpec& hud) {
     std::lock_guard<std::mutex> lock(s.owner.ui_mutex);
     auto* p = find_panel_locked(s.owner, ref);
@@ -438,6 +523,19 @@ __declspec(noinline) bool set_theme_locked(Script& s, const UiPanelRef& ref, con
     return true;
 }
 
+void unpack_nul_items(const char* nul_buf, std::size_t nul_len, std::vector<std::string>& out) {
+    out.clear();
+    if (!nul_buf || nul_len == 0) return;
+    std::size_t pos = 0;
+    while (pos < nul_len) {
+        const void* zero = std::memchr(nul_buf + pos, 0, nul_len - pos);
+        const std::size_t end = zero ? static_cast<std::size_t>(static_cast<const char*>(zero) - nul_buf) : nul_len;
+        if (end == pos) break;
+        out.emplace_back(nul_buf + pos, end - pos);
+        pos = end + 1;
+    }
+}
+
 __declspec(noinline) const char* add_widget_locked(Script& s, const UiPanelRef& ref,
                                                    const NewWidgetSpec& spec, uint64_t& id_out) {
     std::lock_guard<std::mutex> lock(s.owner.ui_mutex);
@@ -460,6 +558,13 @@ __declspec(noinline) const char* add_widget_locked(Script& s, const UiPanelRef& 
     if (spec.label && spec.label_len) w.label.assign(spec.label, spec.label_len);
     if (spec.text_value && spec.text_len) w.text_value.assign(spec.text_value, spec.text_len);
     if (spec.items_nul && spec.items_len) w.items_nul.assign(spec.items_nul, spec.items_len);
+    if (spec.overflow_single && spec.overflow_single_len) {
+        w.list_items.emplace_back(spec.overflow_single, spec.overflow_single_len);
+        w.list_version = 1;
+    } else if (spec.overflow_items_nul && spec.overflow_items_len) {
+        unpack_nul_items(spec.overflow_items_nul, spec.overflow_items_len, w.list_items);
+        if (!w.list_items.empty()) w.list_version = 1;
+    }
     p->widgets.push_back(std::move(w));
     return nullptr;
 }
@@ -651,47 +756,109 @@ __declspec(noinline) const char* set_listbox_items_locked(
     return nullptr;
 }
 
-__declspec(noinline) bool is_listbox_widget_locked(Script& s, const UiPanelRef& ref, uint64_t widget_id) {
+__declspec(noinline) bool widget_kind_and_cols_locked(
+    Script& s, const UiPanelRef& ref, uint64_t widget_id, uint32_t& kind_out, int32_t& cols_out) {
     std::lock_guard<std::mutex> lock(s.owner.ui_mutex);
     const auto* p = find_panel_locked(s.owner, ref);
     if (!p) return false;
     for (const auto& w : p->widgets) {
-        if (w.widget_id == widget_id) return w.kind == BSX_LUA_UI_LISTBOX;
+        if (w.widget_id == widget_id) {
+            kind_out = w.kind;
+            cols_out = w.int_value;
+            return true;
+        }
     }
     return false;
 }
 
-__declspec(noinline) bool set_text_locked(Script& s, const UiPanelRef& ref, uint64_t widget_id, const CleanText& text) {
+__declspec(noinline) const char* set_text_locked(
+    Script& s, const UiPanelRef& ref, uint64_t widget_id,
+    const char* raw, std::size_t raw_len, bool& updated_out) {
+    updated_out = false;
     std::lock_guard<std::mutex> lock(s.owner.ui_mutex);
     auto* p = find_panel_locked(s.owner, ref);
-    if (!p) return false;
+    if (!p) return nullptr;
     for (auto& w : p->widgets) {
-        if (w.widget_id == widget_id &&
-            w.kind != BSX_LUA_UI_SEPARATOR &&
-            w.kind != BSX_LUA_UI_SAME_LINE &&
-            w.kind != BSX_LUA_UI_END_SECTION &&
-            w.kind != BSX_LUA_UI_TAB_BAR &&
-            w.kind != BSX_LUA_UI_END_TAB_ITEM &&
-            w.kind != BSX_LUA_UI_END_TAB_BAR &&
-            w.kind != BSX_LUA_UI_END_TREE_NODE &&
-            w.kind != BSX_LUA_UI_TABLE_ROW &&
-            w.kind != BSX_LUA_UI_END_TABLE &&
-            w.kind != BSX_LUA_UI_END_CHILD &&
-            w.kind != BSX_LUA_UI_SET_WIDTH &&
-            w.kind != BSX_LUA_UI_PUSH_STYLE_COLOR &&
-            w.kind != BSX_LUA_UI_POP_STYLE_COLOR) {
-            if (w.kind == BSX_LUA_UI_PROGRESS) {
-                w.text_value.assign(text.data, text.len);
-                return true;
-            }
-            if (w.kind == BSX_LUA_UI_TEXT || w.kind == BSX_LUA_UI_COLORED_TEXT || text.len > 0) {
-                w.label.assign(text.data, text.len);
-                return true;
-            }
-            return false;
+        if (w.widget_id != widget_id) continue;
+        if (w.kind == BSX_LUA_UI_SEPARATOR ||
+            w.kind == BSX_LUA_UI_SAME_LINE ||
+            w.kind == BSX_LUA_UI_END_SECTION ||
+            w.kind == BSX_LUA_UI_TAB_BAR ||
+            w.kind == BSX_LUA_UI_END_TAB_ITEM ||
+            w.kind == BSX_LUA_UI_END_TAB_BAR ||
+            w.kind == BSX_LUA_UI_END_TREE_NODE ||
+            w.kind == BSX_LUA_UI_TABLE_ROW ||
+            w.kind == BSX_LUA_UI_END_TABLE ||
+            w.kind == BSX_LUA_UI_END_CHILD ||
+            w.kind == BSX_LUA_UI_SET_WIDTH ||
+            w.kind == BSX_LUA_UI_PUSH_STYLE_COLOR ||
+            w.kind == BSX_LUA_UI_POP_STYLE_COLOR) {
+            return nullptr;
         }
+        if (w.kind == BSX_LUA_UI_TOOLTIP) {
+            std::string full;
+            full.reserve(raw_len);
+            bool has_nl = false;
+            for (std::size_t i = 0; i < raw_len; ++i) {
+                const unsigned char ch = static_cast<unsigned char>(raw[i]);
+                if (ch == '\r') continue;
+                if (ch == '\n') { full.push_back('\n'); has_nl = true; }
+                else if (ch >= 32) full.push_back(static_cast<char>(ch));
+                else full.push_back(' ');
+            }
+            if (full.empty()) return nullptr;
+            const std::size_t p_len = utf8_clamp_len(full.data(), full.size(), ui_max_text_bytes);
+            w.label.resize(p_len);
+            for (std::size_t i = 0; i < p_len; ++i) {
+                const unsigned char ch = static_cast<unsigned char>(full[i]);
+                w.label[i] = ch < 32 ? ' ' : static_cast<char>(ch);
+            }
+            if (full.size() > ui_max_text_bytes || has_nl) {
+                w.list_items.clear();
+                w.list_items.push_back(std::move(full));
+                ++w.list_version;
+            } else if (!w.list_items.empty()) {
+                w.list_items.clear();
+                ++w.list_version;
+            }
+            updated_out = true;
+            return nullptr;
+        }
+        if (w.kind == BSX_LUA_UI_TEXT || w.kind == BSX_LUA_UI_COLORED_TEXT) {
+            std::string full(raw_len, '\0');
+            for (std::size_t i = 0; i < raw_len; ++i) {
+                full[i] = static_cast<unsigned char>(raw[i]) < 32 ? ' ' : raw[i];
+            }
+            const std::size_t p_len = utf8_clamp_len(full.data(), full.size(), ui_max_text_bytes);
+            w.label.assign(full.data(), p_len);
+            if (full.size() > ui_max_text_bytes) {
+                w.list_items.clear();
+                w.list_items.push_back(std::move(full));
+                ++w.list_version;
+            } else if (!w.list_items.empty()) {
+                w.list_items.clear();
+                ++w.list_version;
+            }
+            updated_out = true;
+            return nullptr;
+        }
+        if (raw_len > ui_max_text_bytes) return "UI string exceeds 127 bytes";
+        std::string clean(raw_len, '\0');
+        for (std::size_t i = 0; i < raw_len; ++i) {
+            clean[i] = static_cast<unsigned char>(raw[i]) < 32 ? ' ' : raw[i];
+        }
+        if (w.kind == BSX_LUA_UI_PROGRESS) {
+            w.text_value = std::move(clean);
+            updated_out = true;
+            return nullptr;
+        }
+        if (!clean.empty()) {
+            w.label = std::move(clean);
+            updated_out = true;
+        }
+        return nullptr;
     }
-    return false;
+    return nullptr;
 }
 
 __declspec(noinline) const char* set_value_locked(
@@ -763,16 +930,37 @@ __declspec(noinline) const char* set_value_locked(
 
 __declspec(noinline) const char* set_items_locked(
     Script& s, const UiPanelRef& ref, uint64_t widget_id, const CleanItems& items,
-    bool have_idx, int32_t new_zero_idx, bool& updated_out) {
+    bool have_idx, int32_t new_zero_idx, bool for_table, bool& updated_out) {
     updated_out = false;
     std::lock_guard<std::mutex> lock(s.owner.ui_mutex);
     auto* p = find_panel_locked(s.owner, ref);
     if (!p) return nullptr;
     for (auto& w : p->widgets) {
         if (w.widget_id != widget_id) continue;
-        if (w.kind != BSX_LUA_UI_COMBO) return "set_items requires a combo widget";
+        if (for_table) {
+            if (w.kind != BSX_LUA_UI_BEGIN_TABLE) return "set_items requires a table widget";
+            w.items_nul.assign(items.data, items.len + 1);
+            w.item_count = items.count;
+            if (items.needs_overflow) {
+                unpack_nul_items(items.all_data, items.all_len, w.list_items);
+                ++w.list_version;
+            } else if (!w.list_items.empty()) {
+                w.list_items.clear();
+                ++w.list_version;
+            }
+            updated_out = true;
+            break;
+        }
+        if (w.kind != BSX_LUA_UI_COMBO) return "set_items requires a combo, listbox, or table widget";
         w.items_nul.assign(items.data, items.len + 1);
         w.item_count = items.count;
+        if (items.needs_overflow) {
+            unpack_nul_items(items.all_data, items.all_len, w.list_items);
+            ++w.list_version;
+        } else if (!w.list_items.empty()) {
+            w.list_items.clear();
+            ++w.list_version;
+        }
         if (have_idx) {
             w.int_value = new_zero_idx;
         } else if (w.int_value < 0 || w.int_value >= w.item_count) {
@@ -842,11 +1030,15 @@ int panel_text(lua_State* L) {
     const auto ref = *check_panel_ref(L);
     auto& s = self(L);
     if (s.stopping) return luaL_error(L, "script is stopping");
-    const auto text = clean_ui_string(L, 2, ui_max_text_bytes, false);
+    const auto text = clean_ui_long_string(L, 2, ui_max_overflow_text_bytes, false, false);
     NewWidgetSpec spec{};
     spec.kind = BSX_LUA_UI_TEXT;
-    spec.label = text.data;
-    spec.label_len = text.len;
+    spec.label = text.prefix;
+    spec.label_len = text.prefix_len;
+    if (text.needs_overflow) {
+        spec.overflow_single = text.data;
+        spec.overflow_single_len = text.len;
+    }
     uint64_t id = 0;
     const char* err = add_widget_locked(s, ref, spec, id);
     if (err) return luaL_error(L, "%s", err);
@@ -1014,6 +1206,10 @@ int panel_combo(lua_State* L) {
     spec.label_len = label.len;
     spec.items_nul = items.data;
     spec.items_len = items.len + 1;
+    if (items.needs_overflow) {
+        spec.overflow_items_nul = items.all_data;
+        spec.overflow_items_len = items.all_len + 1;
+    }
     spec.callback_ref = cb_ref;
     uint64_t id = 0;
     const char* err = add_widget_locked(s, ref, spec, id);
@@ -1223,11 +1419,15 @@ int panel_tooltip(lua_State* L) {
     const auto ref = *check_panel_ref(L);
     auto& s = self(L);
     if (s.stopping) return luaL_error(L, "script is stopping");
-    const auto txt = clean_ui_string(L, 2, ui_max_text_bytes, true);
+    const auto txt = clean_ui_long_string(L, 2, ui_max_overflow_text_bytes, true, true);
     NewWidgetSpec spec{};
     spec.kind = BSX_LUA_UI_TOOLTIP;
-    spec.label = txt.data;
-    spec.label_len = txt.len;
+    spec.label = txt.prefix;
+    spec.label_len = txt.prefix_len;
+    if (txt.needs_overflow) {
+        spec.overflow_single = txt.data;
+        spec.overflow_single_len = txt.len;
+    }
     uint64_t id = 0;
     const char* err = add_widget_locked(s, ref, spec, id);
     if (err) return luaL_error(L, "%s", err);
@@ -1397,6 +1597,10 @@ int panel_begin_table(lua_State* L) {
     if (headers.count > 0) {
         spec.items_nul = headers.data;
         spec.items_len = headers.len + 1;
+        if (headers.needs_overflow) {
+            spec.overflow_items_nul = headers.all_data;
+            spec.overflow_items_len = headers.all_len + 1;
+        }
     }
     uint64_t id = 0;
     const char* err = add_widget_locked(s, ref, spec, id);
@@ -1454,11 +1658,15 @@ int panel_colored_text(lua_State* L) {
     const auto ref = *check_panel_ref(L);
     auto& s = self(L);
     if (s.stopping) return luaL_error(L, "script is stopping");
-    const auto txt = clean_ui_string(L, 2, ui_max_text_bytes, false);
+    const auto txt = clean_ui_long_string(L, 2, ui_max_overflow_text_bytes, false, false);
     NewWidgetSpec spec{};
     spec.kind = BSX_LUA_UI_COLORED_TEXT;
-    spec.label = txt.data;
-    spec.label_len = txt.len;
+    spec.label = txt.prefix;
+    spec.label_len = txt.prefix_len;
+    if (txt.needs_overflow) {
+        spec.overflow_single = txt.data;
+        spec.overflow_single_len = txt.len;
+    }
     if (lua_gettop(L) >= 3 && lua_type(L, 3) == LUA_TNUMBER) {
         double vals[4]{1.0, 1.0, 1.0, 1.0};
         bool over1 = false;
@@ -1530,8 +1738,15 @@ int panel_set_text(lua_State* L) {
     auto& s = self(L);
     if (s.stopping) return luaL_error(L, "script is stopping");
     const uint64_t widget_id = check_widget_id(L, 2);
-    const auto text = clean_ui_string(L, 3, ui_max_text_bytes, false);
-    const bool updated = set_text_locked(s, ref, widget_id, text);
+    std::size_t raw_len = 0;
+    const char* raw = luaL_checklstring(L, 3, &raw_len);
+    if (raw_len > ui_max_overflow_text_bytes)
+        return luaL_error(L, "UI string exceeds %zu bytes", ui_max_overflow_text_bytes);
+    if (raw_len && std::memchr(raw, 0, raw_len))
+        return luaL_error(L, "UI string cannot contain NUL");
+    bool updated = false;
+    const char* err = set_text_locked(s, ref, widget_id, raw, raw_len, updated);
+    if (err) return luaL_error(L, "%s", err);
     lua_pushboolean(L, updated ? 1 : 0);
     return 1;
 }
@@ -1735,7 +1950,10 @@ int panel_set_items(lua_State* L) {
     if (s.stopping) return luaL_error(L, "script is stopping");
     const uint64_t widget_id = check_widget_id(L, 2);
     luaL_checktype(L, 3, LUA_TTABLE);
-    if (is_listbox_widget_locked(s, ref, widget_id)) {
+    uint32_t kind = 0;
+    int32_t cols = 0;
+    const bool found = widget_kind_and_cols_locked(s, ref, widget_id, kind, cols);
+    if (found && kind == BSX_LUA_UI_LISTBOX) {
         bool have_idx = false;
         int32_t sel_1based = 0;
         if (lua_gettop(L) >= 4 && !lua_isnil(L, 4)) {
@@ -1754,6 +1972,14 @@ int panel_set_items(lua_State* L) {
         lua_pushboolean(L, updated ? 1 : 0);
         return 1;
     }
+    if (found && kind == BSX_LUA_UI_BEGIN_TABLE) {
+        const auto headers = clean_ui_table_headers(L, 3, cols > 0 ? cols : 8);
+        bool updated = false;
+        const char* err = set_items_locked(s, ref, widget_id, headers, false, 0, true, updated);
+        if (err) return luaL_error(L, "%s", err);
+        lua_pushboolean(L, updated ? 1 : 0);
+        return 1;
+    }
     const auto items = clean_ui_items(L, 3);
     bool have_idx = false;
     int32_t zero_idx = 0;
@@ -1768,9 +1994,18 @@ int panel_set_items(lua_State* L) {
         zero_idx = static_cast<int32_t>(didx) - 1;
     }
     bool updated = false;
-    const char* err = set_items_locked(s, ref, widget_id, items, have_idx, zero_idx, updated);
+    const char* err = set_items_locked(s, ref, widget_id, items, have_idx, zero_idx, false, updated);
     if (err) return luaL_error(L, "%s", err);
     lua_pushboolean(L, updated ? 1 : 0);
+    return 1;
+}
+
+int panel_set_title(lua_State* L) {
+    const auto ref = *check_panel_ref(L);
+    auto& s = self(L);
+    if (s.stopping) return luaL_error(L, "script is stopping");
+    const auto title = clean_ui_string(L, 2, ui_max_text_bytes, true);
+    lua_pushboolean(L, set_title_locked(s, ref, title) ? 1 : 0);
     return 1;
 }
 
@@ -1879,6 +2114,7 @@ void register_panel_type(lua_State* L) {
             {"set_text", panel_set_text},
             {"set_value", panel_set_value},
             {"set_items", panel_set_items},
+            {"set_title", panel_set_title},
             {"set_hud", panel_set_hud},
             {"clear", panel_clear},
             {"remove", panel_remove},
@@ -2745,8 +2981,29 @@ int draw_measure_text(lua_State* L) {
     for (std::size_t i = 0; i < sv.size(); ++i) {
         const unsigned char ch = static_cast<unsigned char>(sv[i]);
         if (ch >= 0x80u && ch < 0xC0u) continue; // UTF-8 continuation byte
+        uint32_t cp = ch;
+        if (ch >= 0xE0u && ch < 0xF0u && i + 2 < sv.size()) {
+            const unsigned char b1 = static_cast<unsigned char>(sv[i + 1]);
+            const unsigned char b2 = static_cast<unsigned char>(sv[i + 2]);
+            if ((b1 & 0xC0u) == 0x80u && (b2 & 0xC0u) == 0x80u) {
+                cp = ((ch & 0x0Fu) << 12) | ((b1 & 0x3Fu) << 6) | (b2 & 0x3Fu);
+            }
+        }
+        const bool is_wide_cjk =
+            (cp >= 0x1100u && cp <= 0x115Fu) ||
+            (cp >= 0x2E80u && cp <= 0x303Eu) ||
+            (cp >= 0x3040u && cp <= 0x33FFu) ||
+            (cp >= 0x3400u && cp <= 0x4DBFu) ||
+            (cp >= 0x4E00u && cp <= 0x9FFFu) ||
+            (cp >= 0xAC00u && cp <= 0xD7AFu) ||
+            (cp >= 0xF900u && cp <= 0xFAFFu) ||
+            (cp >= 0xFE30u && cp <= 0xFE6Fu) ||
+            (cp >= 0xFF00u && cp <= 0xFF60u) ||
+            (cp >= 0xFFE0u && cp <= 0xFFE6u);
         double mult = 1.0;
-        if (fid != BSX_LUA_FONT_MONO) {
+        if (is_wide_cjk) {
+            mult = 1.9;
+        } else if (fid != BSX_LUA_FONT_MONO) {
             if (ch >= 0xC0u) {
                 mult = 1.18;
             } else if (ch == ' ' || ch == 'i' || ch == 'l' || ch == 'I' || ch == 'j' || ch == 't' || ch == 'f' ||
@@ -2965,18 +3222,97 @@ int draw_world_sphere(lua_State* L) {
     return 1;
 }
 
+struct McmStringsRow {
+    const char* code;
+    const char* option;
+    const char* default_item;
+    const char* reset;
+    const char* save;
+    const char* saved;
+    const char* save_failed;
+};
+
+constexpr McmStringsRow kMcmStrings[15] = {
+    {"ENG", "Option {n}", "Default", "Reset Defaults", "Save INI", "Saved {title} settings", "Save failed: {err}"},
+    {"GER", "Option {n}", "Standard", "Standardwerte", "INI speichern", "Einstellungen f\xC3\xBCr {title} gespeichert", "Speichern fehlgeschlagen: {err}"},
+    {"FRE", "Option {n}", "Par d\xC3\xA9""faut", "R\xC3\xA9initialiser", "Enregistrer INI", "Param\xC3\xA8tres de {title} enregistr\xC3\xA9s", "\xC3\x89""chec de l'enregistrement : {err}"},
+    {"SPA-ES", "Opci\xC3\xB3n {n}", "Predeterminado", "Restablecer", "Guardar INI", "Ajustes de {title} guardados", "Error al guardar: {err}"},
+    {"SPA-MX", "Opci\xC3\xB3n {n}", "Predeterminado", "Restablecer", "Guardar INI", "Configuraci\xC3\xB3n de {title} guardada", "Error al guardar: {err}"},
+    {"ITA", "Opzione {n}", "Predefinito", "Ripristina", "Salva INI", "Impostazioni di {title} salvate", "Salvataggio non riuscito: {err}"},
+    {"POL", "Opcja {n}", "Domy\xC5\x9Blne", "Przywr\xC3\xB3\xC4\x87 domy\xC5\x9Blne", "Zapisz INI", "Zapisano ustawienia: {title}", "B\xC5\x82\xC4\x85""d zapisu: {err}"},
+    {"POR-BR", "Op\xC3\xA7\xC3\xA3o {n}", "Padr\xC3\xA3o", "Restaurar padr\xC3\xB5""es", "Salvar INI", "Configura\xC3\xA7\xC3\xB5""es de {title} salvas", "Falha ao salvar: {err}"},
+    {"RUS", "\xD0\x9F\xD0\xB0\xD1\x80\xD0\xB0\xD0\xBC\xD0\xB5\xD1\x82\xD1\x80 {n}", "\xD0\x9F\xD0\xBE \xD1\x83\xD0\xBC\xD0\xBE\xD0\xBB\xD1\x87\xD0\xB0\xD0\xBD\xD0\xB8\xD1\x8E", "\xD0\xA1\xD0\xB1\xD1\x80\xD0\xBE\xD1\x81\xD0\xB8\xD1\x82\xD1\x8C", "\xD0\xA1\xD0\xBE\xD1\x85\xD1\x80\xD0\xB0\xD0\xBD\xD0\xB8\xD1\x82\xD1\x8C INI", "\xD0\x9D\xD0\xB0\xD1\x81\xD1\x82\xD1\x80\xD0\xBE\xD0\xB9\xD0\xBA\xD0\xB8 {title} \xD1\x81\xD0\xBE\xD1\x85\xD1\x80\xD0\xB0\xD0\xBD\xD0\xB5\xD0\xBD\xD1\x8B", "\xD0\x9E\xD1\x88\xD0\xB8\xD0\xB1\xD0\xBA\xD0\xB0 \xD1\x81\xD0\xBE\xD1\x85\xD1\x80\xD0\xB0\xD0\xBD\xD0\xB5\xD0\xBD\xD0\xB8\xD1\x8F: {err}"},
+    {"TUR", "Se\xC3\xA7""enek {n}", "Varsay\xC4\xB1lan", "Varsay\xC4\xB1lanlar\xC4\xB1 S\xC4\xB1""f\xC4\xB1rla", "INI Kaydet", "{title} ayarlar\xC4\xB1 kaydedildi", "Kaydetme ba\xC5\x9F""ar\xC4\xB1s\xC4\xB1z: {err}"},
+    {"JPN", "\xE3\x82\xAA\xE3\x83\x97\xE3\x82\xB7\xE3\x83\xA7\xE3\x83\xB3 {n}", "\xE3\x83\x87\xE3\x83\x95\xE3\x82\xA9\xE3\x83\xAB\xE3\x83\x88", "\xE3\x83\x87\xE3\x83\x95\xE3\x82\xA9\xE3\x83\xAB\xE3\x83\x88\xE3\x81\xAB\xE6\x88\xBB\xE3\x81\x99", "INI\xE3\x82\x92\xE4\xBF\x9D\xE5\xAD\x98", "{title} \xE3\x81\xAE\xE8\xA8\xAD\xE5\xAE\x9A\xE3\x82\x92\xE4\xBF\x9D\xE5\xAD\x98\xE3\x81\x97\xE3\x81\xBE\xE3\x81\x97\xE3\x81\x9F", "\xE4\xBF\x9D\xE5\xAD\x98\xE3\x81\xAB\xE5\xA4\xB1\xE6\x95\x97\xE3\x81\x97\xE3\x81\xBE\xE3\x81\x97\xE3\x81\x9F: {err}"},
+    {"KOR", "\xEC\x98\xB5\xEC\x85\x98 {n}", "\xEA\xB8\xB0\xEB\xB3\xB8\xEA\xB0\x92", "\xEA\xB8\xB0\xEB\xB3\xB8\xEA\xB0\x92 \xEB\xB3\xB5\xEC\x9B\x90", "INI \xEC\xA0\x80\xEC\x9E\xA5", "{title} \xEC\x84\xA4\xEC\xA0\x95\xEC\x9D\xB4 \xEC\xA0\x80\xEC\x9E\xA5\xEB\x90\x98\xEC\x97\x88\xEC\x8A\xB5\xEB\x8B\x88\xEB\x8B\xA4", "\xEC\xA0\x80\xEC\x9E\xA5 \xEC\x8B\xA4\xED\x8C\xA8: {err}"},
+    {"ZHO-CN", "\xE9\x80\x89\xE9\xA1\xB9 {n}", "\xE9\xBB\x98\xE8\xAE\xA4", "\xE6\x81\xA2\xE5\xA4\x8D\xE9\xBB\x98\xE8\xAE\xA4", "\xE4\xBF\x9D\xE5\xAD\x98 INI", "\xE5\xB7\xB2\xE4\xBF\x9D\xE5\xAD\x98 {title} \xE8\xAE\xBE\xE7\xBD\xAE", "\xE4\xBF\x9D\xE5\xAD\x98\xE5\xA4\xB1\xE8\xB4\xA5\xEF\xBC\x9A{err}"},
+    {"ZHO-TW", "\xE9\x81\xB8\xE9\xA0\x85 {n}", "\xE9\xA0\x90\xE8\xA8\xAD", "\xE9\x87\x8D\xE8\xA8\xAD\xE9\xA0\x90\xE8\xA8\xAD\xE5\x80\xBC", "\xE5\x84\xB2\xE5\xAD\x98 INI", "\xE5\xB7\xB2\xE5\x84\xB2\xE5\xAD\x98 {title} \xE8\xA8\xAD\xE5\xAE\x9A", "\xE5\x84\xB2\xE5\xAD\x98\xE5\xA4\xB1\xE6\x95\x97\xEF\xBC\x9A{err}"},
+    {"ARA", "\xD8\xA7\xD9\x84\xD8\xAE\xD9\x8A\xD8\xA7\xD8\xB1 {n}", "\xD8\xA7\xD9\x81\xD8\xAA\xD8\xB1\xD8\xA7\xD8\xB6\xD9\x8A", "\xD8\xA5\xD8\xB9\xD8\xA7\xD8\xAF\xD8\xA9 \xD8\xA7\xD9\x84\xD8\xA7\xD9\x81\xD8\xAA\xD8\xB1\xD8\xA7\xD8\xB6\xD9\x8A", "\xD8\xAD\xD9\x81\xD8\xB8 INI", "\xD8\xAA\xD9\x85 \xD8\xAD\xD9\x81\xD8\xB8 \xD8\xA5\xD8\xB9\xD8\xAF\xD8\xA7\xD8\xAF\xD8\xA7\xD8\xAA {title}", "\xD9\x81\xD8\xB4\xD9\x84 \xD8\xA7\xD9\x84\xD8\xAD\xD9\x81\xD8\xB8: {err}"},
+};
+
+void push_mcm_l10n_table(lua_State* L) {
+    lua_createtable(L, 0, 15);
+    for (const auto& row : kMcmStrings) {
+        lua_createtable(L, 0, 6);
+        lua_pushstring(L, row.option);       lua_setfield(L, -2, "option");
+        lua_pushstring(L, row.default_item); lua_setfield(L, -2, "default_item");
+        lua_pushstring(L, row.reset);        lua_setfield(L, -2, "reset");
+        lua_pushstring(L, row.save);         lua_setfield(L, -2, "save");
+        lua_pushstring(L, row.saved);        lua_setfield(L, -2, "saved");
+        lua_pushstring(L, row.save_failed);  lua_setfield(L, -2, "save_failed");
+        lua_setfield(L, -2, row.code);
+    }
+}
+
 const char kMcmLuaBuilder[] = R"lua(
-local bsx = ...
-return function(title_or_opts, schema)
-    local opts = type(title_or_opts) == "table" and title_or_opts or { title = title_or_opts }
-    assert(type(opts.title) == "string" and #opts.title > 0, "bsx.ui.mcm requires a non-empty title")
-    assert(type(schema) == "table", "bsx.ui.mcm requires a schema array")
-    local def_section = type(opts.section) == "string" and #opts.section > 0 and opts.section or "Main"
-    local panel = opts.hud and bsx.ui.hud(opts.title, opts) or bsx.ui.panel(opts.title)
-    if type(opts.theme) == "table" and panel.set_theme then
-        pcall(panel.set_theme, panel, opts.theme)
+local bsx, mcm_l10n = ...
+local function clamp_utf8(s, max_b)
+    if #s <= max_b then return s end
+    local n = max_b
+    while n > 0 do
+        local b = string.byte(s, n + 1)
+        if not b or b < 128 or b >= 192 then break end
+        n = n - 1
     end
-    local values, items_by_key, open_sec = {}, {}, false
+    return string.sub(s, 1, n)
+end
+local function fmt_str(tmpl, vars)
+    return (string.gsub(tmpl, "{([%w_%.%-]+)}", function(k)
+        local v = vars[k]
+        if v == nil then return "{" .. k .. "}" end
+        return tostring(v)
+    end))
+end
+local function active_l10n(opts)
+    local lang = "ENG"
+    if bsx.i18n and bsx.i18n.language then
+        local ok, code = pcall(bsx.i18n.language)
+        if ok and type(code) == "string" then lang = code end
+    end
+    local base = mcm_l10n[lang] or mcm_l10n.ENG
+    local ov = type(opts.labels) == "table" and opts.labels or nil
+    return function(k, vars)
+        local tmpl = (ov and type(ov[k]) == "string" and ov[k]) or base[k] or mcm_l10n.ENG[k] or k
+        if vars then return fmt_str(tmpl, vars) end
+        return tmpl
+    end
+end
+return function(title_or_opts, schema)
+    local builder_fn = nil
+    if type(title_or_opts) == "function" then
+        builder_fn = title_or_opts
+        title_or_opts, schema = builder_fn()
+    end
+    local function normalize_args(t_or_o, sch)
+        local o = type(t_or_o) == "table" and t_or_o or { title = t_or_o }
+        assert(type(o.title) == "string" and #o.title > 0, "bsx.ui.mcm requires a non-empty title")
+        assert(type(sch) == "table", "bsx.ui.mcm requires a schema array")
+        return o, sch
+    end
+    local opts, cur_schema = normalize_args(title_or_opts, schema)
+    local panel = opts.hud and bsx.ui.hud(opts.title, opts) or bsx.ui.panel(opts.title)
+    local values, items_by_key = {}, {}
+
     local function apply_width(it)
         if type(it.width) == "number" and panel.set_next_width then
             pcall(panel.set_next_width, panel, it.width)
@@ -3001,99 +3337,6 @@ return function(title_or_opts, schema)
             pcall(cfg.set, sec, key, v)
         end
     end
-
-    for i = 1, #schema do
-        local it = schema[i]
-        local kind = type(it) == "table" and it.type or "text"
-        local sec = (type(it.section) == "string" and #it.section > 0) and it.section or def_section
-        local label = tostring(it.label or it.key or ("Option " .. i))
-        if kind == "section" then
-            if open_sec then panel:end_section() end
-            panel:section(label, it.open ~= false)
-            open_sec = true
-        elseif kind == "separator" then
-            panel:separator()
-        elseif kind == "text" then
-            panel:text(label)
-        elseif kind == "button" then
-            apply_width(it)
-            panel:button(label, function()
-                if type(it.on_click) == "function" then it.on_click() end
-            end)
-        elseif kind == "checkbox" then
-            local val = read_cfg(sec, it.key, kind, it.default == true)
-            if it.key then values[it.key] = val end
-            apply_width(it)
-            local wid = panel:checkbox(label, val == true, function(next_v)
-                if it.key then values[it.key] = next_v; write_cfg(sec, it.key, next_v) end
-                if type(it.on_change) == "function" then it.on_change(next_v) end
-            end)
-            if it.key then items_by_key[it.key] = { spec = it, sec = sec, wid = wid } end
-        elseif kind == "slider" then
-            local lo = tonumber(it.min) or 0
-            local hi = tonumber(it.max) or 10
-            local val = tonumber(read_cfg(sec, it.key, kind, tonumber(it.default) or lo)) or lo
-            if it.key then values[it.key] = val end
-            apply_width(it)
-            local wid = panel:slider(label, lo, hi, val, function(next_v)
-                if it.key then values[it.key] = next_v; write_cfg(sec, it.key, next_v) end
-                if type(it.on_change) == "function" then it.on_change(next_v) end
-            end)
-            if it.key then items_by_key[it.key] = { spec = it, sec = sec, wid = wid } end
-        elseif kind == "combo" then
-            local list = type(it.items) == "table" and it.items or { "Default" }
-            local idx = math.max(1, math.min(#list, math.floor(tonumber(read_cfg(sec, it.key, kind, it.default or 1)) or 1)))
-            if it.key then values[it.key] = idx end
-            apply_width(it)
-            local wid = panel:combo(label, list, idx, function(next_idx, text_v)
-                if it.key then values[it.key] = next_idx; write_cfg(sec, it.key, next_idx) end
-                if type(it.on_change) == "function" then it.on_change(next_idx, text_v) end
-            end)
-            if it.key then items_by_key[it.key] = { spec = it, sec = sec, wid = wid } end
-        elseif kind == "listbox" then
-            local list = type(it.items) == "table" and it.items or {}
-            local idx = #list > 0 and math.max(1, math.min(#list, math.floor(tonumber(read_cfg(sec, it.key, kind, it.default or 1)) or 1))) or 0
-            if it.key then values[it.key] = idx end
-            apply_width(it)
-            local wid = panel:listbox(label, list, {
-                selected = idx,
-                height = tonumber(it.height) or 200,
-                searchable = it.searchable ~= false,
-            }, function(next_idx, text_v, cat_v)
-                if it.key then values[it.key] = next_idx; write_cfg(sec, it.key, next_idx) end
-                if type(it.on_change) == "function" then it.on_change(next_idx, text_v, cat_v) end
-            end)
-            if it.key then items_by_key[it.key] = { spec = it, sec = sec, wid = wid } end
-        elseif kind == "hotkey" then
-            local chord = tostring(read_cfg(sec, it.key, kind, it.default or ""))
-            if it.key then values[it.key] = chord end
-            apply_width(it)
-            local wid = panel:hotkey(label, chord, function(next_c)
-                if it.key then values[it.key] = next_c; write_cfg(sec, it.key, next_c) end
-                if type(it.on_change) == "function" then it.on_change(next_c) end
-            end)
-            if it.key then items_by_key[it.key] = { spec = it, sec = sec, wid = wid } end
-        elseif kind == "input_text" then
-            local txt = tostring(read_cfg(sec, it.key, kind, it.default or ""))
-            if it.key then values[it.key] = txt end
-            apply_width(it)
-            local wid = panel:input_text(label, txt, function(next_t)
-                if it.key then values[it.key] = next_t; write_cfg(sec, it.key, next_t) end
-                if type(it.on_change) == "function" then it.on_change(next_t) end
-            end, { live = it.live == true })
-            if it.key then items_by_key[it.key] = { spec = it, sec = sec, wid = wid } end
-        elseif kind == "color" then
-            local cval = read_cfg(sec, it.key, kind, it.default or "#FFFFFFFF")
-            if it.key then values[it.key] = cval end
-            apply_width(it)
-            local wid = panel:color(label, cval, function(rgba, hex)
-                if it.key then values[it.key] = hex; write_cfg(sec, it.key, hex) end
-                if type(it.on_change) == "function" then it.on_change(rgba, hex) end
-            end)
-            if it.key then items_by_key[it.key] = { spec = it, sec = sec, wid = wid } end
-        end
-    end
-    if open_sec then panel:end_section() end
 
     local ctrl = { panel = panel }
     local function norm_color(v)
@@ -3172,17 +3415,154 @@ return function(title_or_opts, schema)
         if cfg and cfg.save then return cfg.save() end
         return nil, "config.save unavailable"
     end
-    panel:separator()
-    panel:button("Reset Defaults", ctrl.reset)
-    panel:same_line()
-    panel:button("Save INI", function()
-        local ok, err = ctrl.save()
-        if ok and bsx.ui.toast then
-            bsx.ui.toast("Saved " .. opts.title .. " settings", { level = "ok" })
-        elseif not ok and bsx.ui.toast then
-            bsx.ui.toast("Save failed: " .. tostring(err or "unavailable"), { level = "warn" })
+
+    local function populate(preserve_values)
+        local def_section = type(opts.section) == "string" and #opts.section > 0 and opts.section or "Main"
+        local tr = active_l10n(opts)
+        if type(opts.theme) == "table" and panel.set_theme then
+            pcall(panel.set_theme, panel, opts.theme)
         end
-    end)
+        items_by_key = {}
+        local open_sec = false
+        for i = 1, #cur_schema do
+            local it = cur_schema[i]
+            local kind = type(it) == "table" and it.type or "text"
+            local sec = (type(it.section) == "string" and #it.section > 0) and it.section or def_section
+            local label = tostring(it.label or it.key or tr("option", { n = i }))
+            if kind == "section" then
+                if open_sec then panel:end_section() end
+                panel:section(label, it.open ~= false)
+                open_sec = true
+            elseif kind == "separator" then
+                panel:separator()
+            elseif kind == "text" then
+                panel:text(label)
+            elseif kind == "button" then
+                apply_width(it)
+                panel:button(label, function()
+                    if type(it.on_click) == "function" then it.on_click() end
+                end)
+            elseif kind == "checkbox" then
+                local val = (preserve_values and it.key and values[it.key] ~= nil) and values[it.key] or read_cfg(sec, it.key, kind, it.default == true)
+                if it.key then values[it.key] = val end
+                apply_width(it)
+                local wid = panel:checkbox(label, val == true, function(next_v)
+                    if it.key then values[it.key] = next_v; write_cfg(sec, it.key, next_v) end
+                    if type(it.on_change) == "function" then it.on_change(next_v) end
+                end)
+                if it.key then items_by_key[it.key] = { spec = it, sec = sec, wid = wid } end
+            elseif kind == "slider" then
+                local lo = tonumber(it.min) or 0
+                local hi = tonumber(it.max) or 10
+                local raw_v = (preserve_values and it.key and values[it.key] ~= nil) and values[it.key] or read_cfg(sec, it.key, kind, tonumber(it.default) or lo)
+                local val = tonumber(raw_v) or lo
+                if it.key then values[it.key] = val end
+                apply_width(it)
+                local wid = panel:slider(label, lo, hi, val, function(next_v)
+                    if it.key then values[it.key] = next_v; write_cfg(sec, it.key, next_v) end
+                    if type(it.on_change) == "function" then it.on_change(next_v) end
+                end)
+                if it.key then items_by_key[it.key] = { spec = it, sec = sec, wid = wid } end
+            elseif kind == "combo" then
+                local list = type(it.items) == "table" and it.items or { tr("default_item") }
+                local raw_v = (preserve_values and it.key and values[it.key] ~= nil) and values[it.key] or read_cfg(sec, it.key, kind, it.default or 1)
+                local idx = math.max(1, math.min(#list, math.floor(tonumber(raw_v) or 1)))
+                if it.key then values[it.key] = idx end
+                apply_width(it)
+                local wid = panel:combo(label, list, idx, function(next_idx, text_v)
+                    if it.key then values[it.key] = next_idx; write_cfg(sec, it.key, next_idx) end
+                    if type(it.on_change) == "function" then it.on_change(next_idx, text_v) end
+                end)
+                if it.key then items_by_key[it.key] = { spec = it, sec = sec, wid = wid } end
+            elseif kind == "listbox" then
+                local list = type(it.items) == "table" and it.items or {}
+                local raw_v = (preserve_values and it.key and values[it.key] ~= nil) and values[it.key] or read_cfg(sec, it.key, kind, it.default or 1)
+                local idx = #list > 0 and math.max(1, math.min(#list, math.floor(tonumber(raw_v) or 1))) or 0
+                if it.key then values[it.key] = idx end
+                apply_width(it)
+                local wid = panel:listbox(label, list, {
+                    selected = idx,
+                    height = tonumber(it.height) or 200,
+                    searchable = it.searchable ~= false,
+                }, function(next_idx, text_v, cat_v)
+                    if it.key then values[it.key] = next_idx; write_cfg(sec, it.key, next_idx) end
+                    if type(it.on_change) == "function" then it.on_change(next_idx, text_v, cat_v) end
+                end)
+                if it.key then items_by_key[it.key] = { spec = it, sec = sec, wid = wid } end
+            elseif kind == "hotkey" then
+                local raw_v = (preserve_values and it.key and values[it.key] ~= nil) and values[it.key] or read_cfg(sec, it.key, kind, it.default or "")
+                local chord = tostring(raw_v)
+                if it.key then values[it.key] = chord end
+                apply_width(it)
+                local wid = panel:hotkey(label, chord, function(next_c)
+                    if it.key then values[it.key] = next_c; write_cfg(sec, it.key, next_c) end
+                    if type(it.on_change) == "function" then it.on_change(next_c) end
+                end)
+                if it.key then items_by_key[it.key] = { spec = it, sec = sec, wid = wid } end
+            elseif kind == "input_text" then
+                local raw_v = (preserve_values and it.key and values[it.key] ~= nil) and values[it.key] or read_cfg(sec, it.key, kind, it.default or "")
+                local txt = tostring(raw_v)
+                if it.key then values[it.key] = txt end
+                apply_width(it)
+                local wid = panel:input_text(label, txt, function(next_t)
+                    if it.key then values[it.key] = next_t; write_cfg(sec, it.key, next_t) end
+                    if type(it.on_change) == "function" then it.on_change(next_t) end
+                end, { live = it.live == true })
+                if it.key then items_by_key[it.key] = { spec = it, sec = sec, wid = wid } end
+            elseif kind == "color" then
+                local cval = (preserve_values and it.key and values[it.key] ~= nil) and values[it.key] or read_cfg(sec, it.key, kind, it.default or "#FFFFFFFF")
+                if it.key then values[it.key] = cval end
+                apply_width(it)
+                local wid = panel:color(label, cval, function(rgba, hex)
+                    if it.key then values[it.key] = hex; write_cfg(sec, it.key, hex) end
+                    if type(it.on_change) == "function" then it.on_change(rgba, hex) end
+                end)
+                if it.key then items_by_key[it.key] = { spec = it, sec = sec, wid = wid } end
+            end
+        end
+        if open_sec then panel:end_section() end
+        panel:separator()
+        panel:button(tr("reset"), ctrl.reset)
+        panel:same_line()
+        panel:button(tr("save"), function()
+            local ok, err = ctrl.save()
+            if ok and bsx.ui.toast then
+                bsx.ui.toast(clamp_utf8(tr("saved", { title = opts.title }), 159), { level = "ok" })
+            elseif not ok and bsx.ui.toast then
+                bsx.ui.toast(clamp_utf8(tr("save_failed", { err = tostring(err or "unavailable") }), 159), { level = "warn" })
+            end
+        end)
+    end
+
+    function ctrl.rebuild(next_title_or_opts, next_schema)
+        if not panel:active() then return false end
+        if next_title_or_opts ~= nil or next_schema ~= nil then
+            opts, cur_schema = normalize_args(next_title_or_opts ~= nil and next_title_or_opts or opts,
+                                              next_schema ~= nil and next_schema or cur_schema)
+        end
+        if panel.set_title then
+            panel:set_title(opts.title)
+        end
+        panel:clear()
+        populate(true)
+        return true
+    end
+
+    populate(false)
+
+    if builder_fn and bsx.on then
+        local handle = nil
+        handle = bsx.on("language_changed", function()
+            if not panel:active() then
+                if handle and handle.cancel then pcall(handle.cancel, handle) end
+                return
+            end
+            local next_o, next_s = builder_fn()
+            ctrl.rebuild(next_o, next_s)
+        end)
+        ctrl.language_handle = handle
+    end
+
     return ctrl
 end
 )lua";
@@ -3198,7 +3578,8 @@ void setup_ui_module(lua_State* L, int bsx_table) {
     lua_pushcfunction(L, ui_mouse); lua_setfield(L, -2, "mouse");
     if (luaL_loadbuffer(L, kMcmLuaBuilder, sizeof(kMcmLuaBuilder) - 1, "=bsx.ui.mcm") == 0) {
         lua_pushvalue(L, abs);
-        if (lua_pcall(L, 1, 1, 0) == 0) {
+        push_mcm_l10n_table(L);
+        if (lua_pcall(L, 2, 1, 0) == 0) {
             lua_setfield(L, -2, "mcm");
         } else {
             lua_pop(L, 1);
@@ -3259,7 +3640,10 @@ void deliver_ui_actions(Runtime& runtime) {
                         call = {p.script, w.callback_ref, act.kind, w.bool_value, w.float_value, w.int_value};
                         for (int ci = 0; ci < 4; ++ci) call.color[ci] = w.color[ci];
                         if (act.kind == BSX_LUA_UI_COMBO) {
-                            const auto item = combo_item_at(w.items_nul, w.int_value);
+                            const auto item = (!w.list_items.empty() && w.int_value >= 0 &&
+                                static_cast<std::size_t>(w.int_value) < w.list_items.size())
+                                ? std::string_view(w.list_items[static_cast<std::size_t>(w.int_value)])
+                                : combo_item_at(w.items_nul, w.int_value);
                             call.text_len = (std::min)(item.size(), std::size_t(BSX_LUA_UI_MAX_TEXT - 1));
                             if (call.text_len) std::memcpy(call.text_value, item.data(), call.text_len);
                             call.text_value[call.text_len] = 0;
@@ -3848,7 +4232,11 @@ void Runtime::init_ui_service() {
                     if (p.panel_id != panel_id) continue;
                     if (!p.script || p.script->stopping || p.script->generation != p.generation) return 0;
                     for (const auto& w : p.widgets) {
-                        if (w.widget_id != widget_id || w.kind != BSX_LUA_UI_LISTBOX) continue;
+                        const bool supports_list = (w.kind == BSX_LUA_UI_LISTBOX) ||
+                            ((w.kind == BSX_LUA_UI_TOOLTIP || w.kind == BSX_LUA_UI_COMBO ||
+                              w.kind == BSX_LUA_UI_BEGIN_TABLE || w.kind == BSX_LUA_UI_TEXT ||
+                              w.kind == BSX_LUA_UI_COLORED_TEXT) && !w.list_items.empty());
+                        if (w.widget_id != widget_id || !supports_list) continue;
                         if (out_version) *out_version = w.list_version;
                         std::size_t needed = w.list_items.empty() ? 2u : 1u;
                         for (const auto& entry : w.list_items) needed += entry.size() + 1u;

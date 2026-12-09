@@ -1,0 +1,15 @@
+{
+  "_mod_name": "惬意生活技能优化",
+  "panel.title": "生活技能与坐骑优化",
+  "status.initial": "本次会话钓鱼收获: 0",
+  "status.caught": "本次收获: {count} (匹配={matched} 分类={cat})",
+  "bool.yes": "是",
+  "bool.no": "否",
+  "slider.fish_mult": "钓鱼收获倍率",
+  "slider.bug_mult": "捕虫收获倍率",
+  "slider.trap_scale": "鱼笼触发概率倍率",
+  "slider.gather_mult": "采集收获倍率",
+  "check.instant_interact": "瞬间交互",
+  "check.dragon_anywhere": "随处召唤巨龙",
+  "check.lock_stamina": "锁定坐骑耐力显示"
+}

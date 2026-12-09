@@ -1,0 +1,22 @@
+{
+  "_mod_name": "HUD-Overlay",
+  "ui.title": "HUD-Overlay",
+  "sec.master": "Steuerung & Hotkey",
+  "opt.enabled": "2D-Leinwand aktivieren",
+  "opt.toggle_key": "Overlay-Umschalttaste",
+  "sec.layers": "Ebenen",
+  "opt.reticle": "Mittleres Fadenkreuz",
+  "opt.markers": "3D-Akteur-Labels",
+  "opt.compass": "Kompassleiste",
+  "opt.reticle_radius": "Fadenkreuz-Radius (px)",
+  "opt.max_actors": "Max. 3D-Markierungen",
+  "opt.color_hex": "Akzent #RRGGBBAA",
+  "btn.clear": "Leinwand jetzt leeren",
+  "hud.heading_none": "Kurs: --",
+  "hud.heading": "Kurs: {deg} Grad",
+  "hud.banner": "BSX HUD | {heading}",
+  "hud.dist": "{dist}m",
+  "hud.actor": "Akteur",
+  "toast.enabled": "HUD-Overlay aktiviert",
+  "toast.disabled": "HUD-Overlay deaktiviert"
+}

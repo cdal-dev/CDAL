@@ -13,7 +13,9 @@
 // Exit code: 0 when every script ended "on", 1 otherwise, 2 for a bad command line.
 #include "../host.hpp"
 #include "../filesystem.hpp"
+#include "../i18n.hpp"
 #include <bsx/hotkeys.h>
+#include <bsx/locale.h>
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -55,6 +57,9 @@ struct Offline {
     bsx_cosave_handle next_cosave = 1;
     uint64_t next_hotkey = 1;
     bool world_ready_sent = false;
+    std::string locale_code = "ENG";
+    uint64_t locale_rev = 1;
+    bsx_locale_service_v1 mock_locale{};
     static Offline* current;
     static void print(const char* text) { std::printf("%s\n", text); std::fflush(stdout); }
     bsx_interface api{sizeof(bsx_interface), BSX_API_VERSION, "offline", reinterpret_cast<bsx_plugin*>(this), ".",
@@ -158,6 +163,58 @@ struct Offline {
     void enable_mock_services() {
         services[BSX_HOTKEYS_SERVICE] = &mock_hotkeys;
         services[BSX_COSAVE_SERVICE] = &mock_cosave;
+    }
+    void enable_mock_locale(std::string code) {
+        locale_code = std::move(code);
+        locale_rev = 1;
+        mock_locale = bsx_locale_service_v1{
+            sizeof(bsx_locale_service_v1),
+            BSX_LOCALE_VERSION,
+            this,
+            [](void* ctx) -> uint64_t {
+                return ctx ? static_cast<const Offline*>(ctx)->locale_rev : 0;
+            },
+            [](void* ctx, bsx_locale_snapshot_v1* out) -> bsx_result {
+                if (!ctx || !out || out->struct_size < sizeof(bsx_locale_snapshot_v1)) return BSX_E_ARGS;
+                const auto& self = *static_cast<const Offline*>(ctx);
+                const auto* canon = bsx::lua::find_canonical_language(self.locale_code);
+                const char* code = canon ? canon->code : "ENG";
+                const char* name = canon ? canon->native_name : "English";
+                auto copy_z = [](auto& dst, const char* src) {
+                    const std::size_t len = src ? std::strlen(src) : 0u;
+                    const std::size_t n = (std::min)(len, sizeof(dst) - 1u);
+                    if (n) std::memcpy(dst, src, n);
+                    dst[n] = 0;
+                };
+                out->api_version = BSX_LOCALE_VERSION;
+                out->revision = self.locale_rev;
+                out->source = BSX_LOCALE_SOURCE_OVERRIDE;
+                out->flags = (canon && canon->is_rtl) ? BSX_LOCALE_FLAG_RTL : 0u;
+                copy_z(out->code, code);
+                copy_z(out->native_name, name);
+                copy_z(out->game_code, "ENG");
+                copy_z(out->override_code, code);
+                return BSX_OK;
+            },
+            [](void*) -> bsx_result { return BSX_OK; },
+            [](void*) -> uint32_t { return static_cast<uint32_t>(bsx::lua::kCanonicalLanguageCount); },
+            [](void*, uint32_t idx, bsx_locale_info_v1* out) -> bsx_result {
+                if (!out || out->struct_size < sizeof(bsx_locale_info_v1)) return BSX_E_ARGS;
+                if (idx >= bsx::lua::kCanonicalLanguageCount) return BSX_E_NOT_FOUND;
+                const auto& lang = bsx::lua::canonical_languages()[idx];
+                auto copy_z = [](auto& dst, const char* src) {
+                    const std::size_t len = src ? std::strlen(src) : 0u;
+                    const std::size_t n = (std::min)(len, sizeof(dst) - 1u);
+                    if (n) std::memcpy(dst, src, n);
+                    dst[n] = 0;
+                };
+                out->flags = lang.is_rtl ? BSX_LOCALE_FLAG_RTL : 0u;
+                copy_z(out->code, lang.code);
+                copy_z(out->native_name, lang.native_name);
+                return BSX_OK;
+            }
+        };
+        services[BSX_LOCALE_SERVICE_V1] = &mock_locale;
     }
     void notify_cosave_world_ready() {
         world_ready_sent = true;
@@ -3426,7 +3483,7 @@ std::string text(const fs::path& path) {
 
 int usage() {
     std::fprintf(stderr, "usage: bsx-lua-run <script folder | scripts folder> [--seconds N] [--no-save] "
-                         "[--mock-world] [--fast] [--weapon-draw] [--set Section/Key=value]...\n");
+                         "[--mock-world] [--fast] [--weapon-draw] [--language CODE] [--set Section/Key=value]...\n");
     return 2;
 }
 } // namespace
@@ -3439,6 +3496,7 @@ int main(int argc, char** argv) {
     bool mock_world = false;
     bool fast = false;
     bool weapon_draw = false;
+    std::string language_override;
     Offline offline;
     offline.settings["Lua/HotReload"] = 0;
     for (int i = 2; i < argc; ++i) {
@@ -3448,7 +3506,14 @@ int main(int argc, char** argv) {
         else if (arg == "--mock-world") mock_world = true;
         else if (arg == "--fast") fast = true;
         else if (arg == "--weapon-draw") weapon_draw = true;
-        else if (arg == "--set" && i + 1 < argc) {
+        else if (arg == "--language" && i + 1 < argc) {
+            const auto* canon = bsx::lua::find_canonical_language(argv[++i]);
+            if (!canon) {
+                std::fprintf(stderr, "unknown --language code (expected one of the 15 game codes, e.g. ENG, GER, JPN, ARA)\n");
+                return 2;
+            }
+            language_override = canon->code;
+        } else if (arg == "--set" && i + 1 < argc) {
             const std::string value = argv[++i];
             const auto eq = value.find('=');
             if (eq == std::string::npos || value.find('/') > eq) return usage();
@@ -3472,10 +3537,15 @@ int main(int argc, char** argv) {
     };
     if (fs::exists(source / "script.json")) copy(source);
     else for (const auto& entry : fs::directory_iterator(source, ec)) if (entry.is_directory()) copy(entry.path());
-    std::printf("%s run of %s (copied to %s), %.0f s%s\n",
+    if (!language_override.empty()) {
+        offline.enable_mock_locale(language_override);
+    }
+    std::printf("%s run of %s (copied to %s), %.0f s%s%s%s\n",
                 mock_world ? "mock-world" : "offline",
                 text(source).c_str(), text(root).c_str(), seconds,
-                fast ? " [fast]" : "");
+                fast ? " [fast]" : "",
+                language_override.empty() ? "" : " [lang=",
+                language_override.empty() ? "" : (language_override + "]").c_str());
 
     MockWorld mock;
     bsx::lua::Requirements requirements;

@@ -1,0 +1,22 @@
+{
+  "_mod_name": "HUD 覆蓋介面",
+  "ui.title": "HUD 覆蓋介面",
+  "sec.master": "主開關與快速鍵",
+  "opt.enabled": "啟用 2D 畫布",
+  "opt.toggle_key": "覆蓋介面切換鍵",
+  "sec.layers": "圖層",
+  "opt.reticle": "中央準星",
+  "opt.markers": "3D 角色標籤",
+  "opt.compass": "指南針橫幅",
+  "opt.reticle_radius": "準星半徑 (px)",
+  "opt.max_actors": "最大 3D 標記數",
+  "opt.color_hex": "強調色 #RRGGBBAA",
+  "btn.clear": "立即清除畫布",
+  "hud.heading_none": "方位: --",
+  "hud.heading": "方位: {deg} 度",
+  "hud.banner": "BSX HUD | {heading}",
+  "hud.dist": "{dist}m",
+  "hud.actor": "角色",
+  "toast.enabled": "已啟用 HUD 覆蓋介面",
+  "toast.disabled": "已停用 HUD 覆蓋介面"
+}

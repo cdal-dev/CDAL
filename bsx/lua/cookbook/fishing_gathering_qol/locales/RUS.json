@@ -1,0 +1,15 @@
+{
+  "_mod_name": "Уютные ремесла QoL",
+  "panel.title": "Ремесла и скакуны QoL",
+  "status.initial": "Улов за сеанс: 0",
+  "status.caught": "Улов за сеанс: {count} (совп.={matched} кат.={cat})",
+  "bool.yes": "да",
+  "bool.no": "нет",
+  "slider.fish_mult": "Множитель улова рыбы",
+  "slider.bug_mult": "Множитель ловли жуков",
+  "slider.trap_scale": "Шанс рыболовной ловушки",
+  "slider.gather_mult": "Множитель сбора",
+  "check.instant_interact": "Мгновенное взаимодействие",
+  "check.dragon_anywhere": "Призыв дракона везде",
+  "check.lock_stamina": "Фиксировать выносливость скакуна"
+}

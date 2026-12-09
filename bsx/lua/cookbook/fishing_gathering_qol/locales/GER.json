@@ -1,0 +1,15 @@
+{
+  "_mod_name": "Entspannte Lebensberuf-QoL",
+  "panel.title": "Lebensberufe & Reittier-QoL",
+  "status.initial": "Sitzungs-Fischfänge: 0",
+  "status.caught": "Sitzungsfänge: {count} (Treffer={matched} Kat={cat})",
+  "bool.yes": "ja",
+  "bool.no": "nein",
+  "slider.fish_mult": "Fischfang-Multiplikator",
+  "slider.bug_mult": "Insektenfang-Multiplikator",
+  "slider.trap_scale": "Fischfallen-Chance-Faktor",
+  "slider.gather_mult": "Sammel-Multiplikator",
+  "check.instant_interact": "Sofort-Interaktion",
+  "check.dragon_anywhere": "Drachen überall rufen",
+  "check.lock_stamina": "Anzeige-Reittierausdauer sperren"
+}

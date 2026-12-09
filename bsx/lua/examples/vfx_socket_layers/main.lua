@@ -5,6 +5,8 @@
 --   - Continuously updates transforms via `:set_transform(...)` and verifies `game.vfx.active() >= 3`
 -- 100% native .effect visuals (no 2D overlay drawing).
 
+local T = bsx.i18n.load()
+
 local state = {
     world_ready = false,
     is_mock = false,
@@ -12,10 +14,23 @@ local state = {
     done = false,
     frames = 0,
     layers = {},
-    status = "Waiting for world_ready...",
+    status_key = "status.waiting_world",
+    status_vars = nil,
 }
 
 local panel, status_lbl
+
+local function format_status()
+    return T("status.line", { status = T(state.status_key, state.status_vars) })
+end
+
+local function set_status(key, vars)
+    state.status_key = key
+    state.status_vars = vars
+    if panel and status_lbl then
+        panel:set_text(status_lbl, format_status())
+    end
+end
 
 local function detect_mock_world()
     if game.actors then
@@ -102,8 +117,7 @@ local function spawn_layers()
     state.is_mock = detect_mock_world()
     local p_actor = resolve_player_actor()
     if p_actor == 0 then
-        state.status = "Waiting for player actor..."
-        if panel and status_lbl then panel:set_text(status_lbl, "Status: " .. state.status) end
+        set_status("status.waiting_player")
         return false
     end
     local ok_s, socks = pcall(game.vfx.sockets, p_actor)
@@ -164,20 +178,28 @@ local function spawn_layers()
     end
 
     state.started = true
-    state.status = string.format("Attached %d/3 layers (%s, %s, %s)", #state.layers, chosen[1], chosen[2], chosen[3])
-    if panel and status_lbl then panel:set_text(status_lbl, "Status: " .. state.status) end
+    set_status("status.attached", { count = #state.layers, s1 = chosen[1], s2 = chosen[2], s3 = chosen[3] })
     return #state.layers > 0
 end
 
-if bsx.ui and bsx.ui.panel then
-    panel = bsx.ui.panel("VFX Socket Layers")
-    if panel then
-        status_lbl = panel:text("Status: " .. state.status)
-        panel:button("Attach 3 Layers", function() spawn_layers() end)
-        panel:same_line()
-        panel:button("Clear Layers", function() stop_layers() end)
-    end
+local function build_panel()
+    if not panel then return end
+    panel:set_title(T("panel.title"))
+    panel:clear()
+    status_lbl = panel:text(format_status())
+    panel:button(T("btn.attach"), function() spawn_layers() end)
+    panel:same_line()
+    panel:button(T("btn.clear"), function() stop_layers() end)
 end
+
+if bsx.ui and bsx.ui.panel then
+    panel = bsx.ui.panel(T("panel.title"))
+    if panel then build_panel() end
+end
+
+bsx.on("language_changed", function()
+    build_panel()
+end)
 
 bsx.on("world_ready", function()
     state.world_ready = true

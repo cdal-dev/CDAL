@@ -1,0 +1,22 @@
+{
+  "_mod_name": "VFX Playback Controls",
+  "panel.title": "VFX Playback Controls",
+  "status.line": "Status: {status}",
+  "status.waiting_world": "Waiting for world_ready...",
+  "status.api_unavailable": "VFX API unavailable",
+  "status.waiting_pos": "Waiting for player position...",
+  "status.verifying": "Verification running...",
+  "status.spawn_failed": "Spawn failed: {err}",
+  "status.live_active": "Live handle active ({probe})",
+  "status.ok": "OK wrap={wrap} gpu_fail_closed={gpu_refused}",
+  "probe.none": "gpu_probe=none",
+  "probe.pure_gpu": "gpu_probe=pure_gpu_fail_closed:{refused}",
+  "probe.cpu_capable": "gpu_probe=cpu_capable",
+  "probe.spawn_skipped": "gpu_probe=spawn_skipped",
+  "btn.spawn": "Spawn / Respawn",
+  "btn.pause": "Pause",
+  "btn.resume": "Resume",
+  "btn.restart": "Restart",
+  "lbl.speed": "Speed",
+  "chk.looping": "Looping"
+}

@@ -1,0 +1,22 @@
+{
+  "_mod_name": "Sterowanie odtwarzaniem VFX",
+  "panel.title": "Sterowanie odtwarzaniem VFX",
+  "status.line": "Status: {status}",
+  "status.waiting_world": "Oczekiwanie na world_ready...",
+  "status.api_unavailable": "API VFX niedostępne",
+  "status.waiting_pos": "Oczekiwanie na pozycję gracza...",
+  "status.verifying": "Trwa weryfikacja...",
+  "status.spawn_failed": "Błąd tworzenia: {err}",
+  "status.live_active": "Aktywny uchwyt ({probe})",
+  "status.ok": "OK pętla={wrap} blok_GPU={gpu_refused}",
+  "probe.none": "test_GPU=brak",
+  "probe.pure_gpu": "test_GPU=blokada_tylko_GPU:{refused}",
+  "probe.cpu_capable": "test_GPU=obsługa_CPU",
+  "probe.spawn_skipped": "test_GPU=pominięto_spawn",
+  "btn.spawn": "Utwórz / Odtwórz",
+  "btn.pause": "Wstrzymaj",
+  "btn.resume": "Wznów",
+  "btn.restart": "Restartuj",
+  "lbl.speed": "Prędkość",
+  "chk.looping": "Zapętlenie"
+}

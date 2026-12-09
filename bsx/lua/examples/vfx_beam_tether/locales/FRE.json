@@ -1,0 +1,12 @@
+{
+  "_mod_name": "Faisceau de lien VFX",
+  "panel.title": "Faisceau de lien VFX",
+  "status.line": "État : {status}",
+  "status.waiting_world": "En attente de world_ready...",
+  "status.unavailable": "Capacité de lien indisponible",
+  "status.waiting_player": "En attente de l'acteur joueur...",
+  "status.spawn_failed": "Échec d'apparition du lien : {err}",
+  "status.active": "Lien {src} -> {target}:{bone}",
+  "btn.respawn": "Réapparaître le lien",
+  "btn.stop": "Arrêter le lien"
+}

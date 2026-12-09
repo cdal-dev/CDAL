@@ -1,0 +1,12 @@
+{
+  "_mod_name": "VFX-Strahlverbindung",
+  "panel.title": "VFX-Strahlverbindung",
+  "status.line": "Status: {status}",
+  "status.waiting_world": "Warte auf world_ready...",
+  "status.unavailable": "Verbindungsfunktion nicht verfügbar",
+  "status.waiting_player": "Warte auf Spieler-Akteur...",
+  "status.spawn_failed": "Verbindungs-Spawn fehlgeschlagen: {err}",
+  "status.active": "Band {src} -> {target}:{bone}",
+  "btn.respawn": "Band neu spawnen",
+  "btn.stop": "Band stoppen"
+}

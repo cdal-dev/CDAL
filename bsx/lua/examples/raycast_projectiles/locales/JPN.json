@@ -1,0 +1,11 @@
+{
+  "_mod_name": "レイキャスト投射体",
+  "panel.title": "レイキャスト投射体",
+  "status.line": "状態: {status}",
+  "status.waiting_world": "world_ready を待機中...",
+  "status.launched_live": "実ワールド用レイキャスト投射体デモ4種を発射",
+  "status.launched_mock": "MockWorld用レイキャスト投射体デモ4種を発射",
+  "status.waiting_pos": "プレイヤー座標を待機中...",
+  "status.ok": "OK 放物={arc} 領域={zones} 反射={bounces} 貫通={pierces}",
+  "btn.launch": "デモ発射"
+}

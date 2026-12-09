@@ -1,0 +1,22 @@
+{
+  "_mod_name": "Overlay HUD",
+  "ui.title": "Overlay HUD",
+  "sec.master": "Principal e Atalho",
+  "opt.enabled": "Ativar Tela 2D",
+  "opt.toggle_key": "Tecla Alternar Overlay",
+  "sec.layers": "Camadas",
+  "opt.reticle": "Mira Central",
+  "opt.markers": "Rótulos de Atores 3D",
+  "opt.compass": "Faixa de Bússola",
+  "opt.reticle_radius": "Raio da Mira (px)",
+  "opt.max_actors": "Máx. Marcadores 3D",
+  "opt.color_hex": "Cor Destaque #RRGGBBAA",
+  "btn.clear": "Limpar Tela Agora",
+  "hud.heading_none": "Rumo: --",
+  "hud.heading": "Rumo: {deg} deg",
+  "hud.banner": "BSX HUD | {heading}",
+  "hud.dist": "{dist}m",
+  "hud.actor": "Ator",
+  "toast.enabled": "Overlay HUD ativado",
+  "toast.disabled": "Overlay HUD desativado"
+}

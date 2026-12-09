@@ -7,6 +7,8 @@
 --   4. Helical spiral trajectory stepped with `raycast_segment`
 -- 100% native .effect visuals (no 2D overlay drawing).
 
+local T = bsx.i18n.load()
+
 local state = {
     world_ready = false,
     started = false,
@@ -15,10 +17,23 @@ local state = {
     projs = {},
     handles = {},
     metrics = { arc_hits = 0, bounces = 0, pierces = 0, zones = 0, spiral_steps = 0 },
-    status = "Waiting for world_ready...",
+    status_key = "status.waiting_world",
+    status_vars = nil,
 }
 
 local panel, status_lbl
+
+local function format_status()
+    return T("status.line", { status = T(state.status_key, state.status_vars) })
+end
+
+local function set_status(key, vars)
+    state.status_key = key
+    state.status_vars = vars
+    if panel and status_lbl then
+        panel:set_text(status_lbl, format_status())
+    end
+end
 
 local function pick_fx(query, fallback)
     if game.vfx and game.vfx.catalog then
@@ -212,7 +227,7 @@ local function launch_demos()
             alive = true,
         }
         state.started = true
-        state.status = "Launched 4 live raycast projectile demos"
+        set_status("status.launched_live")
     elseif state.is_mock then
         -- MockWorld offline test geometry: terrain y=612, wall z=-4356 (nz=-1), Npc_Guard (-10490, 613, -4370)
         state.projs[1] = {
@@ -255,12 +270,10 @@ local function launch_demos()
             alive = true,
         }
         state.started = true
-        state.status = "Launched 4 MockWorld raycast projectile demos"
+        set_status("status.launched_mock")
     else
-        state.status = "Waiting for player position..."
+        set_status("status.waiting_pos")
     end
-
-    if panel and status_lbl then panel:set_text(status_lbl, "Status: " .. state.status) end
 end
 
 local function step_projectiles(dt)
@@ -344,13 +357,22 @@ local function step_projectiles(dt)
     end
 end
 
-if bsx.ui and bsx.ui.panel then
-    panel = bsx.ui.panel("Raycast Projectiles")
-    if panel then
-        status_lbl = panel:text("Status: " .. state.status)
-        panel:button("Launch Demos", function() launch_demos() end)
-    end
+local function build_panel()
+    if not panel then return end
+    panel:set_title(T("panel.title"))
+    panel:clear()
+    status_lbl = panel:text(format_status())
+    panel:button(T("btn.launch"), function() launch_demos() end)
 end
+
+if bsx.ui and bsx.ui.panel then
+    panel = bsx.ui.panel(T("panel.title"))
+    if panel then build_panel() end
+end
+
+bsx.on("language_changed", function()
+    build_panel()
+end)
 
 bsx.on("world_ready", function()
     state.world_ready = true
@@ -374,9 +396,12 @@ bsx.on("frame", function()
             assert(state.metrics.pierces >= 1, "expected actor pierce")
             assert(state.metrics.spiral_steps >= 10, "expected spiral steps")
         end
-        state.status = string.format("OK arc=%d zones=%d bounces=%d pierces=%d",
-            state.metrics.arc_hits, state.metrics.zones, state.metrics.bounces, state.metrics.pierces)
-        if panel and status_lbl then panel:set_text(status_lbl, "Status: " .. state.status) end
+        set_status("status.ok", {
+            arc = state.metrics.arc_hits,
+            zones = state.metrics.zones,
+            bounces = state.metrics.bounces,
+            pierces = state.metrics.pierces,
+        })
         bsx.log(string.format("RAYCAST_PROJECTILES_OK arc=%d zones=%d bounces=%d pierces=%d spiral=%d",
             state.metrics.arc_hits, state.metrics.zones, state.metrics.bounces,
             state.metrics.pierces, state.metrics.spiral_steps))

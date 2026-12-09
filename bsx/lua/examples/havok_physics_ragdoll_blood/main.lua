@@ -11,6 +11,9 @@ local ui_combat = require("ui_combat")
 local ui_arena = require("ui_arena")
 local ui_profiles = require("ui_profiles")
 
+local T = bsx.i18n.load()
+profiles.set_translator(T)
+
 local cfg = {
     mod_enabled = true,
 
@@ -165,9 +168,12 @@ local arena = {
     return_point = nil,
     route_busy = false,
     route_gen = 0,
-    route_msg = "Test Area: ready.",
-    spawner_msg = "Spawner: ready.",
-    prop_msg = "Prop Spawner: ready.",
+    route_spec = { key = "a.r_rdy" },
+    spawner_spec = { key = "a.s_rdy" },
+    prop_spec = { key = "a.p_rdy" },
+    route_msg = T("a.r_rdy"),
+    spawner_msg = T("a.s_rdy"),
+    prop_msg = T("a.p_rdy"),
 }
 
 local rt_obs = {
@@ -185,8 +191,11 @@ local rt_obs = {
     vortex_last_n = 0,
     vortex_err_logged = false,
     last_action_msg = nil,
+    last_action_spec = nil,
     last_action_frames = 0,
     last_applied_mod_enabled = true,
+    world_ready = false,
+    last_texts = {},
 }
 
 local panels = {}
@@ -197,10 +206,74 @@ local prof_ui = {
     list_ids = {},
     name_buf = "",
     notes_buf = "",
+    inputs_initialized = false,
+    user_edited_inputs = false,
     last_dirty = false,
     auto_load_on_click = true,
-    feedback = "Click a profile to load it (or turn off Auto-Load on Click to browse).",
+    feedback_spec = { key = "p.fb_init" },
+    feedback = T("p.fb_init"),
 }
+
+local function profile_display_name(p)
+    if not p then return "" end
+    if p.builtin_id and not p.user_modified then
+        local bi = P.builtin_i18n and P.builtin_i18n[p.builtin_id]
+        if bi and bi.name_key then
+            return T(bi.name_key, p.name)
+        end
+    end
+    return p.name or ""
+end
+
+local function profile_display_notes(p)
+    if not p then return "" end
+    if p.builtin_id and not p.user_modified then
+        local bi = P.builtin_i18n and P.builtin_i18n[p.builtin_id]
+        if bi and bi.notes_key then
+            return T(bi.notes_key, p.notes or "")
+        end
+    end
+    return p.notes or ""
+end
+
+local function resolve_i18n_vars(vars)
+    if type(vars) ~= "table" then return nil end
+    local out = {}
+    for k, v in pairs(vars) do
+        if type(v) == "table" and v._key then
+            out[k] = T(v._key, resolve_i18n_vars(v._vars), v._fb)
+        elseif type(v) == "table" and v._pid then
+            local p = profiles.get(v._pid)
+            out[k] = p and profile_display_name(p) or (v._fb or "")
+        else
+            out[k] = v
+        end
+    end
+    return out
+end
+
+local function render_spec(spec, fallback)
+    if type(spec) == "table" and spec.key then
+        return T(spec.key, resolve_i18n_vars(spec.vars), fallback)
+    end
+    return fallback or ""
+end
+
+local function set_arena_msg(slot, msg_or_spec)
+    if type(msg_or_spec) == "table" and msg_or_spec.key then
+        arena[slot .. "_spec"] = msg_or_spec
+        arena[slot .. "_msg"] = render_spec(msg_or_spec)
+    else
+        arena[slot .. "_spec"] = nil
+        arena[slot .. "_msg"] = tostring(msg_or_spec or "")
+    end
+end
+
+local function render_arena_msgs()
+    if arena.route_spec then arena.route_msg = render_spec(arena.route_spec) end
+    if arena.spawner_spec then arena.spawner_msg = render_spec(arena.spawner_spec) end
+    if arena.prop_spec then arena.prop_msg = render_spec(arena.prop_spec) end
+end
 
 local function snap_optional(v, min_active)
     if v == nil or v < min_active then
@@ -217,26 +290,61 @@ local function flinch_preset_to_index(val)
 end
 
 local function clip_str(s, max_len)
+    s = tostring(s or "")
     if #s <= max_len then return s end
-    return string.sub(s, 1, max_len - 3) .. "..."
+    if max_len <= 3 then return string.sub("...", 1, max_len) end
+    local cut = max_len - 3
+    local i = cut
+    while i > 0 do
+        local b = string.byte(s, i)
+        if b < 0x80 then
+            break
+        elseif b >= 0xC0 then
+            local seq_len = (b >= 0xF0 and 4) or (b >= 0xE0 and 3) or 2
+            if i + seq_len - 1 <= cut then
+                i = i + seq_len - 1
+            else
+                i = i - 1
+            end
+            break
+        end
+        i = i - 1
+    end
+    if i < 0 then i = 0 end
+    return string.sub(s, 1, i) .. "..."
+end
+
+local function set_text_cached(panel, widget_id, text)
+    if not panel or not widget_id then return end
+    if rt_obs.last_texts[widget_id] == text then return end
+    rt_obs.last_texts[widget_id] = text
+    panel:set_text(widget_id, text)
 end
 
 local function is_read_only()
     return not (game.blood and game.blood.set_settings and game.physics and game.physics.set_destruction)
 end
 
-local function mutator_missing_msg(label)
+local function mutator_missing_spec(label)
     if is_read_only() then
-        return "Read-only mode: approve script changes in BSX Overlay"
+        return { key = "m.ro" }
     end
-    return tostring(label or "Feature") .. " requires updated BSX.Lua.dll."
+    local lbl_var = (type(label) == "table" and label._key) and label or tostring(label or T("m.feat"))
+    return { key = "m.need_dll", vars = { label = lbl_var } }
+end
+
+local function mutator_missing_msg(label)
+    return render_spec(mutator_missing_spec(label))
 end
 
 local function get_player_pos_safe()
     if not game.player_position then return nil end
     for _ = 1, 4 do
-        local pos = game.player_position()
+        local pos, err = game.player_position()
         if pos and pos.x then return pos end
+        if err ~= "player position changed while reading" then
+            break
+        end
     end
     return nil
 end
@@ -296,93 +404,107 @@ local function refresh_status(extra)
     local rt = (game.physics and game.physics.ragdoll_tuning and game.physics.ragdoll_tuning()) or {}
     check_first_hit_logs(st, d, rt)
 
-    if extra and #extra > 0 then
+    if type(extra) == "table" and extra.key then
+        rt_obs.last_action_spec = extra
+        rt_obs.last_action_msg = render_spec(extra)
+        rt_obs.last_action_frames = 180
+    elseif type(extra) == "string" and #extra > 0 then
+        rt_obs.last_action_spec = nil
         rt_obs.last_action_msg = extra
         rt_obs.last_action_frames = 180
     end
-    local shown_extra = (extra and #extra > 0) and extra
-        or ((rt_obs.last_action_frames > 0 and rt_obs.last_action_msg) or nil)
-    local prefix = is_read_only() and "READ-ONLY" or (cfg.mod_enabled and "ON" or "OFF (Vanilla)")
+    local shown_extra = nil
+    if type(extra) == "table" and extra.key then
+        shown_extra = rt_obs.last_action_msg
+    elseif type(extra) == "string" and #extra > 0 then
+        shown_extra = extra
+    elseif rt_obs.last_action_frames > 0 then
+        if rt_obs.last_action_spec then
+            shown_extra = render_spec(rt_obs.last_action_spec)
+        else
+            shown_extra = rt_obs.last_action_msg
+        end
+    end
+    local prefix = is_read_only() and T("st.ro") or (cfg.mod_enabled and T("st.on") or T("st.off_v"))
     local extra_sfx = (shown_extra and #shown_extra > 0) and (" | " .. shown_extra) or ""
 
-    local msg1 = clip_str(string.format(
-        "[%s] Wounds:%d Grd:%d Pool:%d Foot:%d Spat:%d | %s | Rag:%d F0:%d%s",
-        prefix,
-        st.body_decals_created or 0,
-        st.ground_decals_matched or 0,
-        st.spawned_blood_active or 0,
-        st.footprints_spawned or 0,
-        st.player_spatters_applied or 0,
-        d.persistent and "PERSIST" or "TIMED",
-        rt.observed_ragdolls or 0,
-        rt.frame0_deaths_triggered or 0,
-        extra_sfx
-    ), 124)
+    local msg1 = clip_str(T("st.p1", {
+        st = prefix,
+        w = st.body_decals_created or 0,
+        g = st.ground_decals_matched or 0,
+        p = st.spawned_blood_active or 0,
+        f = st.footprints_spawned or 0,
+        sp = st.player_spatters_applied or 0,
+        d = d.persistent and T("st.pers") or T("st.timed"),
+        r = rt.observed_ragdolls or 0,
+        f0 = rt.frame0_deaths_triggered or 0,
+        x = extra_sfx,
+    }), 240)
 
-    local vortex_str = rt_obs.vortex_active and string.format("ON(%d)", rt_obs.vortex_last_n or 0) or "OFF"
-    local msg2 = clip_str(string.format(
-        "[%s] %s | Vortex:%s | RadBrk:%d%s",
-        prefix,
-        d.one_hit_destroy and "1-HIT" or (d.persistent and "PERSIST" or "TIMED"),
-        vortex_str,
-        d.radial_breaks_triggered or 0,
-        extra_sfx
-    ), 124)
+    local vortex_str = rt_obs.vortex_active and T("st.vort_on", { n = rt_obs.vortex_last_n or 0 }) or T("st.off")
+    local msg2 = clip_str(T("st.p2", {
+        st = prefix,
+        mode = d.one_hit_destroy and T("st.onehit") or (d.persistent and T("st.pers") or T("st.timed")),
+        v = vortex_str,
+        rb = d.radial_breaks_triggered or 0,
+        x = extra_sfx,
+    }), 240)
 
-    local d_msg = clip_str(string.format(
-        "Dest: brk=%d | cnt=%d | atk=%d | chk=%d | rad=%d | unl=%d | tuned=%d | cap=%d",
-        d.breaks_triggered or 0,
-        d.contact_breaks_triggered or 0,
-        d.attack_impulses_boosted or 0,
-        d.breakable_checks_boosted or 0,
-        d.radial_breaks_triggered or 0,
-        d.disabled_destructibles_unlocked or 0,
-        d.debris_bodies_tuned or 0,
-        d.max_pieces or math.floor(cfg.destruction_max_pieces + 0.5)
-    ), 124)
+    local d_msg = clip_str(T("st.dest", {
+        brk = d.breaks_triggered or 0,
+        cnt = d.contact_breaks_triggered or 0,
+        atk = d.attack_impulses_boosted or 0,
+        chk = d.breakable_checks_boosted or 0,
+        rad = d.radial_breaks_triggered or 0,
+        unl = d.disabled_destructibles_unlocked or 0,
+        t = d.debris_bodies_tuned or 0,
+        cap = d.max_pieces or math.floor(cfg.destruction_max_pieces + 0.5),
+    }), 240)
 
-    local msg3 = clip_str(string.format(
-        "[%s] Obs:%d Bodies:%d/%d Blast:%d Bowl:%d Bone:%d%s",
-        prefix,
-        rt.observed_ragdolls or 0,
-        rt.corpses_protected or 0,
-        rt.max_dead_bodies or math.floor(cfg.max_dead_bodies + 0.5),
-        rt.bodies_blasted or 0,
-        rt.bowling_trips_triggered or 0,
-        rt.bone_impulses_applied or 0,
-        extra_sfx
-    ), 124)
+    local msg3 = clip_str(T("st.p3", {
+        st = prefix,
+        o = rt.observed_ragdolls or 0,
+        b = rt.corpses_protected or 0,
+        m = rt.max_dead_bodies or math.floor(cfg.max_dead_bodies + 0.5),
+        bl = rt.bodies_blasted or 0,
+        bw = rt.bowling_trips_triggered or 0,
+        bn = rt.bone_impulses_applied or 0,
+        x = extra_sfx,
+    }), 240)
 
-    local msg4 = clip_str(string.format(
-        "[%s] F0:%d Blk:%d Red:%d Srv:%d Fin:%d HStp:%d Fl:%d Fal:%d%s",
-        prefix,
-        rt.frame0_deaths_triggered or 0,
-        rt.kill_anims_blocked or 0,
-        rt.hit_reactions_reduced or 0,
-        rt.server_reactions_stripped or 0,
-        rt.finisher_grabs_blocked or 0,
-        rt.hitstops_scaled or 0,
-        rt.hit_flinches_triggered or 0,
-        rt.living_falls_triggered or 0,
-        extra_sfx
-    ), 124)
+    local msg4 = clip_str(T("st.p4", {
+        st = prefix,
+        f0 = rt.frame0_deaths_triggered or 0,
+        bk = rt.kill_anims_blocked or 0,
+        rd = rt.hit_reactions_reduced or 0,
+        sv = rt.server_reactions_stripped or 0,
+        fn = rt.finisher_grabs_blocked or 0,
+        hs = rt.hitstops_scaled or 0,
+        fl = rt.hit_flinches_triggered or 0,
+        fa = rt.living_falls_triggered or 0,
+        x = extra_sfx,
+    }), 240)
 
-    if w.s1 and panels.p1 then panels.p1:set_text(w.s1, msg1) end
-    if w.s2 and panels.p2 then panels.p2:set_text(w.s2, msg2) end
-    if w.dest_lbl and panels.p2 then panels.p2:set_text(w.dest_lbl, d_msg) end
-    if w.s3 and panels.p3 then panels.p3:set_text(w.s3, msg3) end
-    if w.s4 and panels.p4 then panels.p4:set_text(w.s4, msg4) end
+    set_text_cached(panels.p1, w.s1, msg1)
+    set_text_cached(panels.p2, w.s2, msg2)
+    set_text_cached(panels.p2, w.dest_lbl, d_msg)
+    set_text_cached(panels.p3, w.s3, msg3)
+    set_text_cached(panels.p4, w.s4, msg4)
 
     local spawned = (game.world and game.world.spawned_actors and game.world.spawned_actors()) or {}
     local spawned_p = (game.world and game.world.spawned_props and game.world.spawned_props()) or {}
-    local pos = get_player_pos_safe()
-    local pos_str = (pos and pos.x) and string.format("%.0f, %.0f, %.0f", pos.x, pos.y, pos.z) or "unread"
-    local a_msg = string.format("Pos: %s | Actors:%d Props:%d | Pacify:%s",
-        pos_str, #spawned, #spawned_p, cfg.pacify_all_enemies and "ON" or "OFF")
-    if w.s5 and panels.p5 then panels.p5:set_text(w.s5, clip_str(a_msg, 124)) end
-    if w.route_lbl and panels.p5 then panels.p5:set_text(w.route_lbl, clip_str(arena.route_msg, 124)) end
-    if w.spawn_lbl and panels.p5 then panels.p5:set_text(w.spawn_lbl, clip_str(arena.spawner_msg, 124)) end
-    if w.prop_lbl and panels.p5 then panels.p5:set_text(w.prop_lbl, clip_str(arena.prop_msg, 124)) end
+    local pos = rt_obs.world_ready and get_player_pos_safe() or nil
+    local pos_str = (pos and pos.x) and string.format("%.0f, %.0f, %.0f", pos.x, pos.y, pos.z) or T("st.unread")
+    local a_msg = T("st.p5", {
+        pos = pos_str,
+        ac = #spawned,
+        pr = #spawned_p,
+        pac = cfg.pacify_all_enemies and T("st.on") or T("st.off"),
+    })
+    set_text_cached(panels.p5, w.s5, clip_str(a_msg, 240))
+    set_text_cached(panels.p5, w.route_lbl, clip_str(arena.route_msg, 240))
+    set_text_cached(panels.p5, w.spawn_lbl, clip_str(arena.spawner_msg, 240))
+    set_text_cached(panels.p5, w.prop_lbl, clip_str(arena.prop_msg, 240))
     if ctx and ctx.update_profile_status_labels then
         ctx.update_profile_status_labels()
     end
@@ -449,11 +571,11 @@ local function apply_all()
     end
     if not cfg.mod_enabled then
         revert_all_to_vanilla()
-        refresh_status("Mod OFF: reverted to vanilla")
+        refresh_status({ key = "m.mod_off" })
         return
     end
     if is_read_only() then
-        refresh_status("Read-only mode: approve script changes in BSX Overlay")
+        refresh_status({ key = "m.ro" })
         return
     end
     local err_msg = nil
@@ -788,12 +910,13 @@ local function reset_all_vanilla()
     reset_all_to_vanilla_cfg()
     revert_all_to_vanilla()
     profiles.set_active_id(nil)
-    prof_ui.feedback = "Reset all tabs to vanilla defaults"
+    prof_ui.feedback_spec = { key = "m.rst_all_fb" }
+    prof_ui.feedback = T("m.rst_all_fb")
     sync_widgets()
     if ctx and ctx.sync_profile_views then
         ctx.sync_profile_views(false)
     end
-    refresh_status("Reset to vanilla defaults")
+    refresh_status({ key = "m.rst_all" })
 end
 
 -- NPC Ragdoll, Bone Whip & Living Fall Test Helpers
@@ -826,17 +949,17 @@ local function direction_away_from_player(actor)
     return dx, dz
 end
 
-local function trigger_nearest_npc_ragdoll(preset_arg, dur_sec, label, whip_opts)
+local function trigger_nearest_npc_ragdoll(preset_arg, dur_sec, label, whip_opts, label_key)
     if not (game.physics and game.physics.trigger_ragdoll) then
-        refresh_status(mutator_missing_msg("trigger_ragdoll"))
+        refresh_status(mutator_missing_spec("trigger_ragdoll"))
         return
     end
     local npcs = collect_nearby_npcs(25.0)
     if #npcs == 0 then
-        refresh_status("No living NPC within 25m")
+        refresh_status({ key = "m.no_npc" })
         return
     end
-    local ok, err = false, "no ragdollable NPC found"
+    local ok, err = false, T("m.no_rag")
     local hit_key = nil
     local hit_actor = nil
     for i = 1, #npcs do
@@ -859,7 +982,7 @@ local function trigger_nearest_npc_ragdoll(preset_arg, dur_sec, label, whip_opts
         end
     end
     local imp_note = ""
-    local imp_status = ""
+    local imp_var = ""
     if ok and whip_opts and game.physics.apply_bone_impulse then
         local dx, dz = direction_away_from_player(hit_actor)
         local bone = whip_opts.bone or "head"
@@ -869,7 +992,7 @@ local function trigger_nearest_npc_ragdoll(preset_arg, dur_sec, label, whip_opts
         local imp_ok, imp_err = game.physics.apply_bone_impulse(
             hit_key, bone, dx, dy, dz, mag, { spinless = spinless })
         imp_note = string.format(" (impulse %s=%.0f: %s)", bone, mag, imp_ok and "ok" or tostring(imp_err))
-        imp_status = imp_ok and " (+whip)" or (" (whip: " .. tostring(imp_err) .. ")")
+        imp_var = imp_ok and { _key = "m.whip_ok" } or { _key = "m.whip_err", _vars = { err = tostring(imp_err) } }
         if bsx.after and whip_opts.followup_bone and whip_opts.followup_mag then
             local fkey = hit_key
             local fbone = whip_opts.followup_bone
@@ -888,16 +1011,17 @@ local function trigger_nearest_npc_ragdoll(preset_arg, dur_sec, label, whip_opts
         bsx.log(string.format("havok_physics_ragdoll_blood: %s %s -> %s%s",
             label, tostring(hit_key or npcs[1].key), ok and "ok" or tostring(err), imp_note))
     end
+    local lbl_var = label_key and { _key = label_key, _fb = label } or label
     if ok then
-        refresh_status(string.format("%s NPC %d%s", label, hit_key, imp_status))
+        refresh_status({ key = "m.npc_ok", vars = { label = lbl_var, key = hit_key, whip = imp_var } })
     else
-        refresh_status(label .. " err: " .. tostring(err))
+        refresh_status({ key = "m.act_err", vars = { label = lbl_var, err = tostring(err) } })
     end
 end
 
 local function stand_up_nearest_npc()
     if not (game.physics and game.physics.trigger_ragdoll) then
-        refresh_status(mutator_missing_msg("trigger_ragdoll"))
+        refresh_status(mutator_missing_spec("trigger_ragdoll"))
         return
     end
     local ok, err = false, nil
@@ -915,10 +1039,10 @@ local function stand_up_nearest_npc()
     if not ok then
         local npcs = collect_nearby_npcs(25.0)
         if #npcs == 0 then
-            refresh_status("No living NPC within 25m")
+            refresh_status({ key = "m.no_npc" })
             return
         end
-        err = err or "no ragdollable NPC found"
+        err = err or T("m.no_rag")
         for i = 1, #npcs do
             local k = npcs[i].key
             local try_ok, try_err = game.physics.trigger_ragdoll("off", k)
@@ -939,17 +1063,21 @@ local function stand_up_nearest_npc()
         bsx.log(string.format("havok_physics_ragdoll_blood: Stand Up NPC %s -> %s",
             tostring(hit_key), ok and "ok" or tostring(err)))
     end
-    refresh_status(ok and string.format("Stood up NPC %d", hit_key) or ("NPC stand-up err: " .. tostring(err)))
+    if ok then
+        refresh_status({ key = "m.stood_npc", vars = { key = hit_key } })
+    else
+        refresh_status({ key = "m.stand_err", vars = { err = tostring(err) } })
+    end
 end
 
 local function blast_nearby_npcs()
     if not (game.physics and game.physics.blast_ragdolls) then
-        refresh_status(mutator_missing_msg("blast_ragdolls"))
+        refresh_status(mutator_missing_spec("blast_ragdolls"))
         return
     end
     local pos = get_player_pos_safe()
     if not pos or not pos.x then
-        refresh_status("Player position unavailable")
+        refresh_status({ key = "m.no_pos" })
         return
     end
     local npcs = collect_nearby_npcs(18.0)
@@ -962,12 +1090,16 @@ local function blast_nearby_npcs()
     if bsx.log then
         bsx.log(string.format("havok_physics_ragdoll_blood: Blast Nearby NPCs -> n=%s err=%s", tostring(n), tostring(err)))
     end
-    refresh_status(n and string.format("Blasted %d actors", n) or ("Blast err: " .. tostring(err)))
+    if n then
+        refresh_status({ key = "m.blasted", vars = { n = n } })
+    else
+        refresh_status({ key = "m.blast_err", vars = { err = tostring(err) } })
+    end
 end
 
 local function test_head_limb_whip()
     if not (game.physics and game.physics.apply_bone_impulse) then
-        refresh_status(mutator_missing_msg("apply_bone_impulse"))
+        refresh_status(mutator_missing_spec("apply_bone_impulse"))
         return
     end
     local target_key = rt_obs.last_ragdolled_npc_key
@@ -984,7 +1116,12 @@ local function test_head_limb_whip()
     local ok, err = game.physics.apply_bone_impulse(target_key, "head", 1.0, 0.35, 0.0, 45.0, {
         spinless = (cfg.impulse_mode == 2),
     })
-    refresh_status(ok and ("Head whip applied to " .. tostring(target_key or "player")) or ("Whip err: " .. tostring(err)))
+    if ok then
+        local tgt = target_key and tostring(target_key) or { _key = "m.player" }
+        refresh_status({ key = "m.whip_app", vars = { target = tgt } })
+    else
+        refresh_status({ key = "m.whip_fail", vars = { err = tostring(err) } })
+    end
 end
 
 local function is_fall_actor_rejection(err)
@@ -1000,15 +1137,15 @@ end
 
 local function trigger_nearest_npc_fall()
     if not (game.physics and game.physics.trigger_fall) then
-        refresh_status(mutator_missing_msg("trigger_fall"))
+        refresh_status(mutator_missing_spec("trigger_fall"))
         return
     end
     local npcs = collect_nearby_npcs(25.0)
     if #npcs == 0 then
-        refresh_status("No living NPC within 25m")
+        refresh_status({ key = "m.no_npc" })
         return
     end
-    local ok, err = false, "no fallable NPC found"
+    local ok, err = false, T("m.no_fall")
     local hit_key = nil
     for i = 1, #npcs do
         local a = npcs[i]
@@ -1039,12 +1176,17 @@ local function trigger_nearest_npc_fall()
         bsx.log(string.format("havok_physics_ragdoll_blood: Trip / Fall NPC %s -> %s",
             tostring(display_key), ok and "ok" or tostring(err)))
     end
-    refresh_status(ok and string.format("Tripped NPC %d", display_key) or ("Trip err: " .. tostring(err)))
+    if ok then
+        refresh_status({ key = "m.tripped", vars = { key = display_key } })
+    else
+        refresh_status({ key = "m.trip_err", vars = { err = tostring(err) } })
+    end
 end
 
 ctx = {
     cfg = cfg,
     P = P,
+    T = T,
     profiles = profiles,
     prof_ui = prof_ui,
     w = w,
@@ -1052,8 +1194,14 @@ ctx = {
     rt_obs = rt_obs,
     panels = panels,
     clip_str = clip_str,
+    set_text_cached = set_text_cached,
     is_read_only = is_read_only,
+    mutator_missing_spec = mutator_missing_spec,
     mutator_missing_msg = mutator_missing_msg,
+    render_spec = render_spec,
+    set_arena_msg = set_arena_msg,
+    profile_display_name = profile_display_name,
+    profile_display_notes = profile_display_notes,
     snap_optional = snap_optional,
     flinch_preset_to_index = flinch_preset_to_index,
     get_player_pos_safe = get_player_pos_safe,
@@ -1082,8 +1230,11 @@ if startup_id then
     if sp then
         cfg.mod_enabled = true
         prof_ui.selected_id = sp.id
-        prof_ui.feedback = "Auto-loaded startup profile '" .. sp.name .. "'"
-        rt_obs.last_action_msg = "Startup: " .. sp.name
+        local pname_var = { _pid = sp.id, _fb = sp.name }
+        prof_ui.feedback_spec = { key = "p.fb_start", vars = { name = pname_var } }
+        prof_ui.feedback = render_spec(prof_ui.feedback_spec)
+        rt_obs.last_action_spec = { key = "m.start_act", vars = { name = pname_var } }
+        rt_obs.last_action_msg = render_spec(rt_obs.last_action_spec)
         rt_obs.last_action_frames = 180
         if bsx.log then
             bsx.log("havok_physics_ragdoll_blood: auto-loaded startup profile '" .. sp.name .. "' (" .. sp.id .. ")")
@@ -1099,16 +1250,51 @@ end
 
 ui_profiles.attach_controller(ctx)
 
-ui_blood.build(ctx)
-ui_destruction.build(ctx)
-ui_ragdoll.build(ctx)
-ui_combat.build(ctx)
-ui_arena.build(ctx)
-ui_profiles.build(ctx)
-ctx.update_profile_status_labels()
+local function rebuild_ui(is_lang_change)
+    rt_obs.last_texts = {}
+    for k in pairs(w) do
+        w[k] = nil
+    end
+    render_arena_msgs()
+    if ctx.render_profile_feedback then
+        ctx.render_profile_feedback()
+    end
+    ui_blood.build(ctx)
+    ui_destruction.build(ctx)
+    ui_ragdoll.build(ctx)
+    ui_combat.build(ctx)
+    ui_arena.build(ctx)
+    ui_profiles.build(ctx)
+    ctx.update_profile_status_labels()
+    if is_lang_change and rt_obs.world_ready then
+        refresh_status()
+    end
+end
+
+rebuild_ui(false)
+
+bsx.on("language_changed", function()
+    rebuild_ui(true)
+end)
 
 bsx.on("world_ready", function()
+    rt_obs.world_ready = true
     apply_all()
+end)
+
+bsx.on("title_screen", function()
+    rt_obs.world_ready = false
+    rt_obs.frame_counter = 0
+end)
+
+bsx.on("load_request", function()
+    rt_obs.world_ready = false
+    rt_obs.frame_counter = 0
+end)
+
+bsx.on("save_load", function()
+    rt_obs.world_ready = false
+    rt_obs.frame_counter = 0
 end)
 
 bsx.on("frame", function()
@@ -1125,7 +1311,7 @@ bsx.on("frame", function()
                 if bsx.log then
                     bsx.log("havok_physics_ragdoll_blood: vortex_step error -> " .. verr)
                 end
-                refresh_status("Vortex err: " .. verr)
+                refresh_status({ key = "m.vort_err", vars = { err = verr } })
             end
         end
     end
@@ -1133,17 +1319,21 @@ bsx.on("frame", function()
         rt_obs.last_action_frames = rt_obs.last_action_frames - 1
         if rt_obs.last_action_frames == 0 then
             rt_obs.last_action_msg = nil
+            rt_obs.last_action_spec = nil
         end
     end
-    rt_obs.frame_counter = rt_obs.frame_counter + 1
-    if rt_obs.frame_counter >= 30 then
-        rt_obs.frame_counter = 0
-        refresh_status()
+    if rt_obs.world_ready then
+        rt_obs.frame_counter = rt_obs.frame_counter + 1
+        if rt_obs.frame_counter >= 30 then
+            rt_obs.frame_counter = 0
+            refresh_status()
+        end
     end
 end)
 
 local ps = game.player_state and game.player_state()
 if ps and ps.world_ready then
+    rt_obs.world_ready = true
     apply_all()
 end
 

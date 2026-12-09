@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #pragma once
 #include "model.hpp"
+#include "locale.hpp"
 #include "startup.hpp"
 #include "frame_generation.hpp"
 #include "discovery.hpp"
@@ -87,6 +88,7 @@ struct UiCommand {
     std::string text_val;
     std::string items_nul;
     std::string command;
+    std::string expand_key;
     float color[4]{1.0f, 1.0f, 1.0f, 1.0f};
 };
 struct PendingUiAction {
@@ -147,6 +149,10 @@ struct App {
     std::map<std::pair<uint64_t, uint64_t>, ListBoxCache> listbox_cache;
     std::map<std::pair<uint64_t, uint64_t>, std::array<char, BSX_LUA_UI_MAX_TEXT>> listbox_filters;
     std::map<std::pair<uint64_t, uint64_t>, int> listbox_cat_idx;
+    std::map<std::pair<uint64_t, uint64_t>, OverflowTextCache> widget_overflow_cache;
+    std::map<uint64_t, std::string> hud_panel_keys;
+    LocaleState locale;
+    std::atomic<bool> force_locale_refresh{false};
     std::atomic<bool> open{false}, keep_visible{false}, play_through{false};
     std::atomic<bool> off{false}, has_hud{false}, has_toasts{false}, has_draws{false};
     bool is_interactive() const noexcept {
@@ -185,8 +191,8 @@ struct App {
     void frame();
 };
 extern App* app;
-std::string filter_log_text(std::string_view log_text, int filter, std::string_view clear_anchor);
-std::string filter_console_text(std::string_view console_text, std::string_view clear_anchor);
+std::string filter_log_text(std::string_view log_text, int filter, std::string_view clear_anchor, size_t lang_idx = 0);
+std::string filter_console_text(std::string_view console_text, std::string_view clear_anchor, size_t lang_idx = 0);
 void push_console_history(App&, std::string_view cmd);
 bool step_console_history(App&, int direction, char* buf, size_t cap);
 void contents(App&, const WidgetsV1&);

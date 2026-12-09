@@ -35,6 +35,7 @@ void discover(void* context) {
     a.log("Overlay startup queued; discovery runs off the plugin-load thread (30 s deadline).");
     a.startup.step = "reading configuration/subscribing FRAME";
     a.config = configuration(a.api);
+    apply_startup_overlay_language_compat(a.api, a.config.language, a.locale);
     a.keep_visible.store(a.config.keep_visible, std::memory_order_relaxed);
     a.active_tab = a.config.default_tab;
     if (!a.startup.pending()) return;

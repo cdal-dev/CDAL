@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "input.hpp"
+#include "bidi_arabic.hpp"
+#include "font_atlas.hpp"
 #include "hotkey_capture.hpp"
 #include "item_width.hpp"
 #include "presentation.hpp"
@@ -193,6 +195,57 @@ int main() {
             ImGui::End();
             ImGui::EndFrame();
             style.WindowPadding = saved_pad;
+        }
+        // Build real ImFontAtlas across all 5 FontProfiles and verify <= 4096x4096 bounds
+        // and complete glyph coverage for all 15 compiled Overlay catalogs.
+        {
+            const auto fonts_dir = resolve_windows_fonts_dir();
+            auto any_font_present = [&](std::initializer_list<const wchar_t*> names) {
+                std::error_code ec;
+                for (const wchar_t* n : names) {
+                    if (std::filesystem::is_regular_file(fonts_dir / n, ec)) return true;
+                }
+                return false;
+            };
+            const bool has_base = any_font_present({L"segoeui.ttf", L"arial.ttf", L"tahoma.ttf"});
+            const bool has_jpn = any_font_present({L"YuGothM.ttc", L"YuGothR.ttc", L"meiryo.ttc", L"msgothic.ttc"});
+            const bool has_kor = any_font_present({L"malgun.ttf", L"gulim.ttc"});
+            const bool has_zhocn = any_font_present({L"msyh.ttc", L"simhei.ttf"});
+            const bool has_zhotw = any_font_present({L"msjh.ttc", L"mingliub.ttc"});
+
+            for (FontProfile profile : {FontProfile::Base, FontProfile::Jpn, FontProfile::Kor, FontProfile::ZhoCn, FontProfile::ZhoTw}) {
+                ImFontAtlas atlas;
+                std::array<ImFont*, BSX_LUA_FONT_COUNT> fonts{};
+                ImVector<ImWchar> cjk_ranges;
+                build_overlay_font_atlas(&atlas, profile, nullptr, fonts, cjk_ranges);
+                unsigned char* tex_px = nullptr;
+                int tex_w = 0, tex_h = 0;
+                atlas.GetTexDataAsRGBA32(&tex_px, &tex_w, &tex_h);
+                CHECK(tex_px != nullptr && tex_w > 0 && tex_h > 0 && tex_w <= 4096 && tex_h <= 4096);
+                CHECK(fonts[BSX_LUA_FONT_DEFAULT] != nullptr);
+
+                const bool check_glyphs = has_base && (
+                    profile == FontProfile::Base ||
+                    (profile == FontProfile::Jpn && has_jpn) ||
+                    (profile == FontProfile::Kor && has_kor) ||
+                    (profile == FontProfile::ZhoCn && has_zhocn) ||
+                    (profile == FontProfile::ZhoTw && has_zhotw));
+                if (check_glyphs) {
+                    for (size_t li = 0; li < i18n_data::kLocaleCount; ++li) {
+                        if (font_profile_for_locale(li) != profile) continue;
+                        const auto shaped_native = shape_imgui_text(locale_native_name(li));
+                        CHECK(font_has_all_glyphs(fonts[BSX_LUA_FONT_DEFAULT], shaped_native.c_str()));
+                        for (size_t si = 0; si < i18n_data::kStringCount; ++si) {
+                            const char* raw = i18n_data::kStrings[li][si];
+                            const auto shaped = shape_imgui_text(raw);
+                            CHECK(font_has_all_glyphs(fonts[BSX_LUA_FONT_DEFAULT], shaped.c_str()));
+                        }
+                    }
+                }
+                atlas.ClearInputData();
+                atlas.ClearTexData();
+                cjk_ranges.clear();
+            }
         }
         ImGui::DestroyContext(context);
         std::cout << "PASS overlay interaction: provider detection, submission ring, queued keyboard/Unicode/raw mouse, deduplication, focus/close/overflow, frame data\n";

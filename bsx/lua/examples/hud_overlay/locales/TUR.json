@@ -1,0 +1,22 @@
+{
+  "_mod_name": "HUD Arayüzü",
+  "ui.title": "HUD Arayüzü",
+  "sec.master": "Ana Kontrol ve Kısayol",
+  "opt.enabled": "2B Tuvali Etkinleştir",
+  "opt.toggle_key": "Arayüz Geçiş Tuşu",
+  "sec.layers": "Katmanlar",
+  "opt.reticle": "Merkez Nişangâhı",
+  "opt.markers": "3B Aktör Etiketleri",
+  "opt.compass": "Pusula Şeridi",
+  "opt.reticle_radius": "Nişangâh Yarıçapı (px)",
+  "opt.max_actors": "En Fazla 3B İşaret",
+  "opt.color_hex": "Vurgu #RRGGBBAA",
+  "btn.clear": "Tuvali Şimdi Temizle",
+  "hud.heading_none": "Yön: --",
+  "hud.heading": "Yön: {deg} derece",
+  "hud.banner": "BSX HUD | {heading}",
+  "hud.dist": "{dist}m",
+  "hud.actor": "Aktör",
+  "toast.enabled": "HUD Arayüzü etkinleştirildi",
+  "toast.disabled": "HUD Arayüzü devre dışı bırakıldı"
+}

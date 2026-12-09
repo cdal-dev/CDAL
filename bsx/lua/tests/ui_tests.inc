@@ -21,7 +21,9 @@ void ui_v2_test(const fs::path& root) {
         assert(p:set_value(iid, 'xyz') == true)
         assert(not pcall(p.combo, p, 'Empty', {}, 1, function() end))
         assert(not pcall(p.combo, p, 'OOB', {'A', 'B'}, 3, function() end))
-        assert(not pcall(p.combo, p, 'Big', {string.rep('a', 120), string.rep('b', 120), string.rep('c', 30)}, 1, function() end))
+        local over_2k = {}
+        for i = 1, 20 do over_2k[i] = string.rep('a', 120) end
+        assert(not pcall(p.combo, p, 'Big', over_2k, 1, function() end))
         assert(not pcall(p.progress, p, 0/0))
         assert(not pcall(p.set_value, p, cid, 4))
         assert(not pcall(p.set_items, p, tid, {'X'}))
@@ -827,9 +829,9 @@ void ui_test(const fs::path& root) {
             p:button("Accented", function() bsx.log("ACCENT_BTN") end)
             p:pop_color(2)
 
-            -- Keep combo 254-byte cap intact.
+            -- Keep combo 2048-byte overflow cap intact (reject >2048B total).
             local too_long = {}
-            for i = 1, 20 do too_long[i] = string.rep("A", 20) end
+            for i = 1, 20 do too_long[i] = string.rep("A", 120) end
             local ok_combo = pcall(function()
                 p:combo("BigCombo", too_long, 1, function() end)
             end)

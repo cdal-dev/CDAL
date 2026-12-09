@@ -1,0 +1,22 @@
+{
+  "_mod_name": "التحكم بتشغيل VFX",
+  "panel.title": "التحكم بتشغيل VFX",
+  "status.line": "الحالة: {status}",
+  "status.waiting_world": "بانتظار world_ready...",
+  "status.api_unavailable": "VFX API غير متاح",
+  "status.waiting_pos": "بانتظار موضع اللاعب...",
+  "status.verifying": "جار التحقق...",
+  "status.spawn_failed": "فشل التوليد: {err}",
+  "status.live_active": "المعرف الحي نشط ({probe})",
+  "status.ok": "OK wrap={wrap} gpu_fail_closed={gpu_refused}",
+  "probe.none": "gpu_probe=none",
+  "probe.pure_gpu": "gpu_probe=pure_gpu_fail_closed:{refused}",
+  "probe.cpu_capable": "gpu_probe=cpu_capable",
+  "probe.spawn_skipped": "gpu_probe=spawn_skipped",
+  "btn.spawn": "توليد / إعادة توليد",
+  "btn.pause": "إيقاف مؤقت",
+  "btn.resume": "استئناف",
+  "btn.restart": "إعادة تشغيل",
+  "lbl.speed": "السرعة",
+  "chk.looping": "تكرار"
+}

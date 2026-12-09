@@ -1,0 +1,10 @@
+{
+  "_mod_name": "VFX-Sockelebenen",
+  "panel.title": "VFX-Sockelebenen",
+  "status.line": "Status: {status}",
+  "status.waiting_world": "Warte auf world_ready...",
+  "status.waiting_player": "Warte auf Spieler-Akteur...",
+  "status.attached": "{count}/3 Ebenen angehängt ({s1}, {s2}, {s3})",
+  "btn.attach": "3 Ebenen anhängen",
+  "btn.clear": "Ebenen leeren"
+}

@@ -1,0 +1,10 @@
+{
+  "_mod_name": "Camadas de Socket VFX",
+  "panel.title": "Camadas de Socket VFX",
+  "status.line": "Status: {status}",
+  "status.waiting_world": "Aguardando world_ready...",
+  "status.waiting_player": "Aguardando ator do jogador...",
+  "status.attached": "{count}/3 camadas fixadas ({s1}, {s2}, {s3})",
+  "btn.attach": "Fixar 3 Camadas",
+  "btn.clear": "Limpar Camadas"
+}

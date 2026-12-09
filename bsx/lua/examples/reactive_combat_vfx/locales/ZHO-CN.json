@@ -1,0 +1,16 @@
+{
+  "_mod_name": "响应式战斗 VFX",
+  "panel.title": "响应式战斗 VFX",
+  "status.line": "状态: {status}",
+  "status.waiting_world": "等待 world_ready...",
+  "status.aura_skipped": "跳过武器光环: game.vfx.spawn 不可用",
+  "status.aura_on": "武器已拔出: 光环位于 {socket}",
+  "status.aura_failed": "武器光环生成失败: {err}",
+  "status.aura_off": "武器已入鞘: 光环关闭",
+  "status.burst_skipped": "跳过爆发 ({tag}): game.vfx.spawn 不可用",
+  "status.burst_ok": "响应爆发: {tag}",
+  "status.burst_failed": "响应爆发失败 ({tag}): {err}",
+  "status.triggered": "已触发: {event}",
+  "status.ready": "就绪 (订阅={subs}, world_ready={world_ready})",
+  "btn.toggle_aura": "切换武器光环"
+}

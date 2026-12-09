@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "overlay.hpp"
+#include "bidi_arabic.hpp"
+#include "font_atlas.hpp"
 #include "hotkey_capture.hpp"
 #include "hdr_format.hpp"
 #include "input.hpp"
@@ -260,7 +262,93 @@ struct Renderer {
         return draw_fonts[0] ? draw_fonts[0] : ImGui::GetFont();
     }
     std::array<ImFont*, BSX_LUA_FONT_COUNT> draw_fonts{};
+    FontProfile loaded_font_profile = FontProfile::Base;
+    bool font_atlas_ready = false;
+    DXGI_FORMAT init_rtv_format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    ImVector<ImWchar> font_cjk_ranges;
     std::vector<UploadedTexture> lua_textures;
+    ImGui_ImplDX12_InitInfo make_dx12_init_info(int num_frames, DXGI_FORMAT rtv_format) noexcept {
+        ImGui_ImplDX12_InitInfo info{};
+        info.Device = device.Get();
+        info.CommandQueue = queue.Get();
+        info.NumFramesInFlight = num_frames;
+        info.RTVFormat = rtv_format;
+        info.DSVFormat = DXGI_FORMAT_UNKNOWN;
+        info.SrvDescriptorHeap = srv.Get();
+        info.UserData = this;
+        info.SrvDescriptorAllocFn = [](ImGui_ImplDX12_InitInfo* init, D3D12_CPU_DESCRIPTOR_HANDLE* cpu, D3D12_GPU_DESCRIPTOR_HANDLE* gpu) {
+            auto& r = *static_cast<Renderer*>(init->UserData);
+            for (size_t i = 0; i < r.descriptors.size(); ++i) if (!r.descriptors[i]) {
+                r.descriptors[i] = true;
+                *cpu = r.srv->GetCPUDescriptorHandleForHeapStart();
+                *gpu = r.srv->GetGPUDescriptorHandleForHeapStart();
+                cpu->ptr += i * r.descriptor_size;
+                gpu->ptr += i * r.descriptor_size;
+                return;
+            }
+            throw std::runtime_error("overlay descriptor heap exhausted");
+        };
+        info.SrvDescriptorFreeFn = [](ImGui_ImplDX12_InitInfo* init, D3D12_CPU_DESCRIPTOR_HANDLE cpu, D3D12_GPU_DESCRIPTOR_HANDLE) {
+            auto& r = *static_cast<Renderer*>(init->UserData);
+            const auto i = (cpu.ptr - r.srv->GetCPUDescriptorHandleForHeapStart().ptr) / r.descriptor_size;
+            if (i < r.descriptors.size()) r.descriptors[i] = false;
+        };
+        return info;
+    }
+    // Live font profile switch (e.g. Base <-> JPN / KOR / ZHO-CN / ZHO-TW) between frames.
+    // Must use ImGui_ImplDX12_Shutdown + Init (not InvalidateDeviceObjects + CreateDeviceObjects)
+    // because ImGui 1.91.9b frees the font SRV descriptor in InvalidateDeviceObjects and only
+    // allocates a new one in Init.
+    bool rebuild_fonts_if_needed() {
+        if (!dx_ready || !context || !device || !queue || !srv || gpu_abandoned || resizing || a.off) return true;
+        const FontProfile wanted = font_profile_for_locale(a.locale.display_index);
+        if (wanted == loaded_font_profile) return true;
+        if (FAILED(device->GetDeviceRemovedReason())) {
+            stop("off: DX12 device removed before font rebuild");
+            retire_gpu();
+            return false;
+        }
+        if (!idle(true)) {
+            gpu_abandoned = true;
+            draw_ready = false;
+            stop("off: overlay GPU fence timeout before font rebuild; in-flight resources retained");
+            return false;
+        }
+        draw_ready = false;
+        Context current(context);
+        ImGui_ImplDX12_Shutdown();
+        dx_ready = false;
+        auto& io = ImGui::GetIO();
+        build_overlay_font_atlas(io.Fonts, wanted, a.api.plugin_dir_utf8, draw_fonts, font_cjk_ranges);
+        io.FontDefault = draw_fonts[0];
+        ImGui_ImplDX12_InitInfo info = make_dx12_init_info(static_cast<int>(buffers.size()), init_rtv_format);
+        if (!ImGui_ImplDX12_Init(&info)) {
+            gpu_abandoned = true;
+            throw std::runtime_error("ImGui DX12 font rebuild initialization failed");
+        }
+        if (!submissions.reset(buffers.size())) {
+            gpu_abandoned = true;
+            throw std::runtime_error("DX12 submission ring reset failed during font rebuild");
+        }
+        dx_ready = true;
+        bool created = false;
+        try {
+            created = ImGui_ImplDX12_CreateDeviceObjects();
+        } catch (...) {
+            gpu_abandoned = true;
+            throw;
+        }
+        if (!created) {
+            gpu_abandoned = true;
+            throw std::runtime_error("ImGui DX12 font rebuild device objects failed");
+        }
+        io.Fonts->ClearInputData();
+        io.Fonts->ClearTexData();
+        font_cjk_ranges.clear();
+        font_atlas_ready = false;
+        loaded_font_profile = wanted;
+        return true;
+    }
     void clear_lua_textures() noexcept {
         for (const auto& t : lua_textures) {
             if (t.descriptor_index < descriptors.size()) descriptors[t.descriptor_index] = false;
@@ -715,88 +803,6 @@ struct Renderer {
             // warp, unclip or alter the game's ShowCursor counter.
             io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
             draw_fonts.fill(nullptr);
-            draw_fonts[0] = io.Fonts->AddFontDefault();
-            {
-                wchar_t win_dir[MAX_PATH]{};
-                const UINT wlen = GetWindowsDirectoryW(win_dir, MAX_PATH);
-                const std::filesystem::path fonts_dir = (wlen > 0 && wlen < MAX_PATH - 16)
-                    ? (std::filesystem::path(win_dir) / L"Fonts")
-                    : std::filesystem::path(L"C:\\Windows\\Fonts");
-                auto load_path = [&](float px, const std::filesystem::path& full) -> ImFont* {
-                    HANDLE fh = CreateFileW(full.c_str(), GENERIC_READ,
-                        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-                        nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-                    if (fh == INVALID_HANDLE_VALUE) return nullptr;
-                    LARGE_INTEGER fsz{};
-                    const bool sized = GetFileSizeEx(fh, &fsz) && fsz.QuadPart > 100 && fsz.QuadPart <= 64LL * 1024 * 1024;
-                    if (!sized) {
-                        CloseHandle(fh);
-                        return nullptr;
-                    }
-                    const size_t total = static_cast<size_t>(fsz.QuadPart);
-                    void* mem = ImGui::MemAlloc(total);
-                    if (!mem) {
-                        CloseHandle(fh);
-                        return nullptr;
-                    }
-                    size_t done = 0;
-                    bool read_ok = true;
-                    while (done < total) {
-                        const DWORD chunk = static_cast<DWORD>((std::min)(total - done, size_t{1u << 20}));
-                        DWORD got = 0;
-                        if (!ReadFile(fh, static_cast<uint8_t*>(mem) + done, chunk, &got, nullptr) || got == 0) {
-                            read_ok = false;
-                            break;
-                        }
-                        done += got;
-                    }
-                    CloseHandle(fh);
-                    if (!read_ok) {
-                        ImGui::MemFree(mem);
-                        return nullptr;
-                    }
-                    ImFontConfig cfg;
-                    cfg.OversampleH = 2;
-                    cfg.OversampleV = 1;
-                    cfg.PixelSnapH = false;
-                    cfg.FontDataOwnedByAtlas = true;
-                    return io.Fonts->AddFontFromMemoryTTF(mem, static_cast<int>(total), px, &cfg);
-                };
-                auto load_sys = [&](float px, std::initializer_list<const wchar_t*> candidates) -> ImFont* {
-                    for (const wchar_t* name : candidates) {
-                        if (ImFont* f = load_path(px, fonts_dir / name)) return f;
-                    }
-                    return draw_fonts[0];
-                };
-                draw_fonts[BSX_LUA_FONT_SANS] = load_sys(24.0f, {L"segoeui.ttf", L"arial.ttf"});
-                draw_fonts[BSX_LUA_FONT_BOLD] = load_sys(24.0f, {L"segoeuib.ttf", L"arialbd.ttf"});
-                draw_fonts[BSX_LUA_FONT_IMPACT] = load_sys(24.0f, {L"impact.ttf", L"bahnschrift.ttf", L"arialbd.ttf"});
-                draw_fonts[BSX_LUA_FONT_SERIF] = load_sys(24.0f, {L"georgiab.ttf", L"cambriab.ttf", L"timesbd.ttf"});
-                draw_fonts[BSX_LUA_FONT_MONO] = load_sys(22.0f, {L"consolab.ttf", L"lucon.ttf"});
-                draw_fonts[BSX_LUA_FONT_CONDENSED] = load_sys(24.0f, {L"ARIALNB.TTF", L"bahnschrift.ttf", L"FRAMDCN.TTF"});
-                draw_fonts[BSX_LUA_FONT_BLACK] = load_sys(24.0f, {L"ariblk.ttf", L"seguibl.ttf", L"arialbd.ttf"});
-                draw_fonts[BSX_LUA_FONT_FANTASY] = load_sys(24.0f, {L"palab.ttf", L"ANTQUAB.TTF", L"georgiab.ttf"});
-                draw_fonts[BSX_LUA_FONT_CINEMATIC] = load_sys(24.0f, {L"constanb.ttf", L"sylfaen.ttf", L"cambriab.ttf"});
-                draw_fonts[BSX_LUA_FONT_GOTHIC] = load_sys(24.0f, {L"GOTHICB.TTF", L"Candarab.ttf", L"segoeui.ttf"});
-                draw_fonts[BSX_LUA_FONT_TACTICAL] = load_sys(24.0f, {L"trebucbd.ttf", L"tahomabd.ttf", L"segoeuib.ttf"});
-                draw_fonts[BSX_LUA_FONT_DISPLAY] = load_sys(22.0f, {L"COPRGTB.TTF", L"CASTELAR.TTF", L"FELIXTI.TTF"});
-                draw_fonts[BSX_LUA_FONT_MEDIEVAL] = load_sys(24.0f, {L"OLDENGL.TTF", L"ANTQUAB.TTF", L"palab.ttf"});
-                draw_fonts[BSX_LUA_FONT_WIDE] = load_sys(22.0f, {L"verdanab.ttf", L"tahomabd.ttf", L"arialbd.ttf"});
-                draw_fonts[BSX_LUA_FONT_CLEAN] = load_sys(24.0f, {L"seguisb.ttf", L"calibrib.ttf", L"segoeui.ttf"});
-                ImFont* custom_font = nullptr;
-                if (a.api.plugin_dir_utf8 && a.api.plugin_dir_utf8[0]) {
-                    std::error_code ec;
-                    const auto bsx_dir = std::filesystem::u8path(a.api.plugin_dir_utf8).parent_path();
-                    if (!bsx_dir.empty()) {
-                        const auto custom_path = bsx_dir / L"fonts" / L"custom.ttf";
-                        if (std::filesystem::is_regular_file(custom_path, ec)) {
-                            custom_font = load_path(24.0f, custom_path);
-                        }
-                    }
-                }
-                draw_fonts[BSX_LUA_FONT_CUSTOM] = custom_font ? custom_font
-                    : load_sys(24.0f, {L"bahnschrift.ttf", L"seguisb.ttf", L"segoeui.ttf"});
-            }
             apply_bsx_theme(ImGui::GetStyle());
             if (!ImGui_ImplWin32_Init(window)) throw std::runtime_error("ImGui Win32 initialization failed");
             io.BackendFlags &= ~(ImGuiBackendFlags_HasMouseCursors | ImGuiBackendFlags_HasSetMousePos |
@@ -975,24 +981,18 @@ struct Renderer {
                   "DX12 HDR composite pipeline state failed");
         }
         Context current(context);
-        ImGui_ImplDX12_InitInfo info{};
-        info.Device = device.Get(); info.CommandQueue = queue.Get(); info.NumFramesInFlight = static_cast<int>(desc.BufferCount);
-        info.RTVFormat = (hdr_mode == SwapChainMode::Sdr8Direct) ? desc.BufferDesc.Format : DXGI_FORMAT_R8G8B8A8_UNORM;
-        info.DSVFormat = DXGI_FORMAT_UNKNOWN;
-        info.SrvDescriptorHeap = srv.Get(); info.UserData = this;
-        info.SrvDescriptorAllocFn = [](ImGui_ImplDX12_InitInfo* init, D3D12_CPU_DESCRIPTOR_HANDLE* cpu, D3D12_GPU_DESCRIPTOR_HANDLE* gpu) {
-            auto& r = *static_cast<Renderer*>(init->UserData);
-            for (size_t i = 0; i < r.descriptors.size(); ++i) if (!r.descriptors[i]) {
-                r.descriptors[i] = true; *cpu = r.srv->GetCPUDescriptorHandleForHeapStart(); *gpu = r.srv->GetGPUDescriptorHandleForHeapStart();
-                cpu->ptr += i * r.descriptor_size; gpu->ptr += i * r.descriptor_size; return;
-            }
-            throw std::runtime_error("overlay descriptor heap exhausted");
-        };
-        info.SrvDescriptorFreeFn = [](ImGui_ImplDX12_InitInfo* init, D3D12_CPU_DESCRIPTOR_HANDLE cpu, D3D12_GPU_DESCRIPTOR_HANDLE) {
-            auto& r = *static_cast<Renderer*>(init->UserData);
-            const auto i = (cpu.ptr - r.srv->GetCPUDescriptorHandleForHeapStart().ptr) / r.descriptor_size;
-            if (i < r.descriptors.size()) r.descriptors[i] = false;
-        };
+        // After a swap-chain resize, ClearInputData() freed CPU font buffers after the prior
+        // upload; rebuild the atlas if needed before creating new DX12 device objects.
+        auto& io = ImGui::GetIO();
+        const FontProfile wanted_profile = font_profile_for_locale(a.locale.display_index);
+        if (!font_atlas_ready || loaded_font_profile != wanted_profile) {
+            build_overlay_font_atlas(io.Fonts, wanted_profile, a.api.plugin_dir_utf8, draw_fonts, font_cjk_ranges);
+            io.FontDefault = draw_fonts[0];
+            loaded_font_profile = wanted_profile;
+            font_atlas_ready = true;
+        }
+        init_rtv_format = (hdr_mode == SwapChainMode::Sdr8Direct) ? desc.BufferDesc.Format : DXGI_FORMAT_R8G8B8A8_UNORM;
+        ImGui_ImplDX12_InitInfo info = make_dx12_init_info(static_cast<int>(desc.BufferCount), init_rtv_format);
         if (!ImGui_ImplDX12_Init(&info)) throw std::runtime_error("ImGui DX12 initialization failed");
         dx_ready = true;
         bool created = false;
@@ -1006,6 +1006,10 @@ struct Renderer {
             gpu_abandoned = true;
             throw std::runtime_error("ImGui DX12 device objects failed");
         }
+        io.Fonts->ClearInputData();
+        io.Fonts->ClearTexData();
+        font_cjk_ranges.clear();
+        font_atlas_ready = false;
         ever_initialized = true;
         if (hdr_mode == SwapChainMode::Sdr8Direct) {
             a.api.set_status(a.api.self, "on: DX12 status window; toggle with configured key");
@@ -1068,6 +1072,7 @@ struct Renderer {
         ComPtr<IDXGISwapChain3> live;
         if (FAILED(swap->QueryInterface(IID_PPV_ARGS(&live))) || !initialize(live.Get())) return;
         if (FAILED(device->GetDeviceRemovedReason())) { stop("off: DX12 device removed"); retire_gpu(); return; }
+        if (!rebuild_fonts_if_needed()) return;
         // Refresh script foreground primitives at Present time when the menu is not
         // taking interactive input. BSX.Overlay (BSX_PLUGIN_EARLY) subscribes to FRAME
         // before BSX.Lua and App::frame() skips under try_to_lock contention; rebuilding
@@ -1237,20 +1242,22 @@ struct Renderer {
         }
         ImGui::NewFrame();
         if (menu_open || want_hud || want_toasts || want_draws) {
-            const WidgetsV1 ui{[](const char* text) { ImGui::TextUnformatted(text); }, [] { ImGui::Separator(); },
-                [](const char* label) { return ImGui::CollapsingHeader(label, ImGuiTreeNodeFlags_DefaultOpen); },
+            const WidgetsV1 ui{
+                [](const char* text) { ImGui::TextUnformatted(shape_imgui_text(text).c_str()); },
+                [] { ImGui::Separator(); },
+                [](const char* label) { return ImGui::CollapsingHeader(shape_imgui_label(label).c_str(), ImGuiTreeNodeFlags_DefaultOpen); },
                 [](char* data, size_t size) { return ImGui::InputText("##console", data, size, ImGuiInputTextFlags_EnterReturnsTrue); },
-                [](const char* label) { return ImGui::Button(label); },
-                [](const char* label, bool* value) { return ImGui::Checkbox(label, value); },
-                [](const char* label, float* value, float lo, float hi) { fit_labeled_item_width(label); return ImGui::SliderFloat(label, value, lo, hi, "%.2f"); },
+                [](const char* label) { return ImGui::Button(shape_imgui_label(label).c_str()); },
+                [](const char* label, bool* value) { return ImGui::Checkbox(shape_imgui_label(label).c_str(), value); },
+                [](const char* label, float* value, float lo, float hi) { const auto s = shape_imgui_label(label); fit_labeled_item_width(s.c_str()); return ImGui::SliderFloat(s.c_str(), value, lo, hi, "%.2f"); },
                 [](int id) { ImGui::PushID(id); },
                 [] { ImGui::PopID(); },
                 [] { ImGui::SameLine(0.0f, -1.0f); },
-                [](float frac, const char* ov) { ImGui::ProgressBar(frac, ImVec2(-1.0f, 0.0f), ov && ov[0] ? ov : nullptr); },
-                [](const char* label, int* cur, const char* items_nul) { fit_labeled_item_width(label); return ImGui::Combo(label, cur, items_nul, -1); },
-                [](const char* label, char* data, size_t size) { fit_labeled_item_width(label); return ImGui::InputText(label, data, size, ImGuiInputTextFlags_EnterReturnsTrue); },
+                [](float frac, const char* ov) { const auto s = shape_imgui_text(ov); ImGui::ProgressBar(frac, ImVec2(-1.0f, 0.0f), (ov && ov[0]) ? s.c_str() : nullptr); },
+                [](const char* label, int* cur, const char* items_nul) { const auto s = shape_imgui_label(label); const auto si = shape_imgui_items_nul(items_nul); fit_labeled_item_width(s.c_str()); return ImGui::Combo(s.c_str(), cur, si.c_str(), -1); },
+                [](const char* label, char* data, size_t size) { const auto s = shape_imgui_label(label); fit_labeled_item_width(s.c_str()); return ImGui::InputText(s.c_str(), data, size, ImGuiInputTextFlags_EnterReturnsTrue); },
                 [](const char* label, bool default_open) {
-                    return ImGui::CollapsingHeader(label, default_open ? ImGuiTreeNodeFlags_DefaultOpen : 0);
+                    return ImGui::CollapsingHeader(shape_imgui_label(label).c_str(), default_open ? ImGuiTreeNodeFlags_DefaultOpen : 0);
                 },
                 nullptr,
                 [](char* data, size_t size, bool (*on_hist)(char*, size_t, int, void*), void* user) {
@@ -1275,32 +1282,34 @@ struct Renderer {
                         ImGui::GetIO(), [](ImGuiKey k) { return ImGui::IsKeyPressed(k, false); },
                         out, cap, cancelled, cleared);
                 },
-                [](const char* label, float col[4]) { fit_labeled_item_width(label); return ImGui::ColorEdit4(label, col, 0); },
+                [](const char* label, float col[4]) { const auto s = shape_imgui_label(label); fit_labeled_item_width(s.c_str()); return ImGui::ColorEdit4(s.c_str(), col, 0); },
                 [](const char* str_id) { return ImGui::BeginTabBar(str_id, 0); },
                 [] { ImGui::EndTabBar(); },
-                [](const char* label) { return ImGui::BeginTabItem(label, nullptr, 0); },
+                [](const char* label) { return ImGui::BeginTabItem(shape_imgui_label(label).c_str(), nullptr, 0); },
                 [] { ImGui::EndTabItem(); },
                 [](const char* str_id, float w, float h, bool border) {
                     return ImGui::BeginChild(str_id, ImVec2(w, h),
                         border ? ImGuiChildFlags_Borders : ImGuiChildFlags_None, 0);
                 },
                 [] { ImGui::EndChild(); },
-                [](const char* label, bool selected) { return ImGui::Selectable(label, selected, 0, ImVec2(0, 0)); },
+                [](const char* label, bool selected) { return ImGui::Selectable(shape_imgui_label(label).c_str(), selected, 0, ImVec2(0, 0)); },
                 [](float width) { ImGui::SetNextItemWidth(width); },
                 [] { return ImGui::IsItemHovered(0); },
                 [] { return ImGui::BeginTooltip(); },
                 [] { ImGui::EndTooltip(); },
                 [](const char* label, bool default_open) {
-                    return ImGui::TreeNodeEx(label, default_open ? ImGuiTreeNodeFlags_DefaultOpen : 0);
+                    return ImGui::TreeNodeEx(shape_imgui_label(label).c_str(), default_open ? ImGuiTreeNodeFlags_DefaultOpen : 0);
                 },
                 [] { ImGui::TreePop(); },
                 [](const char* label, float* v, float speed, float vmin, float vmax) {
-                    fit_labeled_item_width(label);
-                    return ImGui::DragFloat(label, v, speed, vmin, vmax, "%.2f", 0);
+                    const auto s = shape_imgui_label(label);
+                    fit_labeled_item_width(s.c_str());
+                    return ImGui::DragFloat(s.c_str(), v, speed, vmin, vmax, "%.2f", 0);
                 },
                 [](const char* label, char* buf, size_t cap, float height) {
-                    fit_labeled_item_width(label);
-                    return ImGui::InputTextMultiline(label, buf, cap, ImVec2(0.0f, height), 0, nullptr, nullptr);
+                    const auto s = shape_imgui_label(label);
+                    fit_labeled_item_width(s.c_str());
+                    return ImGui::InputTextMultiline(s.c_str(), buf, cap, ImVec2(0.0f, height), 0, nullptr, nullptr);
                 },
                 [](const char* str_id, int columns) {
                     return ImGui::BeginTable(str_id, columns,
@@ -1310,15 +1319,16 @@ struct Renderer {
                 [] { ImGui::EndTable(); },
                 [] { ImGui::TableNextRow(0, 0.0f); },
                 [] { return ImGui::TableNextColumn(); },
-                [](const char* label) { ImGui::TableSetupColumn(label, 0, 0.0f, 0); },
+                [](const char* label) { ImGui::TableSetupColumn(shape_imgui_label(label).c_str(), 0, 0.0f, 0); },
                 [] { ImGui::TableHeadersRow(); },
                 [](const char* text, const float col[4]) {
+                    const auto s = shape_imgui_text(text);
                     if (col) {
                         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(col[0], col[1], col[2], col[3]));
-                        ImGui::TextUnformatted(text);
+                        ImGui::TextUnformatted(s.c_str());
                         ImGui::PopStyleColor(1);
                     } else {
-                        ImGui::TextUnformatted(text);
+                        ImGui::TextUnformatted(s.c_str());
                     }
                 },
                 [](int idx, const float col[4]) {
@@ -1326,8 +1336,8 @@ struct Renderer {
                     else ImGui::PushStyleColor(map_style_color(idx), ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
                 },
                 [](int count) { ImGui::PopStyleColor(count); },
-                [](const char* label, char* data, size_t size) { fit_labeled_item_width(label); return ImGui::InputText(label, data, size, 0); },
-                [](const char* label, const char* preview) { fit_labeled_item_width(label); return ImGui::BeginCombo(label, preview, 0); },
+                [](const char* label, char* data, size_t size) { const auto s = shape_imgui_label(label); fit_labeled_item_width(s.c_str()); return ImGui::InputText(s.c_str(), data, size, 0); },
+                [](const char* label, const char* preview) { const auto s = shape_imgui_label(label); const auto sp = shape_imgui_text(preview); fit_labeled_item_width(s.c_str()); return ImGui::BeginCombo(s.c_str(), sp.c_str(), 0); },
                 [] { ImGui::EndCombo(); }};
             if (menu_open) {
                 bool open = true;
@@ -1339,7 +1349,9 @@ struct Renderer {
                     : 0;
                 ImGui::SetNextWindowSize(ImVec2(1080, 680), ImGuiCond_FirstUseEver);
                 ImGui::SetNextWindowBgAlpha(bg_alpha);
-                if (ImGui::Begin("BSX status", menu_play ? nullptr : &open, win_flags)) {
+                const std::string raw_title = std::string(tr(a.locale.display_index, StrId::WindowTitle)) + "###BSX status";
+                const auto win_title = shape_imgui_label(raw_title.c_str());
+                if (ImGui::Begin(win_title.c_str(), menu_play ? nullptr : &open, win_flags)) {
                     ScopedItemWidthClamp clamp(true);
                     contents(a, ui);
                 }
@@ -1362,7 +1374,8 @@ struct Renderer {
                         : (ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
                            ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoNav |
                            ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
-                    const bool ok = ImGui::Begin(title, nullptr, flags);
+                    const auto shaped = shape_imgui_label(title);
+                    const bool ok = ImGui::Begin(shaped.c_str(), nullptr, flags);
                     if (ok && out_x && out_y) {
                         const ImVec2 pos = ImGui::GetWindowPos();
                         *out_x = pos.x;
@@ -1385,8 +1398,9 @@ struct Renderer {
                     return ok;
                 };
                 auto text_line = [](uint32_t level, const char* text) {
+                    const auto shaped = shape_imgui_text(text);
                     ImGui::PushStyleColor(ImGuiCol_Text, toast_level_color(level));
-                    ImGui::TextUnformatted(text);
+                    ImGui::TextUnformatted(shaped.c_str());
                     ImGui::PopStyleColor();
                 };
                 auto end_toast = [] { ImGui::End(); };
@@ -1412,17 +1426,20 @@ struct Renderer {
                         }
                     },
                     [](float x, float y, uint32_t col, const char* txt) {
-                        if (auto* dl = ImGui::GetForegroundDrawList())
-                            dl->AddText(ImVec2(x, y), col, txt);
+                        if (auto* dl = ImGui::GetForegroundDrawList()) {
+                            const auto shaped = shape_imgui_text(txt);
+                            dl->AddText(ImVec2(x, y), col, shaped.c_str());
+                        }
                     },
                     [](float x, float y, uint32_t col, float scale, const char* txt) {
                         if (auto* dl = ImGui::GetForegroundDrawList()) {
+                            const auto shaped = shape_imgui_text(txt);
                             ImFont* font = ImGui::GetFont();
                             const float base = ImGui::GetFontSize();
                             if (scale > 0.0f && scale != 1.0f && font && base > 0.0f) {
-                                dl->AddText(font, base * scale, ImVec2(x, y), col, txt);
+                                dl->AddText(font, base * scale, ImVec2(x, y), col, shaped.c_str());
                             } else {
-                                dl->AddText(ImVec2(x, y), col, txt);
+                                dl->AddText(ImVec2(x, y), col, shaped.c_str());
                             }
                         }
                     },
@@ -1447,21 +1464,28 @@ struct Renderer {
                     [](float x, float y, uint32_t col, float scale, uint8_t font_id, uint8_t text_style, const char* txt) {
                         auto* dl = ImGui::GetForegroundDrawList();
                         if (!dl || !txt || !txt[0]) return;
+                        const auto shaped = shape_imgui_text(txt);
+                        const char* draw_txt = shaped.c_str();
                         ImFont* def_font = active_dx12_renderer ? active_dx12_renderer->default_font() : ImGui::GetFont();
                         ImFont* font = def_font;
                         if (active_dx12_renderer && font_id < active_dx12_renderer->draw_fonts.size() &&
                             active_dx12_renderer->draw_fonts[font_id]) {
                             font = active_dx12_renderer->draw_fonts[font_id];
                         }
+                        // Automatically fall back to default_font() (draw_fonts[0]) when a stylized
+                        // draw font lacks CJK/Arabic/extended glyphs for the drawn text.
+                        if (font && def_font && font != def_font && !font_has_all_glyphs(font, draw_txt)) {
+                            font = def_font;
+                        }
                         const float s = (scale > 0.0f) ? scale : 1.0f;
-                        const float base = ImGui::GetFontSize() > 0.0f ? ImGui::GetFontSize() : 13.0f;
+                        const float base = ImGui::GetFontSize() > 0.0f ? ImGui::GetFontSize() : 16.0f;
                         const float px = (font_id == BSX_LUA_FONT_DEFAULT || font == def_font) ? (base * s) : (16.0f * s);
                         if (!font) {
-                            dl->AddText(ImVec2(x, y), col, txt);
+                            dl->AddText(ImVec2(x, y), col, draw_txt);
                             return;
                         }
                         auto emit = [&](float tx, float ty, uint32_t c) {
-                            dl->AddText(font, px, ImVec2(tx, ty), c, txt);
+                            dl->AddText(font, px, ImVec2(tx, ty), c, draw_txt);
                         };
                         if (text_style == BSX_LUA_TEXT_STYLE_SHADOW ||
                             text_style == BSX_LUA_TEXT_STYLE_OUTLINE ||

@@ -22,23 +22,16 @@ std::string safe_label(std::string_view src) {
     }
     return out;
 }
-std::string truncate_label_utf8(std::string_view src, size_t max_chars) {
-    if (max_chars < 4) return {};
-    size_t count = 0;
-    size_t cut_bytes = 0;
-    size_t i = 0;
-    while (i < src.size()) {
-        const unsigned char b = static_cast<unsigned char>(src[i]);
-        const size_t adv = (b < 0x80u) ? 1u : ((b & 0xE0u) == 0xC0u ? 2u : ((b & 0xF0u) == 0xE0u ? 3u : 4u));
-        const size_t next = (std::min)(src.size(), i + adv);
-        if (count == max_chars - 3) cut_bytes = i;
-        ++count;
-        i = next;
-        if (count > max_chars) {
-            return std::string(src.substr(0, cut_bytes)) + "...";
-        }
+std::string safe_multiline(std::string_view src) {
+    std::string out;
+    out.reserve(src.size());
+    for (size_t i = 0; i < src.size(); ++i) {
+        const unsigned char c = static_cast<unsigned char>(src[i]);
+        if (c == '\n') { out.push_back('\n'); continue; }
+        if (c == '\r') continue;
+        out.push_back(c < 32 ? ' ' : src[i]);
     }
-    return std::string(src);
+    return out;
 }
 size_t items_nul_size(const char* p, size_t max_bytes = BSX_LUA_UI_MAX_ITEMS) noexcept {
     if (!p || !p[0]) return 0;
@@ -61,6 +54,68 @@ std::string safe_items_nul(const char* p, size_t max_bytes = BSX_LUA_UI_MAX_ITEM
     }
     if (!out.empty()) out.push_back('\0');
     return out;
+}
+template<typename WidgetT>
+std::string resolve_overflow_text(App& a, uint64_t panel_id, const WidgetT& w, bool is_native, bool multiline) {
+    if constexpr (std::is_same_v<std::decay_t<WidgetT>, bsx_lua_ui_widget_v5>) {
+        if (!is_native && w.list_count > 0) {
+            const auto key = std::make_pair(panel_id, w.widget_id);
+            auto it = a.widget_overflow_cache.find(key);
+            if (it == a.widget_overflow_cache.end() || it->second.version != w.list_version) {
+                OverflowTextCache next;
+                if (copy_widget_overflow_raw(a.api, panel_id, w.widget_id, next.version, next.raw_nul)) {
+                    it = a.widget_overflow_cache.insert_or_assign(key, std::move(next)).first;
+                }
+            }
+            if (it != a.widget_overflow_cache.end() && !it->second.raw_nul.empty()) {
+                const auto& raw = it->second.raw_nul;
+                const size_t end = raw.find('\0');
+                const std::string_view full(raw.data(), end == std::string::npos ? raw.size() : end);
+                if (!full.empty()) {
+                    return multiline ? safe_multiline(full) : safe_label(full);
+                }
+            }
+        }
+    }
+    return multiline ? safe_multiline(w.label) : safe_label(w.label);
+}
+template<typename WidgetT>
+std::string resolve_overflow_items_nul(App& a, uint64_t panel_id, const WidgetT& w, bool is_native) {
+    if constexpr (std::is_same_v<std::decay_t<WidgetT>, bsx_lua_ui_widget_v5>) {
+        if (!is_native && w.list_count > 0) {
+            const auto key = std::make_pair(panel_id, w.widget_id);
+            auto it = a.widget_overflow_cache.find(key);
+            if (it == a.widget_overflow_cache.end() || it->second.version != w.list_version) {
+                OverflowTextCache next;
+                if (copy_widget_overflow_raw(a.api, panel_id, w.widget_id, next.version, next.raw_nul)) {
+                    it = a.widget_overflow_cache.insert_or_assign(key, std::move(next)).first;
+                }
+            }
+            if (it != a.widget_overflow_cache.end() && !it->second.raw_nul.empty()) {
+                auto items = safe_items_nul(it->second.raw_nul.data(), it->second.raw_nul.size());
+                if (!items.empty()) return items;
+            }
+        }
+    }
+    return safe_items_nul(w.items_nul);
+}
+std::string truncate_label_utf8(std::string_view src, size_t max_chars) {
+    if (max_chars < 4) return {};
+    size_t count = 0;
+    size_t cut_bytes = 0;
+    size_t i = 0;
+    while (i < src.size()) {
+        const unsigned char b = static_cast<unsigned char>(src[i]);
+        const size_t adv = (b < 0x80u) ? 1u : ((b & 0xE0u) == 0xC0u ? 2u : ((b & 0xF0u) == 0xE0u ? 3u : 4u));
+        const size_t next = (std::min)(src.size(), i + adv);
+        if (count == max_chars - 3) cut_bytes = i;
+        ++count;
+        i = next;
+        if (count > max_chars) {
+            return std::string(src.substr(0, cut_bytes)) + "...";
+        }
+    }
+    return std::string(src);
 }
 bool contains_ci(std::string_view hay, std::string_view needle) noexcept {
     if (needle.empty() || hay.size() < needle.size()) return false;
@@ -103,6 +158,14 @@ void handle_overlay_command(App& a, std::string_view cmd) {
     if (cmd == "@tab:2") { a.active_tab = 2; return; }
     if (cmd == "@tab:3") { a.active_tab = 3; return; }
     if (cmd == "@tab:4") { a.active_tab = 4; return; }
+    if (cmd == "@open_lang") { a.active_tab = 2; a.selected_status_subtab = 3; return; }
+    if (cmd.rfind("@lang:", 0) == 0) {
+        const std::string_view code = cmd.substr(6);
+        if (code == "auto" || is_valid_locale_code(code)) {
+            a.locale.pending_override_code = std::string(code);
+        }
+        return;
+    }
     if (cmd == "@pin_play") {
         a.keep_visible.store(true, std::memory_order_relaxed);
         a.play_through.store(true, std::memory_order_relaxed);
@@ -530,7 +593,7 @@ void poll_active_hotkey_capture(App& a, const WidgetsV1& ui) {
         if (canonical_overlay_toggle_name(buf, canonical)) {
             a.pending_toggle_key_name = std::move(canonical);
         } else {
-            a.toggle_key_notice = "Overlay toggle key must be F1-F12 or Insert (no modifiers).";
+            a.toggle_key_notice = tr(a.locale.display_index, StrId::OverlayToggleInvalid);
         }
         a.capturing_hotkey = false;
         a.capture_is_overlay_toggle = false;
@@ -663,8 +726,10 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
         if (k == RetainedKind::TabItem) {
             close_trailing_items();
             const bool in_open_bar = !scopes.empty() && scopes.back().kind == UiScope::TabBar && all_visible();
+            const std::string tid = safe_label(w.label) + "##tab_" +
+                std::to_string(panel_id) + "_" + std::to_string(w.widget_id);
             const bool begun = (in_open_bar && ui.begin_tab_item)
-                ? ui.begin_tab_item(safe_label(w.label).c_str()) : false;
+                ? ui.begin_tab_item(tid.c_str()) : false;
             scopes.push_back({UiScope::TabItem, in_open_bar && begun, begun});
             continue;
         }
@@ -704,19 +769,21 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
             const std::string tid = safe_label(w.label) + "##tbl_" +
                 std::to_string(panel_id) + "_" + std::to_string(w.widget_id);
             const bool begun = (parent_ok && ui.begin_table) ? ui.begin_table(tid.c_str(), cols) : false;
-            if (begun && w.items_nul[0] && ui.table_setup_column && ui.table_headers_row) {
-                const auto hdrs = safe_items_nul(w.items_nul);
-                size_t pos = 0;
-                int emitted = 0;
-                while (pos < hdrs.size() && hdrs[pos] != 0 && emitted < cols) {
-                    const size_t end = hdrs.find('\0', pos);
-                    if (end == std::string::npos) break;
-                    ui.table_setup_column(hdrs.substr(pos, end - pos).c_str());
-                    pos = end + 1;
-                    ++emitted;
+            if (begun && ui.table_setup_column && ui.table_headers_row) {
+                const auto hdrs = resolve_overflow_items_nul(a, panel_id, w, is_native);
+                if (!hdrs.empty()) {
+                    size_t pos = 0;
+                    int emitted = 0;
+                    while (pos < hdrs.size() && hdrs[pos] != 0 && emitted < cols) {
+                        const size_t end = hdrs.find('\0', pos);
+                        if (end == std::string::npos) break;
+                        ui.table_setup_column(hdrs.substr(pos, end - pos).c_str());
+                        pos = end + 1;
+                        ++emitted;
+                    }
+                    while (emitted < cols) { ui.table_setup_column(""); ++emitted; }
+                    ui.table_headers_row();
                 }
-                while (emitted < cols) { ui.table_setup_column(""); ++emitted; }
-                ui.table_headers_row();
             }
             scopes.push_back({UiScope::Table, parent_ok && begun, begun, cols, false});
             continue;
@@ -794,9 +861,11 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
                 scopes.pop_back();
             }
             const bool parent_ok = all_visible();
+            const std::string sid = safe_label(w.label) + (is_native ? "##nsec_" : "##sec_") +
+                std::to_string(panel_id) + "_" + std::to_string(w.widget_id);
             const bool open = parent_ok
-                ? (ui.collapsing_header ? ui.collapsing_header(safe_label(w.label).c_str(), w.bool_value != 0)
-                                        : ui.header(safe_label(w.label).c_str()))
+                ? (ui.collapsing_header ? ui.collapsing_header(sid.c_str(), w.bool_value != 0)
+                                        : ui.header(sid.c_str()))
                 : false;
             scopes.push_back({UiScope::Section, parent_ok && open, false});
             break;
@@ -804,32 +873,45 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
         case RetainedKind::EndSection:
             unwind_kind(UiScope::Section);
             break;
-        case RetainedKind::Text:
+        case RetainedKind::Text: {
             if (!all_visible()) break;
-            ui.text(w.label);
+            bool used_overflow = false;
+            if constexpr (std::is_same_v<std::decay_t<WidgetT>, bsx_lua_ui_widget_v5>) {
+                if (!is_native && w.list_count > 0) {
+                    const auto full = resolve_overflow_text(a, panel_id, w, is_native, true);
+                    ui.text(full.c_str());
+                    used_overflow = true;
+                }
+            }
+            if (!used_overflow) ui.text(w.label);
             break;
-        case RetainedKind::ColoredText:
+        }
+        case RetainedKind::ColoredText: {
             if (!all_visible()) break;
+            const auto txt = resolve_overflow_text(a, panel_id, w, is_native, false);
             if constexpr (std::is_same_v<std::decay_t<WidgetT>, bsx_lua_ui_widget_v3> ||
                           std::is_same_v<std::decay_t<WidgetT>, bsx_lua_ui_widget_v5>) {
-                if (ui.colored_text) ui.colored_text(safe_label(w.label).c_str(), w.color);
-                else ui.text(safe_label(w.label).c_str());
+                if (ui.colored_text) ui.colored_text(txt.c_str(), w.color);
+                else ui.text(txt.c_str());
             } else {
-                ui.text(safe_label(w.label).c_str());
+                ui.text(txt.c_str());
             }
             break;
-        case RetainedKind::Tooltip:
+        }
+        case RetainedKind::Tooltip: {
             if (!all_visible()) break;
+            const auto tip = resolve_overflow_text(a, panel_id, w, is_native, true);
             if (recording) {
-                recording->ui_commands.push_back({UiCommand::tooltip, safe_label(w.label), 0, panel_id, w.widget_id,
+                recording->ui_commands.push_back({UiCommand::tooltip, tip, 0, panel_id, w.widget_id,
                                                   BSX_LUA_UI_TOOLTIP, is_native});
             } else if (ui.is_item_hovered && ui.begin_tooltip && ui.end_tooltip && ui.is_item_hovered()) {
                 if (ui.begin_tooltip()) {
-                    ui.text(safe_label(w.label).c_str());
+                    ui.text(tip.c_str());
                     ui.end_tooltip();
                 }
             }
             break;
+        }
         case RetainedKind::Separator:
             if (!all_visible()) break;
             ui.separator();
@@ -842,7 +924,7 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
             if (!all_visible()) break;
             const auto ov = safe_label(w.text_value);
             if (ui.progress) ui.progress(w.float_value, ov.c_str());
-            else ui.text(ov.empty() ? "progress" : ov.c_str());
+            else ui.text(ov.empty() ? tr(a.locale.display_index, StrId::WidgetProgress) : ov.c_str());
             break;
         }
         case RetainedKind::Button:
@@ -888,7 +970,7 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
         }
         case RetainedKind::Combo: {
             if (!all_visible()) break;
-            const auto items = safe_items_nul(w.items_nul);
+            const auto items = resolve_overflow_items_nul(a, panel_id, w, is_native);
             if (!items.empty() && ui.combo) {
                 int v = w.int_value;
                 rec_items_nul = items;
@@ -935,10 +1017,11 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
             int& cat_idx = a.listbox_cat_idx[lb_key];
             if (cat_idx < 0 || cat_idx > static_cast<int>(cache.categories.size())) cat_idx = 0;
 
+            const size_t lang = a.locale.display_index;
             const std::string base_lbl = safe_label(w.label);
             const bool searchable = (w.bool_value != 0);
             if (searchable) {
-                const std::string flt_lbl = "Search##lbf_" + std::to_string(w.widget_id);
+                const std::string flt_lbl = std::string(tr(lang, StrId::WidgetSearch)) + "##lbf_" + std::to_string(w.widget_id);
                 rec_setting_key = "__lb_flt:" + std::to_string(panel_id) + ":" + std::to_string(w.widget_id);
                 if (ui.input_text_live) (void)ui.input_text_live(flt_lbl.c_str(), flt_buf.data(), flt_buf.size());
                 else if (ui.input_text) (void)ui.input_text(flt_lbl.c_str(), flt_buf.data(), flt_buf.size());
@@ -946,9 +1029,10 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
             }
 
             if (cache.categories.size() > 1) {
-                const std::string preview_str = cat_idx == 0 ? std::string("All Categories")
+                const std::string all_cats = tr(lang, StrId::WidgetAllCategories);
+                const std::string preview_str = cat_idx == 0 ? all_cats
                     : safe_label(cache.categories[static_cast<size_t>(cat_idx - 1)]);
-                const std::string cat_lbl = "Category##lbc_" + std::to_string(w.widget_id);
+                const std::string cat_lbl = std::string(tr(lang, StrId::WidgetCategory)) + "##lbc_" + std::to_string(w.widget_id);
                 if (ui.begin_combo && ui.selectable && ui.end_combo) {
                     if (ui.begin_combo(cat_lbl.c_str(), preview_str.c_str())) {
                         auto emit_cat = [&](int idx_val, const std::string& name) {
@@ -961,7 +1045,7 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
                             if (clicked) cat_idx = idx_val;
                             ui.pop_id();
                         };
-                        emit_cat(0, "All Categories");
+                        emit_cat(0, all_cats);
                         for (size_t ci = 0; ci < cache.categories.size(); ++ci) {
                             emit_cat(static_cast<int>(ci + 1), safe_label(cache.categories[ci]));
                         }
@@ -971,7 +1055,8 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
                     const int next_cat = (cat_idx + 1) % static_cast<int>(cache.categories.size() + 1);
                     const std::string cmd = "@lb_cat:" + std::to_string(panel_id) + ":" +
                         std::to_string(w.widget_id) + ":" + std::to_string(next_cat);
-                    const std::string btn = "Category: " + preview_str;
+                    const std::string btn = tr_fmt(lang, StrId::WidgetCategoryBtn, {{"cat", preview_str}}) +
+                        "##lbc_" + std::to_string(w.widget_id);
                     rec_button_cmd = cmd;
                     const bool clicked = ui.button(btn.c_str());
                     rec_button_cmd.clear();
@@ -1000,7 +1085,7 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
             const bool visible = !have_child || ui.begin_child(child_id.c_str(), 0.0f, child_h, true);
             if (visible) {
                 if (matches.empty()) {
-                    ui.text("(no matching items)");
+                    ui.text(tr(lang, StrId::WidgetNoMatchingItems));
                 } else {
                     const size_t cap = recording ? size_t(256) : (have_child ? matches.size() : size_t(32));
                     const size_t show_n = (std::min)(matches.size(), cap);
@@ -1026,8 +1111,8 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
                         ui.pop_id();
                     }
                     if (matches.size() > show_n) {
-                        const std::string more = "... " + std::to_string(matches.size() - show_n) +
-                            " more (type in Search to narrow)";
+                        const std::string rem = std::to_string(matches.size() - show_n);
+                        const std::string more = tr_fmt(lang, StrId::WidgetMoreItems, {{"count", rem}});
                         ui.text(more.c_str());
                     }
                 }
@@ -1065,8 +1150,10 @@ void draw_retained_widgets(App& a, const WidgetsV1& ui, uint64_t panel_id,
                 a.capture_is_native == is_native && a.capture_panel_id == panel_id &&
                 a.capture_widget_id == w.widget_id;
             const std::string cur = safe_label(w.text_value);
+            const size_t lang = a.locale.display_index;
             const std::string lbl = safe_label(w.label) + ": [" +
-                (active ? std::string("Press key... (Esc=cancel, Bksp=clear)") : (cur.empty() ? std::string("None") : cur)) + "]";
+                (active ? std::string(tr(lang, StrId::WidgetHotkeyPress))
+                        : (cur.empty() ? std::string(tr(lang, StrId::WidgetHotkeyNone)) : cur)) + "]";
             rec_is_hotkey = !read_only;
             const bool clicked = ui.button(lbl.c_str());
             rec_is_hotkey = false;
@@ -1180,7 +1267,7 @@ void draw_retained_panel(App& a, const WidgetsV1& ui, uint64_t panel_id, const c
     const int pid_int = is_native
         ? static_cast<int>(0x20000000u + (panel_id & 0x0FFFFFFFull))
         : static_cast<int>(panel_id & 0x7FFFFFFFull);
-    const std::string header = safe_label(title) + " [" + safe_label(owner) + "]";
+    const std::string header = safe_label(title) + " [" + safe_label(owner) + "]##hdr_panel";
     rec_panel_id = panel_id;
     rec_widget_id = 0;
     rec_is_native = is_native;
@@ -1191,8 +1278,9 @@ void draw_retained_panel(App& a, const WidgetsV1& ui, uint64_t panel_id, const c
     if (expanded) {
         if (read_only) {
             static constexpr float c_warn_ro[4] = {0.98f, 0.78f, 0.34f, 1.0f};
-            if (ui.colored_text) ui.colored_text("Mod is paused: resume it to change settings.", c_warn_ro);
-            else ui.text("Mod is paused: resume it to change settings.");
+            const char* paused_msg = tr(a.locale.display_index, StrId::ModsPausedNotice);
+            if (ui.colored_text) ui.colored_text(paused_msg, c_warn_ro);
+            else ui.text(paused_msg);
         }
         const int tp = theme_panel ? push_panel_theme(ui, *theme_panel) : 0;
         const int pp = read_only ? push_paused_style(ui) : 0;
@@ -1247,30 +1335,30 @@ bool step_console_history(App& a, int direction, char* buf, size_t cap) {
     buf[n] = 0;
     return true;
 }
-std::string filter_console_text(std::string_view console_text, std::string_view clear_anchor) {
+std::string filter_console_text(std::string_view console_text, std::string_view clear_anchor, size_t lang_idx) {
     if (clear_anchor.empty()) return std::string(console_text);
     if (console_text.size() >= clear_anchor.size() &&
         console_text.compare(0, clear_anchor.size(), clear_anchor) == 0) {
         console_text.remove_prefix(clear_anchor.size());
-        return console_text.empty() ? "(console cleared; waiting for new output)" : std::string(console_text);
+        return console_text.empty() ? std::string(tr(lang_idx, StrId::ConsoleCleared)) : std::string(console_text);
     }
     // Fallback if BSX.Lua rotated the oldest bytes past its 32 KB limit.
     const auto tail = clear_anchor.size() > 256 ? clear_anchor.substr(clear_anchor.size() - 256) : clear_anchor;
     const size_t pos = console_text.rfind(tail);
     if (pos != std::string_view::npos) {
         console_text.remove_prefix(pos + tail.size());
-        return console_text.empty() ? "(console cleared; waiting for new output)" : std::string(console_text);
+        return console_text.empty() ? std::string(tr(lang_idx, StrId::ConsoleCleared)) : std::string(console_text);
     }
     return std::string(console_text);
 }
-std::string filter_log_text(std::string_view log_text, int filter, std::string_view clear_anchor) {
+std::string filter_log_text(std::string_view log_text, int filter, std::string_view clear_anchor, size_t lang_idx) {
     if (!clear_anchor.empty()) {
         const size_t pos = log_text.rfind(clear_anchor);
         if (pos != std::string_view::npos) {
             log_text.remove_prefix(pos + clear_anchor.size());
             while (!log_text.empty() && (log_text.front() == '\r' || log_text.front() == '\n'))
                 log_text.remove_prefix(1);
-            if (log_text.empty()) return "(log cleared; waiting for new lines)";
+            if (log_text.empty()) return std::string(tr(lang_idx, StrId::LogCleared));
         }
     }
     if (filter == 0) return std::string(log_text);
@@ -1293,7 +1381,7 @@ std::string filter_log_text(std::string_view log_text, int filter, std::string_v
             if (has_nl) out.push_back('\n');
         }
     }
-    return out.empty() ? "(no matching log lines)" : out;
+    return out.empty() ? std::string(tr(lang_idx, StrId::LogNoMatches)) : out;
 }
 void contents(App& a, const WidgetsV1& ui) {
     poll_active_hotkey_capture(a, ui);
@@ -1334,13 +1422,25 @@ void contents(App& a, const WidgetsV1& ui) {
     auto pop_btn_accent = [&](bool pushed) {
         if (pushed && ui.pop_style_color) ui.pop_style_color(1);
     };
-    auto nav_button = [&](const char* label, const char* cmd, bool active) {
+    const size_t lang = a.locale.display_index;
+    auto with_id = [](const char* visible, const char* id) -> std::string {
+        return std::string(visible) + "##" + id;
+    };
+    auto named_header = [&](const char* visible, const char* key) -> bool {
+        const std::string lbl = with_id(visible, key);
+        rec_expand_key = key;
+        const bool open = ui.header(lbl.c_str());
+        rec_expand_key.clear();
+        return open;
+    };
+    auto nav_button = [&](const char* label, const char* id, const char* cmd, bool active) {
         if (structured) {
             const bool p = push_btn_accent(active);
-            (void)cmd_button(label, cmd);
+            const std::string full = with_id(label, id);
+            (void)cmd_button(full.c_str(), cmd);
             pop_btn_accent(p);
         } else {
-            const std::string br = active ? ("[" + std::string(label) + "]") : std::string(label);
+            const std::string br = (active ? ("[" + std::string(label) + "]") : std::string(label)) + "##" + id;
             (void)cmd_button(br.c_str(), cmd);
         }
     };
@@ -1353,30 +1453,30 @@ void contents(App& a, const WidgetsV1& ui) {
             colored("|", c_muted);
             ui.same_line();
         }
-        colored(fg_warning, c_warn);
+        colored(tr(lang, StrId::BannerFgWarning), c_warn);
     }
 
     ui.push_id(200000);
     if (structured) {
-        nav_button("Mods", "@tab:1", a.active_tab == 1);
+        nav_button(tr(lang, StrId::NavMods), "nav_mods", "@tab:1", a.active_tab == 1);
         if (ui.same_line) ui.same_line();
-        nav_button("Status", "@tab:2", a.active_tab == 2);
+        nav_button(tr(lang, StrId::NavStatus), "nav_status", "@tab:2", a.active_tab == 2);
         if (ui.same_line) ui.same_line();
-        nav_button("Console", "@tab:3", a.active_tab == 3);
+        nav_button(tr(lang, StrId::NavConsole), "nav_console", "@tab:3", a.active_tab == 3);
         if (ui.same_line) ui.same_line();
-        nav_button("Log", "@tab:4", a.active_tab == 4);
+        nav_button(tr(lang, StrId::NavLog), "nav_log", "@tab:4", a.active_tab == 4);
         if (ui.same_line) ui.same_line();
-        nav_button("All", "@tab:0", a.active_tab == 0);
+        nav_button(tr(lang, StrId::NavAll), "nav_all", "@tab:0", a.active_tab == 0);
     } else {
-        nav_button("Mods", "@tab:1", a.active_tab == 1);
+        nav_button(tr(lang, StrId::NavMods), "nav_mods", "@tab:1", a.active_tab == 1);
         if (ui.same_line) ui.same_line();
-        nav_button("Status", "@tab:2", a.active_tab == 2);
+        nav_button(tr(lang, StrId::NavStatus), "nav_status", "@tab:2", a.active_tab == 2);
         if (ui.same_line) ui.same_line();
-        nav_button("Console", "@tab:3", a.active_tab == 3);
+        nav_button(tr(lang, StrId::NavConsole), "nav_console", "@tab:3", a.active_tab == 3);
         if (ui.same_line) ui.same_line();
-        nav_button("Log", "@tab:4", a.active_tab == 4);
+        nav_button(tr(lang, StrId::NavLog), "nav_log", "@tab:4", a.active_tab == 4);
         if (ui.same_line) ui.same_line();
-        nav_button("All View", "@tab:0", a.active_tab == 0);
+        nav_button(tr(lang, StrId::NavAllView), "nav_all", "@tab:0", a.active_tab == 0);
     }
     {
         const std::string tk = toggle_key_name(a.config.toggle_key);
@@ -1384,21 +1484,27 @@ void contents(App& a, const WidgetsV1& ui) {
         const bool is_playing = a.play_through.load(std::memory_order_relaxed);
         if (is_playing) {
             if (ui.same_line) ui.same_line();
-            const std::string badge = "[PLAYING | " + tk + ": Edit | Shift+" + tk + ": Hide]";
+            const std::string badge = tr_fmt(lang, StrId::TopPlayingBadge, {{"key", tk}});
             colored(badge.c_str(), c_ok);
         } else if (is_pinned) {
             if (ui.same_line) ui.same_line();
-            const std::string play_lbl = "Play (" + tk + ")";
+            const std::string play_lbl = tr_fmt(lang, StrId::TopPlayBtn, {{"key", tk}}) + "##top_play";
             (void)cmd_button(play_lbl.c_str(), "@play_now");
-            hover_tip("Hand mouse and keyboard back to the game while keeping the menu visible.");
+            hover_tip(tr(lang, StrId::TopPlayTip));
             if (ui.same_line) ui.same_line();
-            nav_button("Pinned", "@pin_toggle", true);
-            hover_tip("Keep Visible is ON: toggle key switches between Edit and Play. Click to unpin (Shift+toggle hides).");
+            nav_button(tr(lang, StrId::TopPinned), "top_pinned", "@pin_toggle", true);
+            hover_tip(tr(lang, StrId::TopPinnedTip));
         } else {
             if (ui.same_line) ui.same_line();
-            (void)cmd_button("Pin & Play", "@pin_play");
-            hover_tip("Keep menu visible on screen while playing with mouse and keyboard. Tap toggle key to edit again.");
+            const std::string pin_play = with_id(tr(lang, StrId::TopPinPlay), "top_pin_play");
+            (void)cmd_button(pin_play.c_str(), "@pin_play");
+            hover_tip(tr(lang, StrId::TopPinPlayTip));
         }
+        if (ui.same_line) ui.same_line();
+        const std::string lang_btn = "[" + a.locale.active_code + "]##top_lang";
+        (void)cmd_button(lang_btn.c_str(), "@open_lang");
+        const std::string lang_full = a.locale.active_native + " (" + a.locale.active_code + ")";
+        hover_tip(tr_fmt(lang, StrId::TopLangTip, {{"lang", lang_full}}));
     }
     ui.pop_id();
     ui.separator();
@@ -1415,23 +1521,33 @@ void contents(App& a, const WidgetsV1& ui) {
                 if (pa.native == 0 && (pa.changes != 0 || pa.missing_caps_mask != 0)) {
                     ui.push_id(static_cast<int>(0x21000000u + (std::hash<std::string>{}(pa.folder) & 0x0FFFFFFFu)));
                     std::string caps_line;
-                    if (pa.missing_caps_mask & BSX_LUA_CAP_SERVER_COMMANDS) caps_line += "[Gameplay Changes] ";
-                    if (pa.missing_caps_mask & BSX_LUA_CAP_SNAPSHOT_PROVIDER) caps_line += "[Live Game Reads] ";
-                    if (pa.missing_caps_mask & BSX_LUA_CAP_COSAVE) caps_line += "[Save Storage] ";
-                    const std::string msg = "Consent needed: " + safe_label(pa.name) + " [" + safe_label(pa.folder) + "]" +
+                    auto add_cap = [&](StrId id) {
+                        if (!caps_line.empty()) caps_line += " ";
+                        caps_line += tr(lang, id);
+                    };
+                    if (pa.missing_caps_mask & BSX_LUA_CAP_SERVER_COMMANDS) add_cap(StrId::ApprovalCapGameplay);
+                    if (pa.missing_caps_mask & BSX_LUA_CAP_SNAPSHOT_PROVIDER) add_cap(StrId::ApprovalCapReads);
+                    if (pa.missing_caps_mask & BSX_LUA_CAP_COSAVE) add_cap(StrId::ApprovalCapCosave);
+                    const std::string safe_nm = safe_label(pa.name);
+                    const std::string safe_fl = safe_label(pa.folder);
+                    const std::string msg = tr_fmt(lang, StrId::ApprovalConsentNeeded, {{"name", safe_nm}, {"folder", safe_fl}}) +
                         (caps_line.empty() ? "" : (" - " + caps_line));
                     colored(msg.c_str(), c_warn);
                     if (pa.summary[0]) {
-                        const std::string det = "  Requests: " + safe_label(pa.summary);
+                        const std::string safe_sum = safe_label(pa.summary);
+                        const std::string det = "  " + tr_fmt(lang, StrId::ApprovalRequests, {{"summary", safe_sum}});
                         colored(det.c_str(), c_muted);
                     }
                     if (structured && ui.same_line) ui.same_line();
                     const std::string cmd = "@approve_caps:" + std::string(pa.folder) + ":" + std::to_string(pa.missing_caps_mask);
-                    const char* btn_label = pa.missing_caps_mask ? "Approve & Enable" : "Approve Changes & Reload";
-                    (void)cmd_button(btn_label, cmd.c_str());
+                    const std::string btn_label = with_id(
+                        tr(lang, pa.missing_caps_mask ? StrId::ApprovalApproveEnable : StrId::ApprovalApproveReload),
+                        "approve_caps");
+                    (void)cmd_button(btn_label.c_str(), cmd.c_str());
                     ui.pop_id();
                 } else if (pa.native != 0) {
-                    const std::string msg = "Waiting for manual [Native] approval in BSX.Lua.dll.ini: " + safe_label(pa.folder);
+                    const std::string safe_fl = safe_label(pa.folder);
+                    const std::string msg = tr_fmt(lang, StrId::ApprovalWaitingNative, {{"folder", safe_fl}});
                     colored(msg.c_str(), c_warn);
                 }
             }
@@ -1440,14 +1556,18 @@ void contents(App& a, const WidgetsV1& ui) {
             for (const auto& pa : a.model.pending_approvals) {
                 if (pa.native == 0 && pa.changes != 0) {
                     ui.push_id(static_cast<int>(0x21000000u + (std::hash<std::string>{}(pa.folder) & 0x0FFFFFFFu)));
-                    const std::string msg = "Pending approval: " + safe_label(pa.name) + " [" + safe_label(pa.folder) + "]";
+                    const std::string safe_nm = safe_label(pa.name);
+                    const std::string safe_fl = safe_label(pa.folder);
+                    const std::string msg = tr_fmt(lang, StrId::ApprovalPending, {{"name", safe_nm}, {"folder", safe_fl}});
                     colored(msg.c_str(), c_warn);
                     if (ui.same_line) ui.same_line();
                     const std::string cmd = "@approve:" + std::string(pa.folder);
-                    (void)cmd_button("Approve Changes & Reload", cmd.c_str());
+                    const std::string btn_label = with_id(tr(lang, StrId::ApprovalApproveReload), "approve_reload");
+                    (void)cmd_button(btn_label.c_str(), cmd.c_str());
                     ui.pop_id();
                 } else if (pa.native != 0) {
-                    const std::string msg = "Waiting for manual [Native] approval in BSX.Lua.dll.ini: " + safe_label(pa.folder);
+                    const std::string safe_fl = safe_label(pa.folder);
+                    const std::string msg = tr_fmt(lang, StrId::ApprovalWaitingNative, {{"folder", safe_fl}});
                     colored(msg.c_str(), c_warn);
                 }
             }
@@ -1459,11 +1579,12 @@ void contents(App& a, const WidgetsV1& ui) {
         if (a.settings_folder.empty() || !a.model.settings_available) return;
         ui.separator();
         ui.push_id(200100);
-        const std::string title = "settings.ini [" + safe_label(a.settings_folder) + "]";
+        const std::string safe_fl = safe_label(a.settings_folder);
+        const std::string title = tr_fmt(lang, StrId::SettingsTitle, {{"folder", safe_fl}});
         colored(title.c_str(), c_accent);
         if (!a.settings_notice.empty()) ui.text(a.settings_notice.c_str());
         if (a.settings_rows.empty()) {
-            colored("No entries in settings.ini.", c_muted);
+            colored(tr(lang, StrId::SettingsEmpty), c_muted);
         } else {
             for (size_t si = 0; si < a.settings_rows.size(); ++si) {
                 const auto& sr = a.settings_rows[si];
@@ -1477,10 +1598,12 @@ void contents(App& a, const WidgetsV1& ui) {
                 rec_setting_key.clear();
                 ui.pop_id();
             }
-            (void)cmd_button("Save & Reload", "@settings_save");
+            const std::string save_lbl = with_id(tr(lang, StrId::SettingsSaveReload), "settings_save");
+            (void)cmd_button(save_lbl.c_str(), "@settings_save");
             if (ui.same_line) ui.same_line();
         }
-        (void)cmd_button("Close INI", "@settings_close");
+        const std::string close_lbl = with_id(tr(lang, StrId::SettingsClose), "settings_close");
+        (void)cmd_button(close_lbl.c_str(), "@settings_close");
         ui.pop_id();
     };
 
@@ -1488,20 +1611,22 @@ void contents(App& a, const WidgetsV1& ui) {
         ui.push_id(200300);
         if (!a.conflict_notice.empty()) ui.text(a.conflict_notice.c_str());
         if (!a.model.conflicts_available) {
-            colored("BSX.Lua.Conflicts/1 unavailable.", c_muted);
+            colored(tr(lang, StrId::ConflictsUnavailable), c_muted);
         } else if (a.model.conflict_channels.empty()) {
-            colored("No active shared game hook channels.", c_muted);
+            colored(tr(lang, StrId::ConflictsEmpty), c_muted);
         } else {
-            (void)cmd_button("Reset Overrides", "@hooks_clear");
+            const std::string reset_lbl = with_id(tr(lang, StrId::ConflictsReset), "hooks_clear");
+            (void)cmd_button(reset_lbl.c_str(), "@hooks_clear");
             ui.separator();
             for (size_t ci = 0; ci < a.model.conflict_channels.size(); ++ci) {
                 const auto& ch = a.model.conflict_channels[ci];
                 ui.push_id(static_cast<int>(1000 + ci));
                 char eff_buf[32]{};
                 std::snprintf(eff_buf, sizeof eff_buf, "%.2f", ch.effective_value);
-                const std::string hdr = std::string(ch.conflict ? "[CONFLICT] " : "") +
+                const std::string safe_win = safe_label(ch.winner);
+                const std::string hdr = (ch.conflict ? (std::string(tr(lang, StrId::ConflictsTagConflict)) + " ") : std::string{}) +
                     safe_label(ch.channel) + " => " + eff_buf +
-                    (ch.winner.empty() ? std::string{} : (" (winner: " + safe_label(ch.winner) + ")"));
+                    (ch.winner.empty() ? std::string{} : (" " + tr_fmt(lang, StrId::ConflictsWinner, {{"winner", safe_win}})));
                 colored(hdr.c_str(), ch.conflict ? c_warn : c_ok);
                 for (size_t ei = 0; ei < ch.entries.size(); ++ei) {
                     const auto& e = ch.entries[ei];
@@ -1509,24 +1634,83 @@ void contents(App& a, const WidgetsV1& ui) {
                     char vals_buf[64]{};
                     std::snprintf(vals_buf, sizeof vals_buf, "prio=%d mult=%.2f add=%.2f",
                                   e.effective_priority, e.mult, e.add);
-                    const std::string line = "  " + safe_label(e.script_id) + ": " + vals_buf +
-                        (e.muted ? " [MUTED]" : (!e.enabled ? " [disabled]" : ""));
+                    const std::string state_tag = e.muted
+                        ? (std::string(" ") + tr(lang, StrId::ConflictsTagMuted))
+                        : (!e.enabled ? (std::string(" ") + tr(lang, StrId::ConflictsTagDisabled)) : std::string{});
+                    const std::string line = "  " + safe_label(e.script_id) + ": " + vals_buf + state_tag;
                     ui.text(line.c_str());
                     if (ui.same_line) ui.same_line();
                     const std::string dn_cmd = "@hook_prio:" + ch.channel + "|" + e.script_id + "|" + std::to_string(e.effective_priority - 1);
-                    (void)cmd_button("-", dn_cmd.c_str());
+                    (void)cmd_button("-##hook_dn", dn_cmd.c_str());
                     if (ui.same_line) ui.same_line();
                     const std::string up_cmd = "@hook_prio:" + ch.channel + "|" + e.script_id + "|" + std::to_string(e.effective_priority + 1);
-                    (void)cmd_button("+", up_cmd.c_str());
+                    (void)cmd_button("+##hook_up", up_cmd.c_str());
                     if (ui.same_line) ui.same_line();
                     const std::string mute_cmd = "@hook_mute:" + ch.channel + "|" + e.script_id + "|" + (e.muted ? "0" : "1");
-                    (void)cmd_button(e.muted ? "Unmute" : "Mute", mute_cmd.c_str());
+                    const std::string mute_lbl = with_id(tr(lang, e.muted ? StrId::ConflictsUnmute : StrId::ConflictsMute), "hook_mute");
+                    (void)cmd_button(mute_lbl.c_str(), mute_cmd.c_str());
                     ui.pop_id();
                 }
                 ui.pop_id();
             }
         }
         ui.pop_id();
+    };
+
+    auto draw_language_selector = [&]() {
+        auto is_auto_code = [](std::string_view sv) noexcept {
+            if (sv.empty() || sv.size() != 4) return sv.empty();
+            return std::tolower(static_cast<unsigned char>(sv[0])) == 'a' &&
+                   std::tolower(static_cast<unsigned char>(sv[1])) == 'u' &&
+                   std::tolower(static_cast<unsigned char>(sv[2])) == 't' &&
+                   std::tolower(static_cast<unsigned char>(sv[3])) == 'o';
+        };
+        const bool is_auto = is_auto_code(a.locale.override_code);
+        const size_t game_idx = locale_index_from_code(a.locale.game_code);
+        const std::string game_lbl = std::string(locale_native_name(game_idx)) + " (" + locale_code(game_idx) + ")";
+        const std::string active_lbl = std::string(locale_native_name(a.locale.active_index)) + " (" + locale_code(a.locale.active_index) + ")";
+        const std::string auto_lbl = tr_fmt(lang, StrId::OverlayLangAuto, {{"lang", game_lbl}});
+        const std::string preview = is_auto ? auto_lbl : active_lbl;
+        const std::string combo_lbl = with_id(tr(lang, StrId::OverlayLanguage), "overlay_language");
+
+        if (ui.begin_combo && ui.selectable && ui.end_combo) {
+            if (ui.set_next_item_width) ui.set_next_item_width(340.0f);
+            if (ui.begin_combo(combo_lbl.c_str(), preview.c_str())) {
+                ui.push_id(0);
+                const std::string auto_item = with_id(auto_lbl.c_str(), "lang_opt_auto");
+                rec_button_cmd = "@lang:auto";
+                if (ui.selectable(auto_item.c_str(), is_auto)) handle_overlay_command(a, "@lang:auto");
+                rec_button_cmd.clear();
+                ui.pop_id();
+                for (size_t i = 0; i < i18n_data::kLocaleCount; ++i) {
+                    ui.push_id(static_cast<int>(i + 1));
+                    const std::string code = locale_code(i);
+                    const std::string item_lbl = std::string(locale_native_name(i)) + " (" + code + ")##lang_opt_" + code;
+                    const std::string cmd = "@lang:" + code;
+                    const bool is_sel = !is_auto && a.locale.active_index == i;
+                    rec_button_cmd = cmd;
+                    if (ui.selectable(item_lbl.c_str(), is_sel)) handle_overlay_command(a, cmd);
+                    rec_button_cmd.clear();
+                    ui.pop_id();
+                }
+                ui.end_combo();
+            }
+        } else {
+            const size_t next_idx = is_auto ? 0u : ((a.locale.active_index + 1u) % (i18n_data::kLocaleCount + 1u));
+            const std::string next_cmd = (next_idx >= i18n_data::kLocaleCount)
+                ? std::string("@lang:auto")
+                : (std::string("@lang:") + locale_code(next_idx));
+            const std::string btn_lbl = std::string(tr(lang, StrId::OverlayLanguage)) + ": [" + preview + "]##overlay_language_btn";
+            (void)cmd_button(btn_lbl.c_str(), next_cmd.c_str());
+        }
+        const StrId src_id = a.locale.source == BSX_LOCALE_SOURCE_GAME
+            ? StrId::OverlayLangSourceGame
+            : (a.locale.source == BSX_LOCALE_SOURCE_OVERRIDE ? StrId::OverlayLangSourceOverride : StrId::OverlayLangSourceDefault);
+        colored(tr_fmt(lang, src_id, {{"lang", active_lbl}}).c_str(), c_muted);
+        if (!a.locale.notice.empty()) colored(a.locale.notice.c_str(), c_ok);
+        if (a.locale.reshade_glyph_fallback) {
+            colored(tr_fmt(lang, StrId::OverlayReshadeFontFallback, {{"lang", active_lbl}}).c_str(), c_warn);
+        }
     };
 
     if (show_mods && a.active_tab == 1) {
@@ -1537,15 +1721,19 @@ void contents(App& a, const WidgetsV1& ui) {
             if (ui.input_text) {
                 ui.push_id(200150);
                 rec_setting_key = "__mods_filter";
-                (void)ui.input_text("Filter##mods_flt", a.mods_filter, sizeof a.mods_filter);
+                const std::string flt_lbl = with_id(tr(lang, StrId::ModsFilter), "mods_flt");
+                (void)ui.input_text(flt_lbl.c_str(), a.mods_filter, sizeof a.mods_filter);
                 rec_setting_key.clear();
                 ui.pop_id();
             }
             if (ui.same_line) ui.same_line();
-            (void)cmd_button(a.mods_stacked_view ? "Master-Detail View" : "Stacked View", "@mods_view");
+            const std::string view_lbl = with_id(
+                tr(lang, a.mods_stacked_view ? StrId::ModsViewMasterDetail : StrId::ModsViewStacked), "mods_view");
+            (void)cmd_button(view_lbl.c_str(), "@mods_view");
             if (a.model.console_available) {
                 if (ui.same_line) ui.same_line();
-                (void)cmd_button("Reload All", ":reload-all");
+                const std::string rel_lbl = with_id(tr(lang, StrId::ModsReloadAll), "mods_reload_all");
+                (void)cmd_button(rel_lbl.c_str(), ":reload-all");
             }
             ui.pop_id();
 
@@ -1597,8 +1785,9 @@ void contents(App& a, const WidgetsV1& ui) {
             }
             if (!visible_groups.empty()) {
                 if (ui.same_line) ui.same_line();
-                const std::string stats = std::to_string(visible_groups.size()) + " mods / " +
-                    std::to_string(total_visible_panels) + " panels";
+                const std::string m_cnt = std::to_string(visible_groups.size());
+                const std::string p_cnt = std::to_string(total_visible_panels);
+                const std::string stats = tr_fmt(lang, StrId::ModsStats, {{"mods", m_cnt}, {"panels", p_cnt}});
                 colored(stats.c_str(), c_muted);
             }
             ui.separator();
@@ -1606,7 +1795,7 @@ void contents(App& a, const WidgetsV1& ui) {
             if (a.mods_stacked_view) {
                 if (ui.begin_child("##mods_stacked_scroll", 0.0f, 0.0f, false)) {
                     if (total_visible_panels == 0) {
-                        colored("No active mod panels match the filter.", c_muted);
+                        colored(tr(lang, StrId::ModsNoneMatchPanels), c_muted);
                     } else {
                         for (auto* g : visible_groups) {
                             const bool g_paused = !g->is_native && g->is_paused;
@@ -1625,7 +1814,7 @@ void contents(App& a, const WidgetsV1& ui) {
                 }
                 ui.end_child();
             } else if (visible_groups.empty()) {
-                colored(all_groups.empty() ? "No loaded scripts or active mod panels." : "No mods match the filter.", c_muted);
+                colored(tr(lang, all_groups.empty() ? StrId::ModsNoneLoaded : StrId::ModsNoneMatch), c_muted);
             } else {
                 ModGroup* selected = visible_groups.front();
                 for (auto* g : visible_groups) {
@@ -1641,15 +1830,19 @@ void contents(App& a, const WidgetsV1& ui) {
                             if (g->is_on && !g->is_paused) ++active_lua;
                         }
                     }
+                    const std::string a_cnt = std::to_string(active_lua);
+                    const std::string t_cnt = std::to_string(total_lua);
                     const std::string hdr = total_lua > 0
-                        ? ("INSTALLED MODS (" + std::to_string(active_lua) + "/" + std::to_string(total_lua) + " on)")
-                        : std::string("INSTALLED MODS");
+                        ? tr_fmt(lang, StrId::ModsInstalledCount, {{"active", a_cnt}, {"total", t_cnt}})
+                        : std::string(tr(lang, StrId::ModsInstalled));
                     colored(hdr.c_str(), c_muted);
                     if (a.model.console_available && total_lua > 0) {
                         ui.push_id(200175);
-                        (void)cmd_button("All On", ":resume-all");
+                        const std::string on_lbl = with_id(tr(lang, StrId::ModsAllOn), "mods_all_on");
+                        (void)cmd_button(on_lbl.c_str(), ":resume-all");
                         if (ui.same_line) ui.same_line();
-                        (void)cmd_button("All Off", ":pause-all");
+                        const std::string off_lbl = with_id(tr(lang, StrId::ModsAllOff), "mods_all_off");
+                        (void)cmd_button(off_lbl.c_str(), ":pause-all");
                         ui.pop_id();
                     }
                     ui.separator();
@@ -1665,7 +1858,7 @@ void contents(App& a, const WidgetsV1& ui) {
                             rec_button_cmd = toggle_cmd;
                             const bool toggled = ui.checkbox("##mod_en", &enabled);
                             rec_button_cmd.clear();
-                            hover_tip(!g->is_on ? "Reload mod" : (enabled ? "Pause mod (turn OFF)" : "Resume mod (turn ON)"));
+                            hover_tip(tr(lang, !g->is_on ? StrId::ModsTipReload : (enabled ? StrId::ModsTipPause : StrId::ModsTipResume)));
                             if (toggled) handle_overlay_command(a, toggle_cmd);
                             if (ui.same_line) ui.same_line();
                         }
@@ -1684,7 +1877,9 @@ void contents(App& a, const WidgetsV1& ui) {
                         const bool clicked = ui.selectable(item_lbl.c_str(), is_sel);
                         rec_button_cmd.clear();
                         if (pushed_col) ui.pop_style_color(1);
-                        const std::string tip = safe_label(g->name) + " [" + safe_label(g->owner) + "]\nStatus: " + safe_label(g->state);
+                        const std::string safe_st = safe_label(g->state);
+                        const std::string tip = safe_label(g->name) + " [" + safe_label(g->owner) + "]\n" +
+                            tr_fmt(lang, StrId::ModsStatusLabel, {{"state", safe_st}});
                         hover_tip(tip);
                         if (clicked) handle_overlay_command(a, sel_cmd);
                         ui.pop_id();
@@ -1697,22 +1892,27 @@ void contents(App& a, const WidgetsV1& ui) {
                     ui.text(header_title.c_str());
                     const float* st_col = selected->is_native ? c_native
                         : (!selected->is_on ? c_err : (selected->is_paused ? c_warn : c_ok));
-                    const std::string st_txt = "Status: " + safe_label(selected->state);
+                    const std::string safe_sel_st = safe_label(selected->state);
+                    const std::string st_txt = tr_fmt(lang, StrId::ModsStatusLabel, {{"state", safe_sel_st}});
                     colored(st_txt.c_str(), st_col);
 
                     if (!selected->is_native && a.model.console_available) {
                         ui.push_id(200180);
                         const std::string rcmd = ":reload " + selected->owner;
-                        (void)cmd_button("Reload", rcmd.c_str());
+                        const std::string rel_lbl = with_id(tr(lang, StrId::ModsReload), "mod_reload");
+                        (void)cmd_button(rel_lbl.c_str(), rcmd.c_str());
                         if (selected->is_on) {
                             if (ui.same_line) ui.same_line();
                             const std::string pcmd = std::string(selected->is_paused ? ":resume " : ":pause ") + selected->owner;
-                            (void)cmd_button(selected->is_paused ? "Resume" : "Pause", pcmd.c_str());
+                            const std::string p_lbl = with_id(tr(lang, selected->is_paused ? StrId::ModsResume : StrId::ModsPause), "mod_pause");
+                            (void)cmd_button(p_lbl.c_str(), pcmd.c_str());
                         }
                         if (a.model.settings_available) {
                             if (ui.same_line) ui.same_line();
                             const std::string scmd = "@settings:" + selected->owner;
-                            (void)cmd_button(a.settings_folder == selected->owner ? "Hide INI" : "INI Settings", scmd.c_str());
+                            const std::string s_lbl = with_id(
+                                tr(lang, a.settings_folder == selected->owner ? StrId::ModsHideIni : StrId::ModsIniSettings), "mod_ini");
+                            (void)cmd_button(s_lbl.c_str(), scmd.c_str());
                         }
                         ui.pop_id();
                     }
@@ -1721,12 +1921,12 @@ void contents(App& a, const WidgetsV1& ui) {
 
                     const bool paused_lua = !selected->is_native && selected->is_paused;
                     if (paused_lua) {
-                        colored("Mod is paused: resume it to change settings.", c_warn);
+                        colored(tr(lang, StrId::ModsPausedNotice), c_warn);
                     }
 
                     const size_t pc = selected->lua_panels.size() + selected->native_panels.size();
                     if (pc == 0) {
-                        colored("This mod currently has no active UI panels.", c_muted);
+                        colored(tr(lang, StrId::ModsNoUiPanels), c_muted);
                     } else if (pc == 1 || !ui.begin_tab_bar || !ui.begin_tab_item || !ui.end_tab_item || !ui.end_tab_bar) {
                         for (auto* lp : selected->lua_panels) {
                             colored(safe_label(lp->title).c_str(), c_accent);
@@ -1783,7 +1983,8 @@ void contents(App& a, const WidgetsV1& ui) {
             if (ui.input_text) {
                 ui.push_id(200150);
                 rec_setting_key = "__mods_filter";
-                (void)ui.input_text("Filter mods", a.mods_filter, sizeof a.mods_filter);
+                const std::string flt_lbl = with_id(tr(lang, StrId::ModsFilterMods), "mods_flt");
+                (void)ui.input_text(flt_lbl.c_str(), a.mods_filter, sizeof a.mods_filter);
                 rec_setting_key.clear();
                 ui.pop_id();
             }
@@ -1793,7 +1994,7 @@ void contents(App& a, const WidgetsV1& ui) {
                 return contains_ci(title ? title : "", flt) || contains_ci(owner ? owner : "", flt);
             };
             if (a.model.script_panels.empty() && a.model.native_panels.empty()) {
-                ui.text("No active mod panels. Check Status tab or script settings.");
+                ui.text(tr(lang, StrId::ModsNonePanelsLegacy));
             } else {
                 size_t shown = 0;
                 for (auto& panel : a.model.script_panels) {
@@ -1817,7 +2018,7 @@ void contents(App& a, const WidgetsV1& ui) {
                                         uint32_t(BSX_OVERLAY_UI_MAX_WIDGETS), true);
                     ++shown;
                 }
-                if (shown == 0 && !flt.empty()) ui.text("No mod panels match the filter.");
+                if (shown == 0 && !flt.empty()) ui.text(tr(lang, StrId::ModsNoneMatchLegacy));
             }
         }
     }
@@ -1825,20 +2026,21 @@ void contents(App& a, const WidgetsV1& ui) {
     if (show_status) {
         if (structured) {
             ui.push_id(200210);
-            nav_button("Scripts", "@status_tab:0", a.selected_status_subtab == 0);
+            nav_button(tr(lang, StrId::StatusSubtabScripts), "st_scripts", "@status_tab:0", a.selected_status_subtab == 0);
             if (ui.same_line) ui.same_line();
-            nav_button("Plugins", "@status_tab:1", a.selected_status_subtab == 1);
+            nav_button(tr(lang, StrId::StatusSubtabPlugins), "st_plugins", "@status_tab:1", a.selected_status_subtab == 1);
             if (ui.same_line) ui.same_line();
-            nav_button("Conflicts & Load Order", "@status_tab:2", a.selected_status_subtab == 2);
+            nav_button(tr(lang, StrId::StatusSubtabConflicts), "st_conflicts", "@status_tab:2", a.selected_status_subtab == 2);
             if (ui.same_line) ui.same_line();
-            nav_button("Overlay", "@status_tab:3", a.selected_status_subtab == 3);
+            nav_button(tr(lang, StrId::StatusSubtabOverlay), "st_overlay", "@status_tab:3", a.selected_status_subtab == 3);
             ui.pop_id();
             ui.separator();
 
             if (ui.begin_child("##status_scroll", 0.0f, 0.0f, false)) {
                 if (a.selected_status_subtab == 0) {
                     if (a.model.console_available) {
-                        (void)cmd_button("Reload All", ":reload-all");
+                        const std::string rel_lbl = with_id(tr(lang, StrId::ModsReloadAll), "st_reload_all");
+                        (void)cmd_button(rel_lbl.c_str(), ":reload-all");
                         ui.separator();
                     }
                     if (a.model.script_rows.empty()) {
@@ -1846,9 +2048,9 @@ void contents(App& a, const WidgetsV1& ui) {
                     } else if (ui.begin_table && ui.table_setup_column && ui.table_headers_row &&
                                ui.table_next_row && ui.table_next_column && ui.end_table) {
                         if (ui.begin_table("##scripts_tbl", 3)) {
-                            ui.table_setup_column("Script");
-                            ui.table_setup_column("State");
-                            ui.table_setup_column("Actions");
+                            ui.table_setup_column(tr(lang, StrId::StatusColScript));
+                            ui.table_setup_column(tr(lang, StrId::StatusColState));
+                            ui.table_setup_column(tr(lang, StrId::StatusColActions));
                             ui.table_headers_row();
                             for (size_t i = 0; i < a.model.script_rows.size(); ++i) {
                                 const auto& row = a.model.script_rows[i];
@@ -1864,16 +2066,19 @@ void contents(App& a, const WidgetsV1& ui) {
                                 }
                                 if (ui.table_next_column() && a.model.console_available) {
                                     const std::string rcmd = ":reload " + row.folder;
-                                    (void)cmd_button("Reload", rcmd.c_str());
+                                    const std::string rlbl = with_id(tr(lang, StrId::ModsReload), "row_reload");
+                                    (void)cmd_button(rlbl.c_str(), rcmd.c_str());
                                     if (row.is_on) {
                                         if (ui.same_line) ui.same_line();
                                         const std::string pcmd = std::string(row.is_paused ? ":resume " : ":pause ") + row.folder;
-                                        (void)cmd_button(row.is_paused ? "Resume" : "Pause", pcmd.c_str());
+                                        const std::string plbl = with_id(tr(lang, row.is_paused ? StrId::ModsResume : StrId::ModsPause), "row_pause");
+                                        (void)cmd_button(plbl.c_str(), pcmd.c_str());
                                     }
                                     if (a.model.settings_available) {
                                         if (ui.same_line) ui.same_line();
                                         const std::string scmd = "@settings:" + row.folder;
-                                        (void)cmd_button(a.settings_folder == row.folder ? "[INI]" : "INI", scmd.c_str());
+                                        const std::string slbl = with_id(tr(lang, a.settings_folder == row.folder ? StrId::StatusIniBtnOpen : StrId::StatusIniBtn), "row_ini");
+                                        (void)cmd_button(slbl.c_str(), scmd.c_str());
                                     }
                                 }
                                 ui.pop_id();
@@ -1894,10 +2099,10 @@ void contents(App& a, const WidgetsV1& ui) {
                     if (ui.begin_table && ui.table_setup_column && ui.table_headers_row &&
                         ui.table_next_row && ui.table_next_column && ui.end_table) {
                         if (ui.begin_table("##plugins_tbl", 4)) {
-                            ui.table_setup_column("Plugin");
-                            ui.table_setup_column("Version");
-                            ui.table_setup_column("State");
-                            ui.table_setup_column("Details");
+                            ui.table_setup_column(tr(lang, StrId::StatusColPlugin));
+                            ui.table_setup_column(tr(lang, StrId::StatusColVersion));
+                            ui.table_setup_column(tr(lang, StrId::StatusColState));
+                            ui.table_setup_column(tr(lang, StrId::StatusColDetails));
                             ui.table_headers_row();
                             for (size_t i = 0; i < a.model.plugins.size(); ++i) {
                                 const auto& p = a.model.plugins[i];
@@ -1920,49 +2125,60 @@ void contents(App& a, const WidgetsV1& ui) {
                     draw_conflicts_panel();
                 } else {
                     ui.push_id(200200);
+                    draw_language_selector();
+                    ui.separator();
                     const bool cap_toggle = a.capturing_hotkey && a.capture_is_overlay_toggle;
-                    const std::string tlabel = std::string("Overlay Toggle Key: [") +
-                        (cap_toggle ? std::string("Press F1-F12 or Insert (Esc=cancel)") : toggle_key_name(a.config.toggle_key)) + "]";
+                    const std::string tk = toggle_key_name(a.config.toggle_key);
+                    const std::string tkey_val = cap_toggle ? std::string(tr(lang, StrId::OverlayTogglePress)) : tk;
+                    const std::string tlabel = tr_fmt(lang, StrId::OverlayToggleKey, {{"key", tkey_val}}) + "##rebind_toggle";
                     (void)cmd_button(tlabel.c_str(), "@rebind_toggle");
                     if (!a.toggle_key_notice.empty()) ui.text(a.toggle_key_notice.c_str());
                     const bool pin_on = a.keep_visible.load(std::memory_order_relaxed);
-                    const std::string pin_lbl = std::string("Keep Visible While Playing: [") + (pin_on ? "ON" : "OFF") + "]";
+                    const std::string pin_state = tr(lang, pin_on ? StrId::OverlayStateOn : StrId::OverlayStateOff);
+                    const std::string pin_lbl = tr_fmt(lang, StrId::OverlayKeepVisible, {{"state", pin_state}}) + "##pin_toggle";
                     (void)cmd_button(pin_lbl.c_str(), "@pin_toggle");
-                    hover_tip("When ON, tapping toggle key switches Edit vs Play while keeping the window visible. Shift+toggle hides it.");
+                    hover_tip(tr(lang, StrId::OverlayKeepVisibleTip));
                     if (ui.same_line) ui.same_line();
-                    (void)cmd_button("Pin & Play Now", "@pin_play");
-                    ui.text("Pinned Opacity:");
+                    const std::string pin_now_lbl = with_id(tr(lang, StrId::OverlayPinPlayNow), "pin_play_now");
+                    (void)cmd_button(pin_now_lbl.c_str(), "@pin_play");
+                    ui.text(tr(lang, StrId::OverlayPinnedOpacity));
                     if (ui.same_line) ui.same_line();
-                    nav_button("50%", "@pinned_alpha:50", a.config.pinned_alpha <= 60);
+                    nav_button("50%", "alpha_50", "@pinned_alpha:50", a.config.pinned_alpha <= 60);
                     if (ui.same_line) ui.same_line();
-                    nav_button("75%", "@pinned_alpha:75", a.config.pinned_alpha > 60 && a.config.pinned_alpha < 88);
+                    nav_button("75%", "alpha_75", "@pinned_alpha:75", a.config.pinned_alpha > 60 && a.config.pinned_alpha < 88);
                     if (ui.same_line) ui.same_line();
-                    nav_button("95%", "@pinned_alpha:95", a.config.pinned_alpha >= 88);
+                    nav_button("95%", "alpha_95", "@pinned_alpha:95", a.config.pinned_alpha >= 88);
                     ui.separator();
-                    colored("Tip: Enable Stacked View and resize the window to a screen edge with Pin & Play to tweak sliders live.", c_muted);
-                    colored("Tip: Multi-panel scripts automatically group into sub-tabs inside the Mods split view.", c_muted);
-                    colored("Tip: Drag HUD windows while F10 is open; positions save to overlay HUD storage automatically.", c_muted);
+                    colored(tr(lang, StrId::OverlayTipStacked), c_muted);
+                    colored(tr(lang, StrId::OverlayTipSubtabs), c_muted);
+                    colored(tr_fmt(lang, StrId::OverlayTipHudDrag, {{"key", tk}}).c_str(), c_muted);
                     ui.pop_id();
                 }
             }
             ui.end_child();
         } else {
             ui.push_id(200200);
+            draw_language_selector();
             const bool cap_toggle = a.capturing_hotkey && a.capture_is_overlay_toggle;
-            const std::string tlabel = std::string("Overlay Toggle Key: [") +
-                (cap_toggle ? std::string("Press F1-F12 or Insert (Esc=cancel)") : toggle_key_name(a.config.toggle_key)) + "]";
+            const std::string tkey_val = cap_toggle
+                ? std::string(tr(lang, StrId::OverlayTogglePress))
+                : toggle_key_name(a.config.toggle_key);
+            const std::string tlabel = tr_fmt(lang, StrId::OverlayToggleKey, {{"key", tkey_val}}) + "##rebind_toggle";
             (void)cmd_button(tlabel.c_str(), "@rebind_toggle");
             if (!a.toggle_key_notice.empty()) ui.text(a.toggle_key_notice.c_str());
             ui.pop_id();
-            if (ui.header("Plugins")) for (const auto& p : a.model.plugins) {
+            if (named_header(tr(lang, StrId::StatusHdrPlugins), "hdr_plugins")) for (const auto& p : a.model.plugins) {
                 const auto title = p.name + " " + p.version + " - " + p.state;
                 ui.text(title.c_str());
                 if (!p.reason.empty()) ui.text(p.reason.c_str());
                 if (!p.status.empty()) ui.text(p.status.c_str());
                 ui.separator();
             }
-            if (ui.header("Lua scripts")) {
-                if (a.model.console_available) (void)cmd_button("Reload All", ":reload-all");
+            if (named_header(tr(lang, StrId::StatusHdrLuaScripts), "hdr_scripts")) {
+                if (a.model.console_available) {
+                    const std::string rel_lbl = with_id(tr(lang, StrId::ModsReloadAll), "leg_reload_all");
+                    (void)cmd_button(rel_lbl.c_str(), ":reload-all");
+                }
                 if (a.model.script_rows.empty()) {
                     ui.text(a.model.scripts.c_str());
                 } else {
@@ -1974,16 +2190,19 @@ void contents(App& a, const WidgetsV1& ui) {
                         if (a.model.console_available) {
                             if (ui.same_line) ui.same_line();
                             const std::string rcmd = ":reload " + row.folder;
-                            (void)cmd_button("Reload", rcmd.c_str());
+                            const std::string rlbl = with_id(tr(lang, StrId::ModsReload), "row_reload");
+                            (void)cmd_button(rlbl.c_str(), rcmd.c_str());
                             if (row.is_on) {
                                 if (ui.same_line) ui.same_line();
                                 const std::string pcmd = std::string(row.is_paused ? ":resume " : ":pause ") + row.folder;
-                                (void)cmd_button(row.is_paused ? "Resume" : "Pause", pcmd.c_str());
+                                const std::string plbl = with_id(tr(lang, row.is_paused ? StrId::ModsResume : StrId::ModsPause), "row_pause");
+                                (void)cmd_button(plbl.c_str(), pcmd.c_str());
                             }
                             if (a.model.settings_available) {
                                 if (ui.same_line) ui.same_line();
                                 const std::string scmd = "@settings:" + row.folder;
-                                (void)cmd_button(a.settings_folder == row.folder ? "[INI]" : "INI", scmd.c_str());
+                                const std::string slbl = with_id(tr(lang, a.settings_folder == row.folder ? StrId::StatusIniBtnOpen : StrId::StatusIniBtn), "row_ini");
+                                (void)cmd_button(slbl.c_str(), scmd.c_str());
                             }
                         }
                         ui.pop_id();
@@ -1991,7 +2210,7 @@ void contents(App& a, const WidgetsV1& ui) {
                     draw_settings_editor();
                 }
             }
-            if (ui.header("Conflicts & Load Order")) {
+            if (named_header(tr(lang, StrId::StatusHdrConflicts), "hdr_conflicts")) {
                 draw_conflicts_panel();
             }
         }
@@ -2010,12 +2229,12 @@ void contents(App& a, const WidgetsV1& ui) {
         if (recording) recording->ui_commands.push_back({UiCommand::reset_header, {}});
     }
 
-    if (show_console && (structured || ui.header("Lua console"))) {
+    if (show_console && (structured || named_header(tr(lang, StrId::ConsoleHdr), "hdr_console"))) {
         ui.push_id(200001);
-        if (structured) colored("Safe tier. Enter a Lua chunk; results appear after FRAME.", c_muted);
-        else ui.text("Safe tier. Enter a Lua chunk; results appear after FRAME.");
+        if (structured) colored(tr(lang, StrId::ConsoleHelp), c_muted);
+        else ui.text(tr(lang, StrId::ConsoleHelp));
         if (!a.console_notice.empty()) colored(a.console_notice.c_str(), c_warn);
-        const auto console_shown = filter_console_text(a.model.output, a.console_clear_anchor);
+        const auto console_shown = filter_console_text(a.model.output, a.console_clear_anchor, lang);
         if (structured) {
             if (ui.begin_child("##console_scroll", 0.0f, -38.0f, true)) {
                 ui.text(console_shown.c_str());
@@ -2030,26 +2249,29 @@ void contents(App& a, const WidgetsV1& ui) {
                 ? ui.console_input(a.input, sizeof a.input, console_history_callback, &a)
                 : ui.input(a.input, sizeof a.input);
             if (structured && ui.same_line) ui.same_line();
-            if ((ui.button("Run") || enter) && a.input[0] && a.pending.empty()) {
+            const std::string run_lbl = with_id(tr(lang, StrId::ConsoleRun), "console_run");
+            if ((ui.button(run_lbl.c_str()) || enter) && a.input[0] && a.pending.empty()) {
                 push_console_history(a, a.input);
                 a.pending = a.input; a.input[0] = 0;
             }
             if (ui.same_line) ui.same_line();
-            (void)cmd_button("Clear", "@console_clear");
-        } else ui.text("Install/enable the updated BSX.Lua plugin to use the console.");
+            const std::string clr_lbl = with_id(tr(lang, StrId::ConsoleClear), "console_clear");
+            (void)cmd_button(clr_lbl.c_str(), "@console_clear");
+        } else ui.text(tr(lang, StrId::ConsoleInstallLua));
         ui.pop_id();
     }
 
-    if (show_log && (structured || ui.header("bsx.log"))) {
+    if (show_log && (structured || named_header(tr(lang, StrId::LogHdr), "hdr_log"))) {
         if (structured) ui.push_id(200400);
-        nav_button("All", "@filter:0", a.log_filter == 0);
+        nav_button(tr(lang, StrId::LogFilterAll), "log_flt_all", "@filter:0", a.log_filter == 0);
         if (ui.same_line) ui.same_line();
-        nav_button("Warn/Error", "@filter:1", a.log_filter == 1);
+        nav_button(tr(lang, StrId::LogFilterWarnErr), "log_flt_warn", "@filter:1", a.log_filter == 1);
         if (ui.same_line) ui.same_line();
-        nav_button("Lua", "@filter:2", a.log_filter == 2);
+        nav_button(tr(lang, StrId::LogFilterLua), "log_flt_lua", "@filter:2", a.log_filter == 2);
         if (ui.same_line) ui.same_line();
-        (void)cmd_button("Clear", "@log_clear");
-        const auto shown = filter_log_text(a.model.log, a.log_filter, a.log_clear_anchor);
+        const std::string clr_lbl = with_id(tr(lang, StrId::LogClear), "log_clear");
+        (void)cmd_button(clr_lbl.c_str(), "@log_clear");
+        const auto shown = filter_log_text(a.model.log, a.log_filter, a.log_clear_anchor, lang);
         if (structured) {
             if (ui.begin_child("##log_scroll", 0.0f, 0.0f, true)) {
                 ui.text(shown.c_str());
@@ -2071,7 +2293,9 @@ void draw_hud_panels(App& a, const WidgetsV1& ui,
     for (auto& panel : a.model.script_panels) {
         float alpha = 0.45f, x = -1.0f, y = -1.0f;
         if (!panel_is_hud(panel, alpha, x, y)) continue;
-        const std::string pos_key = hud_pos_key(panel.owner, panel.title);
+        // Keep the initial HUD storage key stable for this panel_id across live title translations.
+        const auto pk_it = a.hud_panel_keys.emplace(panel.panel_id, hud_pos_key(panel.owner, panel.title)).first;
+        const std::string& pos_key = pk_it->second;
         const auto saved_it = a.hud_positions.find(pos_key);
         if (saved_it != a.hud_positions.end()) {
             x = saved_it->second.first;
@@ -2110,7 +2334,9 @@ void record_ui(App& a) {
         [] { recording->ui_commands.push_back({UiCommand::separator, {}}); },
         [](const char* label) {
             const std::string key = rec_expand_key.empty() ? std::string(label ? label : "") : rec_expand_key;
-            recording->ui_commands.push_back({UiCommand::header, label ? label : "", 0, rec_panel_id, 0, 0, rec_is_native});
+            UiCommand c{UiCommand::header, label ? label : "", 0, rec_panel_id, 0, 0, rec_is_native};
+            c.expand_key = key;
+            recording->ui_commands.push_back(std::move(c));
             return recording->expanded.emplace(key, true).first->second;
         },
         [](char*, size_t) { recording->ui_commands.push_back({UiCommand::input, {}}); return recording->console_enter; },
@@ -2368,7 +2594,8 @@ void replay_ui(App& a, const WidgetsV1& ui) {
         if (cmd.kind == UiCommand::header) {
             unwind_non_child();
             header_visible = ui.header(cmd.label.c_str());
-            const std::string key = cmd.panel_id ? (std::string(cmd.is_native ? "np:" : "p:") + std::to_string(cmd.panel_id)) : cmd.label;
+            const std::string key = !cmd.expand_key.empty() ? cmd.expand_key
+                : (cmd.panel_id ? (std::string(cmd.is_native ? "np:" : "p:") + std::to_string(cmd.panel_id)) : cmd.label);
             a.expanded[key] = header_visible;
             continue;
         }
@@ -2525,7 +2752,7 @@ void replay_ui(App& a, const WidgetsV1& ui) {
         }
         case UiCommand::progress:
             if (ui.progress) ui.progress(cmd.fval, cmd.text_val.c_str());
-            else ui.text(cmd.text_val.empty() ? "progress" : cmd.text_val.c_str());
+            else ui.text(cmd.text_val.empty() ? tr(a.locale.display_index, StrId::WidgetProgress) : cmd.text_val.c_str());
             break;
         case UiCommand::input:
             a.console_enter |= ui.console_input

@@ -1,0 +1,22 @@
+{
+  "_mod_name": "Controlli riproduzione VFX",
+  "panel.title": "Controlli riproduzione VFX",
+  "status.line": "Stato: {status}",
+  "status.waiting_world": "In attesa di world_ready...",
+  "status.api_unavailable": "API VFX non disponibile",
+  "status.waiting_pos": "In attesa della posizione giocatore...",
+  "status.verifying": "Verifica in corso...",
+  "status.spawn_failed": "Generazione fallita: {err}",
+  "status.live_active": "Handle attivo ({probe})",
+  "status.ok": "OK ciclo={wrap} blocco_GPU={gpu_refused}",
+  "probe.none": "test_GPU=nessuno",
+  "probe.pure_gpu": "test_GPU=blocco_solo_GPU:{refused}",
+  "probe.cpu_capable": "test_GPU=supporto_CPU",
+  "probe.spawn_skipped": "test_GPU=spawn_saltato",
+  "btn.spawn": "Genera / Rigenera",
+  "btn.pause": "Pausa",
+  "btn.resume": "Riprendi",
+  "btn.restart": "Riavvia",
+  "lbl.speed": "Velocità",
+  "chk.looping": "Ciclo continuo"
+}

@@ -1,10 +1,35 @@
 -- Wardrobe Presets: save and restore player appearance presets as JSON via BSX Lua API 6.
 
+local T = bsx.i18n.load()
+
+local SLOTS = {
+  { id = '1', key = 'slot.1' },
+  { id = '2', key = 'slot.2' },
+  { id = '3', key = 'slot.3' },
+}
+
 local state = {
   auto_town = bsx.config.bool('WardrobePresets', 'AutoTown', false),
-  status = 'Ready',
-  summary = 'Dyes/Visuals: waiting for world_ready',
+  status_key = 'status.ready',
+  status_vars = nil,
+  summary_ready = false,
+  dyes_cnt = -1,
+  visuals_cnt = -1,
+  log_summary = 'Dyes/Visuals: waiting for world_ready',
 }
+
+local function clamp_text(text, limit)
+  local max_b = limit or 127
+  local s = tostring(text or ''):gsub('%z', ' ')
+  if #s <= max_b then return s end
+  local cut = max_b - 3
+  while cut > 0 do
+    local b = string.byte(s, cut + 1)
+    if not b or b < 0x80 or b >= 0xC0 then break end
+    cut = cut - 1
+  end
+  return string.sub(s, 1, cut) .. '...'
+end
 
 local function json_slot_file(slot_id)
   return 'preset_' .. slot_id .. '.json'
@@ -83,100 +108,146 @@ local function load_preset_slot(slot_id)
   return nil
 end
 
-local panel = bsx.ui.panel('Wardrobe Presets')
-local status_lbl = panel and panel:text('Status: Ready')
-local summary_lbl = panel and panel:text('Dyes/Visuals: waiting for world_ready')
+local panel = bsx.ui.panel(T('ui.title'))
+local status_lbl
+local summary_lbl
 
-local function set_status(msg)
-  state.status = msg
+local function format_status()
+  local vars = state.status_vars
+  if vars and vars.slot_key then
+    local resolved = {}
+    for k, v in pairs(vars) do resolved[k] = v end
+    resolved.slot = T(vars.slot_key)
+    vars = resolved
+  end
+  return clamp_text(T('status.line', { msg = T(state.status_key, vars) }))
+end
+
+local function format_summary()
+  if not state.summary_ready then
+    return clamp_text(T('summary.waiting'))
+  end
+  return clamp_text(T('summary.line', {
+    dyes = state.dyes_cnt >= 0 and tostring(state.dyes_cnt) or T('val.na'),
+    visuals = state.visuals_cnt >= 0 and tostring(state.visuals_cnt) or T('val.na'),
+  }))
+end
+
+local function set_status(key, vars)
+  state.status_key = key
+  state.status_vars = vars
   if panel and status_lbl then
-    panel:set_text(status_lbl, 'Status: ' .. msg)
+    panel:set_text(status_lbl, format_status())
   end
 end
 
 local function refresh_appearance_summary()
   local ok_d, dyes = pcall(game.appearance.equipped_dyes)
   local ok_v, visuals = pcall(game.appearance.visual_items)
-  local d_cnt = (ok_d and type(dyes) == 'table') and #dyes or -1
-  local v_cnt = (ok_v and type(visuals) == 'table') and #visuals or -1
+  state.dyes_cnt = (ok_d and type(dyes) == 'table') and #dyes or -1
+  state.visuals_cnt = (ok_v and type(visuals) == 'table') and #visuals or -1
+  state.summary_ready = true
   local parts = {}
-  parts[#parts + 1] = d_cnt >= 0 and ('Dyes=' .. d_cnt) or 'Dyes=n/a'
-  parts[#parts + 1] = v_cnt >= 0 and ('VisualSlots=' .. v_cnt) or 'VisualSlots=n/a'
-  state.summary = table.concat(parts, ' | ')
+  parts[#parts + 1] = state.dyes_cnt >= 0 and ('Dyes=' .. state.dyes_cnt) or 'Dyes=n/a'
+  parts[#parts + 1] = state.visuals_cnt >= 0 and ('VisualSlots=' .. state.visuals_cnt) or 'VisualSlots=n/a'
+  state.log_summary = table.concat(parts, ' | ')
   if panel and summary_lbl then
-    panel:set_text(summary_lbl, state.summary)
+    panel:set_text(summary_lbl, format_summary())
   end
   return dyes, visuals
 end
 
-local function save_slot(slot_id, label)
+local function save_slot(slot_id, slot_key)
   local preset, err = game.appearance.export_preset()
   if not preset then
-    set_status('Export unavailable: ' .. tostring(err))
+    set_status('status.export_unavail', { err = tostring(err) })
     return
   end
   local dyes, visuals = refresh_appearance_summary()
   local encoded, jerr = encode_preset(preset, dyes, visuals)
   if not encoded then
-    set_status('Encode failed: ' .. tostring(jerr))
+    set_status('status.encode_failed', { err = tostring(jerr) })
     return
   end
   local ok, werr = pcall(bsx.fs.write, json_slot_file(slot_id), encoded)
   if ok then
-    set_status(string.format('Saved %s (%d parts, %d dye slots, %d visuals)',
-      label, count_table(preset.parts), type(dyes) == 'table' and #dyes or 0, type(visuals) == 'table' and #visuals or 0))
-    bsx.ui.toast('Saved ' .. label, { title = 'Wardrobe Presets' })
+    set_status('status.saved', {
+      slot_key = slot_key,
+      parts = count_table(preset.parts),
+      dyes = type(dyes) == 'table' and #dyes or 0,
+      visuals = type(visuals) == 'table' and #visuals or 0,
+    })
+    bsx.ui.toast(clamp_text(T('toast.saved', { slot = T(slot_key) }), 159), { title = T('ui.title') })
   else
-    set_status('Save failed: ' .. tostring(werr))
+    set_status('status.save_failed', { err = tostring(werr) })
   end
 end
 
-local function apply_slot(slot_id, label)
+local function apply_slot(slot_id, slot_key)
   local preset, d_cnt, v_cnt = load_preset_slot(slot_id)
   if not preset then
-    set_status(label .. ' not saved yet')
+    set_status('status.not_saved', { slot_key = slot_key })
     return
   end
   local ok, err = game.appearance.apply_preset(preset)
   if ok then
-    set_status(string.format('Applied %s (%d parts; saved dyes=%d visuals=%d)',
-      label, count_table(preset.parts), d_cnt or 0, v_cnt or 0))
+    set_status('status.applied', {
+      slot_key = slot_key,
+      parts = count_table(preset.parts),
+      dyes = d_cnt or 0,
+      visuals = v_cnt or 0,
+    })
   else
-    set_status('Apply failed: ' .. tostring(err))
+    set_status('status.apply_failed', { err = tostring(err) })
   end
 end
 
-if panel then
-  for _, slot in ipairs({
-    { id = '1', name = 'Slot 1 (Town)' },
-    { id = '2', name = 'Slot 2 (Combat)' },
-    { id = '3', name = 'Slot 3 (Stealth)' },
-  }) do
-    panel:button('Save ' .. slot.name, function() save_slot(slot.id, slot.name) end)
+local function build_panel()
+  if not panel then return end
+  panel:clear()
+  status_lbl = panel:text(format_status())
+  summary_lbl = panel:text(format_summary())
+  for _, slot in ipairs(SLOTS) do
+    local s_id, s_key = slot.id, slot.key
+    local s_name = T(s_key)
+    panel:button(clamp_text(T('btn.save_slot', { slot = s_name })), function() save_slot(s_id, s_key) end)
     panel:same_line()
-    panel:button('Apply ' .. slot.name, function() apply_slot(slot.id, slot.name) end)
+    panel:button(clamp_text(T('btn.apply_slot', { slot = s_name })), function() apply_slot(s_id, s_key) end)
   end
   panel:separator()
-  panel:checkbox('Auto-apply Slot 1 on entering town', state.auto_town, function(v)
+  panel:checkbox(T('opt.auto_town'), state.auto_town, function(v)
     state.auto_town = (v == true)
     bsx.config.set('WardrobePresets', 'AutoTown', state.auto_town)
     bsx.config.save()
   end)
-  panel:button('Refresh Dyes & Visuals', function() refresh_appearance_summary() end)
+  panel:button(T('btn.refresh'), function() refresh_appearance_summary() end)
   panel:same_line()
-  panel:button('Reset Native Appearance', function()
+  panel:button(T('btn.reset'), function()
     local ok, err = game.appearance.clear_part_overrides()
-    set_status(ok and 'Cleared part overrides' or ('Clear failed: ' .. tostring(err)))
+    if ok then
+      set_status('status.cleared')
+    else
+      set_status('status.clear_failed', { err = tostring(err) })
+    end
   end)
 end
 
+build_panel()
+
+bsx.on('language_changed', function()
+  if panel and panel:active() then
+    panel:set_title(T('ui.title'))
+    build_panel()
+  end
+end)
+
 pcall(bsx.on, 'zone_changed', function(e)
   if state.auto_town and e and e.in_town and not e.prev_in_town then
-    apply_slot('1', 'Slot 1 (Town)')
+    apply_slot('1', 'slot.1')
   end
 end)
 
 bsx.on('world_ready', function()
   refresh_appearance_summary()
-  bsx.log('WARDROBE_PRESETS_READY ' .. state.summary)
+  bsx.log('WARDROBE_PRESETS_READY ' .. state.log_summary)
 end)

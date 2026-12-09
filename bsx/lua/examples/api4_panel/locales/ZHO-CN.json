@@ -1,0 +1,13 @@
+{
+  "_mod_name": "API 4 覆盖层面板",
+  "ui.title": "API 4 实时面板",
+  "status.waiting": "正在等待世界...",
+  "status.world_ready": "世界就绪 | {line}",
+  "status.snapshot_unavail": "快照不可用: {why}",
+  "status.hp": "HP: {cur} / {max} (实体={actors})",
+  "status.hp_unavail": "HP 不可用: {why}",
+  "status.no_controlled": "快照中无受控实体",
+  "btn.refresh": "刷新并写入日志",
+  "opt.auto_refresh": "自动刷新",
+  "opt.poll_seconds": "轮询间隔 (秒)"
+}

@@ -1,0 +1,12 @@
+{
+  "_mod_name": "VFX Işın Bağı",
+  "panel.title": "VFX Işın Bağı",
+  "status.line": "Durum: {status}",
+  "status.waiting_world": "world_ready bekleniyor...",
+  "status.unavailable": "Bağ özelliği kullanılamıyor",
+  "status.waiting_player": "Oyuncu aktörü bekleniyor...",
+  "status.spawn_failed": "Bağ oluşturma başarısız: {err}",
+  "status.active": "Bağ {src} -> {target}:{bone}",
+  "btn.respawn": "Bağı Yeniden Oluştur",
+  "btn.stop": "Bağı Durdur"
+}

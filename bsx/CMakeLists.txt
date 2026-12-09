@@ -8,7 +8,7 @@ target_include_directories(bsx_headers INTERFACE
 
 # The part of BSX.asi that doesn't need the game, shared by BSX.asi and the tests.
 find_package(Threads REQUIRED)
-add_library(bsx_loader STATIC src/loader.cpp src/thunk.cpp src/callback_guard.cpp src/buffered_log.cpp src/event_sanity.cpp
+add_library(bsx_loader STATIC src/loader.cpp src/locale.cpp src/thunk.cpp src/callback_guard.cpp src/buffered_log.cpp src/event_sanity.cpp
     src/game_events.cpp src/after_events.cpp src/combat_events.cpp src/key_observer.cpp src/gamepad.cpp)
 if(WIN32)
     target_sources(bsx_loader PRIVATE src/window_input.cpp)
@@ -241,7 +241,7 @@ if(CDAL_BUILD_TESTS)
             "PATH=path_list_prepend:$<TARGET_FILE_DIR:cdal_runtime>")
     endif()
 
-    foreach(test dispatch log sanity events replay stat_change world_ready keys settings)
+    foreach(test dispatch log sanity events replay stat_change world_ready keys settings locale)
         add_executable(bsx_${test}_tests tests/test_${test}.cpp)
         target_link_libraries(bsx_${test}_tests PRIVATE bsx_loader)
         target_compile_options(bsx_${test}_tests PRIVATE ${CDAL_WARNINGS})

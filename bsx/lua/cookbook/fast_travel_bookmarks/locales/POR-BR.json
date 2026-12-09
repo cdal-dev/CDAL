@@ -1,0 +1,18 @@
+{
+  "_mod_name": "Favoritos de teleporte",
+  "panel.title": "Marcadores e favoritos",
+  "default.spot_name": "Meu ponto",
+  "default.fallback_name": "Favorito",
+  "input.new_name": "Novo nome",
+  "btn.save_here": "Salvar aqui",
+  "input.search": "Pesquisar",
+  "list.saved_spots": "Locais salvos",
+  "list.empty_saved": "(nenhum favorito salvo)",
+  "list.empty_match": "(nenhum favorito correspondente)",
+  "btn.teleport": "Teleportar ao selecionado",
+  "btn.copy_json": "Copiar JSON p/ compartilhar",
+  "btn.delete": "Excluir",
+  "toast.saved": "Favorito salvo: {name}",
+  "toast.warped": "Teleportado para {name}",
+  "toast.copied": "JSON do marcador copiado para a área de transferência!"
+}

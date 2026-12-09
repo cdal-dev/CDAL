@@ -97,6 +97,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     "bsx.tween",
     "bsx.memory",
     "bsx.system",
+    "bsx.i18n",
     "bsx.ui.panel",
     "bsx.ui",
     "bsx.draw",
@@ -361,6 +362,13 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "statusNote": "Polled from the host snapshot provider ([Lua] SnapshotProvider=1)."
     },
     {
+      "name": "language_changed",
+      "payload": "BsxLanguageChangedEvent",
+      "doc": "Payload BsxLanguageChangedEvent: { language, previous, source, is_rtl, native_name }",
+      "status": "verified",
+      "statusNote": ""
+    },
+    {
       "name": "fishing_result",
       "payload": "BsxFishingResultEvent",
       "doc": "Payload BsxFishingResultEvent: { matched, actor_key, category_key }",
@@ -564,102 +572,6 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     }
   ],
   "properties": [
-    {
-      "name": "bsx.api_version",
-      "type": "integer",
-      "doc": "Running native BSX interface version.",
-      "category": "bsx"
-    },
-    {
-      "name": "bsx.lua_api",
-      "type": "integer",
-      "doc": "This script's selected Lua API.",
-      "category": "bsx"
-    },
-    {
-      "name": "bsx.dev_mode",
-      "type": "boolean",
-      "doc": "True when [Lua] DevMode=1 (Lua API 4+).",
-      "category": "bsx"
-    },
-    {
-      "name": "bsx.fs",
-      "type": "BsxFs",
-      "doc": "BsxFs field on bsx.",
-      "category": "bsx"
-    },
-    {
-      "name": "bsx.json",
-      "type": "BsxJson",
-      "doc": "Deterministic JSON encoder/decoder (Lua API 4+).",
-      "category": "bsx"
-    },
-    {
-      "name": "bsx.save",
-      "type": "BsxSave",
-      "doc": "Lua API 3; calls can refuse until the service is ready.",
-      "category": "bsx"
-    },
-    {
-      "name": "bsx.bus",
-      "type": "BsxBus",
-      "doc": "Lua API 4+; absent from console.",
-      "category": "bsx"
-    },
-    {
-      "name": "bsx.mods",
-      "type": "BsxMods",
-      "doc": "Lua API 4+; absent from console.",
-      "category": "bsx"
-    },
-    {
-      "name": "bsx.ui",
-      "type": "BsxUi",
-      "doc": "Lua API 4+; absent from console.",
-      "category": "bsx"
-    },
-    {
-      "name": "bsx.draw",
-      "type": "BsxDraw",
-      "doc": "Lua API 4+; absent from console.",
-      "category": "bsx"
-    },
-    {
-      "name": "bsx.audio",
-      "type": "BsxAudio",
-      "doc": "Lua API 4+; absent from console.",
-      "category": "bsx"
-    },
-    {
-      "name": "bsx.tween",
-      "type": "BsxTween",
-      "doc": "Lua API 4+; absent from console.",
-      "category": "bsx"
-    },
-    {
-      "name": "bsx.memory",
-      "type": "BsxProcessMemory",
-      "doc": "Lua API 7+; absent from console.",
-      "category": "bsx"
-    },
-    {
-      "name": "bsx.system",
-      "type": "BsxSystem",
-      "doc": "Lua API 7+; absent from console.",
-      "category": "bsx"
-    },
-    {
-      "name": "bsx.config",
-      "type": "BsxConfig",
-      "doc": "Same table as global config.",
-      "category": "bsx"
-    },
-    {
-      "name": "bsx.mem",
-      "type": "BsxMemory",
-      "doc": "Same table as global mem.",
-      "category": "bsx"
-    },
     {
       "name": "game.equipment",
       "type": "BsxEquipment",
@@ -2929,6 +2841,200 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       ]
     },
     {
+      "name": "bsx.i18n.language",
+      "category": "bsx.i18n",
+      "detail": "() -> string, BsxLocaleInfo",
+      "doc": "Return the active canonical language code (\"ENG\"..\"ARA\") and metadata table. Safe, Lua API 4+.",
+      "insert": "bsx.i18n.language()",
+      "tier": "safe",
+      "luaApi": "Lua API 4+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 4
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "string",
+          "name": "code",
+          "doc": ""
+        },
+        {
+          "type": "BsxLocaleInfo",
+          "name": "info",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "bsx.i18n.is_rtl",
+      "category": "bsx.i18n",
+      "detail": "() -> boolean",
+      "doc": "Return true when the active language is right-to-left (\"ARA\"). Safe, Lua API 4+.",
+      "insert": "bsx.i18n.is_rtl()",
+      "tier": "safe",
+      "luaApi": "Lua API 4+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 4
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "rtl",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "bsx.i18n.languages",
+      "category": "bsx.i18n",
+      "detail": "() -> BsxLanguageEntry[]",
+      "doc": "Return all 15 supported Crimson Desert languages with canonical codes, native names, and RTL flags. Safe, Lua API 4+.",
+      "insert": "bsx.i18n.languages()",
+      "tier": "safe",
+      "luaApi": "Lua API 4+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 4
+      },
+      "params": [],
+      "returns": [
+        {
+          "type": "BsxLanguageEntry[]",
+          "name": "languages",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "bsx.i18n.load",
+      "category": "bsx.i18n",
+      "detail": "(dir_or_table?, opts?) -> BsxI18nTranslator",
+      "doc": "Load static read-only translation catalogs from `<script>/locales/<CODE>.json` (or an inline table `{ ENG = {...}, ... }`) and return a callable translator handle that auto-reloads on language changes. Safe, Lua API 4+.",
+      "insert": "bsx.i18n.load(",
+      "tier": "safe",
+      "luaApi": "Lua API 4+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 4
+      },
+      "params": [
+        {
+          "name": "dir_or_table?",
+          "type": "string|table<string, table<string, string>>|BsxI18nLoadOptions",
+          "doc": ""
+        },
+        {
+          "name": "opts?",
+          "type": "BsxI18nLoadOptions",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxI18nTranslator",
+          "name": "translator",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "bsx.i18n.t",
+      "category": "bsx.i18n",
+      "detail": "(key, vars_or_fallback?, fallback?) -> string",
+      "doc": "Look up a key in this script's most recently loaded i18n catalog with `{name}` substitution and English/key fallback. Safe, Lua API 4+.",
+      "insert": "bsx.i18n.t(",
+      "tier": "safe",
+      "luaApi": "Lua API 4+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 4
+      },
+      "params": [
+        {
+          "name": "key",
+          "type": "string",
+          "doc": ""
+        },
+        {
+          "name": "vars_or_fallback?",
+          "type": "table<string, string|number|boolean>|string",
+          "doc": ""
+        },
+        {
+          "name": "fallback?",
+          "type": "string",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "string",
+          "name": "text",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": "bsx.i18n.on_change",
+      "category": "bsx.i18n",
+      "detail": "(callback) -> BsxHandle",
+      "doc": "Subscribe to live language changes (equivalent to `bsx.on(\"language_changed\", fn)`). Safe, Lua API 4+.",
+      "insert": "bsx.i18n.on_change(",
+      "tier": "safe",
+      "luaApi": "Lua API 4+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 4
+      },
+      "params": [
+        {
+          "name": "callback",
+          "type": "fun(e: BsxLanguageChangedEvent)",
+          "doc": ""
+        }
+      ],
+      "returns": [
+        {
+          "type": "BsxHandle",
+          "name": "handle",
+          "doc": ""
+        }
+      ]
+    },
+    {
       "name": ":text",
       "category": "bsx.ui.panel",
       "detail": "(text) -> integer",
@@ -2951,7 +3057,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "text",
           "type": "string",
-          "doc": "At most 127 UTF-8 bytes, NUL-free."
+          "doc": "At most 512 UTF-8 bytes, NUL-free (overflows cleanly past 127 bytes in BSX.Lua.UI/5)."
         }
       ],
       "returns": [
@@ -3209,7 +3315,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": ":set_items",
       "category": "bsx.ui.panel",
       "detail": "(widget_id, items, selected_index?) -> boolean",
-      "doc": "Replace the item list of an existing combo or listbox widget on this panel and optionally set its 1-based selected index (or 0 to clear listbox selection).",
+      "doc": "Replace the item list of an existing combo, listbox, or table header widget on this panel and optionally set its 1-based selected index (or 0 to clear listbox selection).",
       "insert": ":set_items(widget_id, items, selected_index)",
       "tier": "safe",
       "luaApi": "",
@@ -3233,12 +3339,46 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "items",
           "type": "(string|BsxListboxItem)[]",
-          "doc": "Combo: 1..64 labels (<= 254 bytes). Listbox: 0..2048 labels or `{ label, category }` tables (<= 128 KiB)."
+          "doc": "Combo: 1..64 labels (<= 2048 bytes total). Table: up to column count headers (<= 2048 bytes total). Listbox: 0..2048 labels or `{ label, category }` tables (<= 128 KiB)."
         },
         {
           "name": "selected_index?",
           "type": "integer",
           "doc": "Optional 1-based selected index (or 0 for listbox)."
+        }
+      ],
+      "returns": [
+        {
+          "type": "boolean",
+          "name": "updated",
+          "doc": ""
+        }
+      ]
+    },
+    {
+      "name": ":set_title",
+      "category": "bsx.ui.panel",
+      "detail": "(title) -> boolean",
+      "doc": "Update this panel's displayed title in place without recreating it. Safe, Lua API 4+.",
+      "insert": ":set_title(title)",
+      "tier": "safe",
+      "luaApi": "Lua API 4+",
+      "status": "verified",
+      "statusNote": "",
+      "requires": {
+        "uses": [
+          "ui"
+        ],
+        "ini": [],
+        "changes": false,
+        "native": false,
+        "minApi": 4
+      },
+      "params": [
+        {
+          "name": "title",
+          "type": "string",
+          "doc": "Nonempty UTF-8 title, at most 127 bytes."
         }
       ],
       "returns": [
@@ -3344,7 +3484,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         {
           "name": "items",
           "type": "string[]",
-          "doc": "Nonempty item labels (1..64), total serialized size <= 254 bytes."
+          "doc": "Nonempty item labels (1..64), total serialized size <= 2048 bytes."
         },
         {
           "name": "initial_index",
@@ -4622,8 +4762,8 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     {
       "name": "bsx.ui.mcm",
       "category": "bsx.ui",
-      "detail": "(title_or_opts, schema) -> BsxMcmController",
-      "doc": "Build a schema-driven Mod Configuration Menu backed by `settings.ini` with Reset Defaults / Save INI controls; Safe, Lua API 4+.",
+      "detail": "(title_or_opts, schema?) -> BsxMcmController",
+      "doc": "Build a schema-driven Mod Configuration Menu backed by `settings.ini` with localized Reset Defaults / Save INI controls; accepts either `(title_or_opts, schema)` or a builder function `fun(): (string|BsxMcmOptions, BsxMcmItem[])` that auto-rebuilds on `language_changed`. Safe, Lua API 4+.",
       "insert": "bsx.ui.mcm(",
       "tier": "safe",
       "luaApi": "Lua API 4+",
@@ -4641,12 +4781,12 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "params": [
         {
           "name": "title_or_opts",
-          "type": "string|BsxMcmOptions Panel title or MCM options table.",
+          "type": "string|BsxMcmOptions|fun(): (string|BsxMcmOptions, BsxMcmItem[]) Panel title, MCM options table, or live builder function.",
           "doc": ""
         },
         {
-          "name": "schema",
-          "type": "BsxMcmItem[] Ordered list of section/control schema descriptors.",
+          "name": "schema?",
+          "type": "BsxMcmItem[] Ordered list of section/control schema descriptors (omitted when passing a builder function).",
           "doc": ""
         }
       ],
@@ -24329,6 +24469,37 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         }
       ]
     },
+    "BsxLanguageChangedEvent": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "language",
+          "type": "string",
+          "doc": "Canonical active code (\"ENG\"..\"ARA\")."
+        },
+        {
+          "name": "previous",
+          "type": "string",
+          "doc": "Previous canonical code."
+        },
+        {
+          "name": "source",
+          "type": "'default'|'game'|'override'",
+          "doc": "Source of the active language."
+        },
+        {
+          "name": "is_rtl",
+          "type": "boolean",
+          "doc": "True for right-to-left languages (\"ARA\")."
+        },
+        {
+          "name": "native_name",
+          "type": "string",
+          "doc": "UTF-8 native display name (e.g. \"Deutsch\")."
+        }
+      ]
+    },
     "BsxGamepadEvent": {
       "base": "",
       "doc": "",
@@ -25837,81 +26008,64 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "name": "api_version",
           "type": "integer",
           "doc": "Running native BSX interface version."
+        }
+      ]
+    },
+    "BsxLocaleInfo": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "code",
+          "type": "string",
+          "doc": "Canonical 15-language game code (\"ENG\", \"GER\", \"SPA-ES\", \"ARA\", etc.)."
         },
         {
-          "name": "lua_api",
-          "type": "integer",
-          "doc": "This script's selected Lua API."
+          "name": "native_name",
+          "type": "string",
+          "doc": "UTF-8 native display name (e.g. \"Deutsch\")."
         },
         {
-          "name": "dev_mode",
+          "name": "source",
+          "type": "'default'|'game'|'override'",
+          "doc": "Active language source."
+        },
+        {
+          "name": "is_rtl",
           "type": "boolean",
-          "doc": "True when [Lua] DevMode=1 (Lua API 4+)."
+          "doc": "True for right-to-left languages (\"ARA\")."
+        }
+      ]
+    },
+    "BsxLanguageEntry": {
+      "base": "",
+      "doc": "",
+      "fields": [
+        {
+          "name": "code",
+          "type": "string",
+          "doc": "Canonical game language code."
         },
         {
-          "name": "fs",
-          "type": "BsxFs",
-          "doc": ""
+          "name": "native_name",
+          "type": "string",
+          "doc": "UTF-8 native display name."
         },
         {
-          "name": "json",
-          "type": "BsxJson",
-          "doc": "Deterministic JSON encoder/decoder (Lua API 4+)."
-        },
+          "name": "is_rtl",
+          "type": "boolean",
+          "doc": "True for right-to-left languages."
+        }
+      ]
+    },
+    "BsxI18nLoadOptions": {
+      "base": "",
+      "doc": "",
+      "fields": [
         {
-          "name": "save",
-          "type": "BsxSave",
-          "doc": "Lua API 3; calls can refuse until the service is ready."
-        },
-        {
-          "name": "bus",
-          "type": "BsxBus",
-          "doc": "Lua API 4+; absent from console."
-        },
-        {
-          "name": "mods",
-          "type": "BsxMods",
-          "doc": "Lua API 4+; absent from console."
-        },
-        {
-          "name": "ui",
-          "type": "BsxUi",
-          "doc": "Lua API 4+; absent from console."
-        },
-        {
-          "name": "draw",
-          "type": "BsxDraw",
-          "doc": "Lua API 4+; absent from console."
-        },
-        {
-          "name": "audio",
-          "type": "BsxAudio",
-          "doc": "Lua API 4+; absent from console."
-        },
-        {
-          "name": "tween",
-          "type": "BsxTween",
-          "doc": "Lua API 4+; absent from console."
-        },
-        {
-          "name": "memory",
-          "type": "BsxProcessMemory",
-          "doc": "Lua API 7+; absent from console."
-        },
-        {
-          "name": "system",
-          "type": "BsxSystem",
-          "doc": "Lua API 7+; absent from console."
-        },
-        {
-          "name": "config",
-          "type": "BsxConfig",
-          "doc": "Same table as global config."
-        },
-        {
-          "name": "mem",
-          "type": "BsxMemory",
-          "doc": "Same table as global mem."
+          "name": "dir?",
+          "type": "string",
+          "doc": "Static subfolder inside the script folder (default \"locales\")."
         }
       ]
     },
@@ -30554,7 +30708,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     "BsxRuleCondition": "[string, BsxRuleCompare, BsxRuleValue]|[string, 'absent'|'present'] # absent/present: whether a keyed table row exists",
     "BsxRuleSet": "[string, BsxRuleOperation, BsxRuleValue]|[string, 'cas', BsxRuleValue, BsxRuleValue]|[string, 'absent'|'present'|'remove'] # cas: {memory, \"cas\", new, expected}; remove: {\"#0[rcx].0\", \"remove\"} deletes a table row; copy16: {\"[rax+0x10]\", \"copy16\", \"buf[0x20]\"}",
     "BsxRuleReturn": "[string, BsxRuleValue]",
-    "BsxEventName": "'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'",
+    "BsxEventName": "'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'language_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'",
     "BsxTweenEase": "'linear'|'in_quad'|'out_quad'|'in_out_quad'|'in_cubic'|'out_cubic'|'in_out_cubic'|'smoothstep'",
     "BsxUiColorTarget": "'text'|'button'|'child_bg'|'frame_bg'|'header'|'text_disabled'|'button_hovered'|'button_active'|'header_hovered'|'header_active'|'border'",
     "BsxColor": "string|integer|{ [1]?: number, [2]?: number, [3]?: number, [4]?: number, r?: number, g?: number, b?: number, a?: number }",

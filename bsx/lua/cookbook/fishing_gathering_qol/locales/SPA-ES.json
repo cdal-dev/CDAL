@@ -1,0 +1,15 @@
+{
+  "_mod_name": "Mejoras de oficios y recolección",
+  "panel.title": "QoL de oficios y monturas",
+  "status.initial": "Capturas de pesca (sesión): 0",
+  "status.caught": "Capturas: {count} (coinc={matched} cat={cat})",
+  "bool.yes": "sí",
+  "bool.no": "no",
+  "slider.fish_mult": "Multiplicador de pesca",
+  "slider.bug_mult": "Multiplicador de insectos",
+  "slider.trap_scale": "Escala de trampa de pesca",
+  "slider.gather_mult": "Multiplicador de recolección",
+  "check.instant_interact": "Interacción instantánea",
+  "check.dragon_anywhere": "Invocar dragón en cualquier sitio",
+  "check.lock_stamina": "Bloquear aguante visible de montura"
+}

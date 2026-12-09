@@ -1,0 +1,22 @@
+{
+  "_mod_name": "VFX-Wiedergabesteuerung",
+  "panel.title": "VFX-Wiedergabesteuerung",
+  "status.line": "Status: {status}",
+  "status.waiting_world": "Warte auf world_ready...",
+  "status.api_unavailable": "VFX-API nicht verfügbar",
+  "status.waiting_pos": "Warte auf Spielerposition...",
+  "status.verifying": "Überprüfung läuft...",
+  "status.spawn_failed": "Spawn fehlgeschlagen: {err}",
+  "status.live_active": "Live-Instanz aktiv ({probe})",
+  "status.ok": "OK Schleife={wrap} GPU-Abbruch={gpu_refused}",
+  "probe.none": "GPU-Test=keiner",
+  "probe.pure_gpu": "GPU-Test=Nur-GPU-Abbruch:{refused}",
+  "probe.cpu_capable": "GPU-Test=CPU-fähig",
+  "probe.spawn_skipped": "GPU-Test=Spawn übersprungen",
+  "btn.spawn": "Spawnen / Neu spawnen",
+  "btn.pause": "Pause",
+  "btn.resume": "Fortsetzen",
+  "btn.restart": "Neu starten",
+  "lbl.speed": "Tempo",
+  "chk.looping": "Endlosschleife"
+}

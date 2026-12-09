@@ -1,0 +1,11 @@
+{
+  "_mod_name": "Pociski Raycast",
+  "panel.title": "Pociski Raycast",
+  "status.line": "Status: {status}",
+  "status.waiting_world": "Oczekiwanie na world_ready...",
+  "status.launched_live": "Uruchomiono 4 dema pocisków raycast na żywo",
+  "status.launched_mock": "Uruchomiono 4 dema pocisków raycast MockWorld",
+  "status.waiting_pos": "Oczekiwanie na pozycję gracza...",
+  "status.ok": "OK łuk={arc} strefy={zones} odbicia={bounces} przebicia={pierces}",
+  "btn.launch": "Uruchom dema"
+}

@@ -1,0 +1,10 @@
+{
+  "_mod_name": "Capas de socket VFX",
+  "panel.title": "Capas de socket VFX",
+  "status.line": "Estado: {status}",
+  "status.waiting_world": "Esperando world_ready...",
+  "status.waiting_player": "Esperando al actor del jugador...",
+  "status.attached": "Se fijaron {count}/3 capas ({s1}, {s2}, {s3})",
+  "btn.attach": "Fijar 3 capas",
+  "btn.clear": "Limpiar capas"
+}

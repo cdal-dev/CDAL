@@ -12,7 +12,37 @@ P.clamp = clamp
 function P.trim_text(s, max_len)
     s = tostring(s or ""):gsub("[%z\1-\31]", " ")
     if #s <= max_len then return s end
-    return s:sub(1, math.max(1, max_len - 2)) .. ".."
+    local keep = math.max(0, max_len - 2)
+    while keep > 0 do
+        local b = s:byte(keep + 1)
+        if b and b >= 0x80 and b < 0xC0 then
+            keep = keep - 1
+        else
+            break
+        end
+    end
+    return s:sub(1, keep) .. ".."
+end
+
+function P.tr(ctx, key, vars_or_fb, fb)
+    if ctx and ctx.T then
+        return ctx.T(key, vars_or_fb, fb)
+    end
+    local tmpl = (type(vars_or_fb) == "string") and vars_or_fb or (fb or key)
+    if type(vars_or_fb) == "table" then
+        return (tmpl:gsub("{([A-Za-z0-9_.-]+)}", function(k)
+            local v = vars_or_fb[k]
+            return v ~= nil and tostring(v) or ("{" .. k .. "}")
+        end))
+    end
+    return tmpl
+end
+
+function P.tr_list(ctx, keys, defaults)
+    if ctx and ctx.T and ctx.T.list then
+        return ctx.T.list(keys)
+    end
+    return defaults
 end
 
 function P.copy_shallow(t)
@@ -45,23 +75,52 @@ function P.save_json(path, tbl)
 end
 
 P.ELEMENTS = { "custom", "fire", "frost", "storm", "wind", "shadow", "holy", "arcane", "physical", "none" }
+P.ELEMENT_KEYS = {
+    "el.custom", "el.fire", "el.frost", "el.storm", "el.wind",
+    "el.shadow", "el.holy", "el.arcane", "el.physical", "el.none"
+}
 P.GIZMO_MODES = { "Move", "Rotate", "Scale" }
+P.GIZMO_MODE_KEYS = { "gizmo.mode_move", "gizmo.mode_rotate", "gizmo.mode_scale" }
 P.EDIT_POSES = { "Auto (Live Pose)", "Drawn Slot", "Sheathed Slot" }
+P.EDIT_POSE_KEYS = { "pose.auto", "pose.drawn_slot", "pose.sheathed_slot" }
 P.BLADE_AXES = { "auto", "-z", "+z", "+x", "-x", "+y", "-y" }
 P.BLADE_AXIS_LABELS = { "Auto (Trail / -Z Sword)", "-Z (Sword Default)", "+Z", "+X", "-X", "+Y", "-Y" }
+function P.blade_axis_labels(ctx)
+    return {
+        P.tr(ctx, "blade.axis_auto", "Auto (Trail / -Z Sword)"),
+        P.tr(ctx, "blade.axis_neg_z", "-Z (Sword Default)"),
+        "+Z", "+X", "-X", "+Y", "-Y"
+    }
+end
 P.SOCKET_VIEWS = {
     "Recommended (Weapons & Key)",
     "Weapon Meshes Only",
     "All Meshes & Sub-Sockets",
     "All Sockets (Full)"
 }
+P.SOCKET_VIEW_KEYS = {
+    "sock.view_recommended",
+    "sock.view_weapons",
+    "sock.view_meshes",
+    "sock.view_all"
+}
 P.SOCKET_SORTS = { "Smart Priority", "Name (A-Z)", "Name (Z-A)" }
+P.SOCKET_SORT_KEYS = { "sock.sort_smart", "sock.sort_az", "sock.sort_za" }
 P.WEAPON_STATES = {
     "Always Active", "Weapon Drawn", "In Combat", "Drawn + Combat",
     "Low HP Surge", "Perfect Guard / Evade", "Manual Hotkey"
 }
 P.FILTER_CATEGORIES = {
     "All", "Persistent (.level)", "Combat (.action)",
+    "Fire", "Frost", "Storm", "Shadow", "Holy", "Wind", "Magic", "Other"
+}
+P.FILTER_CATEGORY_KEYS = {
+    "filter.all", "filter.level", "filter.action",
+    "vfx_el.fire", "vfx_el.frost", "vfx_el.storm", "vfx_el.shadow",
+    "vfx_el.holy", "vfx_el.wind", "vfx_el.magic", "vfx_el.other"
+}
+P.FILTER_CATEGORY_ELEMENTS = {
+    nil, nil, nil,
     "Fire", "Frost", "Storm", "Shadow", "Holy", "Wind", "Magic", "Other"
 }
 P.NOISE_TERMS = {
@@ -190,8 +249,8 @@ local function make_blank_enchant(id, name)
 end
 P.make_blank_enchant = make_blank_enchant
 
-function P.default_enchants()
-    local e1 = make_blank_enchant("lightning", "Lightning")
+function P.default_enchants(ctx)
+    local e1 = make_blank_enchant("lightning", P.tr(ctx, "preset.lightning", "Lightning"))
     e1.element, e1.state_mode, e1.enabled = "storm", 2, false
     e1.show_drawn, e1.show_sheathed, e1.only_in_combat = true, false, false
     e1.color, e1.emissive_color = "#B589FFFF", "#D5B5FFFF"
@@ -200,7 +259,7 @@ function P.default_enchants()
 end
 
 function P.migrate_stores(ctx)
-    if type(ctx.enchants) ~= "table" or #ctx.enchants == 0 then ctx.enchants = P.default_enchants() end
+    if type(ctx.enchants) ~= "table" or #ctx.enchants == 0 then ctx.enchants = P.default_enchants(ctx) end
     for _, en in ipairs(ctx.enchants) do
         if en.socket == "Gimmick_Hand_R_00_Socket" then en.socket = "" end
         if not ctx.cfg.cam_jolt then en.jolt = 0.0 end
@@ -446,33 +505,33 @@ end
 local WEAPON_MESH_TERMS = { "weapon", "sword", "blade", "bow", "crossbow", "spear", "pike", "axe", "dagger", "mace", "hammer", "halberd", "katana", "rapier", "shield" }
 local SHEATH_TERMS = { "sheath", "scabbard", "holster", "onback", "weapon_case", "weapon_back", "back_weapon", "waist_weapon", "case" }
 
-function P.classify_socket(name)
+function P.classify_socket(name, ctx)
     local lo = tostring(name or ""):lower()
     if lo:sub(1, 5) == "part:" then
         local slash = lo:find("/", 1, true)
         if not slash then
-            if lo:sub(1, 6) == "part:@" then return "1. Live Weapons", 0 end
-            if has_any_term(lo, SHEATH_TERMS) then return "4. Sheaths & Cases", 3 end
-            if has_any_term(lo, WEAPON_MESH_TERMS) then return "2. Weapon Meshes", 1 end
-            return "7. Mesh Parts (Other)", 6
+            if lo:sub(1, 6) == "part:@" then return P.trim_text(P.tr(ctx, "cat.sock_live", "1. Live Weapons"), 63), 0 end
+            if has_any_term(lo, SHEATH_TERMS) then return P.trim_text(P.tr(ctx, "cat.sock_sheaths", "4. Sheaths & Cases"), 63), 3 end
+            if has_any_term(lo, WEAPON_MESH_TERMS) then return P.trim_text(P.tr(ctx, "cat.sock_weapon_meshes", "2. Weapon Meshes"), 63), 1 end
+            return P.trim_text(P.tr(ctx, "cat.sock_mesh_other", "7. Mesh Parts (Other)"), 63), 6
         end
         local prefix = lo:sub(1, slash - 1)
-        if has_any_term(prefix, SHEATH_TERMS) then return "4. Sheaths & Cases", 3 end
+        if has_any_term(prefix, SHEATH_TERMS) then return P.trim_text(P.tr(ctx, "cat.sock_sheaths", "4. Sheaths & Cases"), 63), 3 end
         if prefix:sub(1, 6) == "part:@" or has_any_term(prefix, WEAPON_MESH_TERMS) then
-            return "3. Weapon Sub-Sockets", 2
+            return P.trim_text(P.tr(ctx, "cat.sock_weapon_subs", "3. Weapon Sub-Sockets"), 63), 2
         end
-        return "7. Mesh Parts (Other)", 6
+        return P.trim_text(P.tr(ctx, "cat.sock_mesh_other", "7. Mesh Parts (Other)"), 63), 6
     end
-    if has_any_term(lo, SHEATH_TERMS) then return "4. Sheaths & Cases", 3 end
+    if has_any_term(lo, SHEATH_TERMS) then return P.trim_text(P.tr(ctx, "cat.sock_sheaths", "4. Sheaths & Cases"), 63), 3 end
     if has_any_term(lo, { "fx_trail", "trail", "blade", "mainweapon", "subweapon", "bip_weapon", "weapon", "sword", "wp_" }) then
-        return "5. Skeleton: Weapon", 4
+        return P.trim_text(P.tr(ctx, "cat.sock_skel_weapon", "5. Skeleton: Weapon"), 63), 4
     end
-    if has_any_term(lo, { "hand", "wrist" }) then return "6. Skeleton: Hand", 5 end
-    if has_any_term(lo, { "spine", "chest", "pelvis", "hip", "back" }) then return "8. Skeleton: Body", 7 end
-    return "9. Skeleton: Other", 8
+    if has_any_term(lo, { "hand", "wrist" }) then return P.trim_text(P.tr(ctx, "cat.sock_skel_hand", "6. Skeleton: Hand"), 63), 5 end
+    if has_any_term(lo, { "spine", "chest", "pelvis", "hip", "back" }) then return P.trim_text(P.tr(ctx, "cat.sock_skel_body", "8. Skeleton: Body"), 63), 7 end
+    return P.trim_text(P.tr(ctx, "cat.sock_skel_other", "9. Skeleton: Other"), 63), 8
 end
 
-function P.sort_sockets_for_ui(live_sockets, view_mode, sort_mode, ensure_raw)
+function P.sort_sockets_for_ui(live_sockets, view_mode, sort_mode, ensure_raw, ctx)
     local out = {}
     if not live_sockets then return out end
     local vm = view_mode or 1
@@ -480,7 +539,7 @@ function P.sort_sockets_for_ui(live_sockets, view_mode, sort_mode, ensure_raw)
     for i = 1, #live_sockets do
         local s = live_sockets[i]
         local lo = tostring(s):lower()
-        local cat, prio = P.classify_socket(s)
+        local cat, prio = P.classify_socket(s, ctx)
         local keep = (ensure_raw and #ensure_raw > 0 and s == ensure_raw)
         if not keep then
             if vm == 2 then
@@ -708,37 +767,42 @@ function P.world_to_local_in_socket(st, wx, wy, wz)
     return rx / sx, ry / sy, rz / sz
 end
 
-function P.enchant_summary_tag(e)
+function P.enchant_summary_tag(e, ctx)
     local parts = {}
-    parts[#parts + 1] = e.enabled and "ON" or "OFF"
-    parts[#parts + 1] = tostring(e.element or "custom")
-    if e.show_drawn and e.show_sheathed then parts[#parts + 1] = "Always"
-    elseif e.show_drawn then parts[#parts + 1] = "Drawn"
-    elseif e.show_sheathed then parts[#parts + 1] = "Sheathed"
-    else parts[#parts + 1] = "Muted" end
-    if e.only_in_combat then parts[#parts + 1] = "Combat" end
-    if e.proc_on_hit then parts[#parts + 1] = "Hit" end
-    return table.concat(parts, " | ")
+    parts[#parts + 1] = e.enabled and P.tr(ctx, "tag.on", "ON") or P.tr(ctx, "tag.off", "OFF")
+    local el_raw = tostring(e.element or "custom")
+    parts[#parts + 1] = P.tr(ctx, "el." .. el_raw, el_raw)
+    if e.show_drawn and e.show_sheathed then parts[#parts + 1] = P.tr(ctx, "tag.always", "Always")
+    elseif e.show_drawn then parts[#parts + 1] = P.tr(ctx, "tag.drawn", "Drawn")
+    elseif e.show_sheathed then parts[#parts + 1] = P.tr(ctx, "tag.sheathed", "Sheathed")
+    else parts[#parts + 1] = P.tr(ctx, "tag.muted", "Muted") end
+    if e.only_in_combat then parts[#parts + 1] = P.tr(ctx, "tag.combat", "Combat") end
+    if e.proc_on_hit then parts[#parts + 1] = P.tr(ctx, "tag.hit", "Hit") end
+    return P.trim_text(table.concat(parts, " | "), 63)
 end
 
 function P.format_pose_tip(ctx, e, pose)
     local pdata = P.get_pose(e, pose)
-    local live_tag = ctx.weapon_drawn_live and "Drawn" or "Sheathed"
-    local edit_tag = (e.sheathed_separate == false) and "Shared (Drawn+Sheathed)"
-        or ((pose == "sheathed") and "Sheathed Slot" or "Drawn Slot")
+    local live_tag = ctx.weapon_drawn_live and P.tr(ctx, "pose.drawn", "Drawn") or P.tr(ctx, "pose.sheathed", "Sheathed")
+    local edit_tag = (e.sheathed_separate == false) and P.tr(ctx, "pose.shared", "Shared (Drawn+Sheathed)")
+        or ((pose == "sheathed") and P.tr(ctx, "pose.sheathed_slot", "Sheathed Slot") or P.tr(ctx, "pose.drawn_slot", "Drawn Slot"))
     local blade_tag
     if pdata.blade_calibrated then
         local dist = math.sqrt((pdata.blade_tip_x - pdata.blade_base_x)^2 + (pdata.blade_tip_y - pdata.blade_base_y)^2 + (pdata.blade_tip_z - pdata.blade_base_z)^2)
-        blade_tag = string.format("Calibrated (%.2fm)", dist)
+        blade_tag = string.format("%s (%.2fm)", P.tr(ctx, "blade.src_calibrated", "Calibrated"), dist)
     elseif ctx.resolve_blade_segment and ctx.boot_complete then
         local seg = ctx.resolve_blade_segment(e, pose, ctx.last_p_actor or 0)
         blade_tag = string.format("%s (%.2fm)", seg.source, seg.length)
     else
-        blade_tag = string.format("%s (%.2fm)", pdata.blade_axis or "auto", pdata.blade_len or 0.90)
+        local ax_raw = pdata.blade_axis or "auto"
+        local ax_lbl = (ax_raw == "auto") and P.tr(ctx, "blade.src_auto", "Auto (-Z Sword)") or P.tr(ctx, "blade.src_axis", { axis = ax_raw }, "Axis {axis}")
+        blade_tag = string.format("%s (%.2fm)", ax_lbl, pdata.blade_len or 0.90)
     end
-    return P.trim_text(string.format(
-        "Editing: %s (Live: %s) | Blade: %s | Drag 3D Gizmo (Shift=fine)",
-        edit_tag, live_tag, blade_tag), 120)
+    return P.trim_text(P.tr(ctx, "text.pose_tip", {
+        edit = edit_tag,
+        live = live_tag,
+        blade = blade_tag,
+    }, "Editing: {edit} (Live: {live}) | Blade: {blade} | Drag 3D Gizmo (Shift=fine)"), 240)
 end
 
 function P.resolve_blade_segment(ctx, e, pose, p_actor)
@@ -749,7 +813,7 @@ function P.resolve_blade_segment(ctx, e, pose, p_actor)
         local bx, by, bz = pdata.blade_base_x or 0.0, pdata.blade_base_y or 0.0, pdata.blade_base_z or 0.0
         local tx, ty, tz = pdata.blade_tip_x or 0.0, pdata.blade_tip_y or 0.0, pdata.blade_tip_z or -(pdata.blade_len or 0.90)
         local dist = math.sqrt((tx - bx)^2 + (ty - by)^2 + (tz - bz)^2)
-        return { bx = bx, by = by, bz = bz, tx = tx, ty = ty, tz = tz, length = dist, source = "Calibrated" }
+        return { bx = bx, by = by, bz = bz, tx = tx, ty = ty, tz = tz, length = dist, source = P.tr(ctx, "blade.src_calibrated", "Calibrated") }
     end
     if pdata.blade_axis == "auto" and game.vfx and game.vfx.socket_transform then
         local bsock, tsock = P.find_blade_socket_pair(ctx.live_sockets, active_sock)
@@ -767,14 +831,16 @@ function P.resolve_blade_segment(ctx, e, pose, p_actor)
                 local dist = math.sqrt((tx - bx)^2 + (ty - by)^2 + (tz - bz)^2)
                 local base_off = math.sqrt(bx * bx + by * by + bz * bz)
                 if dist >= 0.25 and dist <= 3.0 and base_off <= 0.50 then
-                    return { bx = bx, by = by, bz = bz, tx = tx, ty = ty, tz = tz, length = dist, source = "Trail Sockets" }
+                    return { bx = bx, by = by, bz = bz, tx = tx, ty = ty, tz = tz, length = dist, source = P.tr(ctx, "blade.src_trail", "Trail Sockets") }
                 end
             end
         end
     end
     local ax, ay, az = P.blade_axis_vec(pdata.blade_axis, active_sock)
     local len = clamp(pdata.blade_len or 0.90, 0.15, 3.0)
-    local src = (pdata.blade_axis == "auto") and "Auto (-Z Sword)" or ("Axis " .. tostring(pdata.blade_axis))
+    local src = (pdata.blade_axis == "auto")
+        and P.tr(ctx, "blade.src_auto", "Auto (-Z Sword)")
+        or P.tr(ctx, "blade.src_axis", { axis = tostring(pdata.blade_axis) }, "Axis {axis}")
     return { bx = 0.0, by = 0.0, bz = 0.0, tx = ax * len, ty = ay * len, tz = az * len, length = len, source = src }
 end
 
@@ -824,7 +890,13 @@ function P.mark_blade_point(ctx, e, pose, which, UI)
     end
     ctx.save_stores()
     if UI then UI.sync_enchant_editor_ui() end
-    bsx.ui.toast(string.format("Marked %s %s (%.2fm)", p, which, dist), { level = "ok" })
+    local pose_lbl = (p == "sheathed") and P.tr(ctx, "pose.sheathed", "Sheathed") or P.tr(ctx, "pose.drawn", "Drawn")
+    local pt_lbl = (which == "base") and P.tr(ctx, "blade.point_base", "base") or P.tr(ctx, "blade.point_tip", "tip")
+    bsx.ui.toast(P.trim_text(P.tr(ctx, "toast.marked_blade", {
+        pose = pose_lbl,
+        point = pt_lbl,
+        dist = string.format("%.2f", dist),
+    }, "Marked {pose} {point} ({dist}m)"), 155), { level = "ok" })
 end
 
 function P.clear_blade_calibration(ctx, e, pose, UI)
@@ -833,7 +905,10 @@ function P.clear_blade_calibration(ctx, e, pose, UI)
     P.set_pose_field(e, p, "blade_calibrated", false)
     ctx.save_stores()
     if UI then UI.sync_enchant_editor_ui() end
-    bsx.ui.toast("Cleared blade calibration (" .. p .. ")", { level = "info" })
+    local pose_lbl = (p == "sheathed") and P.tr(ctx, "pose.sheathed", "Sheathed") or P.tr(ctx, "pose.drawn", "Drawn")
+    bsx.ui.toast(P.trim_text(P.tr(ctx, "toast.cleared_blade", {
+        pose = pose_lbl,
+    }, "Cleared blade calibration ({pose})"), 155), { level = "info" })
 end
 
 function P.is_hostile(a, pfac, pk)
@@ -861,7 +936,10 @@ function P.deal_damage(ctx, target_key, disp_dmg, cached_pk, set_proc_fn)
     set_proc_fn(true)
     local ok, why = pcall(game.stats.add_actor, target_key, 0, -d)
     set_proc_fn(false)
-    if not ok then ctx.last_diag_str = P.trim_text("add_actor: " .. tostring(why), 95) end
+    if not ok then
+        if ctx.set_diag then ctx.set_diag("diag.add_actor", { err = tostring(why) })
+        else ctx.last_diag_str = P.trim_text("add_actor: " .. tostring(why), 95) end
+    end
     return ok == true
 end
 
@@ -872,7 +950,10 @@ function P.heal_actor(ctx, actor_key, stat_id, disp_amt, set_proc_fn)
     set_proc_fn(true)
     local ok, why = pcall(game.stats.add_actor, actor_key, stat_id, d)
     set_proc_fn(false)
-    if not ok then ctx.last_diag_str = P.trim_text("heal: " .. tostring(why), 95) end
+    if not ok then
+        if ctx.set_diag then ctx.set_diag("diag.heal", { err = tostring(why) })
+        else ctx.last_diag_str = P.trim_text("heal: " .. tostring(why), 95) end
+    end
     return ok == true
 end
 

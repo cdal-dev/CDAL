@@ -1,0 +1,13 @@
+{
+  "_mod_name": "Pannello Overlay API 4",
+  "ui.title": "Pannello Live API 4",
+  "status.waiting": "In attesa del mondo...",
+  "status.world_ready": "Mondo pronto | {line}",
+  "status.snapshot_unavail": "Istantanea non disponibile: {why}",
+  "status.hp": "HP: {cur} / {max} (attori={actors})",
+  "status.hp_unavail": "HP non disponibile: {why}",
+  "status.no_controlled": "Nessun attore controllato nell'istantanea",
+  "btn.refresh": "Aggiorna e Registra",
+  "opt.auto_refresh": "Aggiornamento auto",
+  "opt.poll_seconds": "Intervallo (sec)"
+}

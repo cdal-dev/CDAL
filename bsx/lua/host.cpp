@@ -449,6 +449,7 @@ void Script::stop(bool unload) {
     cleanup_script_hud_overrides(*this);
     cleanup_script_pacified_actors(*this);
     cleanup_script_spawned_props(*this);
+    cleanup_i18n(*this);
     if (!vfx_handles.empty() && owner.requirements.vfx_stop_handles) {
         std::vector<uint64_t> ids(vfx_handles.begin(), vfx_handles.end());
         owner.requirements.vfx_stop_handles(owner.requirements.user, ids, 0.0f);
@@ -463,6 +464,7 @@ void Script::stop(bool unload) {
     native_allowed = false;
     directory.reset(); data.reset(); packs.clear(); config.clear(); config_dirty.clear();
     has_tweaks_json_snapshot = false; tweaks_json_snapshot.clear();
+    locale_files.clear(); locale_snapshot = false; localized_name.clear();
     last_required_ids.clear();
     {
         std::lock_guard<std::mutex> lock(g_lifecycle_mutex);
@@ -494,7 +496,7 @@ void Script::record_error(const std::string& why, const char* outcome) {
 bsx_result Script::subscribe(uint32_t type) {
     if (stopping) return BSX_E_ARGS;
     if (type == BSX_EVENT_ZONE_CHANGED || type == BSX_EVENT_WEATHER_CHANGED ||
-        type == BSX_EVENT_WEAPON_DRAW)
+        type == BSX_EVENT_WEAPON_DRAW || type == BSX_EVENT_LANGUAGE_CHANGED)
         return BSX_OK;
     if (type >= BSX_EVENT_WAVE21_FIRST && type <= BSX_EVENT_WAVE21_LAST) {
         if (owner.requirements.enable_wave21_event) {
@@ -696,6 +698,7 @@ const char* lua_event_phase(uint32_t type) noexcept {
     case BSX_EVENT_BUFF_APPLIED: return "buff_applied";
     case BSX_EVENT_BUFF_REMOVED: return "buff_removed";
     case BSX_EVENT_INTERACTION_REQUEST: return "interaction_request";
+    case BSX_EVENT_LANGUAGE_CHANGED: return "language_changed";
     default: return "event";
     }
 }
@@ -913,6 +916,7 @@ const char* spy_event_name(uint32_t type) noexcept {
     case BSX_EVENT_BUFF_APPLIED: return "buff_applied";
     case BSX_EVENT_BUFF_REMOVED: return "buff_removed";
     case BSX_EVENT_INTERACTION_REQUEST: return "interaction_request";
+    case BSX_EVENT_LANGUAGE_CHANGED: return "language_changed";
     default: return nullptr;
     }
 }
@@ -976,6 +980,9 @@ std::string format_event_spy_summary(const Event& ev) {
     case BSX_EVENT_ZONE_CHANGED:
         std::snprintf(buf, sizeof buf, "safe=%s town=%s", ev.cur_bool0 ? "true" : "false",
                       ev.cur_bool1 ? "true" : "false");
+        return buf;
+    case BSX_EVENT_LANGUAGE_CHANGED:
+        std::snprintf(buf, sizeof buf, "%s -> %s", ev.sub_text.data(), ev.tag_text.data());
         return buf;
     case BSX_EVENT_WEATHER_CHANGED:
         std::snprintf(buf, sizeof buf, "mask=0x%X precip=%.2f", ev.argument, ev.precipitation);
@@ -1323,6 +1330,7 @@ const auto script_receivers = receivers(std::make_index_sequence<64>{});
 void Runtime::discover() {
     CrashGuard host_ctx(requirements.set_crash_context, "host", "discover");
     discovered = true;
+    sync_initial_locale(*this);
     if (!std::filesystem::exists(root)) return;
     Directory checked_root(root);
     std::vector<std::filesystem::path> folders;
@@ -1461,13 +1469,20 @@ void Runtime::load(Script& s) {
         if (snapshot) s.manifest = parse_manifest(file_bytes("script.json"));
         s.modules.clear();
         s.module_snapshot = snapshot;
+        s.locale_files.clear();
+        s.locale_snapshot = snapshot;
+        s.localized_name.clear();
         if (snapshot)
             for (const auto& [path, bytes] : files) {
                 std::string lower = path;
                 for (auto& c : lower) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
                 if (lower.size() > 4 && lower.compare(lower.size() - 4, 4, ".lua") == 0 && lower != "main.lua")
                     s.modules.emplace(std::move(lower), bytes);
+                else if (lower.size() > 5 && lower.compare(lower.size() - 5, 5, ".json") == 0 &&
+                         lower != "script.json" && lower != "tweaks.json" && bytes.size() <= string_limit)
+                    s.locale_files.emplace(std::move(lower), bytes);
             }
+        refresh_script_localized_name(s);
         if (snapshot && s.manifest.native) {
             const auto digest = changes_fingerprint(files);
             log(BSX_LOG_INFO, "[" + s.folder + "] native SHA-256: " + digest);
@@ -1902,7 +1917,10 @@ void Runtime::publish_status() {
             const auto n = (std::min)(sizeof dest - 1, source.size());
             std::memcpy(dest, source.data(), n); dest[n] = 0;
         };
-        copy(row.file, "scripts/" + s.folder); copy(row.name, s.manifest.name.empty() ? s.folder : s.manifest.name);
+        const std::string& row_name = !s.localized_name.empty()
+            ? s.localized_name
+            : (s.manifest.name.empty() ? s.folder : s.manifest.name);
+        copy(row.file, "scripts/" + s.folder); copy(row.name, row_name);
         copy(row.version, s.manifest.version);
         row.state = s.state == "on" ? BSX_PLUGIN_LOADED : BSX_PLUGIN_DISABLED;
         copy(row.reason, s.approval_lines.empty() ? s.display_state() : s.approval_lines);
@@ -2191,6 +2209,7 @@ void Runtime::frame(const Event& event) {
         (limits.snapshot_provider || limits.server_commands || limits.dev_mode)) {
         poll_env_events(*this);
     }
+    poll_locale_events(*this);
     deliver_bus_events(*this);
     deliver_ui_actions(*this);
     tick_audio(*this);
@@ -3147,6 +3166,7 @@ const GameplaySpec* find_gameplay_spec(std::string_view key) noexcept {
 }
 
 Runtime::GameplayTweakOriginal read_gameplay_original(Runtime& r, const GameplaySpec& sp) {
+    Watchdog::HostPause pause(r.watchdog);
     Runtime::GameplayTweakOriginal out{};
     out.is_bool = (sp.kind == GameplaySpec::Bool);
     out.orig_bool = sp.default_bool;
@@ -3663,6 +3683,7 @@ Runtime::GameplayTweakOriginal read_gameplay_original(Runtime& r, const Gameplay
 }
 
 bool push_gameplay_value(Runtime& r, const GameplaySpec& sp, bool active, bool bool_val, double num_val, std::string& error) {
+    Watchdog::HostPause pause(r.watchdog);
     void* u = r.requirements.user;
     if (std::strcmp(sp.key, "damage_dealt") == 0)
         return r.requirements.set_damage_dealt ? r.requirements.set_damage_dealt(u, static_cast<float>(num_val), error)

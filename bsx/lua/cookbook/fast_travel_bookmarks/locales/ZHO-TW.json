@@ -1,0 +1,18 @@
+{
+  "_mod_name": "傳送書籤",
+  "panel.title": "傳送點與書籤",
+  "default.spot_name": "我的地點",
+  "default.fallback_name": "書籤",
+  "input.new_name": "新名稱",
+  "btn.save_here": "儲存目前位置",
+  "input.search": "搜尋",
+  "list.saved_spots": "已儲存地點",
+  "list.empty_saved": "(尚無已儲存的書籤)",
+  "list.empty_match": "(沒有符合的書籤)",
+  "btn.teleport": "傳送至所選位置",
+  "btn.copy_json": "複製分享 JSON",
+  "btn.delete": "刪除",
+  "toast.saved": "已儲存書籤: {name}",
+  "toast.warped": "已傳送至 {name}",
+  "toast.copied": "已將傳送點 JSON 複製到剪貼簿!"
+}

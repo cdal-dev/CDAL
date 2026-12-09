@@ -1,0 +1,10 @@
+{
+  "_mod_name": "VFX Soket Katmanları",
+  "panel.title": "VFX Soket Katmanları",
+  "status.line": "Durum: {status}",
+  "status.waiting_world": "world_ready bekleniyor...",
+  "status.waiting_player": "Oyuncu aktörü bekleniyor...",
+  "status.attached": "{count}/3 katman bağlandı ({s1}, {s2}, {s3})",
+  "btn.attach": "3 Katman Bağla",
+  "btn.clear": "Katmanları Temizle"
+}

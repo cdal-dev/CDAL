@@ -1,3 +1,40 @@
+local function clamp(v, lo, hi)
+    if v < lo then return lo end
+    if v > hi then return hi end
+    return v
+end
+
+local function clamp_text(text, limit)
+    local max_b = limit or 127
+    local s = tostring(text or ""):gsub("%z", " ")
+    if #s <= max_b then return s end
+    local cut = max_b - 3
+    while cut > 0 do
+        local b = string.byte(s, cut + 1)
+        if not b or b < 0x80 or b >= 0xC0 then break end
+        cut = cut - 1
+    end
+    return string.sub(s, 1, cut) .. "..."
+end
+
+local function resolve_vars(T, vars)
+    if not vars then return nil end
+    local out = nil
+    for k, v in pairs(vars) do
+        if k == "label_key" or k == "profile_key" or k == "val_key" or k == "state_key" then
+            if not out then
+                out = {}
+                for ok, ov in pairs(vars) do out[ok] = ov end
+            end
+            if k == "label_key" then out.label = T(v)
+            elseif k == "profile_key" then out.profile = T(v)
+            elseif k == "val_key" then out.val = T(v)
+            elseif k == "state_key" then out.state = T(v) end
+        end
+    end
+    return out or vars
+end
+
 local function json_escape(s)
     return tostring(s):gsub("\\", "\\\\"):gsub('"', '\\"')
 end
@@ -113,6 +150,9 @@ local PROFILE_PRESETS = {
 }
 
 return {
+    clamp = clamp,
+    clamp_text = clamp_text,
+    resolve_vars = resolve_vars,
     json_encode_flat = json_encode_flat,
     json_decode_flat = json_decode_flat,
     PROFILE_PRESETS = PROFILE_PRESETS,
