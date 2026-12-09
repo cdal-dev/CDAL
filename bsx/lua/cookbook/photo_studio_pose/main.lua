@@ -116,6 +116,30 @@ local function set_status(msg)
   if W.status then panel:set_text(W.status, clamp_text(msg)) end
 end
 
+local photo_err_logged = {}
+local function report_photo_error(tag, reason)
+  local why = (reason ~= nil and tostring(reason) ~= "") and tostring(reason) or "unknown error"
+  local key = tostring(tag) .. ":" .. why
+  if not photo_err_logged[key] then
+    photo_err_logged[key] = true
+    bsx.log("photo_studio_pose [" .. tostring(tag) .. "] failed: " .. why)
+  end
+  set_status("[" .. tostring(tag) .. "] " .. why)
+end
+
+local function call_photo(tag, fn, ...)
+  local ok, res, why = pcall(fn, ...)
+  if not ok then
+    report_photo_error(tag, res)
+    return false, res
+  end
+  if not res then
+    report_photo_error(tag, why)
+    return false, why
+  end
+  return true
+end
+
 local function format_pose_state_badge()
   if sync_pose_paused then return T("po.pau") end
   if last_clip_status == "failed" or last_clip_status == "loading" or last_clip_status == "playing" or last_clip_status == "stopped" then
@@ -201,21 +225,21 @@ end
 local function push_pose_play(clip_path)
   if not (world_ready and photo_api_avail.poses and game.photo and game.photo.play_pose) then return end
   if type(clip_path) ~= "string" or clip_path == "" then return end
-  local ok, why = game.photo.play_pose(clip_path, { speed = sync_pose_speed, paused = sync_pose_paused })
-  if not ok and why then
-    last_clip_status, last_clip_error = "failed", tostring(why)
+  local ok, why = call_photo("play_pose", game.photo.play_pose, clip_path, { speed = sync_pose_speed, paused = sync_pose_paused })
+  if not ok then
+    last_clip_status, last_clip_error = "failed", tostring(why or "failed")
     update_sync_labels()
   end
 end
 
 local function push_pose_stop()
   if not (world_ready and photo_api_avail.poses and game.photo and game.photo.stop_pose) then return end
-  pcall(game.photo.stop_pose)
+  call_photo("stop_pose", game.photo.stop_pose)
 end
 
 local function push_pose_control(send_scrub)
   if not (world_ready and photo_api_avail.poses and game.photo and game.photo.set_pose_control) then return end
-  pcall(game.photo.set_pose_control, {
+  call_photo("set_pose_control", game.photo.set_pose_control, {
     paused = sync_pose_paused,
     speed = sync_pose_speed,
     scrub = send_scrub and sync_scrub_norm or nil,
@@ -224,27 +248,37 @@ end
 
 local function push_expr()
   if not (world_ready and photo_api_avail.expressions and game.photo and game.photo.set_expression) then return end
-  pcall(game.photo.set_expression, sync_expr_idx)
+  call_photo("set_expression", game.photo.set_expression, sync_expr_idx)
 end
 
 local function push_look()
   if not (world_ready and photo_api_avail.look_at and game.photo and game.photo.set_look_at) then return end
-  pcall(game.photo.set_look_at, sync_look_idx, sync_look_strength)
+  call_photo("set_look_at", game.photo.set_look_at, sync_look_idx, sync_look_strength)
 end
 
 local function push_idle_props(clear_now)
   if not (world_ready and photo_api_avail.idle_props and game.photo and game.photo.set_idle_props) then return end
-  pcall(game.photo.set_idle_props, { hide = sync_hide_idle_props == true, clear_now = clear_now == true })
+  call_photo("set_idle_props", game.photo.set_idle_props, { hide = sync_hide_idle_props == true, clear_now = clear_now == true })
 end
 
-local function push_transform(do_reset)
+local function push_transform(mode)
   if not (world_ready and photo_api_avail.transform and game.photo and game.photo.set_character_transform) then return end
-  pcall(game.photo.set_character_transform, {
-    yaw = sync_yaw_deg,
-    offset_x = sync_offset_x,
-    offset_z = sync_offset_z,
-    reset = do_reset == true,
-  })
+  if mode == "reset" or mode == true then
+    call_photo("set_character_transform", game.photo.set_character_transform, { reset = true })
+    return
+  end
+  local opts = {}
+  if mode == "yaw" then
+    opts.yaw = sync_yaw_deg
+  elseif mode == "xz" then
+    opts.offset_x = sync_offset_x
+    opts.offset_z = sync_offset_z
+  else
+    opts.yaw = sync_yaw_deg
+    opts.offset_x = sync_offset_x
+    opts.offset_z = sync_offset_z
+  end
+  call_photo("set_character_transform", game.photo.set_character_transform, opts)
 end
 
 local function push_gizmo_single(slot_1based)
@@ -264,12 +298,12 @@ local function push_gizmo_single(slot_1based)
     opts.yaw = b[2]
     opts.roll = b[3]
   end
-  pcall(game.photo.set_bone_gizmo, opts)
+  call_photo("set_bone_gizmo", game.photo.set_bone_gizmo, opts)
 end
 
 local function push_gizmo_full()
   if not (world_ready and photo_api_avail.bones and game.photo and game.photo.set_bone_gizmo) then return end
-  pcall(game.photo.set_bone_gizmo, {
+  call_photo("set_bone_gizmo", game.photo.set_bone_gizmo, {
     visible = gizmo_visible == true,
     selected_bone = gizmo_selected_idx,
     anatomical_limits = anatomical_limits == true,
@@ -305,7 +339,7 @@ local function emit_ik_set(chain, pos)
   local wire = string.format("IK:SET:%d:%.3f,%.3f,%.3f [i%d]", chain, pos[1], pos[2], pos[3], ik_cmd_seq)
   if W.ik_status then gizmo_panel:set_text(W.ik_status, clamp_text(wire)) end
   if world_ready and photo_api_avail.bones and game.photo and game.photo.set_ik_target then
-    pcall(game.photo.set_ik_target, chain + 1, pos[1], pos[2], pos[3])
+    call_photo("set_ik_target", game.photo.set_ik_target, chain + 1, pos[1], pos[2], pos[3])
   end
   update_gizmo_status()
 end
@@ -323,7 +357,7 @@ local function emit_ik_clear(chain)
   end
   if W.ik_status then gizmo_panel:set_text(W.ik_status, wire) end
   if world_ready and photo_api_avail.bones and game.photo and game.photo.clear_ik then
-    pcall(game.photo.clear_ik, chain ~= nil and (chain + 1) or nil)
+    call_photo("clear_ik", game.photo.clear_ik, chain ~= nil and (chain + 1) or nil)
   end
   update_gizmo_status()
 end
@@ -534,7 +568,7 @@ local function apply_world_speed_state(spd, frozen, immediate, label)
       pcall(game.world.set_game_speed, nil)
       lua_world_speed_pushed = false
     end
-    local ok, why = game.photo.set_world_speed({ active = world_speed_active, speed = world_speed, frozen = world_frozen })
+    local ok, why = call_photo("set_world_speed", game.photo.set_world_speed, { active = world_speed_active, speed = world_speed, frozen = world_frozen })
     set_status(ok and T("st.ws_br", { val = label or (world_frozen and T("st.ws_froz") or string.format("%.2fx", world_speed)) })
       or T("st.spd_f", { why = tostring(why) }))
   else
@@ -556,7 +590,7 @@ local function apply_yaw_to_world()
   if not world_ready then pending_yaw_tp = false; return end
   if photo_api_avail.transform then
     pending_yaw_tp = false
-    push_transform(false)
+    push_transform("yaw")
     return
   end
   local pos = game.player_position()
@@ -571,7 +605,7 @@ local function nudge_player_transform(dx, dz, apply_tp)
   sync_offset_x = round2(clamp(sync_offset_x + dx, -4.0, 4.0))
   sync_offset_z = round2(clamp(sync_offset_z + dz, -4.0, 4.0))
   if world_ready and photo_api_avail.transform then
-    push_transform(false)
+    push_transform("xz")
     set_status(T("st.pl_tf", { y = string.format("%.1f", sync_yaw_deg), x = string.format("%.2f", sync_offset_x), z = string.format("%.2f", sync_offset_z) }))
   elseif apply_tp and world_ready then
     local pos, pwhy = game.player_position()
@@ -819,7 +853,7 @@ local function build_pose_tab()
     sync_pose_time_sec, pose_ui_tick = 0.0, 0
     sync_pose_widgets_from_state(); pending_yaw_tp = false
     emit_pose_cmd(nil); push_expr(); push_look()
-    if photo_api_avail.transform then push_transform(true) else apply_yaw_to_world() end
+    if photo_api_avail.transform then push_transform("reset") else apply_yaw_to_world() end
     update_sync_labels(); set_status(T("st.p_rst"))
   end)
   W.offset_info = pose_panel:text(T("st.off_fmt", { t = "0.00", d = "0.00", y = "0.0", x = "0.00", z = "0.00" }))
@@ -842,7 +876,7 @@ local function build_pose_tab()
   W.yaw_sl = pose_panel:slider(T("sl.cyaw"), -180.0, 180.0, sync_yaw_deg, function(val)
     if bus_rx_suppress then return end
     sync_yaw_deg = round1(clamp(val, -180.0, 180.0))
-    if photo_api_avail.transform then push_transform(false) else pending_yaw_tp = true end
+    if photo_api_avail.transform then push_transform("yaw") else pending_yaw_tp = true end
     update_sync_labels()
   end)
   pose_panel:button("-X", function() nudge_player_transform(-0.25, 0.0, true) end)
@@ -925,7 +959,7 @@ local function build_gizmo_section()
     for i = 1, 19 do gizmo_bones[i] = { 0.0, 0.0, 0.0 } end
     emit_ik_clear(nil)
     if world_ready and photo_api_avail.bones and game.photo and game.photo.clear_bones then
-      pcall(game.photo.clear_bones)
+      call_photo("clear_bones", game.photo.clear_bones)
     end
     push_gizmo_single(nil)
     sync_gizmo_sliders_from_bone(); toast_msg(T("btn.rst_a"), "info")
@@ -948,7 +982,7 @@ local function build_world_tab(is_rebuild)
     lights.setup(bsx, game, gmath, { panel = world_panel, T = T, is_world_ready = function() return world_ready end, toast = toast_msg })
     dof_mod.attach_env_section(world_panel)
     wind_mod = presets.setup_wind_panel(world_panel, {
-      game = game, catalog = catalog, toast = toast_msg,
+      game = game, catalog = catalog, toast = toast_msg, log = bsx.log,
       is_world_ready = function() return world_ready end, is_suppressed = function() return bus_rx_suppress end,
       get_cloth_ready = function() return cloth_ready end,
     })
@@ -1048,8 +1082,11 @@ local function apply_all_scene(tbl, sc)
         if e and e.male_clip then active_clip_path = e.male_clip end
       end
       emit_pose_cmd((sync_pose_active and active_clip_path ~= "") and active_clip_path or nil)
+      if sync_pose_active and (sync_scrub_norm > 0.001 or sync_pose_paused) then
+        push_pose_control(sync_scrub_norm > 0.001)
+      end
       push_expr(); push_look(); push_idle_props(false)
-      if photo_api_avail.transform then push_transform(false) else apply_yaw_to_world() end
+      if photo_api_avail.transform then push_transform("all") else apply_yaw_to_world() end
     end
     local b_src = type(tbl.bones) == "table" and tbl.bones or (type(tbl.root_off) == "table" and tbl or nil)
     if b_src then
@@ -1061,14 +1098,14 @@ local function apply_all_scene(tbl, sc)
       ik_targets = presets.resolve_ik_targets(b_src, pp)
       local n_ik = 0
       if world_ready and photo_api_avail.bones and game.photo and game.photo.clear_ik then
-        pcall(game.photo.clear_ik, nil)
+        call_photo("clear_ik", game.photo.clear_ik, nil)
       end
       for c = 0, 4 do
         if ik_targets[c] and ik_targets[c].active then
           n_ik = n_ik + 1
           if world_ready and photo_api_avail.bones and game.photo and game.photo.set_ik_target then
             local p = ik_targets[c].pos
-            pcall(game.photo.set_ik_target, c + 1, p[1], p[2], p[3])
+            call_photo("set_ik_target", game.photo.set_ik_target, c + 1, p[1], p[2], p[3])
           end
         end
       end
@@ -1207,6 +1244,7 @@ local function on_world_entered()
   world_ready = true
   title_reset_done = false
   wr_poll_tick, pose_ui_last_uptime = 0, nil
+  photo_err_logged = {}
   refresh_photo_availability()
   rebind_freecam_hotkey(freecam_hotkey); rebind_gizmo_hotkey(gizmo_hotkey); load_bookmarks_disk()
   if freecam_speed ~= 20.0 then game.camera.set_free_cam_speed(freecam_speed) end

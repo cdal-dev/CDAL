@@ -954,10 +954,21 @@ function M.setup_wind_panel(wp, deps)
   }
   local w = {}
   local suppress = false
+  local cloth_err_logged = {}
+
+  local function log_cloth_err(tag, why)
+    local msg = (why ~= nil and tostring(why) ~= "") and tostring(why) or "unknown error"
+    local key = tostring(tag) .. ":" .. msg
+    if not cloth_err_logged[key] then
+      cloth_err_logged[key] = true
+      if deps.log then deps.log("photo_studio_pose [" .. tostring(tag) .. "] failed: " .. msg) end
+    end
+    if w.status then wp:set_text(w.status, clamp_text("[" .. tostring(tag) .. "] " .. msg)) end
+  end
 
   local function push_cloth(do_pulse)
     if not (deps.is_world_ready() and game.photo and game.photo.set_cloth) then return end
-    pcall(game.photo.set_cloth, {
+    local ok, res, why = pcall(game.photo.set_cloth, {
       freeze = CL.freeze == true,
       wind_override = CL.wind_ov == true,
       wind_dir_deg = CL.dir,
@@ -967,6 +978,11 @@ function M.setup_wind_panel(wp, deps)
       gravity_scale = CL.grav_scale,
       reset_cloth = (do_pulse == true),
     })
+    if not ok then
+      log_cloth_err("set_cloth", res)
+    elseif not res then
+      log_cloth_err("set_cloth", why)
+    end
   end
 
   local function update_status()
@@ -1018,7 +1034,14 @@ function M.setup_wind_panel(wp, deps)
     if deps.is_world_ready() then
       if CL.scale_pushed and game.world and game.world.set_wind_scale then pcall(game.world.set_wind_scale, 1.0) end
       if CL.weather_pushed and game.world and game.world.reset_weather then pcall(game.world.reset_weather) end
-      if game.photo and game.photo.reset_cloth then pcall(game.photo.reset_cloth) end
+      if game.photo and game.photo.reset_cloth then
+        local ok, res, why = pcall(game.photo.reset_cloth)
+        if not ok then
+          log_cloth_err("reset_cloth", res)
+        elseif not res then
+          log_cloth_err("reset_cloth", why)
+        end
+      end
     end
     CL.scale_pushed, CL.weather_pushed = false, false
     sync_widgets()

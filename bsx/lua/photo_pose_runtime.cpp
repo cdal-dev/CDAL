@@ -2,7 +2,6 @@
 #include "photo_pose_runtime.hpp"
 
 #include <cdal/cdal.h>
-#include <cdal/cdal.hpp>
 #include <cdal/ids.hpp>
 #ifdef CDAL_HAS_HOOKS
 #include <cdal/hooks.hpp>
@@ -24,6 +23,7 @@
 #include <cstring>
 #include <mutex>
 #include <string>
+#include <vector>
 
 namespace bsx::lua::photo_pose_runtime {
 #ifdef CDAL_HAS_HOOKS
@@ -32,7 +32,7 @@ namespace {
 namespace ids = cdal::ids;
 namespace core = bsx::lua::photo_pose_core;
 
-constexpr const char* kHookOwner = "BSX.Lua";
+constexpr const char* kHookOwner = "BSX.Lua.Photo";
 const cdal::hooks::Options kHookOpts{kHookOwner, 0};
 
 class SrwExclusiveGuard {
@@ -347,16 +347,40 @@ bool supports_all(std::initializer_list<std::uint32_t> id_list, std::string* mis
         if (missing) *missing = "CDAL build is not matched";
         return false;
     }
+    std::vector<uint32_t> ids_vec;
+    ids_vec.reserve(id_list.size());
     for (const auto id : id_list) {
         if (!cdal_build_supports(id, 0)) {
             if (missing) *missing = "CDAL ID " + std::to_string(id) + " is unavailable on this game build";
             return false;
         }
+        ids_vec.push_back(id);
     }
-    if (!cdal::require(id_list, missing)) {
+    char msg_buf[512]{};
+    if (cdal_require(ids_vec.data(), static_cast<uint32_t>(ids_vec.size()), msg_buf, sizeof(msg_buf)) != CDAL_OK) {
+        if (missing) {
+            if (msg_buf[0] != '\0') {
+                *missing = msg_buf;
+            } else {
+                const char* err = cdal_last_error();
+                *missing = (err && err[0] != '\0') ? err : "CDAL requirement lookup failed";
+            }
+        }
         return false;
     }
     return true;
+}
+
+bool cdal_read_offset(std::uint32_t id, size_t& out) noexcept {
+    uint64_t v = 0;
+    if (cdal_value(id, &v) != CDAL_OK) return false;
+    out = static_cast<size_t>(v);
+    return true;
+}
+
+template <class T>
+T cdal_addr_as(std::uint32_t id) noexcept {
+    return reinterpret_cast<T>(cdal_address(id));
 }
 
 bool supports_only(std::initializer_list<std::uint32_t> id_list) noexcept {
@@ -2323,6 +2347,8 @@ void on_light_pack_begin(cdal_context& ctx) {
 // Lazy subsystem installers (all hold g_rt.init_lock)
 // ---------------------------------------------------------------------------
 
+void refresh_kliff_cache_seh() noexcept;
+
 bool ensure_shared_actor_offsets_locked(std::string& error) {
     if (g_rt.actor_offsets_attempted) {
         error = g_rt.actor_offsets_err;
@@ -2341,24 +2367,26 @@ bool ensure_shared_actor_offsets_locked(std::string& error) {
         error = missing;
         return false;
     }
-    const auto off_mgr = cdal::value(ids::WorldSystem::ActorManager);
-    const auto off_ctrl = cdal::value(ids::ClientActorManager::ControlledActor);
-    const auto off_comp = cdal::value(ids::Actor::Components);
-    const auto off_cctrl = cdal::value(ids::ActorComponents::CharacterControl);
-    const auto off_sync = cdal::value(ids::ActorComponents::TransformSync);
-    auto** wptr = cdal::ptr<uint8_t**>(ids::WorldSystem::sInstance);
-    if (!wptr || !off_mgr || !off_ctrl || !off_comp || !off_cctrl || !off_sync) {
+    size_t off_mgr = 0, off_ctrl = 0, off_comp = 0, off_cctrl = 0, off_sync = 0;
+    auto** wptr = cdal_addr_as<uint8_t**>(ids::WorldSystem::sInstance);
+    if (!wptr ||
+        !cdal_read_offset(ids::WorldSystem::ActorManager, off_mgr) ||
+        !cdal_read_offset(ids::ClientActorManager::ControlledActor, off_ctrl) ||
+        !cdal_read_offset(ids::Actor::Components, off_comp) ||
+        !cdal_read_offset(ids::ActorComponents::CharacterControl, off_cctrl) ||
+        !cdal_read_offset(ids::ActorComponents::TransformSync, off_sync)) {
         g_rt.actor_offsets_err = "missing shared actor offset value";
         error = g_rt.actor_offsets_err;
         return false;
     }
     g_rt.world_instance_ptr = wptr;
-    g_rt.off_actor_mgr = static_cast<size_t>(*off_mgr);
-    g_rt.off_ctrl_actor = static_cast<size_t>(*off_ctrl);
-    g_rt.off_components = static_cast<size_t>(*off_comp);
-    g_rt.off_char_ctrl = static_cast<size_t>(*off_cctrl);
-    g_rt.off_transform_sync = static_cast<size_t>(*off_sync);
+    g_rt.off_actor_mgr = off_mgr;
+    g_rt.off_ctrl_actor = off_ctrl;
+    g_rt.off_components = off_comp;
+    g_rt.off_char_ctrl = off_cctrl;
+    g_rt.off_transform_sync = off_sync;
     g_rt.actor_offsets_ready = true;
+    refresh_kliff_cache_seh();
     return true;
 }
 
@@ -2465,16 +2493,23 @@ bool ensure_poses_feature(std::string& error) {
         g_rt.poses_err = error;
         return false;
     }
-    g_rt.anim_mgr_global = cdal::ptr<void***>(ids::AnimationManager::gInstance);
-    g_rt.empty_string_sentinel = cdal::ptr<void*>(ids::StringStorage::sEmptyString);
-    g_rt.fn_construct_normalized = cdal::ptr<ConstructNormalizedFn>(ids::EnginePath::ConstructNormalized);
-    g_rt.fn_string_release = cdal::ptr<StringReleaseFn>(ids::StringStorage::Release);
-    g_rt.fn_ref_release = cdal::ptr<RefReleaseFn>(ids::RefCountedHandle::Release);
-    g_rt.fn_load_anim_data = cdal::ptr<LoadAnimationDataFn>(ids::AnimationManager::LoadAnimationData);
-    g_rt.fn_req_reset = cdal::ptr<ReqResetFn>(ids::AnimPlayRequest::Reset);
-    g_rt.fn_ensure_anim_player = cdal::ptr<EnsureAnimPlayerFn>(ids::Model::EnsureAnimPlayer);
-    g_rt.fn_layer_get_clip_node = cdal::ptr<LayerGetClipNodeFn>(ids::LayerNode::GetClipNode);
-    g_rt.fn_clip_seek = cdal::ptr<ClipNodeSeekFn>(ids::ClipNode::Seek);
+    g_rt.anim_mgr_global = cdal_addr_as<void***>(ids::AnimationManager::gInstance);
+    g_rt.empty_string_sentinel = cdal_addr_as<void*>(ids::StringStorage::sEmptyString);
+    g_rt.fn_construct_normalized = cdal_addr_as<ConstructNormalizedFn>(ids::EnginePath::ConstructNormalized);
+    g_rt.fn_string_release = cdal_addr_as<StringReleaseFn>(ids::StringStorage::Release);
+    g_rt.fn_ref_release = cdal_addr_as<RefReleaseFn>(ids::RefCountedHandle::Release);
+    g_rt.fn_load_anim_data = cdal_addr_as<LoadAnimationDataFn>(ids::AnimationManager::LoadAnimationData);
+    g_rt.fn_req_reset = cdal_addr_as<ReqResetFn>(ids::AnimPlayRequest::Reset);
+    g_rt.fn_ensure_anim_player = cdal_addr_as<EnsureAnimPlayerFn>(ids::Model::EnsureAnimPlayer);
+    g_rt.fn_layer_get_clip_node = cdal_addr_as<LayerGetClipNodeFn>(ids::LayerNode::GetClipNode);
+    g_rt.fn_clip_seek = cdal_addr_as<ClipNodeSeekFn>(ids::ClipNode::Seek);
+    if (!g_rt.anim_mgr_global || !g_rt.empty_string_sentinel || !g_rt.fn_construct_normalized ||
+        !g_rt.fn_string_release || !g_rt.fn_ref_release || !g_rt.fn_load_anim_data ||
+        !g_rt.fn_req_reset || !g_rt.fn_ensure_anim_player || !g_rt.fn_layer_get_clip_node || !g_rt.fn_clip_seek) {
+        g_rt.poses_err = "pose helper address is null";
+        error = g_rt.poses_err;
+        return false;
+    }
     g_rt.poses_ready = true;
     g_rt.any_feature_armed.store(true, std::memory_order_release);
     return true;
@@ -2510,15 +2545,22 @@ bool ensure_expressions_feature(std::string& error) {
         g_rt.expr_err = error;
         return false;
     }
-    g_rt.empty_string_sentinel = cdal::ptr<void*>(ids::StringStorage::sEmptyString);
-    g_rt.fn_hash_bytes32 = cdal::ptr<HashBytes32Fn>(ids::Hash::Bytes32);
-    g_rt.fn_indexed_intern = cdal::ptr<IndexedInternFn>(ids::pa::IndexedStringA::Intern);
-    g_rt.fn_req_reset = cdal::ptr<ReqResetFn>(ids::AnimPlayRequest::Reset);
-    g_rt.fn_ensure_anim_player = cdal::ptr<EnsureAnimPlayerFn>(ids::Model::EnsureAnimPlayer);
-    g_rt.fn_set_layer_weight = cdal::ptr<SetLayerWeightFn>(ids::AnimPlayer::SetLayerWeight);
-    g_rt.fn_emotion_lookup = cdal::ptr<EmotionLookupFn>(ids::EmotionAnimationSet::Lookup);
-    g_rt.emotion_empty_handle = cdal::ptr<void**>(ids::EmotionAnimationSet::sEmptyHandle);
-    g_rt.face_mask_system = cdal::ptr<const uint32_t*>(ids::FaceMask::sSystem);
+    g_rt.empty_string_sentinel = cdal_addr_as<void*>(ids::StringStorage::sEmptyString);
+    g_rt.fn_hash_bytes32 = cdal_addr_as<HashBytes32Fn>(ids::Hash::Bytes32);
+    g_rt.fn_indexed_intern = cdal_addr_as<IndexedInternFn>(ids::pa::IndexedStringA::Intern);
+    g_rt.fn_req_reset = cdal_addr_as<ReqResetFn>(ids::AnimPlayRequest::Reset);
+    g_rt.fn_ensure_anim_player = cdal_addr_as<EnsureAnimPlayerFn>(ids::Model::EnsureAnimPlayer);
+    g_rt.fn_set_layer_weight = cdal_addr_as<SetLayerWeightFn>(ids::AnimPlayer::SetLayerWeight);
+    g_rt.fn_emotion_lookup = cdal_addr_as<EmotionLookupFn>(ids::EmotionAnimationSet::Lookup);
+    g_rt.emotion_empty_handle = cdal_addr_as<void**>(ids::EmotionAnimationSet::sEmptyHandle);
+    g_rt.face_mask_system = cdal_addr_as<const uint32_t*>(ids::FaceMask::sSystem);
+    if (!g_rt.empty_string_sentinel || !g_rt.fn_hash_bytes32 || !g_rt.fn_indexed_intern ||
+        !g_rt.fn_req_reset || !g_rt.fn_ensure_anim_player || !g_rt.fn_set_layer_weight ||
+        !g_rt.fn_emotion_lookup || !g_rt.emotion_empty_handle || !g_rt.face_mask_system) {
+        g_rt.expr_err = "expression helper address is null";
+        error = g_rt.expr_err;
+        return false;
+    }
     g_rt.expr_ready = true;
     g_rt.any_feature_armed.store(true, std::memory_order_release);
     return true;
@@ -2544,19 +2586,20 @@ bool ensure_bones_feature_locked(std::string& error) {
         error = missing;
         return false;
     }
-    const auto off_cam = cdal::value(ids::ViewRenderer::CameraPosition);
-    auto** vr = cdal::ptr<uint8_t**>(ids::ViewRenderer::sInstance);
-    if (!off_cam || !vr) {
+    size_t off_cam = 0;
+    auto** vr = cdal_addr_as<uint8_t**>(ids::ViewRenderer::sInstance);
+    auto** istr_table = cdal_addr_as<void**>(ids::pa::IndexedStringA::sTable);
+    if (!cdal_read_offset(ids::ViewRenderer::CameraPosition, off_cam) || !vr || !istr_table) {
         g_rt.bones_err = "missing camera position offset";
         error = g_rt.bones_err;
         return false;
     }
     g_rt.view_renderer_ptr = vr;
-    g_rt.off_camera_pos = static_cast<size_t>(*off_cam);
-    g_rt.indexed_string_table_ptr = cdal::ptr<void**>(ids::pa::IndexedStringA::sTable);
+    g_rt.off_camera_pos = off_cam;
+    g_rt.indexed_string_table_ptr = istr_table;
     if (supports_all({ids::Hash::Bytes32, ids::Unclassified::SortedPairTableLookup})) {
-        g_rt.fn_hash_bytes32 = cdal::ptr<HashBytes32Fn>(ids::Hash::Bytes32);
-        g_rt.fn_sorted_pair_lookup = cdal::ptr<SortedPairLookupFn>(ids::Unclassified::SortedPairTableLookup);
+        g_rt.fn_hash_bytes32 = cdal_addr_as<HashBytes32Fn>(ids::Hash::Bytes32);
+        g_rt.fn_sorted_pair_lookup = cdal_addr_as<SortedPairLookupFn>(ids::Unclassified::SortedPairTableLookup);
     }
     std::string herr;
     if (!g_rt.hook_local_to_model.install(ids::CharacterScene::LocalToModel, &detour_local_to_model, kHookOpts, &herr)) {
@@ -2598,15 +2641,15 @@ bool ensure_lookat_feature(std::string& error) {
         error = missing;
         return false;
     }
-    const auto off_cam = cdal::value(ids::ViewRenderer::CameraPosition);
-    auto** vr = cdal::ptr<uint8_t**>(ids::ViewRenderer::sInstance);
-    if (!off_cam || !vr) {
+    size_t off_cam = 0;
+    auto** vr = cdal_addr_as<uint8_t**>(ids::ViewRenderer::sInstance);
+    if (!cdal_read_offset(ids::ViewRenderer::CameraPosition, off_cam) || !vr) {
         g_rt.lookat_err = "missing camera position offset";
         error = g_rt.lookat_err;
         return false;
     }
     g_rt.view_renderer_ptr = vr;
-    g_rt.off_camera_pos = static_cast<size_t>(*off_cam);
+    g_rt.off_camera_pos = off_cam;
     std::string herr;
     const bool ok =
         g_rt.hook_lookat_update.install(ids::PoseModifierLookAt::Update, &detour_lookat_update, kHookOpts, &herr) &&
@@ -2644,7 +2687,7 @@ bool ensure_transform_feature(std::string& error) {
         return false;
     }
     if (supports_only({ids::Movement::SetPendingRotation})) {
-        g_rt.fn_set_pending_rotation = cdal::ptr<SetPendingRotationFn>(ids::Movement::SetPendingRotation);
+        g_rt.fn_set_pending_rotation = cdal_addr_as<SetPendingRotationFn>(ids::Movement::SetPendingRotation);
     }
     g_rt.transform_ready = true;
     g_rt.any_feature_armed.store(true, std::memory_order_release);
@@ -2672,8 +2715,13 @@ bool ensure_idle_props_feature(std::string& error) {
         error = missing;
         return false;
     }
-    g_rt.fn_detach_transition_prop = cdal::ptr<DetachTransitionPropFn>(ids::Appearance::DetachTransitionProp);
-    g_rt.fn_detach_prefab = cdal::ptr<DetachPrefabFn>(ids::Appearance::DetachPrefab);
+    g_rt.fn_detach_transition_prop = cdal_addr_as<DetachTransitionPropFn>(ids::Appearance::DetachTransitionProp);
+    g_rt.fn_detach_prefab = cdal_addr_as<DetachPrefabFn>(ids::Appearance::DetachPrefab);
+    if (!g_rt.fn_detach_transition_prop || !g_rt.fn_detach_prefab) {
+        g_rt.idle_props_err = "idle props helper address is null";
+        error = g_rt.idle_props_err;
+        return false;
+    }
     std::string herr;
     if (!g_rt.hook_attach_socket.install(ids::ClientFrameEventModelAttachmentSocket::Process, &detour_attach_socket, kHookOpts, &herr)) {
         g_rt.idle_props_err = herr.empty() ? "failed hooking attach socket event" : herr;
@@ -2757,17 +2805,18 @@ bool ensure_world_speed_feature(std::string& error) {
         error = missing;
         return false;
     }
-    const auto off_td = cdal::value(ids::FrameLoop::TimerData);
-    const auto off_mode = cdal::value(ids::FrameTimer::Mode);
-    const auto off_scale = cdal::value(ids::FrameTimer::Scale);
-    if (!off_td || !off_mode || !off_scale || *off_td == 0 || *off_mode == 0 || *off_scale == 0) {
+    size_t off_td = 0, off_mode = 0, off_scale = 0;
+    if (!cdal_read_offset(ids::FrameLoop::TimerData, off_td) ||
+        !cdal_read_offset(ids::FrameTimer::Mode, off_mode) ||
+        !cdal_read_offset(ids::FrameTimer::Scale, off_scale) ||
+        off_td == 0 || off_mode == 0 || off_scale == 0) {
         g_rt.world_speed_err = "missing FrameTimer offset value";
         error = g_rt.world_speed_err;
         return false;
     }
-    g_rt.off_timer_data = static_cast<size_t>(*off_td);
-    g_rt.off_timer_mode = static_cast<size_t>(*off_mode);
-    g_rt.off_timer_scale = static_cast<size_t>(*off_scale);
+    g_rt.off_timer_data = off_td;
+    g_rt.off_timer_mode = off_mode;
+    g_rt.off_timer_scale = off_scale;
 
     std::string herr;
     g_rt.hook_world_speed = cdal::hooks::MidHook::create(
@@ -2798,7 +2847,7 @@ bool ensure_lights_feature(std::string& error) {
         error = missing;
         return false;
     }
-    auto fn_add = cdal::ptr<AddLightFn>(ids::LightRenderBuffers::AddLight);
+    auto fn_add = cdal_addr_as<AddLightFn>(ids::LightRenderBuffers::AddLight);
     if (!fn_add) {
         g_rt.lights_err = "LightRenderBuffers::AddLight address is null";
         error = g_rt.lights_err;
@@ -2873,7 +2922,6 @@ void play_ready_pose_handle_locked(void* body_ap, void* anim_data, const AnimSta
     }
     alignas(16) uint8_t req[0xA0];
     init_anim_request_pod(req, 1, anim_data, 0.0f, true);
-    g_rt.pose_scrub_pending.store(false, std::memory_order_release);
     const bool was_override = g_rt.pose_override_active.exchange(true, std::memory_order_release);
     if (!was_override && g_rt.hide_idle_props.load(std::memory_order_relaxed) && g_rt.idle_props_ready) {
         clear_kliff_idle_props_seh();
@@ -3285,6 +3333,16 @@ bool set_look_at(int32_t mode, bool has_strength, float strength, std::string& e
     return true;
 }
 
+void maybe_release_move_base_locked() noexcept {
+    if (g_rt.have_base && !g_rt.dirty_turn && !g_rt.dirty_move &&
+        std::fabs(g_rt.want_deg) < 1e-4f &&
+        std::fabs(g_rt.want_right) < 1e-4f &&
+        std::fabs(g_rt.want_fwd) < 1e-4f) {
+        g_rt.have_base = false;
+        g_rt.base_m = nullptr;
+    }
+}
+
 bool set_character_transform(bool has_yaw, float yaw_deg,
                              bool has_ox, float offset_x,
                              bool has_oz, float offset_z,
@@ -3305,16 +3363,24 @@ bool set_character_transform(bool has_yaw, float yaw_deg,
         return true;
     }
     if (has_yaw) {
-        g_rt.want_deg = core::clampf(yaw_deg, -180.0f, 180.0f);
-        g_rt.dirty_turn = true;
-        (void)flush_turn_seh();
+        const float ny = core::clampf(yaw_deg, -180.0f, 180.0f);
+        if (!g_rt.have_base || std::fabs(ny - g_rt.want_deg) > 1e-4f) {
+            g_rt.want_deg = ny;
+            g_rt.dirty_turn = true;
+            (void)flush_turn_seh();
+        }
     }
     if (has_ox || has_oz) {
-        if (has_ox) g_rt.want_right = core::clampf(offset_x, -4.0f, 4.0f);
-        if (has_oz) g_rt.want_fwd = core::clampf(offset_z, -4.0f, 4.0f);
-        g_rt.dirty_move = true;
-        (void)flush_move_seh();
+        const float nox = has_ox ? core::clampf(offset_x, -4.0f, 4.0f) : g_rt.want_right;
+        const float noz = has_oz ? core::clampf(offset_z, -4.0f, 4.0f) : g_rt.want_fwd;
+        if (!g_rt.have_base || std::fabs(nox - g_rt.want_right) > 1e-4f || std::fabs(noz - g_rt.want_fwd) > 1e-4f) {
+            g_rt.want_right = nox;
+            g_rt.want_fwd = noz;
+            g_rt.dirty_move = true;
+            (void)flush_move_seh();
+        }
     }
+    maybe_release_move_base_locked();
     return true;
 }
 
@@ -3512,6 +3578,7 @@ void tick_frame() noexcept {
         process_native_expression_frame_locked();
         (void)flush_turn_seh();
         (void)flush_move_seh();
+        maybe_release_move_base_locked();
     }
 }
 

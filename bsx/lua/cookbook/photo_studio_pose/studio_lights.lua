@@ -64,6 +64,8 @@ local S = {
   show_handles = false, disable_lantern = false, active_idx = 1,
   lights = { make_default_light(1), make_default_light(2), make_default_light(3) },
   hover_idx = 0, hover_axis = 0, drag = nil, prev_mleft = false,
+  native_lights_pushed = { false, false, false }, native_lantern_pushed = false,
+  err_logged = {},
 }
 
 local function tr(k, vars)
@@ -84,11 +86,24 @@ local function toast(msg, lvl)
   if S.ctx and S.ctx.toast then S.ctx.toast(msg, lvl) end
 end
 
+local function log_photo_err(tag, why)
+  local msg = (why ~= nil and tostring(why) ~= "") and tostring(why) or "unknown error"
+  local key = tostring(tag) .. ":" .. msg
+  if not S.err_logged[key] then
+    S.err_logged[key] = true
+    if S.bsx and S.bsx.log then
+      S.bsx.log("photo_studio_pose [" .. tostring(tag) .. "] failed: " .. msg)
+    end
+  end
+  toast(tostring(tag) .. ": " .. msg, "warn")
+end
+
 local function push_light_native(idx)
   if not (world_ready() and S.game and S.game.photo and S.game.photo.set_light) then return end
   local l = S.lights[idx]
   if not l then return end
-  pcall(S.game.photo.set_light, idx, {
+  if not l.enabled and not S.native_lights_pushed[idx] then return end
+  local ok, res, why = pcall(S.game.photo.set_light, idx, {
     enabled = l.enabled == true,
     kind = math.floor(clamp(l.kind, 0, 4)),
     pos = { l.pos[1], l.pos[2], l.pos[3] },
@@ -104,11 +119,26 @@ local function push_light_native(idx)
     pitch = clamp(l.pitch, -89.0, 89.0),
     two_side = l.two_side == true,
   })
+  if not ok then
+    log_photo_err("set_light", res)
+  elseif not res then
+    log_photo_err("set_light", why)
+  else
+    S.native_lights_pushed[idx] = true
+  end
 end
 
 local function push_lantern_native()
   if not (world_ready() and S.game and S.game.photo and S.game.photo.set_lantern_suppressed) then return end
-  pcall(S.game.photo.set_lantern_suppressed, S.disable_lantern == true)
+  if not S.disable_lantern and not S.native_lantern_pushed then return end
+  local ok, res, why = pcall(S.game.photo.set_lantern_suppressed, S.disable_lantern == true)
+  if not ok then
+    log_photo_err("set_lantern_suppressed", res)
+  elseif not res then
+    log_photo_err("set_lantern_suppressed", why)
+  else
+    S.native_lantern_pushed = true
+  end
 end
 
 local function rgb_hex(r, g, b)
@@ -279,6 +309,9 @@ function M.reset_on_world_leave()
   end
   sync_widgets(); update_all_wires()
   push_lantern_native()
+  S.native_lights_pushed = { false, false, false }
+  S.native_lantern_pushed = false
+  S.err_logged = {}
 end
 
 local GIZMO_AXES = {

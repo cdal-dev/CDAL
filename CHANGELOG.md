@@ -4,7 +4,7 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
-- Graduated Photo Studio Pose IDs (`6291`-`6321`, plus reused `2028`) into `db/symbols/photo_studio_api9.json` and native `game.photo.*` (`lua_api: 9`, `"photo"` bundle), removing `PhotoPoseBridge.dll` and its site pack.
+- Fixed `photo_pose_runtime.cpp` using header-only `cdal::require` / `cdal::value` / `cdal::ptr` without `CDAL_SHARED` inside `BSX.Lua.dll`, restored C ABI lookups across all 9 `game.photo.*` subsystems under hook owner `"BSX.Lua.Photo"`, repaired transform base-position release and preset scrub restoration, switched `photo_studio_pose` Light hooks to lazy activation, and added error surfacing plus `python/tests/test_bsx_cdal_abi_guard.py`.
 
 ## 0.8.3
 
