@@ -197,6 +197,21 @@ struct HostTestAccess {
         }
         return false;
     }
+    static bool watchdog_preemption_tolerance_ok(Host& host) {
+        for (const auto& s : host.impl_->scripts) {
+            if (s->folder != "clean" || !s->L) continue;
+            if (lua_gethook(s->L) != nullptr || s->expired) return false;
+            host.impl_->watchdog.arm(*s, std::chrono::milliseconds(50));
+            std::this_thread::sleep_for(std::chrono::milliseconds(85));
+            const bool survived_short_stall = !s->expired && (lua_gethook(s->L) == nullptr);
+            std::this_thread::sleep_for(std::chrono::milliseconds(480));
+            const bool tripped_hard_cap = s->expired && (lua_gethook(s->L) != nullptr);
+            host.impl_->watchdog.disarm();
+            s->expired = false;
+            return survived_short_stall && tripped_hard_cap;
+        }
+        return false;
+    }
 };
 }
 struct Fake {
@@ -514,6 +529,7 @@ void timeout(const fs::path& root, bool jit) {
         Fake f; Limits pause_limits; pause_limits.callback_time = std::chrono::milliseconds(50);
         Host h(f.api, pause_dir, {}, pause_limits); CHECK(h.start()); f.frame(); on(h, 2);
         CHECK(HostTestAccess::watchdog_host_pause_ok(h));
+        CHECK(HostTestAccess::watchdog_preemption_tolerance_ok(h));
         bsx_save_loaded_event ev{sizeof(ev), 1, 0, 0, nullptr};
         for (int i = 0; i < 300; ++i) f.send(BSX_EVENT_SAVE_LOADED, &ev);
         f.frame(2);

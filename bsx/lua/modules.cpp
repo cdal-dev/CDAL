@@ -1156,7 +1156,12 @@ int world_set_actor_pacified(lua_State* L) {
     if (!s.owner.requirements.set_actor_pacified)
         return failure(L, "actor pacification control unavailable");
     std::string reason;
-    if (!s.owner.requirements.set_actor_pacified(s.owner.requirements.user, ak, enabled, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.set_actor_pacified(s.owner.requirements.user, ak, enabled, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "failed updating actor pacification" : reason.c_str());
     if (enabled) s.pacified_actor_keys.insert(ak);
     else s.pacified_actor_keys.erase(ak);
@@ -1166,9 +1171,11 @@ int world_set_actor_pacified(lua_State* L) {
 int world_pacify_enemies(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "pacify_enemies takes no arguments");
     auto& s = script(L);
-    const bool active = s.owner.requirements.get_pacify_enemies
-        ? s.owner.requirements.get_pacify_enemies(s.owner.requirements.user)
-        : false;
+    bool active = false;
+    if (s.owner.requirements.get_pacify_enemies) {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        active = s.owner.requirements.get_pacify_enemies(s.owner.requirements.user);
+    }
     lua_pushboolean(L, active ? 1 : 0);
     return 1;
 }
@@ -1404,13 +1411,12 @@ int apply_tracked_optional_float_setter(lua_State* L, const char* gameplay_key, 
     return 1;
 }
 
+int push_float_getter(lua_State* L, const char* fn_name, float (*getter)(void*), float fallback);
+int push_int_getter(lua_State* L, const char* fn_name, int32_t (*getter)(void*), int32_t fallback);
+int push_optional_float_getter(lua_State* L, const char* fn_name, bool (*getter)(void*, float&));
+
 int world_time_scale(lua_State* L) {
-    if (lua_gettop(L) != 0) return failure(L, "time_scale takes no arguments");
-    auto& s = script(L);
-    const float scale = s.owner.requirements.get_time_scale
-        ? s.owner.requirements.get_time_scale(s.owner.requirements.user) : 1.0f;
-    lua_pushnumber(L, static_cast<double>(scale));
-    return 1;
+    return push_float_getter(L, "time_scale", script(L).owner.requirements.get_time_scale, 1.0f);
 }
 int world_set_time_scale(lua_State* L) {
     return apply_tracked_num_setter(L, "time_scale", 0.1, 3.0, false,
@@ -1418,64 +1424,35 @@ int world_set_time_scale(lua_State* L) {
 }
 
 int gameplay_interact_hold(lua_State* L) {
-    if (lua_gettop(L) != 0) return failure(L, "interact_hold takes no arguments");
-    auto& s = script(L);
-    float seconds = 0.0f;
-    if (s.owner.requirements.get_interact_hold &&
-        s.owner.requirements.get_interact_hold(s.owner.requirements.user, seconds)) {
-        lua_pushnumber(L, static_cast<double>(seconds));
-        return 1;
-    }
-    lua_pushnil(L);
-    return 1;
+    return push_optional_float_getter(L, "interact_hold", script(L).owner.requirements.get_interact_hold);
 }
 int gameplay_set_interact_hold(lua_State* L) {
     return apply_tracked_optional_float_setter(L, "interact_hold", 0.0, 5.0,
                                                "seconds must be nil or a finite number from 0.0 through 5.0");
 }
 int gameplay_durability_wear(lua_State* L) {
-    if (lua_gettop(L) != 0) return failure(L, "durability_wear takes no arguments");
-    auto& s = script(L);
-    const float scale = s.owner.requirements.get_durability_wear
-        ? s.owner.requirements.get_durability_wear(s.owner.requirements.user) : 1.0f;
-    lua_pushnumber(L, static_cast<double>(scale));
-    return 1;
+    return push_float_getter(L, "durability_wear", script(L).owner.requirements.get_durability_wear, 1.0f);
 }
 int gameplay_set_durability_wear(lua_State* L) {
     return apply_tracked_num_setter(L, "durability_wear", 0.0, 1.0, false,
                                     "scale must be a finite number from 0.0 through 1.0");
 }
 int gameplay_gather_multiplier(lua_State* L) {
-    if (lua_gettop(L) != 0) return failure(L, "gather_multiplier takes no arguments");
-    auto& s = script(L);
-    const int32_t mult = s.owner.requirements.get_gather_multiplier
-        ? s.owner.requirements.get_gather_multiplier(s.owner.requirements.user) : 1;
-    lua_pushinteger(L, mult);
-    return 1;
+    return push_int_getter(L, "gather_multiplier", script(L).owner.requirements.get_gather_multiplier, 1);
 }
 int gameplay_set_gather_multiplier(lua_State* L) {
     return apply_tracked_num_setter(L, "gather_multiplier", 1.0, 10.0, true,
                                     "multiplier must be an integer from 1 through 10");
 }
 int gameplay_damage_dealt(lua_State* L) {
-    if (lua_gettop(L) != 0) return failure(L, "damage_dealt takes no arguments");
-    auto& s = script(L);
-    const float scale = s.owner.requirements.get_damage_dealt
-        ? s.owner.requirements.get_damage_dealt(s.owner.requirements.user) : 1.0f;
-    lua_pushnumber(L, static_cast<double>(scale));
-    return 1;
+    return push_float_getter(L, "damage_dealt", script(L).owner.requirements.get_damage_dealt, 1.0f);
 }
 int gameplay_set_damage_dealt(lua_State* L) {
     return apply_tracked_num_setter(L, "damage_dealt", 0.0, 20.0, false,
                                     "scale must be a finite number from 0.0 through 20.0");
 }
 int gameplay_damage_taken(lua_State* L) {
-    if (lua_gettop(L) != 0) return failure(L, "damage_taken takes no arguments");
-    auto& s = script(L);
-    const float scale = s.owner.requirements.get_damage_taken
-        ? s.owner.requirements.get_damage_taken(s.owner.requirements.user) : 1.0f;
-    lua_pushnumber(L, static_cast<double>(scale));
-    return 1;
+    return push_float_getter(L, "damage_taken", script(L).owner.requirements.get_damage_taken, 1.0f);
 }
 int gameplay_set_damage_taken(lua_State* L) {
     return apply_tracked_num_setter(L, "damage_taken", 0.0, 5.0, false,
@@ -1558,12 +1535,7 @@ int gameplay_set_ammo_saving(lua_State* L) {
     return apply_tracked_bool_setter(L, "ammo_saving");
 }
 int gameplay_infinite_items(lua_State* L) {
-    if (lua_gettop(L) != 0) return failure(L, "infinite_items takes no arguments");
-    auto& s = script(L);
-    const int32_t mode = s.owner.requirements.get_infinite_items
-        ? s.owner.requirements.get_infinite_items(s.owner.requirements.user) : 0;
-    lua_pushinteger(L, mode);
-    return 1;
+    return push_int_getter(L, "infinite_items", script(L).owner.requirements.get_infinite_items, 0);
 }
 int gameplay_set_infinite_items(lua_State* L) {
     return apply_tracked_num_setter(L, "infinite_items", 0.0, 2.0, true,
@@ -1756,8 +1728,15 @@ int camera_set_free_cam_pos(lua_State* L) {
 int camera_dof(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "dof takes no arguments");
     auto& s = script(L);
+    if (!s.owner.requirements.get_camera_dof)
+        return failure(L, "camera DOF observer unavailable");
     CameraDofConfig cfg;
-    if (!s.owner.requirements.get_camera_dof || !s.owner.requirements.get_camera_dof(s.owner.requirements.user, cfg))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.get_camera_dof(s.owner.requirements.user, cfg);
+    }
+    if (!ok)
         return failure(L, "camera DOF observer unavailable");
     lua_createtable(L, 0, 12);
     lua_pushboolean(L, cfg.override_active ? 1 : 0); lua_setfield(L, -2, "override_active");
@@ -1838,9 +1817,13 @@ int camera_set_distance_scale(lua_State* L) {
 int camera_offset(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "offset takes no arguments");
     auto& s = script(L);
-    const float x = s.owner.requirements.get_camera_offset_x ? s.owner.requirements.get_camera_offset_x(s.owner.requirements.user) : 0.0f;
-    const float y = s.owner.requirements.get_camera_offset_y ? s.owner.requirements.get_camera_offset_y(s.owner.requirements.user) : 0.0f;
-    const float z = s.owner.requirements.get_camera_offset_z ? s.owner.requirements.get_camera_offset_z(s.owner.requirements.user) : 0.0f;
+    float x = 0.0f, y = 0.0f, z = 0.0f;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        if (s.owner.requirements.get_camera_offset_x) x = s.owner.requirements.get_camera_offset_x(s.owner.requirements.user);
+        if (s.owner.requirements.get_camera_offset_y) y = s.owner.requirements.get_camera_offset_y(s.owner.requirements.user);
+        if (s.owner.requirements.get_camera_offset_z) z = s.owner.requirements.get_camera_offset_z(s.owner.requirements.user);
+    }
     lua_createtable(L, 0, 3);
     number_field(L, "x", x);
     number_field(L, "y", y);
@@ -1871,8 +1854,12 @@ int camera_set_offset(lua_State* L) {
 int camera_turn_speed(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "turn_speed takes no arguments");
     auto& s = script(L);
-    const float yaw = s.owner.requirements.get_camera_yaw_speed ? s.owner.requirements.get_camera_yaw_speed(s.owner.requirements.user) : 1.0f;
-    const float pitch = s.owner.requirements.get_camera_pitch_speed ? s.owner.requirements.get_camera_pitch_speed(s.owner.requirements.user) : 1.0f;
+    float yaw = 1.0f, pitch = 1.0f;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        if (s.owner.requirements.get_camera_yaw_speed) yaw = s.owner.requirements.get_camera_yaw_speed(s.owner.requirements.user);
+        if (s.owner.requirements.get_camera_pitch_speed) pitch = s.owner.requirements.get_camera_pitch_speed(s.owner.requirements.user);
+    }
     lua_createtable(L, 0, 2);
     number_field(L, "yaw", yaw);
     number_field(L, "pitch", pitch);
@@ -2247,7 +2234,12 @@ int world_map_zoom(lua_State* L) {
         return failure(L, "world map zoom observer unavailable");
     float zoom = 1.0f;
     std::string reason;
-    if (!s.owner.requirements.get_map_zoom(s.owner.requirements.user, zoom, reason))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.get_map_zoom(s.owner.requirements.user, zoom, reason);
+    }
+    if (!ok)
         return failure(L, reason.empty() ? "world map zoom unavailable" : reason.c_str());
     lua_pushnumber(L, static_cast<double>(zoom));
     return 1;
@@ -2599,9 +2591,15 @@ int ui_open_panel(lua_State* L) {
 int ui_observed_panels(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "observed_panels takes no arguments");
     auto& s = script(L);
+    if (!s.owner.requirements.get_observed_ui_panels)
+        return failure(L, "UI panel observer unavailable");
     std::vector<std::string> list;
-    if (!s.owner.requirements.get_observed_ui_panels ||
-        !s.owner.requirements.get_observed_ui_panels(s.owner.requirements.user, list))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.get_observed_ui_panels(s.owner.requirements.user, list);
+    }
+    if (!ok)
         return failure(L, "UI panel observer unavailable");
     lua_createtable(L, static_cast<int>(list.size()), 0);
     for (size_t i = 0; i < list.size(); ++i) {
@@ -2663,8 +2661,13 @@ int ui_state(lua_State* L) {
 int ui_letterbox(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "letterbox takes no arguments");
     auto& s = script(L);
-    const bool en = s.owner.requirements.get_hud_letterbox ? s.owner.requirements.get_hud_letterbox(s.owner.requirements.user) : true;
-    const float sc = s.owner.requirements.get_hud_letterbox_scale ? s.owner.requirements.get_hud_letterbox_scale(s.owner.requirements.user) : 1.0f;
+    bool en = true;
+    float sc = 1.0f;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        if (s.owner.requirements.get_hud_letterbox) en = s.owner.requirements.get_hud_letterbox(s.owner.requirements.user);
+        if (s.owner.requirements.get_hud_letterbox_scale) sc = s.owner.requirements.get_hud_letterbox_scale(s.owner.requirements.user);
+    }
     lua_createtable(L, 0, 2);
     lua_pushboolean(L, en ? 1 : 0); lua_setfield(L, -2, "enabled");
     number_field(L, "scale", sc);
@@ -3262,7 +3265,12 @@ int input_gamepad_camera(lua_State* L) {
     if (!s.owner.requirements.get_gamepad_camera)
         return failure(L, "gamepad camera observer unavailable");
     GamepadCameraConfig cfg{};
-    if (!s.owner.requirements.get_gamepad_camera(s.owner.requirements.user, cfg))
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.get_gamepad_camera(s.owner.requirements.user, cfg);
+    }
+    if (!ok)
         return failure(L, "gamepad camera observer unavailable");
     lua_createtable(L, 0, 7);
     number_field(L, "sensitivity_x", cfg.sensitivity_x);
@@ -6346,7 +6354,12 @@ bool read_camera_projection(Script& s, CameraProjection& out, std::string& reaso
         return false;
     }
     CameraPoseSnapshot pose;
-    if (!s.owner.requirements.get_camera_pose(s.owner.requirements.user, pose, reason) || !pose.valid) {
+    bool ok = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        ok = s.owner.requirements.get_camera_pose(s.owner.requirements.user, pose, reason);
+    }
+    if (!ok || !pose.valid) {
         if (reason.empty()) reason = "camera pose unavailable";
         return false;
     }
@@ -9668,6 +9681,7 @@ int render_resolution_scale(lua_State* L) {
     auto& s = script(L);
     float scale = 1.0f;
     if (s.owner.requirements.get_resolution_scale) {
+        Watchdog::HostPause pause(s.owner.watchdog);
         (void)s.owner.requirements.get_resolution_scale(s.owner.requirements.user, scale);
     }
     lua_pushnumber(L, static_cast<double>(scale));
@@ -11192,26 +11206,33 @@ void run_memory_trim_worker(Runtime* r) noexcept {
 }
 
 int lua_memory_info(lua_State* L) {
+    auto& r = script(L).owner;
     PROCESS_MEMORY_COUNTERS_EX pmc{};
-    if (!query_process_memory(pmc)) return failure(L, "process memory query failed");
+    bool pmc_ok = false;
     MEMORYSTATUSEX ms{};
     ms.dwLength = sizeof(ms);
-    const bool ms_ok = GlobalMemoryStatusEx(&ms) != FALSE;
-
-    auto& r = script(L).owner;
+    bool ms_ok = false;
+    bool focused = false;
     double cooldown_rem = 0.0;
     bool in_progress = false;
     uint64_t trim_seq = 0;
     double last_before_mb = 0.0, last_after_mb = 0.0, last_freed_mb = 0.0;
     {
-        std::lock_guard<std::mutex> lock(r.memory_trim_mutex);
-        cooldown_rem = memory_trim_remaining_sec(r);
-        in_progress = r.memory_trim_in_progress;
-        trim_seq = r.last_trim_seq;
-        last_before_mb = r.last_trim_before_mb;
-        last_after_mb = r.last_trim_after_mb;
-        last_freed_mb = r.last_trim_freed_mb;
+        Watchdog::HostPause pause(r.watchdog);
+        pmc_ok = query_process_memory(pmc);
+        if (pmc_ok) {
+            ms_ok = GlobalMemoryStatusEx(&ms) != FALSE;
+            focused = is_process_window_focused();
+            std::lock_guard<std::mutex> lock(r.memory_trim_mutex);
+            cooldown_rem = memory_trim_remaining_sec(r);
+            in_progress = r.memory_trim_in_progress;
+            trim_seq = r.last_trim_seq;
+            last_before_mb = r.last_trim_before_mb;
+            last_after_mb = r.last_trim_after_mb;
+            last_freed_mb = r.last_trim_freed_mb;
+        }
     }
+    if (!pmc_ok) return failure(L, "process memory query failed");
 
     lua_newtable(L);
     lua_pushnumber(L, bytes_to_mb(static_cast<std::uint64_t>(pmc.WorkingSetSize))); lua_setfield(L, -2, "working_set_mb");
@@ -11220,7 +11241,7 @@ int lua_memory_info(lua_State* L) {
     lua_pushnumber(L, ms_ok ? bytes_to_mb(static_cast<std::uint64_t>(ms.ullTotalPhys)) : 0.0); lua_setfield(L, -2, "system_total_mb");
     lua_pushnumber(L, ms_ok ? bytes_to_mb(static_cast<std::uint64_t>(ms.ullAvailPhys)) : 0.0); lua_setfield(L, -2, "system_avail_mb");
     lua_pushinteger(L, ms_ok ? static_cast<lua_Integer>(ms.dwMemoryLoad) : 0); lua_setfield(L, -2, "system_load_pct");
-    lua_pushboolean(L, is_process_window_focused() ? 1 : 0); lua_setfield(L, -2, "window_focused");
+    lua_pushboolean(L, focused ? 1 : 0); lua_setfield(L, -2, "window_focused");
     lua_pushnumber(L, cooldown_rem); lua_setfield(L, -2, "cooldown_remaining_sec");
     lua_pushboolean(L, in_progress ? 1 : 0); lua_setfield(L, -2, "trim_in_progress");
     lua_pushinteger(L, static_cast<lua_Integer>(trim_seq)); lua_setfield(L, -2, "last_trim_seq");
@@ -11235,42 +11256,45 @@ int lua_memory_trim(lua_State* L) {
     double before_mb = 0.0;
     char err_buf[64]{};
     {
-        std::lock_guard<std::mutex> lock(r.memory_trim_mutex);
-        const double rem = memory_trim_remaining_sec(r);
-        if (rem > 0.0) {
-            const int secs = std::max(1, static_cast<int>(std::ceil(rem)));
-            std::snprintf(err_buf, sizeof err_buf, "cooldown (%ds remaining)", secs);
-        } else if (r.memory_trim_in_progress) {
-            std::snprintf(err_buf, sizeof err_buf, "trim already in progress");
-        } else {
-            PROCESS_MEMORY_COUNTERS_EX before{};
-            if (!query_process_memory(before)) {
-                std::snprintf(err_buf, sizeof err_buf, "process memory query failed");
+        Watchdog::HostPause pause(r.watchdog);
+        {
+            std::lock_guard<std::mutex> lock(r.memory_trim_mutex);
+            const double rem = memory_trim_remaining_sec(r);
+            if (rem > 0.0) {
+                const int secs = std::max(1, static_cast<int>(std::ceil(rem)));
+                std::snprintf(err_buf, sizeof err_buf, "cooldown (%ds remaining)", secs);
+            } else if (r.memory_trim_in_progress) {
+                std::snprintf(err_buf, sizeof err_buf, "trim already in progress");
             } else {
-                before_mb = bytes_to_mb(static_cast<std::uint64_t>(before.WorkingSetSize));
-                if (r.memory_trim_stopping) {
-                    std::snprintf(err_buf, sizeof err_buf, "host shutting down");
+                PROCESS_MEMORY_COUNTERS_EX before{};
+                if (!query_process_memory(before)) {
+                    std::snprintf(err_buf, sizeof err_buf, "process memory query failed");
                 } else {
-                    try {
-                        if (!r.memory_trim_thread.joinable()) {
-                            r.memory_trim_thread = std::thread(run_memory_trim_worker, &r);
+                    before_mb = bytes_to_mb(static_cast<std::uint64_t>(before.WorkingSetSize));
+                    if (r.memory_trim_stopping) {
+                        std::snprintf(err_buf, sizeof err_buf, "host shutting down");
+                    } else {
+                        try {
+                            if (!r.memory_trim_thread.joinable()) {
+                                r.memory_trim_thread = std::thread(run_memory_trim_worker, &r);
+                            }
+                        } catch (...) {
+                            std::snprintf(err_buf, sizeof err_buf, "failed to start memory trim worker");
                         }
-                    } catch (...) {
-                        std::snprintf(err_buf, sizeof err_buf, "failed to start memory trim worker");
                     }
                 }
             }
+            if (!err_buf[0]) {
+                r.last_memory_trim = Clock::now();
+                r.has_memory_trim = true;
+                r.memory_trim_in_progress = true;
+                r.memory_trim_requested = true;
+                r.memory_trim_pending_before_mb = before_mb;
+            }
         }
-        if (!err_buf[0]) {
-            r.last_memory_trim = Clock::now();
-            r.has_memory_trim = true;
-            r.memory_trim_in_progress = true;
-            r.memory_trim_requested = true;
-            r.memory_trim_pending_before_mb = before_mb;
-        }
+        if (!err_buf[0]) r.memory_trim_cv.notify_one();
     }
     if (err_buf[0]) return failure(L, err_buf);
-    r.memory_trim_cv.notify_one();
 
     lua_newtable(L);
     lua_pushnumber(L, before_mb); lua_setfield(L, -2, "before_mb");
@@ -11337,43 +11361,58 @@ HWND resolve_process_window(Runtime& r) noexcept {
 
 int lua_system_info(lua_State* L) {
     auto& r = script(L).owner;
-    const HWND hwnd = resolve_process_window(r);
-    int vw = 0, vh = 0;
-    if (hwnd) {
-        RECT rc{};
-        if (GetClientRect(hwnd, &rc)) {
-            vw = static_cast<int>(rc.right - rc.left);
-            vh = static_cast<int>(rc.bottom - rc.top);
+    int vw = 0, vh = 0, monitor_hz = 0;
+    double avg_ms = 0.0, fps = 0.0, fps_1pct_low = 0.0, uptime_sec = 0.0;
+    uint64_t total_frames = 0;
+    bool focused = false;
+    {
+        Watchdog::HostPause pause(r.watchdog);
+        const HWND hwnd = resolve_process_window(r);
+        if (hwnd) {
+            RECT rc{};
+            if (GetClientRect(hwnd, &rc)) {
+                vw = static_cast<int>(rc.right - rc.left);
+                vh = static_cast<int>(rc.bottom - rc.top);
+            }
         }
-    }
-    if (vw <= 0 || vh <= 0) {
-        vw = GetSystemMetrics(SM_CXSCREEN);
-        vh = GetSystemMetrics(SM_CYSCREEN);
-    }
+        if (vw <= 0 || vh <= 0) {
+            vw = GetSystemMetrics(SM_CXSCREEN);
+            vh = GetSystemMetrics(SM_CYSCREEN);
+        }
 
-    double avg_ms = 0.0, fps = 0.0, fps_1pct_low = 0.0;
-    if (r.frame_dt_count > 0) {
-        double sum = 0.0;
-        for (std::size_t i = 0; i < r.frame_dt_count; ++i) sum += r.frame_dt_ms[i];
-        avg_ms = sum / static_cast<double>(r.frame_dt_count);
-        if (avg_ms > 0.0) fps = 1000.0 / avg_ms;
+        if (r.frame_dt_count > 0) {
+            double sum = 0.0;
+            for (std::size_t i = 0; i < r.frame_dt_count; ++i) sum += r.frame_dt_ms[i];
+            avg_ms = sum / static_cast<double>(r.frame_dt_count);
+            if (avg_ms > 0.0) fps = 1000.0 / avg_ms;
 
-        std::array<double, 120> sorted{};
-        std::copy_n(r.frame_dt_ms.begin(), r.frame_dt_count, sorted.begin());
-        std::sort(sorted.begin(), sorted.begin() + static_cast<std::ptrdiff_t>(r.frame_dt_count));
-        const std::size_t p99_idx = std::min(
-            r.frame_dt_count - 1,
-            static_cast<std::size_t>(std::max<std::ptrdiff_t>(0,
-                static_cast<std::ptrdiff_t>(std::ceil(0.99 * static_cast<double>(r.frame_dt_count))) - 1)));
-        const double p99_ms = sorted[p99_idx];
-        if (p99_ms > 0.0) fps_1pct_low = 1000.0 / p99_ms;
+            std::array<double, 120> sorted{};
+            std::copy_n(r.frame_dt_ms.begin(), r.frame_dt_count, sorted.begin());
+            std::sort(sorted.begin(), sorted.begin() + static_cast<std::ptrdiff_t>(r.frame_dt_count));
+            const std::size_t p99_idx = std::min(
+                r.frame_dt_count - 1,
+                static_cast<std::size_t>(std::max<std::ptrdiff_t>(0,
+                    static_cast<std::ptrdiff_t>(std::ceil(0.99 * static_cast<double>(r.frame_dt_count))) - 1)));
+            const double p99_ms = sorted[p99_idx];
+            if (p99_ms > 0.0) fps_1pct_low = 1000.0 / p99_ms;
+        }
+
+        const auto now = Clock::now();
+        if (r.cached_monitor_hz <= 0 || vw != r.cached_monitor_vw || vh != r.cached_monitor_vh ||
+            (now - r.cached_monitor_hz_ts) >= std::chrono::seconds(2)) {
+            DEVMODEW dm{};
+            dm.dmSize = sizeof(dm);
+            r.cached_monitor_hz = EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &dm)
+                ? static_cast<int>(dm.dmDisplayFrequency) : 0;
+            r.cached_monitor_vw = vw;
+            r.cached_monitor_vh = vh;
+            r.cached_monitor_hz_ts = now;
+        }
+        monitor_hz = r.cached_monitor_hz;
+        uptime_sec = std::max(0.0, std::chrono::duration<double>(now - r.host_started_ts).count());
+        total_frames = r.total_frames;
+        focused = is_process_window_focused();
     }
-
-    DEVMODEW dm{};
-    dm.dmSize = sizeof(dm);
-    const int monitor_hz = EnumDisplaySettingsW(nullptr, ENUM_CURRENT_SETTINGS, &dm)
-        ? static_cast<int>(dm.dmDisplayFrequency) : 0;
-    const double uptime_sec = std::max(0.0, std::chrono::duration<double>(Clock::now() - r.host_started_ts).count());
 
     lua_newtable(L);
     lua_pushinteger(L, vw); lua_setfield(L, -2, "viewport_w");
@@ -11382,87 +11421,106 @@ int lua_system_info(lua_State* L) {
     lua_pushnumber(L, avg_ms); lua_setfield(L, -2, "frame_ms");
     lua_pushnumber(L, fps_1pct_low); lua_setfield(L, -2, "fps_1pct_low");
     lua_pushnumber(L, uptime_sec); lua_setfield(L, -2, "uptime_sec");
-    lua_pushinteger(L, static_cast<lua_Integer>(r.total_frames)); lua_setfield(L, -2, "frame_count");
-    lua_pushboolean(L, is_process_window_focused() ? 1 : 0); lua_setfield(L, -2, "window_focused");
+    lua_pushinteger(L, static_cast<lua_Integer>(total_frames)); lua_setfield(L, -2, "frame_count");
+    lua_pushboolean(L, focused ? 1 : 0); lua_setfield(L, -2, "window_focused");
     lua_pushinteger(L, monitor_hz); lua_setfield(L, -2, "monitor_hz");
     return 1;
 }
 
 int lua_system_copy_text(lua_State* L) {
     const auto sv = text(L, 1, 65536);
-    int wlen = 0;
-    if (!sv.empty()) {
-        wlen = MultiByteToWideChar(CP_UTF8, 0, sv.data(), static_cast<int>(sv.size()), nullptr, 0);
-        if (wlen <= 0) return failure(L, "invalid utf8 text");
-    }
-    const SIZE_T bytes = static_cast<SIZE_T>(wlen + 1) * sizeof(wchar_t);
-    HGLOBAL hmem = GlobalAlloc(GMEM_MOVEABLE, bytes);
-    if (!hmem) return failure(L, "clipboard allocation failed");
-    auto* dst = static_cast<wchar_t*>(GlobalLock(hmem));
-    if (!dst) {
-        GlobalFree(hmem);
-        return failure(L, "clipboard lock failed");
-    }
-    if (wlen > 0) {
-        MultiByteToWideChar(CP_UTF8, 0, sv.data(), static_cast<int>(sv.size()), dst, wlen);
-    }
-    dst[wlen] = L'\0';
-    GlobalUnlock(hmem);
+    auto& r = script(L).owner;
+    const char* err = nullptr;
+    {
+        Watchdog::HostPause pause(r.watchdog);
+        int wlen = 0;
+        if (!sv.empty()) {
+            wlen = MultiByteToWideChar(CP_UTF8, 0, sv.data(), static_cast<int>(sv.size()), nullptr, 0);
+            if (wlen <= 0) err = "invalid utf8 text";
+        }
+        if (!err) {
+            const SIZE_T bytes = static_cast<SIZE_T>(wlen + 1) * sizeof(wchar_t);
+            HGLOBAL hmem = GlobalAlloc(GMEM_MOVEABLE, bytes);
+            if (!hmem) {
+                err = "clipboard allocation failed";
+            } else {
+                auto* dst = static_cast<wchar_t*>(GlobalLock(hmem));
+                if (!dst) {
+                    GlobalFree(hmem);
+                    err = "clipboard lock failed";
+                } else {
+                    if (wlen > 0) {
+                        MultiByteToWideChar(CP_UTF8, 0, sv.data(), static_cast<int>(sv.size()), dst, wlen);
+                    }
+                    dst[wlen] = L'\0';
+                    GlobalUnlock(hmem);
 
-    if (!OpenClipboard(nullptr)) {
-        GlobalFree(hmem);
-        return failure(L, "clipboard open failed");
+                    if (!OpenClipboard(nullptr)) {
+                        GlobalFree(hmem);
+                        err = "clipboard open failed";
+                    } else {
+                        EmptyClipboard();
+                        if (!SetClipboardData(CF_UNICODETEXT, hmem)) {
+                            CloseClipboard();
+                            GlobalFree(hmem);
+                            err = "clipboard set failed";
+                        } else {
+                            CloseClipboard();
+                        }
+                    }
+                }
+            }
+        }
     }
-    EmptyClipboard();
-    if (!SetClipboardData(CF_UNICODETEXT, hmem)) {
-        CloseClipboard();
-        GlobalFree(hmem);
-        return failure(L, "clipboard set failed");
-    }
-    CloseClipboard();
+    if (err) return failure(L, err);
     lua_pushboolean(L, 1);
     return 1;
 }
 
 int lua_system_paste_text(lua_State* L) {
-    if (!IsClipboardFormatAvailable(CF_UNICODETEXT))
-        return failure(L, "clipboard has no text");
-    if (!OpenClipboard(nullptr))
-        return failure(L, "clipboard open failed");
-    HANDLE hdata = GetClipboardData(CF_UNICODETEXT);
-    if (!hdata) {
-        CloseClipboard();
-        return failure(L, "clipboard get failed");
+    auto& r = script(L).owner;
+    const char* err = nullptr;
+    std::string out;
+    {
+        Watchdog::HostPause pause(r.watchdog);
+        if (!IsClipboardFormatAvailable(CF_UNICODETEXT)) {
+            err = "clipboard has no text";
+        } else if (!OpenClipboard(nullptr)) {
+            err = "clipboard open failed";
+        } else {
+            HANDLE hdata = GetClipboardData(CF_UNICODETEXT);
+            if (!hdata) {
+                CloseClipboard();
+                err = "clipboard get failed";
+            } else {
+                const auto* wsrc = static_cast<const wchar_t*>(GlobalLock(hdata));
+                if (!wsrc) {
+                    CloseClipboard();
+                    err = "clipboard lock failed";
+                } else {
+                    constexpr std::size_t max_wchars = 65536;
+                    std::size_t wlen = 0;
+                    while (wlen < max_wchars && wsrc[wlen] != L'\0') ++wlen;
+                    if (wlen >= max_wchars && wsrc[wlen] != L'\0') {
+                        err = "clipboard text exceeds 64 KiB";
+                    } else if (wlen > 0) {
+                        const int utf8_len = WideCharToMultiByte(
+                            CP_UTF8, 0, wsrc, static_cast<int>(wlen), nullptr, 0, nullptr, nullptr);
+                        if (utf8_len <= 0 || static_cast<std::size_t>(utf8_len) > 65536) {
+                            err = utf8_len <= 0 ? "clipboard utf8 conversion failed" : "clipboard text exceeds 64 KiB";
+                        } else {
+                            out.assign(static_cast<std::size_t>(utf8_len), '\0');
+                            WideCharToMultiByte(
+                                CP_UTF8, 0, wsrc, static_cast<int>(wlen), out.data(), utf8_len, nullptr, nullptr);
+                        }
+                    }
+                    GlobalUnlock(hdata);
+                    CloseClipboard();
+                }
+            }
+        }
     }
-    const auto* wsrc = static_cast<const wchar_t*>(GlobalLock(hdata));
-    if (!wsrc) {
-        CloseClipboard();
-        return failure(L, "clipboard lock failed");
-    }
-    constexpr std::size_t max_wchars = 65536;
-    std::size_t wlen = 0;
-    while (wlen < max_wchars && wsrc[wlen] != L'\0') ++wlen;
-    if (wlen >= max_wchars && wsrc[wlen] != L'\0') {
-        GlobalUnlock(hdata);
-        CloseClipboard();
-        return failure(L, "clipboard text exceeds 64 KiB");
-    }
-    if (wlen == 0) {
-        GlobalUnlock(hdata);
-        CloseClipboard();
-        lua_pushlstring(L, "", 0);
-        return 1;
-    }
-    const int utf8_len = WideCharToMultiByte(CP_UTF8, 0, wsrc, static_cast<int>(wlen), nullptr, 0, nullptr, nullptr);
-    if (utf8_len <= 0 || static_cast<std::size_t>(utf8_len) > 65536) {
-        GlobalUnlock(hdata);
-        CloseClipboard();
-        return failure(L, utf8_len <= 0 ? "clipboard utf8 conversion failed" : "clipboard text exceeds 64 KiB");
-    }
-    std::string out(static_cast<std::size_t>(utf8_len), '\0');
-    WideCharToMultiByte(CP_UTF8, 0, wsrc, static_cast<int>(wlen), out.data(), utf8_len, nullptr, nullptr);
-    GlobalUnlock(hdata);
-    CloseClipboard();
+    if (err) return failure(L, err);
     lua_pushlstring(L, out.data(), out.size());
     return 1;
 }

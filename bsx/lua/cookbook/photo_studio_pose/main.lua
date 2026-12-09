@@ -1152,6 +1152,7 @@ local function reset_state()
   world_ready, logged_ready, freecam_active, fov_active, roll_deg = false, false, false, false, 0.0
   world_speed, world_frozen, world_speed_active, lua_world_speed_pushed = 1.0, false, false, false
   pending_yaw_tp, yaw_tp_warned = false, false
+  wr_poll_tick, pose_ui_last_uptime = 0, nil
   sync_pose_active, sync_pose_paused, sync_pose_time_sec, sync_pose_duration_sec = false, false, 0.0, 0.0
   if was_pose_active then emit_pose_cmd(nil) end
   release_capture()
@@ -1175,6 +1176,7 @@ local function on_world_entered()
   if world_ready then return end
   world_ready = true
   title_reset_done = false
+  wr_poll_tick, pose_ui_last_uptime = 0, nil
   rebind_freecam_hotkey(freecam_hotkey); rebind_gizmo_hotkey(gizmo_hotkey); load_bookmarks_disk()
   if freecam_speed ~= 20.0 then game.camera.set_free_cam_speed(freecam_speed) end
   if roll_deg ~= 0.0 then game.camera.set_roll(roll_deg) end
@@ -1201,13 +1203,23 @@ do
   if ok_ps and ps and ps.world_ready then on_world_entered() end
 end
 
-local poll_tick = 0
+local poll_tick, wr_poll_tick = 0, 0
 bsx.on("frame", function()
-  local now_u = (bsx.system and bsx.system.info and bsx.system.info().uptime_sec) or ((pose_ui_last_uptime or 0.0) + (1.0 / 60.0))
-  local u_dt = pose_ui_last_uptime and clamp(now_u - pose_ui_last_uptime, 0.0, 0.05) or (1.0 / 60.0)
-  pose_ui_last_uptime = now_u
+  if not world_ready then
+    pose_ui_last_uptime = nil
+    wr_poll_tick = wr_poll_tick + 1
+    if wr_poll_tick >= 15 then
+      wr_poll_tick = 0
+      local ok_ps, ps = pcall(game.player_state)
+      if ok_ps and ps and ps.world_ready then on_world_entered() end
+    end
+    return
+  end
   if scrub_hold_ticks > 0 then scrub_hold_ticks = scrub_hold_ticks - 1 end
   if sync_pose_active and not sync_pose_paused and sync_pose_speed > 0.001 and sync_pose_duration_sec > 0.05 and scrub_hold_ticks == 0 then
+    local now_u = (os and os.clock and os.clock()) or ((pose_ui_last_uptime or 0.0) + (1.0 / 60.0))
+    local u_dt = pose_ui_last_uptime and clamp(now_u - pose_ui_last_uptime, 0.0, 0.05) or (1.0 / 60.0)
+    pose_ui_last_uptime = now_u
     sync_pose_time_sec = (sync_pose_time_sec + u_dt * sync_pose_speed) % sync_pose_duration_sec
     pose_ui_tick = pose_ui_tick + 1
     if pose_ui_tick >= 3 then
@@ -1221,6 +1233,8 @@ bsx.on("frame", function()
       end
       update_sync_labels()
     end
+  else
+    pose_ui_last_uptime = nil
   end
   if not sync_bridge_ready then
     if sync_dirty then sync_dirty_frames = sync_dirty_frames + 1; if sync_dirty_frames >= 15 then flush_lua_to_bridge() end end
@@ -1242,11 +1256,6 @@ bsx.on("frame", function()
     pending_yaw_tp = false; yaw_tp_cooldown = 20; apply_yaw_to_world()
   end
   update_and_draw_canvas()
-  if not world_ready then
-    local ps = game.player_state()
-    if ps and ps.world_ready then on_world_entered() end
-    return
-  end
   poll_tick = poll_tick + 1
   if poll_tick >= 15 then
     poll_tick = 0

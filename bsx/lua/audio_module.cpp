@@ -530,6 +530,7 @@ int lua_audio_master_volume(lua_State* L) {
     const auto& s = audio_self(L);
     double vol = 1.0;
     if (s.owner.audio && s.owner.audio->impl) {
+        Watchdog::HostPause pause(s.owner.watchdog);
         std::lock_guard<std::mutex> lock(s.owner.audio->impl->mutex);
         vol = s.owner.audio->impl->master_volume;
     }
@@ -543,6 +544,7 @@ int lua_audio_set_master_volume(lua_State* L) {
     if (!std::isfinite(v)) return luaL_error(L, "master volume must be finite");
     const double clamped = (std::max)(0.0, (std::min)(1.0, v));
     if (s.owner.audio && s.owner.audio->impl) {
+        Watchdog::HostPause pause(s.owner.watchdog);
         std::lock_guard<std::mutex> lock(s.owner.audio->impl->mutex);
         s.owner.audio->impl->master_volume = clamped;
     }

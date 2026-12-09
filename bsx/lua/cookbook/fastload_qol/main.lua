@@ -232,28 +232,38 @@ bsx.on("title_screen", function()
     end
 end)
 
+local function draw_freeze_banner()
+    bsx.draw.clear()
+    local si = bsx.system and bsx.system.info and bsx.system.info() or nil
+    local vw = (si and si.viewport_w and si.viewport_w > 0) and si.viewport_w or 1920
+    local mem = bsx.memory and bsx.memory.info and bsx.memory.info() or nil
+    local banner = mem
+        and T("banner.paused_ram", { mb = string.format("%.0f", mem.working_set_mb or 0) })
+        or T("banner.paused")
+    local tw = #banner * 8
+    if bsx.draw.measure_text then
+        local ok_m, w = pcall(bsx.draw.measure_text, banner, 1.0, "bold")
+        if ok_m and type(w) == "number" and w > 0 then tw = w end
+    end
+    local bw = math.max(340, math.ceil(tw) + 28)
+    local bx = math.floor(vw * 0.5 - bw * 0.5)
+    bsx.draw.rect(bx, 18, bw, 32, "#11131AE0", true)
+    bsx.draw.rect(bx, 18, bw, 32, "#F59E0BFF", false, 1.5)
+    bsx.draw.text(bx + 14, 25, banner, "#FDE68AFF", 1.0, "bold", "shadow")
+    had_banner = true
+end
+
+local banner_tick = 0
 bsx.on("frame", function()
     if not (bsx.draw and bsx.draw.clear) then return end
     if frozen and cfg.freeze_banner then
-        bsx.draw.clear()
-        local si = bsx.system and bsx.system.info and bsx.system.info() or nil
-        local vw = (si and si.viewport_w and si.viewport_w > 0) and si.viewport_w or 1920
-        local mem = bsx.memory and bsx.memory.info and bsx.memory.info() or nil
-        local banner = mem
-            and T("banner.paused_ram", { mb = string.format("%.0f", mem.working_set_mb or 0) })
-            or T("banner.paused")
-        local tw = #banner * 8
-        if bsx.draw.measure_text then
-            local ok_m, w = pcall(bsx.draw.measure_text, banner, 1.0, "bold")
-            if ok_m and type(w) == "number" and w > 0 then tw = w end
+        banner_tick = banner_tick + 1
+        if not had_banner or banner_tick >= 30 then
+            banner_tick = 0
+            draw_freeze_banner()
         end
-        local bw = math.max(340, math.ceil(tw) + 28)
-        local bx = math.floor(vw * 0.5 - bw * 0.5)
-        bsx.draw.rect(bx, 18, bw, 32, "#11131AE0", true)
-        bsx.draw.rect(bx, 18, bw, 32, "#F59E0BFF", false, 1.5)
-        bsx.draw.text(bx + 14, 25, banner, "#FDE68AFF", 1.0, "bold", "shadow")
-        had_banner = true
     elseif had_banner then
+        banner_tick = 0
         bsx.draw.clear()
         had_banner = false
     end

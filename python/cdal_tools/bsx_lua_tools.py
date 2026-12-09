@@ -763,6 +763,109 @@ def _simple_strings(tokens: list[Token], settings: dict[tuple[str, str], str]) -
 UNAVAILABLE_STRING = frozenset({"dump"})
 
 
+_HEAVY_FRAME_CALLS = frozenset({
+    "bsx.system.info", "bsx.memory.info", "bsx.fs.read", "bsx.fs.write", "bsx.fs.list", "config.save",
+})
+_I18N_CALLBACK_SCOPES = frozenset({"language_changed", "i18n.on_change", "frame", "every"})
+
+
+def _balanced_block_end(tokens: list[Token], func_idx: int) -> int:
+    """Return index of matching `end` for a Lua `function ... end` starting at func_idx."""
+    blocks = ["function"]
+    j = func_idx + 1
+    while j < len(tokens):
+        t = tokens[j]
+        if t.kind == "word":
+            if t.value in ("function", "if", "for", "while", "repeat"):
+                blocks.append(t.value)
+            elif t.value == "do":
+                if blocks and blocks[-1] in ("for", "while"):
+                    blocks[-1] = "loop"
+                else:
+                    blocks.append("do")
+            elif t.value == "until":
+                if blocks and blocks[-1] == "repeat":
+                    blocks.pop()
+            elif t.value == "end":
+                if blocks:
+                    blocks.pop()
+                if not blocks:
+                    return j
+        j += 1
+    return len(tokens) - 1
+
+
+def _scan_callback_pitfalls(tokens: list[Token], location: str, issues: list[dict]) -> None:
+    """Warn on common callback mistakes (bsx.i18n.load in callbacks, heavy OS/FS calls per frame)."""
+    scopes: list[tuple[str, int, int]] = []
+    n = len(tokens)
+    for i, token in enumerate(tokens):
+        if token.kind != "word" or (i and tokens[i - 1].value in (".", ":")):
+            continue
+        chain, end = _chain(tokens, i)
+        from_pcall = i >= 2 and tokens[i - 2].value == "pcall" and tokens[i - 1].value == "("
+        arg = _argument(tokens, end, from_pcall)
+        scope_name: str | None = None
+        func_search_start = -1
+        if chain == "bsx.on" and arg and arg.kind == "string" and arg.value in ("frame", "language_changed"):
+            scope_name = arg.value
+            arg_idx = tokens.index(arg, end)
+            if arg_idx + 2 < n and tokens[arg_idx + 1].value == ",":
+                func_search_start = arg_idx + 2
+        elif chain == "bsx.i18n.on_change" and arg and arg.kind == "word" and arg.value == "function":
+            scope_name = "i18n.on_change"
+            func_search_start = tokens.index(arg, end)
+        elif chain == "bsx.every" and end < n:
+            k = end + 1 if tokens[end].value == "(" else (end + 1 if from_pcall and tokens[end].value == "," else -1)
+            depth = 0
+            while k != -1 and k < n:
+                v = tokens[k].value
+                if v in ("(", "[", "{"):
+                    depth += 1
+                elif v in (")", "]", "}"):
+                    if depth == 0:
+                        break
+                    depth -= 1
+                elif v == "," and depth == 0:
+                    scope_name = "every"
+                    func_search_start = k + 1
+                    break
+                k += 1
+        if scope_name and 0 <= func_search_start < n:
+            if tokens[func_search_start].kind == "word" and tokens[func_search_start].value == "function":
+                scopes.append((scope_name, func_search_start, _balanced_block_end(tokens, func_search_start)))
+
+    for scope_name, start_idx, end_idx in scopes:
+        for k in range(start_idx + 1, end_idx):
+            tok = tokens[k]
+            if tok.kind != "word" or (k and tokens[k - 1].value in (".", ":")):
+                continue
+            chain, c_end = _chain(tokens, k)
+            from_pcall = k >= 2 and tokens[k - 2].value == "pcall" and tokens[k - 1].value == "("
+            called = from_pcall or (c_end < len(tokens) and (tokens[c_end].value in ("(", "{") or tokens[c_end].kind == "string"))
+            if not called:
+                continue
+            at = f"{location}:{tok.line}"
+            if chain == "bsx.i18n.load" and scope_name in _I18N_CALLBACK_SCOPES:
+                _add(
+                    issues,
+                    "warning",
+                    "i18n_load_in_callback",
+                    f"{chain} is called inside `{scope_name}` callback; repeated calls exhaust the 16-catalog limit.",
+                    "Call bsx.i18n.load() once at top level; rebuild only UI widgets inside language_changed.",
+                    at,
+                )
+            elif scope_name == "frame" and chain in _HEAVY_FRAME_CALLS:
+                _add(
+                    issues,
+                    "warning",
+                    "heavy_call_in_frame",
+                    f"{chain} runs inside `bsx.on(\"frame\", ...)`, risking loading stalls or 50 ms watchdog timeouts.",
+                    "Gate frame work on world_ready, throttle via bsx.every() or frame counters, or use os.clock() for timings.",
+                    at,
+                )
+
+
 def _add(issues: list[dict], severity: str, code: str, message: str, fix: str, location: str = "") -> None:
     issues.append({"severity": severity, "code": code, "location": location, "message": message, "fix": fix})
 
@@ -963,6 +1066,7 @@ def check(folder: Path, db_path: Path) -> dict:
                     _add(issues, "warning", "hotkey_clash", f"{chord} is also used by {reserved[canonical]}.", "Choose another chord or expect both handlers to run.", at)
                 elif not chord:
                     _add(issues, "warning", "dynamic_hotkey", "Cannot determine this hotkey from the source and settings.", "Compare the chosen chord with the example hotkey table in the BSX Lua guide.", at)
+        _scan_callback_pitfalls(tokens, location, issues)
     return {"ok": not any(i["severity"] == "error" for i in issues), "issues": issues, "syntax": syntax}
 
 

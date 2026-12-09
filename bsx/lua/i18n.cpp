@@ -254,7 +254,7 @@ const bsx_locale_service_v1* get_locale_service(const Runtime& r) noexcept {
     return svc;
 }
 
-std::string read_script_locale_file(const Script& s, std::string_view dir, std::string_view code) {
+std::string read_script_locale_file(Script& s, std::string_view dir, std::string_view code) {
     std::string rel;
     rel.reserve(dir.size() + 1 + code.size() + 5);
     rel.append(dir);
@@ -271,6 +271,7 @@ std::string read_script_locale_file(const Script& s, std::string_view dir, std::
     }
     if (!s.directory) return {};
     try {
+        Watchdog::HostPause pause(s.owner.watchdog);
         return s.directory->read(rel, kMaxLocaleFileBytes, true);
     } catch (const std::exception&) {
         return {};
@@ -531,7 +532,11 @@ int translator_list(lua_State* L) {
 
 __declspec(noinline) int push_active_language_pair(lua_State* L) {
     auto& s = self(L);
-    const LocaleState loc = query_active_locale(s.owner);
+    LocaleState loc;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        loc = query_active_locale(s.owner);
+    }
     lua_pushlstring(L, loc.code.data(), loc.code.size());
     push_locale_info_table(L, loc);
     return 2;
@@ -543,34 +548,43 @@ int lua_i18n_language(lua_State* L) {
 
 int lua_i18n_is_rtl(lua_State* L) {
     auto& s = self(L);
-    const bool rtl = query_active_locale(s.owner).is_rtl;
+    bool rtl = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        rtl = query_active_locale(s.owner).is_rtl;
+    }
     lua_pushboolean(L, rtl ? 1 : 0);
     return 1;
 }
 
 int lua_i18n_languages(lua_State* L) {
     auto& s = self(L);
-    const auto* svc = get_locale_service(s.owner);
-    if (svc && svc->language_count && svc->language_at) {
-        const uint32_t count = (std::min)(svc->language_count(svc->context), 64u);
-        if (count > 0) {
-            lua_createtable(L, static_cast<int>(count), 0);
-            uint32_t out_idx = 0;
+    std::vector<CanonicalLanguage> entries;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        const auto* svc = get_locale_service(s.owner);
+        if (svc && svc->language_count && svc->language_at) {
+            const uint32_t count = (std::min)(svc->language_count(svc->context), 64u);
+            entries.reserve(count);
             for (uint32_t i = 0; i < count; ++i) {
                 bsx_locale_info_v1 info{};
                 info.struct_size = sizeof(info);
                 if (svc->language_at(svc->context, i, &info) == BSX_OK && info.code[0]) {
-                    lua_createtable(L, 0, 3);
-                    lua_pushstring(L, info.code); lua_setfield(L, -2, "code");
-                    lua_pushstring(L, info.native_name); lua_setfield(L, -2, "native_name");
-                    lua_pushboolean(L, (info.flags & BSX_LOCALE_FLAG_RTL) != 0 ? 1 : 0);
-                    lua_setfield(L, -2, "is_rtl");
-                    lua_rawseti(L, -2, static_cast<int>(++out_idx));
+                    entries.push_back({info.code, info.native_name, (info.flags & BSX_LOCALE_FLAG_RTL) != 0});
                 }
             }
-            if (out_idx > 0) return 1;
-            lua_pop(L, 1);
         }
+    }
+    if (!entries.empty()) {
+        lua_createtable(L, static_cast<int>(entries.size()), 0);
+        for (std::size_t i = 0; i < entries.size(); ++i) {
+            lua_createtable(L, 0, 3);
+            lua_pushstring(L, entries[i].code); lua_setfield(L, -2, "code");
+            lua_pushstring(L, entries[i].native_name); lua_setfield(L, -2, "native_name");
+            lua_pushboolean(L, entries[i].is_rtl ? 1 : 0); lua_setfield(L, -2, "is_rtl");
+            lua_rawseti(L, -2, static_cast<int>(i + 1));
+        }
+        return 1;
     }
     lua_createtable(L, static_cast<int>(kCanonicalLanguageCount), 0);
     for (std::size_t i = 0; i < kCanonicalLanguageCount; ++i) {
@@ -753,9 +767,12 @@ __declspec(noinline) const char* build_catalog_from_lua(lua_State* L, std::size_
             const auto& existing = s.i18n->catalogs[i];
             if (existing && existing->from_folder && existing->dir == dir &&
                 existing->fallbacks == cat->fallbacks) {
-                const LocaleState loc = query_active_locale(s.owner);
-                if (existing->loaded_lang != loc.code) {
-                    reload_catalog_for_language(s, *existing, loc.code);
+                {
+                    Watchdog::HostPause pause(s.owner.watchdog);
+                    const LocaleState loc = query_active_locale(s.owner);
+                    if (existing->loaded_lang != loc.code) {
+                        reload_catalog_for_language(s, *existing, loc.code);
+                    }
                 }
                 out_idx = i;
                 s.i18n->last_catalog = existing;
@@ -786,8 +803,11 @@ __declspec(noinline) const char* build_catalog_from_lua(lua_State* L, std::size_
         }
     }
 
-    const LocaleState loc = query_active_locale(s.owner);
-    reload_catalog_for_language(s, *cat, loc.code);
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        const LocaleState loc = query_active_locale(s.owner);
+        reload_catalog_for_language(s, *cat, loc.code);
+    }
     out_idx = s.i18n->catalogs.size();
     s.i18n->catalogs.push_back(cat);
     s.i18n->last_catalog = std::move(cat);

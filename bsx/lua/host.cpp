@@ -278,10 +278,51 @@ bool copy_event(uint32_t type, const void* data, Event& e) {
 static bool read_ini_int_eq1(const std::filesystem::path& path, std::string_view target_section,
                              std::string_view target_key) noexcept;
 
+static uint64_t query_thread_cpu_ns(void* raw_handle) noexcept {
+#ifdef _WIN32
+    if (!raw_handle) return 0;
+    FILETIME c{}, e{}, k{}, u{};
+    if (!GetThreadTimes(static_cast<HANDLE>(raw_handle), &c, &e, &k, &u)) return 0;
+    const uint64_t kt = (static_cast<uint64_t>(k.dwHighDateTime) << 32) | k.dwLowDateTime;
+    const uint64_t ut = (static_cast<uint64_t>(u.dwHighDateTime) << 32) | u.dwLowDateTime;
+    return (kt + ut) * 100ULL;
+#else
+    (void)raw_handle;
+    return 0;
+#endif
+}
+
+static std::chrono::milliseconds preemption_wall_cap(std::chrono::milliseconds budget) noexcept {
+    const auto scaled = budget * 10;
+    const auto capped = (std::max)(std::chrono::milliseconds(500),
+                                   (std::min)(std::chrono::milliseconds(2000), scaled));
+    return (std::max)(budget, capped);
+}
+
+void Watchdog::bind_current_thread_locked() noexcept {
+#ifdef _WIN32
+    const DWORD tid = GetCurrentThreadId();
+    if (tid != lua_tid_ || !lua_thread_) {
+        if (lua_thread_) {
+            CloseHandle(static_cast<HANDLE>(lua_thread_));
+            lua_thread_ = nullptr;
+        }
+        lua_tid_ = static_cast<uint32_t>(tid);
+        lua_thread_ = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, tid);
+    }
+#endif
+}
+
 Watchdog::Watchdog() : thread_([this] { run(); }) {}
 Watchdog::~Watchdog() {
     { std::lock_guard<std::mutex> lock(mutex_); stopping_ = true; cv_.notify_one(); }
     thread_.join();
+#ifdef _WIN32
+    if (lua_thread_) {
+        CloseHandle(static_cast<HANDLE>(lua_thread_));
+        lua_thread_ = nullptr;
+    }
+#endif
 }
 void Watchdog::stop_hook(lua_State* L, lua_Debug*) {
     // Leave the hook armed. pcall/xpcall/coroutine.resume must not swallow a
@@ -290,11 +331,18 @@ void Watchdog::stop_hook(lua_State* L, lua_Debug*) {
 }
 void Watchdog::arm(Script& s, std::chrono::milliseconds duration) {
     std::lock_guard<std::mutex> lock(mutex_);
+    bind_current_thread_locked();
+    const auto now = Clock::now();
     s.expired = false;
     active_ = &s;
+    budget_ = duration;
     pause_depth_ = 0;
     pause_start_ = {};
-    deadline_ = Clock::now() + duration;
+    pause_cpu_start_ns_ = 0;
+    host_cpu_ns_ = 0;
+    start_cpu_ns_ = query_thread_cpu_ns(lua_thread_);
+    deadline_ = now + duration;
+    hard_deadline_ = now + preemption_wall_cap(duration);
     cv_.notify_one();
 }
 void Watchdog::disarm() {
@@ -303,17 +351,27 @@ void Watchdog::disarm() {
     active_ = nullptr;
     pause_depth_ = 0;
     pause_start_ = {};
+    pause_cpu_start_ns_ = 0;
+    host_cpu_ns_ = 0;
     cv_.notify_one();
 }
 Watchdog::Saved Watchdog::swap(Script& next, std::chrono::milliseconds duration) {
     std::lock_guard<std::mutex> lock(mutex_);
-    Saved prev{active_, deadline_, pause_depth_, pause_start_};
+    bind_current_thread_locked();
+    Saved prev{active_, budget_, deadline_, hard_deadline_, start_cpu_ns_, host_cpu_ns_,
+               pause_depth_, pause_start_, pause_cpu_start_ns_};
     if (active_) lua_sethook(active_->L, nullptr, 0, 0);
+    const auto now = Clock::now();
     next.expired = false;
     active_ = &next;
+    budget_ = duration;
     pause_depth_ = 0;
     pause_start_ = {};
-    deadline_ = Clock::now() + duration;
+    pause_cpu_start_ns_ = 0;
+    host_cpu_ns_ = 0;
+    start_cpu_ns_ = query_thread_cpu_ns(lua_thread_);
+    deadline_ = now + duration;
+    hard_deadline_ = now + preemption_wall_cap(duration);
     cv_.notify_one();
     return prev;
 }
@@ -321,12 +379,39 @@ void Watchdog::restore(const Saved& prev) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (active_) lua_sethook(active_->L, nullptr, 0, 0);
     active_ = prev.script;
+    budget_ = prev.budget;
     deadline_ = prev.deadline;
+    hard_deadline_ = prev.hard_deadline;
+    start_cpu_ns_ = prev.start_cpu_ns;
+    host_cpu_ns_ = prev.host_cpu_ns;
     pause_depth_ = prev.pause_depth;
     pause_start_ = prev.pause_start;
-    if (active_ && pause_depth_ == 0 && Clock::now() >= deadline_) {
-        active_->expired = true;
-        lua_sethook(active_->L, stop_hook, LUA_MASKCALL | LUA_MASKRET | LUA_MASKCOUNT, 1);
+    pause_cpu_start_ns_ = prev.pause_cpu_start_ns;
+    if (active_ && pause_depth_ == 0) {
+        const auto now = Clock::now();
+        if (now >= hard_deadline_) {
+            active_->expired = true;
+            lua_sethook(active_->L, stop_hook, LUA_MASKCALL | LUA_MASKRET | LUA_MASKCOUNT, 1);
+        } else if (now >= deadline_) {
+            const uint64_t budget_ns = static_cast<uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(budget_).count());
+            const uint64_t cur_cpu = query_thread_cpu_ns(lua_thread_);
+            const uint64_t base_cpu = start_cpu_ns_ + host_cpu_ns_;
+            const uint64_t cpu_used = (!lua_thread_ || cur_cpu <= base_cpu)
+                ? (lua_thread_ ? 0ULL : budget_ns)
+                : (cur_cpu - base_cpu);
+            if (cpu_used >= budget_ns) {
+                active_->expired = true;
+                lua_sethook(active_->L, stop_hook, LUA_MASKCALL | LUA_MASKRET | LUA_MASKCOUNT, 1);
+            } else {
+                const uint64_t rem_ns = budget_ns - cpu_used;
+                const auto rem = (std::max)(
+                    std::chrono::milliseconds(5),
+                    std::chrono::duration_cast<std::chrono::milliseconds>(
+                        std::chrono::nanoseconds(rem_ns) + std::chrono::nanoseconds(999999)));
+                deadline_ = (std::min)(now + rem, hard_deadline_);
+            }
+        }
     }
     cv_.notify_one();
 }
@@ -334,6 +419,7 @@ void Watchdog::pause_host_call() noexcept {
     std::lock_guard<std::mutex> lock(mutex_);
     if (pause_depth_++ == 0) {
         pause_start_ = Clock::now();
+        pause_cpu_start_ns_ = query_thread_cpu_ns(lua_thread_);
         cv_.notify_one();
     }
 }
@@ -342,14 +428,22 @@ void Watchdog::resume_host_call() noexcept {
     if (pause_depth_ == 0) return;
     if (--pause_depth_ == 0) {
         const auto now = Clock::now();
+        const uint64_t now_cpu = query_thread_cpu_ns(lua_thread_);
         if (active_ && pause_start_ != Clock::time_point{}) {
             const auto delta = now - pause_start_;
             if (delta > Clock::duration::zero()) {
                 deadline_ += delta;
+                hard_deadline_ += delta;
                 active_->host_call_elapsed += std::chrono::duration_cast<std::chrono::nanoseconds>(delta);
+            }
+            const uint64_t cpu_delta = (now_cpu > pause_cpu_start_ns_) ? (now_cpu - pause_cpu_start_ns_) : 0ULL;
+            if (cpu_delta > 0) {
+                host_cpu_ns_ += cpu_delta;
+                active_->host_call_cpu_ns += cpu_delta;
             }
         }
         pause_start_ = {};
+        pause_cpu_start_ns_ = 0;
         cv_.notify_one();
     }
 }
@@ -361,12 +455,30 @@ void Watchdog::run() {
             continue;
         }
         if (cv_.wait_until(lock, deadline_) == std::cv_status::timeout &&
-            active_ && pause_depth_ == 0 && Clock::now() >= deadline_) {
-            active_->expired = true;
-            // This is the ONLY Lua operation on this thread. Upstream documents
-            // it as asynchronous; CHECKHOOK causes compiled loops to exit too.
-            // Holding mutex_ prevents disarm/close from racing this operation.
-            lua_sethook(active_->L, stop_hook, LUA_MASKCALL | LUA_MASKRET | LUA_MASKCOUNT, 1);
+            active_ && pause_depth_ == 0) {
+            const auto now = Clock::now();
+            if (now < deadline_) continue;
+            const uint64_t budget_ns = static_cast<uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(budget_).count());
+            const uint64_t cur_cpu = query_thread_cpu_ns(lua_thread_);
+            const uint64_t base_cpu = start_cpu_ns_ + host_cpu_ns_;
+            const uint64_t cpu_used = (!lua_thread_ || cur_cpu <= base_cpu)
+                ? (lua_thread_ ? 0ULL : budget_ns)
+                : (cur_cpu - base_cpu);
+            if (now >= hard_deadline_ || cpu_used >= budget_ns) {
+                active_->expired = true;
+                // This is the ONLY Lua operation on this thread. Upstream documents
+                // it as asynchronous; CHECKHOOK causes compiled loops to exit too.
+                // Holding mutex_ prevents disarm/close from racing this operation.
+                lua_sethook(active_->L, stop_hook, LUA_MASKCALL | LUA_MASKRET | LUA_MASKCOUNT, 1);
+            } else {
+                const uint64_t rem_ns = budget_ns - cpu_used;
+                const auto rem = (std::max)(
+                    std::chrono::milliseconds(5),
+                    std::chrono::duration_cast<std::chrono::milliseconds>(
+                        std::chrono::nanoseconds(rem_ns) + std::chrono::nanoseconds(999999)));
+                deadline_ = (std::min)(now + rem, hard_deadline_);
+            }
         }
     }
 }
@@ -727,10 +839,18 @@ bool Script::call(int ref, const Event* event, bool keep_ref) {
     struct ElapsedGuard {
         std::chrono::nanoseconds& cur;
         std::chrono::nanoseconds prev;
-        explicit ElapsedGuard(std::chrono::nanoseconds& e) noexcept : cur(e), prev(e) { cur = {}; }
-        ~ElapsedGuard() { cur = prev; }
-    } elapsed_guard(host_call_elapsed);
+        uint64_t& cpu_cur;
+        uint64_t cpu_prev;
+        ElapsedGuard(std::chrono::nanoseconds& e, uint64_t& c) noexcept
+            : cur(e), prev(e), cpu_cur(c), cpu_prev(c) { cur = {}; cpu_cur = 0; }
+        ~ElapsedGuard() { cur = prev; cpu_cur = cpu_prev; }
+    } elapsed_guard(host_call_elapsed, host_call_cpu_ns);
     Invocation invocation{this, ref, event, nullptr, nullptr, keep_ref};
+#ifdef _WIN32
+    const uint64_t before_cpu = query_thread_cpu_ns(GetCurrentThread());
+#else
+    const uint64_t before_cpu = 0;
+#endif
     const auto before = Clock::now();
     const auto saved = owner.watchdog.swap(*this, owner.limits.callback_time);
     int result = 0;
@@ -749,20 +869,35 @@ bool Script::call(int ref, const Event* event, bool keep_ref) {
         result = protected_lua_call(*this, invoke, &finalizer);
     }
     owner.watchdog.restore(saved);
+#ifdef _WIN32
+    const uint64_t after_cpu = query_thread_cpu_ns(GetCurrentThread());
+#else
+    const uint64_t after_cpu = 0;
+#endif
     const auto wall = Clock::now() - before;
     const auto host_ns = std::chrono::duration_cast<Clock::duration>(host_call_elapsed);
     const auto script_time = wall > host_ns ? (wall - host_ns) : Clock::duration::zero();
+    const uint64_t base_cpu = before_cpu + host_call_cpu_ns;
+    const uint64_t script_cpu_ns = after_cpu > base_cpu ? (after_cpu - base_cpu) : 0ULL;
+    const uint64_t budget_ns = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(owner.limits.callback_time).count());
+    const auto wall_cap = preemption_wall_cap(owner.limits.callback_time);
+    const bool timed_out = expired || script_time > wall_cap ||
+                           (script_time > owner.limits.callback_time && script_cpu_ns >= budget_ns);
     last_ms = std::chrono::duration<double, std::milli>(wall).count();
     // A script cannot swallow a native fault with pcall/coroutine.resume. Close
     // only here, after returning across the LuaJIT boundary, never inside a binding.
     if (!native_failure.empty()) { off(native_failure); return false; }
-    if (expired || script_time > owner.limits.callback_time) {
+    if (timed_out) {
         const double host_ms = std::chrono::duration<double, std::milli>(host_ns).count();
         const double script_ms = std::chrono::duration<double, std::milli>(script_time).count();
+        const double cpu_ms = static_cast<double>(script_cpu_ns) / 1000000.0;
         owner.log(BSX_LOG_WARN,
                   "[" + folder + "] callback time limit exceeded (wall=" + std::to_string(last_ms) +
-                  "ms script=" + std::to_string(script_ms) + "ms host_paused=" + std::to_string(host_ms) +
-                  "ms budget=" + std::to_string(owner.limits.callback_time.count()) + "ms expired=" +
+                  "ms script=" + std::to_string(script_ms) + "ms cpu=" + std::to_string(cpu_ms) +
+                  "ms host_paused=" + std::to_string(host_ms) +
+                  "ms budget=" + std::to_string(owner.limits.callback_time.count()) +
+                  "ms cap=" + std::to_string(wall_cap.count()) + "ms expired=" +
                   std::string(expired ? "1" : "0") + ")");
         off("callback time limit exceeded"); return false;
     }
@@ -788,10 +923,18 @@ bool Script::run_protected(lua_CFunction body, void* user, std::string* error_ou
     struct ElapsedGuard {
         std::chrono::nanoseconds& cur;
         std::chrono::nanoseconds prev;
-        explicit ElapsedGuard(std::chrono::nanoseconds& e) noexcept : cur(e), prev(e) { cur = {}; }
-        ~ElapsedGuard() { cur = prev; }
-    } elapsed_guard(host_call_elapsed);
+        uint64_t& cpu_cur;
+        uint64_t cpu_prev;
+        ElapsedGuard(std::chrono::nanoseconds& e, uint64_t& c) noexcept
+            : cur(e), prev(e), cpu_cur(c), cpu_prev(c) { cur = {}; cpu_cur = 0; }
+        ~ElapsedGuard() { cur = prev; cpu_cur = cpu_prev; }
+    } elapsed_guard(host_call_elapsed, host_call_cpu_ns);
     Invocation invocation{this, LUA_NOREF, nullptr, body, user};
+#ifdef _WIN32
+    const uint64_t before_cpu = query_thread_cpu_ns(GetCurrentThread());
+#else
+    const uint64_t before_cpu = 0;
+#endif
     const auto before = Clock::now();
     const auto saved = owner.watchdog.swap(*this, owner.limits.callback_time);
     int result = 0;
@@ -808,9 +951,21 @@ bool Script::run_protected(lua_CFunction body, void* user, std::string* error_ou
         result = protected_lua_call(*this, invoke, &finalizer);
     }
     owner.watchdog.restore(saved);
+#ifdef _WIN32
+    const uint64_t after_cpu = query_thread_cpu_ns(GetCurrentThread());
+#else
+    const uint64_t after_cpu = 0;
+#endif
     const auto wall = Clock::now() - before;
     const auto host_ns = std::chrono::duration_cast<Clock::duration>(host_call_elapsed);
     const auto script_time = wall > host_ns ? (wall - host_ns) : Clock::duration::zero();
+    const uint64_t base_cpu = before_cpu + host_call_cpu_ns;
+    const uint64_t script_cpu_ns = after_cpu > base_cpu ? (after_cpu - base_cpu) : 0ULL;
+    const uint64_t budget_ns = static_cast<uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(owner.limits.callback_time).count());
+    const auto wall_cap = preemption_wall_cap(owner.limits.callback_time);
+    const bool timed_out = expired || script_time > wall_cap ||
+                           (script_time > owner.limits.callback_time && script_cpu_ns >= budget_ns);
     last_ms = std::chrono::duration<double, std::milli>(wall).count();
     const auto fail = [&](const std::string& msg) {
         if (error_out) *error_out = msg;
@@ -818,13 +973,16 @@ bool Script::run_protected(lua_CFunction body, void* user, std::string* error_ou
         return false;
     };
     if (!native_failure.empty()) return fail(native_failure);
-    if (expired || script_time > owner.limits.callback_time) {
+    if (timed_out) {
         const double host_ms = std::chrono::duration<double, std::milli>(host_ns).count();
         const double script_ms = std::chrono::duration<double, std::milli>(script_time).count();
+        const double cpu_ms = static_cast<double>(script_cpu_ns) / 1000000.0;
         owner.log(BSX_LOG_WARN,
                   "[" + folder + "] callback time limit exceeded (wall=" + std::to_string(last_ms) +
-                  "ms script=" + std::to_string(script_ms) + "ms host_paused=" + std::to_string(host_ms) +
-                  "ms budget=" + std::to_string(owner.limits.callback_time.count()) + "ms expired=" +
+                  "ms script=" + std::to_string(script_ms) + "ms cpu=" + std::to_string(cpu_ms) +
+                  "ms host_paused=" + std::to_string(host_ms) +
+                  "ms budget=" + std::to_string(owner.limits.callback_time.count()) +
+                  "ms cap=" + std::to_string(wall_cap.count()) + "ms expired=" +
                   std::string(expired ? "1" : "0") + ")");
         return fail("callback time limit exceeded");
     }

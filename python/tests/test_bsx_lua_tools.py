@@ -395,3 +395,55 @@ def test_api9_helpers_and_examples_pass_check(tmp_path, monkeypatch):
         rep = tools.check(REPO / "bsx" / "lua" / "examples" / name, DB)
         assert rep["ok"], f"{name}: {rep['issues']}"
 
+
+def test_callback_pitfall_warnings_for_i18n_load_and_heavy_frame_calls(tmp_path, monkeypatch):
+    monkeypatch.setattr(tools.shutil, "which", lambda name: None)
+    bad = write_script(
+        tmp_path / "bad_callbacks",
+        '''bsx.on("language_changed", function()
+    local T = bsx.i18n.load()
+end)
+bsx.i18n.on_change(function()
+    local T2 = bsx.i18n.load()
+end)
+bsx.on("frame", function()
+    local s = bsx.system.info()
+    local m = bsx.memory.info()
+    config.save()
+end)
+''',
+        lua_api=7,
+    )
+    rep_bad = tools.check(bad, DB)
+    assert rep_bad["ok"]  # static pitfall checks are warnings, not load errors
+    bad_codes = codes(rep_bad)
+    assert bad_codes.count("i18n_load_in_callback") == 2
+    assert bad_codes.count("heavy_call_in_frame") == 3
+
+    clean = write_script(
+        tmp_path / "clean_callbacks",
+        '''local T = bsx.i18n.load()
+bsx.on("language_changed", function()
+    bsx.log(T("hello"))
+end)
+bsx.on("frame", function()
+    local now = os.clock()
+end)
+bsx.every(1000, function()
+    local s = bsx.system.info()
+    config.save()
+end)
+''',
+        lua_api=7,
+    )
+    rep_clean = tools.check(clean, DB)
+    assert rep_clean["ok"]
+    assert "i18n_load_in_callback" not in codes(rep_clean)
+    assert "heavy_call_in_frame" not in codes(rep_clean)
+
+    for folder_name in ("photo_studio_pose", "fastload_qol", "dps_meter"):
+        rep = tools.check(REPO / "bsx" / "lua" / "cookbook" / folder_name, DB)
+        assert rep["ok"], f"{folder_name}: {rep['issues']}"
+        assert "i18n_load_in_callback" not in codes(rep), f"{folder_name}: {rep['issues']}"
+        assert "heavy_call_in_frame" not in codes(rep), f"{folder_name}: {rep['issues']}"
+

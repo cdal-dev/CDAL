@@ -944,6 +944,27 @@ local function draw_nameplate(cx, bar_y, bw, bh, scale_mul, st, opacity_mul, now
     end
 end
 
+local function refresh_viewport_and_state(now)
+    last_ui_t = now
+    local vw_n, vh_n = 0, 0
+    if bsx.ui and bsx.ui.mouse then
+        local ok_m, ms = pcall(bsx.ui.mouse)
+        if ok_m and type(ms) == "table" and ms.viewport_w and ms.viewport_w > 0 and ms.viewport_h and ms.viewport_h > 0 then
+            vw_n, vh_n = ms.viewport_w, ms.viewport_h
+        end
+    end
+    if vw_n <= 0 or vh_n <= 0 then
+        local sys = bsx.system and bsx.system.info and bsx.system.info() or nil
+        if sys and sys.viewport_w and sys.viewport_w > 0 and sys.viewport_h and sys.viewport_h > 0 then
+            vw_n, vh_n = sys.viewport_w, sys.viewport_h
+        end
+    end
+    if vw_n > 0 and vh_n > 0 then
+        cached_vw, cached_vh = vw_n, vh_n
+    end
+    cached_ps = game.player_state and game.player_state() or nil
+end
+
 -- High-Hz Per-Frame Draw Loop
 bsx.on("frame", function()
     local t_start = os.clock()
@@ -952,25 +973,9 @@ bsx.on("frame", function()
     last_frame_t = now
     bsx.draw.clear()
 
-    if (now - last_ui_t) >= 0.05 then
-        last_ui_t = now
-        local vw_n, vh_n = 0, 0
-        if bsx.ui and bsx.ui.mouse then
-            local ok_m, ms = pcall(bsx.ui.mouse)
-            if ok_m and type(ms) == "table" and ms.viewport_w and ms.viewport_w > 0 and ms.viewport_h and ms.viewport_h > 0 then
-                vw_n, vh_n = ms.viewport_w, ms.viewport_h
-            end
-        end
-        if vw_n <= 0 or vh_n <= 0 then
-            local sys = bsx.system and bsx.system.info and bsx.system.info() or nil
-            if sys and sys.viewport_w and sys.viewport_w > 0 and sys.viewport_h and sys.viewport_h > 0 then
-                vw_n, vh_n = sys.viewport_w, sys.viewport_h
-            end
-        end
-        if vw_n > 0 and vh_n > 0 then
-            cached_vw, cached_vh = vw_n, vh_n
-        end
-        cached_ps = game.player_state and game.player_state() or nil
+    local ui_poll_sec = (cached_ps and cached_ps.world_ready) and 0.05 or 0.25
+    if (now - last_ui_t) >= ui_poll_sec then
+        refresh_viewport_and_state(now)
     end
     local vw, vh = cached_vw, cached_vh
     local cx, cy = vw * 0.5, vh * 0.5

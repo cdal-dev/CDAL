@@ -3241,4 +3241,188 @@ void api9_tests(const fs::path& root) {
         CHECK(counters.world_pos_lookups == 0);
         CHECK(wd_host.status()[0].error_count == 0);
     }
+
+    // 12C. Watchdog::HostPause coverage for bsx.system.info, bsx.memory.info, bsx.i18n.*,
+    //      bsx.ui.mouse, and remaining game.* getters under TimeBudgetMs=15 (>600 ms total host wait).
+    {
+        const auto hp_sys_dir = root / "v9_hostpause_os_svc";
+        script(hp_sys_dir, "hp_sys_mod", R"lua(
+            bsx.on("world_ready", function()
+                local tr = bsx.i18n.load({ ENG = { ok = "1" } })
+                local code = bsx.i18n.language()
+                local rtl = bsx.i18n.is_rtl()
+                local langs = bsx.i18n.languages()
+                local sys = bsx.system.info()
+                local mem = bsx.memory.info()
+                local mouse = bsx.ui.mouse()
+                local dof = game.camera.dof()
+                local ts = game.world.time_scale()
+                local lb = game.ui.letterbox()
+                local gc = game.input.gamepad_camera()
+                local rs = game.render and game.render.resolution_scale and game.render.resolution_scale() or 1.0
+                assert(tr and tr("ok") == "1" and type(code) == "string" and rtl == false and type(langs) == "table")
+                assert(sys and sys.viewport_w > 0 and mem and mem.working_set_mb > 0 and mouse and mouse.overlay_open)
+                assert(dof and ts == 1.0 and lb and gc and rs == 1.0)
+                bsx.log("HOSTPAUSE_OS_SVC_OK")
+            end)
+        )lua", R"({"name":"HpSysMod","version":"1.0.0","lua_api":9,"uses":["ui","hud","camera"]})");
+
+        bsx_locale_service_v1 slow_locale{};
+        slow_locale.struct_size = sizeof(slow_locale);
+        slow_locale.api_version = BSX_LOCALE_VERSION;
+        slow_locale.revision = [](void*) -> uint64_t { return 1; };
+        slow_locale.snapshot = [](void*, bsx_locale_snapshot_v1* out) -> bsx_result {
+            std::this_thread::sleep_for(std::chrono::milliseconds(85));
+            out->api_version = BSX_LOCALE_VERSION;
+            out->revision = 1;
+            out->source = BSX_LOCALE_SOURCE_DEFAULT;
+            std::snprintf(out->code, sizeof(out->code), "ENG");
+            std::snprintf(out->native_name, sizeof(out->native_name), "English");
+            std::snprintf(out->game_code, sizeof(out->game_code), "ENG");
+            std::snprintf(out->override_code, sizeof(out->override_code), "auto");
+            return BSX_OK;
+        };
+        slow_locale.language_count = [](void*) -> uint32_t { return 1; };
+        slow_locale.language_at = [](void*, uint32_t idx, bsx_locale_info_v1* out) -> bsx_result {
+            if (idx != 0) return BSX_E_NOT_FOUND;
+            std::this_thread::sleep_for(std::chrono::milliseconds(85));
+            std::snprintf(out->code, sizeof(out->code), "ENG");
+            std::snprintf(out->native_name, sizeof(out->native_name), "English");
+            return BSX_OK;
+        };
+
+        bsx_overlay_state_service_v2 slow_overlay{};
+        slow_overlay.struct_size = sizeof(slow_overlay);
+        slow_overlay.api_version = BSX_OVERLAY_STATE_V2_VERSION;
+        slow_overlay.is_open = [](void*) -> uint8_t {
+            std::this_thread::sleep_for(std::chrono::milliseconds(85));
+            return 1;
+        };
+        slow_overlay.is_ui_hovered = [](void*) -> uint8_t { return 1; };
+        slow_overlay.mouse_state = [](void*, float* x, float* y, uint8_t* b) {
+            *x = 120.0f; *y = 240.0f; *b = 0;
+        };
+
+        Fake hs_fake;
+        hs_fake.settings["HotReload"] = 0;
+        hs_fake.settings["TimeBudgetMs"] = 15;
+        hs_fake.services[BSX_LOCALE_SERVICE_V1] = &slow_locale;
+        hs_fake.services[BSX_OVERLAY_STATE_SERVICE_V2] = &slow_overlay;
+
+        Requirements hs_req{};
+        hs_req.require_ids = [](void*, const std::vector<std::string>&) { return std::string{}; };
+        hs_req.address = [](void*, std::string_view) { return Address{0x1000u, "resolved"}; };
+        hs_req.value = [](void*, std::string_view) { return Value{true, 0u, "resolved"}; };
+        hs_req.exact_build = [](void*) -> uint32_t { return 3850u; };
+        hs_req.get_camera_dof = [](void*, CameraDofConfig& cfg) -> bool {
+            std::this_thread::sleep_for(std::chrono::milliseconds(85));
+            cfg = CameraDofConfig{};
+            return true;
+        };
+        hs_req.get_time_scale = [](void*) -> float {
+            std::this_thread::sleep_for(std::chrono::milliseconds(85));
+            return 1.0f;
+        };
+        hs_req.get_hud_letterbox = [](void*) -> bool {
+            std::this_thread::sleep_for(std::chrono::milliseconds(85));
+            return false;
+        };
+        hs_req.get_gamepad_camera = [](void*, GamepadCameraConfig& cfg) -> bool {
+            std::this_thread::sleep_for(std::chrono::milliseconds(85));
+            cfg = GamepadCameraConfig{};
+            return true;
+        };
+        hs_req.get_resolution_scale = [](void*, float& out) -> bool {
+            std::this_thread::sleep_for(std::chrono::milliseconds(85));
+            out = 1.0f;
+            return true;
+        };
+
+        Host hs_host(hs_fake.api, hp_sys_dir, hs_req, configured_limits(hs_fake.api));
+        CHECK(hs_host.start());
+        hs_fake.send(BSX_EVENT_PLUGINS_LOADED);
+        hs_fake.frame(1);
+        bsx_world_ready_event hs_wr{sizeof hs_wr, 1, reinterpret_cast<void*>(0x100000ULL), 1, 0};
+        hs_fake.send(BSX_EVENT_WORLD_READY, &hs_wr);
+        hs_fake.frame(2);
+        on(hs_host, 1);
+        CHECK(hs_fake.logged("HOSTPAUSE_OS_SVC_OK"));
+        CHECK(hs_host.status()[0].error_count == 0);
+    }
+
+    // 12D. photo_studio_pose must gate heavy frame work on world_ready and survive slow host calls under TimeBudgetMs=20.
+    {
+        const auto psp_wd_dir = root / "v9_psp_watchdog";
+        fs::create_directories(psp_wd_dir);
+        fs::copy(fs::u8path(BSX_LUA_EXAMPLES_DIR).parent_path() / "cookbook" / "photo_studio_pose",
+                 psp_wd_dir / "photo_studio_pose", fs::copy_options::recursive);
+
+        struct PspCounters {
+            int state_reads = 0;
+            int cam_pose_reads = 0;
+            std::uintptr_t zero_world = 0;
+        } psp_cnt;
+
+        Fake psp_fake;
+        psp_fake.settings["Lua/HotReload"] = 0;
+        psp_fake.settings["TimeBudgetMs"] = 20;
+        psp_fake.settings["SnapshotProvider"] = 1;
+        psp_fake.settings["ServerCommands"] = 1;
+        approve(psp_fake, psp_wd_dir, "photo_studio_pose");
+
+        Requirements psp_req{};
+        psp_req.user = &psp_cnt;
+        psp_req.require_ids = [](void*, const std::vector<std::string>&) { return std::string{}; };
+        psp_req.address = [](void* u, std::string_view name) -> Address {
+            auto& c = *static_cast<PspCounters*>(u);
+            if (name == "WorldSystem::sInstance") {
+                return {reinterpret_cast<std::uintptr_t>(&c.zero_world), "resolved"};
+            }
+            return {0x1000u, "resolved"};
+        };
+        psp_req.value = [](void*, std::string_view name) -> Value {
+            if (name == "TransformSnapshot::RelativeFrame") return {true, 0x38u, "resolved"};
+            return {true, 0u, "resolved"};
+        };
+        psp_req.exact_build = [](void*) -> uint32_t { return 3850u; };
+        psp_req.install_snapshot = [](void*, std::string&) -> bool { return true; };
+        psp_req.snapshot_world = [](void*, uint32_t, WorldSnapshot& out, std::string&) -> bool {
+            out.sequence = 1;
+            return true;
+        };
+        psp_req.read_player_state = [](void* u, PlayerStateSnapshot& out, std::string&) -> bool {
+            ++static_cast<PspCounters*>(u)->state_reads;
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            out = PlayerStateSnapshot{};
+            return true;
+        };
+        psp_req.get_camera_pose = [](void* u, CameraPoseSnapshot& out, std::string&) -> bool {
+            ++static_cast<PspCounters*>(u)->cam_pose_reads;
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            out = CameraPoseSnapshot{};
+            out.valid = true;
+            out.fov = 65.0f;
+            return true;
+        };
+
+        Host psp_host(psp_fake.api, psp_wd_dir, psp_req, configured_limits(psp_fake.api));
+        CHECK(psp_host.start());
+        psp_fake.send(BSX_EVENT_PLUGINS_LOADED);
+        uint64_t psp_frame = 0;
+        for (int i = 0; i < 65; ++i) {
+            psp_fake.frame(++psp_frame);
+        }
+        CHECK(psp_cnt.state_reads <= 6);
+        CHECK(psp_cnt.cam_pose_reads == 0);
+        CHECK(psp_host.status()[0].error_count == 0);
+
+        bsx_world_ready_event psp_wr{sizeof psp_wr, 1, reinterpret_cast<void*>(0x100000ULL), 1, 0};
+        psp_fake.send(BSX_EVENT_WORLD_READY, &psp_wr);
+        for (int i = 0; i < 20; ++i) {
+            psp_fake.frame(++psp_frame);
+        }
+        CHECK(psp_fake.logged("PHOTO_STUDIO_POSE_READY"));
+        CHECK(psp_host.status()[0].error_count == 0);
+        CHECK(psp_host.status()[0].state == "on");
+    }
 }

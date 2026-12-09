@@ -176,6 +176,7 @@ struct Script {
     std::atomic<bool> stopping{false};
     std::atomic<bool> paused{false};
     std::chrono::nanoseconds host_call_elapsed{0};
+    uint64_t host_call_cpu_ns = 0;
     bool console = false;
     bool changes_allowed = false;
     bool native_allowed = false;
@@ -252,9 +253,14 @@ public:
     void disarm();
     struct Saved {
         Script* script = nullptr;
+        std::chrono::milliseconds budget{50};
         Clock::time_point deadline{};
+        Clock::time_point hard_deadline{};
+        uint64_t start_cpu_ns = 0;
+        uint64_t host_cpu_ns = 0;
         unsigned pause_depth = 0;
         Clock::time_point pause_start{};
+        uint64_t pause_cpu_start_ns = 0;
     };
     Saved swap(Script&, std::chrono::milliseconds);
     void restore(const Saved&);
@@ -273,11 +279,19 @@ private:
     std::mutex mutex_;
     std::condition_variable cv_;
     Script* active_ = nullptr;
-    Clock::time_point deadline_;
+    std::chrono::milliseconds budget_{50};
+    Clock::time_point deadline_{};
+    Clock::time_point hard_deadline_{};
+    uint64_t start_cpu_ns_ = 0;
+    uint64_t host_cpu_ns_ = 0;
     unsigned pause_depth_ = 0;
     Clock::time_point pause_start_{};
+    uint64_t pause_cpu_start_ns_ = 0;
+    uint32_t lua_tid_ = 0;
+    void* lua_thread_ = nullptr;
     bool stopping_ = false;
     std::thread thread_;
+    void bind_current_thread_locked() noexcept;
     static void stop_hook(lua_State*, lua_Debug*);
     void run();
 };
@@ -716,6 +730,10 @@ struct Runtime {
     Clock::time_point host_started_ts = Clock::now();
     uint64_t total_frames = 0;
     void* cached_main_hwnd = nullptr;
+    int cached_monitor_hz = 0;
+    int cached_monitor_vw = 0;
+    int cached_monitor_vh = 0;
+    Clock::time_point cached_monitor_hz_ts{};
     std::unique_ptr<AudioRuntime> audio;
     bsx_lua_approval_service_v1 approval_api{};
     bsx_lua_approval_service_v2 approval_v2_api{};

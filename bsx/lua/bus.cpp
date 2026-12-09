@@ -221,6 +221,7 @@ int bus_emit(lua_State* L) {
         });
     std::ptrdiff_t native_subscribers = 0;
     {
+        Watchdog::HostPause pause(s.owner.watchdog);
         std::lock_guard<std::mutex> lock(s.owner.native_bus_mutex);
         native_subscribers = std::count_if(s.owner.native_bus_subs.begin(), s.owner.native_bus_subs.end(),
             [&](const Runtime::NativeBusSub& sub) {

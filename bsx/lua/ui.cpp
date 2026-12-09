@@ -2299,58 +2299,62 @@ int ui_mouse(lua_State* L) {
     bool external_menu_open = false;
     bool ui_hovered = false;
 
-    if (s.owner.api.get_service) {
-        const auto* srv2 = static_cast<const bsx_overlay_state_service_v2*>(
-            s.owner.api.get_service(BSX_OVERLAY_STATE_SERVICE_V2));
-        if (srv2 && srv2->struct_size >= sizeof(bsx_overlay_state_service_v2) &&
-            srv2->api_version >= BSX_OVERLAY_STATE_V2_VERSION) {
-            overlay_open = srv2->is_open && (srv2->is_open(srv2->context) != 0);
-            ui_hovered = srv2->is_ui_hovered && (srv2->is_ui_hovered(srv2->context) != 0);
-            if (srv2->mouse_state) {
-                srv2->mouse_state(srv2->context, &mx, &my, &buttons);
-                if (std::isfinite(mx) && std::isfinite(my)) {
-                    have_overlay_mouse = overlay_open && (mx >= -8192.0f && my >= -8192.0f);
+    double vw = 0.0, vh = 0.0;
+    bool focused = false, shift = false, ctrl = false, alt = false;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        if (s.owner.api.get_service) {
+            const auto* srv2 = static_cast<const bsx_overlay_state_service_v2*>(
+                s.owner.api.get_service(BSX_OVERLAY_STATE_SERVICE_V2));
+            if (srv2 && srv2->struct_size >= sizeof(bsx_overlay_state_service_v2) &&
+                srv2->api_version >= BSX_OVERLAY_STATE_V2_VERSION) {
+                overlay_open = srv2->is_open && (srv2->is_open(srv2->context) != 0);
+                ui_hovered = srv2->is_ui_hovered && (srv2->is_ui_hovered(srv2->context) != 0);
+                if (srv2->mouse_state) {
+                    srv2->mouse_state(srv2->context, &mx, &my, &buttons);
+                    if (std::isfinite(mx) && std::isfinite(my)) {
+                        have_overlay_mouse = overlay_open && (mx >= -8192.0f && my >= -8192.0f);
+                    }
+                }
+            } else {
+                const auto* srv1 = static_cast<const bsx_overlay_state_service_v1*>(
+                    s.owner.api.get_service(BSX_OVERLAY_STATE_SERVICE_V1));
+                if (srv1 && srv1->struct_size >= sizeof(bsx_overlay_state_service_v1) &&
+                    srv1->api_version >= BSX_OVERLAY_STATE_VERSION && srv1->is_open) {
+                    overlay_open = (srv1->is_open(srv1->context) != 0);
                 }
             }
-        } else {
-            const auto* srv1 = static_cast<const bsx_overlay_state_service_v1*>(
-                s.owner.api.get_service(BSX_OVERLAY_STATE_SERVICE_V1));
-            if (srv1 && srv1->struct_size >= sizeof(bsx_overlay_state_service_v1) &&
-                srv1->api_version >= BSX_OVERLAY_STATE_VERSION && srv1->is_open) {
-                overlay_open = (srv1->is_open(srv1->context) != 0);
+            const auto* ext = static_cast<const bsx_overlay_state_service_v1*>(
+                s.owner.api.get_service(BSX_EXTERNAL_MENU_STATE_SERVICE_V1));
+            if (ext && ext->struct_size >= sizeof(bsx_overlay_state_service_v1) &&
+                ext->api_version >= BSX_OVERLAY_STATE_VERSION && ext->is_open) {
+                external_menu_open = (ext->is_open(ext->context) != 0);
             }
         }
-        const auto* ext = static_cast<const bsx_overlay_state_service_v1*>(
-            s.owner.api.get_service(BSX_EXTERNAL_MENU_STATE_SERVICE_V1));
-        if (ext && ext->struct_size >= sizeof(bsx_overlay_state_service_v1) &&
-            ext->api_version >= BSX_OVERLAY_STATE_VERSION && ext->is_open) {
-            external_menu_open = (ext->is_open(ext->context) != 0);
+
+        HWND fg = GetForegroundWindow();
+        DWORD fg_pid = 0;
+        if (fg) GetWindowThreadProcessId(fg, &fg_pid);
+        focused = (fg != nullptr && fg_pid == GetCurrentProcessId());
+
+        if (!have_overlay_mouse && focused) {
+            POINT pt{};
+            if (GetCursorPos(&pt) && ScreenToClient(fg, &pt)) {
+                mx = static_cast<float>(pt.x);
+                my = static_cast<float>(pt.y);
+            }
         }
-    }
-
-    HWND fg = GetForegroundWindow();
-    DWORD fg_pid = 0;
-    if (fg) GetWindowThreadProcessId(fg, &fg_pid);
-    const bool focused = (fg != nullptr && fg_pid == GetCurrentProcessId());
-
-    if (!have_overlay_mouse && focused) {
-        POINT pt{};
-        if (GetCursorPos(&pt) && ScreenToClient(fg, &pt)) {
-            mx = static_cast<float>(pt.x);
-            my = static_cast<float>(pt.y);
+        if (focused && !have_overlay_mouse) {
+            if (GetAsyncKeyState(VK_LBUTTON) & 0x8000) buttons |= 1u;
+            if (GetAsyncKeyState(VK_RBUTTON) & 0x8000) buttons |= 2u;
+            if (GetAsyncKeyState(VK_MBUTTON) & 0x8000) buttons |= 4u;
         }
+        vw = static_cast<double>(s.owner.viewport_w.load(std::memory_order_acquire));
+        vh = static_cast<double>(s.owner.viewport_h.load(std::memory_order_acquire));
+        shift = focused && ((GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0);
+        ctrl = focused && ((GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0);
+        alt = focused && ((GetAsyncKeyState(VK_MENU) & 0x8000) != 0);
     }
-    if (focused && !have_overlay_mouse) {
-        if (GetAsyncKeyState(VK_LBUTTON) & 0x8000) buttons |= 1u;
-        if (GetAsyncKeyState(VK_RBUTTON) & 0x8000) buttons |= 2u;
-        if (GetAsyncKeyState(VK_MBUTTON) & 0x8000) buttons |= 4u;
-    }
-
-    const bool shift = focused && ((GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0);
-    const bool ctrl = focused && ((GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0);
-    const bool alt = focused && ((GetAsyncKeyState(VK_MENU) & 0x8000) != 0);
-    const double vw = static_cast<double>(s.owner.viewport_w.load(std::memory_order_acquire));
-    const double vh = static_cast<double>(s.owner.viewport_h.load(std::memory_order_acquire));
 
     lua_createtable(L, 0, 14);
     lua_pushnumber(L, std::isfinite(mx) ? static_cast<double>(mx) : 0.0); lua_setfield(L, -2, "x");

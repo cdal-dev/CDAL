@@ -397,7 +397,11 @@ int hotkey(lua_State* L) {
     if (!parse_hotkey({name, n}, chord)) return luaL_error(L, "invalid hotkey; use modifiers+key, e.g. ctrl+f5");
     if (s.active_callbacks() >= callback_limit) return luaL_error(L, "subscription limit");
     if (s.owner.api.api_version < 3 || !s.owner.api.get_service) return luaL_error(L, "hotkeys require BSX API 3");
-    const auto* service = static_cast<const bsx_hotkeys_service_v1*>(s.owner.api.get_service(BSX_HOTKEYS_SERVICE));
+    const bsx_hotkeys_service_v1* service = nullptr;
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        service = static_cast<const bsx_hotkeys_service_v1*>(s.owner.api.get_service(BSX_HOTKEYS_SERVICE));
+    }
     if (!service || service->struct_size < sizeof(*service) || service->api_version != 1 || !service->register_key || !service->remove)
         return luaL_error(L, "BSX.Hotkeys/1 unavailable");
     Script::Hotkey* slot = nullptr;
@@ -415,10 +419,13 @@ int hotkey(lua_State* L) {
     s.hotkey_service = service;
     *slot = {&s, id, ref, 0, true};
     bsx_result result = BSX_E_UNAVAILABLE;
-    try {
-        result = service->register_key(s.owner.api.self, chord.key, chord.modifiers,
-            Runtime::hotkey_receive, slot, s.folder.c_str(), &slot->token);
-    } catch (...) {}
+    {
+        Watchdog::HostPause pause(s.owner.watchdog);
+        try {
+            result = service->register_key(s.owner.api.self, chord.key, chord.modifiers,
+                Runtime::hotkey_receive, slot, s.folder.c_str(), &slot->token);
+        } catch (...) {}
+    }
     if (result != BSX_OK) {
         *slot = {};
         luaL_unref(L, LUA_REGISTRYINDEX, ref);

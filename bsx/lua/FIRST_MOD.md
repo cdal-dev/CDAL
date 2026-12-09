@@ -179,7 +179,7 @@ Before copying the folder into the game, check it from the SDK or source checkou
 python -m cdal_tools lua-check first_mod
 ```
 
-The check explains problems and how to fix them. It reads the manifest, looks for declared CDAL names, helper requirements, example hotkey conflicts and `string.dump`, which scripts do not have, and checks the Lua text without running it. A warning about a hotkey means both scripts can receive the same key; choose another chord if that is not what you want. Warnings alone do not make the command fail. Add `--fix-ids` to write every ID the script's `game.*` and `cdal.*` calls need into `needs_ids` for you. For a machine-readable result, add `--json`; the exit code is 0 if there are no errors and 1 if there are errors. Use `--db <folder>` if the CDAL source database is somewhere else.
+The check explains problems and how to fix them. It reads the manifest, looks for declared CDAL names, helper requirements, example hotkey conflicts, callback pitfalls (`bsx.i18n.load` inside `language_changed` or heavy OS/filesystem calls inside `bsx.on("frame", ...)`), and `string.dump`, which scripts do not have, and checks the Lua text without running it. Warnings alone do not make the command fail. Add `--fix-ids` to write every ID the script's `game.*` and `cdal.*` calls need into `needs_ids` for you. For a machine-readable result, add `--json`; the exit code is 0 if there are no errors and 1 if there are errors. Use `--db <folder>` if the CDAL source database is somewhere else.
 
 To see the script start, get its events and log without the game, run it offline with the real BSX Lua host from the SDK's `bsx/bin` folder:
 
@@ -198,7 +198,8 @@ If `luac` is on PATH, the command uses `luac -p`. Its Lua version may differ fro
 | `X not listed in script.json needs_ids` | Add X to `needs_ids`, or run `lua-check --fix-ids`. |
 | An error with a file and line | Fix that line and save; hot reload restarts the script. |
 | `pattern too slow for this subject` | Shorten the text or use fewer `*`, `+`, `-` and `?` in the pattern, or use `string.find(text, part, 1, true)` ([limits](README.md#sandbox-policy-and-resource-limits)). |
-| `callback time limit exceeded` | A callback took more than 50 ms. Do less per frame, or spread work with `bsx.after`. |
+| `callback time limit exceeded` | A callback ran out of its 50 ms CPU budget or hit the preemption wall cap. Gate `frame` work on `world_ready`, use `os.clock()` instead of per-frame `bsx.system.info()`, and see [Avoiding callback timeouts and catalog limits](README.md#avoiding-callback-timeouts-and-catalog-limits). |
+| `i18n catalog limit exceeded` | Move `bsx.i18n.load()` out of `language_changed` callbacks to module top level ([Avoiding callback timeouts and catalog limits](README.md#avoiding-callback-timeouts-and-catalog-limits)). |
 | `read-only: changes not allowed` | The player hasn't approved the script yet (step 12). |
 | Hotkey does nothing | Look for a conflict line, check `[BSX] Keys=1`, and try another chord. |
 
