@@ -101,6 +101,9 @@ extern "C" BSX_EXPORT int bsx_plugin_load(const bsx_interface* api) {
         if (api->register_service(api->self, BSX_LUA_CONFLICTS_SERVICE_V1, next->conflicts_service()) != BSX_OK) {
             api->set_status(api->self, "off: cannot register BSX.Lua.Conflicts/1"); return 0;
         }
+        if (api->register_service(api->self, BSX_LUA_BUS_SERVICE_V1, next->bus_service()) != BSX_OK) {
+            api->set_status(api->self, "off: cannot register BSX.Lua.Bus/1"); return 0;
+        }
         // BSX services borrow process-lifetime storage. Never run Lua or join
         // threads in DLL detach/loader lock; scripts still stop/reload normally.
         g_plugin_api = *api;

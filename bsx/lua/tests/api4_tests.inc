@@ -3461,3 +3461,138 @@ void api4_test(const fs::path& root) {
     m2_raycast_3d(root);
     m2_weapon_draw(root);
 }
+
+void bus_service_tests(const fs::path& root) {
+    // 1. BSX.Lua.Bus/1 bidirectional JSON bridge + Safe-tier camera pose observation.
+    const auto dir = root / "bus_and_safe_camera";
+    script(dir, "bus_mod", R"lua(
+        local saw = { npc = false, null_ok = false, cam_ok = false }
+        bsx.bus.on('parley.npc', function(p, topic)
+            assert(topic == 'parley.npc')
+            assert(type(p) == 'table' and p.id == 7 and p.text == 'hi' and p.ok == true)
+            assert(p.tags[1] == 'a' and p.tags[2] == 'b')
+            local cnt = assert(bsx.bus.emit('parley.reply.ok', { count = 2, echo = p.text, list = {10, 20} }))
+            assert(cnt == 2) -- exact + prefix native subscribers
+            saw.npc = true
+        end)
+        bsx.bus.on('parley.null', function(p, topic)
+            assert(topic == 'parley.null' and p == nil)
+            saw.null_ok = true
+        end)
+        bsx.bus.on('overflow.trigger', function(n)
+            for i = 1, n do
+                bsx.bus.emit('overflow.item', { seq = i })
+            end
+        end)
+        bsx.on('world_ready', function()
+            local pose = assert(game.camera.pose())
+            assert(pose.valid and math.abs(pose.fov - 60.0) < 0.01)
+            local scr = assert(game.camera.world_to_screen(0.0, 0.0, 5.0))
+            assert(scr.on_screen)
+            local bounds = assert(game.actors.screen_bounds(2002))
+            assert(bounds.on_screen)
+            saw.cam_ok = true
+        end)
+        bsx.on('frame', function()
+            if saw.npc and saw.null_ok and saw.cam_ok then
+                bsx.log('BUS_AND_SAFE_CAM_OK')
+            end
+        end)
+    )lua", R"({"name":"BusMod","version":"1","lua_api":8})");
+
+    Fake fake;
+    fake.settings["Lua/HotReload"] = 0;
+    fake.settings["ServerCommands"] = 0;
+    fake.settings["SnapshotProvider"] = 1;
+    Requirements req{};
+    req.install_server_queue = nullptr; // Explicitly unavailable when ServerCommands=0
+    req.install_snapshot = [](void*, std::string&) { return true; };
+    req.snapshot_world = [](void*, uint32_t, WorldSnapshot& out, std::string&) {
+        out.controlled = 0x100000ULL;
+        out.controlled_key = 1001u;
+        out.total_count = 2u;
+        SnapshotActor p{};
+        p.address = 0x100000ULL; p.key = 1001u; p.controlled = true; p.has_position = true;
+        SnapshotActor n{};
+        n.address = 0x200000ULL; n.key = 2002u; n.has_position = true;
+        n.position[0] = 0.0; n.position[1] = 0.0; n.position[2] = 5.0;
+        out.actors.push_back(p);
+        out.actors.push_back(n);
+        return true;
+    };
+    req.get_camera_pose = [](void*, CameraPoseSnapshot& out, std::string&) {
+        out = CameraPoseSnapshot{};
+        out.valid = true;
+        out.fwd_z = 1.0f;
+        out.right_x = 1.0f;
+        out.up_y = 1.0f;
+        out.fov = 60.0f;
+        out.has_proj = true;
+        out.proj_x = 1.0f;
+        out.proj_y = 1.0f;
+        return true;
+    };
+
+    Host host(fake.api, dir, req, configured_limits(fake.api));
+    CHECK(host.start());
+    auto* bus = host.bus_service();
+    CHECK(bus && bus->struct_size == sizeof(*bus) && bus->api_version == BSX_LUA_BUS_V1_VERSION);
+
+    uint64_t bad_id = 0;
+    CHECK(bus->emit_json(bus->context, "bad topic", "1", 1) == BSX_LUA_BUS_INVALID);
+    CHECK(bus->emit_json(bus->context, "parley.npc", "", 0) == BSX_LUA_BUS_INVALID);
+    CHECK(bus->emit_json(bus->context, "parley.npc", nullptr, 5) == BSX_LUA_BUS_INVALID);
+    CHECK(bus->emit_json(bus->context, "parley.npc", "{bad", 4) == BSX_LUA_BUS_INVALID);
+    CHECK(bus->subscribe(bus->context, "*", &bad_id) == BSX_LUA_BUS_INVALID);
+    CHECK(bus->subscribe(bus->context, "bad .*", &bad_id) == BSX_LUA_BUS_INVALID);
+    CHECK(bus->unsubscribe(bus->context, 999999u) == BSX_LUA_BUS_NOT_FOUND);
+
+    uint64_t sub_exact = 0, sub_prefix = 0, sub_overflow = 0;
+    CHECK(bus->subscribe(bus->context, "parley.reply.ok", &sub_exact) == BSX_LUA_BUS_OK && sub_exact != 0);
+    CHECK(bus->subscribe(bus->context, "parley.reply.*", &sub_prefix) == BSX_LUA_BUS_OK && sub_prefix != 0);
+    CHECK(bus->subscribe(bus->context, "overflow.item", &sub_overflow) == BSX_LUA_BUS_OK && sub_overflow != 0);
+
+    char topic[BSX_LUA_BUS_MAX_TOPIC + 1]{};
+    char json_buf[4096]{};
+    size_t json_bytes = 0;
+    uint64_t dropped = 0;
+    CHECK(bus->poll(bus->context, sub_exact, topic, sizeof topic, json_buf, sizeof json_buf, &json_bytes, &dropped) == BSX_LUA_BUS_EMPTY);
+
+    fake.frame(1);
+    bsx_world_ready_event wr{sizeof wr, 1, reinterpret_cast<void*>(0x100000ULL), 1, 0};
+    fake.send(BSX_EVENT_WORLD_READY, &wr);
+
+    std::thread sender([&] {
+        const std::string payload = R"({"id":7,"text":"hi","tags":["a","b"],"ok":true})";
+        CHECK(bus->emit_json(bus->context, "parley.npc", payload.data(), payload.size()) == BSX_LUA_BUS_OK);
+        CHECK(bus->emit_json(bus->context, "parley.null", nullptr, 0) == BSX_LUA_BUS_OK);
+        CHECK(bus->emit_json(bus->context, "overflow.trigger", "70", 2) == BSX_LUA_BUS_OK);
+    });
+    sender.join();
+
+    fake.frame(2); // Delivers inbound to Lua (Lua calls bsx.bus.emit)
+    fake.frame(3); // Fans outbound from Lua to native subs
+    fake.frame(4); // Re-confirms frame state
+    CHECK(fake.logged("BUS_AND_SAFE_CAM_OK"));
+
+    char tiny[4]{};
+    CHECK(bus->poll(bus->context, sub_exact, topic, sizeof topic, tiny, sizeof tiny, &json_bytes, &dropped) == BSX_LUA_BUS_TOO_SMALL);
+    CHECK(json_bytes > sizeof tiny);
+    CHECK(bus->poll(bus->context, sub_exact, topic, sizeof topic, json_buf, sizeof json_buf, &json_bytes, &dropped) == BSX_LUA_BUS_OK);
+    CHECK(std::string_view(topic) == "parley.reply.ok");
+    const std::string reply_json(json_buf);
+    CHECK(reply_json.find("\"count\":2") != std::string::npos);
+    CHECK(reply_json.find("\"echo\":\"hi\"") != std::string::npos);
+    CHECK(reply_json.find("\"list\":[10,20]") != std::string::npos);
+    CHECK(bus->poll(bus->context, sub_exact, topic, sizeof topic, json_buf, sizeof json_buf, &json_bytes, &dropped) == BSX_LUA_BUS_EMPTY);
+
+    CHECK(bus->poll(bus->context, sub_prefix, topic, sizeof topic, json_buf, sizeof json_buf, &json_bytes, &dropped) == BSX_LUA_BUS_OK);
+    CHECK(std::string_view(topic) == "parley.reply.ok");
+    CHECK(bus->unsubscribe(bus->context, sub_prefix) == BSX_LUA_BUS_OK);
+    CHECK(bus->poll(bus->context, sub_prefix, topic, sizeof topic, json_buf, sizeof json_buf, &json_bytes, &dropped) == BSX_LUA_BUS_NOT_FOUND);
+
+    // Overflow sub received 70 messages with cap BSX_LUA_BUS_MAX_PENDING_PER_SUB (64) -> 6 dropped, oldest retained starts at 7.
+    CHECK(bus->poll(bus->context, sub_overflow, topic, sizeof topic, json_buf, sizeof json_buf, &json_bytes, &dropped) == BSX_LUA_BUS_OK);
+    CHECK(dropped == 6);
+    CHECK(std::string_view(json_buf).find("\"seq\":7") != std::string::npos);
+}

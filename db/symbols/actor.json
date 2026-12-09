@@ -2296,6 +2296,48 @@
         ],
         "agreed_runs": 2
       }
+    },
+    {
+      "id": 6286,
+      "name": "ActorComponents::Ai",
+      "kind": "offset",
+      "description": "Pointer member inside the actor component table ([actor + Actor::Components]) holding pa::ClientAiActorComponent* (vtable ID 6285). Value 0x58 on 1.0.0.3840 and 1.0.0.3850, read directly by ClientFrameEventShowAIDialog slot 1 (mov rax, [rcx+0x68]; mov rcx, [rax+0x58]; call [vtable+0x2F0]) and ClientFrameEventAIEvent slot 1. Checked offline on 1.0.0.3840 and 1.0.0.3850; no in-game validation. Used by Parley - NPC Dialogue Framework (byte pattern).",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVClientFrameEventShowAIDialog@pa@@",
+          "ops": [
+            "ptr 0x8",
+            "find_in_func 48 8B 41 68 48 8B 48 ?? 48 8B 01 FF 90",
+            "add 4",
+            "expect 48 8B 48 ?? 48 8B 01",
+            "read u8 3"
+          ],
+          "source": "CDAL game-code RTTI/disasm (1.0.0.3840, 1.0.0.3850)"
+        },
+        {
+          "pattern": "rtti .?AVClientFrameEventShowAIDialog@pa@@",
+          "ops": [
+            "ptr 0x8",
+            "add 0x25",
+            "expect 48 8B 48 ?? 48 8B 01",
+            "read u8 3"
+          ],
+          "source": "CDAL game-code RTTI/disasm fallback (1.0.0.3840, 1.0.0.3850)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ClientFrameEventShowAIDialog primary slot 1 (+0x8) loads [rcx+0x68] (Actor::Components), then [rax+offset] for the AI actor component before calling slot 94 (+0x2F0); extracts 0x58 on 1.0.0.3840 and 1.0.0.3850.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "cdal rtti",
+          "cdal disasm"
+        ]
+      }
     }
   ]
 }

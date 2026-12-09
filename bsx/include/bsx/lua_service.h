@@ -571,3 +571,46 @@ typedef struct bsx_lua_draw_service_v4 {
     size_t (*snapshot)(void* context, bsx_lua_draw_primitive_v4* out, size_t capacity);
     void (*set_viewport)(void* context, float width, float height);
 } bsx_lua_draw_service_v4;
+
+/* get_service("BSX.Lua.Bus/1"). Thread-safe bidirectional JSON bridge between
+ * native C/C++ plugins or .asi mods (via bsx_get_service or bsx->get_service)
+ * and Lua bsx.bus. Callable from any thread.
+ * - topic_utf8: 1..64 ASCII chars from [A-Za-z0-9._:-].
+ * - topic_filter_utf8: exact topic or "<prefix>.*" (prefix non-empty, <= 64 total).
+ * - emit_json: json_utf8 == NULL && json_len == 0 emits nil/null; non-NULL must
+ *   be valid UTF-8 JSON (<= 65536 bytes). Delivers to Lua subscribers on FRAME
+ *   and fans out to matching native subscriptions.
+ * - poll: copies the oldest queued message if both buffers fit (including NUL).
+ *   When either buffer is too small or NULL, writes required JSON bytes (incl.
+ *   NUL) to *out_json_bytes and returns BSX_LUA_BUS_TOO_SMALL without popping. */
+#define BSX_LUA_BUS_SERVICE_V1 "BSX.Lua.Bus/1"
+#define BSX_LUA_BUS_V1_VERSION 1u
+#define BSX_LUA_BUS_MAX_TOPIC 64u
+#define BSX_LUA_BUS_MAX_JSON_BYTES 65536u
+#define BSX_LUA_BUS_MAX_SUBSCRIPTIONS 64u
+#define BSX_LUA_BUS_MAX_PENDING_PER_SUB 64u
+
+enum bsx_lua_bus_status {
+    BSX_LUA_BUS_OK = 0,
+    BSX_LUA_BUS_EMPTY = 1,
+    BSX_LUA_BUS_TOO_SMALL = 2,
+    BSX_LUA_BUS_INVALID = 3,
+    BSX_LUA_BUS_FULL = 4,
+    BSX_LUA_BUS_NOT_FOUND = 5,
+    BSX_LUA_BUS_UNAVAILABLE = 6
+};
+
+typedef struct bsx_lua_bus_service_v1 {
+    uint32_t struct_size;
+    uint32_t api_version;
+    void* context;
+    int32_t (*emit_json)(void* context, const char* topic_utf8,
+                         const char* json_utf8, size_t json_len);
+    int32_t (*subscribe)(void* context, const char* topic_filter_utf8,
+                         uint64_t* out_subscription_id);
+    int32_t (*unsubscribe)(void* context, uint64_t subscription_id);
+    int32_t (*poll)(void* context, uint64_t subscription_id,
+                    char* out_topic_utf8, size_t topic_capacity,
+                    char* out_json_utf8, size_t json_capacity,
+                    size_t* out_json_bytes, uint64_t* out_dropped);
+} bsx_lua_bus_service_v1;

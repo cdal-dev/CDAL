@@ -324,8 +324,8 @@ constexpr const char* events[] = {"", "plugins_loaded", "frame", "save_load", "e
     "fishing_result", "loot_pickup", "skill_learned", "skill_reset",
     "pet_summoned", "quest_dialogue", "journal_unlocked", "minigame_record",
     "boss_rush_event", "combat_damage", "weapon_draw",
-    "attack_hit", "kill", "just_action", "groggy_changed", "buff_applied", "buff_removed"};
-static_assert(std::size(events) == BSX_EVENT_BUFF_REMOVED + 1);
+    "attack_hit", "kill", "just_action", "groggy_changed", "buff_applied", "buff_removed", "interaction_request"};
+static_assert(std::size(events) == BSX_EVENT_INTERACTION_REQUEST + 1);
 int on(lua_State* L) {
     if (self(L).console) return luaL_error(L, "console subscriptions are disabled");
     std::size_t n;
@@ -1094,6 +1094,12 @@ void push_event(lua_State* L, const Event& e) {
         number(L, "uid", double(static_cast<uint32_t>(e.key >> 32)));
         number(L, "caster_key", double(static_cast<uint32_t>(e.key & 0xFFFFFFFFu)));
         lua_pushboolean(L, e.cur_bool0 ? 1 : 0); lua_setfield(L, -2, "is_player");
+        break;
+    case BSX_EVENT_INTERACTION_REQUEST:
+        number(L, "actor_key", e.actor_key);
+        number(L, "target_key", e.other_key);
+        number(L, "interaction_key", e.skill_key);
+        number(L, "route", e.stage);
         break;
     default: break;
     }

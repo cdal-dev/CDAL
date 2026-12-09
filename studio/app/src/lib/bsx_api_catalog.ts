@@ -478,6 +478,13 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "doc": "Payload BsxBuffEvent (Client buff apply/remove acknowledgement delivered on FRAME (Lua API 8+; Safe tier).): { actor_key, buff_key, skill_key, skill_level, buff_index, uid, caster_key, is_player }",
       "status": "preview",
       "statusNote": "Public Alpha reactive combat event (lua_api: 8); report trigger edge cases via the API issue reporter."
+    },
+    {
+      "name": "interaction_request",
+      "payload": "BsxInteractionRequestEvent",
+      "doc": "Payload BsxInteractionRequestEvent (Passive client interaction-preemption packet observed on ClientRequest::SendPacket and delivered on FRAME (Lua API 8+; Safe tier).): { actor_key, target_key, interaction_key, route }",
+      "status": "verified",
+      "statusNote": ""
     }
   ],
   "panels": [
@@ -24839,6 +24846,32 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         }
       ]
     },
+    "BsxInteractionRequestEvent": {
+      "base": "",
+      "doc": "Passive client interaction-preemption packet observed on ClientRequest::SendPacket and delivered on FRAME (Lua API 8+; Safe tier).",
+      "fields": [
+        {
+          "name": "actor_key",
+          "type": "integer",
+          "doc": "Requesting actor key (usually the controlled player)."
+        },
+        {
+          "name": "target_key",
+          "type": "integer",
+          "doc": "Target NPC or interactable actor key."
+        },
+        {
+          "name": "interaction_key",
+          "type": "integer",
+          "doc": "Interaction action key from the packet payload."
+        },
+        {
+          "name": "route",
+          "type": "integer",
+          "doc": "Packet route byte."
+        }
+      ]
+    },
     "BsxDefinitionEntry": {
       "base": "",
       "doc": "",
@@ -30521,7 +30554,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     "BsxRuleCondition": "[string, BsxRuleCompare, BsxRuleValue]|[string, 'absent'|'present'] # absent/present: whether a keyed table row exists",
     "BsxRuleSet": "[string, BsxRuleOperation, BsxRuleValue]|[string, 'cas', BsxRuleValue, BsxRuleValue]|[string, 'absent'|'present'|'remove'] # cas: {memory, \"cas\", new, expected}; remove: {\"#0[rcx].0\", \"remove\"} deletes a table row; copy16: {\"[rax+0x10]\", \"copy16\", \"buf[0x20]\"}",
     "BsxRuleReturn": "[string, BsxRuleValue]",
-    "BsxEventName": "'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'",
+    "BsxEventName": "'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'",
     "BsxTweenEase": "'linear'|'in_quad'|'out_quad'|'in_out_quad'|'in_cubic'|'out_cubic'|'in_out_cubic'|'smoothstep'",
     "BsxUiColorTarget": "'text'|'button'|'child_bg'|'frame_bg'|'header'|'text_disabled'|'button_hovered'|'button_active'|'header_hovered'|'header_active'|'border'",
     "BsxColor": "string|integer|{ [1]?: number, [2]?: number, [3]?: number, [4]?: number, r?: number, g?: number, b?: number, a?: number }",

@@ -146,6 +146,7 @@
 ---| '"Actor::SetFormationContextByte"'
 ---| '"Actor::TestGroggy"'
 ---| '"Actor::TestVoxelAtPosition"'
+---| '"ActorComponents::Ai"'
 ---| '"ActorComponents::CharacterControl"'
 ---| '"ActorComponents::Equipment"'
 ---| '"ActorComponents::Inventory"'
@@ -188,6 +189,7 @@
 ---| '"AerialManeuver::UpdateLoopCall"'
 ---| '"AerialManeuver::Update_ExtraStepFlagTest"'
 ---| '"AiDialogTextData::ReadBinary"'
+---| '"AiEvent::Construct"'
 ---| '"AllyGroupInfo::ReadBinary"'
 ---| '"AllyGroupInfoManager::sInstance"'
 ---| '"AmmoSave::ChanceLookup"'
@@ -491,6 +493,8 @@
 ---| '"ClientActorRegistry::Actors"'
 ---| '"ClientActorScope::Release"'
 ---| '"ClientActorScope::Release_Check"'
+---| '"ClientAiActorComponent::EnqueueEvent"'
+---| '"ClientAiActorComponent::RequestDialogue"'
 ---| '"ClientAttackActorComponent::HandleTargetResult"'
 ---| '"ClientAttackActorComponent::HandleTargetResult_Callee_Call"'
 ---| '"ClientAttackActorComponent::HandleTargetResult_Site"'
@@ -618,6 +622,7 @@
 ---| '"ClientRequest::DrainSendQueue"'
 ---| '"ClientRequest::EquipPacketKind"'
 ---| '"ClientRequest::Framework"'
+---| '"ClientRequest::InteractionPreemptionPacketKind"'
 ---| '"ClientRequest::SendDiscardItem"'
 ---| '"ClientRequest::SendPacket"'
 ---| '"ClientRequest::SendPacket_Site"'
@@ -4290,6 +4295,7 @@
 ---| '"pa::ClientAiActorComponent::Slot15_Callee_Site"'
 ---| '"pa::ClientAiActorComponent::Slot92_OwnerRead"'
 ---| '"pa::ClientAiActorComponent::Slot92_StatRootDeref"'
+---| '"pa::ClientAiActorComponent::vftable"'
 ---| '"pa::ClientAttackActorComponent::Slot40_Case0"'
 ---| '"pa::ClientAttackActorComponent::Slot72_Body"'
 ---| '"pa::ClientCharacterControlActorComponent::Destructor_Body"'
@@ -5249,6 +5255,7 @@ local ids = {
     ["Actor::SetFormationContextByte"] = "Actor::SetFormationContextByte",
     ["Actor::TestGroggy"] = "Actor::TestGroggy",
     ["Actor::TestVoxelAtPosition"] = "Actor::TestVoxelAtPosition",
+    ["ActorComponents::Ai"] = "ActorComponents::Ai",
     ["ActorComponents::CharacterControl"] = "ActorComponents::CharacterControl",
     ["ActorComponents::Equipment"] = "ActorComponents::Equipment",
     ["ActorComponents::Inventory"] = "ActorComponents::Inventory",
@@ -5291,6 +5298,7 @@ local ids = {
     ["AerialManeuver::UpdateLoopCall"] = "AerialManeuver::UpdateLoopCall",
     ["AerialManeuver::Update_ExtraStepFlagTest"] = "AerialManeuver::Update_ExtraStepFlagTest",
     ["AiDialogTextData::ReadBinary"] = "AiDialogTextData::ReadBinary",
+    ["AiEvent::Construct"] = "AiEvent::Construct",
     ["AllyGroupInfo::ReadBinary"] = "AllyGroupInfo::ReadBinary",
     ["AllyGroupInfoManager::sInstance"] = "AllyGroupInfoManager::sInstance",
     ["AmmoSave::ChanceLookup"] = "AmmoSave::ChanceLookup",
@@ -5594,6 +5602,8 @@ local ids = {
     ["ClientActorRegistry::Actors"] = "ClientActorRegistry::Actors",
     ["ClientActorScope::Release"] = "ClientActorScope::Release",
     ["ClientActorScope::Release_Check"] = "ClientActorScope::Release_Check",
+    ["ClientAiActorComponent::EnqueueEvent"] = "ClientAiActorComponent::EnqueueEvent",
+    ["ClientAiActorComponent::RequestDialogue"] = "ClientAiActorComponent::RequestDialogue",
     ["ClientAttackActorComponent::HandleTargetResult"] = "ClientAttackActorComponent::HandleTargetResult",
     ["ClientAttackActorComponent::HandleTargetResult_Callee_Call"] = "ClientAttackActorComponent::HandleTargetResult_Callee_Call",
     ["ClientAttackActorComponent::HandleTargetResult_Site"] = "ClientAttackActorComponent::HandleTargetResult_Site",
@@ -5721,6 +5731,7 @@ local ids = {
     ["ClientRequest::DrainSendQueue"] = "ClientRequest::DrainSendQueue",
     ["ClientRequest::EquipPacketKind"] = "ClientRequest::EquipPacketKind",
     ["ClientRequest::Framework"] = "ClientRequest::Framework",
+    ["ClientRequest::InteractionPreemptionPacketKind"] = "ClientRequest::InteractionPreemptionPacketKind",
     ["ClientRequest::SendDiscardItem"] = "ClientRequest::SendDiscardItem",
     ["ClientRequest::SendPacket"] = "ClientRequest::SendPacket",
     ["ClientRequest::SendPacket_Site"] = "ClientRequest::SendPacket_Site",
@@ -9393,6 +9404,7 @@ local ids = {
     ["pa::ClientAiActorComponent::Slot15_Callee_Site"] = "pa::ClientAiActorComponent::Slot15_Callee_Site",
     ["pa::ClientAiActorComponent::Slot92_OwnerRead"] = "pa::ClientAiActorComponent::Slot92_OwnerRead",
     ["pa::ClientAiActorComponent::Slot92_StatRootDeref"] = "pa::ClientAiActorComponent::Slot92_StatRootDeref",
+    ["pa::ClientAiActorComponent::vftable"] = "pa::ClientAiActorComponent::vftable",
     ["pa::ClientAttackActorComponent::Slot40_Case0"] = "pa::ClientAttackActorComponent::Slot40_Case0",
     ["pa::ClientAttackActorComponent::Slot72_Body"] = "pa::ClientAttackActorComponent::Slot72_Body",
     ["pa::ClientCharacterControlActorComponent::Destructor_Body"] = "pa::ClientCharacterControlActorComponent::Destructor_Body",

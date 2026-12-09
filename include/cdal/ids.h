@@ -5149,5 +5149,11 @@
 #define CDAL_ID_StatusComponent_ApplyStatValue 6282u /* function */
 #define CDAL_ID_ActionRestrictionOrderInfoManager_Lookup 6283u /* function */
 #define CDAL_ID_EffectEmitterInstance_InitRenderBucket 6284u /* function */
+#define CDAL_ID_pa_ClientAiActorComponent_vftable 6285u /* vtable */
+#define CDAL_ID_ActorComponents_Ai 6286u /* offset */
+#define CDAL_ID_ClientAiActorComponent_RequestDialogue 6287u /* function */
+#define CDAL_ID_ClientAiActorComponent_EnqueueEvent 6288u /* function */
+#define CDAL_ID_AiEvent_Construct 6289u /* function */
+#define CDAL_ID_ClientRequest_InteractionPreemptionPacketKind 6290u /* offset */
 
 #endif /* CDAL_IDS_H */

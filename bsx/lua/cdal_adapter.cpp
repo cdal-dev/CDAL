@@ -307,10 +307,14 @@ int seh_resolve_item_info_row(const ItemLookupEnv* env, uint16_t row, std::uintp
 }
 #ifdef CDAL_HAS_HOOKS
 // The plugin host and detour have process lifetime. Never unhook during DLL detach.
+namespace wave21_api {
+void on_send_packet_interaction(const std::uint8_t* packet, std::uint16_t bytes) noexcept;
+}
 cdal::hooks::FunctionHook<SendPacket>* sender_hook = nullptr;
 std::int32_t* sender_detour(void* framework, std::int32_t* out, std::uint32_t session,
                             const std::uint8_t* packet, std::uint16_t bytes,
                             std::uint8_t flag, std::uint16_t selector) {
+    wave21_api::on_send_packet_interaction(packet, bytes);
     return observe_send(sender_hook->original(), framework, out, session, packet, bytes, flag, selector);
 }
 bool observe_requests(void*, std::string& error) {
@@ -2578,6 +2582,9 @@ struct State {
     uint64_t last_container_refresh_ms = 0;
 
     // Wave B hooks & state
+    SRWLOCK cam_obs_lock = SRWLOCK_INIT;
+    bool cam_obs_attempted = false;
+    std::string cam_obs_error;
     WriteCameraPoseHook* cam_pose_hook = nullptr;
     ComposeCameraHook* compose_cam_hook = nullptr;
     CameraGetTransformHook* cam_get_xform_hook = nullptr;
@@ -8194,6 +8201,8 @@ void __cdecl field_time_tick_detour(void* mgr, float delta) {
     in_tick_drain = false;
 }
 
+bool ensure_camera_pose_observer(std::string& error);
+
 bool install_server_queue(void*, std::string& error) {
     if (state.initialized) return true;
     if (!cdal_build_matched()) { error = "server command queue requires exact game build match"; return false; }
@@ -9383,31 +9392,9 @@ bool install_server_queue(void*, std::string& error) {
     }
     (void)opt_off(cdal::ids::PartVisibilityContext::CharacterControl, state.off_partvis_char_ctrl);
     (void)opt_addr(cdal::ids::pa::IndexedStringA::sTable, state.addr_indexed_str_table);
-    if (!state.cam_pose_hook && cdal_build_supports(cdal::ids::ViewRenderer::WriteCameraPose, 0)) {
-        const auto addr = cdal_address(cdal::ids::ViewRenderer::WriteCameraPose);
-        if (addr) {
-            std::string why;
-            const auto orig = cdal::hooks::read_original(addr, 7, nullptr, &why);
-            if (orig.size() == 7 &&
-                orig[0] == 0x48 && orig[1] == 0x81 && orig[2] == 0xEC && orig[3] == 0x88 &&
-                orig[4] == 0x00 && orig[5] == 0x00 && orig[6] == 0x00) {
-                std::string h_err;
-                (void)publish_and_install(state.cam_pose_hook, cdal::ids::ViewRenderer::WriteCameraPose, &write_camera_pose_detour, "BSX.Lua.Server", h_err);
-            }
-        }
-    }
-    if (!state.compose_cam_hook && cdal_build_supports(cdal::ids::ViewRenderer::ComposeCamera, 0)) {
-        const auto addr = cdal_address(cdal::ids::ViewRenderer::ComposeCamera);
-        if (addr) {
-            std::string why;
-            const auto orig = cdal::hooks::read_original(addr, 7, nullptr, &why);
-            if (orig.size() == 7 &&
-                orig[0] == 0x48 && orig[1] == 0x8B && orig[2] == 0xC4 && orig[3] == 0x4C &&
-                orig[4] == 0x89 && orig[5] == 0x40 && orig[6] == 0x18) {
-                std::string h_err;
-                (void)publish_and_install(state.compose_cam_hook, cdal::ids::ViewRenderer::ComposeCamera, &compose_camera_detour, "BSX.Lua.Server", h_err);
-            }
-        }
+    {
+        std::string cam_err;
+        (void)ensure_camera_pose_observer(cam_err);
     }
     if (!state.cam_get_xform_hook && cdal_build_supports(cdal::ids::ICamera::GetTransform, 0)) {
         const auto addr = cdal_address(cdal::ids::ICamera::GetTransform);
@@ -10976,9 +10963,98 @@ float get_shop_price_scale(void*) {
     return state.shop_price_scale.load(std::memory_order_acquire);
 }
 
+bool ensure_camera_pose_observer(std::string& error) {
+    if (state.cam_pose_hook && state.compose_cam_hook) return true;
+    SrwExclusiveGuard guard(state.cam_obs_lock);
+    if (state.cam_obs_attempted && state.cam_pose_hook) return true;
+    if (state.cam_obs_attempted && !state.cam_pose_hook) {
+        error = state.cam_obs_error;
+        return false;
+    }
+    state.cam_obs_attempted = true;
+    if (!cdal_build_matched()) {
+        state.cam_obs_error = error = "camera pose observer requires an exact checked game build";
+        return false;
+    }
+    const auto opt_addr_if_zero = [&](uint32_t id, std::uintptr_t& out) {
+        if (!out && cdal_build_supports(id, 0)) {
+            out = cdal_address(id);
+        }
+    };
+    const auto opt_off_if_zero = [&](uint32_t id, std::uintptr_t& out) {
+        if (!out && cdal_build_supports(id, 0)) {
+            uint64_t v = 0;
+            if (cdal_value(id, &v) == CDAL_OK && v <= 0x10000) {
+                out = static_cast<std::uintptr_t>(v);
+            }
+        }
+    };
+    opt_addr_if_zero(cdal::ids::ViewRenderer::sInstance, state.addr_view_renderer);
+    opt_addr_if_zero(cdal::ids::WorldSystem::sInstance, state.addr_world_global);
+    opt_off_if_zero(cdal::ids::WorldSystem::ActorManager, state.off_world_actor_mgr);
+    opt_off_if_zero(cdal::ids::ClientActorManager::ControlledActor, state.off_mgr_controlled);
+    opt_addr_if_zero(cdal::ids::pa::ClientNormalInGameActor::vftable, state.vt_client_normal);
+    opt_addr_if_zero(cdal::ids::pa::ClientChildOnlyInGameActor::vftable, state.vt_client_child);
+    opt_off_if_zero(cdal::ids::Actor::Components, state.off_actor_components);
+    opt_off_if_zero(cdal::ids::ActorComponents::TransformSync, state.off_comp_tsync);
+    opt_addr_if_zero(cdal::ids::pa::ClientTransformSyncActorComponent::vftable, state.vt_client_tsync);
+    opt_off_if_zero(cdal::ids::CommonTransformSyncActorComponent::TransformSnapshot, state.off_tsync_snapshot);
+    opt_off_if_zero(cdal::ids::TransformSnapshot::RelativeFrame, state.off_tsync_rel_frame);
+
+    std::string h_err;
+    if (!state.cam_pose_hook && cdal_build_supports(cdal::ids::ViewRenderer::WriteCameraPose, 0)) {
+        const auto addr = cdal_address(cdal::ids::ViewRenderer::WriteCameraPose);
+        if (addr) {
+            std::string why;
+            const auto orig = cdal::hooks::read_original(addr, 7, nullptr, &why);
+            if (orig.size() == 7 &&
+                orig[0] == 0x48 && orig[1] == 0x81 && orig[2] == 0xEC && orig[3] == 0x88 &&
+                orig[4] == 0x00 && orig[5] == 0x00 && orig[6] == 0x00) {
+                (void)publish_and_install(state.cam_pose_hook, cdal::ids::ViewRenderer::WriteCameraPose, &write_camera_pose_detour, "BSX.Lua", h_err);
+            } else if (!why.empty()) {
+                h_err = why;
+            }
+        }
+    }
+    if (!state.compose_cam_hook && cdal_build_supports(cdal::ids::ViewRenderer::ComposeCamera, 0)) {
+        const auto addr = cdal_address(cdal::ids::ViewRenderer::ComposeCamera);
+        if (addr) {
+            std::string why;
+            const auto orig = cdal::hooks::read_original(addr, 7, nullptr, &why);
+            if (orig.size() == 7 &&
+                orig[0] == 0x48 && orig[1] == 0x8B && orig[2] == 0xC4 && orig[3] == 0x4C &&
+                orig[4] == 0x89 && orig[5] == 0x40 && orig[6] == 0x18) {
+                std::string comp_err;
+                (void)publish_and_install(state.compose_cam_hook, cdal::ids::ViewRenderer::ComposeCamera, &compose_camera_detour, "BSX.Lua", comp_err);
+            }
+        }
+    }
+    if (!state.cam_pose_hook) {
+        state.cam_obs_error = error = !h_err.empty() ? h_err : "camera pose ID unavailable on this build";
+        return false;
+    }
+    state.cam_obs_error.clear();
+    return true;
+}
+
+void reset_camera_pose_observer() noexcept {
+    state.main_camera_ptr.store(0, std::memory_order_release);
+    {
+        const uint64_t seq = state.cam_pose_seq.load(std::memory_order_relaxed);
+        state.cam_pose_seq.store(seq + 1u, std::memory_order_release);
+        state.cam_pose_valid.store(false, std::memory_order_release);
+        state.cam_pose_seq.store(seq + 2u, std::memory_order_release);
+    }
+    state.cam_dir_sign.store(1.0f, std::memory_order_release);
+    state.cam_dir_sign_locked.store(false, std::memory_order_release);
+    state.cam_has_proj.store(false, std::memory_order_release);
+    state.cam_proj_x.store(0.0f, std::memory_order_relaxed);
+    state.cam_proj_y.store(0.0f, std::memory_order_relaxed);
+}
+
 bool get_camera_pose(void*, CameraPoseSnapshot& out, std::string& error) {
     out = CameraPoseSnapshot{};
-    if (!state.initialized) { error = "server command queue not installed"; return false; }
+    if (!state.cam_pose_hook && !ensure_camera_pose_observer(error)) return false;
     if (!state.cam_pose_hook) { error = "camera pose ID unavailable on this build"; return false; }
     if (!read_camera_pose_atomics(out.x, out.y, out.z,
                                   out.fwd_x, out.fwd_y, out.fwd_z,
@@ -16232,9 +16308,11 @@ struct Wave21State {
     SRWLOCK ring_lock = SRWLOCK_INIT;
     SRWLOCK obs_lock = SRWLOCK_INIT;
     SRWLOCK dlg_lock = SRWLOCK_INIT;
-    bool attempted[17]{};
-    bool ready[17]{};
-    std::string err_cache[17]{};
+    bool attempted[18]{};
+    bool ready[18]{};
+    std::string err_cache[18]{};
+    std::atomic<bool> interaction_obs{false};
+    std::atomic<uint16_t> interaction_packet_kind{0};
     Wave21EventRecord ring[kRingCap]{};
     std::size_t head = 0;
     std::size_t count = 0;
@@ -16746,6 +16824,46 @@ int32_t* __cdecl buff_unapply_ack_detour(void* comp, int32_t* out_err, const voi
     return ret;
 }
 
+struct InteractionPacketPod {
+    uint32_t actor_key = 0;
+    uint32_t target_key = 0;
+    uint32_t interaction_key = 0;
+    uint8_t route = 0;
+};
+
+bool seh_parse_interaction_preemption(const std::uint8_t* packet, std::uint16_t bytes,
+                                      uint16_t expected_kind, InteractionPacketPod& out) noexcept {
+    if (!packet || bytes < 17u || expected_kind == 0u) return false;
+    __try {
+        uint16_t kind = 0, payload_size = 0;
+        std::memcpy(&kind, packet, 2);
+        if (kind != expected_kind) return false;
+        std::memcpy(&payload_size, packet + 3, 2);
+        if (payload_size < 12u || static_cast<uint32_t>(payload_size) + 5u > bytes) return false;
+        out.route = packet[2];
+        std::memcpy(&out.actor_key, packet + 5, 4);
+        std::memcpy(&out.target_key, packet + 9, 4);
+        std::memcpy(&out.interaction_key, packet + 13, 4);
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+void on_send_packet_interaction(const std::uint8_t* packet, std::uint16_t bytes) noexcept {
+    if (!g_w21.interaction_obs.load(std::memory_order_acquire)) return;
+    const uint16_t expected = g_w21.interaction_packet_kind.load(std::memory_order_relaxed);
+    InteractionPacketPod pod{};
+    if (!seh_parse_interaction_preemption(packet, bytes, expected, pod)) return;
+    Wave21EventRecord rec{};
+    rec.kind = Wave21EventKind::InteractionRequest;
+    rec.u32_a = pod.actor_key;
+    rec.u32_b = pod.target_key;
+    rec.u32_c = pod.interaction_key;
+    rec.b0 = pod.route;
+    push_event(rec);
+}
+
 template <typename HookT, typename FnT>
 bool try_install_prefix(uint32_t id, HookT*& slot, FnT detour,
                         const unsigned char* expected, std::size_t exp_len, std::string& err) {
@@ -16783,7 +16901,7 @@ bool try_install_prefix(uint32_t id, HookT*& slot, FnT detour,
 
 bool enable_wave21_event(void*, Wave21EventKind kind, std::string& error) {
     const auto idx = static_cast<std::size_t>(kind);
-    if (idx < 1 || idx > 16) { error = "unknown Wave 21 event kind"; return false; }
+    if (idx < 1 || idx > 17) { error = "unknown Wave 21 event kind"; return false; }
     SrwExclusiveGuard guard(g_w21.install_lock);
     if (g_w21.attempted[idx]) {
         error = g_w21.err_cache[idx];
@@ -16884,6 +17002,31 @@ bool enable_wave21_event(void*, Wave21EventKind kind, std::string& error) {
     case Wave21EventKind::BuffRemoved: {
         static constexpr unsigned char p[] = {0x48, 0x89, 0x5C, 0x24, 0x10, 0x48, 0x89, 0x74, 0x24, 0x18};
         ok = try_install_prefix(cdal::ids::ClientSkillActorComponent::UnapplyBuffAck, g_w21.buff_unapply_ack_hook, &buff_unapply_ack_detour, p, sizeof p, error);
+        break;
+    }
+    case Wave21EventKind::InteractionRequest: {
+        if (!cdal_build_matched()) {
+            error = "interaction_request requires an exact checked game build";
+            break;
+        }
+        if (!cdal_build_supports(cdal::ids::ClientRequest::SendPacket, 0) ||
+            !cdal_build_supports(cdal::ids::ClientRequest::InteractionPreemptionPacketKind, 0)) {
+            error = "interaction_request ID unavailable on this build";
+            break;
+        }
+        uint64_t pkt_kind = 0;
+        if (cdal_value(cdal::ids::ClientRequest::InteractionPreemptionPacketKind, &pkt_kind) != CDAL_OK ||
+            pkt_kind == 0 || pkt_kind > 0xFFFFu) {
+            error = "interaction_request packet kind unavailable";
+            break;
+        }
+        g_w21.interaction_packet_kind.store(static_cast<uint16_t>(pkt_kind), std::memory_order_relaxed);
+        if (!observe_requests(nullptr, error)) {
+            if (error.empty()) error = "failed to hook ClientRequest::SendPacket";
+            break;
+        }
+        g_w21.interaction_obs.store(true, std::memory_order_release);
+        ok = true;
         break;
     }
     }
@@ -18921,6 +19064,7 @@ Requirements cdal_requirements() {
         blood_physics_runtime::reset();
         ui_state_observer::reset();
         audio_api::reset();
+        server_queue::reset_camera_pose_observer();
     };
     out.set_camera_distance_scale = +[](void*, float scale, std::string& error) {
         return camera_input_runtime::set_distance_scale(scale, error);

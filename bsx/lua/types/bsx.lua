@@ -256,6 +256,12 @@
 ---@field caster_key integer # Caster actor key (+0x14).
 ---@field is_player boolean # True when actor_key matches the controlled player.
 
+---@class BsxInteractionRequestEvent # Passive client interaction-preemption packet observed on ClientRequest::SendPacket and delivered on FRAME (Lua API 8+; Safe tier).
+---@field actor_key integer # Requesting actor key (usually the controlled player).
+---@field target_key integer # Target NPC or interactable actor key.
+---@field interaction_key integer # Interaction action key from the packet payload.
+---@field route integer # Packet route byte.
+
 ---@class BsxDefinitionEntry
 ---@field row integer # Cache ordinal.
 ---@field key integer # Serialized key, distinct from row.
@@ -421,7 +427,7 @@
 ---@field entry? boolean # With after = true: walk when the function is entered, after before; set runs at return.
 ---@field set BsxRuleSet[] # Operations per element; @ is the element's address ([@+0x10].u32). A false check step skips to the next element; a failed change with stop_on_failure stops the walk, the rest of set and jump/ret. Shares the 32 operations with before and set.
 
----@alias BsxEventName 'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'
+---@alias BsxEventName 'plugins_loaded'|'frame'|'save_load'|'equip'|'unequip'|'save_loaded'|'equip_applied'|'unequip_applied'|'world_ready'|'title_screen'|'load_request'|'weapon_swap'|'quick_slot_use'|'quick_slot_use_after'|'stat_change'|'save_load_after'|'equip_after'|'unequip_after'|'load_request_after'|'weapon_swap_after'|'movie_after'|'battle_state_after'|'movie'|'battle_state'|'key'|'gamepad'|'hit'|'death'|'revive'|'zone_changed'|'weather_changed'|'fishing_result'|'loot_pickup'|'skill_learned'|'skill_reset'|'pet_summoned'|'quest_dialogue'|'journal_unlocked'|'minigame_record'|'boss_rush_event'|'combat_damage'|'weapon_draw'|'attack_hit'|'kill'|'just_action'|'groggy_changed'|'buff_applied'|'buff_removed'|'interaction_request'
 
 ---@class CdalRule # Native Lua API 3; removed on stop, error or reload. Methods return true or nil and a reason.
 local rule = {}
@@ -1433,6 +1439,7 @@ bsx.draw = {}
 ---@overload fun(event: 'groggy_changed', callback: fun(e: BsxGroggyChangedEvent)): BsxHandle?
 ---@overload fun(event: 'buff_applied', callback: fun(e: BsxBuffEvent)): BsxHandle?
 ---@overload fun(event: 'buff_removed', callback: fun(e: BsxBuffEvent)): BsxHandle?
+---@overload fun(event: 'interaction_request', callback: fun(e: BsxInteractionRequestEvent)): BsxHandle?
 ---@param event BsxEventName
 ---@param callback fun(e: any)
 ---@return BsxHandle? handle # Returned on Lua API 4+; nothing on API 1..3.

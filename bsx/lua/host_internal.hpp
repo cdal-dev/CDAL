@@ -101,8 +101,9 @@ constexpr uint32_t BSX_EVENT_JUST_ACTION = BSX_EVENT_WEAPON_DRAW + 3u;
 constexpr uint32_t BSX_EVENT_GROGGY_CHANGED = BSX_EVENT_WEAPON_DRAW + 4u;
 constexpr uint32_t BSX_EVENT_BUFF_APPLIED = BSX_EVENT_WEAPON_DRAW + 5u;
 constexpr uint32_t BSX_EVENT_BUFF_REMOVED = BSX_EVENT_WEAPON_DRAW + 6u;
+constexpr uint32_t BSX_EVENT_INTERACTION_REQUEST = BSX_EVENT_BUFF_REMOVED + 1u;
 constexpr uint32_t BSX_EVENT_API8_FIRST = BSX_EVENT_ATTACK_HIT;
-constexpr uint32_t BSX_EVENT_API8_LAST = BSX_EVENT_BUFF_REMOVED;
+constexpr uint32_t BSX_EVENT_API8_LAST = BSX_EVENT_INTERACTION_REQUEST;
 class DevBridge;
 struct AudioRuntime;
 struct Runtime;
@@ -314,6 +315,22 @@ struct Runtime {
     std::vector<BusSubscription> bus_subs;
     std::vector<BusMessage> bus_queue;
     std::vector<BusProvider> bus_providers;
+    struct NativeBusOutbound {
+        std::string topic;
+        std::string json;
+    };
+    struct NativeBusSub {
+        uint64_t id = 0;
+        std::string filter;
+        bool is_prefix = false;
+        std::deque<NativeBusOutbound> pending;
+        uint64_t dropped = 0;
+    };
+    std::mutex native_bus_mutex;
+    std::vector<BusMessage> native_bus_inbound;
+    std::vector<NativeBusSub> native_bus_subs;
+    uint64_t next_native_bus_sub_id = 1;
+    bsx_lua_bus_service_v1 bus_api{};
     unsigned bus_call_depth = 0;
     struct ModExport { Script* script = nullptr; uint64_t generation = 0; uint64_t id = 0; std::string name; int ref = LUA_NOREF; };
     std::vector<ModExport> mod_exports;
@@ -713,6 +730,7 @@ struct Runtime {
     void init_ui_service();
     void init_approval_service();
     void init_conflicts_service();
+    void init_bus_service();
     void init_settings_service();
     void init_world_service();
     void run_console();

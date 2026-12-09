@@ -695,6 +695,7 @@ const char* lua_event_phase(uint32_t type) noexcept {
     case BSX_EVENT_GROGGY_CHANGED: return "groggy_changed";
     case BSX_EVENT_BUFF_APPLIED: return "buff_applied";
     case BSX_EVENT_BUFF_REMOVED: return "buff_removed";
+    case BSX_EVENT_INTERACTION_REQUEST: return "interaction_request";
     default: return "event";
     }
 }
@@ -911,6 +912,7 @@ const char* spy_event_name(uint32_t type) noexcept {
     case BSX_EVENT_GROGGY_CHANGED: return "groggy_changed";
     case BSX_EVENT_BUFF_APPLIED: return "buff_applied";
     case BSX_EVENT_BUFF_REMOVED: return "buff_removed";
+    case BSX_EVENT_INTERACTION_REQUEST: return "interaction_request";
     default: return nullptr;
     }
 }
@@ -1050,6 +1052,10 @@ std::string format_event_spy_summary(const Event& ev) {
         std::snprintf(buf, sizeof buf, "actor=%u buff=%u skill=%u uid=%llu",
                       ev.actor_key, ev.argument, ev.skill_key, static_cast<unsigned long long>(ev.key >> 32));
         return buf;
+    case BSX_EVENT_INTERACTION_REQUEST:
+        std::snprintf(buf, sizeof buf, "actor=%u target=%u inter=%u route=%u",
+                      ev.actor_key, ev.other_key, ev.skill_key, unsigned(ev.stage));
+        return buf;
     case BSX_EVENT_MOVIE:
     case BSX_EVENT_MOVIE_AFTER:
         return ev.path[0] ? std::string(ev.path.data()) : std::string("movie");
@@ -1079,6 +1085,7 @@ Runtime::Runtime(const bsx_interface& a, std::filesystem::path p, Requirements r
     init_approval_service();
     load_hook_overrides(*this);
     init_conflicts_service();
+    init_bus_service();
     refresh_conflicts_snapshot(*this);
     init_settings_service();
     init_world_service();
@@ -7015,7 +7022,7 @@ void poll_env_events(Runtime& r) {
         for (std::size_t i = 0; i < got; ++i) {
             const auto& rec = recs[i];
             const auto kind_idx = static_cast<uint32_t>(rec.kind);
-            if (kind_idx < 1 || kind_idx > 16) continue;
+            if (kind_idx < 1 || kind_idx > 17) continue;
             Event ev{};
             ev.type = (kind_idx <= 10u)
                 ? (BSX_EVENT_WAVE21_FIRST + (kind_idx - 1u))
@@ -7117,6 +7124,12 @@ void poll_env_events(Runtime& r) {
                 ev.signed_b = rec.i32_b;
                 ev.key = rec.u64_a;
                 ev.cur_bool0 = rec.b0 != 0;
+                break;
+            case Wave21EventKind::InteractionRequest:
+                ev.actor_key = rec.u32_a;
+                ev.other_key = rec.u32_b;
+                ev.skill_key = rec.u32_c;
+                ev.stage = rec.b0;
                 break;
             }
             r.record_event_spy(ev);
@@ -7231,6 +7244,7 @@ bsx_lua_textures_service_v1* Host::textures_service() { return &impl_->textures_
 bsx_lua_approval_service_v1* Host::approval_service() { return &impl_->approval_api; }
 bsx_lua_approval_service_v2* Host::approval_v2_service() { return &impl_->approval_v2_api; }
 bsx_lua_conflicts_service_v1* Host::conflicts_service() { return &impl_->conflicts_api; }
+bsx_lua_bus_service_v1* Host::bus_service() { return &impl_->bus_api; }
 bsx_lua_settings_service_v1* Host::settings_service() { return &impl_->settings_api; }
 bsx_world_service_v1* Host::world_service() { return &impl_->world_api; }
 bool Host::start() { return impl_->start(); }

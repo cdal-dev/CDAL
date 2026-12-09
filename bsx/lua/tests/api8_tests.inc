@@ -7,7 +7,7 @@ void api8_tests(const fs::path& root) {
         assert(game.render == nil)
         assert(game.ui.state == nil)
         assert(game.stats.find_by_name == nil)
-        for _, ev in ipairs({'attack_hit', 'kill', 'just_action', 'groggy_changed', 'buff_applied', 'buff_removed'}) do
+        for _, ev in ipairs({'attack_hit', 'kill', 'just_action', 'groggy_changed', 'buff_applied', 'buff_removed', 'interaction_request'}) do
             local ok, err = pcall(bsx.on, ev, function() end)
             assert(not ok and tostring(err):find('Lua API 8'), ev)
         end
@@ -58,6 +58,10 @@ void api8_tests(const fs::path& root) {
         bsx.on('buff_removed', function(e)
             assert(e.actor_key == 1001 and e.buff_key == 55 and e.uid == 777)
             saw.buff_removed = true
+        end)
+        bsx.on('interaction_request', function(e)
+            assert(e.actor_key == 1001 and e.target_key == 2002 and e.interaction_key == 42 and e.route == 1)
+            saw.interaction_request = true
         end)
 
         bsx.on('world_ready', function()
@@ -151,7 +155,8 @@ void api8_tests(const fs::path& root) {
 
         bsx.on('frame', function()
             if saw.world_ok and saw.attack_hit and saw.kill and saw.just_action and
-               saw.groggy_changed and saw.buff_applied and saw.buff_removed then
+               saw.groggy_changed and saw.buff_applied and saw.buff_removed and
+               saw.interaction_request then
                 bsx.log('api8_all_verified')
             end
         end)
@@ -338,6 +343,8 @@ void api8_tests(const fs::path& root) {
         } else if (kind == Wave21EventKind::BuffApplied || kind == Wave21EventKind::BuffRemoved) {
             r.u32_a = 1001u; r.u32_b = 55u; r.u32_c = 0u; r.i32_a = 1; r.i32_b = 0;
             r.u64_a = (777ULL << 32) | 1001ULL; r.b0 = 1;
+        } else if (kind == Wave21EventKind::InteractionRequest) {
+            r.u32_a = 1001u; r.u32_b = 2002u; r.u32_c = 42u; r.b0 = 1u;
         }
         s.evs.push_back(r);
         return true;

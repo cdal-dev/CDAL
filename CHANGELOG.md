@@ -4,6 +4,12 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- **NPC dialogue IDs (`6285`-`6290`), `BSX.Lua.Bus/1`, Safe-tier camera pose, and `interaction_request` (`BSX.Lua.dll`, `db/`)**:
+  - Added 6 game-code-proven CDAL IDs (`pa::ClientAiActorComponent::vftable` `6285`, `ActorComponents::Ai` `6286`, `ClientAiActorComponent::RequestDialogue` `6287`, `ClientAiActorComponent::EnqueueEvent` `6288`, `AiEvent::Construct` `6289`, `ClientRequest::InteractionPreemptionPacketKind` `6290`) and clarified `pa::InteractionInfoManager::Slot8_Callee` (`2754`).
+  - Added public `"BSX.Lua.Bus/1"` (`bsx_lua_bus_service_v1` in `bsx/include/bsx/lua_service.h`) for thread-safe bidirectional JSON messaging between C/C++ plugins or `.asi` mods (`bsx_get_service`) and Lua `bsx.bus` (`subscribe` with exact or `<prefix>.*` filters, `emit_json`, `poll`, `unsubscribe`).
+  - Extracted read-only camera pose hook installation into `ensure_camera_pose_observer` / `reset_camera_pose_observer` so Safe-tier scripts using `game.camera.pose()`, `game.camera.world_to_screen()`, and `game.actors.screen_bounds()` work with default `[Lua] ServerCommands=0`.
+  - Added Safe-tier `interaction_request` Lua event (`bsx.on("interaction_request", fn)`, `lua_api: 8+`), passively decoding interaction-preemption packets observed on `ClientRequest::SendPacket` (`335`) via `ClientRequest::InteractionPreemptionPacketKind` (`6290`).
+
 ## 0.8.2
 
 CDAL 0.8.2 brings **CDAL Studio 0.8.2** (`CDAL-Studio-v0.8.2-setup.exe`, including the local **Last game run** view), **C API 9** (`cdal_feature_error`, `Game::Update` frame-counter hang detection), **115 new IDs** (`6170`-`6284`, plus 72 classified `Unclassified::` IDs and 392 hardened vtable fallbacks), and **BSX 0.5.0 / BSX Lua 0.5.0 / BSX Overlay 0.5.0** (`CDAL-BSX-v0.8.2.zip`: Lua API 9 TPS camera/gamepad, native HUD, blood/gore, destruction, Havok powers, ragdoll/combat controls, prop & actor spawners, `tweaks.json` v6, public `bsx/include/bsx/{lua_service,external_menu}.h` with drainable `"BSX.ExternalMenu.Host/1"`, Overlay **Pin & Play**, and `havok_physics_ragdoll_blood`).

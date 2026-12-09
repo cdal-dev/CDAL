@@ -498,6 +498,10 @@ public:
     }
 
 private:
+    const wchar_t* pipe_name() const {
+        return rt_.limits.dev_bridge_pipe.empty() ? kPipeName : rt_.limits.dev_bridge_pipe.c_str();
+    }
+
     void close_events() {
         if (io_event_) { ::CloseHandle(io_event_); io_event_ = nullptr; }
         if (stop_event_) { ::CloseHandle(stop_event_); stop_event_ = nullptr; }
@@ -1091,7 +1095,7 @@ private:
                 (first_instance ? FILE_FLAG_FIRST_PIPE_INSTANCE : 0u);
             first_instance = false;
             const HANDLE pipe = ::CreateNamedPipeW(
-                kPipeName,
+                pipe_name(),
                 open_mode,
                 PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
                 kMaxInstances,
@@ -1191,7 +1195,11 @@ std::unique_ptr<DevBridge> start_dev_bridge(Runtime& rt) {
         rt.log(BSX_LOG_WARN, "BSX Lua DevBridge disabled: " + err);
         return nullptr;
     }
-    rt.log(BSX_LOG_INFO, "BSX Lua DevBridge listening on \\\\.\\pipe\\BSX.Lua.DevBridge.v1 (DevMode=1)");
+    if (rt.limits.dev_bridge_pipe.empty()) {
+        rt.log(BSX_LOG_INFO, "BSX Lua DevBridge listening on \\\\.\\pipe\\BSX.Lua.DevBridge.v1 (DevMode=1)");
+    } else {
+        rt.log(BSX_LOG_INFO, "BSX Lua DevBridge listening on custom pipe (DevMode=1)");
+    }
     return bridge;
 }
 }  // namespace bsx::lua

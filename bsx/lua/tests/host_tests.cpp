@@ -1739,6 +1739,7 @@ int main(int argc, char** argv) {
         }
         else if (which == "api8") api8_tests(root);
         else if (which == "api9") api9_tests(root);
+        else if (which == "bus_service") bus_service_tests(root);
         else if (which == "config") configs(root);
         else if (which == "reload") reload(root);
         else if (which == "debounce") debounce(root);

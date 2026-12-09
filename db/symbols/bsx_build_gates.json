@@ -914,6 +914,70 @@
         {"pattern": "48 8B 8F ?? ?? ?? ?? 48 8B 01 FF 50 18 48 8B D0 48 8D 4D ?? E8 ?? ?? ?? ?? 48 8D 55 ??", "ops": ["read u32 3"], "source": "CDAL, from the game's code alone on 1.0.0.3732 (game-code proof 2026-11-20)"}
       ],
       "game_code": {"signature": 1, "how": "The function referencing ::pa::gameClientScript::createPlayerCameraComponentScript stores the resulting script at [RDI+0x370]. At 0xD91F68/0xD929B8 it reads that member into RCX and calls the script vtable at +0x18.", "checked_builds": ["1.0.0.3732"], "agreed_runs": 2}
+    },
+    {
+      "id": 6290,
+      "name": "ClientRequest::InteractionPreemptionPacketKind",
+      "kind": "offset",
+      "found_by": "cdal",
+      "description": "Packet kind (uint16_t at packet+0) serialized by ClientRequest::BuildInteractionPreemption (ID 669) before calling ClientRequest::SendPacket (ID 335). Payload starts at packet+5 ([u32 actor_key][u32 target_key][u32 interaction_key]..., payload_size at packet+3, route at packet+2). Value is 0xA51 on 1.0.0.3840 and 1.0.0.3850 (0xA52 on 1.0.0.3732). Checked offline by RTTI/disassembly on 1.0.0.3840 and 1.0.0.3850; no in-game validation.",
+      "seen_in": [
+        "BSX"
+      ],
+      "signatures": [
+        {
+          "pattern": "rtti .?AVClientInteractionActorComponent@pa@@",
+          "ops": [
+            "ptr 0x180",
+            "find_in_func 4C 8D 44 24 ?? 48 8B 4C 24 ?? E8 ?? ?? ?? ?? ?? 8B 4E 08",
+            "add 0xa",
+            "rip 1 5",
+            "call",
+            "find_in_func FF 90 68 01 00 00 3C FF 74 ?? B9 ?? ?? 00 00 66 89 4D 90 88 45 92",
+            "add 10",
+            "expect B9 ?? ?? 00 00 66 89 4D 90",
+            "read u32 1"
+          ],
+          "source": "CDAL game-code RTTI/disasm (1.0.0.3840, 1.0.0.3850)"
+        },
+        {
+          "pattern": "48 89 ?? 24 20 4C 8D 4D ?? 4C 8D 44 24 50 48 8B 4C 24 60 E8 ?? ?? ?? ?? ?? 8B 4E 08 48 8B 01 FF 90 78 01 00 00 84 C0",
+          "ops": [
+            "add 19",
+            "call",
+            "call",
+            "add 0x1D5",
+            "expect B9 ?? ?? 00 00 66 89 4D 90",
+            "read u32 1"
+          ],
+          "source": "CDAL game-code fallback (1.0.0.3850)"
+        },
+        {
+          "pattern": "48 89 ?? 24 20 4C 8D 4D ?? 4C 8D 44 24 50 48 8B 4C 24 60 E8 ?? ?? ?? ?? ?? 8B 4E 08 48 8B 01 FF 90 78 01 00 00 84 C0",
+          "ops": [
+            "add 19",
+            "call",
+            "call",
+            "add 0x1D2",
+            "expect B9 ?? ?? 00 00 66 89 4D 90",
+            "read u32 1"
+          ],
+          "source": "CDAL game-code fallback (1.0.0.3840)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ClientInteractionActorComponent primary slot 48 (+0x180, RequestPreemption) calls BuildInteractionPreemption (ID 669), whose jmp body loads the u16 packet kind into ecx before storing it at [rbp-0x70] and calling ClientRequest::SendPacket (ID 335); extracts 0xA51 on 1.0.0.3840 and 1.0.0.3850.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "cdal rtti",
+          "cdal disasm"
+        ]
+      }
     }
   ]
 }

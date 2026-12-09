@@ -22,6 +22,138 @@
         }
       ],
       "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched ActorTargetState::ContainsAggroKey prologue acquiring the owner's read lock and stepping into the +0x120/+0x130 0x14-byte-stride aggro buckets. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+    },
+    {
+      "id": 6285,
+      "name": "pa::ClientAiActorComponent::vftable",
+      "kind": "vtable",
+      "description": "Primary MSVC virtual function table of pa::ClientAiActorComponent at [[actor + Actor::Components] + ActorComponents::Ai]. Slot 51 (+0x198) is EnqueueEvent (ID 6288); slot 94 (+0x2F0) is RequestDialogue (ID 6287). Checked offline by RTTI on 1.0.0.3840 (0x5B57D90) and 1.0.0.3850 (0x5B57D80); no in-game validation. Used by Parley - NPC Dialogue Framework (byte pattern).",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVClientAiActorComponent@pa@@",
+          "ops": [],
+          "source": "CDAL game-code RTTI (1.0.0.3840, 1.0.0.3850)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "MSVC RTTI primary offset-0 vtable for .?AVClientAiActorComponent@pa@@ on 1.0.0.3840 and 1.0.0.3850; ClientFrameEventShowAIDialog slot 1 and ClientFrameEventAIEvent slot 1 both dispatch through [[actor+0x68]+0x58] onto this vtable.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "cdal rtti",
+          "cdal disasm"
+        ]
+      }
+    },
+    {
+      "id": 6287,
+      "name": "ClientAiActorComponent::RequestDialogue",
+      "kind": "function",
+      "description": "Virtual slot 94 (+0x2F0) on pa::ClientAiActorComponent::vftable (ID 6285), called by ClientFrameEventShowAIDialog slot 1 ([rax+0x2F0]) as fn(ClientAiActorComponent* rcx, uint16_t dialog_type dx, uint16_t param r8w, uint64_t r9) where r9 is 0 and dialog_type indexes AIDialogTypeInfo. On 1.0.0.3840 and 1.0.0.3850 the entry at 0xA81370 is a protector VM jmp (E9), so re-verify slot 94 from ClientFrameEventShowAIDialog slot 1 after patches. Thread safety and lifetime are not established in game. Checked offline on 1.0.0.3840 and 1.0.0.3850; no in-game validation. Used by Parley - NPC Dialogue Framework (byte pattern).",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVClientAiActorComponent@pa@@",
+          "ops": [
+            "ptr 0x2F0",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL game-code RTTI/disasm (1.0.0.3840, 1.0.0.3850)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ClientFrameEventShowAIDialog slot 1 calls [vtable+0x2F0] (slot 94) on [[actor+0x68]+0x58]; slot 94 of .?AVClientAiActorComponent@pa@@ holds 0xA81370 (protector VM jump E9) on 1.0.0.3840 and 1.0.0.3850.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "cdal rtti",
+          "cdal disasm"
+        ]
+      }
+    },
+    {
+      "id": 6288,
+      "name": "ClientAiActorComponent::EnqueueEvent",
+      "kind": "function",
+      "description": "Virtual slot 51 (+0x198) on pa::ClientAiActorComponent::vftable (ID 6285), also called directly by ClientFrameEventAIEvent slot 1. Queues a constructed AI event onto the component using GameClock::GetMilliseconds (ID 333) plus the delay_ms argument: void* fn(ClientAiActorComponent* rcx, void* out_result rdx, uint64_t delay_ms r8, const void* ai_event r9, uint8_t flag [rsp+0x28]). Thread safety and caller lock requirements are not established in game. Checked offline on 1.0.0.3840 and 1.0.0.3850; no in-game validation. Used by Parley - NPC Dialogue Framework (byte pattern).",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVClientAiActorComponent@pa@@",
+          "ops": [
+            "ptr 0x198",
+            "expect 48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18"
+          ],
+          "source": "CDAL game-code RTTI/disasm (1.0.0.3840, 1.0.0.3850)"
+        },
+        {
+          "pattern": "rtti .?AVClientFrameEventAIEvent@pa@@",
+          "ops": [
+            "ptr 0x8",
+            "find_in_func C6 44 24 20 00 4C 8D 8C 24 ?? ?? ?? ?? 45 33 C0 48 8D 94 24 ?? ?? ?? ?? E8",
+            "add 24",
+            "call",
+            "expect 48 89 5C 24 08 48 89 6C 24 10"
+          ],
+          "source": "CDAL game-code caller anchor (1.0.0.3840, 1.0.0.3850)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Slot 51 (+0x198) of .?AVClientAiActorComponent@pa@@ holds 0xA7F990 on 1.0.0.3840 and 1.0.0.3850, which calls GameClock::GetMilliseconds (ID 333) and is also called directly by ClientFrameEventAIEvent slot 1 after AiEvent::Construct.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "cdal rtti",
+          "cdal disasm"
+        ]
+      }
+    },
+    {
+      "id": 6289,
+      "name": "AiEvent::Construct",
+      "kind": "function",
+      "description": "Constructs an AI event record from an event key {u32 index_init, u32 hash, u32 tail}: void* fn(void* out_event rcx, const void* event_key rdx). Copies hash/tail, resolves the key into the resolved event index at out_event+0xC (0xFFFF if unknown), and initializes default fields. Called directly by ClientFrameEventAIEvent slot 1 right after ID 2754 (pa::InteractionInfoManager::Slot8_Callee) and ID 2718 (pa::AIEventTableInfoManager::Slot8_Callee). Checked offline on 1.0.0.3840 (0x19E90A0) and 1.0.0.3850 (0x19E8F90); no in-game validation. Used by Parley - NPC Dialogue Framework (byte pattern).",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVClientFrameEventAIEvent@pa@@",
+          "ops": [
+            "ptr 0x8",
+            "find_in_func 48 8D 54 24 30 48 8D 8C 24 C0 01 00 00 E8",
+            "add 13",
+            "call",
+            "expect 40 53 48 83 EC 30 C7 01 FF FF 00 00"
+          ],
+          "source": "CDAL game-code RTTI/caller anchor (1.0.0.3840, 1.0.0.3850)"
+        },
+        {
+          "pattern": "40 53 48 83 EC ?? C7 01 FF FF 00 00 48 8B D9 8B 42 08 89 41 08 8B 42 04 89 41 04 48 83 C1 0C",
+          "ops": [],
+          "source": "CDAL game-code prologue fallback (1.0.0.3840, 1.0.0.3850)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ClientFrameEventAIEvent primary slot 1 (+0x8) calls ID 2754, ID 2718, and then this constructor with lea rdx, [rsp+0x30] and lea rcx, [rsp+0x1C0]; resolves to 0x19E90A0 on 1.0.0.3840 and 0x19E8F90 on 1.0.0.3850.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "cdal rtti",
+          "cdal disasm"
+        ]
+      }
     }
   ]
 }

@@ -71,13 +71,13 @@
    "build": "1.0.0.3840",
    "pe_timestamp": "0x6B07E5E9",
    "size_of_image": "0x13D05000",
-   "values": 4801
+   "values": 4807
   },
   {
    "build": "1.0.0.3850",
    "pe_timestamp": "0x6B0D18E9",
    "size_of_image": "0x142F3000",
-   "values": 4918
+   "values": 4924
   }
  ],
  "ids": [
@@ -150581,7 +150581,7 @@
    "kind": "function",
    "area": "mod_gaps",
    "retired": false,
-   "description": "A function (called from pa::InteractionInfoManager::Slot8 (83 callers in all)). Used by Spouse Overhaul (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.",
+   "description": "A function (called from pa::InteractionInfoManager::Slot8 (83 callers in all)). Used by Spouse Overhaul (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. Also called by ClientFrameEventAIEvent slot 1 as the table-key tail lookup (uint32_t fn(uint32_t hash)) immediately before AiEvent::Construct (ID 6289).",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -385586,6 +385586,412 @@
     "1.0.0.3840": null,
     "1.0.0.3850": {
      "value": "0x342CFE0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6285,
+   "name": "pa::ClientAiActorComponent::vftable",
+   "cpp": "cdal::ids::pa::ClientAiActorComponent::vftable",
+   "c": "CDAL_ID_pa_ClientAiActorComponent_vftable",
+   "kind": "vtable",
+   "area": "ai_aggro",
+   "retired": false,
+   "description": "Primary MSVC virtual function table of pa::ClientAiActorComponent at [[actor + Actor::Components] + ActorComponents::Ai]. Slot 51 (+0x198) is EnqueueEvent (ID 6288); slot 94 (+0x2F0) is RequestDialogue (ID 6287). Checked offline by RTTI on 1.0.0.3840 (0x5B57D90) and 1.0.0.3850 (0x5B57D80); no in-game validation. Used by Parley - NPC Dialogue Framework (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Parley - NPC Dialogue Framework"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "MSVC RTTI primary offset-0 vtable for .?AVClientAiActorComponent@pa@@ on 1.0.0.3840 and 1.0.0.3850; ClientFrameEventShowAIDialog slot 1 and ClientFrameEventAIEvent slot 1 both dispatch through [[actor+0x68]+0x58] onto this vtable.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850"
+    ],
+    "agreed_runs": 1,
+    "tools": [
+     "cdal rtti",
+     "cdal disasm"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "rtti .?AVClientAiActorComponent@pa@@",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x5B57D90",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x5B57D80",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6286,
+   "name": "ActorComponents::Ai",
+   "cpp": "cdal::ids::ActorComponents::Ai",
+   "c": "CDAL_ID_ActorComponents_Ai",
+   "kind": "offset",
+   "area": "actor",
+   "retired": false,
+   "description": "Pointer member inside the actor component table ([actor + Actor::Components]) holding pa::ClientAiActorComponent* (vtable ID 6285). Value 0x58 on 1.0.0.3840 and 1.0.0.3850, read directly by ClientFrameEventShowAIDialog slot 1 (mov rax, [rcx+0x68]; mov rcx, [rax+0x58]; call [vtable+0x2F0]) and ClientFrameEventAIEvent slot 1. Checked offline on 1.0.0.3840 and 1.0.0.3850; no in-game validation. Used by Parley - NPC Dialogue Framework (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Parley - NPC Dialogue Framework"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "ClientFrameEventShowAIDialog primary slot 1 (+0x8) loads [rcx+0x68] (Actor::Components), then [rax+offset] for the AI actor component before calling slot 94 (+0x2F0); extracts 0x58 on 1.0.0.3840 and 1.0.0.3850.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850"
+    ],
+    "agreed_runs": 1,
+    "tools": [
+     "cdal rtti",
+     "cdal disasm"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "rtti .?AVClientFrameEventShowAIDialog@pa@@",
+     "ops": [
+      "ptr 0x8",
+      "find_in_func 48 8B 41 68 48 8B 48 ?? 48 8B 01 FF 90",
+      "add 4",
+      "expect 48 8B 48 ?? 48 8B 01",
+      "read u8 3"
+     ]
+    },
+    {
+     "pattern": "rtti .?AVClientFrameEventShowAIDialog@pa@@",
+     "ops": [
+      "ptr 0x8",
+      "add 0x25",
+      "expect 48 8B 48 ?? 48 8B 01",
+      "read u8 3"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x58",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x58",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6287,
+   "name": "ClientAiActorComponent::RequestDialogue",
+   "cpp": "cdal::ids::ClientAiActorComponent::RequestDialogue",
+   "c": "CDAL_ID_ClientAiActorComponent_RequestDialogue",
+   "kind": "function",
+   "area": "ai_aggro",
+   "retired": false,
+   "description": "Virtual slot 94 (+0x2F0) on pa::ClientAiActorComponent::vftable (ID 6285), called by ClientFrameEventShowAIDialog slot 1 ([rax+0x2F0]) as fn(ClientAiActorComponent* rcx, uint16_t dialog_type dx, uint16_t param r8w, uint64_t r9) where r9 is 0 and dialog_type indexes AIDialogTypeInfo. On 1.0.0.3840 and 1.0.0.3850 the entry at 0xA81370 is a protector VM jmp (E9), so re-verify slot 94 from ClientFrameEventShowAIDialog slot 1 after patches. Thread safety and lifetime are not established in game. Checked offline on 1.0.0.3840 and 1.0.0.3850; no in-game validation. Used by Parley - NPC Dialogue Framework (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Parley - NPC Dialogue Framework"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "ClientFrameEventShowAIDialog slot 1 calls [vtable+0x2F0] (slot 94) on [[actor+0x68]+0x58]; slot 94 of .?AVClientAiActorComponent@pa@@ holds 0xA81370 (protector VM jump E9) on 1.0.0.3840 and 1.0.0.3850.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850"
+    ],
+    "agreed_runs": 1,
+    "tools": [
+     "cdal rtti",
+     "cdal disasm"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "rtti .?AVClientAiActorComponent@pa@@",
+     "ops": [
+      "ptr 0x2F0",
+      "expect E9 ?? ?? ?? ??"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0xA81370",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0xA81370",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6288,
+   "name": "ClientAiActorComponent::EnqueueEvent",
+   "cpp": "cdal::ids::ClientAiActorComponent::EnqueueEvent",
+   "c": "CDAL_ID_ClientAiActorComponent_EnqueueEvent",
+   "kind": "function",
+   "area": "ai_aggro",
+   "retired": false,
+   "description": "Virtual slot 51 (+0x198) on pa::ClientAiActorComponent::vftable (ID 6285), also called directly by ClientFrameEventAIEvent slot 1. Queues a constructed AI event onto the component using GameClock::GetMilliseconds (ID 333) plus the delay_ms argument: void* fn(ClientAiActorComponent* rcx, void* out_result rdx, uint64_t delay_ms r8, const void* ai_event r9, uint8_t flag [rsp+0x28]). Thread safety and caller lock requirements are not established in game. Checked offline on 1.0.0.3840 and 1.0.0.3850; no in-game validation. Used by Parley - NPC Dialogue Framework (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Parley - NPC Dialogue Framework"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Slot 51 (+0x198) of .?AVClientAiActorComponent@pa@@ holds 0xA7F990 on 1.0.0.3840 and 1.0.0.3850, which calls GameClock::GetMilliseconds (ID 333) and is also called directly by ClientFrameEventAIEvent slot 1 after AiEvent::Construct.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850"
+    ],
+    "agreed_runs": 1,
+    "tools": [
+     "cdal rtti",
+     "cdal disasm"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "rtti .?AVClientAiActorComponent@pa@@",
+     "ops": [
+      "ptr 0x198",
+      "expect 48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18"
+     ]
+    },
+    {
+     "pattern": "rtti .?AVClientFrameEventAIEvent@pa@@",
+     "ops": [
+      "ptr 0x8",
+      "find_in_func C6 44 24 20 00 4C 8D 8C 24 ?? ?? ?? ?? 45 33 C0 48 8D 94 24 ?? ?? ?? ?? E8",
+      "add 24",
+      "call",
+      "expect 48 89 5C 24 08 48 89 6C 24 10"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0xA7F990",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0xA7F990",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6289,
+   "name": "AiEvent::Construct",
+   "cpp": "cdal::ids::AiEvent::Construct",
+   "c": "CDAL_ID_AiEvent_Construct",
+   "kind": "function",
+   "area": "ai_aggro",
+   "retired": false,
+   "description": "Constructs an AI event record from an event key {u32 index_init, u32 hash, u32 tail}: void* fn(void* out_event rcx, const void* event_key rdx). Copies hash/tail, resolves the key into the resolved event index at out_event+0xC (0xFFFF if unknown), and initializes default fields. Called directly by ClientFrameEventAIEvent slot 1 right after ID 2754 (pa::InteractionInfoManager::Slot8_Callee) and ID 2718 (pa::AIEventTableInfoManager::Slot8_Callee). Checked offline on 1.0.0.3840 (0x19E90A0) and 1.0.0.3850 (0x19E8F90); no in-game validation. Used by Parley - NPC Dialogue Framework (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Parley - NPC Dialogue Framework"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "ClientFrameEventAIEvent primary slot 1 (+0x8) calls ID 2754, ID 2718, and then this constructor with lea rdx, [rsp+0x30] and lea rcx, [rsp+0x1C0]; resolves to 0x19E90A0 on 1.0.0.3840 and 0x19E8F90 on 1.0.0.3850.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850"
+    ],
+    "agreed_runs": 1,
+    "tools": [
+     "cdal rtti",
+     "cdal disasm"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "rtti .?AVClientFrameEventAIEvent@pa@@",
+     "ops": [
+      "ptr 0x8",
+      "find_in_func 48 8D 54 24 30 48 8D 8C 24 C0 01 00 00 E8",
+      "add 13",
+      "call",
+      "expect 40 53 48 83 EC 30 C7 01 FF FF 00 00"
+     ]
+    },
+    {
+     "pattern": "40 53 48 83 EC ?? C7 01 FF FF 00 00 48 8B D9 8B 42 08 89 41 08 8B 42 04 89 41 04 48 83 C1 0C",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x19E90A0",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x19E8F90",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6290,
+   "name": "ClientRequest::InteractionPreemptionPacketKind",
+   "cpp": "cdal::ids::ClientRequest::InteractionPreemptionPacketKind",
+   "c": "CDAL_ID_ClientRequest_InteractionPreemptionPacketKind",
+   "kind": "offset",
+   "area": "bsx_build_gates",
+   "retired": false,
+   "description": "Packet kind (uint16_t at packet+0) serialized by ClientRequest::BuildInteractionPreemption (ID 669) before calling ClientRequest::SendPacket (ID 335). Payload starts at packet+5 ([u32 actor_key][u32 target_key][u32 interaction_key]..., payload_size at packet+3, route at packet+2). Value is 0xA51 on 1.0.0.3840 and 1.0.0.3850 (0xA52 on 1.0.0.3732). Checked offline by RTTI/disassembly on 1.0.0.3840 and 1.0.0.3850; no in-game validation.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "ClientInteractionActorComponent primary slot 48 (+0x180, RequestPreemption) calls BuildInteractionPreemption (ID 669), whose jmp body loads the u16 packet kind into ecx before storing it at [rbp-0x70] and calling ClientRequest::SendPacket (ID 335); extracts 0xA51 on 1.0.0.3840 and 1.0.0.3850.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850"
+    ],
+    "agreed_runs": 1,
+    "tools": [
+     "cdal rtti",
+     "cdal disasm"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "rtti .?AVClientInteractionActorComponent@pa@@",
+     "ops": [
+      "ptr 0x180",
+      "find_in_func 4C 8D 44 24 ?? 48 8B 4C 24 ?? E8 ?? ?? ?? ?? ?? 8B 4E 08",
+      "add 0xa",
+      "rip 1 5",
+      "call",
+      "find_in_func FF 90 68 01 00 00 3C FF 74 ?? B9 ?? ?? 00 00 66 89 4D 90 88 45 92",
+      "add 10",
+      "expect B9 ?? ?? 00 00 66 89 4D 90",
+      "read u32 1"
+     ]
+    },
+    {
+     "pattern": "48 89 ?? 24 20 4C 8D 4D ?? 4C 8D 44 24 50 48 8B 4C 24 60 E8 ?? ?? ?? ?? ?? 8B 4E 08 48 8B 01 FF 90 78 01 00 00 84 C0",
+     "ops": [
+      "add 19",
+      "call",
+      "call",
+      "add 0x1D5",
+      "expect B9 ?? ?? 00 00 66 89 4D 90",
+      "read u32 1"
+     ]
+    },
+    {
+     "pattern": "48 89 ?? 24 20 4C 8D 4D ?? 4C 8D 44 24 50 48 8B 4C 24 60 E8 ?? ?? ?? ?? ?? 8B 4E 08 48 8B 01 FF 90 78 01 00 00 84 C0",
+     "ops": [
+      "add 19",
+      "call",
+      "call",
+      "add 0x1D2",
+      "expect B9 ?? ?? 00 00 66 89 4D 90",
+      "read u32 1"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0xA51",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0xA51",
      "status": "resolved"
     }
    }

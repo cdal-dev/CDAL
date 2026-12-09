@@ -27,6 +27,7 @@ struct Limits {
     bool snapshot_provider = true;
     bool server_commands = false;
     bool dev_mode = false;
+    std::wstring dev_bridge_pipe;
 };
 
 struct Address { std::uintptr_t value = 0; std::string status; };
@@ -419,6 +420,7 @@ enum class Wave21EventKind : uint32_t {
     GroggyChanged = 14,
     BuffApplied = 15,
     BuffRemoved = 16,
+    InteractionRequest = 17,
 };
 
 struct Wave21EventRecord {
@@ -1584,6 +1586,7 @@ public:
     bsx_lua_approval_service_v1* approval_service();
     bsx_lua_approval_service_v2* approval_v2_service();
     bsx_lua_conflicts_service_v1* conflicts_service();
+    bsx_lua_bus_service_v1* bus_service();
 private:
     struct Impl;
     std::unique_ptr<Impl> impl_;

@@ -20588,6 +20588,30 @@
     "6284": {
       "name": "EffectEmitterInstance::InitRenderBucket",
       "kind": "function"
+    },
+    "6285": {
+      "name": "pa::ClientAiActorComponent::vftable",
+      "kind": "vtable"
+    },
+    "6286": {
+      "name": "ActorComponents::Ai",
+      "kind": "offset"
+    },
+    "6287": {
+      "name": "ClientAiActorComponent::RequestDialogue",
+      "kind": "function"
+    },
+    "6288": {
+      "name": "ClientAiActorComponent::EnqueueEvent",
+      "kind": "function"
+    },
+    "6289": {
+      "name": "AiEvent::Construct",
+      "kind": "function"
+    },
+    "6290": {
+      "name": "ClientRequest::InteractionPreemptionPacketKind",
+      "kind": "offset"
     }
   }
 }

@@ -818,6 +818,7 @@ EVENT_CLASSES = {
     "attack_hit": "BsxAttackHitEvent", "kill": "BsxKillEvent",
     "just_action": "BsxJustActionEvent", "groggy_changed": "BsxGroggyChangedEvent",
     "buff_applied": "BsxBuffEvent", "buff_removed": "BsxBuffEvent",
+    "interaction_request": "BsxInteractionRequestEvent",
 }
 
 

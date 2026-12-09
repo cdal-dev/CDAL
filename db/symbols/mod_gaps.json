@@ -20895,7 +20895,7 @@
       "id": 2754,
       "name": "pa::InteractionInfoManager::Slot8_Callee",
       "kind": "function",
-      "description": "A function (called from pa::InteractionInfoManager::Slot8 (83 callers in all)). Used by Spouse Overhaul (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.",
+      "description": "A function (called from pa::InteractionInfoManager::Slot8 (83 callers in all)). Used by Spouse Overhaul (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. Also called by ClientFrameEventAIEvent slot 1 as the table-key tail lookup (uint32_t fn(uint32_t hash)) immediately before AiEvent::Construct (ID 6289).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {

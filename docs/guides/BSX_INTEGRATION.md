@@ -67,6 +67,7 @@ static void bind_services() {
 | `BSX.Hotkeys/1` | `BSX.asi` (`[BSX] Keys=1`, default on) | [hotkeys.h](../../bsx/include/bsx/hotkeys.h) | Shared hotkey callbacks with exact modifier matching and optional `[BSX] Gamepad=1` support |
 | `BSX.CoSave/1` | `BSX.asi` (`[BSX] CoSave=1`) | [bsx.h](../../bsx/include/bsx/bsx.h) | Bounded per-save-slot binary storage keyed cleanly per DLL and registration name |
 | `BSX.Lua.Conflicts/1` | `BSX.Lua.dll` | [lua_service.h](../../bsx/include/bsx/lua_service.h) | JSON snapshot of shared `game.hooks` / `tweaks` channels plus priority override and mute calls |
+| `BSX.Lua.Bus/1` | `BSX.Lua.dll` | [lua_service.h](../../bsx/include/bsx/lua_service.h) | Thread-safe bidirectional JSON bridge (`emit_json`, `subscribe`, `poll`, `unsubscribe`) with `bsx.bus` |
 | `BSX.Lua/1` &amp; `BSX.Lua.Console/1` | `BSX.Lua.dll` | [lua_service.h](../../bsx/include/bsx/lua_service.h) | Query loaded script status JSON, read console tail output, or queue `:reload <folder>` |
 
 ### Exposing your own plugin service
@@ -88,10 +89,10 @@ Mods built in BSX Lua integrate at the script, hook, overlay, and persistence la
 
 Native C/C++ plugins and BSX Lua scripts work side by side today through:
 
-- **Built-in BSX services**: A C++ BSX plugin (`bsx->get_service`) or standalone `.asi` (via read-only `bsx_get_service`, which hides internal `BSX.WindowInput/1`, `BSX.ExternalMenu.Host/1`, `BSX.Lua.Approval/1`, `BSX.Lua.Approval/2`, and `BSX.Lua.Console/1`) can consume public services (`BSX.Lua.UI/5` and `BSX.Lua.Settings/1` to host Safe-tier `settings.ini` settings in an external menu, `BSX.World/1`, `BSX.Overlay.UI/1`, `BSX.Lua.Conflicts/1`), while BSX plugins can also publish `"BSX.ExternalMenu.State/1"` via `"BSX.ExternalMenu.Host/1"` (or raw `bsx->register_service`) or trigger `:reload <folder>` via `BSX.Lua.Console/1` (see [INTEROP.md](INTEROP.md#building-an-external-menu-bridge)).
+- **Built-in BSX services**: A C++ BSX plugin (`bsx->get_service`) or standalone `.asi` (via read-only `bsx_get_service`, which hides internal `BSX.WindowInput/1`, `BSX.ExternalMenu.Host/1`, `BSX.Lua.Approval/1`, `BSX.Lua.Approval/2`, and `BSX.Lua.Console/1`) can consume public services (`BSX.Lua.UI/5` and `BSX.Lua.Settings/1` to host Safe-tier `settings.ini` settings in an external menu, `BSX.Lua.Bus/1` for native/Lua JSON messaging, `BSX.World/1`, `BSX.Overlay.UI/1`, `BSX.Lua.Conflicts/1`), while BSX plugins can also publish `"BSX.ExternalMenu.State/1"` via `"BSX.ExternalMenu.Host/1"` (or raw `bsx->register_service`) or trigger `:reload <folder>` via `BSX.Lua.Console/1` (see [INTEROP.md](INTEROP.md#building-an-external-menu-bridge)).
 - **Shared CDAL hook chains**: Any `FunctionHook` or compatible hook installed through `cdal::hooks` chains automatically alongside BSX's and BSX Lua's own hooks.
 
-> **Important:** Third-party C++ plugins cannot register arbitrary native callbacks directly into the sandboxed BSX Lua global environment. If you want a shared API usable by Lua scripts, publish a Lua library script with `bsx.export(...)` or communicate over `BSX.Lua.UI/5`, `BSX.Lua.Settings/1`, `BSX.Lua.Console/1`, and `BSX.Overlay.UI/1`.
+> **Important:** Third-party C++ plugins cannot register arbitrary native callbacks directly into the sandboxed BSX Lua global environment. If you want a shared API usable by Lua scripts, publish a Lua library script with `bsx.export(...)` or communicate over `BSX.Lua.Bus/1`, `BSX.Lua.UI/5`, `BSX.Lua.Settings/1`, `BSX.Lua.Console/1`, and `BSX.Overlay.UI/1`.
 
 Start a new script with [Write your first Lua mod](../../bsx/lua/FIRST_MOD.md), or inspect the API and native hook rules in [BSX Lua](../../bsx/lua/README.md) and [BSX Hook Rules](../../bsx/lua/HOOK_RULES.md).
 

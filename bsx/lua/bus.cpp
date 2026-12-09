@@ -2,6 +2,8 @@
 #include "host_internal.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
@@ -217,8 +219,20 @@ int bus_emit(lua_State* L) {
             return sub.topic == topic && sub.script->state == "on" && sub.script->generation == sub.generation &&
                    !sub.script->paused.load(std::memory_order_relaxed);
         });
+    std::ptrdiff_t native_subscribers = 0;
+    {
+        std::lock_guard<std::mutex> lock(s.owner.native_bus_mutex);
+        native_subscribers = std::count_if(s.owner.native_bus_subs.begin(), s.owner.native_bus_subs.end(),
+            [&](const Runtime::NativeBusSub& sub) {
+                if (sub.is_prefix) {
+                    return topic.size() > sub.filter.size() &&
+                           topic.compare(0, sub.filter.size(), sub.filter) == 0;
+                }
+                return topic == sub.filter;
+            });
+    }
     s.owner.bus_queue.push_back({topic, std::move(payload), &s, s.generation});
-    lua_pushnumber(L, static_cast<double>(subscribers));
+    lua_pushnumber(L, static_cast<double>(subscribers + native_subscribers));
     return 1;
 }
 
@@ -506,6 +520,367 @@ int mods_get(lua_State* L) {
     }
     return 1;
 }
+
+bool parse_bus_filter(std::string_view raw, std::string& out_filter, bool& out_is_prefix) noexcept {
+    if (raw.empty() || raw.size() > BSX_LUA_BUS_MAX_TOPIC) return false;
+    if (raw.size() >= 3 && raw[raw.size() - 2] == '.' && raw[raw.size() - 1] == '*') {
+        const auto prefix_base = raw.substr(0, raw.size() - 2);
+        if (!valid_bus_name(prefix_base)) return false;
+        out_filter.assign(raw.data(), raw.size() - 1); // retains trailing '.'
+        out_is_prefix = true;
+        return true;
+    }
+    if (!valid_bus_name(raw)) return false;
+    out_filter.assign(raw.data(), raw.size());
+    out_is_prefix = false;
+    return true;
+}
+
+bool native_filter_matches(const Runtime::NativeBusSub& sub, std::string_view topic) noexcept {
+    if (sub.is_prefix) {
+        return topic.size() > sub.filter.size() &&
+               topic.compare(0, sub.filter.size(), sub.filter) == 0;
+    }
+    return topic == sub.filter;
+}
+
+void append_utf8_cp(std::string& out, uint32_t cp) {
+    if (cp <= 0x7Fu) {
+        out.push_back(static_cast<char>(cp));
+    } else if (cp <= 0x7FFu) {
+        out.push_back(static_cast<char>(0xC0u | (cp >> 6)));
+        out.push_back(static_cast<char>(0x80u | (cp & 0x3Fu)));
+    } else if (cp <= 0xFFFFu) {
+        out.push_back(static_cast<char>(0xE0u | (cp >> 12)));
+        out.push_back(static_cast<char>(0x80u | ((cp >> 6) & 0x3Fu)));
+        out.push_back(static_cast<char>(0x80u | (cp & 0x3Fu)));
+    } else {
+        out.push_back(static_cast<char>(0xF0u | (cp >> 18)));
+        out.push_back(static_cast<char>(0x80u | ((cp >> 12) & 0x3Fu)));
+        out.push_back(static_cast<char>(0x80u | ((cp >> 6) & 0x3Fu)));
+        out.push_back(static_cast<char>(0x80u | (cp & 0x3Fu)));
+    }
+}
+
+struct NativeJsonReader {
+    const char* data = nullptr;
+    std::size_t size = 0;
+    std::size_t pos = 0;
+    std::size_t nodes = 0;
+
+    void skip_ws() noexcept {
+        while (pos < size) {
+            const char c = data[pos];
+            if (c == ' ' || c == '\t' || c == '\r' || c == '\n') ++pos;
+            else break;
+        }
+    }
+
+    bool parse_hex4(uint32_t& out) noexcept {
+        if (pos + 4 > size) return false;
+        uint32_t v = 0;
+        for (int i = 0; i < 4; ++i) {
+            const unsigned char c = static_cast<unsigned char>(data[pos + i]);
+            v <<= 4;
+            if (c >= '0' && c <= '9') v |= (c - '0');
+            else if (c >= 'a' && c <= 'f') v |= (c - 'a' + 10);
+            else if (c >= 'A' && c <= 'F') v |= (c - 'A' + 10);
+            else return false;
+        }
+        pos += 4;
+        out = v;
+        return true;
+    }
+
+    bool parse_string(std::string& out) {
+        if (pos >= size || data[pos] != '"') return false;
+        ++pos;
+        out.clear();
+        while (pos < size) {
+            const unsigned char c = static_cast<unsigned char>(data[pos++]);
+            if (c == '"') return true;
+            if (c < 0x20u) return false;
+            if (c != '\\') {
+                if (out.size() + 1 > bus_string_limit) return false;
+                out.push_back(static_cast<char>(c));
+                continue;
+            }
+            if (pos >= size) return false;
+            const char esc = data[pos++];
+            switch (esc) {
+            case '"':  if (out.size() + 1 > bus_string_limit) return false; out.push_back('"'); break;
+            case '\\': if (out.size() + 1 > bus_string_limit) return false; out.push_back('\\'); break;
+            case '/':  if (out.size() + 1 > bus_string_limit) return false; out.push_back('/'); break;
+            case 'b':  if (out.size() + 1 > bus_string_limit) return false; out.push_back('\b'); break;
+            case 'f':  if (out.size() + 1 > bus_string_limit) return false; out.push_back('\f'); break;
+            case 'n':  if (out.size() + 1 > bus_string_limit) return false; out.push_back('\n'); break;
+            case 'r':  if (out.size() + 1 > bus_string_limit) return false; out.push_back('\r'); break;
+            case 't':  if (out.size() + 1 > bus_string_limit) return false; out.push_back('\t'); break;
+            case 'u': {
+                uint32_t cp = 0;
+                if (!parse_hex4(cp)) return false;
+                if (cp >= 0xD800u && cp <= 0xDBFFu) {
+                    if (pos + 2 > size || data[pos] != '\\' || data[pos + 1] != 'u') return false;
+                    pos += 2;
+                    uint32_t low = 0;
+                    if (!parse_hex4(low) || low < 0xDC00u || low > 0xDFFFu) return false;
+                    cp = 0x10000u + (((cp - 0xD800u) << 10) | (low - 0xDC00u));
+                } else if (cp >= 0xDC00u && cp <= 0xDFFFu) {
+                    return false;
+                }
+                std::string encoded;
+                append_utf8_cp(encoded, cp);
+                if (out.size() + encoded.size() > bus_string_limit) return false;
+                out.append(encoded);
+                break;
+            }
+            default:
+                return false;
+            }
+        }
+        return false;
+    }
+
+    bool parse_value(std::size_t depth, BusValue& out) {
+        if (++nodes > bus_max_nodes) return false;
+        skip_ws();
+        if (pos >= size) return false;
+        const char c = data[pos];
+        if (c == 'n') {
+            if (pos + 4 <= size && std::string_view(data + pos, 4) == "null") {
+                pos += 4;
+                out = BusValue{};
+                out.kind = BusValue::Nil;
+                return true;
+            }
+            return false;
+        }
+        if (c == 't') {
+            if (pos + 4 <= size && std::string_view(data + pos, 4) == "true") {
+                pos += 4;
+                out = BusValue{};
+                out.kind = BusValue::Bool;
+                out.b = true;
+                return true;
+            }
+            return false;
+        }
+        if (c == 'f') {
+            if (pos + 5 <= size && std::string_view(data + pos, 5) == "false") {
+                pos += 5;
+                out = BusValue{};
+                out.kind = BusValue::Bool;
+                out.b = false;
+                return true;
+            }
+            return false;
+        }
+        if (c == '"') {
+            out = BusValue{};
+            out.kind = BusValue::String;
+            return parse_string(out.s);
+        }
+        if (c == '[') {
+            if (depth >= bus_max_depth) return false;
+            ++pos;
+            out = BusValue{};
+            out.kind = BusValue::Table;
+            skip_ws();
+            if (pos < size && data[pos] == ']') { ++pos; return true; }
+            std::size_t count = 0;
+            while (pos < size) {
+                if (++count > bus_max_entries || ++nodes > bus_max_nodes) return false;
+                BusValue k;
+                k.kind = BusValue::Number;
+                k.n = static_cast<double>(count);
+                BusValue v;
+                if (!parse_value(depth + 1, v)) return false;
+                out.items.emplace_back(std::move(k), std::move(v));
+                skip_ws();
+                if (pos < size && data[pos] == ',') { ++pos; continue; }
+                if (pos < size && data[pos] == ']') { ++pos; return true; }
+                return false;
+            }
+            return false;
+        }
+        if (c == '{') {
+            if (depth >= bus_max_depth) return false;
+            ++pos;
+            out = BusValue{};
+            out.kind = BusValue::Table;
+            skip_ws();
+            if (pos < size && data[pos] == '}') { ++pos; return true; }
+            std::size_t count = 0;
+            while (pos < size) {
+                if (++count > bus_max_entries || ++nodes > bus_max_nodes) return false;
+                skip_ws();
+                BusValue k;
+                k.kind = BusValue::String;
+                if (!parse_string(k.s)) return false;
+                skip_ws();
+                if (pos >= size || data[pos] != ':') return false;
+                ++pos;
+                BusValue v;
+                if (!parse_value(depth + 1, v)) return false;
+                out.items.emplace_back(std::move(k), std::move(v));
+                skip_ws();
+                if (pos < size && data[pos] == ',') { ++pos; continue; }
+                if (pos < size && data[pos] == '}') { ++pos; return true; }
+                return false;
+            }
+            return false;
+        }
+        if (c == '-' || (c >= '0' && c <= '9')) {
+            const std::size_t start = pos;
+            if (data[pos] == '-') ++pos;
+            if (pos >= size) return false;
+            if (data[pos] == '0') {
+                ++pos;
+                if (pos < size && data[pos] >= '0' && data[pos] <= '9') return false;
+            } else if (data[pos] >= '1' && data[pos] <= '9') {
+                while (pos < size && data[pos] >= '0' && data[pos] <= '9') ++pos;
+            } else {
+                return false;
+            }
+            if (pos < size && data[pos] == '.') {
+                ++pos;
+                if (pos >= size || data[pos] < '0' || data[pos] > '9') return false;
+                while (pos < size && data[pos] >= '0' && data[pos] <= '9') ++pos;
+            }
+            if (pos < size && (data[pos] == 'e' || data[pos] == 'E')) {
+                ++pos;
+                if (pos < size && (data[pos] == '+' || data[pos] == '-')) ++pos;
+                if (pos >= size || data[pos] < '0' || data[pos] > '9') return false;
+                while (pos < size && data[pos] >= '0' && data[pos] <= '9') ++pos;
+            }
+            const std::string num_str(data + start, pos - start);
+            char* end_p = nullptr;
+            const double val = std::strtod(num_str.c_str(), &end_p);
+            if (!end_p || end_p != num_str.c_str() + num_str.size() || !std::isfinite(val)) return false;
+            out = BusValue{};
+            out.kind = BusValue::Number;
+            out.n = val;
+            return true;
+        }
+        return false;
+    }
+};
+
+bool parse_json_to_bus_value(std::string_view src, BusValue& out) {
+    NativeJsonReader reader{src.data(), src.size(), 0, 0};
+    if (!reader.parse_value(0, out)) return false;
+    reader.skip_ws();
+    return reader.pos == reader.size;
+}
+
+bool append_json_bytes(std::string& out, std::string_view sv) {
+    if (out.size() + sv.size() > BSX_LUA_BUS_MAX_JSON_BYTES) return false;
+    out.append(sv);
+    return true;
+}
+
+bool append_json_char(std::string& out, char c) {
+    if (out.size() + 1 > BSX_LUA_BUS_MAX_JSON_BYTES) return false;
+    out.push_back(c);
+    return true;
+}
+
+bool append_json_string(std::string& out, std::string_view s) {
+    if (!append_json_char(out, '"')) return false;
+    for (unsigned char c : s) {
+        switch (c) {
+        case '"':  if (!append_json_bytes(out, "\\\"")) return false; break;
+        case '\\': if (!append_json_bytes(out, "\\\\")) return false; break;
+        case '\b': if (!append_json_bytes(out, "\\b"))  return false; break;
+        case '\f': if (!append_json_bytes(out, "\\f"))  return false; break;
+        case '\n': if (!append_json_bytes(out, "\\n"))  return false; break;
+        case '\r': if (!append_json_bytes(out, "\\r"))  return false; break;
+        case '\t': if (!append_json_bytes(out, "\\t"))  return false; break;
+        default:
+            if (c < 0x20u) {
+                char buf[7];
+                std::snprintf(buf, sizeof buf, "\\u%04x", unsigned(c));
+                if (!append_json_bytes(out, buf)) return false;
+            } else {
+                if (!append_json_char(out, static_cast<char>(c))) return false;
+            }
+            break;
+        }
+    }
+    return append_json_char(out, '"');
+}
+
+bool encode_bus_number(double v, std::string& out) {
+    if (!std::isfinite(v)) return false;
+    if (v == 0.0) return append_json_char(out, '0');
+    char buf[64];
+    if (std::floor(v) == v && std::abs(v) <= 9007199254740992.0) {
+        std::snprintf(buf, sizeof buf, "%.0f", v);
+    } else {
+        std::snprintf(buf, sizeof buf, "%.15g", v);
+    }
+    return append_json_bytes(out, buf);
+}
+
+bool encode_bus_value_json(const BusValue& val, std::string& out, std::size_t depth = 0) {
+    if (depth > bus_max_depth) return false;
+    switch (val.kind) {
+    case BusValue::Nil:
+        return append_json_bytes(out, "null");
+    case BusValue::Bool:
+        return append_json_bytes(out, val.b ? "true" : "false");
+    case BusValue::Number:
+        return encode_bus_number(val.n, out);
+    case BusValue::String:
+        return append_json_string(out, val.s);
+    case BusValue::Table: {
+        if (val.items.empty()) return append_json_bytes(out, "{}");
+        const std::size_t n = val.items.size();
+        bool is_dense_array = true;
+        std::vector<const BusValue*> ordered(n, nullptr);
+        for (const auto& [k, v] : val.items) {
+            if (k.kind != BusValue::Number || !std::isfinite(k.n) ||
+                std::floor(k.n) != k.n || k.n < 1.0 || k.n > static_cast<double>(n)) {
+                is_dense_array = false;
+                break;
+            }
+            const auto idx = static_cast<std::size_t>(k.n) - 1;
+            if (ordered[idx] != nullptr) {
+                is_dense_array = false;
+                break;
+            }
+            ordered[idx] = &v;
+        }
+        if (is_dense_array) {
+            if (!append_json_char(out, '[')) return false;
+            for (std::size_t i = 0; i < n; ++i) {
+                if (i > 0 && !append_json_char(out, ',')) return false;
+                if (!encode_bus_value_json(*ordered[i], out, depth + 1)) return false;
+            }
+            return append_json_char(out, ']');
+        }
+        if (!append_json_char(out, '{')) return false;
+        bool first = true;
+        for (const auto& [k, v] : val.items) {
+            if (!first && !append_json_char(out, ',')) return false;
+            first = false;
+            if (k.kind == BusValue::String) {
+                if (!append_json_string(out, k.s)) return false;
+            } else if (k.kind == BusValue::Number) {
+                std::string knum;
+                if (!encode_bus_number(k.n, knum)) return false;
+                if (!append_json_string(out, knum)) return false;
+            } else {
+                return false;
+            }
+            if (!append_json_char(out, ':')) return false;
+            if (!encode_bus_value_json(v, out, depth + 1)) return false;
+        }
+        return append_json_char(out, '}');
+    }
+    }
+    return false;
+}
 } // namespace
 
 bool serialize_lua_value(lua_State* L, int idx, BusValue& out, std::string& error) {
@@ -532,9 +907,20 @@ void setup_bus_module(lua_State* L, int bsx_table) {
 }
 
 void deliver_bus_events(Runtime& runtime) {
-    if (runtime.bus_queue.empty()) return;
+    std::vector<Runtime::BusMessage> inbound;
+    {
+        std::lock_guard<std::mutex> lock(runtime.native_bus_mutex);
+        if (!runtime.native_bus_inbound.empty()) {
+            inbound.swap(runtime.native_bus_inbound);
+        }
+    }
+    if (runtime.bus_queue.empty() && inbound.empty()) return;
     std::vector<Runtime::BusMessage> batch;
     batch.swap(runtime.bus_queue);
+    if (!inbound.empty()) {
+        batch.reserve(batch.size() + inbound.size());
+        for (auto& msg : inbound) batch.push_back(std::move(msg));
+    }
     for (const auto& msg : batch) {
         const auto subs = runtime.bus_subs; // snapshot against cancel/add during dispatch
         for (const auto& sub : subs) {
@@ -546,7 +932,126 @@ void deliver_bus_events(Runtime& runtime) {
             BusSubCall call{sub.script, sub.ref, &msg.payload, msg.topic};
             (void)sub.script->run_protected(bus_sub_body, &call, nullptr);
         }
+        std::lock_guard<std::mutex> lock(runtime.native_bus_mutex);
+        if (runtime.native_bus_subs.empty()) continue;
+        bool encoded_attempted = false;
+        bool encoded_ok = false;
+        std::string json;
+        for (auto& nsub : runtime.native_bus_subs) {
+            if (!native_filter_matches(nsub, msg.topic)) continue;
+            if (!encoded_attempted) {
+                encoded_attempted = true;
+                encoded_ok = encode_bus_value_json(msg.payload, json);
+            }
+            if (!encoded_ok) break;
+            if (nsub.pending.size() >= BSX_LUA_BUS_MAX_PENDING_PER_SUB) {
+                nsub.pending.pop_front();
+                ++nsub.dropped;
+            }
+            nsub.pending.push_back({msg.topic, json});
+        }
     }
+}
+
+void Runtime::init_bus_service() {
+    bus_api = {
+        sizeof(bsx_lua_bus_service_v1), BSX_LUA_BUS_V1_VERSION, this,
+        [](void* context, const char* topic_utf8, const char* json_utf8, size_t json_len) noexcept -> int32_t {
+            try {
+                if (!context || !topic_utf8) return BSX_LUA_BUS_INVALID;
+                const std::string_view topic(topic_utf8);
+                if (!valid_bus_name(topic)) return BSX_LUA_BUS_INVALID;
+                if (json_len > BSX_LUA_BUS_MAX_JSON_BYTES) return BSX_LUA_BUS_INVALID;
+                BusValue payload;
+                if (!json_utf8) {
+                    if (json_len != 0) return BSX_LUA_BUS_INVALID;
+                    payload.kind = BusValue::Nil;
+                } else {
+                    if (json_len == 0 || !parse_json_to_bus_value(std::string_view(json_utf8, json_len), payload))
+                        return BSX_LUA_BUS_INVALID;
+                }
+                auto& r = *static_cast<Runtime*>(context);
+                std::lock_guard<std::mutex> lock(r.native_bus_mutex);
+                if (r.native_bus_inbound.size() >= bus_queue_limit) return BSX_LUA_BUS_FULL;
+                r.native_bus_inbound.push_back({std::string(topic), std::move(payload), nullptr, 0});
+                return BSX_LUA_BUS_OK;
+            } catch (...) {
+                return BSX_LUA_BUS_UNAVAILABLE;
+            }
+        },
+        [](void* context, const char* topic_filter_utf8, uint64_t* out_subscription_id) noexcept -> int32_t {
+            try {
+                if (!context || !topic_filter_utf8 || !out_subscription_id) return BSX_LUA_BUS_INVALID;
+                std::string filter;
+                bool is_prefix = false;
+                if (!parse_bus_filter(std::string_view(topic_filter_utf8), filter, is_prefix))
+                    return BSX_LUA_BUS_INVALID;
+                auto& r = *static_cast<Runtime*>(context);
+                std::lock_guard<std::mutex> lock(r.native_bus_mutex);
+                if (r.native_bus_subs.size() >= BSX_LUA_BUS_MAX_SUBSCRIPTIONS) return BSX_LUA_BUS_FULL;
+                const uint64_t id = r.next_native_bus_sub_id++;
+                r.native_bus_subs.push_back({id, std::move(filter), is_prefix, {}, 0});
+                *out_subscription_id = id;
+                return BSX_LUA_BUS_OK;
+            } catch (...) {
+                return BSX_LUA_BUS_UNAVAILABLE;
+            }
+        },
+        [](void* context, uint64_t subscription_id) noexcept -> int32_t {
+            try {
+                if (!context || subscription_id == 0) return BSX_LUA_BUS_INVALID;
+                auto& r = *static_cast<Runtime*>(context);
+                std::lock_guard<std::mutex> lock(r.native_bus_mutex);
+                for (auto it = r.native_bus_subs.begin(); it != r.native_bus_subs.end(); ++it) {
+                    if (it->id == subscription_id) {
+                        r.native_bus_subs.erase(it);
+                        return BSX_LUA_BUS_OK;
+                    }
+                }
+                return BSX_LUA_BUS_NOT_FOUND;
+            } catch (...) {
+                return BSX_LUA_BUS_UNAVAILABLE;
+            }
+        },
+        [](void* context, uint64_t subscription_id,
+           char* out_topic_utf8, size_t topic_capacity,
+           char* out_json_utf8, size_t json_capacity,
+           size_t* out_json_bytes, uint64_t* out_dropped) noexcept -> int32_t {
+            try {
+                if (!context || subscription_id == 0) return BSX_LUA_BUS_INVALID;
+                auto& r = *static_cast<Runtime*>(context);
+                std::lock_guard<std::mutex> lock(r.native_bus_mutex);
+                Runtime::NativeBusSub* target = nullptr;
+                for (auto& sub : r.native_bus_subs) {
+                    if (sub.id == subscription_id) { target = &sub; break; }
+                }
+                if (!target) return BSX_LUA_BUS_NOT_FOUND;
+                if (out_dropped) *out_dropped = target->dropped;
+                if (target->pending.empty()) {
+                    if (out_json_bytes) *out_json_bytes = 0;
+                    if (out_topic_utf8 && topic_capacity) out_topic_utf8[0] = 0;
+                    if (out_json_utf8 && json_capacity) out_json_utf8[0] = 0;
+                    return BSX_LUA_BUS_EMPTY;
+                }
+                const auto& front = target->pending.front();
+                const std::size_t need_topic = front.topic.size() + 1;
+                const std::size_t need_json = front.json.size() + 1;
+                if (out_json_bytes) *out_json_bytes = need_json;
+                if (!out_topic_utf8 || topic_capacity < need_topic ||
+                    !out_json_utf8 || json_capacity < need_json) {
+                    return BSX_LUA_BUS_TOO_SMALL;
+                }
+                std::memcpy(out_topic_utf8, front.topic.data(), front.topic.size());
+                out_topic_utf8[front.topic.size()] = 0;
+                std::memcpy(out_json_utf8, front.json.data(), front.json.size());
+                out_json_utf8[front.json.size()] = 0;
+                target->pending.pop_front();
+                return BSX_LUA_BUS_OK;
+            } catch (...) {
+                return BSX_LUA_BUS_UNAVAILABLE;
+            }
+        }
+    };
 }
 
 bool cancel_bus_handle(Script& s, HandleRef::Kind kind, uint64_t id) {

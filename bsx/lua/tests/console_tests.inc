@@ -229,10 +229,14 @@ void console_test(const fs::path& root) {
 }
 
 void dev_bridge_test(const fs::path& root) {
-    constexpr const wchar_t* kPipe = L"\\\\.\\pipe\\BSX.Lua.DevBridge.v1";
+    // Isolate from any live game session using the production pipe on the same machine.
+    const std::wstring pipe_name =
+        L"\\\\.\\pipe\\BSX.Lua.DevBridge.test." + std::to_wstring(::GetCurrentProcessId());
+    const wchar_t* kPipe = pipe_name.c_str();
     // Off when DevMode=0 (default).
     {
         Fake off_fake; Limits off_limits; off_limits.memory_bytes = 1024 * 1024;
+        off_limits.dev_bridge_pipe = pipe_name;
         Host off_host(off_fake.api, root / "off", {}, off_limits);
         CHECK(off_host.start());
         off_fake.frame();
@@ -246,6 +250,7 @@ void dev_bridge_test(const fs::path& root) {
     limits.callback_time = std::chrono::milliseconds(50);
     limits.hot_reload = false;
     limits.dev_mode = true;
+    limits.dev_bridge_pipe = pipe_name;
     {
         Host host(fake.api, dir, {}, limits);
         CHECK(host.start());
@@ -364,7 +369,9 @@ void dev_bridge_test(const fs::path& root) {
         f2.settings["ServerCommands"] = 1;
         f2.settings["SnapshotProvider"] = 1;
         approve(f2, w10_dir, "hook_mod");
-        Host h2(f2.api, w10_dir, reqs, configured_limits(f2.api));
+        auto w10_limits = configured_limits(f2.api);
+        w10_limits.dev_bridge_pipe = pipe_name;
+        Host h2(f2.api, w10_dir, reqs, w10_limits);
         CHECK(h2.start());
         bsx_world_ready_event wr{sizeof wr, 1, nullptr, 0, 1};
         f2.frame(1);
