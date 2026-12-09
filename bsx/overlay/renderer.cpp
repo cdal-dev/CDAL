@@ -295,6 +295,28 @@ struct Renderer {
         };
         return info;
     }
+    bool ensure_win32_backend() {
+        auto& io = ImGui::GetIO();
+        if (io.BackendPlatformUserData) return true;
+        if (!ImGui_ImplWin32_Init(window)) return false;
+        io.BackendFlags &= ~(ImGuiBackendFlags_HasMouseCursors | ImGuiBackendFlags_HasSetMousePos |
+                             ImGuiBackendFlags_PlatformHasViewports | ImGuiBackendFlags_HasMouseHoveredViewport);
+        return true;
+    }
+    // ImGui_ImplDX12_Shutdown() calls ImGui::DestroyPlatformWindows(), which invokes
+    // ImGui_ImplWin32_DestroyWindow(main_viewport) and frees main_viewport->PlatformUserData
+    // while leaving Platform_GetWindowDpiScale registered. Shut down Win32 in tandem so
+    // ensure_win32_backend() restores PlatformUserData and PlatformHandle before the next
+    // ImGui::NewFrame() (PF-112).
+    void shutdown_dx12_and_win32_backends() {
+        if (dx_ready) {
+            ImGui_ImplDX12_Shutdown();
+            dx_ready = false;
+        }
+        if (ImGui::GetIO().BackendPlatformUserData) {
+            ImGui_ImplWin32_Shutdown();
+        }
+    }
     // Live font profile switch (e.g. Base <-> JPN / KOR / ZHO-CN / ZHO-TW) between frames.
     // Must use ImGui_ImplDX12_Shutdown + Init (not InvalidateDeviceObjects + CreateDeviceObjects)
     // because ImGui 1.91.9b frees the font SRV descriptor in InvalidateDeviceObjects and only
@@ -316,11 +338,14 @@ struct Renderer {
         }
         draw_ready = false;
         Context current(context);
-        ImGui_ImplDX12_Shutdown();
-        dx_ready = false;
+        shutdown_dx12_and_win32_backends();
         auto& io = ImGui::GetIO();
         build_overlay_font_atlas(io.Fonts, wanted, a.api.plugin_dir_utf8, draw_fonts, font_cjk_ranges);
         io.FontDefault = draw_fonts[0];
+        if (!ensure_win32_backend()) {
+            gpu_abandoned = true;
+            throw std::runtime_error("ImGui Win32 font rebuild initialization failed");
+        }
         ImGui_ImplDX12_InitInfo info = make_dx12_init_info(static_cast<int>(buffers.size()), init_rtv_format);
         if (!ImGui_ImplDX12_Init(&info)) {
             gpu_abandoned = true;
@@ -654,7 +679,7 @@ struct Renderer {
     void release_buffers() {
         draw_ready = false;
         clear_lua_textures();
-        if (dx_ready) { Context current(context); ImGui_ImplDX12_Shutdown(); dx_ready = false; }
+        if (dx_ready) { Context current(context); shutdown_dx12_and_win32_backends(); }
         buffers.clear(); rtv.Reset(); srv.Reset(); descriptors.fill(false);
         hdr_ui_rt.Reset(); hdr_bg_copy.Reset(); hdr_root_sig.Reset(); hdr_pso.Reset();
         hdr_mode = SwapChainMode::Unsupported;
@@ -802,9 +827,7 @@ struct Renderer {
             io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
             draw_fonts.fill(nullptr);
             apply_bsx_theme(ImGui::GetStyle());
-            if (!ImGui_ImplWin32_Init(window)) throw std::runtime_error("ImGui Win32 initialization failed");
-            io.BackendFlags &= ~(ImGuiBackendFlags_HasMouseCursors | ImGuiBackendFlags_HasSetMousePos |
-                                 ImGuiBackendFlags_PlatformHasViewports | ImGuiBackendFlags_HasMouseHoveredViewport);
+            if (!ensure_win32_backend()) throw std::runtime_error("ImGui Win32 initialization failed");
             win_ready = true;
             auto* input = static_cast<WindowInputService*>(a.api.get_service(window_input_service));
             if (!input || input->struct_size < offsetof(WindowInputService, snapshot) || input->version != 1 || !input->set_filter ||
@@ -989,6 +1012,7 @@ struct Renderer {
             loaded_font_profile = wanted_profile;
             font_atlas_ready = true;
         }
+        if (!ensure_win32_backend()) throw std::runtime_error("ImGui Win32 initialization failed");
         init_rtv_format = (hdr_mode == SwapChainMode::Sdr8Direct) ? desc.BufferDesc.Format : DXGI_FORMAT_R8G8B8A8_UNORM;
         ImGui_ImplDX12_InitInfo info = make_dx12_init_info(static_cast<int>(desc.BufferCount), init_rtv_format);
         if (!ImGui_ImplDX12_Init(&info)) throw std::runtime_error("ImGui DX12 initialization failed");

@@ -63,6 +63,21 @@ inline constexpr ImWchar kDrawLatinRanges[] = {
     0
 };
 
+// Exact codepoints for the 4 CJK native language names shown in the Language selector
+// so JPN/KOR/ZHO-CN/ZHO-TW never display as "???" on Base or non-matching CJK profiles.
+inline constexpr ImWchar kNativeNameJpnRanges[] = {
+    0x65E5, 0x65E5, 0x672C, 0x672C, 0x8A9E, 0x8A9E, 0
+};
+inline constexpr ImWchar kNativeNameKorRanges[] = {
+    0xAD6D, 0xAD6D, 0xC5B4, 0xC5B4, 0xD55C, 0xD55C, 0
+};
+inline constexpr ImWchar kNativeNameZhoCnRanges[] = {
+    0x4E2D, 0x4E2D, 0x4F53, 0x4F53, 0x6587, 0x6587, 0x7B80, 0x7B80, 0
+};
+inline constexpr ImWchar kNativeNameZhoTwRanges[] = {
+    0x4E2D, 0x4E2D, 0x6587, 0x6587, 0x7E41, 0x7E41, 0x9AD4, 0x9AD4, 0
+};
+
 inline bool load_font_file_memory(const std::filesystem::path& full, void*& mem_out, size_t& size_out) {
     mem_out = nullptr;
     size_out = 0;
@@ -233,6 +248,33 @@ inline void build_overlay_font_atlas(ImFontAtlas* atlas, FontProfile profile,
                 {{L"msjh.ttc", 1}, {L"msjh.ttc", 0}, {L"mingliub.ttc", 0}},
                 cjk_ranges_storage.Data, true, 1, 1, true);
         }
+    }
+    // 2b. Merge the 12 CJK native language-name glyphs across all profiles so the
+    // Language selector never renders "???" before switching to a CJK profile.
+    if (profile != FontProfile::Jpn) {
+        (void)font_detail::add_first_candidate(
+            atlas, fonts_dir, 16.0f,
+            {{L"YuGothM.ttc", 1}, {L"YuGothM.ttc", 0}, {L"YuGothR.ttc", 1}, {L"YuGothR.ttc", 0},
+             {L"meiryo.ttc", 0}, {L"msgothic.ttc", 1}, {L"msgothic.ttc", 0}},
+            font_detail::kNativeNameJpnRanges, true, 1, 1, true);
+    }
+    if (profile != FontProfile::Kor) {
+        (void)font_detail::add_first_candidate(
+            atlas, fonts_dir, 16.0f,
+            {{L"malgun.ttf", 0}, {L"gulim.ttc", 0}},
+            font_detail::kNativeNameKorRanges, true, 1, 1, true);
+    }
+    if (profile != FontProfile::ZhoCn) {
+        (void)font_detail::add_first_candidate(
+            atlas, fonts_dir, 16.0f,
+            {{L"msyh.ttc", 1}, {L"msyh.ttc", 0}, {L"simhei.ttf", 0}},
+            font_detail::kNativeNameZhoCnRanges, true, 1, 1, true);
+    }
+    if (profile != FontProfile::ZhoTw) {
+        (void)font_detail::add_first_candidate(
+            atlas, fonts_dir, 16.0f,
+            {{L"msjh.ttc", 1}, {L"msjh.ttc", 0}, {L"mingliub.ttc", 0}},
+            font_detail::kNativeNameZhoTwRanges, true, 1, 1, true);
     }
     out_fonts[BSX_LUA_FONT_DEFAULT] = ui_font;
 

@@ -230,6 +230,23 @@ int main() {
                     (profile == FontProfile::Kor && has_kor) ||
                     (profile == FontProfile::ZhoCn && has_zhocn) ||
                     (profile == FontProfile::ZhoTw && has_zhotw));
+                if (has_base) {
+                    auto font_installed = [&](FontProfile fp) {
+                        switch (fp) {
+                        case FontProfile::Jpn: return has_jpn;
+                        case FontProfile::Kor: return has_kor;
+                        case FontProfile::ZhoCn: return has_zhocn;
+                        case FontProfile::ZhoTw: return has_zhotw;
+                        case FontProfile::Base:
+                        default: return true;
+                        }
+                    };
+                    for (size_t li = 0; li < i18n_data::kLocaleCount; ++li) {
+                        if (!font_installed(font_profile_for_locale(li))) continue;
+                        const auto shaped_native = shape_imgui_text(locale_native_name(li));
+                        CHECK(font_has_all_glyphs(fonts[BSX_LUA_FONT_DEFAULT], shaped_native.c_str()));
+                    }
+                }
                 if (check_glyphs) {
                     for (size_t li = 0; li < i18n_data::kLocaleCount; ++li) {
                         if (font_profile_for_locale(li) != profile) continue;

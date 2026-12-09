@@ -358,6 +358,52 @@ void font_rebuild_tests() {
         }
         f.r.srv.Reset();
     }
+    // 4. Pairing Win32 teardown/reinit with DX12 platform-window teardown prevents GetWindowDpiScale AV (PF-112).
+    {
+        Fixture f;
+        ImGuiContext* ctx = ImGui::CreateContext();
+        CHECK(ctx != nullptr);
+        Context current(ctx);
+        auto& io = ImGui::GetIO();
+        io.IniFilename = nullptr;
+        io.LogFilename = nullptr;
+        f.r.context = ctx;
+        f.r.window = GetDesktopWindow();
+        CHECK(f.r.ensure_win32_backend());
+        CHECK(ImGui::GetMainViewport()->PlatformUserData != nullptr);
+        // ImGui_ImplDX12_Shutdown() invokes DestroyPlatformWindows() which frees
+        // main_viewport->PlatformUserData and PlatformHandle.
+        ImGui::DestroyPlatformWindows();
+        CHECK(ImGui::GetMainViewport()->PlatformUserData == nullptr);
+        f.r.shutdown_dx12_and_win32_backends();
+        CHECK(f.r.ensure_win32_backend());
+        CHECK(ImGui::GetMainViewport()->PlatformUserData != nullptr &&
+              ImGui::GetMainViewport()->PlatformHandle == f.r.window);
+
+        build_overlay_font_atlas(io.Fonts, FontProfile::Jpn, nullptr, f.r.draw_fonts, f.r.font_cjk_ranges);
+        unsigned char* tex_px = nullptr;
+        int tex_w = 0, tex_h = 0;
+        io.Fonts->GetTexDataAsRGBA32(&tex_px, &tex_w, &tex_h);
+        CHECK(tex_px != nullptr && tex_w > 0 && tex_h > 0);
+        release_font_atlas_cpu_buffers(io.Fonts, f.r.font_cjk_ranges);
+
+        io.DisplaySize = ImVec2(1280.0f, 720.0f);
+        io.DeltaTime = 1.0f / 60.0f;
+        io.FontDefault = f.r.draw_fonts[0];
+        io.MouseDrawCursor = true;
+        io.AddMousePosEvent(320.0f, 240.0f);
+        ImGui::NewFrame();
+        ImGui::Begin("pf112_dpi_test");
+        ImGui::TextUnformatted("ok");
+        ImGui::End();
+        ImGui::Render();
+        ImDrawData* dd = ImGui::GetDrawData();
+        CHECK(dd != nullptr && dd->Valid && dd->CmdListsCount > 0 && dd->TotalVtxCount > 0);
+
+        f.r.shutdown_dx12_and_win32_backends();
+        f.r.context = nullptr;
+        ImGui::DestroyContext(ctx);
+    }
 }
 }
 int main() {
