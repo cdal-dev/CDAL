@@ -371,6 +371,82 @@ void mid_tests(const std::filesystem::path& scratch) {
     CHECK(seen.calls[BSX_EVENT_LOAD_REQUEST] == 1 && !loader.event_enabled(BSX_EVENT_LOAD_REQUEST));
 }
 
+uint32_t* BSX_MSABI load_out_site(void* manager, uint32_t* out, const Request* request) {
+    ++native_calls[BSX_EVENT_LOAD_REQUEST];
+    forwarded[0] = reinterpret_cast<P>(manager); forwarded[1] = reinterpret_cast<P>(out);
+    forwarded[2] = reinterpret_cast<P>(request);
+    if (out) *out = 0;
+    if (reinterpret_cast<P>(manager) > 1 && reinterpret_cast<P>(request) > 1)
+        reinterpret_cast<unsigned char*>(manager)[manager_stage] = request->bytes[request_stage];
+    return out;
+}
+
+void queue_out_tests(const std::filesystem::path& scratch) {
+    auto out_api = api;
+    out_api.build = +[]() -> const char* { return "1.0.0.3999"; };
+    out_api.supports = +[](uint32_t id, int) { return id == CDAL_ID_LoadingManager_QueueRequestOut ? 1 : 0; };
+    out_api.address = +[](uint32_t id) -> P {
+        if (id == CDAL_ID_LoadingManager_QueueRequest) return 0;
+        if (id == CDAL_ID_LoadingManager_QueueRequestOut) return reinterpret_cast<P>(&load_out_site);
+        return address(id);
+    };
+    {
+        mid_fn = nullptr; mid_user = nullptr; mid_installs = 0; mid_id = 0;
+        bsx::GameEvents* events = nullptr;
+        bsx::Config config;
+        config.plugin_dir = scratch / "none"; config.log_path = scratch / "mid-out.log";
+        config.enable_event = [&](uint32_t id) { return events->enable(id); };
+        bsx::Loader loader(config);
+        bsx::GameEvents adapter(loader, install, out_api); events = &adapter;
+        adapter.set_mid_installer(install_mid);
+        loader.run();
+        bsx_plugin plugin; ready(plugin); Seen seen;
+        CHECK(loader.subscribe(&plugin, BSX_EVENT_LOAD_REQUEST, observe, &seen) == BSX_OK);
+        CHECK(mid_installs == 1 && mid_id == CDAL_ID_LoadingManager_QueueRequestOut && mid_fn);
+        if (!mid_fn) return;
+        Receiver receiver{};
+        Request request; request.bytes[request_stage] = 7;
+        reinterpret_cast<unsigned char*>(&receiver)[manager_stage] = 5;
+        uint32_t out = 99;
+        cdal_context context{};
+        context.rcx = reinterpret_cast<P>(&receiver);
+        context.rdx = reinterpret_cast<P>(&out);
+        context.r8 = reinterpret_cast<P>(&request);
+        seen.expected_native = native_calls[BSX_EVENT_LOAD_REQUEST];
+        mid_fn(&context, mid_user);
+        CHECK(seen.calls[BSX_EVENT_LOAD_REQUEST] == 1 && seen.load.manager == &receiver);
+        CHECK(seen.load.requested_stage == 7 && seen.load.previous_stage == 5);
+    }
+    {
+        auto out_install = +[](uint32_t id, void* detour, void** original) -> std::string {
+            if (id != CDAL_ID_LoadingManager_QueueRequestOut) return "unexpected hook ID";
+            *original = reinterpret_cast<void*>(&load_out_site);
+            thunks[BSX_EVENT_LOAD_REQUEST] = detour;
+            return {};
+        };
+        bsx::GameEvents* events = nullptr;
+        bsx::Config config;
+        config.plugin_dir = scratch / "none"; config.log_path = scratch / "fn-out.log";
+        config.enable_event = [&](uint32_t id) { return events->enable(id); };
+        bsx::Loader loader(config);
+        bsx::GameEvents adapter(loader, out_install, out_api); events = &adapter;
+        loader.run();
+        bsx_plugin plugin; ready(plugin); Seen seen;
+        CHECK(loader.subscribe(&plugin, BSX_EVENT_LOAD_REQUEST, observe, &seen) == BSX_OK);
+        auto fn = reinterpret_cast<decltype(&load_out_site)>(thunks[BSX_EVENT_LOAD_REQUEST]);
+        CHECK(fn != nullptr);
+        if (!fn) return;
+        Receiver receiver{};
+        Request request; request.bytes[request_stage] = 9;
+        reinterpret_cast<unsigned char*>(&receiver)[manager_stage] = 6;
+        uint32_t out = 77;
+        seen.expected_native = native_calls[BSX_EVENT_LOAD_REQUEST];
+        CHECK(fn(&receiver, &out, &request) == &out && out == 0);
+        CHECK(seen.calls[BSX_EVENT_LOAD_REQUEST] == 1 && seen.load.requested_stage == 9 && seen.load.previous_stage == 6);
+        CHECK(reinterpret_cast<unsigned char*>(&receiver)[manager_stage] == 9);
+    }
+}
+
 void unavailable_tests(const std::filesystem::path& scratch) {
     struct Missing { uint32_t event, id; };
     const Missing cases[]{
@@ -423,6 +499,7 @@ int main(int argc, char** argv) {
     supported_build_tests(argv[1], false);
     supported_build_tests(argv[1], true);
     mid_tests(argv[1]);
+    queue_out_tests(argv[1]);
     if (!failures) std::puts("BSX events passed: six fake sites preserve native arguments/results; subscription (including 3460/3462), missing IDs, sanity switch-off, player guards and API-2 prefix; WORLD_READY uses the completion adapter; LOAD_REQUEST observes through a mid hook when one is available");
     return failures ? 1 : 0;
 }

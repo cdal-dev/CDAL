@@ -114,9 +114,11 @@ static void wr_event_locked(uint32_t event, int valid, const bsx_load_request_ev
 #if defined(CDAL_HAS_HOOKS)
 typedef void (*wr_update_fn)(void*, float);
 typedef void (*wr_queue_fn)(void*, const void*);
+typedef uint32_t* (*wr_queue_out_fn)(void*, uint32_t*, const void*);
 typedef void (*wr_finish_fn)(void*, uint8_t);
 static wr_update_fn wr_update_original;
 static wr_queue_fn wr_queue_original;
+static wr_queue_out_fn wr_queue_out_original;
 static wr_finish_fn wr_finish_original;
 static cdal_hook_handle wr_handles[4];
 
@@ -142,7 +144,7 @@ static void wr_update(void* manager, float delta) {
     ReleaseSRWLockExclusive(&log_lock);
 }
 
-static void wr_queue(void* manager, const void* request_ptr) {
+static ULONGLONG wr_queue_enter(void* manager, const void* request_ptr) {
     ULONGLONG request;
     AcquireSRWLockExclusive(&log_lock);
     request = wr_request;
@@ -159,13 +161,29 @@ static void wr_queue(void* manager, const void* request_ptr) {
         wr_last = s;
     }
     ReleaseSRWLockExclusive(&log_lock);
-    wr_queue_original(manager, request_ptr);
+    return request;
+}
+
+static void wr_queue_leave(void* manager, ULONGLONG request) {
     AcquireSRWLockExclusive(&log_lock);
     if (wr_enabled) {
         wr_last = wr_sample((uintptr_t)manager);
         wr_record_locked("QUEUE_RETURN", request, wr_last, "snapshot=return", 1);
     }
     ReleaseSRWLockExclusive(&log_lock);
+}
+
+static void wr_queue(void* manager, const void* request_ptr) {
+    ULONGLONG request = wr_queue_enter(manager, request_ptr);
+    wr_queue_original(manager, request_ptr);
+    wr_queue_leave(manager, request);
+}
+
+static uint32_t* wr_queue_out(void* manager, uint32_t* out, const void* request_ptr) {
+    ULONGLONG request = wr_queue_enter(manager, request_ptr);
+    uint32_t* result = wr_queue_out_original(manager, out, request_ptr);
+    wr_queue_leave(manager, request);
+    return result;
 }
 
 static void wr_finish(void* manager, uint8_t result) {
@@ -206,12 +224,18 @@ static void wr_start(const char* plugin_dir) {
     }
 #if defined(CDAL_HAS_HOOKS)
     {
-        const uint32_t ids[] = {CDAL_ID_LoadingManager_Update, CDAL_ID_LoadingManager_QueueRequest,
-            CDAL_ID_LoadingManager_Finish, CDAL_ID_LoadingManager_AfterCompletionBroadcast,
-            CDAL_ID_LoadingManager_Progress, CDAL_ID_LoadingManager_BlockingActorCount,
-            CDAL_ID_LoadingManager_Stage, CDAL_ID_LoadingRequest_Stage,
-            CDAL_ID_LoadingManager_CompletionPropertyValue, CDAL_ID_LoadingManager_CompletionProperty,
-            CDAL_ID_LoadingManager_TerminalState};
+        const int use_queue_out = cdal_build_supports(CDAL_ID_LoadingManager_QueueRequestOut, 0) &&
+            cdal_address(CDAL_ID_LoadingManager_QueueRequestOut) != 0;
+        const int has_broadcast = cdal_build_supports(CDAL_ID_LoadingManager_AfterCompletionBroadcast, 0) &&
+            cdal_address(CDAL_ID_LoadingManager_AfterCompletionBroadcast) != 0;
+        const uint32_t queue_id = use_queue_out ? CDAL_ID_LoadingManager_QueueRequestOut : CDAL_ID_LoadingManager_QueueRequest;
+        const uint32_t ids[] = {CDAL_ID_LoadingManager_Update, queue_id,
+            CDAL_ID_LoadingManager_Finish, CDAL_ID_LoadingManager_Progress,
+            CDAL_ID_LoadingManager_BlockingActorCount, CDAL_ID_LoadingManager_Stage,
+            CDAL_ID_LoadingRequest_Stage, CDAL_ID_LoadingManager_CompletionPropertyValue,
+            CDAL_ID_LoadingManager_CompletionProperty, CDAL_ID_LoadingManager_TerminalState,
+            CDAL_ID_LoadingManager_AfterCompletionBroadcast};
+        const unsigned id_count = has_broadcast ? 11u : 10u;
         const cdal_hook_options owner = {sizeof owner, PLUGIN_NAME, 0};
         const char* build = cdal_build_name();
         char missing[512] = "";
@@ -223,15 +247,15 @@ static void wr_start(const char* plugin_dir) {
             write_record(line, (DWORD)strlen(line));
             return;
         }
-        result = cdal_require(ids, (uint32_t)(sizeof ids / sizeof *ids), missing, sizeof missing);
-        for (i = 0; result == CDAL_OK && i < sizeof ids / sizeof *ids; ++i)
+        result = cdal_require(ids, id_count, missing, sizeof missing);
+        for (i = 0; result == CDAL_OK && i < id_count; ++i)
             if (!cdal_build_supports(ids[i], 0)) result = CDAL_E_ARGS;
         for (i = 0; result == CDAL_OK && i < 5; ++i) {
-            result = cdal_value(ids[4 + i], &offsets[i]);
+            result = cdal_value(ids[3 + i], &offsets[i]);
             if (result == CDAL_OK && offsets[i] > 0x10000) result = CDAL_E_ARGS;
         }
         if (result == CDAL_OK) {
-            result = cdal_value(ids[10], &terminal_state);
+            result = cdal_value(ids[9], &terminal_state);
             if (result == CDAL_OK && terminal_state > 0xFF) result = CDAL_E_ARGS;
         }
         if (result != CDAL_OK) {
@@ -244,8 +268,8 @@ static void wr_start(const char* plugin_dir) {
         wr_stage_offset = (uintptr_t)offsets[2]; wr_request_offset = (uintptr_t)offsets[3];
         wr_property_value_offset = (uintptr_t)offsets[4];
         wr_terminal_state = (unsigned)terminal_state;
-        wr_property = cdal_address(ids[9]);
-        {
+        wr_property = cdal_address(ids[8]);
+        if (has_broadcast) {
             unsigned char shape[7];
             if (cdal_read_original(cdal_address(CDAL_ID_LoadingManager_AfterCompletionBroadcast),shape,sizeof shape,NULL)!=CDAL_OK) {
                 snprintf(line,sizeof line,"WORLD_TRACE_CONFIG enabled=0 requested=1 build=%s reason=unchecked_layout\n",build);
@@ -262,11 +286,13 @@ static void wr_start(const char* plugin_dir) {
         }
         result = cdal_hook_function_id(ids[0], (void*)wr_update, (void**)&wr_update_original, &owner, &wr_handles[0]);
         if (result == CDAL_OK)
-            result = cdal_hook_function_id(ids[1], (void*)wr_queue, (void**)&wr_queue_original, &owner, &wr_handles[1]);
+            result = cdal_hook_function_id(ids[1], use_queue_out ? (void*)wr_queue_out : (void*)wr_queue,
+                                           use_queue_out ? (void**)&wr_queue_out_original : (void**)&wr_queue_original,
+                                           &owner, &wr_handles[1]);
         if (result == CDAL_OK)
             result = cdal_hook_function_id(ids[2], (void*)wr_finish, (void**)&wr_finish_original, &owner, &wr_handles[2]);
-        if (result == CDAL_OK)
-            result = cdal_hook_mid_id(ids[3], wr_broadcast, NULL, &owner, &wr_handles[3]);
+        if (result == CDAL_OK && has_broadcast)
+            result = cdal_hook_mid_id(ids[10], wr_broadcast, NULL, &owner, &wr_handles[3]);
         if (result != CDAL_OK) {
             snprintf(line, sizeof line, "WORLD_TRACE_CONFIG enabled=0 requested=1 build=%s result=%d detail=%s\n",
                      build, (int)result, cdal_last_error());
@@ -284,10 +310,13 @@ static void wr_start(const char* plugin_dir) {
         AcquireSRWLockExclusive(&log_lock);
         wr_enabled = 1;
         snprintf(line, sizeof line,
-                 "WORLD_TRACE_CONFIG enabled=1 build=%s hooks=4 ids=180,39,245,247 progress_offset=0x%llX"
-                 " blocks_offset=0x%llX terminal_state=0x%X clock=GetTickCount64\n",
-                 build, (unsigned long long)wr_progress_offset, (unsigned long long)wr_blocks_offset,
-                 wr_terminal_state);
+                 has_broadcast
+                     ? "WORLD_TRACE_CONFIG enabled=1 build=%s hooks=4 ids=180,%u,245,247 progress_offset=0x%llX"
+                       " blocks_offset=0x%llX terminal_state=0x%X clock=GetTickCount64\n"
+                     : "WORLD_TRACE_CONFIG enabled=1 build=%s hooks=3 ids=180,%u,245 progress_offset=0x%llX"
+                       " blocks_offset=0x%llX terminal_state=0x%X clock=GetTickCount64\n",
+                 build, (unsigned)queue_id, (unsigned long long)wr_progress_offset,
+                 (unsigned long long)wr_blocks_offset, wr_terminal_state);
         write_record(line, (DWORD)strlen(line));
         ReleaseSRWLockExclusive(&log_lock);
     }

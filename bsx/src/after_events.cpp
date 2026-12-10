@@ -5,6 +5,7 @@
 #include <cdal/ids.h>
 #include <cstring>
 #include <limits>
+#include <type_traits>
 
 namespace bsx {
 #if defined(CDAL_HAS_HOOKS)
@@ -34,7 +35,15 @@ std::string AfterEvents::enable(std::uint32_t event) {
     };
     static constexpr std::uint32_t counts[]{1, 2, 2, 3, 2, 1, 1, 1};
     const auto index = event - BSX_EVENT_SAVE_LOAD_AFTER;
-    const auto* ids = needed[index];
+    std::uint32_t ids[3]{};
+    for (std::uint32_t i = 0; i < counts[index]; ++i) ids[i] = needed[index][i];
+    bool use_queue_out = false;
+    if (event == BSX_EVENT_LOAD_REQUEST_AFTER &&
+        ids_.supports(CDAL_ID_LoadingManager_QueueRequestOut, 0) &&
+        ids_.address(CDAL_ID_LoadingManager_QueueRequestOut)) {
+        use_queue_out = true;
+        ids[0] = CDAL_ID_LoadingManager_QueueRequestOut;
+    }
     char missing[1024]{};
     if (ids_.require(ids, counts[index], missing, sizeof missing) != CDAL_OK)
         return site.error = std::string(build) + ": " + missing;
@@ -63,7 +72,10 @@ std::string AfterEvents::enable(std::uint32_t event) {
     case BSX_EVENT_SAVE_LOAD_AFTER: ok = save_.install_at(address, save, owner, &site.error); break;
     case BSX_EVENT_EQUIP_AFTER: ok = equip_.install_at(address, equip, owner, &site.error); break;
     case BSX_EVENT_UNEQUIP_AFTER: ok = unequip_.install_at(address, unequip, owner, &site.error); break;
-    case BSX_EVENT_LOAD_REQUEST_AFTER: ok = queue_.install_at(address, queue, owner, &site.error); break;
+    case BSX_EVENT_LOAD_REQUEST_AFTER:
+        ok = use_queue_out ? queue_out_.install_at(address, queue_out, owner, &site.error)
+                           : queue_.install_at(address, queue, owner, &site.error);
+        break;
     case BSX_EVENT_WEAPON_SWAP_AFTER: ok = swap_.install_at(address, swap, owner, &site.error); break;
     case BSX_EVENT_QUICK_SLOT_USE_AFTER: ok = use_.install_at(address, use, owner, &site.error); break;
     case BSX_EVENT_MOVIE_AFTER: ok = movie_.install_at(address, movie, owner, &site.error); break;
@@ -104,7 +116,11 @@ std::uint32_t* BSX_MSABI AfterEvents::save(void* object, std::uint32_t* out, con
     if (capture && !guarded_read(reinterpret_cast<std::uintptr_t>(key), e.key)) {
         s.fail(event, "unreadable after-call save key"); capture = false;
     }
-    auto* result = s.save_.original()(object, out, key, arg);
+    // SaveGame::LoadSlot uses the stack slot after its fourth argument (entry RSP+0x28) as a
+    // scratch out-value on 1.0.0.3999 (PF-039). Call through a five-argument type so this frame
+    // always reserves that slot; older builds ignore the extra argument.
+    using Save5 = std::uint32_t* (BSX_MSABI *)(void*, std::uint32_t*, const std::uint64_t*, std::uint32_t, std::uint64_t);
+    auto* result = reinterpret_cast<Save5>(s.save_.original())(object, out, key, arg, 0);
     if (capture) s.result(event, e, result);
     return result;
 }
@@ -131,21 +147,40 @@ std::int32_t* BSX_MSABI AfterEvents::unequip(void* object, std::int32_t* out, st
     if (capture) s.result(event, e, result);
     return result;
 }
-void BSX_MSABI AfterEvents::queue(void* object, const void* request) {
-    auto& s = *active_;
+template<class Call>
+auto AfterEvents::observe_queue(void* object, const void* request, Call&& call) {
     constexpr auto event = BSX_EVENT_LOAD_REQUEST_AFTER;
     bsx_load_request_after_event e{sizeof e, object, 0, 0, 0};
-    bool capture = s.receiver(event, object);
-    if (capture && (!guarded_member(reinterpret_cast<std::uintptr_t>(request), s.request_stage_, e.requested_stage) ||
-                    !guarded_member(reinterpret_cast<std::uintptr_t>(object), s.manager_stage_, e.previous_stage))) {
-        s.fail(event, "unreadable before-call loading selector"); capture = false;
+    bool capture = receiver(event, object);
+    if (capture && (!guarded_member(reinterpret_cast<std::uintptr_t>(request), request_stage_, e.requested_stage) ||
+                    !guarded_member(reinterpret_cast<std::uintptr_t>(object), manager_stage_, e.previous_stage))) {
+        fail(event, "unreadable before-call loading selector"); capture = false;
     }
-    s.queue_.original()(object, request);
-    if (capture && s.loader_.event_enabled(event)) {
-        if (!guarded_member(reinterpret_cast<std::uintptr_t>(object), s.manager_stage_, e.current_stage))
-            s.fail(event, "unreadable after-call loading selector");
-        else s.loader_.send(event, &e);
+    auto invoke = [&]() { return call(); };
+    if constexpr (std::is_void_v<decltype(invoke())>) {
+        invoke();
+        if (capture && loader_.event_enabled(event)) {
+            if (!guarded_member(reinterpret_cast<std::uintptr_t>(object), manager_stage_, e.current_stage))
+                fail(event, "unreadable after-call loading selector");
+            else loader_.send(event, &e);
+        }
+    } else {
+        auto* r = invoke();
+        if (capture && loader_.event_enabled(event)) {
+            if (!guarded_member(reinterpret_cast<std::uintptr_t>(object), manager_stage_, e.current_stage))
+                fail(event, "unreadable after-call loading selector");
+            else loader_.send(event, &e);
+        }
+        return r;
     }
+}
+void BSX_MSABI AfterEvents::queue(void* object, const void* request) {
+    auto& s = *active_;
+    s.observe_queue(object, request, [&] { s.queue_.original()(object, request); });
+}
+std::uint32_t* BSX_MSABI AfterEvents::queue_out(void* object, std::uint32_t* out, const void* request) {
+    auto& s = *active_;
+    return s.observe_queue(object, request, [&] { return s.queue_out_.original()(object, out, request); });
 }
 std::int32_t* BSX_MSABI AfterEvents::swap(void* object, std::int32_t* out, std::uint16_t slot, std::uint16_t slot2) {
     auto& s = *active_;

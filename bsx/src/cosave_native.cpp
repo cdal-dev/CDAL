@@ -3,6 +3,7 @@
 #include "cosave.hpp"
 #include "loader.hpp"
 #include "guarded_read.hpp"
+#include "thunk.hpp"
 #include <cdal/ids.h>
 #include <cdal/cdal.h>
 #include <atomic>
@@ -118,7 +119,9 @@ std::uint32_t* load(P self,std::uint32_t* output,const std::uint64_t* key,std::u
         context.local=guarded_member(self,native().mode,mode) && mode!=0 && guarded_read(reinterpret_cast<P>(key),context.key);
         context.token=service().begin_load(context.local?slot:UINT32_MAX);
     });
-    auto* result=native().load.original()(self,output,key,slot);
+    // Reserve the fifth argument stack slot (entry RSP+0x28) for 1.0.0.3999+ builds (PF-039).
+    using Load5 = std::uint32_t* (BSX_MSABI *)(P, std::uint32_t*, const std::uint64_t*, std::uint32_t, std::uint64_t);
+    auto* result = reinterpret_cast<Load5>(native().load.original())(self, output, key, slot, 0);
     observe([&] { std::uint32_t code=UINT32_MAX;
         service().load_return(context.token,context.local && guarded_read(reinterpret_cast<P>(result),code) && code==0); });
     return result;

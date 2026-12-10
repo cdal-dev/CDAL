@@ -137,7 +137,8 @@ def test_quarantined_bsx_ids_pass_the_missing_invariant_but_other_missing_ids_fa
     symbols = db.by_name()
     every = [n for n in bsx_events.required_names() if n in symbols and not symbols[n].retired]
     stand_ins = {bsx_events.DEFINITION_ROWS, *bsx_events.DEFINITION_ROWS_205,
-                 bsx_events.DEFINITION_NAME, bsx_events.DEFINITION_NAME_206}  # these can stand in for each other
+                 bsx_events.DEFINITION_NAME, bsx_events.DEFINITION_NAME_206,
+                 bsx_events.QUEUE_REQUEST, bsx_events.QUEUE_REQUEST_OUT}  # these can stand in for each other
     required = sorted(symbols[n].id for n in every if n not in stand_ins)
     complete = {**latest.values, **{symbols[n].id: 1 for n in every}}
     gone, other = required[0], required[1]

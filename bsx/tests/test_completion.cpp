@@ -21,7 +21,7 @@ static_assert(sizeof(bsx_save_loaded_event) == 32 && sizeof(bsx_equipment_applie
 static_assert(offsetof(bsx_equipment_applied_event, item_word0) == 40);
 
 namespace {
-bool old_layout = false, stored_layout = true, valid_shape = true, layout_3663 = false;
+bool old_layout = false, r13_camera_layout = false, stored_layout = true, valid_shape = true, layout_3663 = false;
 std::uint64_t bad_terminal = 0;
 std::uint32_t missing_layout_id = 0;
 cdal_result layout_value(std::uint32_t id, std::uint64_t* out) {
@@ -46,7 +46,8 @@ int layout_supports(std::uint32_t id, int) { return stored_layout && id != missi
 cdal_result layout_original(std::uintptr_t, void* to, size_t n, std::uint32_t*) {
     const unsigned char old_bytes[10]{0x4c,0x89,0x65,0xf0,0x48,0x8d,0x4d,0xf0,0,0};
     const unsigned char new_bytes[10]{0x4c,0x89,0x74,0x24,0x50,0x48,0x8d,0x4c,0x24,0x50};
-    std::memcpy(to, old_layout ? old_bytes : new_bytes, n);
+    const unsigned char r13_bytes[10]{0x4c,0x89,0x6c,0x24,0x50,0x48,0x8d,0x4c,0x24,0x50};
+    std::memcpy(to, old_layout ? old_bytes : (r13_camera_layout ? r13_bytes : new_bytes), n);
     if (!valid_shape) static_cast<unsigned char*>(to)[0] = 0;
     return CDAL_OK;
 }
@@ -81,6 +82,10 @@ void test_layouts() {
     CHECK(layout.loading_progress == 0x24C && layout.loading_blocks == 0x288 && layout.loading_terminal == 0x19 &&
           layout.loading_actor_manager == 0x1A8 && layout.camera_script == 0x370 && layout.camera_on_stack);
     layout_3663 = false;
+    // 1.0.0.3999 stores r13 at [rsp+0x50] in PlayerCameraComponent::AfterApply instead of r14.
+    r13_camera_layout = true; layout_3663 = true;
+    CHECK(load("1.0.0.3999") && layout.camera_on_stack);
+    r13_camera_layout = false; layout_3663 = false;
     bad_terminal = 0x100; CHECK(!load("future-data")); bad_terminal = 0; // a u8 progress value
     stored_layout = false; CHECK(!load("future-data")); stored_layout = true;
     for (auto id : {CDAL_ID_UIGamePlayControl_Phase, CDAL_ID_UIObject_Script, CDAL_ID_UIObjectData_Parent,

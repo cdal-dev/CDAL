@@ -1,4 +1,5 @@
 #include "host_internal.hpp"
+#include "adapter_decode.hpp"
 #include "request_observer.hpp"
 #include "clock_rate.hpp"
 #include <bsx/locale.h>
@@ -1662,6 +1663,64 @@ void request_events(const fs::path& root) {
 #include "cosave_tests.inc"
 #include "keys_tests.inc"
 #include "i18n_tests.inc"
+void adapter_decode_tests() {
+    unsigned char sr_a0[12]{0x48,0x89,0x83,0xA0,0x01,0x00,0x00,0x48,0x8B,0x5C,0x24,0x20};
+    unsigned char sr_a8[12]{0x48,0x89,0x83,0xA8,0x01,0x00,0x00,0x48,0x8B,0x5C,0x24,0x20};
+    unsigned char sr_c0[12]{0x48,0x89,0x83,0xC0,0x01,0x00,0x00,0x48,0x8B,0x5C,0x24,0x20};
+    unsigned char sr_bad[12]{0x48,0x89,0x83,0xD0,0x01,0x00,0x00,0x48,0x8B,0x5C,0x24,0x20};
+    CHECK(match_store_rate_bytes(sr_a0, sizeof sr_a0));
+    CHECK(match_store_rate_bytes(sr_a8, sizeof sr_a8));
+    CHECK(match_store_rate_bytes(sr_c0, sizeof sr_c0));
+    CHECK(!match_store_rate_bytes(sr_bad, sizeof sr_bad));
+
+    unsigned char vis_rsi[7]{0x49,0x8D,0xB5,0x08,0x02,0x00,0x00};
+    unsigned char vis_r14[7]{0x4D,0x8D,0xB5,0x08,0x02,0x00,0x00};
+    unsigned char vis_bad[7]{0x48,0x8D,0xB5,0x08,0x02,0x00,0x00};
+    CHECK(decode_visual_equip_vec_offset(vis_rsi, sizeof vis_rsi) == 0x208u);
+    CHECK(decode_visual_equip_vec_offset(vis_r14, sizeof vis_r14) == 0x208u);
+    CHECK(decode_visual_equip_vec_offset(vis_bad, sizeof vis_bad) == 0u);
+
+    auto copy_fn = +[](void* dst, const void* src, std::size_t bytes) noexcept -> bool {
+        if (!src || reinterpret_cast<std::uintptr_t>(src) < 0x10000ULL) return false;
+        __try {
+            std::memcpy(dst, src, bytes);
+            return true;
+        } __except (EXCEPTION_EXECUTE_HANDLER) {
+            return false;
+        }
+    };
+    auto canon_fn = +[](std::uintptr_t p) noexcept -> bool {
+        return p >= 0x10000ULL && p < 0x00007FFFFFFFFFFFULL;
+    };
+    struct Entry { std::uint32_t pad, key; std::uint16_t row; };
+    Entry e1{0, 11002u, 42u};
+    std::uintptr_t entries[1]{reinterpret_cast<std::uintptr_t>(&e1)};
+    struct alignas(256) Bucket { std::uint32_t count; std::uint32_t pad; std::uint32_t pairs[2]; };
+    Bucket buckets[2]{};
+    const std::uint32_t bidx = 11002u % 2u;
+    buckets[bidx].count = 1;
+    buckets[bidx].pairs[0] = 11002u;
+    buckets[bidx].pairs[1] = 0u;
+    // Legacy +0x48..+0x60 layout vs 1.0.0.3999 +0x58..+0x70 layout.
+    std::uint8_t mgr_old[0x80]{};
+    std::uint32_t bc = 2, ec = 1;
+    std::uintptr_t bp = reinterpret_cast<std::uintptr_t>(buckets), ep = reinterpret_cast<std::uintptr_t>(entries);
+    std::memcpy(mgr_old + 0x48, &bc, 4);
+    std::memcpy(mgr_old + 0x4C, &ec, 4);
+    std::memcpy(mgr_old + 0x58, &bp, 8);
+    std::memcpy(mgr_old + 0x60, &ep, 8);
+    std::uint16_t found = 0xFFFFu;
+    CHECK(find_gimmick_row_in_hash(reinterpret_cast<std::uintptr_t>(mgr_old), 0x48u, 11002u, found, copy_fn, canon_fn) && found == 42u);
+
+    std::uint8_t mgr_3999[0x80]{};
+    std::memcpy(mgr_3999 + 0x58, &bc, 4);
+    std::memcpy(mgr_3999 + 0x5C, &ec, 4);
+    std::memcpy(mgr_3999 + 0x68, &bp, 8);
+    std::memcpy(mgr_3999 + 0x70, &ep, 8);
+    found = 0xFFFFu;
+    CHECK(!find_gimmick_row_in_hash(reinterpret_cast<std::uintptr_t>(mgr_3999), 0x48u, 11002u, found, copy_fn, canon_fn));
+    CHECK(find_gimmick_row_in_hash(reinterpret_cast<std::uintptr_t>(mgr_3999), 0x58u, 11002u, found, copy_fn, canon_fn) && found == 42u);
+}
 int main(int argc, char** argv) {
     try {
         std::cout.setf(std::ios::unitbuf);
@@ -1765,7 +1824,7 @@ int main(int argc, char** argv) {
             clock_fast_forward_example(root / "clock_fast"); clock_slow_preview_example(root / "clock_slow");
         }
         else if (which == "api8") api8_tests(root);
-        else if (which == "api9") api9_tests(root);
+        else if (which == "api9") { adapter_decode_tests(); api9_tests(root); }
         else if (which == "bus_service") bus_service_tests(root);
         else if (which == "config") configs(root);
         else if (which == "reload") reload(root);

@@ -46,7 +46,8 @@ inline bool completion_layout(const char*, bool matched, CompletionLayout& layou
     unsigned char bytes[10]{};
     const auto site = address(ids[5]);
     if (!site || original(site + 1, bytes, sizeof bytes, nullptr) != CDAL_OK) return false;
-    const bool stack = !std::memcmp(bytes, "\x4c\x89\x74\x24\x50\x48\x8d\x4c\x24\x50", 10);
+    const bool stack = !std::memcmp(bytes, "\x4c\x89\x74\x24\x50\x48\x8d\x4c\x24\x50", 10) ||
+                       !std::memcmp(bytes, "\x4c\x89\x6c\x24\x50\x48\x8d\x4c\x24\x50", 10);
     if (!stack && std::memcmp(bytes, "\x4c\x89\x65\xf0\x48\x8d\x4d\xf0", 8)) return false;
     const auto at = [&](unsigned i) { return static_cast<std::uintptr_t>(offsets[i]); };
     layout = {at(0), at(1), at(2), at(3), static_cast<std::uint8_t>(offsets[4]), offsets[1] == 0xD8, stack,

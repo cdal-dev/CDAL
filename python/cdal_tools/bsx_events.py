@@ -80,6 +80,7 @@ RESERVED = set()
 # Prototype admission is separate from ordinary ID availability. These are the
 # typed entries invoked by the after/combat adapters, including native read scope acquisition.
 PROTOTYPE_IDS = ("ClientEquipment::Equip", "ClientEquipment::Unequip", "LoadingManager::QueueRequest",
+                 "LoadingManager::QueueRequestOut",
                  "SaveGame::LoadSlot", "Movie::Open", "Hud::SetBattleStateClass", "ClientEquipment::Swap",
                  "UsableItem::Use", "ReadLockScope::Acquire", "ClientAttackActorComponent::HandleTargetResult",
                  "ClientStatusActorComponent::HandleDeadNotification", "ClientStatusActorComponent::Revive")
@@ -243,6 +244,8 @@ DEFINITION_ROWS = "DefinitionTable::CachedRows"
 DEFINITION_ROWS_205 = ("DefinitionTable::RowEntries", "DefinitionEntry::Row")
 DEFINITION_NAME = "DefinitionRow::InternalName"
 DEFINITION_NAME_206 = "DefinitionEntry::InternalName"
+QUEUE_REQUEST = "LoadingManager::QueueRequest"
+QUEUE_REQUEST_OUT = "LoadingManager::QueueRequestOut"
 
 
 def missing_required(db: SourceDB, values) -> list[str]:
@@ -256,6 +259,10 @@ def missing_required(db: SourceDB, values) -> list[str]:
         missing.remove(DEFINITION_ROWS)
     if DEFINITION_NAME in missing and has(DEFINITION_NAME_206):
         missing.remove(DEFINITION_NAME)
+    if QUEUE_REQUEST in missing and has(QUEUE_REQUEST_OUT):
+        missing.remove(QUEUE_REQUEST)
+    if QUEUE_REQUEST_OUT in missing and has(QUEUE_REQUEST):
+        missing.remove(QUEUE_REQUEST_OUT)
     return missing
 
 
@@ -291,6 +298,13 @@ def audit_lines(db: SourceDB, checked: list[int]) -> list[str]:
 def report_lines(db: SourceDB, values) -> list[str]:
     """Report against this resolve's values, never a previous build's stored values."""
     symbols = db.by_name()
+
+    def _has_direct(name: str) -> bool:
+        return name in symbols and not symbols[name].retired and symbols[name].id in values
+
+    def _satisfied(name: str) -> bool:
+        return _has_direct(name) or (name == QUEUE_REQUEST and _has_direct(QUEUE_REQUEST_OUT))
+
     out = ["### BSX events (offline IDs)", "",
            "`event on` means every required CDAL ID resolved in this report; all other IDs in an off row "
            "resolved too. This does not test hook installation or event timing in game. Completion events "
@@ -308,8 +322,7 @@ def report_lines(db: SourceDB, values) -> list[str]:
         if event in RESERVED:
             out.append(f"| `{event}` | none | reserved: off in this BSX |")
             continue
-        missing = [name for name in needed
-                   if name not in symbols or symbols[name].retired or symbols[name].id not in values]
+        missing = [name for name in needed if not _satisfied(name)]
         status = "event off: needs " + ", ".join(f"`{n}`" for n in missing) if missing else "event on"
         if event == "STAT_CHANGE":
             status += "; runtime switch: StatChange (default on)"
@@ -326,7 +339,7 @@ def report_lines(db: SourceDB, values) -> list[str]:
             "Patch day refuses automatic merge if any required ID is absent, including an ID absent from the previous build.", "",
             "| Feature | Required CDAL IDs | Offline result |", "|---|---|---|"]
     for feature, needed in {"Layout values and trace sites": LAYOUT_IDS, **FEATURE_IDS}.items():
-        missing = [n for n in needed if n not in symbols or symbols[n].retired or symbols[n].id not in values]
+        missing = [n for n in needed if not _satisfied(n)]
         out.append(f"| {feature} | " + ", ".join(f"`{n}`" for n in needed) + " | " +
                    ("missing: " + ", ".join(f"`{n}`" for n in missing) if missing else "IDs available") + " |")
     return out + [""]

@@ -85,7 +85,16 @@ std::string GameEvents::enable(std::uint32_t event) {
     };
     static constexpr std::uint32_t counts[]{1, 3, 2, 1, 1, 1, 5};
     const auto index = event - BSX_EVENT_TITLE_SCREEN;
-    const auto* ids = needed[index];
+    std::uint32_t ids[5]{};
+    for (std::uint32_t i = 0; i < counts[index]; ++i) ids[i] = needed[index][i];
+    if (event == BSX_EVENT_LOAD_REQUEST) {
+        site.queue_out =
+            (ids_.supports && ids_.supports(CDAL_ID_LoadingManager_QueueRequestOut, 0) &&
+             ids_.address(CDAL_ID_LoadingManager_QueueRequestOut)) ||
+            (!ids_.address(CDAL_ID_LoadingManager_QueueRequest) &&
+             ids_.address(CDAL_ID_LoadingManager_QueueRequestOut));
+        if (site.queue_out) ids[0] = CDAL_ID_LoadingManager_QueueRequestOut;
+    }
     site.error = require(ids_, ids, counts[index]);
     if (!site.error.empty()) return site.error;
     if (event == BSX_EVENT_LOAD_REQUEST &&
@@ -132,8 +141,8 @@ std::string GameEvents::enable(std::uint32_t event) {
 }
 
 void GameEvents::observe_mid(cdal_context* context, void* user) {
-    // At the first instruction: rcx and rdx are the caller's first two arguments, untouched.
-    const std::uint64_t args[2]{context->rcx, context->rdx};
+    // At the first instruction: rcx, rdx, r8 are the caller's first three arguments, untouched.
+    const std::uint64_t args[3]{context->rcx, context->rdx, context->r8};
     observe(user, args);
 }
 
@@ -152,7 +161,8 @@ void BSX_MSABI GameEvents::observe(void* user, const std::uint64_t* args) {
     }
     case BSX_EVENT_LOAD_REQUEST: {
         bsx_load_request_event e{sizeof e, reinterpret_cast<void*>(object), 0, 0};
-        if (!guarded_member(args[1], s.request_stage, e.requested_stage) ||
+        const auto request_ptr = s.queue_out ? args[2] : args[1];
+        if (!guarded_member(request_ptr, s.request_stage, e.requested_stage) ||
             !guarded_member(object, s.manager_stage, e.previous_stage)) {
             fail("unreadable loading selector"); return;
         }

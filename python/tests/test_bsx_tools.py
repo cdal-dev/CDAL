@@ -70,6 +70,12 @@ def test_bsx_event_requirements_match_native():
     for event, needed in extra:
         native[event] += tuple(re.findall(r"ids::([\w:]+)", needed))
     optional_completion_ids = {name for chunk in opt_ack for name in re.findall(r"ids::([\w:]+)", chunk)}
+    # 1.0.0.3999+ replaces LoadingManager::QueueRequest (39) with 3-arg QueueRequestOut (6322).
+    assert "ids::LoadingManager::QueueRequestOut" in completion
+    assert "CDAL_ID_LoadingManager_QueueRequestOut" in requests
+    assert "CDAL_ID_LoadingManager_QueueRequestOut" in after
+    assert "CDAL_ID_LoadingManager_QueueRequestOut" in combat
+    optional_completion_ids.add("LoadingManager::QueueRequestOut")
     combat_needs = re.search(r"const std::uint32_t needs\[\]\{source,(.*?)\};", combat, re.S).group(1)
     shared = tuple(c_names[c] for c in re.findall(r"CDAL_ID_\w+", combat_needs))
     native["HIT"] = ("ClientAttackActorComponent::HandleTargetResult",) + shared[:8]
@@ -176,6 +182,23 @@ def test_world_ready_report_missing_property_offset(event_db):
         "runtime switch: WorldReady (default on) |")
     for event in ("SAVE_LOADED", "EQUIP_APPLIED", "UNEQUIP_APPLIED"):
         assert _row(text, event).endswith("| event on |")
+
+
+def test_queue_request_out_stand_in(event_db):
+    next_id = max(s.id for s in event_db.symbols) + 1
+    out_sym = sourcedb.Symbol(next_id, bsx_events.QUEUE_REQUEST_OUT, "function")
+    event_db.symbols.append(out_sym)
+    values = dict(event_db.builds[0].values)
+    old_id = event_db.by_name()[bsx_events.QUEUE_REQUEST].id
+    del values[old_id]
+    values[out_sym.id] = sourcedb.BuildValue(0x2000)
+    text = "\n".join(bsx_events.report_lines(event_db, values))
+    assert _row(text, "LOAD_REQUEST").endswith("| event on |")
+    assert _row(text, "SAVE_LOADED").endswith("| event on |")
+    assert _row(text, "HIT").endswith("| event on; runtime switch: CombatEvents (default on) |")
+    del values[out_sym.id]
+    text_missing = "\n".join(bsx_events.report_lines(event_db, values))
+    assert _row(text_missing, "LOAD_REQUEST").endswith("| event off: needs `LoadingManager::QueueRequest` |")
 
 
 @pytest.mark.parametrize("offset", [0x38, 0x47])

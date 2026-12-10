@@ -50,11 +50,16 @@ std::string CombatEvents::enable(std::uint32_t event) {
         CDAL_ID_Game_Update, CDAL_ID_SaveGame_LoadSlot, CDAL_ID_LoadingManager_QueueRequest,
         CDAL_ID_RootTitle_Tick, CDAL_ID_LoadingRequest_Stage, CDAL_ID_LoadingManager_Stage,
         CDAL_ID_CommonStatusActorComponent_DeadFlag, CDAL_ID_ClientStatusActorComponent_Revive};
+    std::uint32_t resolved[11]{};
+    for (std::size_t i = 0; i < 11; ++i) resolved[i] = needs[i];
+    if (ids_.supports && ids_.supports(CDAL_ID_LoadingManager_QueueRequestOut, 0) &&
+        ids_.address(CDAL_ID_LoadingManager_QueueRequestOut))
+        resolved[5] = CDAL_ID_LoadingManager_QueueRequestOut;
     char missing[1024]{};
-    if (ids_.require(needs, event == BSX_EVENT_HIT ? 9 : 11, missing, sizeof missing) != CDAL_OK)
+    if (ids_.require(resolved, event == BSX_EVENT_HIT ? 9 : 11, missing, sizeof missing) != CDAL_OK)
         return site.error = std::string(build) + ": " + missing;
     for (std::uint32_t i = 0; i < (event == BSX_EVENT_HIT ? 9u : 11u); ++i)
-        if (!ids_.supports(needs[i], i == 0 || i == 2 || i == 10))
+        if (!ids_.supports(resolved[i], i == 0 || i == 2 || i == 10))
             return site.error = "combat contracts not checked for this exact executable";
     std::uint64_t key{}, dead{};
     if (ids_.value(CDAL_ID_Actor_Key, &key) != CDAL_OK || key != 0x60 ||

@@ -329,6 +329,60 @@ void refusal_tests(const std::filesystem::path& path) {
         exact = true; unchecked = false; build_name = "1.0.0.3446"; missing_id = bad_site = bad_offset = 0;
     }
 }
+
+NOINLINE std::uint32_t* BSX_MSABI save_site_5(void* obj, std::uint32_t* out, const std::uint64_t* key,
+                                              std::uint32_t arg, std::uint64_t scratch) {
+    entered(BSX_EVENT_SAVE_LOAD_AFTER);
+    // Clobber the 5th-argument stack home slot as 1.0.0.3999 SaveGame::LoadSlot does (PF-039).
+    *reinterpret_cast<volatile std::uint64_t*>(&scratch) = 0xCAFEBABE12345678ULL;
+    forwarded = {P(obj), P(out), P(key), arg};
+    *out = 0x12345678u;
+    return out;
+}
+NOINLINE std::uint32_t* BSX_MSABI queue_out_site(void* obj, std::uint32_t* out, const void* request) {
+    entered(BSX_EVENT_LOAD_REQUEST_AFTER);
+    forwarded = {P(obj), P(out), P(request)};
+    static_cast<unsigned char*>(obj)[manager_offset] = 7;
+    if (out) *out = 0;
+    return out;
+}
+bsx::QueueOutAfterFn volatile call_queue_out = queue_out_site;
+
+void queue_out_and_save5_tests(const std::filesystem::path& path) {
+    std::filesystem::create_directories(path);
+    auto out_api = api;
+    out_api.build = +[]() -> const char* { return "1.0.0.3999"; };
+    out_api.address = +[](std::uint32_t id) -> P {
+        if (id == CDAL_ID_SaveGame_LoadSlot) return P(save_site_5);
+        if (id == CDAL_ID_LoadingManager_QueueRequest) return 0;
+        if (id == CDAL_ID_LoadingManager_QueueRequestOut) return P(queue_out_site);
+        return address(id);
+    };
+    bsx::AfterEvents* after{};
+    bsx::Config config; config.plugin_dir = path / "plugins"; config.log_path = path / "after-3999.log";
+    config.enable_event = [&](std::uint32_t event) {
+        return event >= BSX_EVENT_SAVE_LOAD_AFTER && event <= BSX_EVENT_BATTLE_STATE_AFTER
+            ? after->enable(event) : std::string{};
+    };
+    bsx::Loader loader(config); loader.run();
+    bsx::AfterEvents events(loader, out_api, matched); after = &events;
+    bsx_plugin plugin; ready(plugin); Seen seen;
+    CHECK(loader.subscribe(&plugin, BSX_EVENT_SAVE_LOAD_AFTER, observe, &seen) == BSX_OK);
+    CHECK(loader.subscribe(&plugin, BSX_EVENT_LOAD_REQUEST_AFTER, observe, &seen) == BSX_OK);
+    Receiver object{P(vtable)};
+    std::array<unsigned char, 64> request{}; request[request_offset] = 5;
+    reinterpret_cast<unsigned char*>(&object)[manager_offset] = 2;
+    std::uint32_t save_out{}, queue_ret = 99;
+    std::uint64_t key = 0x0123456789ABCDEFULL;
+    order_count = 0;
+    CHECK(reinterpret_cast<bsx::SaveAfterFn>(save_site_5)(&object, &save_out, &key, 0x11223344u) == &save_out);
+    CHECK(save_out == 0x12345678u && seen.save.result == 0x12345678u && seen.save.key == key &&
+          seen.save.argument == 0x11223344u && seen.save.native_result == &save_out);
+    order_count = 0;
+    CHECK(call_queue_out(&object, &queue_ret, request.data()) == &queue_ret);
+    CHECK(queue_ret == 0 && seen.queue.requested_stage == 5 && seen.queue.previous_stage == 2 &&
+          seen.queue.current_stage == 7);
+}
 }
 int main(int argc, char** argv) {
     CHECK(argc == 2);
@@ -340,6 +394,7 @@ int main(int argc, char** argv) {
     tests(path / "3462", "1.0.0.3462");
     tests(path / "future", "future-data");
     refusal_tests(path);
+    queue_out_and_save5_tests(path / "3999");
     std::printf("after events: %s (3446/3460/3462; eight typed sites, stack forwarding, results, faults, unsubscribe, gates)\n",
                 failures ? "FAIL" : "PASS");
     return failures ? 1 : 0;

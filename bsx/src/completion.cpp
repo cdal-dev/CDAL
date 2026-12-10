@@ -226,17 +226,18 @@ struct AckThreadScope {
 };
 thread_local AckThreadScope ack_scope;
 
-// LoadingManager::QueueRequest(manager rcx, request rdx), at its first instruction.
-void queue_hook(cdal_context& c) {
+// LoadingManager::QueueRequest(manager rcx, request rdx) or QueueRequestOut(manager rcx, out rdx, request r8).
+void queue_entry(P manager, P address) {
     if (!enabled.load(std::memory_order_acquire)) return;
     seen(S_QUEUE); kept(S_QUEUE);
-    const P manager = c.rcx, address = c.rdx;
     std::lock_guard<std::mutex> lock(state_mutex);
     const auto stage = world_enabled.load(std::memory_order_acquire) && address &&
         address <= (std::numeric_limits<P>::max)() - world_request_stage
         ? read<std::uint8_t>(address + world_request_stage, 0xFF) : std::uint8_t(0xFF);
     state.begin(manager, address, stage);
 }
+void queue_hook(cdal_context& c) { queue_entry(c.rcx, c.rdx); }
+void queue_out_hook(cdal_context& c) { queue_entry(c.rcx, c.r8); }
 void tick_hook(P manager, float delta) {
     hooks().tick.original()(manager, delta);
     if (!enabled.load(std::memory_order_acquire)) return;
@@ -452,7 +453,13 @@ std::string enable_core(Loader& loader) {
             ids::pa::uiCommonScript::UIGamePlayControlRootLoading::vftable,
             ids::pa::uiCommonScript::UIGamePlayControlRootDataLoading::vftable
         };
-        if (!require(needed, error)) return;
+        const bool use_queue_out = cdal_build_supports(ids::LoadingManager::QueueRequestOut, 0) != 0 &&
+            cdal_address(ids::LoadingManager::QueueRequestOut) != 0;
+        const std::uint32_t queue_id = use_queue_out ? ids::LoadingManager::QueueRequestOut : ids::LoadingManager::QueueRequest;
+        std::uint32_t resolved_needed[std::size(needed)]{};
+        for (std::size_t i = 0; i < std::size(needed); ++i)
+            resolved_needed[i] = i == 1 ? queue_id : needed[i];
+        if (!require(resolved_needed, error)) return;
         world_global = cdal_address(ids::WorldSystem::sInstance);
         user_vt = cdal_address(ids::pa::ClientUserActor::vftable);
         equipment_vt = cdal_address(ids::pa::ClientEquipSlotActorComponent::vftable);
@@ -464,7 +471,7 @@ std::string enable_core(Loader& loader) {
             return;
         }
         auto& h = hooks();
-        h.queue = cdal::hooks::MidHook::create(ids::LoadingManager::QueueRequest, queue_hook, owner, &error);
+        h.queue = cdal::hooks::MidHook::create(queue_id, use_queue_out ? queue_out_hook : queue_hook, owner, &error);
         if (h.queue &&
             h.tick.install(ids::LoadingManager::Update, tick_hook, owner, &error)) {
             struct Mid { std::uint32_t id; cdal::hooks::MidHook* hook; void (*fn)(cdal_context&); };

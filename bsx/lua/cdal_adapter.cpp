@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "cdal_adapter.hpp"
+#include "adapter_decode.hpp"
 #include "request_observer.hpp"
 #include "policy_detours.hpp"
 #include "rules.hpp"
@@ -4365,6 +4366,17 @@ bool seh_copy_cstr_prop(std::uintptr_t src_addr, char* dst, std::size_t cap) noe
     }
 }
 
+bool seh_find_gimmick_row_in_hash(std::uintptr_t mgr, uint32_t hash_base_off,
+                                  uint32_t gimmick_key, uint16_t& found_row) noexcept {
+    __try {
+        return bsx::lua::find_gimmick_row_in_hash(mgr, hash_base_off, gimmick_key, found_row,
+                                                  &seh_copy, &is_canonical_ptr);
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        found_row = 0xFFFFu;
+        return false;
+    }
+}
+
 bool seh_lookup_gimmick_prefab_by_key(uint32_t gimmick_key, char out_path[260]) noexcept {
     out_path[0] = '\0';
     if (!state.gimmick_info_ready || gimmick_key == 0u) return false;
@@ -4375,42 +4387,14 @@ bool seh_lookup_gimmick_prefab_by_key(uint32_t gimmick_key, char out_path[260]) 
             !is_canonical_ptr(mgr)) {
             return false;
         }
-        uint32_t entry_count = 0, bucket_count = 0;
-        std::uintptr_t buckets_ptr = 0, entries_ptr = 0;
-        if (!seh_copy(&bucket_count, reinterpret_cast<const void*>(mgr + 0x48u), sizeof bucket_count) ||
-            !seh_copy(&entry_count, reinterpret_cast<const void*>(mgr + 0x4Cu), sizeof entry_count) ||
-            entry_count == 0u || bucket_count == 0u ||
-            !seh_copy(&buckets_ptr, reinterpret_cast<const void*>(mgr + 0x58u), sizeof buckets_ptr) ||
-            !seh_copy(&entries_ptr, reinterpret_cast<const void*>(mgr + 0x60u), sizeof entries_ptr) ||
-            !is_canonical_ptr(buckets_ptr) || !is_canonical_ptr(entries_ptr)) {
-            return false;
-        }
-        const uint32_t bidx = gimmick_key % bucket_count;
-        const std::uintptr_t bucket = buckets_ptr + (static_cast<std::uintptr_t>(bidx) << 8u);
-        uint32_t bcount = 0;
-        if (!seh_copy(&bcount, reinterpret_cast<const void*>(bucket), sizeof bcount) ||
-            bcount == 0u || bcount > 31u) {
-            return false;
-        }
+        // Keyed hash table fields sit at +0x48/+0x4C/+0x58/+0x60 through 1.0.0.3850 and
+        // shifted +0x10 to +0x58/+0x5C/+0x68/+0x70 on 1.0.0.3999.
+        const uint32_t first_off =
+            cdal_build_supports(cdal::ids::LoadingManager::QueueRequestOut, 0) ? 0x58u : 0x48u;
+        const uint32_t second_off = first_off == 0x58u ? 0x48u : 0x58u;
         uint16_t found_row = 0xFFFFu;
-        for (uint32_t i = 0; i < bcount; ++i) {
-            uint32_t pair[2]{};
-            if (!seh_copy(pair, reinterpret_cast<const void*>(bucket + 8u + static_cast<std::uintptr_t>(i) * 8u), sizeof pair))
-                break;
-            if (pair[0] != gimmick_key) continue;
-            std::uintptr_t ent = 0;
-            if (!seh_copy(&ent, reinterpret_cast<const void*>(entries_ptr + static_cast<std::uintptr_t>(pair[1]) * 8u), sizeof ent) ||
-                !is_canonical_ptr(ent)) {
-                continue;
-            }
-            uint32_t ent_key = 0;
-            uint16_t ent_row = 0xFFFFu;
-            if (seh_copy(&ent_key, reinterpret_cast<const void*>(ent + 4u), sizeof ent_key) &&
-                ent_key == gimmick_key &&
-                seh_copy(&ent_row, reinterpret_cast<const void*>(ent + 8u), sizeof ent_row)) {
-                found_row = ent_row;
-                break;
-            }
+        if (!seh_find_gimmick_row_in_hash(mgr, first_off, gimmick_key, found_row)) {
+            (void)seh_find_gimmick_row_in_hash(mgr, second_off, gimmick_key, found_row);
         }
         if (found_row == 0xFFFFu) return false;
         const void* row_ptr = reinterpret_cast<get_by_row_fn>(state.addr_gimmick_get_by_row)(mgr, found_row);
@@ -9579,12 +9563,7 @@ bool install_server_queue(void*, std::string& error) {
         if (addr) {
             std::string why;
             const auto orig = cdal::hooks::read_original(addr, 12, nullptr, &why);
-            if (orig.size() == 12 &&
-                orig[0] == 0x48 && orig[1] == 0x89 && orig[2] == 0x83 &&
-                (orig[3] == 0xA0 || orig[3] == 0xA8) &&
-                orig[4] == 0x01 && orig[5] == 0x00 && orig[6] == 0x00 &&
-                orig[7] == 0x48 && orig[8] == 0x8B && orig[9] == 0x5C &&
-                orig[10] == 0x24 && orig[11] == 0x20) {
+            if (bsx::lua::match_store_rate_bytes(orig.data(), orig.size())) {
                 std::string h_err;
                 auto hook = cdal::hooks::MidHook::create(
                     cdal::ids::GimmickEventHandlerData_SetAdditionalCollectDropRate::StoreRate,
@@ -16032,11 +16011,7 @@ bool load_equip_offsets(EquipOffsetsPod& out, bool need_dye, bool need_visual, s
         if (!a_vis) { error = "VisualEquipSlotSearch address unavailable"; return false; }
         std::string why;
         const auto bytes = cdal::hooks::read_original(a_vis, 16, nullptr, &why);
-        if (bytes.size() >= 7 && bytes[0] == 0x49 && bytes[1] == 0x8D && bytes[2] == 0xB5) {
-            uint32_t disp = 0;
-            std::memcpy(&disp, bytes.data() + 3, sizeof disp);
-            if (disp > 0 && disp < 0x1000) out.off_visual_vec = static_cast<std::uintptr_t>(disp);
-        }
+        out.off_visual_vec = bsx::lua::decode_visual_equip_vec_offset(bytes.data(), bytes.size());
         if (!out.off_visual_vec) {
             error = "failed deriving visual equip vector offset from Appearance::VisualEquipSlotSearch";
             return false;

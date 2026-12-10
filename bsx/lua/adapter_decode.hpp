@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
+#pragma once
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+
+namespace bsx::lua {
+
+inline bool match_store_rate_bytes(const unsigned char* orig, std::size_t size) noexcept {
+    return orig && size == 12 &&
+        orig[0] == 0x48 && orig[1] == 0x89 && orig[2] == 0x83 &&
+        (orig[3] == 0xA0 || orig[3] == 0xA8 || orig[3] == 0xC0) &&
+        orig[4] == 0x01 && orig[5] == 0x00 && orig[6] == 0x00 &&
+        orig[7] == 0x48 && orig[8] == 0x8B && orig[9] == 0x5C &&
+        orig[10] == 0x24 && orig[11] == 0x20;
+}
+
+inline std::uintptr_t decode_visual_equip_vec_offset(const unsigned char* bytes, std::size_t size) noexcept {
+    if (!bytes || size < 7) return 0;
+    // Older builds load into RSI (49 8D B5 disp32); 1.0.0.3999 loads into R14 (4D 8D B5 disp32).
+    if ((bytes[0] != 0x49 && bytes[0] != 0x4D) || bytes[1] != 0x8D || bytes[2] != 0xB5) return 0;
+    std::uint32_t disp = 0;
+    std::memcpy(&disp, bytes + 3, sizeof disp);
+    return (disp > 0 && disp < 0x1000) ? static_cast<std::uintptr_t>(disp) : 0;
+}
+
+using GimmickCopyFn = bool (*)(void* dst, const void* src, std::size_t bytes) noexcept;
+using GimmickCanonFn = bool (*)(std::uintptr_t p) noexcept;
+
+inline bool find_gimmick_row_in_hash(std::uintptr_t mgr, std::uint32_t hash_base_off,
+                                     std::uint32_t gimmick_key, std::uint16_t& found_row,
+                                     GimmickCopyFn copy_fn, GimmickCanonFn canon_fn) noexcept {
+    found_row = 0xFFFFu;
+    std::uint32_t bucket_count = 0, entry_count = 0;
+    std::uintptr_t buckets_ptr = 0, entries_ptr = 0;
+    if (!copy_fn(&bucket_count, reinterpret_cast<const void*>(mgr + hash_base_off), sizeof bucket_count) ||
+        !copy_fn(&entry_count, reinterpret_cast<const void*>(mgr + hash_base_off + 4u), sizeof entry_count) ||
+        entry_count == 0u || bucket_count == 0u ||
+        bucket_count > 0x10000u || entry_count > 0x100000u ||
+        !copy_fn(&buckets_ptr, reinterpret_cast<const void*>(mgr + hash_base_off + 0x10u), sizeof buckets_ptr) ||
+        !copy_fn(&entries_ptr, reinterpret_cast<const void*>(mgr + hash_base_off + 0x18u), sizeof entries_ptr) ||
+        !canon_fn(buckets_ptr) || !canon_fn(entries_ptr)) {
+        return false;
+    }
+    const std::uint32_t bidx = gimmick_key % bucket_count;
+    const std::uintptr_t bucket = buckets_ptr + (static_cast<std::uintptr_t>(bidx) << 8u);
+    std::uint32_t bcount = 0;
+    if (!copy_fn(&bcount, reinterpret_cast<const void*>(bucket), sizeof bcount) ||
+        bcount == 0u || bcount > 31u) {
+        return false;
+    }
+    for (std::uint32_t i = 0; i < bcount; ++i) {
+        std::uint32_t pair[2]{};
+        if (!copy_fn(pair, reinterpret_cast<const void*>(bucket + 8u + static_cast<std::uintptr_t>(i) * 8u), sizeof pair))
+            break;
+        if (pair[0] != gimmick_key) continue;
+        std::uintptr_t ent = 0;
+        if (!copy_fn(&ent, reinterpret_cast<const void*>(entries_ptr + static_cast<std::uintptr_t>(pair[1]) * 8u), sizeof ent) ||
+            !canon_fn(ent)) {
+            continue;
+        }
+        std::uint32_t ent_key = 0;
+        std::uint16_t ent_row = 0xFFFFu;
+        if (copy_fn(&ent_key, reinterpret_cast<const void*>(ent + 4u), sizeof ent_key) &&
+            ent_key == gimmick_key &&
+            copy_fn(&ent_row, reinterpret_cast<const void*>(ent + 8u), sizeof ent_row)) {
+            found_row = ent_row;
+            return true;
+        }
+    }
+    return false;
+}
+
+}  // namespace bsx::lua

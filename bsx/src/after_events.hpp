@@ -11,6 +11,7 @@ using SaveAfterFn = std::uint32_t* (BSX_MSABI *)(void*, std::uint32_t*, const st
 using EquipAfterFn = std::int32_t* (BSX_MSABI *)(void*, std::int32_t*, std::uint16_t, std::uint16_t, std::uint16_t);
 using UnequipAfterFn = std::int32_t* (BSX_MSABI *)(void*, std::int32_t*, std::uint16_t);
 using QueueAfterFn = void (BSX_MSABI *)(void*, const void*);
+using QueueOutAfterFn = std::uint32_t* (BSX_MSABI *)(void*, std::uint32_t*, const void*);
 using SwapAfterFn = std::int32_t* (BSX_MSABI *)(void*, std::int32_t*, std::uint16_t, std::uint16_t);
 using UseAfterFn = std::int32_t* (BSX_MSABI *)(void*, std::int32_t*, void*, std::uint16_t,
     std::uint16_t, std::uint64_t, std::uint16_t, void*);
@@ -28,10 +29,12 @@ private:
     bool receiver(std::uint32_t event, const void* object, bool equipment = false);
     void fail(std::uint32_t event, const char* why);
     template<class Event, class Result> void result(std::uint32_t event, Event& payload, Result* native);
+    template<class Call> auto observe_queue(void* object, const void* request, Call&& call);
     static std::uint32_t* BSX_MSABI save(void*, std::uint32_t*, const std::uint64_t*, std::uint32_t);
     static std::int32_t* BSX_MSABI equip(void*, std::int32_t*, std::uint16_t, std::uint16_t, std::uint16_t);
     static std::int32_t* BSX_MSABI unequip(void*, std::int32_t*, std::uint16_t);
     static void BSX_MSABI queue(void*, const void*);
+    static std::uint32_t* BSX_MSABI queue_out(void*, std::uint32_t*, const void*);
     static std::int32_t* BSX_MSABI swap(void*, std::int32_t*, std::uint16_t, std::uint16_t);
     static std::int32_t* BSX_MSABI use(void*, std::int32_t*, void*, std::uint16_t,
         std::uint16_t, std::uint64_t, std::uint16_t, void*);
@@ -53,6 +56,7 @@ private:
     cdal::hooks::FunctionHook<EquipAfterFn> equip_;
     cdal::hooks::FunctionHook<UnequipAfterFn> unequip_;
     cdal::hooks::FunctionHook<QueueAfterFn> queue_;
+    cdal::hooks::FunctionHook<QueueOutAfterFn> queue_out_;
     cdal::hooks::FunctionHook<SwapAfterFn> swap_;
     cdal::hooks::FunctionHook<UseAfterFn> use_;
     cdal::hooks::FunctionHook<MovieAfterFn> movie_;

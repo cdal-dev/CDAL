@@ -62,6 +62,7 @@ private:
         std::uintptr_t world_global{}, manager_offset{}, actor_offset{}, components_offset{},
                        status_offset{}, container_offset{};
         bool player_only = false;
+        bool queue_out = false;
         void* original{};
         ReceiverCheck receivers; // WEAPON_SWAP only
         bool tried = false;
