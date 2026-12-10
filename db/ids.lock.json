@@ -20748,6 +20748,10 @@
     "6324": {
       "name": "ClientSequencerStageManager::GetCutsceneHandle",
       "kind": "function"
+    },
+    "6325": {
+      "name": "LoadingManager::Finish_StateWrite_StoreRbx",
+      "kind": "code"
     }
   }
 }

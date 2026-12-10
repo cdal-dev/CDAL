@@ -16485,6 +16485,10 @@
     "6324": {
       "value": "0xC47C20",
       "status": "resolved"
+    },
+    "6325": {
+      "value": "0x8DE247",
+      "status": "resolved"
     }
   },
   "unavailable": {
@@ -17404,7 +17408,7 @@
     "5638": "no signature matches on this build",
     "5642": "no signature matches on this build",
     "5651": "no signature matches on this build",
-    "5665": "no signature matches on this build",
+    "5665": "changed meaning on 1.0.0.3999: the store now uses RBX as the manager (mov byte [rbx+0x254],0x19 at Finish +0x27), not RDI. Use LoadingManager::Finish_StateWrite_StoreRbx (6325) (PF-120)",
     "5689": "no signature matches on this build",
     "5690": "no signature matches on this build",
     "5693": "no signature matches on this build",

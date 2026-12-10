@@ -2238,6 +2238,7 @@
 ---| '"LoadingManager::Finish"'
 ---| '"LoadingManager::Finish_StateWrite"'
 ---| '"LoadingManager::Finish_StateWrite_Store"'
+---| '"LoadingManager::Finish_StateWrite_StoreRbx"'
 ---| '"LoadingManager::Progress"'
 ---| '"LoadingManager::QueueRequest"'
 ---| '"LoadingManager::QueueRequestOut"'
@@ -7381,6 +7382,7 @@ local ids = {
     ["LoadingManager::Finish"] = "LoadingManager::Finish",
     ["LoadingManager::Finish_StateWrite"] = "LoadingManager::Finish_StateWrite",
     ["LoadingManager::Finish_StateWrite_Store"] = "LoadingManager::Finish_StateWrite_Store",
+    ["LoadingManager::Finish_StateWrite_StoreRbx"] = "LoadingManager::Finish_StateWrite_StoreRbx",
     ["LoadingManager::Progress"] = "LoadingManager::Progress",
     ["LoadingManager::QueueRequest"] = "LoadingManager::QueueRequest",
     ["LoadingManager::QueueRequestOut"] = "LoadingManager::QueueRequestOut",

@@ -83,7 +83,7 @@
    "build": "1.0.0.3999",
    "pe_timestamp": "0x6B196C20",
    "size_of_image": "0x13BA7000",
-   "values": 4119
+   "values": 4120
   }
  ],
  "ids": [
@@ -365747,7 +365747,7 @@
     "1.0.0.3999": null
    },
    "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": "changed-meaning"
    }
   },
   {
@@ -410331,6 +410331,61 @@
     "1.0.0.3850": null,
     "1.0.0.3999": {
      "value": "0xC47C20",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6325,
+   "name": "LoadingManager::Finish_StateWrite_StoreRbx",
+   "cpp": "cdal::ids::LoadingManager::Finish_StateWrite_StoreRbx",
+   "c": "CDAL_ID_LoadingManager_Finish_StateWrite_StoreRbx",
+   "kind": "code",
+   "area": "mod_gaps",
+   "retired": false,
+   "description": "Code ID, 1.0.0.3999 and later: the instruction mov byte ptr [rbx+0x254], 0x19 (C6 83 54 02 00 00 19, 7 bytes) in LoadingManager::Finish (ID 245) at +0x27. RBX = LoadingManager* (mov rbx,rcx in the prologue; RCX = manager, DL = result byte as for ID 245, kept in EBP). It stores the terminal Progress value 0x19 (ID 775) into the Progress field at manager+0x254 (ID 248). It runs right after the call through an import slot with RCX = rsp+0x70 and before cmp dword [rbx+0x140],0 (callback array at +0x138). On 1.0.0.3999 LoadingManager::Update reaches the terminal state by calling Finish(manager, 1), so this store also runs for Update's normal completion. Replaces LoadingManager::Finish_StateWrite_Store (5665), whose RDI = manager contract changed meaning on 1.0.0.3999 (PF-120). Address-only: no thread or safe-use claim, no in-game validation. Two independent research runs agreed.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "In LoadingManager::Finish (245, 0x8DE220 on 1.0.0.3999), right after the import call with RCX = rsp+0x70, the only store of the terminal Progress value 0x19 to manager+0x254, with the manager in RBX, followed by cmp dword [rbx+0x140],0.",
+    "tools": [
+     "cdal diff-query"
+    ],
+    "checked_builds": [
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2
+   },
+   "signatures": [
+    {
+     "pattern": "48 8D 4C 24 ?? FF 15 ?? ?? ?? ?? C6 83 ?? ?? 00 00 19 83 BB ?? ?? 00 00 00 76 1D",
+     "ops": [
+      "add 0xB"
+     ]
+    },
+    {
+     "pattern": "C6 83 ?? ?? 00 00 19 83 BB ?? ?? 00 00 00 76 ??",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x8DE247",
      "status": "resolved"
     }
    }
