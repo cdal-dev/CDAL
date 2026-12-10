@@ -149,6 +149,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-119](#pf-119-new-signatures-put-first-moved-the-guard-tests-known-lists-and-pinned-expects-sank-the-1003999-repairs) | New signatures put first moved the guard test's known lists, and pinned expects sank the 1.0.0.3999 repairs | tool | fixed |
 | [PF-120](#pf-120-queuerequest-took-a-result-pointer-and-frame-event-vtables-lost-their-rtti-names-on-1003999) | QueueRequest took a result pointer and frame-event vtables lost their RTTI names on 1.0.0.3999 | contract | fixed |
 | [PF-121](#pf-121-an-enrolled-mod-that-needed-its-authors-update-looked-like-it-only-waited-for-cdal) | An enrolled mod that needed its author's update looked like it only waited for CDAL | tool | fixed |
+| [PF-122](#pf-122-mechanical-contract-changes-still-forced-a-separate-mod-update-even-with-cdal) | Mechanical contract changes still forced a separate mod update even with CDAL | contract | investigating |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -1754,3 +1755,16 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **Fix or workaround:** `mods.status` takes the replacement of each missing ID (`sourcedb.replacement`: the build's quarantine reason "... Use Name (id)", else the ID's description, and only when the new ID has a value on that build). `mods.json` lists `replaced_by` per off feature and `mod_update` when every missing ID has one; `mods.md` marks it 🔧 and names the new IDs; the Hub shows **Needs a mod update**. Mods with a site pack are marked 📦 in `mods.md`, and the Hub says their status counts only CDAL IDs.
 - **Check that catches it now:** `test_enrolled_mod_needs_a_mod_update_when_its_ids_changed_meaning` (`test_tools.py`) and `test_enrolled_mod_that_needs_a_mod_update_says_so` (`test_site.py`).
 - **Lessons:** a status page that says why a feature is off (waiting for CDAL or waiting for the author) saves the author a support question and keeps players from waiting for a CDAL update that won't fix it. When a changed-meaning label names its replacement, write it as "Use Name (id)" so the tools can find it.
+
+### PF-122: Mechanical contract changes still forced a separate mod update even with CDAL
+
+- **Status:** investigating
+- **Kind:** contract
+- **Reported:** 2026-12-10, by the maintainer after `1.0.0.3999` broke Crimson FastLoad and BSX loading hooks through mechanical argument and register shifts ([PF-120](#pf-120-queuerequest-took-a-result-pointer-and-frame-event-vtables-lost-their-rtti-names-on-1003999)).
+- **Builds:** 1.0.0.3999 (and earlier contract shifts on 1.0.0.3663 and 1.0.0.3840)
+- **IDs:** 39, 43, 177, 334, 601, 681, 5665, 6322, 6323, 6324, 6325
+- **What broke:** When a game patch keeps the same underlying operation and only inserts an output pointer (`39` to `6322`), shifts registers at a call site (`43` to `6323`), or moves a register at a mid-hook site (`5665` to `6325`), CDAL withheld the old ID as `changed-meaning` and every mod using it went off until its author shipped an update ([PF-121](#pf-121-an-enrolled-mod-that-needed-its-authors-update-looked-like-it-only-waited-for-cdal)). In addition, mods that compute `base + info.value` as an in-image RVA, keep private byte witnesses inside game functions, or hardcode offsets such as `+0x24C` break even if an entry adapter exists.
+- **Root cause:** `cdal.dll` and the `.cdal` database format only map IDs to raw RVAs or scalar values and have no declarative adapter layer for argument insertion/permutation, mid-hook register aliasing, or call-site return-address mapping.
+- **Fix or workaround:** Design documented in [CONTRACT_ADAPTERS.md](../maintainers/CONTRACT_ADAPTERS.md) for declarative adapters (`insert_arg`, `move_arg`, `drop_arg`, `return_ptr_to_value`, `reg_alias`, `return_address_map`) packaged in an `ADPT` chunk between `Signatures` and `Strings` (preserving `CHKD` EOF compatibility for older `cdal.dll` builds), plus guidance in [MOD_AUTHORS.md](../guides/MOD_AUTHORS.md#hooking) to hook by ID and avoid private in-body witnesses. Semantic changes and removals (`334` to `6324`) remain `changed-meaning` and belong in BSX or BSX Lua services.
+- **Check that catches it now:** `cdal_tools validate`, `cdal_tools docs-check`, and `python/tests/test_pitfalls.py` (runtime adapter fixture tests planned in the implementation PRs).
+- **Lessons:** Separate mechanical ABI/register shifts from semantic rewrites and removals; keep adapter code inside `cdal.dll` driven by validated declarative parameters, and require mods to use CDAL IDs, `cdal_address`, and `offset` IDs rather than raw RVAs or private byte witnesses.

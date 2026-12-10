@@ -116,6 +116,7 @@ The `.tsv` files in [research/witnesses/](research/witnesses/) hold the instruct
 ## Maintainers
 
 - [maintainers/MAINTAINING.md](maintainers/MAINTAINING.md): patch day, adding and fixing IDs, releases, CI and the workflows.
+- [maintainers/CONTRACT_ADAPTERS.md](maintainers/CONTRACT_ADAPTERS.md): design for contract adapters that keep mods working when a game patch changes a function's arguments or register shape.
 - [pitfalls/README.md](pitfalls/README.md): the pitfalls register. Read it when a report or a game patch comes in, and add to it every time.
 - [maintainers/STATUS_SITE.md](maintainers/STATUS_SITE.md): build the static mod status page and set up its separate public Pages repository.
 - [maintainers/TRANSLATING.md](maintainers/TRANSLATING.md): the languages, the catalogs, the stale-translation check and the glossary.
