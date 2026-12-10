@@ -825,6 +825,178 @@ static void test_checked_data(const fs::path& dir) {
     CHECK(!cdal::resolve(*sub_img, sub_pattern, sub_recipe).ok);
 }
 
+static std::vector<std::uint8_t> build_adpt_test_db(
+    std::uint32_t ts, std::uint32_t soi, std::uint16_t extra_flags,
+    const std::vector<std::pair<std::uint32_t, std::uint8_t>>& entries, // (id, kind: 1=fn, 5=code) + (status, val) below
+    const std::vector<std::pair<std::uint8_t, std::uint64_t>>& entry_vals,
+    const std::vector<cdal::AdapterRecord>& adapters, const std::vector<std::uint32_t>& checked_ids) {
+    auto push_u16 = [](std::vector<std::uint8_t>& b, std::uint16_t v) {
+        const std::size_t off = b.size();
+        b.resize(off + 2);
+        std::memcpy(b.data() + off, &v, 2);
+    };
+    auto push_u32 = [](std::vector<std::uint8_t>& b, std::uint32_t v) {
+        const std::size_t off = b.size();
+        b.resize(off + 4);
+        std::memcpy(b.data() + off, &v, 4);
+    };
+    auto push_u64 = [](std::vector<std::uint8_t>& b, std::uint64_t v) {
+        const std::size_t off = b.size();
+        b.resize(off + 8);
+        std::memcpy(b.data() + off, &v, 8);
+    };
+    std::vector<std::uint8_t> strings, ebytes, abytes, chkd;
+    for (std::size_t i = 0; i < entries.size(); ++i) {
+        const std::uint32_t name_off = static_cast<std::uint32_t>(strings.size());
+        const std::string name = "Test::S" + std::to_string(entries[i].first);
+        strings.insert(strings.end(), name.begin(), name.end());
+        strings.push_back('\0');
+        push_u32(ebytes, entries[i].first);
+        ebytes.push_back(entries[i].second);
+        ebytes.push_back(entry_vals[i].first);
+        push_u16(ebytes, 0);
+        push_u32(ebytes, name_off);
+        push_u32(ebytes, 0);
+        push_u64(ebytes, entry_vals[i].second);
+    }
+    if (!adapters.empty()) {
+        abytes.insert(abytes.end(), {'A', 'D', 'P', 'T'});
+        push_u32(abytes, 1);
+        push_u32(abytes, static_cast<std::uint32_t>(adapters.size()));
+        push_u32(abytes, 0);
+        for (const auto& ad : adapters) {
+            push_u32(abytes, ad.id);
+            push_u32(abytes, ad.target_id);
+            abytes.push_back(static_cast<std::uint8_t>(ad.kind));
+            abytes.push_back(ad.flags);
+            abytes.push_back(ad.old_arity);
+            abytes.push_back(ad.param_a);
+            abytes.push_back(ad.param_b);
+            abytes.push_back(0);
+            abytes.push_back(0);
+            abytes.push_back(0);
+            abytes.insert(abytes.end(), ad.payload, ad.payload + 16);
+        }
+    }
+    if (!checked_ids.empty()) {
+        chkd.insert(chkd.end(), {'C', 'H', 'K', 'D'});
+        push_u32(chkd, 1);
+        push_u32(chkd, static_cast<std::uint32_t>(checked_ids.size()));
+        for (std::uint32_t cid : checked_ids) push_u32(chkd, cid);
+    }
+    const std::uint16_t flags = static_cast<std::uint16_t>(
+        cdal::kFlagHasValues | (checked_ids.empty() ? 0 : cdal::kFlagCheckedIds) |
+        (adapters.empty() ? 0 : cdal::kFlagHasAdapters) | extra_flags);
+    const std::uint32_t entries_off = 64;
+    const std::uint32_t sigs_off = entries_off + static_cast<std::uint32_t>(ebytes.size());
+    const std::uint32_t strings_off = sigs_off + static_cast<std::uint32_t>(abytes.size());
+    std::vector<std::uint8_t> out;
+    out.insert(out.end(), {'C', 'D', 'A', 'L'});
+    push_u16(out, 1);
+    push_u16(out, flags);
+    push_u32(out, ts);
+    push_u32(out, soi);
+    push_u32(out, static_cast<std::uint32_t>(entries.size()));
+    push_u32(out, entries_off);
+    push_u32(out, 0);
+    push_u32(out, sigs_off);
+    push_u32(out, strings_off);
+    push_u32(out, static_cast<std::uint32_t>(strings.size()));
+    std::uint8_t bname[24]{};
+    std::memcpy(bname, "1.0.0.test", 10);
+    out.insert(out.end(), bname, bname + 24);
+    out.insert(out.end(), ebytes.begin(), ebytes.end());
+    out.insert(out.end(), abytes.begin(), abytes.end());
+    out.insert(out.end(), strings.begin(), strings.end());
+    out.insert(out.end(), chkd.begin(), chkd.end());
+    return out;
+}
+
+static void test_adapters(const fs::path& dir) {
+    const auto img_bytes = read_all(dir / "fixture.exe");
+    const auto image = cdal::Image::from_mapped(img_bytes.data(), img_bytes.size());
+    CHECK(image.has_value());
+    const std::uint32_t ts = image->timestamp();
+    const std::uint32_t soi = image->size_of_image();
+
+    struct ESpec { std::uint32_t id; std::uint8_t kind; std::uint8_t status; std::uint64_t val; };
+    const std::vector<ESpec> specs = {
+        {10, 1, 0, 0}, {11, 1, 0, 0}, {12, 1, 0, 0}, {13, 1, 0, 0}, {14, 1, 0, 0},
+        {15, 1, 0, 0}, {16, 5, 0, 0}, {17, 5, 0, 0}, {100, 1, 2, 0x1100}, {101, 5, 1, 0x1200},
+    };
+    std::vector<std::pair<std::uint32_t, std::uint8_t>> entries;
+    std::vector<std::pair<std::uint8_t, std::uint64_t>> vals;
+    for (const auto& sp : specs) {
+        entries.push_back({sp.id, sp.kind});
+        vals.push_back({sp.status, sp.val});
+    }
+    cdal::AdapterRecord a_ins{10, 100, cdal::AdapterKind::InsertArg,
+                              cdal::kAdapterFlagChecked | cdal::kAdapterFlagReturnsOutPtr, 2, 1, 4, {}};
+    const std::uint64_t def_out = 0x1234;
+    std::memcpy(a_ins.payload, &def_out, 8);
+    cdal::AdapterRecord a_const{11, 100, cdal::AdapterKind::InsertArg, cdal::kAdapterFlagSourceConst, 2, 0, 8, {}};
+    const std::uint64_t cval = 0x55AA;
+    std::memcpy(a_const.payload, &cval, 8);
+    cdal::AdapterRecord a_mov{12, 100, cdal::AdapterKind::MoveArg, 0, 3, 0, 0, {2, 0, 1}};
+    cdal::AdapterRecord a_drp{13, 100, cdal::AdapterKind::DropArg, 0, 3, 2, 0, {7}};
+    cdal::AdapterRecord a_ret1{14, 100, cdal::AdapterKind::ReturnPtrToValue, 0, 2, 1, 4, {}};
+    cdal::AdapterRecord a_ret2{15, 100, cdal::AdapterKind::ReturnPtrToValue, cdal::kAdapterFlagScalarToOutPtr, 3, 1, 8, {}};
+    cdal::AdapterRecord a_reg{16, 101, cdal::AdapterKind::RegAlias, 0, 0, 1, 0, {7, 3}};
+    cdal::AdapterRecord a_ra{17, 101, cdal::AdapterKind::ReturnAddressMap, 0, 0, 5, 1, {6, 12}};
+    const std::vector<cdal::AdapterRecord> all = {a_ins, a_const, a_mov, a_drp, a_ret1, a_ret2, a_reg, a_ra};
+
+    const auto buf = build_adpt_test_db(ts, soi, 0, entries, vals, all, {100});
+    std::string err;
+    auto db = cdal::Database::from_bytes(buf, &err);
+    CHECK(db.has_value());
+    if (db) {
+        CHECK((db->header().flags & cdal::kFlagHasAdapters) != 0);
+        CHECK((db->header().flags & cdal::kFlagCheckedIds) != 0);
+        CHECK(db->checked(100) && !db->checked(101));
+        CHECK(db->adapters().size() == all.size());
+        const auto* got = db->find_adapter(10);
+        CHECK(got && got->target_id == 100 && got->kind == cdal::AdapterKind::InsertArg);
+        CHECK(got->checked() && got->returns_out_ptr() && !got->source_is_const() && got->imm64() == 0x1234);
+        CHECK(db->find_adapter(15) && db->find_adapter(15)->scalar_to_out_ptr());
+        CHECK(db->find_adapter(17) && db->find_adapter(17)->param_a == 5 && db->find_adapter(17)->param_b == 1);
+        CHECK(std::string(cdal::to_string(cdal::Status::Adapted)) == "adapted");
+    }
+
+    // Header-only Library fails closed on adapted IDs and reports requires cdal.dll.
+    cdal::Library lib;
+    cdal::Options opt;
+    opt.embedded_data = buf.data();
+    opt.embedded_size = buf.size();
+    opt.module_base = img_bytes.data();
+    opt.module_size = img_bytes.size();
+    CHECK(lib.init(opt) && lib.exact_match());
+    const auto r10 = lib.lookup(10);
+    CHECK(!r10.ok && r10.error == "requires cdal.dll for contract adapter");
+    CHECK(!lib.build_supports(10, false));
+    CHECK(lib.build_supports(100, true));
+
+    // Malformed ADPT chunks are rejected.
+    auto check_bad = [&](const std::vector<std::uint8_t>& bad, const char* needle) {
+        std::string e;
+        CHECK(!cdal::Database::from_bytes(bad, &e));
+        CHECK(e.find(needle) != std::string::npos);
+    };
+    {
+        auto bad = buf;
+        bad[64 + entries.size() * 24] = 'X';
+        check_bad(bad, "adapter");
+    }
+    check_bad(build_adpt_test_db(ts, soi, 0, entries, vals, {cdal::AdapterRecord{10, 100, cdal::AdapterKind::InsertArg, cdal::kAdapterFlagChecked, 2, 1, 4, {}}}, {}),
+              "checked adapter");
+    check_bad(build_adpt_test_db(ts, soi, 0, entries, vals, {cdal::AdapterRecord{16, 101, cdal::AdapterKind::RegAlias, 0, 0, 1, 0, {7, 16}}}, {}),
+              "reg_alias");
+    {
+        cdal::AdapterRecord bad_trail{10, 100, cdal::AdapterKind::DropArg, 0, 3, 2, 0, {}};
+        bad_trail.payload[10] = 1;
+        check_bad(build_adpt_test_db(ts, soi, 0, entries, vals, {bad_trail}, {}), "payload");
+    }
+}
+
 static std::vector<std::string> read_lines(const fs::path& p) {
     std::ifstream f(p, std::ios::binary);
     std::vector<std::string> out;
@@ -953,6 +1125,7 @@ int main(int argc, char** argv) {
         test_scan_sections(argv[1]);
         test_batch_prefetch(argv[1]);
         test_pack(argv[1]);
+        test_adapters(argv[1]);
         test_scan_cache(argv[1]);
     }
     else std::fprintf(stderr, "no fixture folder given; skipping fixture tests\n");

@@ -236,16 +236,16 @@ Header (64 bytes): format = 1; flags bit 4 (0x10) = has_adapters
 
 Each 32-byte `AdapterRecord` is fixed-width and requires zero string allocations:
 
-- `+0` `u32 id` (old ID), `+4` `u32 target_id` (new ID), `+8` `u8 kind` (`1..6`), `+9` `u8 flags` (bit 0 = `checked`, bit 1 = `returns_out_ptr`, bit 2 = `source_is_const`), `+10` `u8 old_arity`, `+11` `u8 param_a` (`pos` / `out_pos` / `insn_len` / `alias_count`), `+12` `u8 param_b` (`out_size` / `const_size` / `direction`), `+13..+15` reserved (`0`), `+16` `u64 imm64` (`default_out` / `const_value` / `default_value` / packed 8x4-bit register pairs or permutation nibbles), `+24` `u64 extra` (second bank for register pairs `old[i]:4 | new[i]:4` up to 8 pairs, or permutation nibbles).
+- `+0` `u32 id` (old ID), `+4` `u32 target_id` (new ID), `+8` `u8 kind` (`1..6`), `+9` `u8 flags` (bit 0 = `checked`, bit 1 = `returns_out_ptr`, bit 2 = `source_is_const`, bit 3 = `scalar_to_out_ptr`), `+10` `u8 old_arity`, `+11` `u8 param_a` (`pos` / `out_pos` / `insn_len` / `alias_count`), `+12` `u8 param_b` (`out_size` / `const_size` / `reg_alias_count`), `+13..+15` reserved (`0`), `+16..+31` `u8 payload[16]` (`u64` immediate/default in bytes `0..7` with zero padding for `insert_arg`/`drop_arg`; permutation bytes `0..old_arity-1` for `move_arg`; up to 8 `(old_reg, new_reg)` byte pairs where `0..15` = GPR, `16..31` = XMM, `32` = `RFLAGS` for `reg_alias`/`return_address_map`).
 
-**How old `cdal.dll` behaves:** Every `cdal.dll` from `0.1` to `0.8.3` opens the new `.cdal` file cleanly, ignores `flags & 0x10` and the gap between `Signatures` and `Strings`, validates `CHKD` at EOF, and sees every adapted old ID as `status = 0 (Missing), sig_count = 0`. It fails closed on those IDs exactly as today. Both `python/cdal_tools/binfmt.py` and `include/cdal/cdal.hpp` implement the exact same `ADPT` parser/serializer and are cross-checked on the synthetic fixture in `tests/cpp/test_resolve.cpp`.
+**How old `cdal.dll` behaves:** Every `cdal.dll` from `0.1` to `0.8.3` opens the new `.cdal` file cleanly, ignores `flags & 0x10` and the gap between `Signatures` and `Strings`, validates `CHKD` at EOF, and sees every adapted old ID as `status = 0 (Missing), sig_count = 0`. It fails closed on those IDs exactly as today. Both `python/cdal_tools/binfmt.py` and `include/cdal/cdal.hpp` implement the exact same `ADPT` parser/validator and are tested in `python/tests/test_adapters.py` and `tests/cpp/test_core.cpp` (`test_adapters`).
 
 ## 7. Statuses, Hub, and patch-day workflow
 
 ### Catalogs and Hub (`docs/reference/ids.*`, `mods.*`, Hub)
 
-- `ids.md`: renders adapted IDs on that build as `available (adapted -> <TargetName> (<target_id>))`.
-- `ids.json`: sets `"status": "adapted"`, adds `"adapter": {"target_id": ..., "kind": ..., "checked": ...}`, and omits `"why_none"`.
+- `ids.md`: renders adapted IDs on that build as `**adapted** -> \`<TargetName>\` (<target_id>)`.
+- `ids.json`: sets `"status": "adapted"`, `"value": "0x0"`, and adds `"adapter": {"target_id": ..., "target_name": ..., "kind": ..., "checked": ...}` (`"why_none"` is omitted).
 - `mods.json` and Hub (`python/cdal_tools/mods.py`, `python/cdal_tools/site_hub.py`):
   - Adapted IDs count as **available** in `mods.status`, clearing the `Needs a mod update` (`PF-121`) state when a mod's missing IDs are served by adapters.
   - `mods.json` records an informational `"adapted": [{"id": ..., "target": ..., "kind": ...}]` list per build, and the Hub adds a short note ("Works via CDAL adapter; requires updated `cdal.dll`").

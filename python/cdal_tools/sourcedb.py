@@ -14,6 +14,7 @@ from .pattern import uses_func_ops as _uses_func_ops
 NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*$")
 BUILD_RE = re.compile(r"^[0-9A-Za-z._-]{1,23}$")
 KINDS = ("function", "code", "data", "vtable", "offset")
+ADAPTER_KINDS = tuple(binfmt.ADAPTER_KINDS)
 VALUE_STATUSES = ("resolved", "verified")
 SIGNATURES_BUILD = "signatures"
 PROTOTYPE_TYPES = ("ptr", "u8", "u16", "u32", "u64", "i8", "i16", "i32", "i64", "f32", "f64", "bool", "out-pointer")
@@ -569,6 +570,9 @@ def validate(db: SourceDB, need_fallback: bool = True) -> list[str]:
                     errors.append(f"{b.file}: unavailable {k}: reason must be one of {', '.join(UNAVAILABLE_REASONS)}")
         errors.extend(_validate_quarantined(b, by_id, held if isinstance(held, list) else [],
                                             unavailable if isinstance(unavailable, dict) else {}))
+        errors.extend(_validate_adapters(b, by_id, held if isinstance(held, list) else [],
+                                         unavailable if isinstance(unavailable, dict) else {},
+                                         checked if isinstance(checked, list) else []))
         where = b.file
         if not BUILD_RE.match(b.build) or b.build == SIGNATURES_BUILD:
             errors.append(f"{where}: build name must be 1-23 chars of [0-9A-Za-z._-] and not '{SIGNATURES_BUILD}'")
@@ -675,9 +679,9 @@ def quarantine_reason(text) -> str:
 
 
 def missing_reason(b: Build, sid: int) -> str | None:
-    """Why ID `sid` has no value on build `b`, or None when it has one. A quarantined ID counts by its reason
-    (quarantine_reason)."""
-    if sid in b.values:
+    """Why ID `sid` has no value on build `b`, or None when it has a value or an adapter. A quarantined ID counts
+    by its reason (quarantine_reason)."""
+    if sid in b.values or str(sid) in b.meta.get("adapters", {}):
         return None
     if sid in b.meta.get("bsx_held", []):
         return "held"
@@ -717,8 +721,9 @@ def carried_held(prev: "Build | None") -> dict[int, str]:
 
 def dropped_decisions(db: "SourceDB") -> list[str]:
     """Each build, in PE timestamp order (as _write_build finds the build before), against the one before it: an ID
-    the earlier build records as changed meaning, removed or held in its quarantine (a maintainer's decision) that
-    has no value and no record on the later one. Patch day lost six held IDs this way on 1.0.0.3850 (PF-084)."""
+    the earlier build records as changed meaning, removed or held in its quarantine, or served via a contract adapter
+    (a maintainer's decision) that has no value and no record on the later one. Patch day lost six held IDs this way
+    on 1.0.0.3850 (PF-084)."""
     by_id = db.by_id()
     builds = sorted(db.builds, key=lambda b: b.pe_timestamp)
     errors = []
@@ -730,16 +735,279 @@ def dropped_decisions(db: "SourceDB") -> list[str]:
                 errors.append(f"{b.file}: {sid} {s.name} is {missing_reason(prev, sid)} on {prev.build} but has no "
                               f"value and no record here; carry the record over (quarantined or unavailable) or "
                               f"store a value (PF-084)")
+        for sid in sorted(carried_adapters(prev)):
+            s = by_id.get(sid)
+            if s is not None and not s.retired and sid not in b.values and sid not in adapters_of(b) and missing_reason(b, sid) == "not-found":
+                errors.append(f"{b.file}: {sid} {s.name} had an adapter on {prev.build} but has no value, adapter, "
+                              f"or record here; carry the adapter over or quarantine it")
     return errors
 
 
+def adapters_of(b: Build) -> dict[int, dict]:
+    """{old_id: adapter_spec} for valid numeric keys in build `b`'s `adapters` map."""
+    raw = b.meta.get("adapters", {})
+    if not isinstance(raw, dict):
+        return {}
+    return {int(k): v for k, v in raw.items() if str(k).isdigit() and isinstance(v, dict)}
+
+
+def carried_adapters(prev: "Build | None") -> dict[int, dict]:
+    """Adapters from `prev` eligible to carry forward to a later build."""
+    if prev is None:
+        return {}
+    return dict(sorted(adapters_of(prev).items()))
+
+
+def _validate_reg_alias_list(aliases, required: bool, label: str) -> tuple[list[tuple[int, int]], str | None]:
+    if not isinstance(aliases, list):
+        return [], f"{label} must be a list of {{\"old\", \"new\"}} objects"
+    if required and not aliases:
+        return [], f"{label} must be non-empty"
+    if len(aliases) > 8:
+        return [], f"{label} supports at most 8 register pairs"
+    olds: set[int] = set()
+    news: set[int] = set()
+    pairs: list[tuple[int, int]] = []
+    for i, item in enumerate(aliases):
+        if not isinstance(item, dict) or set(item) != {"old", "new"}:
+            return [], f"{label}[{i}] must have exactly 'old' and 'new'"
+        o_name = str(item["old"]).strip().lower()
+        n_name = str(item["new"]).strip().lower()
+        if o_name not in binfmt.ADAPTER_REGS or n_name not in binfmt.ADAPTER_REGS:
+            return [], f"{label}[{i}] uses unknown register {item!r}"
+        o_code, n_code = binfmt.ADAPTER_REGS[o_name], binfmt.ADAPTER_REGS[n_name]
+        if (o_code < 16) != (n_code < 16) or (o_code == 32) != (n_code == 32):
+            return [], f"{label}[{i}] cannot mix GPR, XMM, and RFLAGS registers"
+        if o_code in olds or n_code in news:
+            return [], f"{label}[{i}] duplicates a register in old or new"
+        olds.add(o_code)
+        news.add(n_code)
+        pairs.append((o_code, n_code))
+    return pairs, None
+
+
+def validate_adapter_spec(sid: int, spec: dict, by_id: dict[int, Symbol], b: Build | None = None,
+                          checked_ids: list[int] | None = None, all_adapters: dict | None = None) -> list[str]:
+    """Validate one adapter entry dict (`target`, `kind`, `params`, optional `checked`/`reason`)."""
+    errors: list[str] = []
+    if not isinstance(spec, dict):
+        return ["entry must be an object"]
+    req = {"target", "kind", "params"}
+    opt = {"checked", "reason"}
+    if not req <= set(spec) <= req | opt:
+        return [f"must have target, kind, params (and optionally checked, reason); got {', '.join(sorted(spec))}"]
+    tid = spec["target"]
+    if type(tid) is not int or tid not in by_id or by_id[tid].retired or tid == sid:
+        errors.append("target must be another active ID")
+        return errors
+    old_sym = by_id[sid]
+    tgt_sym = by_id[tid]
+    if all_adapters is not None and str(tid) in all_adapters:
+        errors.append(f"target {tid} cannot itself be adapted (no chained adapters)")
+    if b is not None and tid not in b.values:
+        errors.append(f"target {tid} ({tgt_sym.name}) must have a stored value on {b.build}")
+    kind = spec["kind"]
+    if kind not in ADAPTER_KINDS:
+        errors.append(f"kind must be one of {', '.join(ADAPTER_KINDS)}")
+        return errors
+    want_sym_kind = "function" if binfmt.ADAPTER_KINDS[kind] <= 4 else "code"
+    if old_sym.kind != want_sym_kind or tgt_sym.kind != want_sym_kind:
+        errors.append(f"{kind} requires both old and target symbols to have kind {want_sym_kind}")
+    if "checked" in spec and type(spec["checked"]) is not bool:
+        errors.append("checked must be a boolean")
+    if "reason" in spec and (not isinstance(spec["reason"], str) or not spec["reason"].strip()):
+        errors.append("reason must be a non-empty string")
+    if spec.get("checked") and checked_ids is not None and tid not in checked_ids:
+        errors.append(f"checked adapter requires target {tid} in checked_ids")
+    sig = game_code_signature(tgt_sym)
+    if sig is None or not isinstance(tgt_sym.game_code, dict) or tgt_sym.game_code.get("agreed_runs", 0) < 2:
+        errors.append(f"target {tid} ({tgt_sym.name}) needs a game_code record with agreed_runs >= 2")
+    else:
+        from .pattern import signature_guarded
+
+        if not signature_guarded(sig):
+            errors.append(f"target {tid} ({tgt_sym.name}) game_code signature must be guarded with expect or a direct match")
+    params = spec["params"]
+    if not isinstance(params, dict):
+        errors.append("params must be an object")
+        return errors
+    if kind == "insert_arg":
+        src = params.get("source")
+        if src == "out_ptr":
+            allowed = {"pos", "source", "out_size", "default_out", "returns_out_ptr", "old_arity"}
+            if set(params) != allowed:
+                errors.append(f"insert_arg out_ptr params must be {', '.join(sorted(allowed))}")
+            else:
+                pos, osz, dout, retp, oa = (params["pos"], params["out_size"], params["default_out"],
+                                            params["returns_out_ptr"], params["old_arity"])
+                if type(oa) is not int or not 0 <= oa <= 8:
+                    errors.append("old_arity must be an integer in 0..8")
+                elif type(pos) is not int or not 0 <= pos <= min(oa, 7):
+                    errors.append("pos must be an integer in 0..min(old_arity, 7)")
+                if osz not in (1, 2, 4, 8):
+                    errors.append("out_size must be 1, 2, 4, or 8")
+                if type(dout) is not int or not 0 <= dout <= 0xFFFFFFFFFFFFFFFF:
+                    errors.append("default_out must be an unsigned 64-bit integer")
+                if type(retp) is not bool:
+                    errors.append("returns_out_ptr must be a boolean")
+        elif src == "const":
+            allowed = {"pos", "source", "const_size", "const_value", "old_arity"}
+            if set(params) != allowed:
+                errors.append(f"insert_arg const params must be {', '.join(sorted(allowed))}")
+            else:
+                pos, csz, cval, oa = params["pos"], params["const_size"], params["const_value"], params["old_arity"]
+                if type(oa) is not int or not 0 <= oa <= 8:
+                    errors.append("old_arity must be an integer in 0..8")
+                elif type(pos) is not int or not 0 <= pos <= min(oa, 7):
+                    errors.append("pos must be an integer in 0..min(old_arity, 7)")
+                if csz not in (1, 2, 4, 8):
+                    errors.append("const_size must be 1, 2, 4, or 8")
+                if type(cval) is not int or not 0 <= cval <= 0xFFFFFFFFFFFFFFFF:
+                    errors.append("const_value must be an unsigned 64-bit integer")
+        else:
+            errors.append("insert_arg params.source must be 'out_ptr' or 'const'")
+    elif kind == "move_arg":
+        if set(params) != {"old_arity", "perm"}:
+            errors.append("move_arg params must be old_arity and perm")
+        else:
+            oa, perm = params["old_arity"], params["perm"]
+            if type(oa) is not int or not 1 <= oa <= 8:
+                errors.append("old_arity must be an integer in 1..8")
+            elif not isinstance(perm, list) or len(perm) != oa or any(type(x) is not int for x in perm) or sorted(perm) != list(range(oa)):
+                errors.append(f"perm must be a permutation of 0..{oa - 1}")
+    elif kind == "drop_arg":
+        if set(params) != {"pos", "old_arity", "default_value"}:
+            errors.append("drop_arg params must be pos, old_arity, and default_value")
+        else:
+            pos, oa, dval = params["pos"], params["old_arity"], params["default_value"]
+            if type(oa) is not int or not 1 <= oa <= 8:
+                errors.append("old_arity must be an integer in 1..8")
+            elif type(pos) is not int or not 0 <= pos < oa:
+                errors.append("pos must be an integer in 0..old_arity-1")
+            if type(dval) is not int or not 0 <= dval <= 0xFFFFFFFFFFFFFFFF:
+                errors.append("default_value must be an unsigned 64-bit integer")
+    elif kind == "return_ptr_to_value":
+        if set(params) != {"out_pos", "out_size", "direction", "old_arity"}:
+            errors.append("return_ptr_to_value params must be out_pos, out_size, direction, old_arity")
+        else:
+            opos, osz, dirn, oa = params["out_pos"], params["out_size"], params["direction"], params["old_arity"]
+            if type(oa) is not int or not 0 <= oa <= 8:
+                errors.append("old_arity must be an integer in 0..8")
+            elif dirn == "scalar_to_out_ptr":
+                if oa < 1 or type(opos) is not int or not 0 <= opos < min(oa, 4):
+                    errors.append("scalar_to_out_ptr out_pos must be in 0..min(old_arity - 1, 3)")
+            elif dirn == "out_ptr_to_scalar":
+                if type(opos) is not int or not 0 <= opos <= min(oa, 3):
+                    errors.append("out_ptr_to_scalar out_pos must be in 0..min(old_arity, 3)")
+            else:
+                errors.append("direction must be 'out_ptr_to_scalar' or 'scalar_to_out_ptr'")
+            if osz not in (1, 2, 4, 8):
+                errors.append("out_size must be 1, 2, 4, or 8")
+    elif kind == "reg_alias":
+        if set(params) != {"aliases"}:
+            errors.append("reg_alias params must contain only aliases")
+        else:
+            _, err = _validate_reg_alias_list(params["aliases"], True, "aliases")
+            if err:
+                errors.append(err)
+    elif kind == "return_address_map":
+        if not {"insn_len"} <= set(params) <= {"insn_len", "reg_aliases"}:
+            errors.append("return_address_map params must have insn_len (and optionally reg_aliases)")
+        else:
+            ilen = params["insn_len"]
+            if type(ilen) is not int or not 1 <= ilen <= 15:
+                errors.append("insn_len must be an integer in 1..15")
+            if "reg_aliases" in params:
+                _, err = _validate_reg_alias_list(params["reg_aliases"], False, "reg_aliases")
+                if err:
+                    errors.append(err)
+    return errors
+
+
+def _validate_adapters(b: Build, by_id: dict[int, Symbol], held: list[int], unavailable: dict,
+                       checked_ids: list[int]) -> list[str]:
+    raw = b.meta.get("adapters")
+    if raw is None:
+        return []
+    if not isinstance(raw, dict):
+        return [f"{b.file}: adapters must be an object of ID number -> adapter spec"]
+    errors: list[str] = []
+    keys = list(raw)
+    if keys != sorted(keys, key=lambda k: int(k) if str(k).isdigit() else -1):
+        errors.append(f"{b.file}: adapters must list its IDs in numeric order")
+    q = b.meta.get("quarantined", {})
+    for k, spec in raw.items():
+        sid = int(k) if str(k).isdigit() else None
+        if sid is None or sid not in by_id or by_id[sid].retired:
+            errors.append(f"{b.file}: adapter {k}: must be an active ID")
+            continue
+        if sid in b.values or sid in held or str(sid) in unavailable or (isinstance(q, dict) and str(sid) in q):
+            errors.append(f"{b.file}: adapter {k}: cannot coexist with values, bsx_held, unavailable, or quarantined")
+        for err in validate_adapter_spec(sid, spec, by_id, b, checked_ids, raw):
+            errors.append(f"{b.file}: adapter {k}: {err}")
+    return errors
+
+
+def compile_adapter(sid: int, spec: dict) -> binfmt.Adapter:
+    """Convert a validated source adapter spec into a binary Adapter record."""
+    kind = spec["kind"]
+    tid = spec["target"]
+    params = spec["params"]
+    flags = binfmt.ADAPTER_FLAG_CHECKED if spec.get("checked") else 0
+    old_arity = 0
+    param_a = 0
+    param_b = 0
+    payload = bytearray(16)
+    if kind == "insert_arg":
+        old_arity = params["old_arity"]
+        param_a = params["pos"]
+        if params["source"] == "out_ptr":
+            param_b = params["out_size"]
+            if params["returns_out_ptr"]:
+                flags |= binfmt.ADAPTER_FLAG_RETURNS_OUT_PTR
+            payload[:8] = int(params["default_out"]).to_bytes(8, "little")
+        else:
+            flags |= binfmt.ADAPTER_FLAG_SOURCE_CONST
+            param_b = params["const_size"]
+            payload[:8] = int(params["const_value"]).to_bytes(8, "little")
+    elif kind == "move_arg":
+        old_arity = params["old_arity"]
+        for i, dst in enumerate(params["perm"]):
+            payload[i] = dst
+    elif kind == "drop_arg":
+        old_arity = params["old_arity"]
+        param_a = params["pos"]
+        payload[:8] = int(params["default_value"]).to_bytes(8, "little")
+    elif kind == "return_ptr_to_value":
+        old_arity = params["old_arity"]
+        param_a = params["out_pos"]
+        param_b = params["out_size"]
+        if params["direction"] == "scalar_to_out_ptr":
+            flags |= binfmt.ADAPTER_FLAG_SCALAR_TO_OUT_PTR
+    elif kind == "reg_alias":
+        aliases = params["aliases"]
+        param_a = len(aliases)
+        for i, item in enumerate(aliases):
+            payload[2 * i] = binfmt.ADAPTER_REGS[item["old"].strip().lower()]
+            payload[2 * i + 1] = binfmt.ADAPTER_REGS[item["new"].strip().lower()]
+    elif kind == "return_address_map":
+        param_a = params["insn_len"]
+        aliases = params.get("reg_aliases", [])
+        param_b = len(aliases)
+        for i, item in enumerate(aliases):
+            payload[2 * i] = binfmt.ADAPTER_REGS[item["old"].strip().lower()]
+            payload[2 * i + 1] = binfmt.ADAPTER_REGS[item["new"].strip().lower()]
+    return binfmt.Adapter(sid, tid, kind, flags, old_arity, param_a, param_b, bytes(payload))
+
+
 def withheld(b: Build) -> set[int]:
-    """IDs this build's .cdal file carries without signatures: unavailable, held for BSX or quarantined. cdal.dll
-    then reports them missing at once instead of scanning, which on this exact build could only find the wrong
-    place (or the place a patch day is still checking)."""
+    """IDs this build's .cdal file carries without signatures: unavailable, held for BSX, quarantined, or adapted.
+    cdal.dll then reports unavailable/held/quarantined missing at once instead of scanning, and serves adapted
+    entries from the ADPT chunk (older cdal.dll builds fail closed on them)."""
     return ({int(k) for k in b.meta.get("unavailable", {}) if str(k).isdigit()}
             | {i for i in b.meta.get("bsx_held", []) if type(i) is int}
-            | {int(k) for k in b.meta.get("quarantined", {}) if str(k).isdigit()})
+            | {int(k) for k in b.meta.get("quarantined", {}) if str(k).isdigit()}
+            | set(adapters_of(b)))
 
 
 _SUCCESSOR = re.compile(r"\b[Uu]se ([A-Za-z_][\w:]*) \((?:ID )?(\d+)\)")
@@ -849,10 +1117,11 @@ def compile_all(db: SourceDB, out_dir: str | Path, latest: int | None = None) ->
               binfmt.CdalFile(SIGNATURES_BUILD, 0, 0, 0, _entries(db, None)))]
     keep = {b.build for b in newest_builds(db, latest)}
     for b in [b for b in db.builds if b.build in keep]:
+        adapters = [compile_adapter(sid, spec) for sid, spec in sorted(adapters_of(b).items())]
         files.append((f"cdal-{b.build}.cdal",
                       binfmt.CdalFile(b.build, b.pe_timestamp, b.size_of_image,
                                       binfmt.FLAG_HAS_VALUES | (binfmt.FLAG_BSX_CHECKED if b.meta.get("bsx_checked") else 0),
-                                      _entries(db, b), b.meta.get("checked_ids", []))))
+                                      _entries(db, b), b.meta.get("checked_ids", []), adapters)))
     for name, f in files:
         p = out_dir / name
         p.write_bytes(binfmt.write(f))

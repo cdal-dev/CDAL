@@ -981,7 +981,11 @@ def _mod_build_label(bstat: dict, st: str) -> tuple[str, str, str]:
                 "and the mod's author has to switch to them. A CDAL update alone does not fix it.")
     tone = "ok" if st == "ok" else ("warn" if st == "partly" else "fail")
     label = "Requirements met" if st == "ok" else ("Some requirements off" if st == "partly" else st)
-    return tone, label, ""
+    hover = ""
+    if st == "ok" and (ad := bstat.get("adapted")):
+        ids = f"{ad} CDAL ID{'s' if ad != 1 else ''}" if isinstance(ad, int) and ad > 0 else "CDAL IDs"
+        hover = f"Works via CDAL contract adapter for {ids}; requires an updated cdal.dll."
+    return tone, label, hover
 
 
 def _site_pack_note(m: dict) -> str:

@@ -696,48 +696,7 @@ def _rewrite(kind: str, old: _View, ov: int, new: _View, nv: int) -> str | None:
     return r.text() if r.same else None
 
 
-GUARD_FIXED_BYTES = 12
-
-
-_CHECKS = ("expect ", "find_in_func ")  # ops that check the bytes where the cursor is (or ends up)
-
-
-def _guarded(g) -> bool:
-    """A signature that checks the bytes of the place it lands, so on its own it still says the place is right:
-
-    - a `str`/`wstr` signature (it starts from the one use of that string);
-    - one whose recipe follows an indirection (`ptr`, `rip`, `call`) and then checks the target with an `expect`
-      or a `find_in_func` (the bytes it finds are in that function, once);
-    - a direct byte pattern with at least GUARD_FIXED_BYTES fixed bytes whose recipe follows no indirection and
-      either lands inside the matched bytes (no op, or only `add N` within the pattern) or checks with an `expect`.
-
-    Unguarded: an indirection without an `expect` after it, a bare `rtti ... ptr` slot, or a pattern with fewer
-    than GUARD_FIXED_BYTES fixed bytes and no `expect`."""
-    from .pattern import Pattern, PatternError, is_rtti, is_str
-
-    if is_str(g.pattern):
-        return True
-    ops = [str(o).strip() for o in g.ops]
-    jumps = [i for i, o in enumerate(ops) if o.split()[0] in ("ptr", "rip", "call")]
-    if jumps:
-        return any(o.startswith(_CHECKS) for o in ops[jumps[-1] + 1:])
-    if is_rtti(g.pattern):
-        return False  # a vtable itself: nothing in it is checked
-    if any(o.startswith(_CHECKS) for o in ops):
-        return True
-    try:
-        pat = Pattern.parse(g.pattern)
-    except PatternError:
-        return False
-    if pat.fixed_from(0) < GUARD_FIXED_BYTES:
-        return False
-    at = 0
-    for o in ops:
-        if o.startswith("add "):
-            at += int(o.split()[1], 0)
-        elif not o.startswith("expect "):
-            return False  # a read (offset IDs) or anything else that leaves the pattern
-    return 0 <= at < len(pat)
+from .pattern import GUARD_FIXED_BYTES, signature_guarded as _guarded
 
 
 def _slot_signature(g) -> str | None:

@@ -387,15 +387,19 @@ def _id_available(name: str, is_script: bool, has_value, symbols: dict[str, Symb
     return False
 
 
-def status(mod: Mod, has_value, symbols: dict[str, Symbol], replaced=None, pairs: dict[str, str] | None = None) -> dict:
+def status(mod: Mod, has_value, symbols: dict[str, Symbol], replaced=None, pairs: dict[str, str] | None = None,
+           adapted=None) -> dict:
     """The mod's status where `has_value(id)` says which IDs have a value. `replaced(name)`, when given, names the ID
     that took over from a missing one (the game changed what its code does; sourcedb.replacement), or None. An off
     feature then lists those as replaced_by {old: new}, and mod_update is True when every missing ID has one: the
     feature comes back only once the mod's author switches to the new IDs, not with a CDAL data update.
     `pairs` ({old: new}, sourcedb.replaced_pairs): a feature that lists both an old ID and the ID that took over from
-    it uses whichever this build has, as a mod that looks up both does, so the one without a value isn't missing."""
+    it uses whichever this build has, as a mod that looks up both does, so the one without a value isn't missing.
+    `adapted(name)`, when given, returns {id, target, kind} for IDs served via a contract adapter."""
     off = []
     core_off = False
+    adapted_list = []
+    seen_adapted: set[str] = set()
     is_script = mod.script is not None
     pairs = pairs or {}
     back = {new: old for old, new in pairs.items()}
@@ -405,6 +409,13 @@ def status(mod: Mod, has_value, symbols: dict[str, Symbol], replaced=None, pairs
         missing = [n for n in f.ids if not avail[n]
                    and not ((p := pairs.get(n)) in listed and avail[p])
                    and not ((o := back.get(n)) in listed and avail[o])]
+        if adapted:
+            for n in f.ids:
+                if n not in seen_adapted and avail[n]:
+                    info = adapted(n)
+                    if info:
+                        seen_adapted.add(n)
+                        adapted_list.append(info)
         if missing:
             entry = {"feature": f.name, "missing": missing}
             new = {n: r for n in missing if replaced and (r := replaced(n))}
@@ -419,9 +430,30 @@ def status(mod: Mod, has_value, symbols: dict[str, Symbol], replaced=None, pairs
     else:
         word = "partly"
     out = {"status": word, "off": off}
+    if adapted_list:
+        out["adapted"] = adapted_list
     if off and all(set(o["missing"]) <= set(o.get("replaced_by", {})) for o in off):
         out["mod_update"] = True
     return out
+
+
+def adapted_on(db: SourceDB, b, symbols: dict[str, Symbol] | None = None):
+    """Callback returning {id, target, kind} when `name` is served by a contract adapter on build `b`."""
+    from .sourcedb import adapters_of
+
+    symbols = symbols if symbols is not None else db.by_name()
+    by_id = db.by_id()
+    ads = adapters_of(b)
+
+    def adapted(name: str) -> dict | None:
+        s = symbols.get(name)
+        if s is None or s.retired or s.id not in ads:
+            return None
+        spec = ads[s.id]
+        tid = spec["target"]
+        return {"id": name, "target": by_id[tid].name, "kind": spec["kind"]}
+
+    return adapted
 
 
 def replaced_on(db: SourceDB, b, symbols: dict[str, Symbol] | None = None):
@@ -441,12 +473,20 @@ def replaced_on(db: SourceDB, b, symbols: dict[str, Symbol] | None = None):
 
 def build_statuses(db: SourceDB, mods: list[Mod]) -> dict[str, dict[str, dict]]:
     """{mod key: {build: status}} for every known build."""
-    from .sourcedb import replaced_pairs
+    from .sourcedb import adapters_of, replaced_pairs
 
     symbols = db.by_name()
     pairs = replaced_pairs(db)
-    return {m.key: {b.build: status(m, b.values.__contains__, symbols, replaced_on(db, b, symbols), pairs)
-                    for b in _builds(db)} for m in mods}
+    out = {}
+    for m in mods:
+        per = {}
+        for b in _builds(db):
+            ads = adapters_of(b)
+            has_val = lambda sid, bv=b.values, ad=ads: sid in bv or sid in ad
+            per[b.build] = status(m, has_val, symbols, replaced_on(db, b, symbols), pairs,
+                                  adapted_on(db, b, symbols) if ads else None)
+        out[m.key] = per
+    return out
 
 
 def counts(statuses) -> dict[str, int]:
@@ -458,26 +498,30 @@ def counts(statuses) -> dict[str, int]:
 
 def id_counts(db: SourceDB) -> list[tuple]:
     """(build, {found, total, gone, held, lost}) for every build, oldest first. found: the live (not retired) CDAL IDs
-    with a value on it. total: the IDs that exist on that build, which are the live ones without those with a recorded
+    with a value or contract adapter on it. total: the IDs that exist on that build, which are the live ones without those with a recorded
     reason there: gone (a game update changed their meaning or removed them) and held (kept off for BSX). An ID added
     later that simply has no value on an old build still counts in total: nothing matched yet. lost: how many had a
     value on the build before and have none now. The status page (first page, references, Game builds), ids.md and
     mods.json all read this, so they can't drift; the Discord bot shows found and total on its #mod-status posts."""
-    from .sourcedb import MISSING_REASONS, missing_reason
+    from .sourcedb import MISSING_REASONS, adapters_of, missing_reason
 
     live = {s.id for s in db.symbols if not s.retired}
     out, before = [], None
     for b in _builds(db):
-        have = live & set(b.values)
+        adapted = live & set(adapters_of(b))
+        have = (live & set(b.values)) | adapted
         lost = before - have if before is not None else set()
         why = [missing_reason(b, i) for i in lost]
         off = [missing_reason(b, i) for i in live - have]
         gone, held = sum(r in ("changed-meaning", "removed") for r in off), off.count("held")
-        out.append((b, {"found": len(have), "total": len(live) - gone - held, "gone": gone, "held": held,
-                        "lost": len(lost),
-                        # Why each lost ID has no value: held off on purpose for BSX, changed meaning (needs a new
-                        # ID), removed by the game, or not found (yet).
-                        "lost_why": {r.replace("-", "_"): why.count(r) for r in MISSING_REASONS}}))
+        row = {"found": len(have), "total": len(live) - gone - held, "gone": gone, "held": held,
+               "lost": len(lost),
+               # Why each lost ID has no value: held off on purpose for BSX, changed meaning (needs a new
+               # ID), removed by the game, or not found (yet).
+               "lost_why": {r.replace("-", "_"): why.count(r) for r in MISSING_REASONS}}
+        if adapted:
+            row["adapted"] = len(adapted)
+        out.append((b, row))
         before = have
     return out
 

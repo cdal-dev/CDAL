@@ -7,6 +7,7 @@ How to read the build column:
 
 - **verified** `0x…`: a released mod uses this address on that build, or it was confirmed in game.
 - **found** `0x…`: found by its signature or by RTTI on a dump of that build, not yet used by a released mod. Test it in game before you rely on it.
+- **adapted**: served by a `cdal.dll` contract adapter targeting the replacement ID listed beside it.
 - **none**: no stored value on that build. When CDAL knows why, it says so: **held for BSX** (the value is known but kept off on purpose until BSX is checked on that build), **changed meaning** (the game changed what that code does, so a mod needs a new ID; see its description) or **removed by the game**. A plain **none** means nothing matched yet. CDAL still tries the ID's signatures at run time, so switch the feature off when `cdal::require()` fails. If you need it, see [Getting a new ID](../guides/MOD_AUTHORS.md#getting-a-new-id).
 - **retired**: kept so the number is never reused. Don't use it; its description says what to use instead.
 

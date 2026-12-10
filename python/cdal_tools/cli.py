@@ -193,7 +193,7 @@ def _build_before(db: sourcedb.SourceDB, name: str, img_ts: int) -> sourcedb.Bui
 
 def _write_build(db: sourcedb.SourceDB, name: str, img_ts: int, img_size: int, values: dict[int, int],
                  meta: dict, replace: bool = False, quarantined: dict[int, str] | None = None,
-                 previous: sourcedb.Build | None = None) -> Path:
+                 previous: sourcedb.Build | None = None, adapters: dict[int, dict] | None = None) -> Path:
     """Writes `values` into db/builds/<name>.json. A re-resolve keeps the stored values of IDs that failed now;
     `replace` (cdal patch-analyze) stores exactly `values`, and `quarantined` (ID -> why) replaces the build's
     quarantined list. IDs the build before it (`previous`, else the one with the highest older PE timestamp)
@@ -230,6 +230,13 @@ def _write_build(db: sourcedb.SourceDB, name: str, img_ts: int, img_size: int, v
     # A fresh resolve/import is not a native-contract review. Invalidate earlier
     # admission even when re-resolving the same fingerprint; audit may restore it.
     doc.pop("checked_ids", None)
+    # Contract adapters: explicit dict replaces; otherwise preserve valid existing ones with checked=False.
+    raw_adapters = doc.pop("adapters", {})
+    source_adapters = adapters if adapters is not None else {
+        int(k): {**v, "checked": False} for k, v in raw_adapters.items()
+        if str(k).isdigit() and isinstance(v, dict)
+    }
+    by_id = db.by_id()
     # BSX IDs held off by hand on this build: one that now has a value is no longer held.
     held = [i for i in doc.pop("bsx_held", []) if str(i) not in new_values]
     if held:
@@ -244,18 +251,25 @@ def _write_build(db: sourcedb.SourceDB, name: str, img_ts: int, img_size: int, v
     # build before this one passes its record on: what the game changed or removed there stays so here until
     # an ID has a value again. This build's own record (unavailable, quarantined, bsx_held) wins.
     unavailable = doc.pop("unavailable", {})
-    by_id = db.by_id()
     before = previous if previous is not None else _build_before(db, name, img_ts)
+    kept_adapters = {}
+    for sid, spec in sorted(source_adapters.items()):
+        s = by_id.get(sid)
+        tid = spec.get("target")
+        if (s is None or s.retired or str(sid) in new_values or sid in held
+                or str(sid) in unavailable or str(sid) in q or str(tid) not in new_values):
+            continue
+        kept_adapters[str(sid)] = spec
     # A maintainer's hold on the build before (a quarantine labelled held) stays while the ID has no value here.
     for sid, why in sourcedb.carried_held(before).items():
         s = by_id.get(sid)
         if s is not None and not s.retired and str(sid) not in new_values and str(sid) not in unavailable \
-                and sid not in held:
+                and sid not in held and str(sid) not in kept_adapters:
             q.setdefault(str(sid), why)
     q = dict(sorted(q.items(), key=lambda kv: int(kv[0])))
     for sid, why in sourcedb.carried_unavailable(before).items():
         s = by_id.get(sid)
-        if s is not None and not s.retired and str(sid) not in q and sid not in held:
+        if s is not None and not s.retired and str(sid) not in q and sid not in held and str(sid) not in kept_adapters:
             unavailable.setdefault(str(sid), why)
     unavailable = {k: v for k, v in sorted(unavailable.items(), key=lambda kv: int(kv[0]))
                    if k not in new_values}
@@ -263,6 +277,8 @@ def _write_build(db: sourcedb.SourceDB, name: str, img_ts: int, img_size: int, v
         doc["unavailable"] = unavailable
     if q:
         doc["quarantined"] = q
+    if kept_adapters:
+        doc["adapters"] = kept_adapters
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8", newline="\n")
     for p in catalog.write(sourcedb.load(db.root)):  # the catalog lists every build's values

@@ -5,7 +5,7 @@
 Human-edited JSON. It is the source of truth, and reviewed through pull requests.
 
 - `db/symbols/<area>.json`: `{"symbols": [ {id, name, kind, found_by?, description, seen_in, retired?, prototype?, game_code?, rechecked_builds?, contract?, signatures: [{pattern, ops, index?, source}]} ]}` (`rechecked_builds` and `contract`: see "Symbol fields for checks" below). `game_code` is `{signature, how, checked_builds, agreed_runs, tools?}`: the index of CDAL's signature that re-finds the ID from the game's own code, what in the code proves it, the builds it was checked on, how many independent runs agreed and the research tools they used. It is required on every ID from `GAME_CODE_REQUIRED_FROM` on, and from `TOOLS_REQUIRED_FROM` (5712) on its `tools` must be a non-empty list of the tools used, and `cdal gen` copies it into `docs/reference/ids.json`; see [Proving an ID from game code](../agents/ID_FINDING.md#proving-an-id-from-game-code). `found_by` is `"cdal"` when CDAL found the address from the game's own code alone; leave it out otherwise. `validate` rejects any other value, and `"cdal"` on an ID whose signature sources or description name a mod, in a credit form or in any words, or that succeeds a mod-credited ID ("Successor of Name (id)"). `cdal gen` writes each ID's `credit` into `docs/reference/ids.json` (`found_by` `cdal` or `mod`, and for `mod` the mods it was checked with under `patterns`, `hooks` and `mod_scan`, or `unnamed`; opted-out authors, successors and unattributed records have no `credit` and are listed under `Unlisted` in `credits.md`) and lists every mod and project alongside CDAL's independent `game_code` proof totals in `docs/reference/credits.md`; see [Recording who found an ID](../agents/ID_FINDING.md#recording-who-found-an-id) for the forms the names are read from. `validate` also rejects a `source` that names a GitHub project with a licence but no commit (`owner/repo (MIT)`): write `owner/repo@commit`. The tests (`python/tests/test_found_by.py`) refuse a `function` ID whose address on a build is also another active `function` or `code` ID's, unless each description names the other as `Same function as <name> (<id>)` ([PF-044](../pitfalls/README.md#pf-044-function-ids-that-are-one-function-under-two-names)). Function `prototype` metadata is described below. A `vtable` symbol can also have an RTTI signature, `{"pattern": "rtti .?AVName@ns@@", "source"}`, with no ops and no index; another symbol's RTTI signature has ops that start with `ptr`, for a function in one of the class's vtable slots (see "RTTI signatures" below). Any symbol can have a string signature, `{"pattern": "str <text>", "ops", "index"?}` or `wstr` for UTF-16, which starts from the code that loads that string (see "String signatures" below).
-- `db/builds/<build>.json`: `{"build", "pe_timestamp", "size_of_image", "game_version"?, "game_version_from"?, "exe_sha256"?, "exe_size"?, "steam_build_id"?, "resolved_at"?, "source"?, "checked_ids"?, "bsx_held"?, "bsx_checked"?, "unavailable"?, "quarantined"?, "values": {"<id>": {"value": "0x...", "status": "resolved|verified"}}}`. Values are RVAs for address kinds and plain numbers for `offset`.
+- `db/builds/<build>.json`: `{"build", "pe_timestamp", "size_of_image", "game_version"?, "game_version_from"?, "exe_sha256"?, "exe_size"?, "steam_build_id"?, "resolved_at"?, "source"?, "checked_ids"?, "bsx_held"?, "bsx_checked"?, "unavailable"?, "quarantined"?, "adapters"?, "values": {"<id>": {"value": "0x...", "status": "resolved|verified"}}}`. Values are RVAs for address kinds and plain numbers for `offset`.
 - `db/ids.lock.json`: every id ever assigned, with its name and kind at assignment.
 - `db/candidates/*.json`: unverified harvested material. Not compiled.
 - `db/compat-site-reviews.json`: reviewed hook records from the Nexus lab, `{"reviews": [{"nexus_id", "mod"?, "site", "builds": ["<build>", ...], "ids": ["Class::member", ...] | "not_a_game_place": "<one sentence why>"}]}`. `site` is `compat.site_key(<nexus id>, <address>)`, 16 hex digits of a SHA-256, so the file holds no address read from a mod (`python -c "from cdal_tools.compat import site_key; print(site_key(1234, 0x1A2B3C))"` from the `python` folder). When a mod's hook at that address on one of those builds really means the named CDAL IDs, `ids` makes it count as having them. When it is no place in the game (a fixed offset from another build, a code cave in padding), `not_a_game_place` leaves it out of the mod's `addresses` count. The Nexus export applies it, and `validate` refuses an entry without exactly one of the two, with a `site` that isn't 16 hex digits, with an ID that isn't active, or with an empty reason ([PF-046](../pitfalls/README.md#pf-046-hook-records-that-are-no-place-in-the-game)).
@@ -24,9 +24,11 @@ Build files may also append `"unavailable": {"2404": "changed-meaning", ...}`: w
 
 Build files may also append `"quarantined": {"5168": "vtable grew; slot not corroborated", ...}`: IDs a patch day is still checking on this build, keyed by ID number in numeric order, each with a non-empty reason in words. Each key must be an active ID with no stored value on this build, and not in `bsx_held` or `unavailable`. It differs from both: `unavailable` says the game changed or removed the thing for good, `bsx_held` keeps BSX off, and `quarantined` only says the value isn't trusted yet. A reason that starts with `held` is a maintainer's hold, which the next build written by `resolve`, report import or `patch-analyze` keeps word for word while the ID has no value there ([MAINTAINING.md](../maintainers/MAINTAINING.md)). The catalogs and pages show it as **quarantined (under review)**, except that a reason starting with `changed meaning` or `removed` counts as that, and one saying it is held (`held ...`, `BSX hardcodes ...`, `; held for ...`) counts as **held** (`sourcedb.quarantine_reason`). The next `resolve` that stores a value for the ID takes it off the map, and the key goes once the map is empty.
 
+Build files may also append `"adapters": {"39": {"target": 6322, "kind": "insert_arg", "params": {...}, "checked": false, "reason": "..."}, ...}` in numeric ID order. Each entry redirects an old active ID whose mechanical contract changed to a `resolved` or `verified` target ID of the same kind (`function` for `insert_arg`, `move_arg`, `drop_arg`, `return_ptr_to_value`; `code` for `reg_alias`, `return_address_map`) with `game_code.agreed_runs >= 2` and an `expect`-guarded signature. Adapted IDs cannot appear in `values`, `bsx_held`, `unavailable`, or `quarantined`, cannot chain onto another adapted ID, and allow `"checked": true` only when the target ID is also in `checked_ids`. Register names in `reg_alias` and `return_address_map` may pair only registers of the same class (`rax`-`r15`, `xmm0`-`xmm15`, or `rflags`). Adapted entries compile with `status = 0` (`missing`) and no signatures in `cdal-<build>.cdal`, and with an `ADPT` chunk between Signatures and Strings ([CONTRACT_ADAPTERS.md](../maintainers/CONTRACT_ADAPTERS.md)). Older `cdal.dll` builds ignore `ADPT` and fail closed on those IDs.
+
 ### Withheld IDs
 
-A build's own `.cdal` file (`cdal-<build>.cdal`) carries the IDs that build lists in `unavailable`, `bsx_held` or `quarantined` with no value **and no signatures**. On that exact build, `cdal.dll` then answers them at once with "no value for this game build and no signature", even when scanning is allowed: a scan there could only find the wrong place, or the place a patch day is still checking. `cdal-signatures.cdal` keeps every ID's signatures, so a build nobody has resolved yet still scans for all of them. No ABI changes: an entry without signatures was always valid.
+A build's own `.cdal` file (`cdal-<build>.cdal`) carries the IDs that build lists in `unavailable`, `bsx_held`, `quarantined`, or `adapters` with no value **and no signatures**. On that exact build, older `cdal.dll` builds then answer them at once with "no value for this game build and no signature", even when scanning is allowed: a scan there could only find the wrong place, or the place a patch day is still checking. Runtimes that understand `ADPT` serve adapted entries from the `ADPT` chunk. `cdal-signatures.cdal` keeps every ID's signatures, so a build nobody has resolved yet still scans for all of them. No ABI changes: an entry without signatures was always valid.
 
 ### Symbol fields for checks
 
@@ -82,7 +84,7 @@ All integers are little-endian. Offsets are from the start of the file.
 Header (64 bytes)
   0  char[4]  magic "CDAL"
   4  u16      format = 1
-  6  u16      flags: bit 0 has_values, bit 1 runtime-generated, bit 2 checked_ids, bit 3 bsx_checked (the build file has `bsx_checked`; read with `cdal_build_flags`, C API 7; BSX turns game events on only with it)
+  6  u16      flags: bit 0 has_values, bit 1 runtime-generated, bit 2 checked_ids, bit 3 bsx_checked (the build file has `bsx_checked`; read with `cdal_build_flags`, C API 7; BSX turns game events on only with it), bit 4 has_adapters (`ADPT` chunk present between Signatures and Strings)
   8  u32      pe_timestamp
  12  u32      size_of_image
  16  u32      entry_count
@@ -107,6 +109,22 @@ Signature (16 bytes); an entry's signatures are contiguous
   4  u32  recipe (string offset), ops joined by "; ", e.g. "add 0x4; rip 3 7"
   8  i32  match index, -1 = the pattern must match exactly once
  12  u32  reserved, 0
+
+Optional adapter chunk between Signatures and Strings, when flags bit 4 is set
+  0  char[4] magic "ADPT"
+  4  u32     adapter_version = 1
+  8  u32     adapter_count
+ 12  u32     reserved = 0
+ 16  AdapterRecord[adapter_count] (32 bytes each, sorted strictly increasing by old id):
+       0  u32     id (old ID, stored as missing/0-sig in Entries)
+       4  u32     target_id (active, resolved/verified, never itself adapted)
+       8  u8      kind (1 insert_arg, 2 move_arg, 3 drop_arg, 4 return_ptr_to_value, 5 reg_alias, 6 return_address_map)
+       9  u8      flags (bit 0 checked, bit 1 returns_out_ptr, bit 2 source_is_const, bit 3 scalar_to_out_ptr)
+      10  u8      old_arity
+      11  u8      param_a (pos / out_pos / insn_len / alias_count)
+      12  u8      param_b (out_size / const_size / reg_alias_count)
+      13  u8[3]   reserved (0)
+      16  u8[16]  payload (u64 imm64 in bytes 0..7 for insert_arg/drop_arg; bytes 0..old_arity-1 for move_arg perm; up to 8 (old_reg, new_reg) byte pairs for reg_alias/return_address_map)
 
 Strings: NUL-terminated UTF-8
 

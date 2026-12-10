@@ -499,6 +499,8 @@ class Analysis:
     bsx_checked: list[int] | None = None                     # with write_bsx_checks: what the build file got
     bsx_unchecked: list[str] | None = None
     carried: dict[int, str] = field(default_factory=dict)    # unavailable on the previous build, still no value
+    adapters: dict[int, dict] = field(default_factory=dict)  # carried-forward contract adapters
+    dropped_adapters: dict[int, str] = field(default_factory=dict)
 
     def to_json(self) -> dict:
         def sug(s):
@@ -517,6 +519,8 @@ class Analysis:
                 "reverted": {str(k): v for k, v in sorted(self.reverted.items())},
                 "quarantined": {str(k): v for k, v in sorted(self.quarantined.items())},
                 "carried_unavailable": {str(k): v for k, v in sorted(self.carried.items())},
+                "adapters": {str(k): v for k, v in sorted(self.adapters.items())},
+                "dropped_adapters": {str(k): v for k, v in sorted(self.dropped_adapters.items())},
                 "queue": self.queue, "wrote_build": self.wrote_build,
                 "bsx_checked_ids": self.bsx_checked, "bsx_unchecked": self.bsx_unchecked,
                 "first_audit": self.first_audit.to_json() if self.first_audit else None,
@@ -619,6 +623,7 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
     if current is not None and (current.pe_timestamp, current.size_of_image) != (new_img.timestamp, new_img.size_of_image):
         raise SystemExit(f"error: db/builds/{build}.json belongs to a different executable (fingerprint mismatch)")
     held = set(current.meta.get("bsx_held", [])) if current else set()
+    prev_adapters = sourcedb.carried_adapters(prev)
     unavailable = {int(k) for k in (current.meta.get("unavailable", {}) if current else {})}
     # What the game changed or removed on the build before stays so on this one (_write_build carries it over)
     # unless it resolves and passes the audits here.
@@ -638,9 +643,9 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
     values = {k: v for k, v in values.items() if k not in held}
     out.resolved = len(values)
     live = {s.id for s in db.symbols if not s.retired and s.signatures}
-    # an ID held for BSX or recorded as unavailable (the game changed or removed it) has no value on purpose
+    # an ID held for BSX, recorded as unavailable, or served by a previous adapter has no value on purpose
     out.broken = sorted(sid for sid in prev.values if sid in live and sid not in values and sid not in held
-                        and sid not in unavailable)
+                        and sid not in unavailable and sid not in prev_adapters)
     log(f"{len(values)} resolved, {len(out.broken)} that {prev.build} had are broken")
 
     log("audit 1: the values against the previous build")
@@ -727,6 +732,20 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
                 out.quarantined[sid] = "flagged by the audit: " + "; ".join(out.flagged.get(sid, ["blocking"]))
     for sid in out.quarantined:
         final.pop(sid, None)
+    # Wave 1 contract-adapter carry-forward: only when the target ID resolved cleanly with zero audit findings.
+    carried_ad: dict[int, dict] = {}
+    for sid, spec in prev_adapters.items():
+        s = by_id.get(sid)
+        if s is None or s.retired or sid in final or sid in held or sid in unavailable or sid in out.quarantined:
+            continue
+        tid = spec["target"]
+        if tid in final and tid not in out.flagged and tid not in out.quarantined and tid not in blocking_after:
+            carried_ad[sid] = {**spec, "checked": False}
+        else:
+            why = f"adapter target {tid} needs review on {build}"
+            out.dropped_adapters[sid] = why
+            out.quarantined[sid] = why
+    out.adapters = carried_ad
     out.quarantined = {k: v for k, v in sorted(out.quarantined.items()) if k not in held and k not in unavailable}
     out.values = final
     out.carried = {k: v for k, v in sourcedb.carried_unavailable(prev).items() if k not in final and k not in held}
@@ -737,10 +756,6 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
     if apply_safe or quarantine:
         from .cli import _write_build
 
-        path = _write_build(db, build, new_img.timestamp, new_img.size_of_image, final,
-                            {"source": "cdal patch-analyze"}, replace=True, quarantined=out.quarantined,
-                            previous=prev)
-        out.wrote_build = True
         if write_bsx_checks:
             from . import bsx_events
 
@@ -749,6 +764,15 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
             names = db.by_name()
             out.bsx_unchecked = [n for n in bsx_events.PROTOTYPE_IDS
                                  if n not in names or names[n].id not in out.bsx_checked]
+            checked_set = set(out.bsx_checked)
+            for sid, spec in carried_ad.items():
+                if prev_adapters[sid].get("checked") and spec["target"] in checked_set:
+                    spec["checked"] = True
+        path = _write_build(db, build, new_img.timestamp, new_img.size_of_image, final,
+                            {"source": "cdal patch-analyze"}, replace=True, quarantined=out.quarantined,
+                            previous=prev, adapters=carried_ad)
+        out.wrote_build = True
+        if write_bsx_checks:
             doc = json.loads(path.read_text(encoding="utf-8"))
             doc["checked_ids"] = out.bsx_checked
             path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")

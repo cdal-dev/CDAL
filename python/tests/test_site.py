@@ -659,9 +659,10 @@ def test_public_files_contain_only_basic_status_fields(site_db, tmp_path):
         assert row["lab"] == {"verdict": "untested"}
         assert set(row["coverage"]) <= {"level", "use", "have", "total", "missing", "features"}
         for build in row["builds"].values():
-            # mod_update and replaced (a count, never ID names) only where the game changed an ID's meaning.
-            assert {"status", "ids", "features"} <= set(build) <= {"status", "ids", "features", "mod_update", "replaced"}
+            # mod_update, replaced, and adapted (a count, never ID names) only where applicable.
+            assert {"status", "ids", "features"} <= set(build) <= {"status", "ids", "features", "mod_update", "replaced", "adapted"}
             assert isinstance(build.get("replaced", 0), int)
+            assert isinstance(build.get("adapted", 0), int)
             assert set(build["ids"]) == {"found", "total"}
             assert set(build["features"]) == {"available", "total"}
     for name in ("index.html", "mods.html", "status.json"):

@@ -603,6 +603,8 @@ def build_data(db: SourceDB, *, latest_game_version: str | None = None,
                 per_build[b.build]["replaced"] = len(replaced)
             if st.get("mod_update"):
                 per_build[b.build]["mod_update"] = True
+            if st.get("adapted"):
+                per_build[b.build]["adapted"] = len(st["adapted"])
         lab_now = in_game_summary(lab_runs((scan or {}).get("in_game"), companions,
                                            [m["name"], (scan or {}).get("name", "")], identity(m)["nexus_id"]),
                                   published, identity(m)["nexus_id"])

@@ -63,6 +63,8 @@ inline constexpr std::uint16_t kFormatVersion = 1;
 inline constexpr std::size_t kHeaderSize = 64;
 inline constexpr std::size_t kEntrySize = 24;
 inline constexpr std::size_t kSignatureSize = 16;
+inline constexpr std::size_t kAdapterHeaderSize = 16;
+inline constexpr std::size_t kAdapterRecordSize = 32;
 
 // Function: a function entry point.   Code: an instruction inside a function (a hook site).
 // Data: a global variable.            VTable: a virtual function table.
@@ -73,12 +75,32 @@ enum class Kind : std::uint8_t { Unknown = 0, Function = 1, Data = 2, VTable = 3
 // Resolved: value produced by the signature pipeline for this exact build.
 // Verified: Resolved, and checked by hand.
 // Scanned:  resolved at runtime from a signature (no database for this build).
-enum class Status : std::uint8_t { Missing = 0, Resolved = 1, Verified = 2, Scanned = 3 };
+// Adapted:  served by a contract adapter in cdal.dll targeting another ID on this build.
+enum class Status : std::uint8_t { Missing = 0, Resolved = 1, Verified = 2, Scanned = 3, Adapted = 4 };
+
+enum class AdapterKind : std::uint8_t {
+    None = 0,
+    InsertArg = 1,
+    MoveArg = 2,
+    DropArg = 3,
+    ReturnPtrToValue = 4,
+    RegAlias = 5,
+    ReturnAddressMap = 6
+};
+
+enum AdapterFlags : std::uint8_t {
+    kAdapterFlagChecked = 1u << 0,
+    kAdapterFlagReturnsOutPtr = 1u << 1,
+    kAdapterFlagSourceConst = 1u << 2,
+    kAdapterFlagScalarToOutPtr = 1u << 3
+};
 
 enum FileFlags : std::uint16_t {
     kFlagHasValues = 1u << 0,  // values were resolved against the exe named by the fingerprint
     kFlagRuntime = 1u << 1,    // produced from an in-game report, not the CI pipeline
+    kFlagCheckedIds = 1u << 2, // CHKD trailer present
     kFlagBsxChecked = 1u << 3, // BSX was checked in game on this build (build file `bsx_checked`)
+    kFlagHasAdapters = 1u << 4 // ADPT chunk present between Signatures and Strings
 };
 
 inline const char* to_string(Kind k) {
@@ -97,6 +119,7 @@ inline const char* to_string(Status s) {
     case Status::Resolved: return "resolved";
     case Status::Verified: return "verified";
     case Status::Scanned: return "scanned";
+    case Status::Adapted: return "adapted";
     default: return "missing";
     }
 }
@@ -2069,6 +2092,23 @@ struct EntryView {
     std::uint64_t value = 0;
 };
 
+struct AdapterRecord {
+    std::uint32_t id = 0;
+    std::uint32_t target_id = 0;
+    AdapterKind kind = AdapterKind::None;
+    std::uint8_t flags = 0;
+    std::uint8_t old_arity = 0;
+    std::uint8_t param_a = 0;
+    std::uint8_t param_b = 0;
+    std::uint8_t payload[16]{};
+
+    bool checked() const { return (flags & kAdapterFlagChecked) != 0; }
+    bool returns_out_ptr() const { return (flags & kAdapterFlagReturnsOutPtr) != 0; }
+    bool source_is_const() const { return (flags & kAdapterFlagSourceConst) != 0; }
+    bool scalar_to_out_ptr() const { return (flags & kAdapterFlagScalarToOutPtr) != 0; }
+    std::uint64_t imm64() const { return detail::load<std::uint64_t>(payload); }
+};
+
 class Database {
 public:
     Database() = default;
@@ -2125,6 +2165,9 @@ public:
         if (h->entries_offset + std::uint64_t(h->entry_count) * kEntrySize > n) return fail("entries");
         if (h->sigs_offset + std::uint64_t(h->sig_count) * kSignatureSize > n) return fail("signatures");
         if (std::uint64_t(h->strings_offset) + h->strings_size > n) return fail("strings");
+        const std::uint64_t sigs_end = std::uint64_t(h->sigs_offset) + std::uint64_t(h->sig_count) * kSignatureSize;
+        if ((h->flags & kFlagHasAdapters) && (!(h->flags & kFlagHasValues) || sigs_end + kAdapterHeaderSize > h->strings_offset))
+            return fail("adapter chunk");
 
         Database db;
         db.header_ = *h;
@@ -2166,7 +2209,122 @@ public:
             db.sigs_.push_back(r);
         }
         for (std::size_t i = 0; i < db.entries_.size(); ++i) db.by_name_.emplace(db.entries_[i].name, i);
-        if (h->flags & 4) {
+        if (h->flags & kFlagHasAdapters) {
+            const std::uint8_t* a = d + sigs_end;
+            if (std::memcmp(a, "ADPT", 4) || detail::load<std::uint32_t>(a + 4) != 1 ||
+                detail::load<std::uint32_t>(a + 12) != 0)
+                return fail("adapter chunk");
+            const auto acount = detail::load<std::uint32_t>(a + 8);
+            if (acount > h->entry_count ||
+                sigs_end + kAdapterHeaderSize + std::uint64_t(acount) * kAdapterRecordSize != h->strings_offset)
+                return fail("adapter count");
+            auto valid_pairs = [](std::uint8_t count, const std::uint8_t* pay) {
+                std::uint64_t olds = 0, news = 0;
+                for (std::uint8_t j = 0; j < count; ++j) {
+                    const std::uint8_t o = pay[2 * j];
+                    const std::uint8_t nw = pay[2 * j + 1];
+                    if (o > 32 || nw > 32 || (o < 16) != (nw < 16) || (o == 32) != (nw == 32)) return false;
+                    const std::uint64_t om = std::uint64_t{1} << o;
+                    const std::uint64_t nm = std::uint64_t{1} << nw;
+                    if ((olds & om) || (news & nm)) return false;
+                    olds |= om;
+                    news |= nm;
+                }
+                for (std::size_t j = static_cast<std::size_t>(count) * 2; j < 16; ++j)
+                    if (pay[j] != 0) return false;
+                return true;
+            };
+            db.adapters_.reserve(acount);
+            for (std::uint32_t i = 0; i < acount; ++i) {
+                const std::uint8_t* r = a + kAdapterHeaderSize + std::size_t(i) * kAdapterRecordSize;
+                AdapterRecord ad;
+                ad.id = detail::load<std::uint32_t>(r);
+                ad.target_id = detail::load<std::uint32_t>(r + 4);
+                const std::uint8_t raw_kind = r[8];
+                if (raw_kind < 1 || raw_kind > 6) return fail("adapter kind");
+                ad.kind = static_cast<AdapterKind>(raw_kind);
+                ad.flags = r[9];
+                ad.old_arity = r[10];
+                ad.param_a = r[11];
+                ad.param_b = r[12];
+                if (r[13] || r[14] || r[15]) return fail("adapter reserved bytes");
+                std::memcpy(ad.payload, r + 16, 16);
+                if (ad.id == 0 || ad.target_id == 0 || ad.id == ad.target_id ||
+                    (!db.adapters_.empty() && ad.id <= db.adapters_.back().id))
+                    return fail("adapter id");
+                const auto* old_e = db.find(ad.id);
+                const auto* tgt_e = db.find(ad.target_id);
+                if (!old_e || !tgt_e || old_e->status != Status::Missing || old_e->sig_count != 0 ||
+                    (tgt_e->status != Status::Resolved && tgt_e->status != Status::Verified))
+                    return fail("adapter entry");
+                const Kind want = raw_kind <= 4 ? Kind::Function : Kind::Code;
+                if (old_e->kind != want || tgt_e->kind != want) return fail("adapter entry kind");
+                switch (ad.kind) {
+                case AdapterKind::InsertArg: {
+                    if ((ad.flags & ~(kAdapterFlagChecked | kAdapterFlagReturnsOutPtr | kAdapterFlagSourceConst)) ||
+                        ad.old_arity > 8 || ad.param_a > ad.old_arity || ad.param_a >= 8 ||
+                        (ad.param_b != 1 && ad.param_b != 2 && ad.param_b != 4 && ad.param_b != 8) ||
+                        (ad.source_is_const() && ad.returns_out_ptr()))
+                        return fail("insert_arg adapter");
+                    for (std::size_t j = 8; j < 16; ++j)
+                        if (ad.payload[j] != 0) return fail("insert_arg payload");
+                    break;
+                }
+                case AdapterKind::MoveArg: {
+                    if ((ad.flags & ~kAdapterFlagChecked) || ad.old_arity < 1 || ad.old_arity > 8 ||
+                        ad.param_a != 0 || ad.param_b != 0)
+                        return fail("move_arg adapter");
+                    std::uint8_t seen = 0;
+                    for (std::uint8_t j = 0; j < ad.old_arity; ++j) {
+                        if (ad.payload[j] >= ad.old_arity) return fail("move_arg perm");
+                        const std::uint8_t bit = static_cast<std::uint8_t>(1u << ad.payload[j]);
+                        if (seen & bit) return fail("move_arg perm");
+                        seen |= bit;
+                    }
+                    for (std::size_t j = ad.old_arity; j < 16; ++j)
+                        if (ad.payload[j] != 0) return fail("move_arg payload");
+                    break;
+                }
+                case AdapterKind::DropArg: {
+                    if ((ad.flags & ~kAdapterFlagChecked) || ad.old_arity < 1 || ad.old_arity > 8 ||
+                        ad.param_a >= ad.old_arity || ad.param_b != 0)
+                        return fail("drop_arg adapter");
+                    for (std::size_t j = 8; j < 16; ++j)
+                        if (ad.payload[j] != 0) return fail("drop_arg payload");
+                    break;
+                }
+                case AdapterKind::ReturnPtrToValue: {
+                    if ((ad.flags & ~(kAdapterFlagChecked | kAdapterFlagScalarToOutPtr)) || ad.old_arity > 8 ||
+                        ad.param_a >= 4 ||
+                        (ad.param_b != 1 && ad.param_b != 2 && ad.param_b != 4 && ad.param_b != 8))
+                        return fail("return_ptr_to_value adapter");
+                    if (ad.scalar_to_out_ptr()) {
+                        if (ad.old_arity < 1 || ad.param_a >= ad.old_arity) return fail("return_ptr_to_value pos");
+                    } else if (ad.param_a > ad.old_arity) {
+                        return fail("return_ptr_to_value pos");
+                    }
+                    for (std::size_t j = 0; j < 16; ++j)
+                        if (ad.payload[j] != 0) return fail("return_ptr_to_value payload");
+                    break;
+                }
+                case AdapterKind::RegAlias: {
+                    if ((ad.flags & ~kAdapterFlagChecked) || ad.old_arity != 0 || ad.param_a < 1 ||
+                        ad.param_a > 8 || ad.param_b != 0 || !valid_pairs(ad.param_a, ad.payload))
+                        return fail("reg_alias adapter");
+                    break;
+                }
+                case AdapterKind::ReturnAddressMap: {
+                    if ((ad.flags & ~kAdapterFlagChecked) || ad.old_arity != 0 || ad.param_a < 1 ||
+                        ad.param_a > 15 || ad.param_b > 8 || !valid_pairs(ad.param_b, ad.payload))
+                        return fail("return_address_map adapter");
+                    break;
+                }
+                default: return fail("adapter kind");
+                }
+                db.adapters_.push_back(ad);
+            }
+        }
+        if (h->flags & kFlagCheckedIds) {
             const auto at = std::uint64_t(h->strings_offset) + h->strings_size;
             if (!(h->flags & 1) || at + 12 > n || std::memcmp(d + at, "CHKD", 4) ||
                 detail::load<std::uint32_t>(d + at + 4) != 1) return fail("checked-ID trailer");
@@ -2181,6 +2339,10 @@ public:
                 db.checked_ids_.push_back(id);
             }
         }
+        for (const auto& ad : db.adapters_) {
+            if (db.find_adapter(ad.target_id) != nullptr) return fail("chained adapter");
+            if (ad.checked() && !db.checked(ad.target_id)) return fail("checked adapter");
+        }
         return db;
     }
 
@@ -2191,6 +2353,13 @@ public:
     const std::vector<EntryView>& entries() const { return entries_; }
     bool checked(std::uint32_t id) const {
         return std::binary_search(checked_ids_.begin(), checked_ids_.end(), id);
+    }
+    const std::vector<AdapterRecord>& adapters() const { return adapters_; }
+    const AdapterRecord* find_adapter(std::uint32_t id) const {
+        auto it = std::lower_bound(adapters_.begin(), adapters_.end(), id,
+                                   [](const AdapterRecord& a, std::uint32_t v) { return a.id < v; });
+        if (it == adapters_.end() || it->id != id) return nullptr;
+        return &*it;
     }
 
     std::optional<std::size_t> index_of(std::uint32_t id) const {
@@ -2223,6 +2392,7 @@ private:
     std::vector<std::uint8_t> bytes_;
     std::vector<EntryView> entries_;
     std::vector<SignatureRef> sigs_;
+    std::vector<AdapterRecord> adapters_;
     std::vector<std::uint32_t> checked_ids_;
     std::unordered_map<std::string_view, std::size_t> by_name_;
 };
@@ -2846,6 +3016,8 @@ private:
             r.value = e.value;
         } else if (exact_ && e.status != Status::Missing) {
             r.error = "unsupported database status for this build";
+        } else if (exact_ && db_->find_adapter(e.id) != nullptr) {
+            r.error = "requires cdal.dll for contract adapter";
         } else if (!options_.allow_scan) {
             r.error = "no value for this game build";
         } else if (e.sig_count == 0) {
