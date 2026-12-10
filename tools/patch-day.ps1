@@ -44,7 +44,8 @@ param(
     [switch]$AlwaysDump,         # skip the exe on disk and always start and dump the game
     [switch]$NoVerify,           # don't start the game to compare it with the exe on disk
     [switch]$Verify,             # in a rehearsal, start the game for that check too (real runs always do)
-    [switch]$NoGhidra,           # don't start the background Ghidra import of the new build (tools\ghidra)
+    [switch]$Ghidra,             # start the background Ghidra import of the new build (tools\ghidra); off by default
+    [switch]$NoGhidra,           # don't start it (the default now; kept for older callers, wins over -Ghidra)
     [switch]$NoProgressWindow,   # don't open the progress window (tools\patch-progress.pyw)
     [switch]$AutoMerge,          # merge the build pull request when no global risk was found and CI passed
     [int]$CheckTimeout = 45,     # minutes -AutoMerge waits for CI on the pull request
@@ -73,7 +74,7 @@ $a += @("--menu-delay", $MenuDelay, "--check-timeout", $CheckTimeout)
 if ($Dump) { $a += @("--dump", (Resolve-Path $Dump).Path) }
 $flags = [ordered]@{ "--keep-mods" = $KeepMods; "--no-pull-request" = $NoPullRequest; "--force" = $Force
                      "--check" = $Check; "--rehearse" = $Rehearse; "--always-dump" = $AlwaysDump
-                     "--no-verify" = $NoVerify; "--verify" = $Verify; "--no-ghidra" = $NoGhidra
+                     "--no-verify" = $NoVerify; "--verify" = $Verify; "--ghidra" = $Ghidra; "--no-ghidra" = $NoGhidra
                      "--no-progress-window" = $NoProgressWindow; "--auto-merge" = $AutoMerge
                      "--no-auto-repair" = $NoAutoRepair; "--auto-repair-ai" = $AutoRepairAI }
 foreach ($k in $flags.Keys) { if ($flags[$k]) { $a += $k } }

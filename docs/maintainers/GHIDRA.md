@@ -69,4 +69,4 @@ It changes no value. A disagreement is a reason to look, not a fix: check it wit
 
 ## On patch day
 
-Patch day (`tools/patch-day.ps1`) starts step 2 for the new build in the background, after it has kept the copy of the exe, with Version Tracking from the previous build when the import is done. It doesn't wait for either, and skips both when WSL or Ghidra isn't set up on that PC (`-NoGhidra` skips them too). Their logs and the Version Tracking report are in `%LOCALAPPDATA%\CDAL\ghidra\`.
+Patch day (`tools/patch-day.ps1`) starts step 2 for the new build only with `-Ghidra`: Ghidra comes after the Auto-Repair AI, for the IDs it leaves ([MAINTAINING.md](MAINTAINING.md#ghidra-in-the-background)). With `-Ghidra` it starts the import in the background, after it has kept the copy of the exe, with Version Tracking from the previous build when the import is done. It doesn't wait for either, and skips both when WSL or Ghidra isn't set up on that PC. Their logs and the Version Tracking report are in `%LOCALAPPDATA%\CDAL\ghidra\`.

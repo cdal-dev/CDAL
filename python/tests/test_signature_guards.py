@@ -11,6 +11,7 @@ no `expect` can check, so those are left alone.
 The signatures that already did this before 2026-11-27 are listed below and may only leave the list (fix one by
 adding an `expect` that holds on every build where it matched, checked against every dump)."""
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -20,28 +21,43 @@ PINNED_MOVES = (*MOVES, "find_in_func")
 CHECKS = ("expect", "find_in_func")
 READ_SIZES = {"u8": 1, "i8": 1, "u16": 2, "i16": 2, "u32": 4, "i32": 4}
 
-# (id, signature index) of the unguarded reads written before PF-075; shrink only.
+# (id, signature fingerprint) of the unguarded reads written before PF-075; shrink only. A fingerprint names the
+# signature by its pattern and ops, not its position, so putting a new signature first (patch day and the Auto-Repair
+# AI do) doesn't move it (PF-119). `fingerprint()` below gives the value for a signature.
 KNOWN = {
-    (198, 0), (205, 0), (206, 0), (207, 0), (208, 0), (208, 1), (209, 0), (249, 0), (266, 0), (266, 1), (266, 2),
-    (267, 0), (268, 0), (269, 0), (269, 1), (270, 0), (270, 1), (270, 2), (271, 0), (272, 0), (274, 0), (540, 0),
-    (627, 1), (760, 1), (1330, 0), (1331, 0), (1544, 2), (1627, 0), (3532, 1), (3533, 1), (3534, 1), (3535, 1),
-    (3536, 1), (3537, 1), (3559, 1), (3560, 1), (3561, 1), (3567, 1), (3568, 1), (3719, 1), (3721, 1),
-    (3722, 1), (3724, 1), (3725, 1), (3726, 1), (3762, 1), (3764, 1), (3765, 1), (3825, 1), (3826, 1), (3870, 1),
-    (3872, 1), (3873, 1), (3874, 1),
+    (198, "0714f779c9"), (205, "26adb2660b"), (206, "7619204377"), (207, "14958b93ab"), (208, "cc16d1a974"),
+    (208, "d03c0d46d1"), (209, "4bd87807d6"), (249, "fc8fb7ba2e"), (266, "0e94c69d7a"), (266, "0fa4d833ff"),
+    (266, "dbe3789284"), (267, "ae5a9d6f9f"), (268, "5fecb80e7f"), (269, "5b27b93718"), (269, "6ce23ecb38"),
+    (270, "431bc86eb1"), (270, "997b12ea36"), (270, "ff6a103a5b"), (271, "2956075bcb"), (272, "2cfa8dfcea"),
+    (274, "4f96179bd9"), (540, "71f7d69e84"), (627, "aaa72d790f"), (760, "41d679fb81"), (1330, "12faef8c30"),
+    (1331, "dfecdf594f"), (1544, "97d03487b9"), (1627, "442b477a11"), (3532, "4f4cd1fbe3"), (3533, "ea3131d030"),
+    (3534, "1cc538c2a9"), (3535, "f5e3e640f0"), (3536, "902f6109c1"), (3537, "c92dfde622"), (3559, "7db33c69e4"),
+    (3560, "046d2c6e9c"), (3561, "6ea8a1ed4d"), (3567, "e39b196b2c"), (3568, "dca1e92ff1"), (3719, "cb894b5d90"),
+    (3721, "b754cad77d"), (3722, "08d863db02"), (3724, "f6f274c0ea"), (3725, "b0132e8bb5"), (3726, "cc61eb67d9"),
+    (3762, "fb200bee25"), (3764, "66dfaec8ef"), (3765, "7288ee969b"), (3825, "cf48f02af7"), (3826, "1512afc439"),
+    (3870, "b74a6de2af"), (3872, "ba354cf434"), (3873, "fe4a5019c7"), (3874, "9a4b4df961"),
 }
 
 # (id, signature index) whose `expect` pins every byte extracted by `read` (written before PF-092); shrink only.
 # 450: patch day 1.0.0.3999 put a new unpinned signature first, so its two old pinned ones are now 1 and 2.
 KNOWN_PINNED = {
-    (450, 1), (450, 2), (452, 3), (457, 1), (457, 2), (541, 0), (593, 0), (593, 1),
-    (673, 2), (674, 2), (675, 0), (675, 1), (675, 2), (700, 0), (722, 0), (723, 0),
-    (1563, 2), (3700, 2), (3701, 2), (3702, 2), (3703, 2), (3704, 1), (3705, 2),
-    (3706, 1), (3854, 0), (3967, 0), (3980, 0), (4028, 1), (4029, 1), (4030, 1),
-    (4040, 1), (4042, 1),
+    (450, "572bc1eaf5"), (450, "acb832be0e"), (452, "edcd26b8ef"), (457, "47d6cda0e3"), (457, "809e1d07b6"),
+    (541, "d2c2f3a897"), (593, "4d90673b89"), (593, "f8d6158c77"), (673, "a05f51d5e6"), (674, "5fd7adaf81"),
+    (675, "496d51323c"), (675, "9415528e55"), (675, "ca9cc6f696"), (700, "cf02ca2cce"), (722, "b14b4f0b30"),
+    (723, "46964d031e"), (1563, "22dde47452"), (3700, "df8d4c33cf"), (3701, "a3815e627d"), (3702, "27774da287"),
+    (3703, "4373fff1d2"), (3704, "a3c2fa5617"), (3705, "05396bc5ab"), (3706, "00f8a635e4"), (3854, "c1ac534069"),
+    (3967, "c05baac3d2"), (3980, "1ac615c765"), (4028, "bb78818042"), (4029, "b38770f052"), (4030, "b19b1efd3e"),
+    (4040, "ab6cf44ba8"), (4042, "c0edea6e90"),
 }
 
 
-def unguarded_reads() -> set[tuple[int, int]]:
+def fingerprint(sig: dict) -> str:
+    """The first 10 hex digits of the SHA-1 of [pattern, stripped ops]: stable while the signature itself is."""
+    ops = [str(o).strip() for o in sig.get("ops", [])]
+    return hashlib.sha1(json.dumps([sig.get("pattern", ""), ops]).encode()).hexdigest()[:10]
+
+
+def unguarded_reads() -> set[tuple[int, str]]:
     out = set()
     for f in sorted((REPO / "db" / "symbols").glob("*.json")):
         for s in json.loads(f.read_text(encoding="utf-8"))["symbols"]:
@@ -55,11 +71,11 @@ def unguarded_reads() -> set[tuple[int, int]]:
                 if not moves or before[moves[-1]].split()[0] in ("rip", "ptr"):
                     continue
                 if not any(o.split()[0] in CHECKS for o in before[moves[-1] + 1:]):
-                    out.add((s["id"], n))
+                    out.add((s["id"], fingerprint(g)))
     return out
 
 
-def pinned_reads() -> set[tuple[int, int]]:
+def pinned_reads() -> set[tuple[int, str]]:
     """Signatures whose `expect` at the read cursor fixes every byte extracted by `read` (PF-092)."""
     out = set()
     for f in sorted((REPO / "db" / "symbols").glob("*.json")):
@@ -83,7 +99,7 @@ def pinned_reads() -> set[tuple[int, int]]:
                     if op.startswith("expect "):
                         toks = op.split()[1:]
                         if off + size <= len(toks) and all(toks[off + j] != "??" for j in range(size)):
-                            out.add((s["id"], n))
+                            out.add((s["id"], fingerprint(g)))
                             break
     return out
 

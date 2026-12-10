@@ -94,7 +94,8 @@ class Options:
     always_dump: bool = False
     no_verify: bool = False
     verify: bool = False
-    no_ghidra: bool = False
+    ghidra: bool = False  # start the background Ghidra import (off by default since 1.0.0.3999's patch day)
+    no_ghidra: bool = False  # kept so older callers still work; wins over `ghidra`
     no_progress_window: bool = False
     auto_merge: bool = False
     check_timeout: int = 45
@@ -960,21 +961,27 @@ class Run:
             self.say(f"No progress window: {e}")
 
     def start_ghidra(self, prev: str | None) -> None:
-        """The background Ghidra import of the new build (tools\\ghidra\\import-build.ps1). Never blocks or fails."""
+        """The background Ghidra import of the new build (tools\\ghidra\\import-build.ps1), only with --ghidra.
+        Ghidra is the last step for what the AI repair can't solve, so patch day doesn't start it by default.
+        Never blocks or fails: the launcher is started detached with no pipes, because its hidden child process
+        inherits them and would keep patch day waiting until the import ends (hours; PF-100)."""
+        if not self.o.ghidra or self.o.no_ghidra:
+            return
         script = self.repo / "tools" / "ghidra" / "import-build.ps1"
         image = self.dumps / f"{self.build}.exe"
-        if self.o.no_ghidra or os.name != "nt" or not script.exists() or not image.exists():
+        if os.name != "nt" or not script.exists() or not image.exists():
             return
         a = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-Image",
              str(image), "-Build", self.build, "-Background", "-IfInstalled"]
         if prev:
             a += ["-VersionTrackFrom", prev]
         try:
-            r = subprocess.run(a, capture_output=True, text=True, timeout=300)
-            for line in (r.stdout + r.stderr).splitlines():
-                if line.strip():
-                    self.say(line.strip())
-        except (OSError, subprocess.SubprocessError) as e:
+            flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+            subprocess.Popen(a, creationflags=flags, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, close_fds=True)
+            self.say(f"Ghidra import of {self.build} started in the background (skipped when WSL or Ghidra isn't "
+                     f"set up); log: {self.state / 'ghidra' / f'import-{self.build}.log'}")
+        except OSError as e:
             self.say(f"Ghidra import not started: {e}")
 
     def dumper(self) -> Path:
@@ -1652,7 +1659,8 @@ def command(args) -> int:
     o = Options(game_dir=args.game_dir, game_version=args.game_version, menu_delay=args.menu_delay,
                 keep_mods=args.keep_mods, no_pull_request=args.no_pull_request, force=args.force, check=args.check,
                 rehearse=args.rehearse, dump=args.dump, always_dump=args.always_dump, no_verify=args.no_verify,
-                verify=args.verify, no_ghidra=args.no_ghidra, no_progress_window=args.no_progress_window,
+                verify=args.verify, ghidra=args.ghidra, no_ghidra=args.no_ghidra,
+                no_progress_window=args.no_progress_window,
                 auto_merge=args.auto_merge, check_timeout=args.check_timeout, no_auto_repair=args.no_auto_repair,
                 auto_repair_ai=args.auto_repair_ai)
     return Run(o).main()
@@ -1674,7 +1682,10 @@ def add_parser(sub) -> None:
     p.add_argument("--always-dump", action="store_true", help="skip the exe on disk and always start and dump the game")
     p.add_argument("--no-verify", action="store_true", help="don't start the game to compare it with the exe on disk")
     p.add_argument("--verify", action="store_true", help="in a rehearsal, start the game for that check too")
-    p.add_argument("--no-ghidra", action="store_true", help="don't start the background Ghidra import")
+    p.add_argument("--ghidra", action="store_true", help="start the background Ghidra import of the new build "
+                   "(off by default: Ghidra is for what the AI repair leaves)")
+    p.add_argument("--no-ghidra", action="store_true", help="don't start the Ghidra import (the default now; wins "
+                   "over --ghidra)")
     p.add_argument("--no-progress-window", action="store_true", help="don't open tools/patch-progress.pyw")
     p.add_argument("--auto-merge", action="store_true", help="merge the build pull request when no global risk "
                    "was found and CI passed (quarantined IDs don't block)")

@@ -145,6 +145,8 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-115](#pf-115-including-cdalhpp-in-non-shared-bsxlua-broke-all-native-gamephoto-settings) | Including cdal.hpp in non-shared BSX.Lua broke all native game.photo.* settings | contract | fixed |
 | [PF-116](#pf-116-clearing-id-6007-scaling-tree-fall-timers-6011-and-6012-and-uncapped-addattackimpulsecount-broke-fallen-tree-trunk-wood-chopping) | Clearing ID 6007, scaling tree-fall timers 6011 and 6012, and uncapped AddAttackImpulseCount broke fallen tree trunk wood chopping | contract | fixed |
 | [PF-117](#pf-117-stoplayer-left-layer-1-playing-on-pose-reset-and-paused-dt-froze-layer-5-facial-expressions) | StopLayer left Layer 1 playing on pose reset and paused dt froze Layer 5 facial expressions | contract | fixed |
+| [PF-118](#pf-118-patch-day-waited-hours-on-the-ghidra-import-before-it-could-open-the-pull-request) | Patch day waited hours on the Ghidra import before it could open the pull request | tool | fixed |
+| [PF-119](#pf-119-new-signatures-put-first-moved-the-guard-tests-known-lists-and-pinned-expects-sank-the-1003999-repairs) | New signatures put first moved the guard test's known lists, and pinned expects sank the 1.0.0.3999 repairs | tool | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -1698,3 +1700,29 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **Fix or workaround:** In `bsx/lua/photo_pose_runtime.cpp` and `bsx/lua/photo_pose_core.hpp`: captured Kliff's pre-pose Layer `1` clip reference (with `InterlockedIncrement` + `ClipNode` metadata at `+0x68/+0x78/+0x91`) before starting a pose and replayed it (or cached fallback idle `cd_kliff_basic_00_00_nor_std_idle_ing_00.paa`) on stop with `scrub_sample_frames` bumped (and `0.0f` fade when world-frozen) so Kliff cleanly returns to idle; switched facial expression play/stop to `0.0f` fade when pose-paused or world-frozen, marked `body_ap` and children dirty, bumped `scrub_sample_frames`, and let `EaseTarget::UpdateEntries` (`PreUpdate`) advance Layer `5` with `wall_dt` while `AnimPlayer::Update` holds Layer `1` pinned at `pose_clock_sec`. Updated `bsx/lua/cookbook/photo_studio_pose/main.lua` so `Stop Pose` and `Reset Pose` clear `active_entry_idx`, `active_clip_path`, and `W.pose_lb` (`0`), and `Reset Pose` also resets pose speed and bone/IK state.
 - **Check that catches it now:** `bsx_lua_photo_pose_core` (`bsx/lua/tests/photo_pose_core_tests.cpp`), `python/tests/test_pitfalls.py`, `bsx_lua_api9`, `bsx_lua_run_mock_photo_studio_pose`, and `ctest --test-dir build -C Release --output-on-failure`.
 - **Lessons:** Layer `1` in `AnimPlayer` owns no `LayerBlend` object, so stopping a base full-body override requires restoring the prior Layer `1` clip rather than calling `StopLayer`; when driving Layer `5` expressions on a frozen Layer `1` pose, use `0.0f` fade on switch/clear and keep `EaseTarget::UpdateEntries` ticking while Layer `1` is seek-pinned.
+
+### PF-118: Patch day waited hours on the Ghidra import before it could open the pull request
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-10, by the maintainer during the `1.0.0.3999` patch day, when the progress window stopped moving after the analysis and WSL kept the laptop busy.
+- **Builds:** 1.0.0.3999 (the patch day tools; any build)
+- **IDs:** none
+- **What broke:** The resolve, in-game check, analysis, Lua bytes and validate were done 29 minutes after the start, but no `build/1.0.0.3999` branch or pull request appeared. Patch day sat idle between "keep the exe copy" and "Commit and push build branch" while Ghidra's fast import of the new build ran in WSL at full load. Earlier fast imports had taken 6 to 12 hours, and the `1.0.0.3850` import had never finished, so the Version Tracking it was started for couldn't have run either.
+- **Root cause:** `Run.start_ghidra()` in `python/cdal_tools/patch_day.py` started `tools/ghidra/import-build.ps1 -Background` with `subprocess.run(..., capture_output=True, timeout=300)`. The script's `-Background` path starts a hidden PowerShell with `Start-Process`, which inherited the pipes. When the 300 seconds ran out, Python on Windows waits for the pipes to close (`communicate()` again with no timeout), so patch day waited for the import to end.
+- **Fix or workaround:** Stopping the Ghidra processes let that run go on; it opened the Wave 1 and Wave 2 pull requests within minutes. Patch day now starts the import only with `-Ghidra` (`--ghidra`; Command Center: **Start the Ghidra import**), because Ghidra is the last step for what the Auto-Repair AI leaves ([MAINTAINING.md](../maintainers/MAINTAINING.md#ghidra-in-the-background)), and then starts it detached with no pipes. `-NoGhidra` is still accepted and wins.
+- **Check that catches it now:** `python/tests/test_patch_day.py`: `test_patch_day_starts_no_ghidra_import_by_default`, `test_no_ghidra_wins_over_ghidra` and `test_the_ghidra_launcher_is_detached_with_no_pipes` (it fails when the launcher is waited on or given a pipe).
+- **Lessons:** Never capture the output of a launcher that leaves a background child behind: on Windows the child keeps the pipe, and a timeout doesn't free the caller. Order patch day work by cost: patch day's own repairs, then the AI on the enrolled-mods queue, then Ghidra only for what is left.
+
+### PF-119: New signatures put first moved the guard test's known lists, and pinned expects sank the 1.0.0.3999 repairs
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-10, on patch day for `1.0.0.3999`: the build pull request failed `test_signature_guards.py`, and the Auto-Repair AI run on the enrolled-mod IDs committed nothing on its first try and dropped 15 answers on its second.
+- **Builds:** 1.0.0.3999
+- **IDs:** 30, 69, 70, 71, 72, 74, 75, 141, 142, 450, 453, 454, 455, 456, 1330, 1331
+- **What broke:** (1) Patch day's auto-repair and the Auto-Repair AI put a new signature first in an ID's list. `KNOWN` and `KNOWN_PINNED` in `python/tests/test_signature_guards.py` named old signatures by their index, so every ID on those lists that got a new signature failed the test (450 on the build pull request, 1330 and 1331 in the AI gate) although no signature had changed. The first AI run failed every batch for 450 alone. (2) Several AI answers wrote an `expect` that spelled out the bytes `read` extracts (453 to 456), which PF-092 refuses; the workers' prompt named PF-075 only.
+- **Root cause:** a test list keyed by position in a list that tools insert into, and a prompt that didn't say what the gate refuses.
+- **Fix or workaround:** the known lists now name each signature by a fingerprint of its pattern and ops (`fingerprint()` in the test), so putting a signature first moves nothing. The Auto-Repair AI's prompts now say that the gate refuses an unchecked `read` after `add`, `call` or `func_start` and an `expect` that spells out the read bytes (write `??` there).
+- **Check that catches it now:** `python/tests/test_signature_guards.py`.
+- **Lessons:** a list that tools prepend to must not be referenced by index; tell an AI worker every rule its gate enforces, not only the main one.

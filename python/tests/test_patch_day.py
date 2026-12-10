@@ -448,3 +448,47 @@ def test_wave1_and_wave2_bodies_note_enrolled_first_tier0():
     assert "Enrolled mods come first (1 IDs, core features first), before BSX-only IDs (1 IDs)." in b1
     b2 = pd.wave2_body("1.0.0.3850", queue, "https://x/pull/1", "repair-queue-1.0.0.3850.json")
     assert "Tier 0 starts with 1 enrolled-mod IDs (core features first), before 1 BSX-only IDs." in b2
+
+
+# --- The Ghidra import (PF-100) ------------------------------------------------------------------------------
+
+def _ghidra_run(tmp_path, monkeypatch, **opts):
+    (tmp_path / "tools" / "ghidra").mkdir(parents=True)
+    (tmp_path / "tools" / "ghidra" / "import-build.ps1").write_text("")
+    (tmp_path / "dumps").mkdir()
+    (tmp_path / "dumps" / "1.0.0.9.exe").write_bytes(b"MZ")
+    r = pd.Run(pd.Options(repo=str(tmp_path), state_dir=tmp_path / "state", **opts))
+    r.build = "1.0.0.9"
+    started, said = [], []
+    monkeypatch.setattr(pd.os, "name", "nt")
+    monkeypatch.setattr(pd.subprocess, "run", lambda *a, **k: pytest.fail("the Ghidra launcher must not be waited on"))
+    monkeypatch.setattr(pd.subprocess, "Popen", lambda a, **k: started.append((a, k)))
+    monkeypatch.setattr(r, "say", said.append)
+    r.start_ghidra("1.0.0.8")
+    return started, said
+
+
+def test_patch_day_starts_no_ghidra_import_by_default(tmp_path, monkeypatch):
+    started, said = _ghidra_run(tmp_path, monkeypatch)
+    assert not started and not said
+
+
+def test_no_ghidra_wins_over_ghidra(tmp_path, monkeypatch):
+    started, _ = _ghidra_run(tmp_path, monkeypatch, ghidra=True, no_ghidra=True)
+    assert not started
+
+
+def test_the_ghidra_launcher_is_detached_with_no_pipes(tmp_path, monkeypatch):
+    """A captured pipe kept 1.0.0.3999's patch day waiting on the hidden import for hours (PF-100)."""
+    started, said = _ghidra_run(tmp_path, monkeypatch, ghidra=True)
+    (argv, kw), = started
+    assert "-Background" in argv and argv[argv.index("-VersionTrackFrom") + 1] == "1.0.0.8"
+    assert all(kw[k] is pd.subprocess.DEVNULL for k in ("stdin", "stdout", "stderr")) and kw["close_fds"]
+    assert "import-1.0.0.9.log" in said[0]
+
+
+def test_the_ghidra_switch_reaches_the_options(monkeypatch):
+    seen = {}
+    monkeypatch.setattr(pd.Run, "main", lambda self: seen.update(vars(self.o)) or 0)
+    assert cli.main(["patch-day", "--ghidra"]) == 0
+    assert (seen["ghidra"], seen["no_ghidra"]) == (True, False)
