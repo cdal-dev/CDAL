@@ -20126,6 +20126,38 @@
     "6420": {
       "value": "0x146AE04",
       "status": "resolved"
+    },
+    "6421": {
+      "value": "0xC05EB0",
+      "status": "resolved"
+    },
+    "6422": {
+      "value": "0xA28775",
+      "status": "resolved"
+    },
+    "6423": {
+      "value": "0x23504B0",
+      "status": "resolved"
+    },
+    "6424": {
+      "value": "0x3F1340",
+      "status": "resolved"
+    },
+    "6425": {
+      "value": "0x7C1860",
+      "status": "resolved"
+    },
+    "6426": {
+      "value": "0x7C19B0",
+      "status": "resolved"
+    },
+    "6427": {
+      "value": "0x54C370",
+      "status": "resolved"
+    },
+    "6428": {
+      "value": "0x57E0A0",
+      "status": "resolved"
     }
   },
   "unavailable": {
@@ -20135,15 +20167,12 @@
     "170": "changed-meaning",
     "171": "changed-meaning",
     "173": "changed-meaning",
-    "177": "changed-meaning",
     "227": "changed-meaning",
     "260": "changed-meaning",
     "290": "changed-meaning",
     "451": "changed-meaning",
     "457": "changed-meaning",
     "461": "changed-meaning",
-    "601": "changed-meaning",
-    "681": "changed-meaning",
     "750": "changed-meaning",
     "751": "changed-meaning",
     "1224": "changed-meaning",
@@ -20325,14 +20354,12 @@
     "3070": "changed meaning on 1.0.0.3999: The lea rcx, [rip + global] instruction immediately before cmp byte ptr [rsp+0x34], 0 in the wall_left function (0x470590) is gone on 1.0.0.3999 (replaced by lea rcx, [rsp+0x68]; call 0x3f8e10 at 0x471B85..0x471B8A before 0x471B8F); 0 existing signatures resolve.",
     "3751": "changed meaning on 1.0.0.3999: SaveCatalogue::WriteAutoSlot (0x1AE3720) no longer contains add rax, 0x384 before WriteSlot (uses lea rcx, [rbx+0x258] for 600s cooldown instead of 900s); 0 existing signatures resolve.",
     "3753": "changed meaning on 1.0.0.3999: SaveCatalogue::WriteAutoSlot (0x1AE3720) now stores the deadline via mov [rdi+0x98], rcx (catalogue in rdi, value in rcx, offset 0x98 instead of 0x90, before WriteSlot); 0 existing signatures resolve.",
-    "4077": "changed meaning on 1.0.0.3999: parameter contract shifted from (rcx, dl) to (rcx, rdx, r8b) at 0x23504B0",
     "5011": "changed meaning on 1.0.0.3999: Instruction was split into a branch + cmovne with shifted registers (ecx -> r13d, rdx -> rcx) per PF-120.",
     "5203": "changed meaning on 1.0.0.3999: Conditional jump condition and instruction size changed (6-byte jl skip -> 2-byte jge enter) with swapped targets (PF-120).",
     "5205": "changed meaning on 1.0.0.3999: Conditional jump sense inverted (jl skip -> jge enter) with swapped targets (PF-120).",
     "5573": "held: MSVC ICF-folded onto 0x2ED94F0 (shared with 5574 ServerActorManager::FindUserActorScope) on 1.0.0.3999; collapsed_addresses rejects shared value",
     "5813": "changed meaning on 1.0.0.3999: pending bool shifted from dl to dil (rdx holds an object pointer at 0xC19E13)",
     "5872": "changed meaning on 1.0.0.3999: vmovss target register shifted from [r12+0x88] to [r11+0x88] at 0x3464495",
-    "6090": "changed meaning on 1.0.0.3999: Contract pins `At the site RSI is about to hold the manager and R9D the batch index`; batch index moved from R9D to R10D (PF-120) and zero existing signatures resolve (PF-077).",
     "6138": "changed meaning on 1.0.0.3999: UiCommandQueue::EnqueueNamedPanel (0x783620) reads a 5th stack arg [rsp+0x90] (entry_RSP+0x28; nonzero with !open writes cmd 0x12 instead of 0xD), uses 0x28-byte nodes, and moved r9b to esi. Use UiCommandQueue::EnqueueNamedPanel5 (6392)",
     "6319": "changed meaning on 1.0.0.3999: LightRenderBuffers::PackBegin_Mid (0x3E89E8D) holds LightRenderBuffers* in RBX instead of RSI and adds a third light count at [rbx+0x60]. Use LightRenderBuffers::PackBeginRbx_Mid (6393)",
     "6320": "changed meaning on 1.0.0.3999: LightRenderBuffers::AltPackBegin_Mid (0x3E884DA) holds LightRenderBuffers* in RDI instead of RSI, adds [rdi+0x60], and reads array base [rdi+0xA8]. Use LightRenderBuffers::AltPackBeginRdi_Mid (6394)"
@@ -20379,6 +20406,58 @@
       "checked": false,
       "reason": "LoadSlot call site now passes result_out in RDX and request in R8 (PF-120)"
     },
+    "177": {
+      "target": 6161,
+      "kind": "insert_arg",
+      "params": {
+        "pos": 3,
+        "source": "const",
+        "const_size": 1,
+        "const_value": 6,
+        "old_arity": 3
+      },
+      "checked": false,
+      "reason": "1.0.0.3840+ UiControl::SetTextWithMode (6161) added a 4th u8 mode/style argument in R9B; passing 6 matches the default path of the 3-argument UiControl::SetText (177)."
+    },
+    "601": {
+      "target": 6421,
+      "kind": "insert_arg",
+      "params": {
+        "pos": 2,
+        "source": "const",
+        "const_size": 1,
+        "const_value": 0,
+        "old_arity": 4
+      },
+      "checked": false,
+      "reason": "1.0.0.3840+ Appearance::BuildPartInOutEx (6421) inserted a u8 skip_equip_loop flag at arg 2 (R8B), shifting transition_storage to R9 and out_flag to stack arg 5; passing 0 preserves the 4-argument Appearance::BuildPartInOut (601) loop."
+    },
+    "681": {
+      "target": 5632,
+      "kind": "insert_arg",
+      "params": {
+        "pos": 3,
+        "source": "const",
+        "const_size": 4,
+        "const_value": 0,
+        "old_arity": 3
+      },
+      "checked": false,
+      "reason": "1.0.0.3663+ Travel::CheckSceneNodeAvailabilityEx (5632) added a 4th u32 alternate-stage argument in R9D; passing 0 preserves the 3-argument node path of Travel::CheckSceneNodeAvailability (681)."
+    },
+    "4077": {
+      "target": 6423,
+      "kind": "insert_arg",
+      "params": {
+        "pos": 1,
+        "source": "const",
+        "const_size": 8,
+        "const_value": 0,
+        "old_arity": 2
+      },
+      "checked": false,
+      "reason": "1.0.0.3999 pa::CommonSequencerStage_StageChartProcessor::Slot1_Ex (6423) inserted an optional context pointer in RDX and moved byte mode from DL to R8B; passing 0 preserves the 2-argument Slot1 (4077) path (PF-120)."
+    },
     "5665": {
       "target": 6325,
       "kind": "reg_alias",
@@ -20392,6 +20471,20 @@
       },
       "checked": false,
       "reason": "Finish terminal progress store moved manager register from RDI to RBX (PF-120)"
+    },
+    "6090": {
+      "target": 6422,
+      "kind": "reg_alias",
+      "params": {
+        "aliases": [
+          {
+            "old": "r9",
+            "new": "r10"
+          }
+        ]
+      },
+      "checked": false,
+      "reason": "1.0.0.3999 ClientFrameUpdate::UpdateActorBatch_SiteR10 (6422) holds the batch index in R10D instead of R9D at the mov rsi, rcx mid-hook site (PF-120)."
     }
   }
 }

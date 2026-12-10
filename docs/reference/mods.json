@@ -8,7 +8,7 @@
    "pe_timestamp": "0x6AB28F00",
    "ids": {
     "found": 1138,
-    "total": 5237,
+    "total": 5245,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -28,7 +28,7 @@
    "pe_timestamp": "0x6AE2C6A6",
    "ids": {
     "found": 1023,
-    "total": 5237,
+    "total": 5245,
     "gone": 0,
     "held": 0,
     "lost": 168,
@@ -48,7 +48,7 @@
    "pe_timestamp": "0x6AE387F2",
    "ids": {
     "found": 1024,
-    "total": 5237,
+    "total": 5245,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -68,7 +68,7 @@
    "pe_timestamp": "0x6AE46DD0",
    "ids": {
     "found": 1025,
-    "total": 5237,
+    "total": 5245,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -88,7 +88,7 @@
    "pe_timestamp": "0x6AE58024",
    "ids": {
     "found": 1026,
-    "total": 5237,
+    "total": 5245,
     "gone": 0,
     "held": 0,
     "lost": 1,
@@ -108,7 +108,7 @@
    "pe_timestamp": "0x6AE5F627",
    "ids": {
     "found": 1026,
-    "total": 5237,
+    "total": 5245,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -128,7 +128,7 @@
    "pe_timestamp": "0x6AE6E3E8",
    "ids": {
     "found": 2004,
-    "total": 5237,
+    "total": 5245,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -148,7 +148,7 @@
    "pe_timestamp": "0x6AEA07A6",
    "ids": {
     "found": 2003,
-    "total": 5237,
+    "total": 5245,
     "gone": 0,
     "held": 0,
     "lost": 2,
@@ -168,7 +168,7 @@
    "pe_timestamp": "0x6AED2E85",
    "ids": {
     "found": 3856,
-    "total": 5237,
+    "total": 5245,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -188,7 +188,7 @@
    "pe_timestamp": "0x6AF5D198",
    "ids": {
     "found": 4907,
-    "total": 5182,
+    "total": 5190,
     "gone": 55,
     "held": 0,
     "lost": 56,
@@ -208,7 +208,7 @@
    "pe_timestamp": "0x6AFDC0CF",
    "ids": {
     "found": 4907,
-    "total": 5181,
+    "total": 5189,
     "gone": 56,
     "held": 0,
     "lost": 1,
@@ -227,8 +227,8 @@
    "steam_build_id": "26949954",
    "pe_timestamp": "0x6B07E5E9",
    "ids": {
-    "found": 4938,
-    "total": 5054,
+    "found": 4945,
+    "total": 5062,
     "gone": 183,
     "held": 0,
     "lost": 128,
@@ -247,8 +247,8 @@
    "steam_build_id": "27031466",
    "pe_timestamp": "0x6B0D18E9",
    "ids": {
-    "found": 5046,
-    "total": 5054,
+    "found": 5052,
+    "total": 5062,
     "gone": 183,
     "held": 0,
     "lost": 0,
@@ -267,19 +267,19 @@
    "steam_build_id": "27279318",
    "pe_timestamp": "0x6B196C20",
    "ids": {
-    "found": 5032,
-    "total": 5032,
-    "gone": 204,
+    "found": 5045,
+    "total": 5045,
+    "gone": 199,
     "held": 1,
-    "lost": 23,
+    "lost": 21,
     "lost_why": {
      "held": 1,
      "quarantined": 0,
-     "changed_meaning": 22,
+     "changed_meaning": 20,
      "removed": 0,
      "not_found": 0
     },
-    "adapted": 3
+    "adapted": 8
    }
   }
  ],

@@ -988,7 +988,7 @@
       "id": 3392,
       "name": "EquipSlotInfo::GetByRow",
       "kind": "function",
-      "description": "EquipSlotInfo row lookup by pointer: EquipSlotInfo* fn(const u16* row RCX), returns the borrowed row (or the table's empty row when the ordinal is past the end, as ItemInfo::GetByRow, ID 95, does). It may load a missing row on first use. On 1.0.0.3576 this is a small adapter (movzx edx, word ptr [rcx]; jmp EquipSlotInfo::GetByRowValue, which takes the ordinal by value in EDX); on 1.0.0.3663 the adapter and the worker are one function, which reads the manager's row count at +0x28 and 24-byte entries at +0x20. Calling it works the same way on every build that has a value. Its by-value worker is what KC - Live Character Editor (Chromatic Edition) calls on 1.0.0.3576 (byte pattern); this ID is the lookup to use on 1.0.0.3663. Found from the game's code alone; the two research runs agree on the 1.0.0.3663 address. On 1.0.0.3840 and 1.0.0.3850 this lookup changed meaning (PF-006, PF-074): every caller passes EquipGroupInfoManager::sInstance (97) in RCX and the row u16 by value in EDX to the worker at 0x567BE0 (245 callers, inline cmovne fallback to EquipGroupInfoManager::sEmptyRow 98), and no const u16* adapter exists.",
+      "description": "EquipSlotInfo row lookup by pointer: EquipSlotInfo* fn(const u16* row RCX), returns the borrowed row (or the table's empty row when the ordinal is past the end, as ItemInfo::GetByRow, ID 95, does). It may load a missing row on first use. On 1.0.0.3576 this is a small adapter (movzx edx, word ptr [rcx]; jmp EquipSlotInfo::GetByRowValue, which takes the ordinal by value in EDX); on 1.0.0.3663 the adapter and the worker are one function, which reads the manager's row count at +0x28 and 24-byte entries at +0x20. Calling it works the same way on every build that has a value. Its by-value worker is what KC - Live Character Editor (Chromatic Edition) calls on 1.0.0.3576 (byte pattern); this ID is the lookup to use on 1.0.0.3663. Found from the game's code alone; the two research runs agree on the 1.0.0.3663 address. On 1.0.0.3840 and 1.0.0.3850 this lookup changed meaning (PF-006, PF-074): every caller passes EquipGroupInfoManager::sInstance (97) in RCX and the row u16 by value in EDX to the worker at 0x567BE0 (245 callers, inline cmovne fallback to EquipGroupInfoManager::sEmptyRow 98), and no const u16* adapter exists. From 1.0.0.3840 on, use EquipGroupInfo::Lookup (6428).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -1209,7 +1209,7 @@
       "id": 3397,
       "name": "StoreInfo::GetByRow",
       "kind": "function",
-      "description": "StoreInfo row lookup by pointer: StoreInfo* fn(const u16* row RCX), returns the borrowed row (or the table's empty row when the ordinal is past the end, as ItemInfo::GetByRow, ID 95, does). It may load a missing row on first use. On 1.0.0.3576 this is a small adapter (movzx edx, word ptr [rcx]; jmp StoreInfo::GetByRowValue, which takes the ordinal by value in EDX); on 1.0.0.3663 the adapter and the worker are one function, which reads the manager's row count at +0x28 and 24-byte entries at +0x20. Calling it works the same way on every build that has a value. Its by-value worker is what KC - Live Character Editor (Chromatic Edition) calls on 1.0.0.3576 (byte pattern); this ID is the lookup to use on 1.0.0.3663. Found from the game's code alone; the two research runs agree on the 1.0.0.3663 address.",
+      "description": "StoreInfo row lookup by pointer: StoreInfo* fn(const u16* row RCX), returns the borrowed row (or the table's empty row when the ordinal is past the end, as ItemInfo::GetByRow, ID 95, does). It may load a missing row on first use. On 1.0.0.3576 this is a small adapter (movzx edx, word ptr [rcx]; jmp StoreInfo::GetByRowValue, which takes the ordinal by value in EDX); on 1.0.0.3663 the adapter and the worker are one function, which reads the manager's row count at +0x28 and 24-byte entries at +0x20. Calling it works the same way on every build that has a value. Its by-value worker is what KC - Live Character Editor (Chromatic Edition) calls on 1.0.0.3576 (byte pattern); this ID is the lookup to use on 1.0.0.3663. Found from the game's code alone; the two research runs agree on the 1.0.0.3663 address. From 1.0.0.3840 on, use StoreInfo::Lookup (6425).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -1244,7 +1244,7 @@
       "id": 3398,
       "name": "BuffInfo::GetByRow",
       "kind": "function",
-      "description": "BuffInfo row lookup by pointer: BuffInfo* fn(const u16* row RCX), returns the borrowed row (or the table's empty row when the ordinal is past the end, as ItemInfo::GetByRow, ID 95, does). It may load a missing row on first use. Only on 1.0.0.3663 and later: 1.0.0.3576 has no pointer adapter for this table, only BuffInfo::GetByRowValue (by value in EDX). On 1.0.0.3663 the function reads the manager's row count at +0x28 and 24-byte entries at +0x20. Calling it works the same way on every build that has a value. Its by-value worker is what KC - Live Character Editor (Chromatic Edition) calls on 1.0.0.3576 (byte pattern); this ID is the lookup to use on 1.0.0.3663. Found from the game's code alone; the two research runs agree on the 1.0.0.3663 address.",
+      "description": "BuffInfo row lookup by pointer: BuffInfo* fn(const u16* row RCX), returns the borrowed row (or the table's empty row when the ordinal is past the end, as ItemInfo::GetByRow, ID 95, does). It may load a missing row on first use. Only on 1.0.0.3663 and later: 1.0.0.3576 has no pointer adapter for this table, only BuffInfo::GetByRowValue (by value in EDX). On 1.0.0.3663 the function reads the manager's row count at +0x28 and 24-byte entries at +0x20. Calling it works the same way on every build that has a value. Its by-value worker is what KC - Live Character Editor (Chromatic Edition) calls on 1.0.0.3576 (byte pattern); this ID is the lookup to use on 1.0.0.3663. Found from the game's code alone; the two research runs agree on the 1.0.0.3663 address. From 1.0.0.3840 on, use BuffInfo::Lookup (6426).",
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
@@ -1584,6 +1584,102 @@
           "1.0.0.3732"
         ],
         "agreed_runs": 2
+      }
+    },
+    {
+      "id": 6425,
+      "name": "StoreInfo::Lookup",
+      "kind": "function",
+      "description": "Win64 function entry: looks up a StoreInfo definition row on 2.06+ builds (replaces StoreInfo::GetByRow 3397). ABI: const void* __fastcall(const void* manager_rcx, uint32_t row_edx), where manager_rcx is dereferenced from StoreInfoManager::sInstance (3766) and row_edx is a zero-extended 32-bit row ordinal (value in 0..0xFFFF; entry bounds-checks full 32-bit EDX against [rcx+0x20]). Indexes 0x30-byte entries at [rcx+0x18] and returns the cached row pointer or null when out of range or unloaded. Thread safety outside game read contexts is unestablished. Checked offline by two independent disassembly runs on 1.0.0.3840 (0x7A6A20), 1.0.0.3850 (0x7A6A20), and 1.0.0.3999 (0x7C1860); not yet hook-tested in game.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 41 8B CC",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's own code on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999 (caller loading StoreInfoManager::sInstance 3766 into RCX; two independent runs agreed)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Dominant direct callee (262 calls on 1.0.0.3999) after loading StoreInfoManager::sInstance (3766) into RCX; bounds-checks EDX against [rcx+0x20] and indexes 0x30-byte entries at [rcx+0x18].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6426,
+      "name": "BuffInfo::Lookup",
+      "kind": "function",
+      "description": "Win64 function entry: looks up a BuffInfo definition row on 2.06+ builds (replaces BuffInfo::GetByRow 3398). ABI: const void* __fastcall(const void* manager_rcx, uint32_t row_edx), where manager_rcx is dereferenced from BuffInfoManager::sInstance (4275) and row_edx is a zero-extended 32-bit row ordinal (value in 0..0xFFFF; entry bounds-checks full 32-bit EDX against [rcx+0x20]). Indexes 0x30-byte entries at [rcx+0x18] and returns the cached row pointer or null when out of range or unloaded. Thread safety outside game read contexts is unestablished. Checked offline by two independent disassembly runs on 1.0.0.3840 (0x7A6B70), 1.0.0.3850 (0x7A6B70), and 1.0.0.3999 (0x7C19B0); not yet hook-tested in game.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 4C 8B 69 20",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's own code on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999 (caller loading BuffInfoManager::sInstance 4275 into RCX; two independent runs agreed)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Dominant direct callee (139 calls on 1.0.0.3999) after loading BuffInfoManager::sInstance (4275) into RCX; bounds-checks EDX against [rcx+0x20] and indexes 0x30-byte entries at [rcx+0x18].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6428,
+      "name": "EquipGroupInfo::Lookup",
+      "kind": "function",
+      "description": "Win64 function entry: looks up an EquipGroupInfo definition row on 2.06+ builds (replaces EquipSlotInfo::GetByRow 3392). ABI: const void* __fastcall(const void* manager_rcx, uint32_t row_edx), where manager_rcx is dereferenced from EquipGroupInfoManager::sInstance (97) and row_edx is a zero-extended 32-bit row ordinal (value in 0..0xFFFF; entry bounds-checks full 32-bit EDX against [rcx+0x20]). Indexes 0x30-byte entries at [rcx+0x18] and returns the cached row pointer or null when out of range or unloaded. Thread safety outside game read contexts is unestablished. Checked offline by two independent disassembly runs on 1.0.0.3840 (0x567BE0), 1.0.0.3850 (0x567BE0), and 1.0.0.3999 (0x57E0A0); not yet hook-tested in game.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B7 6C 24 70",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's own code on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999 (caller loading EquipGroupInfoManager::sInstance 97 into RCX; two independent runs agreed)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Dominant direct callee (246 calls on 1.0.0.3999) after loading EquipGroupInfoManager::sInstance (97) into RCX; bounds-checks EDX against [rcx+0x20] and indexes 0x30-byte entries at [rcx+0x18].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
       }
     }
   ]

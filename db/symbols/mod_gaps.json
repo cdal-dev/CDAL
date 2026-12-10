@@ -76485,7 +76485,7 @@
       "id": 6090,
       "name": "ClientFrameUpdate::UpdateActorBatch_Site",
       "kind": "code",
-      "description": "Instruction `mov rsi, rcx` at +0x25 of function 0x9CF4B0 (3663: 0x9CEC30, +0x25), right after the prologue and `mov r9d, edx`. The function is a batch worker: RCX=client manager object (the one ClientFrameUpdate_AfterLoading passes), EDX=batch index. It splits the actor array at [rcx+0x128] (count [rcx+0x130]) into slices sized from [[rcx+0xF0]+0x260] * global 0x1471951A8, and per actor [rbx] calls 0x14165AA10 (validity), reads [[actor+0x88]+1] (type), calls 0x1405E06E0(actor, floats [rcx+0x3B0]/[rcx+0x3B4], ...) and vtable +0x8/+0x10. At the site RSI is about to hold the manager and R9D the batch index. The function start is reached only through jmp thunk 0x9DE7C0 (3663 0x9DDF40), whose address 0x9DCC80 (3663 0x9DC400) stores into a job record; 0x9DCC80 is called from 0x9D4F30 (3663 0x9D46B0). Not established: threading, meaning of each float, the global's name. Used by Pywel Wardrobe (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 the function is 0xA0D580 and the slice-size field is [[rcx+0xF0]+0x268] (was +0x260). On 1.0.0.3999 the `mov rsi, rcx` site moved to 0xA28775 (+0x25 in 0xA28750), but the preceding batch-index instruction shifted from `mov r9d, edx` to `mov r10d, edx`, and r9d is now overwritten by slice-size math (`[r8+0x268]`).",
+      "description": "Instruction `mov rsi, rcx` at +0x25 of function 0x9CF4B0 (3663: 0x9CEC30, +0x25), right after the prologue and `mov r9d, edx`. The function is a batch worker: RCX=client manager object (the one ClientFrameUpdate_AfterLoading passes), EDX=batch index. It splits the actor array at [rcx+0x128] (count [rcx+0x130]) into slices sized from [[rcx+0xF0]+0x260] * global 0x1471951A8, and per actor [rbx] calls 0x14165AA10 (validity), reads [[actor+0x88]+1] (type), calls 0x1405E06E0(actor, floats [rcx+0x3B0]/[rcx+0x3B4], ...) and vtable +0x8/+0x10. At the site RSI is about to hold the manager and R9D the batch index. The function start is reached only through jmp thunk 0x9DE7C0 (3663 0x9DDF40), whose address 0x9DCC80 (3663 0x9DC400) stores into a job record; 0x9DCC80 is called from 0x9D4F30 (3663 0x9D46B0). Not established: threading, meaning of each float, the global's name. Used by Pywel Wardrobe (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 the function is 0xA0D580 and the slice-size field is [[rcx+0xF0]+0x268] (was +0x260). On 1.0.0.3999 the `mov rsi, rcx` site moved to 0xA28775 (+0x25 in 0xA28750), but the preceding batch-index instruction shifted from `mov r9d, edx` to `mov r10d, edx`, and r9d is now overwritten by slice-size math (`[r8+0x268]`). From 1.0.0.3999 on, use ClientFrameUpdate::UpdateActorBatch_SiteR10 (6422).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
@@ -78051,6 +78051,35 @@
           "1.0.0.3999"
         ],
         "agreed_runs": 2
+      }
+    },
+    {
+      "id": 6422,
+      "name": "ClientFrameUpdate::UpdateActorBatch_SiteR10",
+      "kind": "code",
+      "description": "Code ID, 1.0.0.3999 and later: instruction mov rsi, rcx at +0x25 of the client actor batch worker (0xA28750 on 1.0.0.3999), immediately after mov r10d, edx. At the site RCX holds the client manager (about to be copied into RSI) and R10D holds the batch index (moved from R9D on 1.0.0.3850). Replaces ClientFrameUpdate::UpdateActorBatch_Site (6090) on 1.0.0.3999 (PF-120). Checked offline by two independent disassembly runs on 1.0.0.3999; not yet hook-tested in game.",
+      "seen_in": "1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "44 8B D2 48 8B F1 44 8B 99 30 01 00 00 4C 8B 81 F0 00 00 00 49 8B 80 28 2D 04 00 44 8B 48 28",
+          "ops": [
+            "add 3",
+            "expect 48 8B F1 44 8B 99 30 01 00 00"
+          ],
+          "source": "CDAL, from the game's own code on 1.0.0.3999 (two independent offline disassembly runs agreed)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "mov rsi, rcx at +0x25 of the actor batch worker (0xA28750 on 1.0.0.3999) right after mov r10d, edx and before loading [rcx+0x130] and [rcx+0xF0].",
+        "checked_builds": [
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
       }
     }
   ]

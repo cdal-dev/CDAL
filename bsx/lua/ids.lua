@@ -232,6 +232,7 @@
 ---| '"Appearance::BuildPartDescriptor"'
 ---| '"Appearance::BuildPartDescriptor_Read"'
 ---| '"Appearance::BuildPartInOut"'
+---| '"Appearance::BuildPartInOutEx"'
 ---| '"Appearance::BuildPartInOut_MergeField14"'
 ---| '"Appearance::BuildPartsForEquipmentSlots"'
 ---| '"Appearance::ClearPartVisibilityPriorityForKeys"'
@@ -358,6 +359,7 @@
 ---| '"Breath::StatusRead_Call"'
 ---| '"BuffInfo::GetByRow"'
 ---| '"BuffInfo::GetByRowValue"'
+---| '"BuffInfo::Lookup"'
 ---| '"BuffInfo::MaxLevel"'
 ---| '"BuffInfo::MinLevel"'
 ---| '"BuffInfo::ReadBinary"'
@@ -596,6 +598,7 @@
 ---| '"ClientFrameEventTimeScale::Slot1"'
 ---| '"ClientFrameUpdate::BuildActorLists_Site"'
 ---| '"ClientFrameUpdate::UpdateActorBatch_Site"'
+---| '"ClientFrameUpdate::UpdateActorBatch_SiteR10"'
 ---| '"ClientGimmickActorComponent::HasAttachableGimmick"'
 ---| '"ClientGimmickActorComponent::SelectTrapTarget"'
 ---| '"ClientGimmickActorComponent::TimedHelper"'
@@ -1580,6 +1583,7 @@
 ---| '"EngineConsoleCommandHandler::SetTimeOfDayLowerLimit"'
 ---| '"EngineConsoleCommandHandler::SetTimeOfDayUpperLimit"'
 ---| '"EnginePath::ConstructNormalized"'
+---| '"EquipGroupInfo::Lookup"'
 ---| '"EquipGroupInfoManager::sEmptyRow"'
 ---| '"EquipGroupInfoManager::sInstance"'
 ---| '"EquipInfo::ReadBinary"'
@@ -3012,6 +3016,7 @@
 ---| '"StatusGroupInfo::RegeneratingEntryMap"'
 ---| '"StatusGroupInfo::sTable"'
 ---| '"StatusInfo::GroupMappingIndex"'
+---| '"StatusInfo::Lookup"'
 ---| '"StatusInfo::LookupByKey"'
 ---| '"StatusInfo::RegenerateType"'
 ---| '"StatusInfo::sTable"'
@@ -3024,6 +3029,7 @@
 ---| '"StoreInfo::GetByRow"'
 ---| '"StoreInfo::GetByRowValue"'
 ---| '"StoreInfo::IsBlocked"'
+---| '"StoreInfo::Lookup"'
 ---| '"StoreInfo::PriceIncreasePercentList"'
 ---| '"StoreInfo::ReadBinary"'
 ---| '"StoreInfo::ReducePriceByLootedDeadBody"'
@@ -3053,6 +3059,7 @@
 ---| '"SubLevelDefinition::ExpDataList"'
 ---| '"SubLevelDefinition::Experience"'
 ---| '"SubLevelDefinition::GetByOrdinal"'
+---| '"SubLevelDefinition::Lookup"'
 ---| '"SubLevelDefinition::MaximumComparison"'
 ---| '"SubLevelDefinition::MaximumLevel"'
 ---| '"SubLevelDefinition::MinimumLevel"'
@@ -4528,6 +4535,7 @@
 ---| '"pa::CommonGimmickActorComponent::WriteState"'
 ---| '"pa::CommonInteractionActorComponent::Slot46"'
 ---| '"pa::CommonSequencerStage_StageChartProcessor::Slot1"'
+---| '"pa::CommonSequencerStage_StageChartProcessor::Slot1_Ex"'
 ---| '"pa::CommonStatusActorComponent::ApplyCharacterCustomization"'
 ---| '"pa::CommonVehicleActorComponent::Slot54_Callee"'
 ---| '"pa::CompareTargetParameter::vftable"'
@@ -5471,6 +5479,7 @@ local ids = {
     ["Appearance::BuildPartDescriptor"] = "Appearance::BuildPartDescriptor",
     ["Appearance::BuildPartDescriptor_Read"] = "Appearance::BuildPartDescriptor_Read",
     ["Appearance::BuildPartInOut"] = "Appearance::BuildPartInOut",
+    ["Appearance::BuildPartInOutEx"] = "Appearance::BuildPartInOutEx",
     ["Appearance::BuildPartInOut_MergeField14"] = "Appearance::BuildPartInOut_MergeField14",
     ["Appearance::BuildPartsForEquipmentSlots"] = "Appearance::BuildPartsForEquipmentSlots",
     ["Appearance::ClearPartVisibilityPriorityForKeys"] = "Appearance::ClearPartVisibilityPriorityForKeys",
@@ -5597,6 +5606,7 @@ local ids = {
     ["Breath::StatusRead_Call"] = "Breath::StatusRead_Call",
     ["BuffInfo::GetByRow"] = "BuffInfo::GetByRow",
     ["BuffInfo::GetByRowValue"] = "BuffInfo::GetByRowValue",
+    ["BuffInfo::Lookup"] = "BuffInfo::Lookup",
     ["BuffInfo::MaxLevel"] = "BuffInfo::MaxLevel",
     ["BuffInfo::MinLevel"] = "BuffInfo::MinLevel",
     ["BuffInfo::ReadBinary"] = "BuffInfo::ReadBinary",
@@ -5835,6 +5845,7 @@ local ids = {
     ["ClientFrameEventTimeScale::Slot1"] = "ClientFrameEventTimeScale::Slot1",
     ["ClientFrameUpdate::BuildActorLists_Site"] = "ClientFrameUpdate::BuildActorLists_Site",
     ["ClientFrameUpdate::UpdateActorBatch_Site"] = "ClientFrameUpdate::UpdateActorBatch_Site",
+    ["ClientFrameUpdate::UpdateActorBatch_SiteR10"] = "ClientFrameUpdate::UpdateActorBatch_SiteR10",
     ["ClientGimmickActorComponent::HasAttachableGimmick"] = "ClientGimmickActorComponent::HasAttachableGimmick",
     ["ClientGimmickActorComponent::SelectTrapTarget"] = "ClientGimmickActorComponent::SelectTrapTarget",
     ["ClientGimmickActorComponent::TimedHelper"] = "ClientGimmickActorComponent::TimedHelper",
@@ -6819,6 +6830,7 @@ local ids = {
     ["EngineConsoleCommandHandler::SetTimeOfDayLowerLimit"] = "EngineConsoleCommandHandler::SetTimeOfDayLowerLimit",
     ["EngineConsoleCommandHandler::SetTimeOfDayUpperLimit"] = "EngineConsoleCommandHandler::SetTimeOfDayUpperLimit",
     ["EnginePath::ConstructNormalized"] = "EnginePath::ConstructNormalized",
+    ["EquipGroupInfo::Lookup"] = "EquipGroupInfo::Lookup",
     ["EquipGroupInfoManager::sEmptyRow"] = "EquipGroupInfoManager::sEmptyRow",
     ["EquipGroupInfoManager::sInstance"] = "EquipGroupInfoManager::sInstance",
     ["EquipInfo::ReadBinary"] = "EquipInfo::ReadBinary",
@@ -8251,6 +8263,7 @@ local ids = {
     ["StatusGroupInfo::RegeneratingEntryMap"] = "StatusGroupInfo::RegeneratingEntryMap",
     ["StatusGroupInfo::sTable"] = "StatusGroupInfo::sTable",
     ["StatusInfo::GroupMappingIndex"] = "StatusInfo::GroupMappingIndex",
+    ["StatusInfo::Lookup"] = "StatusInfo::Lookup",
     ["StatusInfo::LookupByKey"] = "StatusInfo::LookupByKey",
     ["StatusInfo::RegenerateType"] = "StatusInfo::RegenerateType",
     ["StatusInfo::sTable"] = "StatusInfo::sTable",
@@ -8263,6 +8276,7 @@ local ids = {
     ["StoreInfo::GetByRow"] = "StoreInfo::GetByRow",
     ["StoreInfo::GetByRowValue"] = "StoreInfo::GetByRowValue",
     ["StoreInfo::IsBlocked"] = "StoreInfo::IsBlocked",
+    ["StoreInfo::Lookup"] = "StoreInfo::Lookup",
     ["StoreInfo::PriceIncreasePercentList"] = "StoreInfo::PriceIncreasePercentList",
     ["StoreInfo::ReadBinary"] = "StoreInfo::ReadBinary",
     ["StoreInfo::ReducePriceByLootedDeadBody"] = "StoreInfo::ReducePriceByLootedDeadBody",
@@ -8292,6 +8306,7 @@ local ids = {
     ["SubLevelDefinition::ExpDataList"] = "SubLevelDefinition::ExpDataList",
     ["SubLevelDefinition::Experience"] = "SubLevelDefinition::Experience",
     ["SubLevelDefinition::GetByOrdinal"] = "SubLevelDefinition::GetByOrdinal",
+    ["SubLevelDefinition::Lookup"] = "SubLevelDefinition::Lookup",
     ["SubLevelDefinition::MaximumComparison"] = "SubLevelDefinition::MaximumComparison",
     ["SubLevelDefinition::MaximumLevel"] = "SubLevelDefinition::MaximumLevel",
     ["SubLevelDefinition::MinimumLevel"] = "SubLevelDefinition::MinimumLevel",
@@ -9767,6 +9782,7 @@ local ids = {
     ["pa::CommonGimmickActorComponent::WriteState"] = "pa::CommonGimmickActorComponent::WriteState",
     ["pa::CommonInteractionActorComponent::Slot46"] = "pa::CommonInteractionActorComponent::Slot46",
     ["pa::CommonSequencerStage_StageChartProcessor::Slot1"] = "pa::CommonSequencerStage_StageChartProcessor::Slot1",
+    ["pa::CommonSequencerStage_StageChartProcessor::Slot1_Ex"] = "pa::CommonSequencerStage_StageChartProcessor::Slot1_Ex",
     ["pa::CommonStatusActorComponent::ApplyCharacterCustomization"] = "pa::CommonStatusActorComponent::ApplyCharacterCustomization",
     ["pa::CommonVehicleActorComponent::Slot54_Callee"] = "pa::CommonVehicleActorComponent::Slot54_Callee",
     ["pa::CompareTargetParameter::vftable"] = "pa::CompareTargetParameter::vftable",

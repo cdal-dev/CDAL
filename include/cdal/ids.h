@@ -5285,5 +5285,13 @@
 #define CDAL_ID_ClientRemoteCatchActorComponent_DispatchCatch_Case5Call 6418u /* code */
 #define CDAL_ID_AerialManeuver_AltAngularCorrection_Call 6419u /* code */
 #define CDAL_ID_AerialManeuver_AltAngularCorrection_FlagTest 6420u /* code */
+#define CDAL_ID_Appearance_BuildPartInOutEx 6421u /* function */
+#define CDAL_ID_ClientFrameUpdate_UpdateActorBatch_SiteR10 6422u /* code */
+#define CDAL_ID_pa_CommonSequencerStage_StageChartProcessor_Slot1_Ex 6423u /* function */
+#define CDAL_ID_StatusInfo_Lookup 6424u /* function */
+#define CDAL_ID_StoreInfo_Lookup 6425u /* function */
+#define CDAL_ID_BuffInfo_Lookup 6426u /* function */
+#define CDAL_ID_SubLevelDefinition_Lookup 6427u /* function */
+#define CDAL_ID_EquipGroupInfo_Lookup 6428u /* function */
 
 #endif /* CDAL_IDS_H */

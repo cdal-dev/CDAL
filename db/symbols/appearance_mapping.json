@@ -68,7 +68,7 @@
       "name": "Appearance::BuildPartInOut",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460; no in-game validation. Native transition preparation reached before EvaluatePartVisibility. Observed RCX = visibility context, RDX = pointer to a u32 part key, R8 = writable native transition storage covering at least 0x22 bytes, R9 = writable byte output. Copies descriptor fields, including +0x20/+0x21, and resolves native equipment/item-dependent alternatives; AL gates the caller continuation. A false result is not permission to fabricate an entry. The checked caller initializes stack storage before this call and consumes it synchronously; outputs may be partial on refusal. This is not a pure lookup or a generic descriptor constructor. No prototype metadata is supplied because the complete output/return contract is not established. No retained descriptor pointers or direct Lua calls. See docs/research/APPEARANCE.md.",
+      "description": "Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460; no in-game validation. Native transition preparation reached before EvaluatePartVisibility. Observed RCX = visibility context, RDX = pointer to a u32 part key, R8 = writable native transition storage covering at least 0x22 bytes, R9 = writable byte output. Copies descriptor fields, including +0x20/+0x21, and resolves native equipment/item-dependent alternatives; AL gates the caller continuation. A false result is not permission to fabricate an entry. The checked caller initializes stack storage before this call and consumes it synchronously; outputs may be partial on refusal. This is not a pure lookup or a generic descriptor constructor. No prototype metadata is supplied because the complete output/return contract is not established. No retained descriptor pointers or direct Lua calls. See docs/research/APPEARANCE.md. From 1.0.0.3840 on, use Appearance::BuildPartInOutEx (6421).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
@@ -691,6 +691,42 @@
           "1.0.0.3732"
         ],
         "agreed_runs": 2
+      }
+    },
+    {
+      "id": 6421,
+      "name": "Appearance::BuildPartInOutEx",
+      "kind": "function",
+      "description": "Five-argument successor of Appearance::BuildPartInOut (601) from 1.0.0.3840 on: bool fn(void* visibility_ctx RCX, const uint32_t* part_key RDX, uint8_t skip_equip_loop R8B, void* transition_storage R9, uint8_t* out_flag [entry_RSP+0x28]), returning bool in AL. Passing R8B = 0 preserves the 1.0.0.3732 equipment-alternative loop path; nonzero R8B skips that loop and returns true at once. Stack argument 5 ([entry_RSP+0x28], read via [rbp+0x7F]) receives the output byte. Checked offline by two independent disassembly runs on 1.0.0.3840 (0xBE6540), 1.0.0.3850 (0xBE6540), and 1.0.0.3999 (0xC05EB0); not yet hook-tested in game.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "4C 89 4C 24 20 44 88 44 24 18 48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC 88 00 00 00 4D 8B F9 4C 8B E2 48 8B F9 48 8B 81 88 00 00 00 48 8B 88 20 02 00 00",
+          "ops": [],
+          "source": "CDAL, from the game's own code on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999 (two independent offline disassembly runs agreed)"
+        },
+        {
+          "pattern": "48 8B 81 88 00 00 00 48 8B 88 20 02 00 00 48 85 C9 0F 84 ?? ?? ?? ?? 80 79 15 01",
+          "ops": [
+            "func_start",
+            "expect 4C 89 4C 24 20 44 88 44 24 18 48 89 54 24 10 48 89 4C 24 08"
+          ],
+          "source": "CDAL, from the game's own code on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Five-argument prologue saving r9 (storage), r8b (skip flag), rdx (part key), and rcx (visibility ctx) followed by loading [rcx+0x88], [rax+0x220], and testing byte [rcx+0x15]==1.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
       }
     }
   ]

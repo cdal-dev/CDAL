@@ -1664,10 +1664,13 @@ def test_game_builds_tab_lists_every_build_and_every_id_address(site_db, tmp_pat
     assert [b["build"] for b in gb["builds"]] == [b.build for b in sorted(site_db.builds, key=lambda b: -b.pe_timestamp)]
     for b in gb["builds"]:
         src = next(x for x in site_db.builds if x.build == b["build"])
+        ads = sourcedb.adapters_of(src)
         assert len(b["values"]) == len(live)
         for (sid, _, _), (value, status) in zip(gb["ids"], b["values"]):
             if sid in src.values:
                 assert int(value, 16) == src.values[sid].value and status in ("found", "verified")
+            elif sid in ads:
+                assert value is None and status == "adapted"
             else:
                 assert value is None and status in sourcedb.MISSING_REASONS
     summary = json.loads(site.data_json(data))["game_builds"]
@@ -2405,6 +2408,59 @@ def test_game_builds_tracker_and_opt_in_public_mods(site_db, tmp_path):
         'CDAL-ENROLL-1:',
         '#watch=',
     ):
+        assert expected in gb_html
+    assert "\u2014" not in gb_html and ("&" "mdash;") not in gb_html
+
+
+def test_game_builds_adapted_and_replacement_links(site_db, tmp_path):
+    """Adapted IDs report status 'adapted' (not 'not-found'), changed-meaning IDs expose replacement links in
+    game-builds.js and game-builds.html, and status.json strips values, adapters, and replacements."""
+    b2_path = site_db.root / "builds" / "2.0.json"
+    b2_doc = json.loads(b2_path.read_text(encoding="utf-8"))
+    b2_doc["adapters"] = {
+        "5": {
+            "target": 3,
+            "kind": "insert_arg",
+            "params": {"old_arity": 2, "pos": 1, "value": 0},
+            "checked": False,
+            "reason": "gained out arg",
+        }
+    }
+    b2_doc["quarantined"] = {"6": "changed meaning on 2.0: Use Test::Direct (4)"}
+    b2_path.write_text(json.dumps(b2_doc), encoding="utf-8")
+
+    db = sourcedb.load(site_db.root)
+    data = site.build_data(db)
+    b2_gb = data["game_builds"]["builds"][0]
+    assert b2_gb["build"] == "2.0"
+
+    by_id_idx = {row[0]: idx for idx, row in enumerate(data["game_builds"]["ids"])}
+    assert b2_gb["values"][by_id_idx[5]] == [None, "adapted"]
+    assert b2_gb["values"][by_id_idx[6]] == [None, "changed-meaning"]
+    assert b2_gb["adapters"]["5"] == {
+        "target": 3,
+        "name": "Test::Direct_ViaCall",
+        "kind": "insert_arg",
+        "reason": "gained out arg",
+    }
+    assert b2_gb["replacements"]["6"] == {
+        "target": 4,
+        "name": "Test::Direct",
+        "available": True,
+    }
+
+    status_doc = json.loads(site.data_json(data))
+    for b in status_doc["game_builds"]:
+        assert "values" not in b and "adapters" not in b and "replacements" not in b
+    status_txt = json.dumps(status_doc)
+    assert "Test::Direct_ViaCall" not in status_txt and "Test::Direct" not in status_txt
+
+    out = tmp_path / "site"
+    site.write_data(data, out)
+    gb_js = (out / "game-builds.js").read_text(encoding="utf-8")
+    assert '"adapters":{"5":' in gb_js and '"replacements":{"6":' in gb_js
+    gb_html = (out / "game-builds.html").read_text(encoding="utf-8")
+    for expected in ("jump-id-btn", "drawer-rel-box", "Contract adapter", "Replacement ID"):
         assert expected in gb_html
     assert "\u2014" not in gb_html and ("&" "mdash;") not in gb_html
 

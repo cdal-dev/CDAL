@@ -860,7 +860,7 @@
       "id": 177,
       "name": "UiControl::SetText",
       "kind": "function",
-      "description": "Sets the text of a UI control. fn(rcx = the control, rdx = char* text, r8b = a flag, 0 in sampled callers on 1.0.0.2976); it returns at once when rdx is null. On 1.0.0.2976 it has a 0x10C8-byte frame and 863 direct call sites in 474 functions. Quick Save and Reload calls it to rename save rows (SetControlText); Open Storage Anywhere and Expanded Vendor Inventory hook it.",
+      "description": "Sets the text of a UI control. fn(rcx = the control, rdx = char* text, r8b = a flag, 0 in sampled callers on 1.0.0.2976); it returns at once when rdx is null. On 1.0.0.2976 it has a 0x10C8-byte frame and 863 direct call sites in 474 functions. Quick Save and Reload calls it to rename save rows (SetControlText); Open Storage Anywhere and Expanded Vendor Inventory hook it. From 1.0.0.3840 on, use UiControl::SetTextWithMode (6161).",
       "seen_in": "2.03.02",
       "signatures": [
         {

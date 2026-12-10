@@ -13,7 +13,16 @@ from urllib.parse import urlsplit
 
 from . import bsx_api_export, catalog, compat, i18n, mods, site_cookbook, site_docs, site_hub
 from .site_references import REFERENCES
-from .sourcedb import SourceDB, found_by, missing_reason, proven_by_game_code, successor
+from .sourcedb import (
+    _SUCCESSOR,
+    SourceDB,
+    adapters_of,
+    found_by,
+    missing_reason,
+    proven_by_game_code,
+    replacement,
+    successor,
+)
 
 SITE_URL = "https://cdal-dev.github.io/status/"
 DISCORD_URL = "https://discord.gg/Ucyp39ayUX"
@@ -748,6 +757,24 @@ def build_data(db: SourceDB, *, latest_game_version: str | None = None,
             "game_builds": game_builds_data(db, enrolled)}
 
 
+def _replacement_info(b, s, by_id, ads: dict[int, dict]) -> dict | None:
+    """Return replacement target metadata for a changed-meaning ID on build `b`, or None."""
+    if missing_reason(b, s.id) != "changed-meaning":
+        return None
+    rep = replacement(b, s, by_id)
+    if rep is not None:
+        return {"target": rep.id, "name": rep.name, "available": True}
+    target = None
+    for name, num in _SUCCESSOR.findall(str(b.meta.get("quarantined", {}).get(str(s.id), ""))):
+        cand = by_id.get(int(num))
+        if cand is not None and cand.name == name and not cand.retired and cand.id != s.id:
+            target = cand
+    target = target or successor(s, by_id)
+    if target is None:
+        return None
+    return {"target": target.id, "name": target.name, "available": (target.id in b.values) or (target.id in ads)}
+
+
 def game_builds_data(db: SourceDB, enrolled: list[dict] | None = None) -> dict:
     """The Game builds tab: every build, newest first, with what identifies its exe (game version, Steam build,
     PE fingerprint, SHA-256 and size where recorded) and every live ID's address on it. Comes from db/builds and
@@ -756,20 +783,48 @@ def game_builds_data(db: SourceDB, enrolled: list[dict] | None = None) -> dict:
     from .catalog import STATUS_WORDS
 
     live = sorted((s for s in db.symbols if not s.retired), key=lambda s: s.id)
+    by_id = db.by_id()
     builds = []
     for b, ids in reversed(mods.id_counts(db)):
+        ads = adapters_of(b)
+        build_adapters: dict[str, dict] = {}
+        build_replacements: dict[str, dict] = {}
         values = []
         for s in live:
             v = b.values.get(s.id)
-            values.append(["%X" % v.value, STATUS_WORDS.get(v.status, v.status)] if v
-                          else [None, missing_reason(b, s.id) or "not-found"])
+            if v:
+                values.append(["%X" % v.value, STATUS_WORDS.get(v.status, v.status)])
+            elif s.id in ads:
+                values.append([None, "adapted"])
+                spec = ads[s.id]
+                tid = spec.get("target")
+                target_sym = by_id.get(tid) if isinstance(tid, int) else None
+                if target_sym is not None and not target_sym.retired:
+                    build_adapters[str(s.id)] = {
+                        "target": target_sym.id,
+                        "name": target_sym.name,
+                        "kind": str(spec.get("kind") or ""),
+                        "reason": str(spec.get("reason") or ""),
+                    }
+            else:
+                reason = missing_reason(b, s.id) or "not-found"
+                values.append([None, reason])
+                if reason == "changed-meaning":
+                    rinfo = _replacement_info(b, s, by_id, ads)
+                    if rinfo is not None:
+                        build_replacements[str(s.id)] = rinfo
         m = b.meta
-        builds.append({"build": b.build, "game_version": m.get("game_version") or "",
-                       "game_version_from": m.get("game_version_from") or "",
-                       "steam_build_id": m.get("steam_build_id") or "", "added": m.get("resolved_at") or "",
-                       "pe_timestamp": f"0x{b.pe_timestamp:08X}", "size_of_image": f"0x{b.size_of_image:X}",
-                       "exe_sha256": m.get("exe_sha256") or "", "exe_size": m.get("exe_size"),
-                       "ids": {k: ids[k] for k in ("found", "total", "gone", "held")}, "values": values})
+        bdoc = {"build": b.build, "game_version": m.get("game_version") or "",
+                "game_version_from": m.get("game_version_from") or "",
+                "steam_build_id": m.get("steam_build_id") or "", "added": m.get("resolved_at") or "",
+                "pe_timestamp": f"0x{b.pe_timestamp:08X}", "size_of_image": f"0x{b.size_of_image:X}",
+                "exe_sha256": m.get("exe_sha256") or "", "exe_size": m.get("exe_size"),
+                "ids": {k: ids[k] for k in ("found", "total", "gone", "held")}, "values": values}
+        if build_adapters:
+            bdoc["adapters"] = build_adapters
+        if build_replacements:
+            bdoc["replacements"] = build_replacements
+        builds.append(bdoc)
 
     symbols = db.by_name()
     public_mods = []
@@ -819,8 +874,11 @@ def data_json(data: dict) -> str:
     Third-party scanned mods, reference credits, and private lab fields are omitted."""
     out = {k: v for k, v in data.items() if k not in ("credits", "pattern_mods")}
     if "game_builds" in out:
-        # The per-build summaries only; every ID's address is in game-builds.js.
-        out["game_builds"] = [{k: v for k, v in b.items() if k != "values"} for b in out["game_builds"]["builds"]]
+        # The per-build summaries only; every ID's address, adapter, and replacement data live in game-builds.js.
+        out["game_builds"] = [
+            {k: v for k, v in b.items() if k not in ("values", "adapters", "replacements")}
+            for b in out["game_builds"]["builds"]
+        ]
     # Export only author opt-in enrolled mods; strip private "_" keys and co-running mod lists.
     out["mods"] = [
         {**{k: v for k, v in m.items() if not k.startswith("_")},
@@ -2112,13 +2170,14 @@ BUILDS_SCRIPT = """
     current = b; matched = [];
     D.ids.forEach(([id, name, k], i) => {
       const [v, st] = b.values[i];
-      if ((kind && k !== kind) || (only && v)) return;
+      if ((kind && k !== kind) || (only && (v || st === 'adapted'))) return;
       if (q && !(String(id) === q || name.toLowerCase().includes(q) || (v && isHex && v.toLowerCase() === hex))) return;
       n++;
       matched.push([id, name, k, v, st]);
       if (rows.length >= limit) return;
       const status = v ? (st === 'verified' ? '<span class="gb-verified">' + esc(L.verified) + '</span>' : esc(L.found))
-                       : '<span class="gb-none">' + esc(L['why_' + st.replace(/-/g, '_')] || L.why_not_found) + '</span>';
+                       : (st === 'adapted' ? '<span class="gb-verified">adapted</span>'
+                          : '<span class="gb-none">' + esc(L['why_' + st.replace(/-/g, '_')] || L.why_not_found) + '</span>');
       rows.push('<tr><td class="num">' + id + '</td><td class="nm"><code>' + esc(name) + '</code></td><td class="wide">' +
                 esc(k) + '</td><td>' + (v ? '<code>0x' + v + '</code>' : '<span class="gb-none">' + esc(L.none) + '</span>') +
                 '</td><td class="wide">' + status + '</td></tr>');

@@ -31,7 +31,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "The first float-copy block is selected by operation byte 2 and type 2. It loads argument 7 from [rbp+0x70] into xmm1, stores it at [rbp-0x10], and passes the temporary to vtable slot 26 (+0xD0).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The first float-copy block is selected by operation byte 2 and type 2. It loads argument 7 from [rbp+0x70] into xmm1, stores it at [rbp-0x10], and passes the temporary to vtable slot 26 (+0xD0).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1621,
@@ -67,7 +75,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "The first integer-copy block is selected by operation byte 2 and type 0. It truncates argument 7 from [rbp+0x70] into eax, stores eax at [rbp-0x10], and passes the temporary to vtable slot 26 (+0xD0).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The first integer-copy block is selected by operation byte 2 and type 0. It truncates argument 7 from [rbp+0x70] into eax, stores eax at [rbp-0x10], and passes the temporary to vtable slot 26 (+0xD0).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1622,
@@ -100,7 +116,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "The second float-copy block is selected by operation byte 1 and type 2. It loads argument 7 into xmm1, stores it at [rbp-0x10], and passes the temporary to vtable slot 25 (+0xC8).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The second float-copy block is selected by operation byte 1 and type 2. It loads argument 7 into xmm1, stores it at [rbp-0x10], and passes the temporary to vtable slot 25 (+0xC8).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1623,
@@ -136,7 +160,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "The second integer-copy block is selected by operation byte 1 and type 0. It truncates argument 7 into eax, stores eax at [rbp-0x10], and passes the temporary to vtable slot 25 (+0xC8).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The second integer-copy block is selected by operation byte 1 and type 0. It truncates argument 7 into eax, stores eax at [rbp-0x10], and passes the temporary to vtable slot 25 (+0xC8).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1624,
@@ -169,13 +201,21 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "Operation byte 0 loads argument 7 from [rbp+0x70] into xmm3 immediately before mov rdx,rbx. The following direct call consumes that float in xmm3.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Operation byte 0 loads argument 7 from [rbp+0x70] into xmm3 immediately before mov rdx,rbx. The following direct call consumes that float in xmm3.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1625,
       "name": "SubLevelDefinition::GetByOrdinal",
       "kind": "function",
-      "description": "On 1.0.0.3663 and 1.0.0.3732 the stored address is the start of the getter itself (not a thunk): it reads a u16 ordinal with movzx r8d,word ptr [rcx], bounds-checks it against the u32 count at [SubLevelDefinitionManager::sInstance+0x28], and returns the row pointer at entry+8 of the 0x18-byte table at manager+0x20, loading an uncached row first and returning a fallback global when the ordinal is out of range or the row stays null. Used by FasterSkillPoints (byte pattern; from CDAL's research records, commit f34ba283).",
+      "description": "On 1.0.0.3663 and 1.0.0.3732 the stored address is the start of the getter itself (not a thunk): it reads a u16 ordinal with movzx r8d,word ptr [rcx], bounds-checks it against the u32 count at [SubLevelDefinitionManager::sInstance+0x28], and returns the row pointer at entry+8 of the 0x18-byte table at manager+0x20, loading an uncached row first and returning a fallback global when the ordinal is out of range or the row stays null. Used by FasterSkillPoints (byte pattern; from CDAL's research records, commit f34ba283). From 1.0.0.3840 on, use SubLevelDefinition::Lookup (6427).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3576, 1.0.0.3732",
       "signatures": [
         {
@@ -209,7 +249,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a caller anchor written by a review of a doubt about this ID (2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Settled by a review of a doubt about this ID (caller anchor): 3663 0x4FF810 and 3732 0x4FFC20 are the same body: sub rsp,0x28; movzx r8d,word ptr [rcx]; mov rcx,[ID 1626 sInstance]; cmp r8d,[rcx+0x28]; jb, else return a fallback global. In range: rax=[rcx+0x20], entry=rax+r8*0x18; if [entry+8]==0 it calls the loader (0x506BB0 on 3663, 0x506FC0 on 3732) with rdx=rsp+0x30; it returns [entry+8], or the fallback via cmovne. Callers pass a pointer to the u16 (ID 3715 IsBelowMaximumLevel: lea rcx,[rsp+0x38]; call 1625).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Settled by a review of a doubt about this ID (caller anchor): 3663 0x4FF810 and 3732 0x4FFC20 are the same body: sub rsp,0x28; movzx r8d,word ptr [rcx]; mov rcx,[ID 1626 sInstance]; cmp r8d,[rcx+0x28]; jb, else return a fallback global. In range: rax=[rcx+0x20], entry=rax+r8*0x18; if [entry+8]==0 it calls the loader (0x506BB0 on 3663, 0x506FC0 on 3732) with rdx=rsp+0x30; it returns [entry+8], or the fallback via cmovne. Callers pass a pointer to the u16 (ID 3715 IsBelowMaximumLevel: lea rcx,[rsp+0x38]; call 1625).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1626,
@@ -266,7 +314,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): a caller that loads the manager global before the table lookup"
         }
       ],
-      "game_code": {"signature": 3, "how": "SubLevelInfoManager vtable slot 2 stores its this pointer at the RIP-relative global, and slot 3 clears it. The ordinal lookup loads the same qword once and reads the manager's row count and table through the loaded pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "SubLevelInfoManager vtable slot 2 stores its this pointer at the RIP-relative global, and slot 3 clears it. The ordinal lookup loads the same qword once and reads the manager's row count and table through the loaded pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1627,
@@ -315,7 +371,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the _maxLevel read before SubLevelInfo's failure message, on 1.0.0.3732 and 1.0.0.3840"
         }
       ],
-      "game_code": {"signature": 3, "how": "The SubLevelInfo reader passes the row field to the reader (lea rdx, [reg+N]) just before the failure message that names _maxLevel; the signature starts from that message's one use.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "The SubLevelInfo reader passes the row field to the reader (lea rdx, [reg+N]) just before the failure message that names _maxLevel; the signature starts from that message's one use.",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1628,
@@ -347,7 +411,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Anchored from the stored address (bytes): On 3663 at 0x2440316: lea rcx,[rbp+0x50]; call 0x4FF810 (GetByOrdinal); then at 0x244031F cmp esi,[rax+0x28]; jge. RAX is the returned definition, ESI the current sublevel counter (inc esi later in the loop), and the maximum is at row+0x28 as stated. Located inside function 0x2440110 (large loop that calls the getter repeatedly). Signature is the call-site byte pattern followed by add 5 to reach the cmp. Unique on both builds. Note: the description's R8W/EBX origin was not verified.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Anchored from the stored address (bytes): On 3663 at 0x2440316: lea rcx,[rbp+0x50]; call 0x4FF810 (GetByOrdinal); then at 0x244031F cmp esi,[rax+0x28]; jge. RAX is the returned definition, ESI the current sublevel counter (inc esi later in the loop), and the maximum is at row+0x28 as stated. Located inside function 0x2440110 (large loop that calls the getter repeatedly). Signature is the call-site byte pattern followed by add 5 to reach the cmp. Unique on both builds. Note: the description's R8W/EBX origin was not verified.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1635,
@@ -380,7 +452,47 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "CommonUpdateShareValueBuffProcessor slot 2 passes a dword at [rsp+0x28] and an f32 at [rsp+0x30] before the call. The callee pushes seven registers then sets RBP, making those arguments [rbp+0x68] and [rbp+0x70] at sub rsp,0x70.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "CommonUpdateShareValueBuffProcessor slot 2 passes a dword at [rsp+0x28] and an f32 at [rsp+0x30] before the call. The callee pushes seven registers then sets RBP, making those arguments [rbp+0x68] and [rbp+0x70] at sub rsp,0x70.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
+    },
+    {
+      "id": 6427,
+      "name": "SubLevelDefinition::Lookup",
+      "kind": "function",
+      "description": "Win64 function entry: looks up a SubLevelDefinition row on 2.06+ builds (replaces SubLevelDefinition::GetByOrdinal 1625). ABI: const void* __fastcall(const void* manager_rcx, uint32_t row_edx), where manager_rcx is dereferenced from SubLevelDefinitionManager::sInstance (1626) and row_edx is a zero-extended 32-bit row ordinal (value in 0..0xFFFF; entry bounds-checks full 32-bit EDX against [rcx+0x20]). Indexes 0x30-byte entries at [rcx+0x18] and returns the cached row pointer or null when out of range or unloaded. Thread safety outside game read contexts is unestablished. Checked offline by two independent disassembly runs on 1.0.0.3840 (0x536430), 1.0.0.3850 (0x536430), and 1.0.0.3999 (0x54C370); not yet hook-tested in game.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 4C 63 69 24",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's own code on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999 (caller loading SubLevelDefinitionManager::sInstance 1626 into RCX; two independent runs agreed)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Dominant direct callee (211 calls on 1.0.0.3999) after loading SubLevelDefinitionManager::sInstance (1626) into RCX; bounds-checks EDX against [rcx+0x20] and indexes 0x30-byte entries at [rcx+0x18].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

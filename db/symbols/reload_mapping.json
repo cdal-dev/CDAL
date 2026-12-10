@@ -15,9 +15,23 @@
           "pattern": "E8 ?? ?? ?? ?? 48 8D 86 12 01 00 00 4C 8B B4 24 90 00 00 00 48 8B BC 24 C0 00 00 00",
           "source": "g4-stamina: the game's direct call and unique continuation on 2976; the later images use another continuation offset."
         },
-        {"pattern": "48 8B 84 24 ?? ?? ?? ?? 48 89 44 24 ?? E8 ?? ?? ?? ?? 48 8D 86 1A 01 00 00", "ops": ["add 0xD"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 84 24 ?? ?? ?? ?? 48 89 44 24 ?? E8 ?? ?? ?? ?? 48 8D 86 1A 01 00 00",
+          "ops": [
+            "add 0xD"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "On the fallback path of callers 0x31885C0 and 0x318CAF0, RCX, XMM1, XMM2 and R9B keep their incoming values. The caller copies its fifth argument to [rsp+0x20] immediately before the direct E8 call to 1897.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "On the fallback path of callers 0x31885C0 and 0x318CAF0, RCX, XMM1, XMM2 and R9B keep their incoming values. The caller copies its fifth argument to [rsp+0x20] immediately before the direct E8 call to 1897.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1568,
@@ -28,12 +42,32 @@
       "signatures": [
         {
           "pattern": "C5 FA 10 B1 ?? ?? ?? ?? C5 D8 57 E4 C5 F8 2F E6 C5 F8 29 7C 24 20 41 0F B6 F1",
-          "ops": ["read u32 4"],
+          "ops": [
+            "read u32 4"
+          ],
           "source": "g4-stamina: unique first float load in the corresponding native update callee on all seven images."
         },
-        {"pattern": "48 8B 84 24 ?? ?? ?? ?? 48 89 44 24 ?? E8 ?? ?? ?? ?? 48 8D 86 1A 01 00 00", "ops": ["add 0xD", "rip 1 5", "add 0x10", "expect C5 FA 10 B1 ?? ?? ?? ?? C5 D8 57 E4 C5 F8 2F E6", "read u32 4"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 84 24 ?? ?? ?? ?? 48 89 44 24 ?? E8 ?? ?? ?? ?? 48 8D 86 1A 01 00 00",
+          "ops": [
+            "add 0xD",
+            "rip 1 5",
+            "add 0x10",
+            "expect C5 FA 10 B1 ?? ?? ?? ?? C5 D8 57 E4 C5 F8 2F E6",
+            "read u32 4"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "At callee entry +0x10, vmovss loads XMM6 from [rcx+0xF8] on both builds. The next two instructions zero XMM4 and compare it with XMM6.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "At callee entry +0x10, vmovss loads XMM6 from [rcx+0xF8] on both builds. The next two instructions zero XMM4 and compare it with XMM6.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1569,
@@ -44,12 +78,32 @@
       "signatures": [
         {
           "pattern": "C5 FA 10 8B ?? ?? ?? ?? C5 FA 10 83 ?? ?? ?? ?? C5 F8 2F C1 0F 82 ?? ?? ?? ?? C5 FA 10 83",
-          "ops": ["read u32 12"],
+          "ops": [
+            "read u32 12"
+          ],
           "source": "g4-stamina: unique pair of float loads and comparison in the corresponding native update callee on all seven images."
         },
-        {"pattern": "48 8B 84 24 ?? ?? ?? ?? 48 89 44 24 ?? E8 ?? ?? ?? ?? 48 8D 86 1A 01 00 00", "ops": ["add 0xD", "rip 1 5", "add 0x62", "expect C5 FA 10 83 ?? ?? ?? ?? C5 F8 2F C1", "read u32 4"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 84 24 ?? ?? ?? ?? 48 89 44 24 ?? E8 ?? ?? ?? ?? 48 8D 86 1A 01 00 00",
+          "ops": [
+            "add 0xD",
+            "rip 1 5",
+            "add 0x62",
+            "expect C5 FA 10 83 ?? ?? ?? ?? C5 F8 2F C1",
+            "read u32 4"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The callee copies the entry object from RCX to RBX. In the first comparison path, vmovss loads XMM0 from [rbx+0x108] and vcomiss compares it with XMM1, which holds the float from [rbx+0xFC].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The callee copies the entry object from RCX to RBX. In the first comparison path, vmovss loads XMM0 from [rbx+0x108] and vcomiss compares it with XMM1, which holds the float from [rbx+0xFC].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1570,
@@ -60,12 +114,32 @@
       "signatures": [
         {
           "pattern": "C5 EA 58 D9 C5 FA 11 19 C5 E2 59 83 ?? ?? ?? ?? C5 DA 5F C0 C5 FA 11 01 0F B6 83 ?? ?? ?? ?? 88 41 04 E9 09 02 00 00",
-          "ops": ["read u32 12"],
+          "ops": [
+            "read u32 12"
+          ],
           "source": "g4-stamina: unique first output-multiplier path in the corresponding native update callee on all seven images."
         },
-        {"pattern": "48 8B 84 24 ?? ?? ?? ?? 48 89 44 24 ?? E8 ?? ?? ?? ?? 48 8D 86 1A 01 00 00", "ops": ["add 0xD", "rip 1 5", "add 0x8F", "expect C5 F2 5C D0 C5 FA 10 83 ?? ?? ?? ?? C5 FA 5C C9 C5 EA 58 D9 C5 FA 11 19 C5 E2 59 83", "read u32 0x1C"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 84 24 ?? ?? ?? ?? 48 89 44 24 ?? E8 ?? ?? ?? ?? 48 8D 86 1A 01 00 00",
+          "ops": [
+            "add 0xD",
+            "rip 1 5",
+            "add 0x8F",
+            "expect C5 F2 5C D0 C5 FA 10 83 ?? ?? ?? ?? C5 FA 5C C9 C5 EA 58 D9 C5 FA 11 19 C5 E2 59 83",
+            "read u32 0x1C"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "In the first output path, vaddss combines the two vsubss results into XMM3, then vmulss multiplies XMM3 by [rbx+0x110]. The callee clamps and stores the scaled result through the fifth-argument pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "In the first output path, vaddss combines the two vsubss results into XMM3, then vmulss multiplies XMM3 by [rbx+0x110]. The callee clamps and stores the scaled result through the fifth-argument pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1896,
@@ -76,12 +150,32 @@
       "signatures": [
         {
           "pattern": "48 8B 89 ?? ?? ?? ?? 48 85 C9 74 30 48 8B 49 08 48 85 C9 74 27 80 79 15 00 75 21 80 BB A1 00 00 00 00 0F 8C",
-          "ops": ["read u32 3"],
+          "ops": [
+            "read u32 3"
+          ],
           "source": "p6-c: unique state-link load and branch path in the animation-update callee, checked on all seven game images."
         },
-        {"pattern": "48 8B 84 24 ?? ?? ?? ?? 48 89 44 24 ?? E8 ?? ?? ?? ?? 48 8D 86 1A 01 00 00", "ops": ["add 0xD", "rip 1 5", "add 0x176", "expect 48 8B 89 ?? ?? ?? ?? 48 85 C9 74 ?? 48 8B 49 08 48 85 C9 74 ?? 80 79 15 00", "read u32 3"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 84 24 ?? ?? ?? ?? 48 89 44 24 ?? E8 ?? ?? ?? ?? 48 8D 86 1A 01 00 00",
+          "ops": [
+            "add 0xD",
+            "rip 1 5",
+            "add 0x176",
+            "expect 48 8B 89 ?? ?? ?? ?? 48 85 C9 74 ?? 48 8B 49 08 48 85 C9 74 ?? 80 79 15 00",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "At callee entry +0x176, mov rcx,[rcx+0x120] reads from the original object. The branch tests that pointer, its pointer at +8 and the inner byte at +0x15 before taking the separate update path.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "At callee entry +0x176, mov rcx,[rcx+0x120] reads from the original object. The branch tests that pointer, its pointer at +8 and the inner byte at +0x15 before taking the separate update path.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1897,
@@ -94,20 +188,39 @@
           "pattern": "48 89 5C 24 10 56 48 83 EC 40 C5 F8 29 74 24 30 C5 FA 10 B1 ?? ?? ?? ?? C5 D8 57 E4 C5 F8 2F E6 C5 F8 29 7C 24 20 41 0F B6 F1 48 8B D9 C5 F8 28 EA C5 F8 28 F9",
           "source": "p6-c: unique entry of the target reached by 1567 on all seven game images."
         },
-        {"pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 89 79 38 48 8B 05 ?? ?? ?? ?? 48 8B 48 08", "ops": ["rip 3 7", "ptr 0x18", "expect 48 89 5C 24 ?? 56 48 83 EC ?? C5 F8 29 74 24 ?? C5 FA 10 B1"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 89 79 38 48 8B 05 ?? ?? ?? ?? 48 8B 48 08",
+          "ops": [
+            "rip 3 7",
+            "ptr 0x18",
+            "expect 48 89 5C 24 ?? 56 48 83 EC ?? C5 F8 29 74 24 ?? C5 FA 10 B1"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The direct call 1567 and the installed table slot at +0x18 both target this .pdata function start. Its entry keeps the RCX object in RBX, takes floats from XMM1 and XMM2, saves R9B in ESI and reads the fifth-argument pointer after the prologue.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The direct call 1567 and the installed table slot at +0x18 both target this .pdata function start. Its entry keeps the RCX object in RBX, takes floats from XMM1 and XMM2, saves R9B in ESI and reads the fifth-argument pointer after the prologue.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1898,
       "name": "FirearmAnimation::UpdateDispatchVtable",
       "kind": "vtable",
-      "description": "Pointer table installed at object offset zero by checked initialization or cleanup code. The examined 3479 No Reload ASI replaces its function pointer at +0xB8 after checking that it equals FirearmAnimation::Update (1897). The corresponding entry is at +0xA0 on 2976 and +0xB8 on 3392/3424/3446/3460/3462/3479/3527; the table reference and slot target were independently checked on all seven images, and on 3527 (the slot target is 1897's 3527 address). No RTTI owner was found in the checked neighborhood, so the name is descriptive, not a recovered native class or proof that every use is mounted. A function-entry hook on 1897 sees every direct and indirect caller and is not inherently the same as a slot replacement. Native object lifetime, complete calling context and gameplay behavior remain unverified. See bsx/lua/recipes/r4-stamina.md. **Changed meaning on 1.0.0.3663 and 1.0.0.3732:** the table the old signatures find (0x5FA6DE0 on 3663, 0x5FAC1C0 on 3732) holds another function at +0xB8. FirearmAnimation::Update (1897) is now the +0x18 entry of a different table (0x5FA6D40 on 3663, 0x5FAC120 on 3732) that a constructor installs at object offset zero (`lea rax,[table]; mov [rcx],rax; mov [rcx+0x38],rdi` at 0x3186534 on 3663 and 0x318AA64 on 3732). A mod that replaces +0xB8 needs a new ID for that table; this one has no value from 1.0.0.3663 on, and its signatures for 3392-3576 were removed so they don't find the old table again (checked offline on 2026-11-20, PF-002). Used by Weapons and Combat Tweaks (no reload - infinite ammo) (byte pattern; from CDAL's research records, commit 7c6bdc01). On 1.0.0.3663 and later use 5996, whose slot is +0x18.",
+      "description": "Pointer table installed at object offset zero by checked initialization or cleanup code. The examined 3479 No Reload ASI replaces its function pointer at +0xB8 after checking that it equals FirearmAnimation::Update (1897). The corresponding entry is at +0xA0 on 2976 and +0xB8 on 3392/3424/3446/3460/3462/3479/3527; the table reference and slot target were independently checked on all seven images, and on 3527 (the slot target is 1897's 3527 address). No RTTI owner was found in the checked neighborhood, so the name is descriptive, not a recovered native class or proof that every use is mounted. A function-entry hook on 1897 sees every direct and indirect caller and is not inherently the same as a slot replacement. Native object lifetime, complete calling context and gameplay behavior remain unverified. See bsx/lua/recipes/r4-stamina.md. **Changed meaning on 1.0.0.3663 and 1.0.0.3732:** the table the old signatures find (0x5FA6DE0 on 3663, 0x5FAC1C0 on 3732) holds another function at +0xB8. FirearmAnimation::Update (1897) is now the +0x18 entry of a different table (0x5FA6D40 on 3663, 0x5FAC120 on 3732) that a constructor installs at object offset zero (`lea rax,[table]; mov [rcx],rax; mov [rcx+0x38],rdi` at 0x3186534 on 3663 and 0x318AA64 on 3732). A mod that replaces +0xB8 needs a new ID for that table; this one has no value from 1.0.0.3663 on, and its signatures for 3392-3576 were removed so they don't find the old table again (checked offline on 2026-11-20, PF-002). Used by Weapons and Combat Tweaks (no reload - infinite ammo) (byte pattern; from CDAL's research records, commit 7c6bdc01). On 1.0.0.3663 and later use 5996, whose slot is +0x18. From 1.0.0.3663 on, use FirearmAnimation::UpdateDispatchVtable_B (5996).",
       "seen_in": "1.0.0.2976/1.0.0.3392/1.0.0.3424/1.0.0.3446/1.0.0.3460/1.0.0.3462/1.0.0.3479/1.0.0.3527",
       "signatures": [
         {
           "pattern": "48 89 83 90 00 00 00 48 89 83 98 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 03 48 8D 4B 28 E8 ?? ?? ?? ?? 90 48 89 D9 E8 ?? ?? ?? ?? 40 F6 C7 01",
-          "ops": ["add 14", "rip 3 7"],
+          "ops": [
+            "add 14",
+            "rip 3 7"
+          ],
           "source": "p6-c: unique 2976 pointer-table assignment in the checked cleanup path; absent from the six later images."
         }
       ]

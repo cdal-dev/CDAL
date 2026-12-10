@@ -21132,6 +21132,38 @@
     "6420": {
       "name": "AerialManeuver::AltAngularCorrection_FlagTest",
       "kind": "code"
+    },
+    "6421": {
+      "name": "Appearance::BuildPartInOutEx",
+      "kind": "function"
+    },
+    "6422": {
+      "name": "ClientFrameUpdate::UpdateActorBatch_SiteR10",
+      "kind": "code"
+    },
+    "6423": {
+      "name": "pa::CommonSequencerStage_StageChartProcessor::Slot1_Ex",
+      "kind": "function"
+    },
+    "6424": {
+      "name": "StatusInfo::Lookup",
+      "kind": "function"
+    },
+    "6425": {
+      "name": "StoreInfo::Lookup",
+      "kind": "function"
+    },
+    "6426": {
+      "name": "BuffInfo::Lookup",
+      "kind": "function"
+    },
+    "6427": {
+      "name": "SubLevelDefinition::Lookup",
+      "kind": "function"
+    },
+    "6428": {
+      "name": "EquipGroupInfo::Lookup",
+      "kind": "function"
     }
   }
 }

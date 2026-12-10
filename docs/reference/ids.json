@@ -71,19 +71,19 @@
    "build": "1.0.0.3840",
    "pe_timestamp": "0x6B07E5E9",
    "size_of_image": "0x13D05000",
-   "values": 4938
+   "values": 4945
   },
   {
    "build": "1.0.0.3850",
    "pe_timestamp": "0x6B0D18E9",
    "size_of_image": "0x142F3000",
-   "values": 5046
+   "values": 5052
   },
   {
    "build": "1.0.0.3999",
    "pe_timestamp": "0x6B196C20",
    "size_of_image": "0x13BA7000",
-   "values": 5029
+   "values": 5037
   }
  ],
  "ids": [
@@ -9844,7 +9844,7 @@
    "kind": "function",
    "area": "items",
    "retired": false,
-   "description": "Checked by disassembly on 2976/3392/3424/3446/3460. ItemInfo* fn(const uint16_t* rowIndex RCX). Looks up a compact row ordinal on ItemInfoManager and returns a borrowed row or [ItemInfoManager::sEmptyRow] (94), not null as a universal failure signal. It may lazily load a missing cached row, so it is not proven read-only or worker-thread safe. The index is not the serialized uint32 _key. On 3392 and later this ID is a small adapter loading DX and jumping to the by-value worker; a hook only observes adapter callers. Use the existing item-specific manager/lookup rather than the unrelated ObjectRefList/DataTable registry. On 1.0.0.3663 the lookup is inlined into this entry: RCX still points to the u16 row ordinal; the bound is the u32 at manager+0x28, the cache is an array of 0x18-byte entries at manager+0x20 with the row pointer at +8, and ItemInfoManager::sEmptyRow is returned on failure (checked offline). On 1.0.0.3663 the adapter and the by-value worker are one function (it reads the row count at manager+0x28 and 24-byte entries at manager+0x20), so a hook there sees every lookup; the by-value worker on 1.0.0.3576 is ItemInfo::GetByRowValue (ID 3400).",
+   "description": "Checked by disassembly on 2976/3392/3424/3446/3460. ItemInfo* fn(const uint16_t* rowIndex RCX). Looks up a compact row ordinal on ItemInfoManager and returns a borrowed row or [ItemInfoManager::sEmptyRow] (94), not null as a universal failure signal. It may lazily load a missing cached row, so it is not proven read-only or worker-thread safe. The index is not the serialized uint32 _key. On 3392 and later this ID is a small adapter loading DX and jumping to the by-value worker; a hook only observes adapter callers. Use the existing item-specific manager/lookup rather than the unrelated ObjectRefList/DataTable registry. On 1.0.0.3663 the lookup is inlined into this entry: RCX still points to the u16 row ordinal; the bound is the u32 at manager+0x28, the cache is an array of 0x18-byte entries at manager+0x20 with the row pointer at +8, and ItemInfoManager::sEmptyRow is returned on failure (checked offline). On 1.0.0.3663 the adapter and the by-value worker are one function (it reads the row count at manager+0x28 and 24-byte entries at manager+0x20), so a hook there sees every lookup; the by-value worker on 1.0.0.3576 is ItemInfo::GetByRowValue (ID 3400). From 1.0.0.3840 on, use ItemInfo::Lookup (6341).",
    "prototype": {
     "calling_convention": "win64",
     "return_type": "ptr",
@@ -19083,7 +19083,7 @@
    "kind": "function",
    "area": "engine",
    "retired": false,
-   "description": "Sets the text of a UI control. fn(rcx = the control, rdx = char* text, r8b = a flag, 0 in sampled callers on 1.0.0.2976); it returns at once when rdx is null. On 1.0.0.2976 it has a 0x10C8-byte frame and 863 direct call sites in 474 functions. Quick Save and Reload calls it to rename save rows (SetControlText); Open Storage Anywhere and Expanded Vendor Inventory hook it.",
+   "description": "Sets the text of a UI control. fn(rcx = the control, rdx = char* text, r8b = a flag, 0 in sampled callers on 1.0.0.2976); it returns at once when rdx is null. On 1.0.0.2976 it has a 0x10C8-byte frame and 863 direct call sites in 474 functions. Quick Save and Reload calls it to rename save rows (SetControlText); Open Storage Anywhere and Expanded Vendor Inventory hook it. From 1.0.0.3840 on, use UiControl::SetTextWithMode (6161).",
    "prototype": {
     "calling_convention": "win64",
     "return_type": "void",
@@ -19186,12 +19186,20 @@
     },
     "1.0.0.3840": null,
     "1.0.0.3850": null,
-    "1.0.0.3999": null
+    "1.0.0.3999": {
+     "value": "0x0",
+     "status": "adapted",
+     "adapter": {
+      "target_id": 6161,
+      "target_name": "UiControl::SetTextWithMode",
+      "kind": "insert_arg",
+      "checked": false
+     }
+    }
    },
    "why_none": {
     "1.0.0.3840": "changed-meaning",
-    "1.0.0.3850": "changed-meaning",
-    "1.0.0.3999": "changed-meaning"
+    "1.0.0.3850": "changed-meaning"
    }
   },
   {
@@ -27313,7 +27321,7 @@
    "kind": "function",
    "area": "stats_mapping",
    "retired": false,
-   "description": "Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. Lazy StatusInfo definition lookup by compact row ordinal (the historical LookupByKey name is retained), returning a borrowed row pointer in RAX, including a default row for missing keys (not a reliable null failure). ABI DIFFERS: 2976 takes RCX = pointer to u16 key; 3392/3424/3446/3460 take EDX = zero-extended key, with RCX unused by the entry. No stack arguments. May load statusinfo, allocate and populate caches. The serialized u32 _key is independent of the requested compact ordinal. Row key/name/regen/index offsets differ on 2976; see docs/research/STAT_SYSTEM.md. Do not expose native calls or lazy loading directly to scripts. On 1.0.0.3663 the entry takes RCX = pointer to the u16 compact ordinal (as on 2976), with the same table shape as ItemInfo::GetByRow there (u32 bound at +0x28, 0x18-byte entries at +0x20, row pointer at +8) and the same default-row return; it still calls a lazy loader when the entry is empty (checked offline).",
+   "description": "Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. Lazy StatusInfo definition lookup by compact row ordinal (the historical LookupByKey name is retained), returning a borrowed row pointer in RAX, including a default row for missing keys (not a reliable null failure). ABI DIFFERS: 2976 takes RCX = pointer to u16 key; 3392/3424/3446/3460 take EDX = zero-extended key, with RCX unused by the entry. No stack arguments. May load statusinfo, allocate and populate caches. The serialized u32 _key is independent of the requested compact ordinal. Row key/name/regen/index offsets differ on 2976; see docs/research/STAT_SYSTEM.md. Do not expose native calls or lazy loading directly to scripts. On 1.0.0.3663 the entry takes RCX = pointer to the u16 compact ordinal (as on 2976), with the same table shape as ItemInfo::GetByRow there (u32 bound at +0x28, 0x18-byte entries at +0x20, row pointer at +8) and the same default-row return; it still calls a lazy loader when the entry is empty (checked offline). From 1.0.0.3840 on, use StatusInfo::Lookup (6424).",
    "credit": {
     "found_by": "cdal"
    },
@@ -38797,7 +38805,7 @@
    "kind": "offset",
    "area": "lua_read_offsets",
    "retired": false,
-   "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Pointer member +0x58 in the ItemInfo and StatusInfo tables, pointing to a capacity-bounded array of qword cached row pointers. Each index is a compact ordinal; do not compare it with the serialized u32 row key or call lazy loaders from safe Lua. Not on 1.0.0.3663 or later: the flat array became 0x18-byte entries, read through DefinitionTable::RowEntries (5689) and DefinitionEntry::Row (5690). BSX Lua treats this name in a script's needs_ids as the definition reader in whichever shape the build has.",
+   "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Pointer member +0x58 in the ItemInfo and StatusInfo tables, pointing to a capacity-bounded array of qword cached row pointers. Each index is a compact ordinal; do not compare it with the serialized u32 row key or call lazy loaders from safe Lua. Not on 1.0.0.3663 or later: the flat array became 0x18-byte entries, read through DefinitionTable::RowEntries (5689) and DefinitionEntry::Row (5690). BSX Lua treats this name in a script's needs_ids as the definition reader in whichever shape the build has. From 1.0.0.3663 on, use DefinitionTable::RowEntries (5689).",
    "credit": {
     "found_by": "cdal"
    },
@@ -39466,7 +39474,7 @@
    "kind": "offset",
    "area": "lua_read_offsets",
    "retired": false,
-   "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Internal narrow-name holder pointer shared by cached ItemInfo and StatusInfo rows: +8 on 2976, +0 later. Dereference the member once to a holder, then its first pointer to NUL-terminated bytes; this is not localized display text. Both parsers establish the common layout. The signatures witness a name comparison after StatusInfo lookup: 2976 reads disp8; later expect guards the exact 48 8B 00 zero-displacement encoding and read u8 2 returns its zero ModRM byte, not an unrelated zero. Require the ID even when its value is zero; borrowed memory needs guarded reads and lifetime checks.",
+   "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Internal narrow-name holder pointer shared by cached ItemInfo and StatusInfo rows: +8 on 2976, +0 later. Dereference the member once to a holder, then its first pointer to NUL-terminated bytes; this is not localized display text. Both parsers establish the common layout. The signatures witness a name comparison after StatusInfo lookup: 2976 reads disp8; later expect guards the exact 48 8B 00 zero-displacement encoding and read u8 2 returns its zero ModRM byte, not an unrelated zero. Require the ID even when its value is zero; borrowed memory needs guarded reads and lifetime checks. From 1.0.0.3840 on, use DefinitionRow::InternalName_Inline (6137).",
    "credit": {
     "found_by": "cdal"
    },
@@ -41646,7 +41654,7 @@
    "kind": "function",
    "area": "appearance_mapping",
    "retired": false,
-   "description": "Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460; no in-game validation. Native transition preparation reached before EvaluatePartVisibility. Observed RCX = visibility context, RDX = pointer to a u32 part key, R8 = writable native transition storage covering at least 0x22 bytes, R9 = writable byte output. Copies descriptor fields, including +0x20/+0x21, and resolves native equipment/item-dependent alternatives; AL gates the caller continuation. A false result is not permission to fabricate an entry. The checked caller initializes stack storage before this call and consumes it synchronously; outputs may be partial on refusal. This is not a pure lookup or a generic descriptor constructor. No prototype metadata is supplied because the complete output/return contract is not established. No retained descriptor pointers or direct Lua calls. See docs/research/APPEARANCE.md.",
+   "description": "Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460; no in-game validation. Native transition preparation reached before EvaluatePartVisibility. Observed RCX = visibility context, RDX = pointer to a u32 part key, R8 = writable native transition storage covering at least 0x22 bytes, R9 = writable byte output. Copies descriptor fields, including +0x20/+0x21, and resolves native equipment/item-dependent alternatives; AL gates the caller continuation. A false result is not permission to fabricate an entry. The checked caller initializes stack storage before this call and consumes it synchronously; outputs may be partial on refusal. This is not a pure lookup or a generic descriptor constructor. No prototype metadata is supplied because the complete output/return contract is not established. No retained descriptor pointers or direct Lua calls. See docs/research/APPEARANCE.md. From 1.0.0.3840 on, use Appearance::BuildPartInOutEx (6421).",
    "credit": {
     "found_by": "cdal"
    },
@@ -41723,12 +41731,20 @@
     },
     "1.0.0.3840": null,
     "1.0.0.3850": null,
-    "1.0.0.3999": null
+    "1.0.0.3999": {
+     "value": "0x0",
+     "status": "adapted",
+     "adapter": {
+      "target_id": 6421,
+      "target_name": "Appearance::BuildPartInOutEx",
+      "kind": "insert_arg",
+      "checked": false
+     }
+    }
    },
    "why_none": {
     "1.0.0.3840": "changed-meaning",
-    "1.0.0.3850": "changed-meaning",
-    "1.0.0.3999": "changed-meaning"
+    "1.0.0.3850": "changed-meaning"
    }
   },
   {
@@ -47071,14 +47087,22 @@
     "1.0.0.3732": null,
     "1.0.0.3840": null,
     "1.0.0.3850": null,
-    "1.0.0.3999": null
+    "1.0.0.3999": {
+     "value": "0x0",
+     "status": "adapted",
+     "adapter": {
+      "target_id": 5632,
+      "target_name": "Travel::CheckSceneNodeAvailabilityEx",
+      "kind": "insert_arg",
+      "checked": false
+     }
+    }
    },
    "why_none": {
     "1.0.0.3663": "changed-meaning",
     "1.0.0.3732": "changed-meaning",
     "1.0.0.3840": "changed-meaning",
-    "1.0.0.3850": "changed-meaning",
-    "1.0.0.3999": "changed-meaning"
+    "1.0.0.3850": "changed-meaning"
    }
   },
   {
@@ -90607,7 +90631,7 @@
    "kind": "function",
    "area": "companion_progress_rules",
    "retired": false,
-   "description": "On 1.0.0.3663 and 1.0.0.3732 the stored address is the start of the getter itself (not a thunk): it reads a u16 ordinal with movzx r8d,word ptr [rcx], bounds-checks it against the u32 count at [SubLevelDefinitionManager::sInstance+0x28], and returns the row pointer at entry+8 of the 0x18-byte table at manager+0x20, loading an uncached row first and returning a fallback global when the ordinal is out of range or the row stays null. Used by FasterSkillPoints (byte pattern; from CDAL's research records, commit f34ba283).",
+   "description": "On 1.0.0.3663 and 1.0.0.3732 the stored address is the start of the getter itself (not a thunk): it reads a u16 ordinal with movzx r8d,word ptr [rcx], bounds-checks it against the u32 count at [SubLevelDefinitionManager::sInstance+0x28], and returns the row pointer at entry+8 of the 0x18-byte table at manager+0x20, loading an uncached row first and returning a fallback global when the ordinal is out of range or the row stays null. Used by FasterSkillPoints (byte pattern; from CDAL's research records, commit f34ba283). From 1.0.0.3840 on, use SubLevelDefinition::Lookup (6427).",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -94246,7 +94270,7 @@
    "kind": "vtable",
    "area": "reload_mapping",
    "retired": false,
-   "description": "Pointer table installed at object offset zero by checked initialization or cleanup code. The examined 3479 No Reload ASI replaces its function pointer at +0xB8 after checking that it equals FirearmAnimation::Update (1897). The corresponding entry is at +0xA0 on 2976 and +0xB8 on 3392/3424/3446/3460/3462/3479/3527; the table reference and slot target were independently checked on all seven images, and on 3527 (the slot target is 1897's 3527 address). No RTTI owner was found in the checked neighborhood, so the name is descriptive, not a recovered native class or proof that every use is mounted. A function-entry hook on 1897 sees every direct and indirect caller and is not inherently the same as a slot replacement. Native object lifetime, complete calling context and gameplay behavior remain unverified. See bsx/lua/recipes/r4-stamina.md. **Changed meaning on 1.0.0.3663 and 1.0.0.3732:** the table the old signatures find (0x5FA6DE0 on 3663, 0x5FAC1C0 on 3732) holds another function at +0xB8. FirearmAnimation::Update (1897) is now the +0x18 entry of a different table (0x5FA6D40 on 3663, 0x5FAC120 on 3732) that a constructor installs at object offset zero (`lea rax,[table]; mov [rcx],rax; mov [rcx+0x38],rdi` at 0x3186534 on 3663 and 0x318AA64 on 3732). A mod that replaces +0xB8 needs a new ID for that table; this one has no value from 1.0.0.3663 on, and its signatures for 3392-3576 were removed so they don't find the old table again (checked offline on 2026-11-20, PF-002). Used by Weapons and Combat Tweaks (no reload - infinite ammo) (byte pattern; from CDAL's research records, commit 7c6bdc01). On 1.0.0.3663 and later use 5996, whose slot is +0x18.",
+   "description": "Pointer table installed at object offset zero by checked initialization or cleanup code. The examined 3479 No Reload ASI replaces its function pointer at +0xB8 after checking that it equals FirearmAnimation::Update (1897). The corresponding entry is at +0xA0 on 2976 and +0xB8 on 3392/3424/3446/3460/3462/3479/3527; the table reference and slot target were independently checked on all seven images, and on 3527 (the slot target is 1897's 3527 address). No RTTI owner was found in the checked neighborhood, so the name is descriptive, not a recovered native class or proof that every use is mounted. A function-entry hook on 1897 sees every direct and indirect caller and is not inherently the same as a slot replacement. Native object lifetime, complete calling context and gameplay behavior remain unverified. See bsx/lua/recipes/r4-stamina.md. **Changed meaning on 1.0.0.3663 and 1.0.0.3732:** the table the old signatures find (0x5FA6DE0 on 3663, 0x5FAC1C0 on 3732) holds another function at +0xB8. FirearmAnimation::Update (1897) is now the +0x18 entry of a different table (0x5FA6D40 on 3663, 0x5FAC120 on 3732) that a constructor installs at object offset zero (`lea rax,[table]; mov [rcx],rax; mov [rcx+0x38],rdi` at 0x3186534 on 3663 and 0x318AA64 on 3732). A mod that replaces +0xB8 needs a new ID for that table; this one has no value from 1.0.0.3663 on, and its signatures for 3392-3576 were removed so they don't find the old table again (checked offline on 2026-11-20, PF-002). Used by Weapons and Combat Tweaks (no reload - infinite ammo) (byte pattern; from CDAL's research records, commit 7c6bdc01). On 1.0.0.3663 and later use 5996, whose slot is +0x18. From 1.0.0.3663 on, use FirearmAnimation::UpdateDispatchVtable_B (5996).",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -203808,7 +203832,7 @@
    "kind": "function",
    "area": "character_editor",
    "retired": false,
-   "description": "EquipSlotInfo row lookup by pointer: EquipSlotInfo* fn(const u16* row RCX), returns the borrowed row (or the table's empty row when the ordinal is past the end, as ItemInfo::GetByRow, ID 95, does). It may load a missing row on first use. On 1.0.0.3576 this is a small adapter (movzx edx, word ptr [rcx]; jmp EquipSlotInfo::GetByRowValue, which takes the ordinal by value in EDX); on 1.0.0.3663 the adapter and the worker are one function, which reads the manager's row count at +0x28 and 24-byte entries at +0x20. Calling it works the same way on every build that has a value. Its by-value worker is what KC - Live Character Editor (Chromatic Edition) calls on 1.0.0.3576 (byte pattern); this ID is the lookup to use on 1.0.0.3663. Found from the game's code alone; the two research runs agree on the 1.0.0.3663 address. On 1.0.0.3840 and 1.0.0.3850 this lookup changed meaning (PF-006, PF-074): every caller passes EquipGroupInfoManager::sInstance (97) in RCX and the row u16 by value in EDX to the worker at 0x567BE0 (245 callers, inline cmovne fallback to EquipGroupInfoManager::sEmptyRow 98), and no const u16* adapter exists.",
+   "description": "EquipSlotInfo row lookup by pointer: EquipSlotInfo* fn(const u16* row RCX), returns the borrowed row (or the table's empty row when the ordinal is past the end, as ItemInfo::GetByRow, ID 95, does). It may load a missing row on first use. On 1.0.0.3576 this is a small adapter (movzx edx, word ptr [rcx]; jmp EquipSlotInfo::GetByRowValue, which takes the ordinal by value in EDX); on 1.0.0.3663 the adapter and the worker are one function, which reads the manager's row count at +0x28 and 24-byte entries at +0x20. Calling it works the same way on every build that has a value. Its by-value worker is what KC - Live Character Editor (Chromatic Edition) calls on 1.0.0.3576 (byte pattern); this ID is the lookup to use on 1.0.0.3663. Found from the game's code alone; the two research runs agree on the 1.0.0.3663 address. On 1.0.0.3840 and 1.0.0.3850 this lookup changed meaning (PF-006, PF-074): every caller passes EquipGroupInfoManager::sInstance (97) in RCX and the row u16 by value in EDX to the worker at 0x567BE0 (245 callers, inline cmovne fallback to EquipGroupInfoManager::sEmptyRow 98), and no const u16* adapter exists. From 1.0.0.3840 on, use EquipGroupInfo::Lookup (6428).",
    "game_code": {
     "signature": 2,
     "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored through pa::EquipInfoManager RTTI vtable slot 13 (+0x68), following the call at +0x18 to EquipSlotInfo::GetByRow; slot 4 of pa::EquipInfoManager loads \"equipslotinfo\" on both builds. Unique 1-of-1 match on both builds.",
@@ -204180,7 +204204,7 @@
    "kind": "function",
    "area": "character_editor",
    "retired": false,
-   "description": "StoreInfo row lookup by pointer: StoreInfo* fn(const u16* row RCX), returns the borrowed row (or the table's empty row when the ordinal is past the end, as ItemInfo::GetByRow, ID 95, does). It may load a missing row on first use. On 1.0.0.3576 this is a small adapter (movzx edx, word ptr [rcx]; jmp StoreInfo::GetByRowValue, which takes the ordinal by value in EDX); on 1.0.0.3663 the adapter and the worker are one function, which reads the manager's row count at +0x28 and 24-byte entries at +0x20. Calling it works the same way on every build that has a value. Its by-value worker is what KC - Live Character Editor (Chromatic Edition) calls on 1.0.0.3576 (byte pattern); this ID is the lookup to use on 1.0.0.3663. Found from the game's code alone; the two research runs agree on the 1.0.0.3663 address.",
+   "description": "StoreInfo row lookup by pointer: StoreInfo* fn(const u16* row RCX), returns the borrowed row (or the table's empty row when the ordinal is past the end, as ItemInfo::GetByRow, ID 95, does). It may load a missing row on first use. On 1.0.0.3576 this is a small adapter (movzx edx, word ptr [rcx]; jmp StoreInfo::GetByRowValue, which takes the ordinal by value in EDX); on 1.0.0.3663 the adapter and the worker are one function, which reads the manager's row count at +0x28 and 24-byte entries at +0x20. Calling it works the same way on every build that has a value. Its by-value worker is what KC - Live Character Editor (Chromatic Edition) calls on 1.0.0.3576 (byte pattern); this ID is the lookup to use on 1.0.0.3663. Found from the game's code alone; the two research runs agree on the 1.0.0.3663 address. From 1.0.0.3840 on, use StoreInfo::Lookup (6425).",
    "game_code": {
     "signature": 1,
     "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored through pa::StoreInfoManager RTTI vtable slot 13 (+0x68), following the call at +0x18 to StoreInfo::GetByRow and verifying its u16* prologue. Unique 1-of-1 match on both builds.",
@@ -204246,7 +204270,7 @@
    "kind": "function",
    "area": "character_editor",
    "retired": false,
-   "description": "BuffInfo row lookup by pointer: BuffInfo* fn(const u16* row RCX), returns the borrowed row (or the table's empty row when the ordinal is past the end, as ItemInfo::GetByRow, ID 95, does). It may load a missing row on first use. Only on 1.0.0.3663 and later: 1.0.0.3576 has no pointer adapter for this table, only BuffInfo::GetByRowValue (by value in EDX). On 1.0.0.3663 the function reads the manager's row count at +0x28 and 24-byte entries at +0x20. Calling it works the same way on every build that has a value. Its by-value worker is what KC - Live Character Editor (Chromatic Edition) calls on 1.0.0.3576 (byte pattern); this ID is the lookup to use on 1.0.0.3663. Found from the game's code alone; the two research runs agree on the 1.0.0.3663 address.",
+   "description": "BuffInfo row lookup by pointer: BuffInfo* fn(const u16* row RCX), returns the borrowed row (or the table's empty row when the ordinal is past the end, as ItemInfo::GetByRow, ID 95, does). It may load a missing row on first use. Only on 1.0.0.3663 and later: 1.0.0.3576 has no pointer adapter for this table, only BuffInfo::GetByRowValue (by value in EDX). On 1.0.0.3663 the function reads the manager's row count at +0x28 and 24-byte entries at +0x20. Calling it works the same way on every build that has a value. Its by-value worker is what KC - Live Character Editor (Chromatic Edition) calls on 1.0.0.3576 (byte pattern); this ID is the lookup to use on 1.0.0.3663. Found from the game's code alone; the two research runs agree on the 1.0.0.3663 address. From 1.0.0.3840 on, use BuffInfo::Lookup (6426).",
    "game_code": {
     "signature": 1,
     "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored through pa::BuffInfoManager RTTI vtable slot 13 (+0x68), following the call at +0x18 to BuffInfo::GetByRow and verifying its u16* prologue. Unique 1-of-1 match on both builds.",
@@ -254796,7 +254820,7 @@
    "kind": "function",
    "area": "nexus_gap_review",
    "retired": false,
-   "description": "Address-only: the two research runs agree on the address and on the argument use below, not on what the function is for. RCX is the chart processor and DL a byte mode copied at entry. It obtains a scope from the object at processor +0x10 and follows the scoped actor/context to update chart state. The 3663 body uses a nested object at [[scoped+0xA0]+0xD8] and calls its virtual +0xC0 with EDX 4 and R8D 0x10. It releases the scopes on exit. No usable scalar return is established and the mode enumeration is unconfirmed. Checked by offline disassembly on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address; where their readings differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999 the same vtable slot 0x23504B0 (called by 0x712E30) changed its parameter contract from (RCX=processor, DL=byte_mode) to (RCX=processor, RDX=object_ptr, R8B=byte_mode) and calls [r13+0x40].",
+   "description": "Address-only: the two research runs agree on the address and on the argument use below, not on what the function is for. RCX is the chart processor and DL a byte mode copied at entry. It obtains a scope from the object at processor +0x10 and follows the scoped actor/context to update chart state. The 3663 body uses a nested object at [[scoped+0xA0]+0xD8] and calls its virtual +0xC0 with EDX 4 and R8D 0x10. It releases the scopes on exit. No usable scalar return is established and the mode enumeration is unconfirmed. Checked by offline disassembly on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address; where their readings differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999 the same vtable slot 0x23504B0 (called by 0x712E30) changed its parameter contract from (RCX=processor, DL=byte_mode) to (RCX=processor, RDX=object_ptr, R8B=byte_mode) and calls [r13+0x40]. From 1.0.0.3999 on, use pa::CommonSequencerStage_StageChartProcessor::Slot1_Ex (6423).",
    "credit": {
     "found_by": "mod",
     "mod_scan": [
@@ -254854,10 +254878,16 @@
      "value": "0x2336590",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "changed-meaning"
+    "1.0.0.3999": {
+     "value": "0x0",
+     "status": "adapted",
+     "adapter": {
+      "target_id": 6423,
+      "target_name": "pa::CommonSequencerStage_StageChartProcessor::Slot1_Ex",
+      "kind": "insert_arg",
+      "checked": false
+     }
+    }
    }
   },
   {
@@ -400978,7 +401008,7 @@
    "kind": "code",
    "area": "mod_gaps",
    "retired": false,
-   "description": "Instruction `mov rsi, rcx` at +0x25 of function 0x9CF4B0 (3663: 0x9CEC30, +0x25), right after the prologue and `mov r9d, edx`. The function is a batch worker: RCX=client manager object (the one ClientFrameUpdate_AfterLoading passes), EDX=batch index. It splits the actor array at [rcx+0x128] (count [rcx+0x130]) into slices sized from [[rcx+0xF0]+0x260] * global 0x1471951A8, and per actor [rbx] calls 0x14165AA10 (validity), reads [[actor+0x88]+1] (type), calls 0x1405E06E0(actor, floats [rcx+0x3B0]/[rcx+0x3B4], ...) and vtable +0x8/+0x10. At the site RSI is about to hold the manager and R9D the batch index. The function start is reached only through jmp thunk 0x9DE7C0 (3663 0x9DDF40), whose address 0x9DCC80 (3663 0x9DC400) stores into a job record; 0x9DCC80 is called from 0x9D4F30 (3663 0x9D46B0). Not established: threading, meaning of each float, the global's name. Used by Pywel Wardrobe (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 the function is 0xA0D580 and the slice-size field is [[rcx+0xF0]+0x268] (was +0x260). On 1.0.0.3999 the `mov rsi, rcx` site moved to 0xA28775 (+0x25 in 0xA28750), but the preceding batch-index instruction shifted from `mov r9d, edx` to `mov r10d, edx`, and r9d is now overwritten by slice-size math (`[r8+0x268]`).",
+   "description": "Instruction `mov rsi, rcx` at +0x25 of function 0x9CF4B0 (3663: 0x9CEC30, +0x25), right after the prologue and `mov r9d, edx`. The function is a batch worker: RCX=client manager object (the one ClientFrameUpdate_AfterLoading passes), EDX=batch index. It splits the actor array at [rcx+0x128] (count [rcx+0x130]) into slices sized from [[rcx+0xF0]+0x260] * global 0x1471951A8, and per actor [rbx] calls 0x14165AA10 (validity), reads [[actor+0x88]+1] (type), calls 0x1405E06E0(actor, floats [rcx+0x3B0]/[rcx+0x3B4], ...) and vtable +0x8/+0x10. At the site RSI is about to hold the manager and R9D the batch index. The function start is reached only through jmp thunk 0x9DE7C0 (3663 0x9DDF40), whose address 0x9DCC80 (3663 0x9DC400) stores into a job record; 0x9DCC80 is called from 0x9D4F30 (3663 0x9D46B0). Not established: threading, meaning of each float, the global's name. Used by Pywel Wardrobe (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 the function is 0xA0D580 and the slice-size field is [[rcx+0xF0]+0x268] (was +0x260). On 1.0.0.3999 the `mov rsi, rcx` site moved to 0xA28775 (+0x25 in 0xA28750), but the preceding batch-index instruction shifted from `mov r9d, edx` to `mov r10d, edx`, and r9d is now overwritten by slice-size math (`[r8+0x268]`). From 1.0.0.3999 on, use ClientFrameUpdate::UpdateActorBatch_SiteR10 (6422).",
    "credit": {
     "found_by": "mod",
     "unnamed": true
@@ -401032,10 +401062,16 @@
      "value": "0xA0D5A5",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "changed-meaning"
+    "1.0.0.3999": {
+     "value": "0x0",
+     "status": "adapted",
+     "adapter": {
+      "target_id": 6422,
+      "target_name": "ClientFrameUpdate::UpdateActorBatch_SiteR10",
+      "kind": "reg_alias",
+      "checked": false
+     }
+    }
    }
   },
   {
@@ -406174,7 +406210,10 @@
     "1.0.0.3576": null,
     "1.0.0.3663": null,
     "1.0.0.3732": null,
-    "1.0.0.3840": null,
+    "1.0.0.3840": {
+     "value": "0x43C9570",
+     "status": "resolved"
+    },
     "1.0.0.3850": {
      "value": "0x43C9480",
      "status": "resolved"
@@ -423059,6 +423098,460 @@
     },
     "1.0.0.3999": {
      "value": "0x146AE04",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6421,
+   "name": "Appearance::BuildPartInOutEx",
+   "cpp": "cdal::ids::Appearance::BuildPartInOutEx",
+   "c": "CDAL_ID_Appearance_BuildPartInOutEx",
+   "kind": "function",
+   "area": "appearance_mapping",
+   "retired": false,
+   "description": "Five-argument successor of Appearance::BuildPartInOut (601) from 1.0.0.3840 on: bool fn(void* visibility_ctx RCX, const uint32_t* part_key RDX, uint8_t skip_equip_loop R8B, void* transition_storage R9, uint8_t* out_flag [entry_RSP+0x28]), returning bool in AL. Passing R8B = 0 preserves the 1.0.0.3732 equipment-alternative loop path; nonzero R8B skips that loop and returns true at once. Stack argument 5 ([entry_RSP+0x28], read via [rbp+0x7F]) receives the output byte. Checked offline by two independent disassembly runs on 1.0.0.3840 (0xBE6540), 1.0.0.3850 (0xBE6540), and 1.0.0.3999 (0xC05EB0); not yet hook-tested in game.",
+   "game_code": {
+    "signature": 0,
+    "how": "Five-argument prologue saving r9 (storage), r8b (skip flag), rdx (part key), and rcx (visibility ctx) followed by loading [rcx+0x88], [rax+0x220], and testing byte [rcx+0x15]==1.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "4C 89 4C 24 20 44 88 44 24 18 48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC 88 00 00 00 4D 8B F9 4C 8B E2 48 8B F9 48 8B 81 88 00 00 00 48 8B 88 20 02 00 00",
+     "ops": []
+    },
+    {
+     "pattern": "48 8B 81 88 00 00 00 48 8B 88 20 02 00 00 48 85 C9 0F 84 ?? ?? ?? ?? 80 79 15 01",
+     "ops": [
+      "func_start",
+      "expect 4C 89 4C 24 20 44 88 44 24 18 48 89 54 24 10 48 89 4C 24 08"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0xBE6540",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0xBE6540",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0xC05EB0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6422,
+   "name": "ClientFrameUpdate::UpdateActorBatch_SiteR10",
+   "cpp": "cdal::ids::ClientFrameUpdate::UpdateActorBatch_SiteR10",
+   "c": "CDAL_ID_ClientFrameUpdate_UpdateActorBatch_SiteR10",
+   "kind": "code",
+   "area": "mod_gaps",
+   "retired": false,
+   "description": "Code ID, 1.0.0.3999 and later: instruction mov rsi, rcx at +0x25 of the client actor batch worker (0xA28750 on 1.0.0.3999), immediately after mov r10d, edx. At the site RCX holds the client manager (about to be copied into RSI) and R10D holds the batch index (moved from R9D on 1.0.0.3850). Replaces ClientFrameUpdate::UpdateActorBatch_Site (6090) on 1.0.0.3999 (PF-120). Checked offline by two independent disassembly runs on 1.0.0.3999; not yet hook-tested in game.",
+   "game_code": {
+    "signature": 0,
+    "how": "mov rsi, rcx at +0x25 of the actor batch worker (0xA28750 on 1.0.0.3999) right after mov r10d, edx and before loading [rcx+0x130] and [rcx+0xF0].",
+    "checked_builds": [
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "44 8B D2 48 8B F1 44 8B 99 30 01 00 00 4C 8B 81 F0 00 00 00 49 8B 80 28 2D 04 00 44 8B 48 28",
+     "ops": [
+      "add 3",
+      "expect 48 8B F1 44 8B 99 30 01 00 00"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0xA28775",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6423,
+   "name": "pa::CommonSequencerStage_StageChartProcessor::Slot1_Ex",
+   "cpp": "cdal::ids::pa::CommonSequencerStage_StageChartProcessor::Slot1_Ex",
+   "c": "CDAL_ID_pa_CommonSequencerStage_StageChartProcessor_Slot1_Ex",
+   "kind": "function",
+   "area": "nexus_gap_review",
+   "retired": false,
+   "description": "Three-argument successor of pa::CommonSequencerStage_StageChartProcessor::Slot1 (4077) on 1.0.0.3999 and later: void fn(void* processor RCX, void* optional_context RDX, uint8_t mode R8B). Slot 1 (+0x08) of the StageChartProcessor vtables (0x5EDA920 and 0x60DAB00 on 1.0.0.3999; RTTI stripped on 1.0.0.3999). When RDX is null, both uses of R13 are safely null-checked and skipped; R8B carries the same byte mode that DL held on 1.0.0.3850 and earlier. Checked offline by two independent disassembly runs on 1.0.0.3999 (0x23504B0); not yet hook-tested in game.",
+   "game_code": {
+    "signature": 0,
+    "how": "Slot 1 (+0x08) of the StageChartProcessor vtables on 1.0.0.3999: saves r8b to [rsp+0x18], moves rdx to r13 and rcx to rsi, and acquires the scope from [rcx+0x10].",
+    "checked_builds": [
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "44 88 44 24 18 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4C 8B EA 48 8B F1 33 DB 44 8B F3 89 5C 24 ?? 48 8D 55 ?? 48 8B 49 10 E8",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x23504B0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6424,
+   "name": "StatusInfo::Lookup",
+   "cpp": "cdal::ids::StatusInfo::Lookup",
+   "c": "CDAL_ID_StatusInfo_Lookup",
+   "kind": "function",
+   "area": "stats_mapping",
+   "retired": false,
+   "description": "Win64 function entry: looks up a StatusInfo definition row on 2.06+ builds (replaces StatusInfo::LookupByKey 290). ABI: const void* __fastcall(const void* manager_rcx, uint32_t row_edx), where manager_rcx is dereferenced from StatusInfo::sTable (291) and row_edx is a zero-extended 32-bit row ordinal (value in 0..0xFFFF; entry bounds-checks full 32-bit EDX against [rcx+0x20], so pass uint32_t rather than an unextended uint16_t). Indexes 0x30-byte entries at [rcx+0x18] and returns the cached row pointer or null when out of range or unloaded. Thread safety outside game read contexts is unestablished. Checked offline by two independent disassembly runs on 1.0.0.3840 (0x3EA930), 1.0.0.3850 (0x3EA930), and 1.0.0.3999 (0x3F1340); not yet hook-tested in game.",
+   "game_code": {
+    "signature": 0,
+    "how": "Dominant direct callee (512 calls on 1.0.0.3999) after loading StatusInfo::sTable (291) into RCX; bounds-checks EDX against [rcx+0x20] and indexes 0x30-byte entries at [rcx+0x18].",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 48 8B 9D 80 02 00 00",
+     "ops": [
+      "add 7",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x3EA930",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x3EA930",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x3F1340",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6425,
+   "name": "StoreInfo::Lookup",
+   "cpp": "cdal::ids::StoreInfo::Lookup",
+   "c": "CDAL_ID_StoreInfo_Lookup",
+   "kind": "function",
+   "area": "character_editor",
+   "retired": false,
+   "description": "Win64 function entry: looks up a StoreInfo definition row on 2.06+ builds (replaces StoreInfo::GetByRow 3397). ABI: const void* __fastcall(const void* manager_rcx, uint32_t row_edx), where manager_rcx is dereferenced from StoreInfoManager::sInstance (3766) and row_edx is a zero-extended 32-bit row ordinal (value in 0..0xFFFF; entry bounds-checks full 32-bit EDX against [rcx+0x20]). Indexes 0x30-byte entries at [rcx+0x18] and returns the cached row pointer or null when out of range or unloaded. Thread safety outside game read contexts is unestablished. Checked offline by two independent disassembly runs on 1.0.0.3840 (0x7A6A20), 1.0.0.3850 (0x7A6A20), and 1.0.0.3999 (0x7C1860); not yet hook-tested in game.",
+   "game_code": {
+    "signature": 0,
+    "how": "Dominant direct callee (262 calls on 1.0.0.3999) after loading StoreInfoManager::sInstance (3766) into RCX; bounds-checks EDX against [rcx+0x20] and indexes 0x30-byte entries at [rcx+0x18].",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 41 8B CC",
+     "ops": [
+      "add 7",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x7A6A20",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x7A6A20",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x7C1860",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6426,
+   "name": "BuffInfo::Lookup",
+   "cpp": "cdal::ids::BuffInfo::Lookup",
+   "c": "CDAL_ID_BuffInfo_Lookup",
+   "kind": "function",
+   "area": "character_editor",
+   "retired": false,
+   "description": "Win64 function entry: looks up a BuffInfo definition row on 2.06+ builds (replaces BuffInfo::GetByRow 3398). ABI: const void* __fastcall(const void* manager_rcx, uint32_t row_edx), where manager_rcx is dereferenced from BuffInfoManager::sInstance (4275) and row_edx is a zero-extended 32-bit row ordinal (value in 0..0xFFFF; entry bounds-checks full 32-bit EDX against [rcx+0x20]). Indexes 0x30-byte entries at [rcx+0x18] and returns the cached row pointer or null when out of range or unloaded. Thread safety outside game read contexts is unestablished. Checked offline by two independent disassembly runs on 1.0.0.3840 (0x7A6B70), 1.0.0.3850 (0x7A6B70), and 1.0.0.3999 (0x7C19B0); not yet hook-tested in game.",
+   "game_code": {
+    "signature": 0,
+    "how": "Dominant direct callee (139 calls on 1.0.0.3999) after loading BuffInfoManager::sInstance (4275) into RCX; bounds-checks EDX against [rcx+0x20] and indexes 0x30-byte entries at [rcx+0x18].",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 4C 8B 69 20",
+     "ops": [
+      "add 7",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x7A6B70",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x7A6B70",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x7C19B0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6427,
+   "name": "SubLevelDefinition::Lookup",
+   "cpp": "cdal::ids::SubLevelDefinition::Lookup",
+   "c": "CDAL_ID_SubLevelDefinition_Lookup",
+   "kind": "function",
+   "area": "companion_progress_rules",
+   "retired": false,
+   "description": "Win64 function entry: looks up a SubLevelDefinition row on 2.06+ builds (replaces SubLevelDefinition::GetByOrdinal 1625). ABI: const void* __fastcall(const void* manager_rcx, uint32_t row_edx), where manager_rcx is dereferenced from SubLevelDefinitionManager::sInstance (1626) and row_edx is a zero-extended 32-bit row ordinal (value in 0..0xFFFF; entry bounds-checks full 32-bit EDX against [rcx+0x20]). Indexes 0x30-byte entries at [rcx+0x18] and returns the cached row pointer or null when out of range or unloaded. Thread safety outside game read contexts is unestablished. Checked offline by two independent disassembly runs on 1.0.0.3840 (0x536430), 1.0.0.3850 (0x536430), and 1.0.0.3999 (0x54C370); not yet hook-tested in game.",
+   "game_code": {
+    "signature": 0,
+    "how": "Dominant direct callee (211 calls on 1.0.0.3999) after loading SubLevelDefinitionManager::sInstance (1626) into RCX; bounds-checks EDX against [rcx+0x20] and indexes 0x30-byte entries at [rcx+0x18].",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 4C 63 69 24",
+     "ops": [
+      "add 7",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x536430",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x536430",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x54C370",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6428,
+   "name": "EquipGroupInfo::Lookup",
+   "cpp": "cdal::ids::EquipGroupInfo::Lookup",
+   "c": "CDAL_ID_EquipGroupInfo_Lookup",
+   "kind": "function",
+   "area": "character_editor",
+   "retired": false,
+   "description": "Win64 function entry: looks up an EquipGroupInfo definition row on 2.06+ builds (replaces EquipSlotInfo::GetByRow 3392). ABI: const void* __fastcall(const void* manager_rcx, uint32_t row_edx), where manager_rcx is dereferenced from EquipGroupInfoManager::sInstance (97) and row_edx is a zero-extended 32-bit row ordinal (value in 0..0xFFFF; entry bounds-checks full 32-bit EDX against [rcx+0x20]). Indexes 0x30-byte entries at [rcx+0x18] and returns the cached row pointer or null when out of range or unloaded. Thread safety outside game read contexts is unestablished. Checked offline by two independent disassembly runs on 1.0.0.3840 (0x567BE0), 1.0.0.3850 (0x567BE0), and 1.0.0.3999 (0x57E0A0); not yet hook-tested in game.",
+   "game_code": {
+    "signature": 0,
+    "how": "Dominant direct callee (246 calls on 1.0.0.3999) after loading EquipGroupInfoManager::sInstance (97) into RCX; bounds-checks EDX against [rcx+0x20] and indexes 0x30-byte entries at [rcx+0x18].",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B7 6C 24 70",
+     "ops": [
+      "add 7",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x567BE0",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x567BE0",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x57E0A0",
      "status": "resolved"
     }
    }

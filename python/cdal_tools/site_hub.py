@@ -406,6 +406,11 @@ tbody tr:hover td { background: var(--side); }
 .id-tag-local:hover, .id-tag-pub:hover { border-color: var(--accent); }
 .drawer-track-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
 .drawer-pub-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 12px; color: var(--muted); }
+.drawer-rel-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); font-size: 12px; color: var(--muted); }
+.drawer-rel-box.adapted { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.drawer-rel-box.replaced { border-color: color-mix(in srgb, var(--warn) 38%, var(--line)); }
+.jump-id-btn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); font-size: 11.5px; cursor: pointer; font-family: inherit; }
+.jump-id-btn:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .build-hist-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .build-hist-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); font-size: 11.5px; }
 @media (max-width: 680px) { .tracker-form-grid { grid-template-columns: 1fr; } }
@@ -2105,20 +2110,24 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
   function summarizeNames(names, build, prevBuild) {
     var vals = build ? (build.values || []) : [];
     var prevVals = prevBuild ? (prevBuild.values || []) : null;
-    var s = { total: names.length, resolved: 0, quarantined: 0, changed: 0, missing: 0, unknown: 0, lostVsPrev: 0, recoveredVsPrev: 0 };
+    var s = { total: names.length, resolved: 0, adapted: 0, quarantined: 0, changed: 0, missing: 0, unknown: 0, lostVsPrev: 0, recoveredVsPrev: 0 };
     for (var i = 0; i < names.length; i++) {
       var idx = idIndexByName[names[i]];
       if (idx === undefined) { s.unknown++; continue; }
       var v = vals[idx] || [null, "not-found"];
+      var curOk = v[0] !== null || v[1] === "adapted";
+      var prevOk = prevVals && prevVals[idx] && (prevVals[idx][0] !== null || prevVals[idx][1] === "adapted");
       if (v[0] !== null) {
         s.resolved++;
-        if (prevVals && (!prevVals[idx] || prevVals[idx][0] === null)) s.recoveredVsPrev++;
+      } else if (v[1] === "adapted") {
+        s.adapted++;
       } else {
         if (v[1] === "quarantined") s.quarantined++;
         else if (v[1] === "changed-meaning") s.changed++;
         else s.missing++;
-        if (prevVals && prevVals[idx] && prevVals[idx][0] !== null) s.lostVsPrev++;
       }
+      if (curOk && prevVals && !prevOk) s.recoveredVsPrev++;
+      if (!curOk && prevOk) s.lostVsPrev++;
     }
     return s;
   }
@@ -2189,6 +2198,7 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
     var pills = [];
     if (st.total > 0) {
       pills.push('<span class="badge ok">' + st.resolved + ' resolved</span>');
+      if (st.adapted) pills.push('<span class="badge accent">' + st.adapted + ' adapted</span>');
       if (st.quarantined) pills.push('<button type="button" class="badge warn tracker-stat-btn" data-jump-miss="1">' + st.quarantined + ' quarantined</button>');
       if (st.changed) pills.push('<button type="button" class="badge fail tracker-stat-btn" data-jump-miss="1">' + st.changed + ' changed meaning</button>');
       if (st.missing) pills.push('<button type="button" class="badge warn tracker-stat-btn" data-jump-miss="1">' + st.missing + ' missing</button>');
@@ -2253,13 +2263,15 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
       modChipsEl.innerHTML = state.mods.map(function (m) {
         var ids = idsForLocalMod(m);
         var ms = summarizeNames(ids, build, null);
-        var dotCls = !ids.length ? "" : (ms.changed > 0 || (ms.resolved === 0 && ms.total > 0) ? "fail" : (ms.resolved === ms.total ? "ok" : "warn"));
+        var avail = ms.resolved + ms.adapted;
+        var dotCls = !ids.length ? "" : (ms.changed > 0 || (avail === 0 && ms.total > 0) ? "fail" : (avail === ms.total ? "ok" : "warn"));
         var pressed = modEl.value === "local:" + m ? "true" : "false";
+        var tip = avail + ' / ' + ms.total + ' available on ' + (build.build || 'build') + (ms.adapted ? ' (' + ms.adapted + ' adapted)' : '');
         return '<span class="mod-chip" role="button" tabindex="0" data-modchip="' + esc(m) + '" aria-pressed="' + pressed + '" title="' +
-          esc(ms.resolved + ' / ' + ms.total + ' resolved on ' + (build.build || 'build')) + '">' +
+          esc(tip) + '">' +
           '<span class="mod-dot ' + dotCls + '"></span>' +
           '<span>' + esc(m) + '</span>' +
-          '<span class="num" style="color:var(--muted)">' + ms.resolved + '/' + ms.total + '</span>' +
+          '<span class="num" style="color:var(--muted)">' + avail + '/' + ms.total + '</span>' +
           '<button type="button" class="mod-chip-del" data-delmod="' + esc(m) + '" title="Remove local mod label" aria-label="Remove ' + esc(m) + '">&times;</button>' +
         '</span>';
       }).join("");
@@ -2288,7 +2300,8 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
     if (sharedWatch && shareBannerEl && shareInfoEl) {
       var sws = summarizeNames(sharedWatch.names, build, prev);
       shareInfoEl.innerHTML = '<strong>Shared watchlist: ' + esc(sharedWatch.label) + '</strong> &middot; ' +
-        '<span class="num">' + sws.resolved + ' / ' + sws.total + '</span> resolved on <code>' + esc(build.build) + '</code>' +
+        '<span class="num">' + (sws.resolved + sws.adapted) + ' / ' + sws.total + '</span> available on <code>' + esc(build.build) + '</code>' +
+        (sws.adapted ? ' &middot; ' + sws.adapted + ' adapted' : '') +
         (sws.quarantined ? ' &middot; ' + sws.quarantined + ' quarantined' : '') +
         (sws.changed ? ' &middot; ' + sws.changed + ' changed meaning' : '') +
         (sws.missing ? ' &middot; ' + sws.missing + ' missing' : '');
@@ -2528,7 +2541,7 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
       var v = vals[i] || [null, "not-found"];
       var addr = v[0], st = v[1];
       if (kind && idKind !== kind) continue;
-      if (miss && addr !== null) continue;
+      if (miss && (addr !== null || st === "adapted")) continue;
       if (trackedOnly && !isTracked(idName)) continue;
       if (modVal === "__shared__") {
         if (!sharedWatch || !sharedWatch.nameSet[idName]) continue;
@@ -2580,8 +2593,11 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
     return { cpp: cpp, lua: lua };
   }
 
-  function renderDrawer(r, rowIndex) {
-    var idNum = r[0], name = r[1], dataIdx = r[5];
+  function renderDrawer(r, rowIndex, build) {
+    var idNum = r[0], name = r[1], curStatus = r[4], dataIdx = r[5];
+    var curBuild = build || activeBuild();
+    var adp = curBuild.adapters ? curBuild.adapters[String(idNum)] : null;
+    var rep = curBuild.replacements ? curBuild.replacements[String(idNum)] : null;
     var tracked = isTracked(name);
     var localTags = tracked ? state.items[name].mods : [];
     var showPub = Boolean(pubToggleEl && pubToggleEl.checked);
@@ -2603,9 +2619,30 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
       }).join("") + '</div>';
     }
 
+    var relHtml = "";
+    if (adp) {
+      relHtml = '<div class="drawer-rel-box adapted">' +
+        '<strong>Contract adapter' + (adp.kind ? ' (<code>' + esc(adp.kind) + '</code>)' : '') + ':</strong>' +
+        '<span>Redirects on <code>' + esc(curBuild.build) + '</code> to</span>' +
+        '<button type="button" class="jump-id-btn" data-jump-id="' + adp.target + '"><code>' + esc(adp.name) + '</code> (ID ' + adp.target + ')</button>' +
+        '<span>' + (adp.reason ? esc(adp.reason) + ' ' : '') + '(handled automatically by an updated <code>cdal.dll</code>).</span>' +
+      '</div>';
+    } else if (rep) {
+      relHtml = '<div class="drawer-rel-box replaced">' +
+        '<strong>Replacement ID:</strong>' +
+        '<button type="button" class="jump-id-btn" data-jump-id="' + rep.target + '"><code>' + esc(rep.name) + '</code> (ID ' + rep.target + ')</button>' +
+        '<span>(' + (rep.available ? 'available on ' : 'also unavailable on ') + esc(curBuild.build) + '; new contracts use a new ID and name).</span>' +
+      '</div>';
+    } else if (curStatus === "changed-meaning") {
+      relHtml = '<div class="drawer-rel-box replaced">' +
+        '<strong>Changed meaning:</strong>' +
+        '<span>The game changed what this place does on <code>' + esc(curBuild.build) + '</code>, and no replacement ID is linked yet. New contracts always get a new ID number and a different name.</span>' +
+      '</div>';
+    }
+
     var histHtml = data.builds.slice(0, 5).map(function (b) {
       var bv = (b.values && b.values[dataIdx]) ? b.values[dataIdx] : [null, "not-found"];
-      var cls = bv[0] !== null ? "ok" : (bv[1] === "changed-meaning" ? "fail" : "warn");
+      var cls = bv[0] !== null ? "ok" : (bv[1] === "adapted" ? "accent" : (bv[1] === "changed-meaning" ? "fail" : "warn"));
       var stText = bv[0] !== null ? ("0x" + bv[0]) : bv[1];
       return '<span class="build-hist-pill"><strong>' + esc(b.game_version || b.build) + '</strong><code>' + esc(b.build) + '</code><span class="badge ' + cls + '">' + esc(stText) + '</span></span>';
     }).join("");
@@ -2621,6 +2658,7 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
         "</form>" +
       "</div>" +
       pubHtml +
+      relHtml +
       "<div class='build-hist-strip'>" + histHtml + "</div>" +
       "<div class='grid-2' style='margin-bottom:0'>" +
         "<div class='code-box' style='margin-top:0'><div class='code-top'><div class='code-top-left'><span class='lang-pill'>C++</span><span>Feature guard &amp; hook</span></div><button type='button' class='cp-snip' data-lang='cpp' data-idx='" + rowIndex + "'>Copy</button></div><pre>" + window.cdalHighlight(snips.cpp, "cpp") + "</pre></div>" +
@@ -2634,6 +2672,8 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
     var rows = res.rows;
     var show = rows.slice(0, limit);
     var showPub = Boolean(pubToggleEl && pubToggleEl.checked);
+    var buildAdapters = res.build.adapters || {};
+    var buildReps = res.build.replacements || {};
     var html = [];
     for (var i = 0; i < show.length; i++) {
       var r = show[i];
@@ -2654,8 +2694,19 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
         '</div>';
       }
 
-      var badgeCls = st === "verified" || st === "found" ? "ok" : (st === "changed-meaning" ? "fail" : "warn");
-      var addrCell = addr !== null ? "<code>0x" + esc(addr) + "</code>" : '<span style="color:var(--faint)">none</span>';
+      var badgeCls = st === "verified" || st === "found" ? "ok" : (st === "adapted" ? "accent" : (st === "changed-meaning" ? "fail" : "warn"));
+      var adp = buildAdapters[String(idNum)];
+      var rep = buildReps[String(idNum)];
+      var addrCell;
+      if (addr !== null) {
+        addrCell = "<code>0x" + esc(addr) + "</code>";
+      } else if (st === "adapted" && adp) {
+        addrCell = "<button type='button' class='jump-id-btn' data-jump-id='" + adp.target + "' title='Jump to adapter target " + esc(adp.name) + "'>via ID " + adp.target + "</button>";
+      } else if (st === "changed-meaning" && rep) {
+        addrCell = "<span style='color:var(--faint)'>none</span> <button type='button' class='jump-id-btn' data-jump-id='" + rep.target + "' title='Jump to replacement " + esc(rep.name) + "'>use ID " + rep.target + "</button>";
+      } else {
+        addrCell = '<span style="color:var(--faint)">none</span>';
+      }
       html.push(
         "<tr class='clickable-row' data-idrow='" + idNum + "'>" +
           "<td class='track-col'><button type='button' class='track-btn' data-track='" + esc(idName) + "' aria-pressed='" + (tracked ? "true" : "false") + "' aria-label='" + (tracked ? "Untrack " : "Track ") + esc(idName) + "' title='" + (tracked ? "Untrack ID" : "Track ID locally") + "'>" + (tracked ? "&#9733;" : "&#9734;") + "</button></td>" +
@@ -2666,7 +2717,7 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
           "<td><span class='badge " + badgeCls + "'>" + esc(st === "quarantined" ? "quarantined (under review)" : st) + "</span></td>" +
         "</tr>"
       );
-      if (expandedId === idNum) html.push(renderDrawer(r, i));
+      if (expandedId === idNum) html.push(renderDrawer(r, i, res.build));
     }
     tbody.innerHTML = html.join("") || "<tr><td colspan='6' style='color:var(--muted)'>No matching IDs.</td></tr>";
 
@@ -2731,6 +2782,23 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
         if (!r) return;
         var snips = makeSnippets(r);
         window.cdalCopyText(btn, btn.getAttribute("data-lang") === "cpp" ? snips.cpp : snips.lua);
+      });
+    });
+    tbody.querySelectorAll("[data-jump-id]").forEach(function (btn) {
+      btn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        var tid = Number(btn.getAttribute("data-jump-id"));
+        if (!tid) return;
+        qEl.value = String(tid);
+        kEl.value = "";
+        syncChips();
+        mEl.checked = false;
+        trackedOnly = false;
+        modEl.value = "";
+        expandedId = tid;
+        refreshAll(true);
+        var targetRow = tbody.querySelector("[data-idrow='" + tid + "']");
+        if (targetRow && targetRow.scrollIntoView) targetRow.scrollIntoView({ block: "center" });
       });
     });
     statusEl.textContent = "Showing " + show.length.toLocaleString() + " of " + rows.length.toLocaleString() +
@@ -3001,6 +3069,8 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
 
   document.getElementById("export-json").addEventListener("click", function () {
     var res = filteredRows();
+    var buildAdapters = res.build.adapters || {};
+    var buildReps = res.build.replacements || {};
     var payload = {
       build: res.build.build,
       game_version: res.build.game_version,
@@ -3008,7 +3078,12 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
       size_of_image: res.build.size_of_image,
       exe_sha256: res.build.exe_sha256,
       ids: res.rows.map(function (r) {
-        return { id: r[0], name: r[1], kind: r[2], address: r[3] ? "0x" + r[3] : null, status: r[4] };
+        var obj = { id: r[0], name: r[1], kind: r[2], address: r[3] ? "0x" + r[3] : null, status: r[4] };
+        var adp = buildAdapters[String(r[0])];
+        var rep = buildReps[String(r[0])];
+        if (adp) obj.adapted_to = { id: adp.target, name: adp.name, kind: adp.kind };
+        if (rep) obj.replaced_by = { id: rep.target, name: rep.name, available: rep.available };
+        return obj;
       })
     };
     download("cdal-ids-" + (res.build.build || "empty") + ".json", "application/json", JSON.stringify(payload, null, 2));

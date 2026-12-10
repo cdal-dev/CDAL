@@ -712,7 +712,7 @@
       "id": 4077,
       "name": "pa::CommonSequencerStage_StageChartProcessor::Slot1",
       "kind": "function",
-      "description": "Address-only: the two research runs agree on the address and on the argument use below, not on what the function is for. RCX is the chart processor and DL a byte mode copied at entry. It obtains a scope from the object at processor +0x10 and follows the scoped actor/context to update chart state. The 3663 body uses a nested object at [[scoped+0xA0]+0xD8] and calls its virtual +0xC0 with EDX 4 and R8D 0x10. It releases the scopes on exit. No usable scalar return is established and the mode enumeration is unconfirmed. Checked by offline disassembly on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address; where their readings differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999 the same vtable slot 0x23504B0 (called by 0x712E30) changed its parameter contract from (RCX=processor, DL=byte_mode) to (RCX=processor, RDX=object_ptr, R8B=byte_mode) and calls [r13+0x40].",
+      "description": "Address-only: the two research runs agree on the address and on the argument use below, not on what the function is for. RCX is the chart processor and DL a byte mode copied at entry. It obtains a scope from the object at processor +0x10 and follows the scoped actor/context to update chart state. The 3663 body uses a nested object at [[scoped+0xA0]+0xD8] and calls its virtual +0xC0 with EDX 4 and R8D 0x10. It releases the scopes on exit. No usable scalar return is established and the mode enumeration is unconfirmed. Checked by offline disassembly on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address; where their readings differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999 the same vtable slot 0x23504B0 (called by 0x712E30) changed its parameter contract from (RCX=processor, DL=byte_mode) to (RCX=processor, RDX=object_ptr, R8B=byte_mode) and calls [r13+0x40]. From 1.0.0.3999 on, use pa::CommonSequencerStage_StageChartProcessor::Slot1_Ex (6423).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -1282,6 +1282,32 @@
           "1.0.0.3732"
         ],
         "agreed_runs": 2
+      }
+    },
+    {
+      "id": 6423,
+      "name": "pa::CommonSequencerStage_StageChartProcessor::Slot1_Ex",
+      "kind": "function",
+      "description": "Three-argument successor of pa::CommonSequencerStage_StageChartProcessor::Slot1 (4077) on 1.0.0.3999 and later: void fn(void* processor RCX, void* optional_context RDX, uint8_t mode R8B). Slot 1 (+0x08) of the StageChartProcessor vtables (0x5EDA920 and 0x60DAB00 on 1.0.0.3999; RTTI stripped on 1.0.0.3999). When RDX is null, both uses of R13 are safely null-checked and skipped; R8B carries the same byte mode that DL held on 1.0.0.3850 and earlier. Checked offline by two independent disassembly runs on 1.0.0.3999 (0x23504B0); not yet hook-tested in game.",
+      "seen_in": "1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "44 88 44 24 18 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4C 8B EA 48 8B F1 33 DB 44 8B F3 89 5C 24 ?? 48 8D 55 ?? 48 8B 49 10 E8",
+          "ops": [],
+          "source": "CDAL, from the game's own code on 1.0.0.3999 (two independent offline disassembly runs agreed)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Slot 1 (+0x08) of the StageChartProcessor vtables on 1.0.0.3999: saves r8b to [rsp+0x18], moves rdx to r13 and rcx to rsi, and acquires the scope from [rcx+0x10].",
+        "checked_builds": [
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
       }
     }
   ]

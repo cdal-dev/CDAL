@@ -67,14 +67,22 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the row-count getter in slot 12 (mov eax, [rcx+N]; ret), shared by every definition manager"
         }
       ],
-      "game_code": {"signature": 5, "how": "Slot 12 (+0x60) of pa::ItemInfoManager's vtable, shared by every definition manager, is mov eax, [rcx+N]; ret, the u32 row count (N = 0x28 on 1.0.0.3732, 0x20 on 1.0.0.3840).", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 5,
+        "how": "Slot 12 (+0x60) of pa::ItemInfoManager's vtable, shared by every definition manager, is mov eax, [rcx+N]; ret, the u32 row count (N = 0x28 on 1.0.0.3732, 0x20 on 1.0.0.3840).",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 451,
       "name": "DefinitionTable::CachedRows",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Pointer member +0x58 in the ItemInfo and StatusInfo tables, pointing to a capacity-bounded array of qword cached row pointers. Each index is a compact ordinal; do not compare it with the serialized u32 row key or call lazy loaders from safe Lua. Not on 1.0.0.3663 or later: the flat array became 0x18-byte entries, read through DefinitionTable::RowEntries (5689) and DefinitionEntry::Row (5690). BSX Lua treats this name in a script's needs_ids as the definition reader in whichever shape the build has.",
+      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Pointer member +0x58 in the ItemInfo and StatusInfo tables, pointing to a capacity-bounded array of qword cached row pointers. Each index is a compact ordinal; do not compare it with the serialized u32 row key or call lazy loaders from safe Lua. Not on 1.0.0.3663 or later: the flat array became 0x18-byte entries, read through DefinitionTable::RowEntries (5689) and DefinitionEntry::Row (5690). BSX Lua treats this name in a script's needs_ids as the definition reader in whichever shape the build has. From 1.0.0.3663 on, use DefinitionTable::RowEntries (5689).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
@@ -178,7 +186,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-11-30): ItemInfo::ReadDefinition _key failure string -> mov dword ptr [rsi], eax (0x0) + lea rdx, [rsi+4]"
         }
       ],
-      "game_code": {"signature": 2, "how": "The four-byte serialized reads have failure branches named 'ItemInfo의 _key를 읽어들이는데 실패했다.' and 'StatusInfo의 _key를 읽어들이는데 실패했다.'. The success paths store the DWORD to [RSI+8] in ItemInfo (3663 RVA 0x1784192, 3732 RVA 0x1785E52) and [RDI+8] in StatusInfo (3663 RVA 0x178B23D, 3732 RVA 0x178CF1D).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The four-byte serialized reads have failure branches named 'ItemInfo의 _key를 읽어들이는데 실패했다.' and 'StatusInfo의 _key를 읽어들이는데 실패했다.'. The success paths store the DWORD to [RSI+8] in ItemInfo (3663 RVA 0x1784192, 3732 RVA 0x1785E52) and [RDI+8] in StatusInfo (3663 RVA 0x178B23D, 3732 RVA 0x178CF1D).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 453,
@@ -221,7 +237,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 3, "how": "WeatherEffectScriptComponent RTTI slot 7 passes the object at [render context+0xF70] in RCX to the rain and snow getters. Each getter starts by loading the resource pointer from [RCX+0x60] (3663 RVAs 0x4142CC0/0x4142D70, 3732 RVAs 0x41471B0/0x4147260).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "WeatherEffectScriptComponent RTTI slot 7 passes the object at [render context+0xF70] in RCX to the rain and snow getters. Each getter starts by loading the resource pointer from [RCX+0x60] (3663 RVAs 0x4142CC0/0x4142D70, 3732 RVAs 0x41471B0/0x4147260).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 454,
@@ -264,7 +288,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 3, "how": "In both getters reached from WeatherEffectScriptComponent slot 7, RDX holds the resource and the non-null path dereferences the address formed by lea rax,[rdx+0x20] into R9, the base climate used to address the float (3663 RVAs 0x4142CCF/0x4142D7F, 3732 RVAs 0x41471BF/0x414726F).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "In both getters reached from WeatherEffectScriptComponent slot 7, RDX holds the resource and the non-null path dereferences the address formed by lea rax,[rdx+0x20] into R9, the base climate used to address the float (3663 RVAs 0x4142CCF/0x4142D7F, 3732 RVAs 0x41471BF/0x414726F).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 455,
@@ -307,7 +339,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 3, "how": "WeatherEffectScriptComponent slot 7 uses the return from the first precipitation getter for the effect initialized with 'fx_weather_a__rain.system.effect'. The getter forms the raw float address with lea r8,[r9+0x170] (3663 RVA 0x4142CDF, 3732 RVA 0x41471CF) and either returns the value directly or multiplies it by the attenuation factor.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "WeatherEffectScriptComponent slot 7 uses the return from the first precipitation getter for the effect initialized with 'fx_weather_a__rain.system.effect'. The getter forms the raw float address with lea r8,[r9+0x170] (3663 RVA 0x4142CDF, 3732 RVA 0x41471CF) and either returns the value directly or multiplies it by the attenuation factor.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 456,
@@ -350,14 +390,22 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 3, "how": "WeatherEffectScriptComponent slot 7 uses the second precipitation getter to drive the effect initialized with 'fx_weather_a__snow.system.effect'. The getter forms the raw float address with lea r8,[r9+0x16C] (3663 RVA 0x4142D8F, 3732 RVA 0x414727F) and either returns the value directly or multiplies it by the attenuation factor.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "WeatherEffectScriptComponent slot 7 uses the second precipitation getter to drive the effect initialized with 'fx_weather_a__snow.system.effect'. The getter forms the raw float address with lea r8,[r9+0x16C] (3663 RVA 0x4142D8F, 3732 RVA 0x414727F) and either returns the value directly or multiplies it by the attenuation factor.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 457,
       "name": "DefinitionRow::InternalName",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Internal narrow-name holder pointer shared by cached ItemInfo and StatusInfo rows: +8 on 2976, +0 later. Dereference the member once to a holder, then its first pointer to NUL-terminated bytes; this is not localized display text. Both parsers establish the common layout. The signatures witness a name comparison after StatusInfo lookup: 2976 reads disp8; later expect guards the exact 48 8B 00 zero-displacement encoding and read u8 2 returns its zero ModRM byte, not an unrelated zero. Require the ID even when its value is zero; borrowed memory needs guarded reads and lifetime checks.",
+      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Internal narrow-name holder pointer shared by cached ItemInfo and StatusInfo rows: +8 on 2976, +0 later. Dereference the member once to a holder, then its first pointer to NUL-terminated bytes; this is not localized display text. Both parsers establish the common layout. The signatures witness a name comparison after StatusInfo lookup: 2976 reads disp8; later expect guards the exact 48 8B 00 zero-displacement encoding and read u8 2 returns its zero ModRM byte, not an unrelated zero. Require the ID even when its value is zero; borrowed memory needs guarded reads and lifetime checks. From 1.0.0.3840 on, use DefinitionRow::InternalName_Inline (6137).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
@@ -387,7 +435,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The StatusInfo lookup callers at 3663 RVA 0x104FF70 and 3732 RVA 0x1051A20 load the holder from [RAX] with 48 8B 00, load its first pointer, then compare the NUL-terminated bytes. Both the ItemInfo and StatusInfo '_stringKey' reads pass the row base to the same narrow-name parser on each build.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The StatusInfo lookup callers at 3663 RVA 0x104FF70 and 3732 RVA 0x1051A20 load the holder from [RAX] with 48 8B 00, load its first pointer, then compare the NUL-terminated bytes. Both the ItemInfo and StatusInfo '_stringKey' reads pass the row base to the same narrow-name parser on each build.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 5689,
@@ -427,7 +483,15 @@
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: ItemInfoManager (93) slot 10 (+0x50) entry-array load without RTTI (0.8+ find_in_func)"
         }
       ],
-      "game_code": {"signature": 0, "how": "ItemInfo::GetByRow (95), reached from its caller that builds the item text (95's first signature): on 2.05 it bounds the u16 ordinal by the u32 at manager+0x28, loads the entry array from manager+0x20, scales the ordinal by 3 and 8 (0x18-byte entries) and tests the row pointer at entry+0x08. The same inlined shape reads the other 120 definition tables on 1.0.0.3732, StatusInfo (291) included.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "ItemInfo::GetByRow (95), reached from its caller that builds the item text (95's first signature): on 2.05 it bounds the u16 ordinal by the u32 at manager+0x28, loads the entry array from manager+0x20, scales the ordinal by 3 and 8 (0x18-byte entries) and tests the row pointer at entry+0x08. The same inlined shape reads the other 120 definition tables on 1.0.0.3732, StatusInfo (291) included.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 5690,
@@ -467,7 +531,15 @@
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: ItemInfoManager (93) slot 10 (+0x50) row-pointer test without RTTI (0.8+ find_in_func)"
         }
       ],
-      "game_code": {"signature": 0, "how": "ItemInfo::GetByRow (95), reached from its caller that builds the item text (95's first signature): on 2.05 it bounds the u16 ordinal by the u32 at manager+0x28, loads the entry array from manager+0x20, scales the ordinal by 3 and 8 (0x18-byte entries) and tests the row pointer at entry+0x08. The same inlined shape reads the other 120 definition tables on 1.0.0.3732, StatusInfo (291) included.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "ItemInfo::GetByRow (95), reached from its caller that builds the item text (95's first signature): on 2.05 it bounds the u16 ordinal by the u32 at manager+0x28, loads the entry array from manager+0x20, scales the ordinal by 3 and 8 (0x18-byte entries) and tests the row pointer at entry+0x08. The same inlined shape reads the other 120 definition tables on 1.0.0.3732, StatusInfo (291) included.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 6137,
@@ -511,9 +583,14 @@
       "game_code": {
         "signature": 0,
         "how": "ItemInfoManager vtable slot 0 calls ~DefinitionTable, which calls Vector<DefinitionEntry>::Destroy; each iteration scales the ordinal by 3 and 16 (0x30-byte entries), frees the row holder at entry+0x20, and passes lea rcx,[rbx+0x08] to the StringStorage release helper. LoadTable (slot 4) populates the same entry+0x08 field with BinaryReader::ReadString.",
-        "checked_builds": ["1.0.0.3840"],
+        "checked_builds": [
+          "1.0.0.3840"
+        ],
         "agreed_runs": 2,
-        "tools": ["rea", "cdal disasm"]
+        "tools": [
+          "rea",
+          "cdal disasm"
+        ]
       }
     }
   ]

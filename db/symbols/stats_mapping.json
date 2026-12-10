@@ -5,7 +5,7 @@
       "name": "StatusInfo::LookupByKey",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. Lazy StatusInfo definition lookup by compact row ordinal (the historical LookupByKey name is retained), returning a borrowed row pointer in RAX, including a default row for missing keys (not a reliable null failure). ABI DIFFERS: 2976 takes RCX = pointer to u16 key; 3392/3424/3446/3460 take EDX = zero-extended key, with RCX unused by the entry. No stack arguments. May load statusinfo, allocate and populate caches. The serialized u32 _key is independent of the requested compact ordinal. Row key/name/regen/index offsets differ on 2976; see docs/research/STAT_SYSTEM.md. Do not expose native calls or lazy loading directly to scripts. On 1.0.0.3663 the entry takes RCX = pointer to the u16 compact ordinal (as on 2976), with the same table shape as ItemInfo::GetByRow there (u32 bound at +0x28, 0x18-byte entries at +0x20, row pointer at +8) and the same default-row return; it still calls a lazy loader when the entry is empty (checked offline).",
+      "description": "Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. Lazy StatusInfo definition lookup by compact row ordinal (the historical LookupByKey name is retained), returning a borrowed row pointer in RAX, including a default row for missing keys (not a reliable null failure). ABI DIFFERS: 2976 takes RCX = pointer to u16 key; 3392/3424/3446/3460 take EDX = zero-extended key, with RCX unused by the entry. No stack arguments. May load statusinfo, allocate and populate caches. The serialized u32 _key is independent of the requested compact ordinal. Row key/name/regen/index offsets differ on 2976; see docs/research/STAT_SYSTEM.md. Do not expose native calls or lazy loading directly to scripts. On 1.0.0.3663 the entry takes RCX = pointer to the u16 compact ordinal (as on 2976), with the same table shape as ItemInfo::GetByRow there (u32 bound at +0x28, 0x18-byte entries at +0x20, row pointer at +8) and the same default-row return; it still calls a lazy loader when the entry is empty (checked offline). From 1.0.0.3840 on, use StatusInfo::Lookup (6424).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
@@ -1230,6 +1230,38 @@
       "game_code": {
         "signature": 0,
         "how": "Inside StatusComponent::ApplyKeyedDelta (1002) at +0x315, find_in_func locates the call to the StatusComponent::ApplySpiritDelta (6342) thunk right before movzx r15d, al.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6424,
+      "name": "StatusInfo::Lookup",
+      "kind": "function",
+      "description": "Win64 function entry: looks up a StatusInfo definition row on 2.06+ builds (replaces StatusInfo::LookupByKey 290). ABI: const void* __fastcall(const void* manager_rcx, uint32_t row_edx), where manager_rcx is dereferenced from StatusInfo::sTable (291) and row_edx is a zero-extended 32-bit row ordinal (value in 0..0xFFFF; entry bounds-checks full 32-bit EDX against [rcx+0x20], so pass uint32_t rather than an unextended uint16_t). Indexes 0x30-byte entries at [rcx+0x18] and returns the cached row pointer or null when out of range or unloaded. Thread safety outside game read contexts is unestablished. Checked offline by two independent disassembly runs on 1.0.0.3840 (0x3EA930), 1.0.0.3850 (0x3EA930), and 1.0.0.3999 (0x3F1340); not yet hook-tested in game.",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 48 8B 9D 80 02 00 00",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's own code on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999 (caller loading StatusInfo::sTable 291 into RCX; two independent runs agreed)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Dominant direct callee (512 calls on 1.0.0.3999) after loading StatusInfo::sTable (291) into RCX; bounds-checks EDX against [rcx+0x20] and indexes 0x30-byte entries at [rcx+0x18].",
         "checked_builds": [
           "1.0.0.3840",
           "1.0.0.3850",
