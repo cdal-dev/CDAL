@@ -43,6 +43,13 @@
       "seen_in": "1.0.0.2976/3392/3424/3446/3460/3462/3479",
       "signatures": [
         {
+          "pattern": "C5 F8 2F CB 0F 86 ?? ?? ?? ?? 40 FE C6",
+          "ops": [
+            "expect C5 F8 2F CB 0F 86 ?? ?? ?? ?? 40 FE C6 40 3A 74 24 71"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "C5 F2 58 C8 C5 E2 59 DB C5 F8 2F CB 0F 96 C0 C5 78 28 44 24 30",
           "ops": [
             "add 8"
@@ -71,7 +78,7 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): signature 2 with the loop counter register left open (R15B on 1.0.0.3732, R14B on 1.0.0.3840)"
         }
       ],
-      "game_code": {"signature": 3, "how": "The vcomiss xmm1, xmm3 of the squared planar distance with the squared range, after the three vmulss and the vaddss.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {"signature": 4, "how": "The vcomiss xmm1, xmm3 of the squared planar distance with the squared range, after the three vmulss and the vaddss.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
     },
     {
       "id": 1683,

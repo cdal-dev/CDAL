@@ -86,6 +86,13 @@
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? 8B D3 E8 ?? ?? ?? ?? 48 8B 35 ?? ?? ?? ?? 48 85 C0 48 0F 45 F0",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVFieldLevelNameTableInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -146,15 +153,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {
-        "signature": 5,
-        "how": "Slot 2 of pa::FieldLevelNameTableInfoManager stores RCX directly in this RIP-relative qword on both builds. GetByRow dereferences the same slot once, reads the count at manager+0x28 and the entry array at manager+0x20, and sends cache misses to the loader that references \"FieldLevelNameTableInfo\".",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 6, "how": "Slot 2 of pa::FieldLevelNameTableInfoManager stores RCX directly in this RIP-relative qword on both builds. GetByRow dereferences the same slot once, reads the count at manager+0x28 and the entry array at manager+0x20, and sends cache misses to the loader that references \"FieldLevelNameTableInfo\".", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 1226,

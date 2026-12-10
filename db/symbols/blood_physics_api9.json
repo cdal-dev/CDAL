@@ -677,6 +677,11 @@
       "seen_in": "1.0.0.3850",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 48 89 54 24 ?? 55 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 33 F6",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVClientFrameEventCameraAnimationEffect@pa@@",
           "ops": [
             "ptr 0x08",
@@ -685,18 +690,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): vtable slot +0x08 of pa::ClientFrameEventCameraAnimationEffect"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventCameraAnimationEffect.",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 1,
-        "tools": [
-          "capstone",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventCameraAnimationEffect.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
     },
     {
       "id": 6204,
@@ -769,6 +763,14 @@
       "seen_in": "1.0.0.3850",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 38 59 53",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 08 48 89 6C 24 18 48 89 74 24 20"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVConditionData_CheckBossBattle@pa@@",
           "ops": [
             "ptr 0xA8",
@@ -779,18 +781,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): lookup call inside ConditionData_CheckBossBattle::Evaluate"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Callee at +0x13E inside RTTI-anchored ConditionData_CheckBossBattle::Evaluate (vtable +0xA8) taking CharacterStaticStatus::Table and [status_comp+0x30].",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 1,
-        "tools": [
-          "capstone",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Callee at +0x13E inside RTTI-anchored ConditionData_CheckBossBattle::Evaluate (vtable +0xA8) taking CharacterStaticStatus::Table and [status_comp+0x30].", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
     },
     {
       "id": 6207,
@@ -884,6 +875,11 @@
       "seen_in": "1.0.0.3850",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B FA 48 8B D9 E8 ?? ?? ?? ?? 84 C0 0F 85",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVServerTransformSyncActorComponent@pa@@",
           "ops": [
             "ptr 0x200",
@@ -892,18 +888,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): vtable slot +0x200 of pa::ServerTransformSyncActorComponent"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Vtable slot +0x200 of RTTI-identified pa::ServerTransformSyncActorComponent, wrapping ProcessFall (ID 6211).",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 1,
-        "tools": [
-          "capstone",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Vtable slot +0x200 of RTTI-identified pa::ServerTransformSyncActorComponent, wrapping ProcessFall (ID 6211).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
     },
     {
       "id": 6211,
@@ -1670,24 +1655,17 @@
       "seen_in": "1.0.0.3850",
       "signatures": [
         {
+          "pattern": "48 89 E0 48 89 58 08 48 89 68 10 48 89 70 18 4C 89 48 20 57 48 83 EC",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 89 E0 48 89 58 08 48 89 68 10 48 89 70 18 4C 89 48 20 57 48 83 EC 50 C5 F8 29 70 E8 C5 F8 29 78 D8 C5 F8 28 FA C5 F8 28 F1 48 89 CF 48 8D 71 08 31 ED 48 85 C9",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): entry prolog of BreakableSceneObject::TryApplyPhysicsBreakByPreset (stub 0x1A938F0)"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Target of the 5-byte jmp stub 0x1A938F0 called at 0x65A1D1; checks 0 <= threshold_xmm1 <= deltaVel_xmm2 and marks [obj+0x183]=1, [obj+0x1D0]=4.",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "capstone",
-          "cdal disasm",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Target of the 5-byte jmp stub 0x1A938F0 called at 0x65A1D1; checks 0 <= threshold_xmm1 <= deltaVel_xmm2 and marks [obj+0x183]=1, [obj+0x1D0]=4.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm", "cdal resolve"]}
     },
     {
       "id": 6237,
@@ -2459,6 +2437,11 @@
       "seen_in": "1.0.0.3850",
       "signatures": [
         {
+          "pattern": "40 53 48 83 EC ?? 48 8B 41 30 48 8B D9",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVClientCharacterControlActorComponent@pa@@",
           "ops": [
             "ptr 0x280",
@@ -2467,19 +2450,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): vtable slot +0x280 of pa::ClientCharacterControlActorComponent"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Vtable slot 80 (+0x280) of RTTI-identified pa::ClientCharacterControlActorComponent invoked by UpdateActionTime (0x2670A90).",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "capstone",
-          "cdal disasm",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Vtable slot 80 (+0x280) of RTTI-identified pa::ClientCharacterControlActorComponent invoked by UpdateActionTime (0x2670A90).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm", "cdal resolve"]}
     },
     {
       "id": 6261,
@@ -2490,6 +2461,11 @@
       "seen_in": "1.0.0.3850",
       "signatures": [
         {
+          "pattern": "48 83 EC ?? 4C 8B 81 88 00 00 00 0F B6 C2",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVServerCharacterControlActorComponent@pa@@",
           "ops": [
             "ptr 0x280",
@@ -2498,19 +2474,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): vtable slot +0x280 of pa::ServerCharacterControlActorComponent"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Vtable slot 80 (+0x280) of RTTI-identified pa::ServerCharacterControlActorComponent invoked by UpdateActionTime (0x2670A90).",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "capstone",
-          "cdal disasm",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Vtable slot 80 (+0x280) of RTTI-identified pa::ServerCharacterControlActorComponent invoked by UpdateActionTime (0x2670A90).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm", "cdal resolve"]}
     },
     {
       "id": 6262,
@@ -2521,6 +2485,11 @@
       "seen_in": "1.0.0.3850",
       "signatures": [
         {
+          "pattern": "40 53 48 83 EC ?? 48 8B 44 24 ?? 48 8B DA 4D 8B 40 08",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVClientFrameEventCameraLockOn@pa@@",
           "ops": [
             "ptr 0x08",
@@ -2529,19 +2498,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): vtable slot +0x08 of pa::ClientFrameEventCameraLockOn"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventCameraLockOn.",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "capstone",
-          "cdal disasm",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventCameraLockOn.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm", "cdal resolve"]}
     },
     {
       "id": 6263,
@@ -2583,6 +2540,11 @@
       "seen_in": "1.0.0.3850",
       "signatures": [
         {
+          "pattern": "48 8B C4 48 89 58 08 48 89 70 10 48 89 78 18 4C 89 60 20 55 41 56 41 57 48 8D 68 A9",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVClientFrameEventFollowTargetCameraEffect@pa@@",
           "ops": [
             "ptr 0x08",
@@ -2591,19 +2553,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): vtable slot +0x08 of pa::ClientFrameEventFollowTargetCameraEffect"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventFollowTargetCameraEffect.",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "capstone",
-          "cdal disasm",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventFollowTargetCameraEffect.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm", "cdal resolve"]}
     },
     {
       "id": 6265,
@@ -2614,6 +2564,13 @@
       "seen_in": "1.0.0.3850",
       "signatures": [
         {
+          "pattern": "48 8B 05 ?? ?? ?? ?? C7 02 00 00 00 00",
+          "ops": [
+            "expect 48 8B 05 ?? ?? ?? ?? C7 02 00 00 00 00 48 8B 48 38"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVClientFrameEventBlockCameraInputUntilNeutral@pa@@",
           "ops": [
             "ptr 0x08",
@@ -2622,19 +2579,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): vtable slot +0x08 of pa::ClientFrameEventBlockCameraInputUntilNeutral"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventBlockCameraInputUntilNeutral.",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "capstone",
-          "cdal disasm",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventBlockCameraInputUntilNeutral.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm", "cdal resolve"]}
     },
     {
       "id": 6266,

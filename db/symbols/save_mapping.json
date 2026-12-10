@@ -1268,6 +1268,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 05 ?? ?? ?? ?? 48 89 D3 85 C0 7E ?? FF C8 8B 1D ?? ?? ?? ?? 81 C3 14 F7 B7 76",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVTrocTrGamePlaySaveDataRepeatTimer@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1290,15 +1297,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The dword the repeat timer body loads, decrements, and sets to 10 around the sweep.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The dword the repeat timer body loads, decrements, and sets to 10 around the sweep.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 3513,

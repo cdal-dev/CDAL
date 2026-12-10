@@ -50,6 +50,11 @@
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 55 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 48 8B DA 48 8B F9",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 89 5C 24 10 48 89 6C 24 18 56 57 41 54 41 56 41 57 48 81 EC 60 02 00 00 48 8B DA 48 8B F9 48 8B 71 08 44 8B 02 48 8D 54 24 50 48 8B 0D ?? ?? ?? ?? 48 8B 49 30 E8 ?? ?? ?? ?? 90 4C 8D 25 ?? ?? ?? ?? 80 7C 24 60 00 0F 84 ?? ?? ?? ?? 48 8B 86 88 00 00 00 0F B6 50 01 8D 42 FD 83 F8 06",
           "source": "CDAL offline combat mapping; unique resolution and disassembly checked on 2976/3392/3424/3446/3460. See docs/research/COMBAT_MAPPING.md and docs/research/witnesses/COMBAT_MAPPING_WITNESSES.tsv."
         },
@@ -69,15 +74,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "AttackTargetAck::Execute calls this function at +0x316 with RCX loaded from the target actor's components+0x80 and RDX pointing to the decoded local record. The callee loads the owner from RCX+8, uses the record's u32 at +0 for actor lookup and u32 at +0x20 for the skill key, and copies the descriptor at +4 through +0x1F.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "AttackTargetAck::Execute calls this function at +0x316 with RCX loaded from the target actor's components+0x80 and RDX pointing to the decoded local record. The callee loads the owner from RCX+8, uses the record's u32 at +0 for actor lookup and u32 at +0x20 for the skill key, and copies the descriptor at +4 through +0x1F.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 382,
@@ -388,6 +385,11 @@
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
+          "pattern": "48 8B C4 48 89 58 18 4C 89 48 20 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 88",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVServerStatusActorComponent@pa@@",
           "ops": [
             "ptr 0x2f8",
@@ -409,15 +411,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "CommonStatusActorComponent::HandleDead calls status vtable+0x2F8 only when R8 supplied a source, passing that actor in RDX, reason in R8B, time in R9 and two bytes plus a record pointer on the stack. The ServerStatusActorComponent slot implementation resolves a secondary actor scope and conditionally substitutes its actor before attribution follow-ups.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "CommonStatusActorComponent::HandleDead calls status vtable+0x2F8 only when R8 supplied a source, passing that actor in RDX, reason in R8B, time in R9 and two bytes plus a record pointer on the stack. The ServerStatusActorComponent slot implementation resolves a secondary actor scope and conditionally substitutes its actor before attribution follow-ups.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 389,

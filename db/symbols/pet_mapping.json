@@ -246,6 +246,11 @@
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4D 8B F8 48 8B FA 48 8B D9 45 33 ED 4D 8B 70 18",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVTrocTrFriendlyDataListAck@pa@@",
           "ops": [
             "ptr 0x10",
@@ -268,15 +273,7 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Primary TrocTrFriendlyDataListAck slot 2 parses a variable-length list and resolves an actor scope. The actor-kind-1 branch passes the list and flags to the friendly component at table +0x140, then releases the temporary parser and list storage.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Primary TrocTrFriendlyDataListAck slot 2 parses a variable-length list and resolves an actor scope. The actor-kind-1 branch passes the list and flags to the friendly component at table +0x140, then releases the temporary parser and list storage.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 737,

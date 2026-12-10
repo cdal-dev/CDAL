@@ -209,6 +209,13 @@
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 89 4D ?? 8B 41 38 89 45 ?? 89 7C 24",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 8B F1 0F B7 DA 48 8B 09 48 83 C1 30 E8 ?? ?? ?? ?? 48 8D 4C 24 ?? 0F B7 90 A6 03 00 00",
           "ops": [
             "add 0x23",
@@ -261,15 +268,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {
-        "signature": 3,
-        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched StatusComponent::GetStatEntry and followed the call at +44 into StatusGroupInfo::GetByRow (0x725720 / 0x725390), resolving its RIP-relative table load at +8 to 0x7254000 (3732) / 0x724DE20 (3663).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 4, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched StatusComponent::GetStatEntry and followed the call at +44 into StatusGroupInfo::GetByRow (0x725720 / 0x725390), resolving its RIP-relative table load at +8 to 0x7254000 (3732) / 0x724DE20 (3663).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 3162,

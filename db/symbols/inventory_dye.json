@@ -542,6 +542,11 @@
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462",
       "signatures": [
         {
+          "pattern": "4C 89 44 24 ?? 48 89 54 24 ?? 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC ?? 49 8B F0",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC 20 01 00 00 4D 8B E0 48 8B F2",
           "ops": [],
           "source": "XeTrinityz/Trinity@70c9a00 (MIT) src/game/offsets.h:1303 kSig_DyeApplyBatch; old literal: matches none of 1.0.0.2976-1.0.0.3479, kept so mod scans recognise it"
@@ -587,15 +592,7 @@
           "1.0.0.3479"
         ]
       },
-      "game_code": {
-        "signature": 1,
-        "how": "Slot 2 of TrocTrDyeItemListByEquipSlotAck passes the actor’s component in RCX, a status slot in RDX and the decoded list in R8. The callee iterates the acknowledgement tags, finds each equipped record by its word at +0xC8, applies the dye entries and returns the status pointer.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Slot 2 of TrocTrDyeItemListByEquipSlotAck passes the actor’s component in RCX, a status slot in RDX and the decoded list in R8. The callee iterates the acknowledgement tags, finds each equipped record by its word at +0xC8, applies the dye entries and returns the status pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 822,
@@ -906,6 +903,11 @@
       },
       "signatures": [
         {
+          "pattern": "48 8B C4 48 89 58 08 48 89 70 18 66 89 50 10",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 89 5C 24 08 4C 89 44 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60 4C 8B E2 4C 8B E9 33 FF 89 7D C0 41 BE FF FF FF FF 41 0F B7 C6 66 89 45 48 BB FF FF 00 00 66 39 1A 74 ?? 0F B7 12 E8 ?? ?? ?? ??",
           "ops": [
             "add 0x42",
@@ -930,15 +932,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "The visual equipment setter passes the row in DX and checks returned AX against 0xFFFF. The callee constructs and destroys a temporary item, tries the primary lookup and takes the first u16 from the character-dependent fallback when available.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "The visual equipment setter passes the row in DX and checks returned AX against 0xFFFF. The callee constructs and destroys a temporary item, tries the primary lookup and takes the first u16 from the character-dependent fallback when available.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 1119,
@@ -1020,6 +1014,11 @@
       "seen_in": "1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
+          "pattern": "0F B7 84 24 ?? ?? ?? ?? 66 89 07 48 8D 57 04 48 8B 03 41 B8 04 00 00 00 48 8B CB FF 50 28 84 C0 75 ?? 48 8D 05",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "0F B7 84 24 80 00 00 00 66 89 07 48 8D 57 04 48 8B 03 41 B8 04 00 00 00 48 8B CB FF 50 28",
           "source": "CDAL, from the game's code alone on 1.0.0.3840 (function body matched to 1.0.0.3732 by diff-query; checked with test-sig)"
         },
@@ -1037,15 +1036,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Inside the InventoryInfo reader, this eight-byte movzx loads the successful two-byte virtual read from [RSP+0x88]. The next instruction writes AX to [RDI+0x08], and the failed read branches to the InventoryInfo._key diagnostic.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Inside the InventoryInfo reader, this eight-byte movzx loads the successful two-byte virtual read from [RSP+0x88]. The next instruction writes AX to [RDI+0x08], and the failed read branches to the InventoryInfo._key diagnostic.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 1222,

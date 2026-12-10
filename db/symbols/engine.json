@@ -506,6 +506,13 @@
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8D 3D ?? ?? ?? ?? 48 89 7D ?? C6 45 ?? 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "E8 ?? ?? ?? ?? 48 8D 48 10 E8 ?? ?? ?? ?? 48 8B C8 4C 8D 35 ?? ?? ?? ?? 4C 89 75 ?? C6 45 ?? 00",
           "ops": [
             "add 9",
@@ -543,15 +550,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {
-        "signature": 3,
-        "how": "ConditionInfoManager slot 2 writes RCX to this global and slot 3 clears it. The u16 condition row lookup loads this pointer once before checking manager+0x28.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 4, "how": "ConditionInfoManager slot 2 writes RCX to this global and slot 3 clears it. The u16 condition row lookup loads this pointer once before checking manager+0x28.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 114,
@@ -3164,6 +3163,11 @@
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 4C 89 4C 24 ?? 55 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4D 8B F9",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVPackFileResourceMap@pa@@",
           "ops": [
             "ptr 0x40",
@@ -3190,15 +3194,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {
-        "signature": 3,
-        "how": "Primary vtable slot 8 checks the supplied manager, calls a metadata-loading helper and references the Korean PAPGT load-failure diagnostic before processing group metadata.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 4, "how": "Primary vtable slot 8 checks the supplied manager, calls a metadata-loading helper and references the Korean PAPGT load-failure diagnostic before processing group metadata.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 1213,

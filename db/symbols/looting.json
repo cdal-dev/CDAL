@@ -758,6 +758,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "41 5F 41 5E 5F C3 48 01 68 08 EB",
+          "ops": [
+            "add 0x6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVCommonVaryCollectDropRateBuffProcessor@pa@@",
           "ops": [
             "ptr 0x10",
@@ -767,15 +774,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In processor slot 2, the keyed-rate vector (at [[actor+0x68]+0x20]+0x418, 16-byte entries) is scanned for key ESI; on match 'add qword ptr [rax+8], rbp' where RBP = R9 amount - R8 amount.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In processor slot 2, the keyed-rate vector (at [[actor+0x68]+0x20]+0x418, 16-byte entries) is scanned for key ESI; on match 'add qword ptr [rax+8], rbp' where RBP = R9 amount - R8 amount.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 3699,
@@ -1161,6 +1160,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 49 83 C0 18 C6 44 24 ?? 01 41 B9 01 00 00 00 48 8B D5",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVDropSetInfoManager@pa@@",
           "ops": [
             "ptr 0x18",
@@ -1179,15 +1185,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): DropSetInfoManager RTTI vtable slot 2 is 'mov [rip+x], rcx' (publishes manager), slot 3 clears the same qword.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): DropSetInfoManager RTTI vtable slot 2 is 'mov [rip+x], rcx' (publishes manager), slot 3 clears the same qword.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 3709,

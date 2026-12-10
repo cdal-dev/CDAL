@@ -1002,6 +1002,14 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 4C 8D 44 24 ?? 48 8D 95 ?? ?? ?? ?? 48 8B C8 E8 ?? ?? ?? ?? 4C 8B F8",
+          "ops": [
+            "rip 1 5",
+            "expect 48 83 EC 28 8B 11 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "E8 ?? ?? ?? ?? 33 D2 44 8B 40 60 45 85 C0 74 ?? 4C 8B 50 58 44 8B 0E",
           "ops": [
             "rip 1 5",
@@ -1037,15 +1045,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "The body reads the requested row index through RCX, checks the manager’s +0x28 count and looks up its +0x20 array of 0x18-byte entries. The miss path reaches the LevelGimmickSceneObjectInfo named loader, and callers use the returned row’s +0x58 entries and +0x60 count.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "The body reads the requested row index through RCX, checks the manager’s +0x28 count and looks up its +0x20 array of 0x18-byte entries. The miss path reaches the LevelGimmickSceneObjectInfo named loader, and callers use the returned row’s +0x58 entries and +0x60 count.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 1021,

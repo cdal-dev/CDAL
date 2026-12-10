@@ -1196,6 +1196,11 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "48 69 C8 C8 00 00 00 48 03 8D ?? ?? ?? ?? 48 8B D7",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 69 C8 C8 00 00 00 48 03 8D D0 02 00 00",
           "source": "Crimson Desert Enhanced - DLC - Inventory Editor - Trainer - Cheat Table - V11 (byte pattern, cdal request on 1.0.0.3576)"
         },
@@ -1210,15 +1215,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21); moved to find_in_func by cdal migrate-signatures, checked on 5 builds"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Anchored from the stored address (rtti): vtable of pa::TrocTrProcessDropByDeadBodyVehicleOnceTimer slot 2 calls the drop handler (call at +0x1E); at +0x23D in it is `imul rcx,rax,0xC8; add rcx,[rbp+0x2d0]; mov rdx,rdi; call` = the stride-0xC8 element copy (callee 0x266FC20/0x26720D0 copies an item). Anchor is RTTI slot, then call rip, add, expect.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Anchored from the stored address (rtti): vtable of pa::TrocTrProcessDropByDeadBodyVehicleOnceTimer slot 2 calls the drop handler (call at +0x1E); at +0x23D in it is `imul rcx,rax,0xC8; add rcx,[rbp+0x2d0]; mov rdx,rdi; call` = the stride-0xC8 element copy (callee 0x266FC20/0x26720D0 copies an item). Anchor is RTTI slot, then call rip, add, expect.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2140,
@@ -8172,6 +8169,11 @@
       "seen_in": "1.0.0.2976, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 55 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4D 8B F0 4C 8B EA",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 20 55 41 54 41 55 41 56 41 57 48 8D AC 24 E0 FE FF FF 48 81 EC 20 02 00 00 49 8B F0",
           "source": "cdal request signature on 1.0.0.3576 (from an in-game hook site)"
         },
@@ -8184,15 +8186,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Primary slot 1 of pa::ClientFrameEventPrefab points to this entry. The routine reads resource-name indexes from the R8-supplied event data and resolves them through its string tables before building the resource path.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Primary slot 1 of pa::ClientFrameEventPrefab points to this entry. The routine reads resource-name indexes from the R8-supplied event data and resolves them through its string tables before building the resource path.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2359,
@@ -11993,6 +11987,11 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "B8 FF FF 00 00 66 41 39 87 F2 00 00 00",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "B8 FF FF 00 00 66 41 39 87 58 01 00 00 0F 84",
           "source": "cdal request signature on 1.0.0.3576 (from a mod byte pattern)"
         },
@@ -12008,15 +12007,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "The pet UI initializer binds \"selector-pet-summon\" to the control at +0x1A8, and UIGamePlayControlRootPet vtable slot 115 dispatches that control to this handler. At +0x18F it loads EAX with 0xFFFF for the following comparison against word [R15+0x158] in the selected pet record.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "The pet UI initializer binds \"selector-pet-summon\" to the control at +0x1A8, and UIGamePlayControlRootPet vtable slot 115 dispatches that control to this handler. At +0x18F it loads EAX with 0xFFFF for the following comparison against word [R15+0x158] in the selected pet record.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2477,
@@ -12423,6 +12414,11 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "49 8B 4D 00 48 8B 81 20 04 00 00 80 78 18 00",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "49 8B 4D 00 48 8B 81 28 04 00 00 80 78 18 00 75 25",
           "source": "cdal request signature on 1.0.0.3576 (from a mod byte pattern)"
         },
@@ -12442,15 +12438,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Anchored from the stored address (rtti): In ApplyHpDelta (0x194B050): negative-delta branch (`test rdi sign`) loads this=[r13], then reads [rcx+0x428] and [rcx+0x3C8]. The function is called by ApplyStatDelta only when the stat key equals the HP key word [[global]+0x78]. The stored address is the first instruction of that branch (+0x1C2 on both builds; the description's +0x1C8 is from older builds). Anchor: RTTI CommonVaryDataDefinedStatNeedUnapplyBuffProcessor slot 2 -> call at +0xEC to ApplyStatDelta -> call at +0xBF to ApplyHpDelta -> add 0x1C2, expect the instruction bytes.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Anchored from the stored address (rtti): In ApplyHpDelta (0x194B050): negative-delta branch (`test rdi sign`) loads this=[r13], then reads [rcx+0x428] and [rcx+0x3C8]. The function is called by ApplyStatDelta only when the stat key equals the HP key word [[global]+0x78]. The stored address is the first instruction of that branch (+0x1C2 on both builds; the description's +0x1C8 is from older builds). Anchor: RTTI CommonVaryDataDefinedStatNeedUnapplyBuffProcessor slot 2 -> call at +0xEC to ApplyStatDelta -> call at +0xBF to ApplyHpDelta -> add 0x1C2, expect the instruction bytes.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2492,
@@ -14842,6 +14830,11 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 90 83 BF 20 01 00 00 00 0F 84 ?? ?? ?? ?? 48 8B 87 18 01 00 00 48 8B 18 48 8D 54 24 ?? 49 8B CE",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "E8 ?? ?? ?? ?? 90 83 BF 20 01 00 00 00 0F 84",
           "source": "cdal request signature on 1.0.0.3576 (from a mod byte pattern)"
         },
@@ -14851,15 +14844,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Anchored from the stored address (bytes): call 0x1644E00 at +0x167 of 0x736740 (a function with 77 callers), preceded by two calls on the same stack temp [rbp-0x10]; the stored RVA is exactly that call instruction. Bytes anchor, unique on both builds.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Anchored from the stored address (bytes): call 0x1644E00 at +0x167 of 0x736740 (a function with 77 callers), preceded by two calls on the same stack temp [rbp-0x10]; the stored RVA is exactly that call instruction. Bytes anchor, unique on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2566,
@@ -18952,6 +18937,13 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "44 8B C2 48 8B CF FF 90 50 03 00 00 48 8B CF E8 ?? ?? ?? ?? 48 8B 07 48 8B CF FF 90 28 02 00 00 48 8B CF E8 ?? ?? ?? ?? 48 8B 07 48 8B CF FF 90 E0 00 00 00 48 8B 9C 24",
+          "ops": [
+            "add 0xc"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 8B CF E8 ?? ?? ?? ?? 48 8B 07 48 8B CF FF 90 18 02 00 00 48 8B CF E8 ?? ?? ?? ?? 48 8B 07 48 8B CF FF 90 D8 00 00 00 48 8B 9C 24 E8 00 00 00",
           "source": "cdal request signature on 1.0.0.3576 (from a mod byte pattern)"
         },
@@ -18964,15 +18956,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "The only RenderAtmosphericScatteringOffscreenSkyCS reference passes the string in RDX at +0x209. At +0x1CE3 the function copies RDI into RCX before a direct call, following the virtual call through slot +0x338.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "The only RenderAtmosphericScatteringOffscreenSkyCS reference passes the string in RDX at +0x209. At +0x1CE3 the function copies RDI into RCX before a direct call, following the virtual call through slot +0x338.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2699,
@@ -19129,6 +19113,13 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 90 48 8B 4D ?? 48 8B 01 33 D2",
+          "ops": [
+            "expect E8 ?? ?? ?? ?? 90 48 8B 4D 18 48 8B 01 33 D2 FF 50 08"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVUIGamePlayControlRootWarehouse2@uiCommonScript@pa@@",
           "ops": [
             "ptr 0x440",
@@ -19165,15 +19156,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchored from the stored address (rtti): UIGamePlayControlRootWarehouse2 slot 136 (+0x440) calls (+0xE0) F8880-type helper, whose +0x90 call goes to the callee of the ID; call at callee+0x438 (expect lea rcx,[rbp+0x80] before). The callee has 2 callers; the other (slot 115, HandleControlInput) drifts between builds (+0x4F6/+0x4E0) so the stable one is used",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Anchored from the stored address (rtti): UIGamePlayControlRootWarehouse2 slot 136 (+0x440) calls (+0xE0) F8880-type helper, whose +0x90 call goes to the callee of the ID; call at callee+0x438 (expect lea rcx,[rbp+0x80] before). The callee has 2 callers; the other (slot 115, HandleControlInput) drifts between builds (+0x4F6/+0x4E0) so the stable one is used", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2704,
@@ -20199,6 +20182,11 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 55 56 57 41 56 41 57 48 8B EC 48 83 EC ?? 48 8B 01 48 8B DA",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVClientGimmickActorComponent@pa@@",
           "ops": [
             "ptr 0xC8",
@@ -20229,15 +20217,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {
-        "signature": 3,
-        "how": "Slot 25 calls the function at +0x55 with RCX=[R14+0xC0] and RDX=RBX. Both builds have four direct call instructions and one tail jump into the same .pdata entry.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 4, "how": "Slot 25 calls the function at +0x55 with RCX=[R14+0xC0] and RDX=RBX. Both builds have four direct call instructions and one tail jump into the same .pdata entry.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2735,
@@ -21319,6 +21299,11 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "48 83 C3 04 49 3B DE 75 ?? 4C 8B 6C 24 ?? B9 FB 01 00 00",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 83 C3 04 49 3B DE 75 95 4C 8B 6C 24 30 B9 EB 01 00 00",
           "source": "cdal request signature on 1.0.0.3576 (from a mod byte pattern)"
         },
@@ -21334,15 +21319,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21); moved to find_in_func by cdal migrate-signatures, checked on 5 builds"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Anchored from the stored address (rtti): `add rbx,4` in a loop in the function called at +0x1B from ServerMercenaryClanActorComponent slot 44 (0x2EA08F0).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Anchored from the stored address (rtti): `add rbx,4` in a loop in the function called at +0x1B from ServerMercenaryClanActorComponent slot 44 (0x2EA08F0).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2767,
@@ -22328,6 +22305,11 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "40 55 53 57 41 54 41 56 48 8B EC 48 83 EC",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVUIGamePlayControlCommonGridList@pa@@",
           "ops": [
             "ptr 0x538",
@@ -22354,15 +22336,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 5 builds"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "UIGamePlayControlCommonGridList slot 167 calls this .pdata entry at +0x1E1 with a pointer to the local byte 0x15 in R8 and uses the same entry for later byte selectors. The helper has 451 and 452 direct call references on the two builds, the sole target near the supplied count of 445.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "UIGamePlayControlCommonGridList slot 167 calls this .pdata entry at +0x1E1 with a pointer to the local byte 0x15 in R8 and uses the same entry for later byte selectors. The helper has 451 and 452 direct call references on the two builds, the sole target near the supplied count of 445.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2797,
@@ -22415,6 +22389,11 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 90 48 8B B5 ?? ?? ?? ?? 41 BF 0E 02 00 00 48 85 F6 74 ?? E8 ?? ?? ?? ?? 65 48 8B 04 25 58 00 00 00 48 8B 10 48 8B CE 41 80 3C 17 00 74 ?? E8 ?? ?? ?? ?? 45 33 ED",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVUIGamePlayControlCommonGridList@pa@@",
           "ops": [
             "ptr 0x8",
@@ -22437,15 +22416,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 5 builds"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "UIGamePlayControlCommonGridList slot 1 +0x72B invokes the same helper as +0x6E8, passing the two frame-local dwords starting at [RBP+0x290] by address in RDX.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "UIGamePlayControlCommonGridList slot 1 +0x72B invokes the same helper as +0x6E8, passing the two frame-local dwords starting at [RBP+0x290] by address in RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2799,
@@ -22582,6 +22553,13 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 48 8D 74 24 ?? C6 44 24 ?? 02",
+          "ops": [
+            "expect E8 ?? ?? ?? ?? 48 8D 74 24 48 C6 44 24 50 02 48 8B D0"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVUIGamePlayControlCommonInfoDescription@pa@@",
           "ops": [
             "ptr 0x540",
@@ -22608,15 +22586,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor written by a review of a doubt about this ID (2026-11-21); moved to find_in_func by cdal migrate-signatures, checked on 5 builds"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Settled by a review of a doubt about this ID (rtti anchor): UIGamePlayControlCommonInfoDescription slot 168 (0xE45400 / 0xE45C20) tail-jumps (E9) at +0x148 to a separate function, 0xE46540 / 0xE46D60, its only reference. At +0x298 there is lea rcx,[r15+0x8C0], then the stored E8 call (to 0x2671820 / 0x2673CD0), then lea rdi,[rsp+0x48]; mov byte [rsp+0x50],2; mov rdx,rax; call ID 2770. On 1.0.0.3576 the stored 0xE0D324 is the same call at +0x264 of 0xE0D0C0 (lea rcx,[r14+0x8C0] before it). So the value is the right call.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Settled by a review of a doubt about this ID (rtti anchor): UIGamePlayControlCommonInfoDescription slot 168 (0xE45400 / 0xE45C20) tail-jumps (E9) at +0x148 to a separate function, 0xE46540 / 0xE46D60, its only reference. At +0x298 there is lea rcx,[r15+0x8C0], then the stored E8 call (to 0x2671820 / 0x2673CD0), then lea rdi,[rsp+0x48]; mov byte [rsp+0x50],2; mov rdx,rax; call ID 2770. On 1.0.0.3576 the stored 0xE0D324 is the same call at +0x264 of 0xE0D0C0 (lea rcx,[r14+0x8C0] before it). So the value is the right call.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2804,
@@ -23771,6 +23741,13 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "41 FF 4A 08 48 8B CB E8 ?? ?? ?? ?? 48 8B 5F 20",
+          "ops": [
+            "add 0x7"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "E8 ?? ?? ?? ?? 48 8B 5F 20 48 8B 03 48 8B 88 A0 00 00 00 48 85 C9 74 07 48 83 79 08 00 75 2E 83 3D ?? ?? ?? ?? 00 74 25 48 8B 4B 08 48 8D 15 ?? ?? ?? ?? E8 ?? ?? ?? ?? 84 C0 74 11 48 8B 4B 08 E8 ?? ?? ?? ?? 48 8B CB E8 ?? ?? ?? ?? 80 BE 25 01 00 00 00",
           "source": "cdal request signature on 1.0.0.3576 (from a mod byte pattern)"
         },
@@ -23788,15 +23765,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "In both builds, UIGamePlayControlCommon_TabBar slot 115 reaches the helper with eleven direct branch references through the call at +0x15A. The helper has both requested calls and passes RBX in RCX at +0x14F just after decrementing [R10+8].",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "In both builds, UIGamePlayControlCommon_TabBar slot 115 reaches the helper with eleven direct branch references through the call at +0x15A. The helper has both requested calls and passes RBX in RCX at +0x14F just after decrementing [R10+8].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2840,
@@ -23805,6 +23774,11 @@
       "description": "The call at +0x182 in a function (called from pa::uiCommonScript::UIGamePlayControlCommon_TabBar::Slot115 (7 callers in all)). Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 84 C0 74 ?? 48 8B 4B 08 E8 ?? ?? ?? ?? 48 8B CB E8 ?? ?? ?? ?? 80 BE 29 01 00 00 00",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 84 C0 74 11 48 8B 4B 08 E8 ?? ?? ?? ?? 48 8B CB E8 ?? ?? ?? ?? 80 BE 25 01 00 00 00",
           "source": "cdal request signature on 1.0.0.3576 (from a mod byte pattern)"
@@ -23823,15 +23797,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "In both builds, UIGamePlayControlCommon_TabBar slot 115 reaches the helper with eleven direct branch references through the call at +0x15A. The helper has both requested calls and at +0x182 passes a RIP-relative address in RDX and [RBX+8] in RCX before testing AL.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "In both builds, UIGamePlayControlCommon_TabBar slot 115 reaches the helper with eleven direct branch references through the call at +0x15A. The helper has both requested calls and at +0x182 passes a RIP-relative address in RDX and [RBX+8] in RCX before testing AL.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2841,
@@ -26941,6 +26907,11 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 44 88 44 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? B8 50 15 00 00",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVUIGamePlayControlRootMoveItem@uiCommonScript@pa@@",
           "ops": [
             "ptr 0x398",
@@ -26973,15 +26944,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 3,
-        "how": "Anchored from the stored address (rtti): RTTI vtable of the class, ptr to the virtual slot, then the E8 call (expect E8) in the slot function followed by rip 1 5 to the callee. Verified by disassembly on both builds; resolves to the stored value on 3663 and 3732.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 4, "how": "Anchored from the stored address (rtti): RTTI vtable of the class, ptr to the virtual slot, then the E8 call (expect E8) in the slot function followed by rip 1 5 to the callee. Verified by disassembly on both builds; resolves to the stored value on 3663 and 3732.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2937,
@@ -27069,6 +27032,11 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B F1 4C 8B 81 28 01 00 00",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVUIGamePlayControlRootMoveItem@uiCommonScript@pa@@",
           "ops": [
             "ptr 0x398",
@@ -27093,15 +27061,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchored from the stored address (rtti): RTTI vtable of the class, ptr to the virtual slot, then the E8 call (expect E8) in the slot function followed by rip 1 5 to the callee. Verified by disassembly on both builds; resolves to the stored value on 3663 and 3732.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Anchored from the stored address (rtti): RTTI vtable of the class, ptr to the virtual slot, then the E8 call (expect E8) in the slot function followed by rip 1 5 to the callee. Verified by disassembly on both builds; resolves to the stored value on 3663 and 3732.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2940,
@@ -27182,6 +27142,11 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 0F B6 91 F9 03 00 00",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 0F B6 91 09 04 00 00",
           "ops": [],
           "source": "cdal auto-repair, 1.0.0.3840"
@@ -27201,15 +27166,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchored from the stored address (rtti): Callee reached by the call at +0x8AE in MoveItem vtable slot 115 (RTTI class); function body picks 'MercenaryManagementPanel'/'HorseStableView' by a mode byte [this+0x408] and looks up the view. Anchor: RTTI vtable of the class, ptr to the slot, then offset/call-follow chain (expects check the instruction). Resolved to the stored value on both builds.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Anchored from the stored address (rtti): Callee reached by the call at +0x8AE in MoveItem vtable slot 115 (RTTI class); function body picks 'MercenaryManagementPanel'/'HorseStableView' by a mode byte [this+0x408] and looks up the view. Anchor: RTTI vtable of the class, ptr to the slot, then offset/call-follow chain (expects check the instruction). Resolved to the stored value on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2943,
@@ -27218,6 +27175,13 @@
       "description": "The call at +0x173 in a function (called from pa::uiCommonScript::UIGamePlayControlRootMoveItem::Slot115 (4 callers in all)). Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 the single scope-release call to 0x12265A0 in the Slot115 callee 0xF53340.",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 44 88 44 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? B8 50 15 00 00",
+          "ops": [
+            "add 0xcb0"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 48 8D 35 ?? ?? ?? ?? 48 89 75 ?? 48 8D 4D ?? E8 ?? ?? ?? ?? 48 8B 9C 24 ?? ?? ??",
           "source": "Codex proposal, 1.0.0.3663, checked by disassembly: same site instruction, surrounding code 0.92 alike (also resolves to the 1.0.0.3576 value)"
@@ -27252,15 +27216,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "MoveItem slot 115 calls the four-call-site helper at +0x1334 with R8B set to 1. At exactly +0x173 the helper passes RDI in RDX and a virtual-call result in RCX to the entry that looks up \"AlertSystemOverView\".",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "MoveItem slot 115 calls the four-call-site helper at +0x1334 with R8B set to 1. At exactly +0x173 the helper passes RDI in RDX and a virtual-call result in RCX to the entry that looks up \"AlertSystemOverView\".", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 2944,
@@ -30185,6 +30141,15 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "49 8B 4E 28 E8 ?? ?? ?? ?? 48 8B D8",
+          "ops": [
+            "add 0x4",
+            "rip 1 5",
+            "expect 44 89 44 24 18 48 89 54 24 10 53 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVServerActorManager@pa@@",
           "ops": [
             "ptr 0x28",
@@ -30193,15 +30158,7 @@
           "source": "cdal request (RTTI vtable slot 5 of .?AVServerActorManager@pa@@) on 1.0.0.3576, from an in-game hook record"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Slot 5 of the ServerActorManager vtable, read through RTTI.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 1, "how": "Slot 5 of the ServerActorManager vtable, read through RTTI.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 3030,
@@ -30210,6 +30167,15 @@
       "description": "A function (slot 0 of the pa::ServerField vtable). Calls field teardown for the object in RCX, conditionally deallocates it when EDX bit 0 is set and returns the original pointer in RAX. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by four independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 01 48 83 C1 30 E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 07 48 8D 05",
+          "ops": [
+            "rip 2 6",
+            "ptr 0x658",
+            "expect 48 89 5C 24 08 57 48 83 EC 20 8B DA"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "rtti .?AVServerField@pa@@",
           "ops": [
@@ -30235,15 +30201,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Slot 0 of the ServerField vtable. The code calls a teardown routine on RCX, tests bl bit 0 (from EDX) and calls a deallocator, then returns RDI (the original pointer).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Slot 0 of the ServerField vtable. The code calls a teardown routine on RCX, tests bl bit 0 (from EDX) and calls a deallocator, then returns RDI (the original pointer).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 3031,
@@ -30410,6 +30368,11 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "80 7D ?? 01 75 ?? C5 FB 10 06 C5 FB 11 83 58 02 00 00",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "80 7D 00 01 75 11 C5 FB 10 06 C5 FB 11 83 38 02 00 00",
           "source": "cdal request signature on 1.0.0.3576 (from an in-game hook record)"
         },
@@ -30426,15 +30389,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Anchored from the stored address (rtti): TrocTrCreateOrChangeSelfDestinationReq vtable slot 2 = 0x2CBD510, which calls 0x2F51070 at +0x145; at +0x68 of that function is `cmp byte ptr [rbp],1` right after a call, matching the compare in the contract. Anchor: rtti ptr 0x10, add 0x145, call, add 0x68, expect 80 7D 00 01.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Anchored from the stored address (rtti): TrocTrCreateOrChangeSelfDestinationReq vtable slot 2 = 0x2CBD510, which calls 0x2F51070 at +0x145; at +0x68 of that function is `cmp byte ptr [rbp],1` right after a call, matching the compare in the contract. Anchor: rtti ptr 0x10, add 0x145, call, add 0x68, expect 80 7D 00 01.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 3037,
@@ -30932,6 +30887,15 @@
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "4C 8B 87 28 01 00 00 48 8D 55 ?? E8 ?? ?? ?? ?? 48 8B D8",
+          "ops": [
+            "add 0xb",
+            "rip 1 5",
+            "expect 48 89 54 24 10 48 89 4C 24 08 53 48 83 EC 30"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 8D 54 24 20 E8 ?? ?? ?? ?? 48 8B D8 48 8B 4D D7",
           "ops": [
             "add 0x5",
@@ -30944,15 +30908,7 @@
           "source": "Codex static review of Nexus mod scans on 1.0.0.3576, checked by Claude"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Anchored from the stored address (bytes): Disassembly matches the contract on 3663: RDX saved to rbx, helper 0x7636A0 fills [rsp+0x40]; if null it writes vtable pointers/zeros into [rbx] (empty scope) else calls 0x6E0470 with rcx=[src+0x60], rdx=rbx (populate output); returns rax=rbx (RDX). 10 callers. Signature = unique caller call-site bytes (lea rdx,[rsp+0x20]; call; mov rbx,rax; ...) with add 5, rip 1 5.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 1, "how": "Anchored from the stored address (bytes): Disassembly matches the contract on 3663: RDX saved to rbx, helper 0x7636A0 fills [rsp+0x40]; if null it writes vtable pointers/zeros into [rbx] (empty scope) else calls 0x6E0470 with rcx=[src+0x60], rdx=rbx (populate output); returns rax=rbx (RDX). 10 callers. Signature = unique caller call-site bytes (lea rdx,[rsp+0x20]; call; mov rbx,rax; ...) with add 5, rip 1 5.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 3054,
@@ -36547,6 +36503,11 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 41 0F B7 F8",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 89 5c 24 10 48 89 4c 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8d ac 24 00 fe ff ff 48 81 ec 00 03 00 00 41 0f b7 f8",
           "source": "prologue/site bytes of the function the diff matcher pairs with the old one on 1.0.0.3732 (same call sequence and structure), unique on 1.0.0.3840, not found on 1.0.0.3732"
         },
@@ -36561,15 +36522,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchored from the stored address (bytes): Large function (prologue pushes r12-r15, lea rbp,[rsp-0x200], sub rsp,0x300; takes (this, id, word)); it has no string of its own and its 3 callers have none close, one is slot 54 of pa::uiCommonScript::UIGamePlayControlRootVehicleInventory but 0x77F bytes away. Anchor: its own first 35 bytes, unique on both builds.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Anchored from the stored address (bytes): Large function (prologue pushes r12-r15, lea rbp,[rsp-0x200], sub rsp,0x300; takes (this, id, word)); it has no string of its own and its 3 callers have none close, one is slot 54 of pa::uiCommonScript::UIGamePlayControlRootVehicleInventory but 0x77F bytes away. Anchor: its own first 35 bytes, unique on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4902,
@@ -37712,6 +37665,11 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC ?? 4D 8B F0",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVServerSequencerStage@pa@@",
           "ops": [
             "ptr 0xb8",
@@ -37728,15 +37686,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Anchored from the stored address (rtti): Slot 23 (+0xB8) of the primary vtable of pa::ServerSequencerStage: rtti signature with ptr 0xB8; resolves to a function with pdata entry.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Anchored from the stored address (rtti): Slot 23 (+0xB8) of the primary vtable of pa::ServerSequencerStage: rtti signature with ptr 0xB8; resolves to a function with pdata entry.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4936,
@@ -38449,6 +38399,13 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B 8D ?? ?? ?? ?? 89 01 8B 1D",
+          "ops": [
+            "expect E8 ?? ?? ?? ?? 48 8B 8D 60 04 00 00 89 01 8B 1D"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "E8 ?? ?? ?? ?? 48 8B 8D 40 04 00 00 89 01",
           "ops": [],
           "source": "cdal pack sign on 1.0.0.3663 (from a mod byte pattern)"
@@ -38462,15 +38419,7 @@
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732, starting from the stored 1.0.0.3732 address (anchor run 2026-11-23)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Call to 0x3bd5820 after loading the global manager into rcx (mov rcx,[rip+..]) with r8=obj+0x20, r9=[rbp-0x80], result stored through [rbp+0x440]; +0xCF5 in function 0x59ae50 (3732) / 0x59ab10 (3663).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Call to 0x3bd5820 after loading the global manager into rcx (mov rcx,[rip+..]) with r8=obj+0x20, r9=[rbp-0x80], result stored through [rbp+0x440]; +0xCF5 in function 0x59ae50 (3732) / 0x59ab10 (3663).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4958,
@@ -40845,6 +40794,11 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 4C 89 44 24 ?? 48 89 54 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4D 8B E0 48 8B DA",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 68 FD FF FF 48 81 EC 98 03 00 00 49 8B D9",
           "ops": [],
           "source": "cdal pack sign on 1.0.0.3663 (from a mod byte pattern)"
@@ -40859,15 +40813,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a str anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Anchored from the stored address (str): Function called once, from the function that logs the string 'Start Load SaveSlot%#'; the lea of that string is the anchor, the call to 5030 is +0x1BA after it (E8 rel32). The function itself chooses between the literals 'save' and 'lobby'.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Anchored from the stored address (str): Function called once, from the function that logs the string 'Start Load SaveSlot%#'; the lea of that string is the anchor, the call to 5030 is +0x1BA after it (E8 rel32). The function itself chooses between the literals 'save' and 'lobby'.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5031,
@@ -47277,6 +47223,15 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
+            "ptr 0xb18",
+            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVTrocTrQuestDialogEndReq@pa@@",
           "ops": [
             "ptr 0x10",
@@ -47293,15 +47248,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Scripted blind run from the name alone: slot 2 (+0x10) of the RTTI-identified TrocTrQuestDialogEndReq vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Scripted blind run from the name alone: slot 2 (+0x10) of the RTTI-identified TrocTrQuestDialogEndReq vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5223,
@@ -48090,6 +48037,13 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "C5 FA 10 8E B0 03 00 00 48 8B CB E8",
+          "ops": [
+            "add 0xb"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 8B CB E8 ?? ?? ?? ?? 90 48 8B 7C 24 30 48 8B 07",
           "ops": [
             "add 0x3"
@@ -48126,15 +48080,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Anchored from the stored address (rtti): call 0x5E03A0 passing time values from [rsi+0x3b0]/[rsi+0x3b4] in the function 9cec30 reached from WinApp slot 9 down a checked chain (via std::function-like lea of a jmp thunk)",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Anchored from the stored address (rtti): call 0x5E03A0 passing time values from [rsi+0x3b0]/[rsi+0x3b4] in the function 9cec30 reached from WinApp slot 9 down a checked chain (via std::function-like lea of a jmp thunk)", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5247,
@@ -48143,6 +48089,11 @@
       "description": "An instruction at +0x132 in a function with no CDAL ID: call 0x5e0c50. Used by Bullet-time or Slow-motion mod (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.",
       "seen_in": "1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? C5 F8 28 D0 89 54 24 ?? C5 F8 28 DF",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 84 C0 74 0B C5 CA 59 C7",
           "ops": [],
@@ -48164,15 +48115,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Anchored from the stored address (rtti): call 0x5E0C50 in the movement update bfdff0, which NormalMovementMethod vtable slot 1 reaches through bfee60 (expect-checked E8 hops); surrounding code multiplies the 0x278 vtable speed scale values",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Anchored from the stored address (rtti): call 0x5E0C50 in the movement update bfdff0, which NormalMovementMethod vtable slot 1 reaches through bfee60 (expect-checked E8 hops); surrounding code multiplies the 0x278 vtable speed scale values", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5248,
@@ -48698,6 +48641,11 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 4C 89 44 24 ?? 48 89 54 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? B8 80 20 00 00",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 89 5C 24 20 4C 89 44 24 18 48 89 54 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 C0 E1 FF FF",
           "ops": [],
           "source": "cdal pack sign on 1.0.0.3663 (from an in-game hook site)"
@@ -48719,15 +48667,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "RTTI vtable of the named class, slot read from the vtable; resolve gives the same value as the vtable read on both builds.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "RTTI vtable of the named class, slot read from the vtable; resolve gives the same value as the vtable read on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5264,
@@ -49992,13 +49932,18 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 54 41 55 41 56 41 57 48 81 EC ?? ?? ?? ?? C5 F8 29 74 24 ?? 4C 8B F2",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVIScriptFunctions_MiniGameData_JitgoTtaeng@gameClientScript@pa@@",
           "ops": [
-            "ptr 0xE8",
+            "ptr 0xf0",
             "find_in_func 48 81 EC 80 00 00 00 C5 F8 29 74 24 70",
             "func_start"
           ],
-          "source": "vtable slot 29 (vtable-diff 0x8AFCF0 on 1.0.0.3840); the prologue moved its spills, so guarded by find_in_func on the shared 'sub rsp,0x80; vmovaps [rsp+0x70],xmm6' then func_start"
+          "source": "vtable slot 29 (vtable-diff 0x8AFCF0 on 1.0.0.3840); the prologue moved its spills, so guarded by find_in_func on the shared 'sub rsp,0x80; vmovaps [rsp+0x70],xmm6' then func_start; slot moved by cdal auto-repair on 1.0.0.3999 (ptr 0xE8 -> ptr 0xf0)"
         },
         {
           "pattern": "4C 8B DC 49 89 5B 18 55 56 57 41 54 41 55 41 56 41 57 48 81 EC 80 00 00 00 C5 F8 29 74 24 70 48 8B F2",
@@ -50016,21 +49961,13 @@
         {
           "pattern": "rtti .?AVIScriptFunctions_MiniGameData_JitgoTtaeng@gameClientScript@pa@@",
           "ops": [
-            "ptr 0xe8",
+            "ptr 0xf0",
             "expect 48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 57 41 54 41 55"
           ],
-          "source": "CDAL RTTI slot guard split for 2.06 prologue on 1.0.0.3840 and 1.0.0.3850"
+          "source": "CDAL RTTI slot guard split for 2.06 prologue on 1.0.0.3840 and 1.0.0.3850; slot moved by cdal auto-repair on 1.0.0.3999 (ptr 0xe8 -> ptr 0xf0)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchored from the stored address (rtti): The class's RTTI complete object locator gives its primary vtable (offset 0); the ID's contract is exactly 'slot N of the primary vtable', so the pointer at slot N is the function. Resolves to the stored value on both builds. The function bodies were not disassembled, because the contract names no behaviour beyond the slot.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Anchored from the stored address (rtti): The class's RTTI complete object locator gives its primary vtable (offset 0); the ID's contract is exactly 'slot N of the primary vtable', so the pointer at slot N is the function. Resolves to the stored value on both builds. The function bodies were not disassembled, because the contract names no behaviour beyond the slot.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5304,
@@ -51794,6 +51731,11 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "48 89 4C 24 ?? 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? C5 F8 29 B4 24 ?? ?? ?? ?? 4C 8B F9 83 B9 80 00 00 00 00",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 18 FC FF FF 48 81 EC E8 04 00 00 C5 F8 29 B4 24 D0 04 00 00 4C 8B E1",
           "ops": [],
           "source": "cdal pack sign on 1.0.0.3663 (from an in-game hook site)"
@@ -51801,21 +51743,13 @@
         {
           "pattern": "rtti .?AVIScriptFunctions_MiniGameData_JitgoTtaeng@gameClientScript@pa@@",
           "ops": [
-            "ptr 0x108",
+            "ptr 0x110",
             "expect 48 89 4C 24 ?? 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC"
           ],
-          "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+          "source": "CDAL, written from the game's code alone (blind run, 2026-11-21); slot moved by cdal auto-repair on 1.0.0.3999 (ptr 0x108 -> ptr 0x110)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Slot 33 (+0x108) of the primary RTTI vtable of .?AVIScriptFunctions_MiniGameData_JitgoTtaeng@gameClientScript@pa@@, with identical function prologue on both builds.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Slot 33 (+0x108) of the primary RTTI vtable of .?AVIScriptFunctions_MiniGameData_JitgoTtaeng@gameClientScript@pa@@, with identical function prologue on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5359,
@@ -52009,6 +51943,15 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
+            "ptr 0x14f0",
+            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVTrocTrBuyStockFromStoreReq@pa@@",
           "ops": [
             "ptr 0x10",
@@ -52025,15 +51968,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Scripted blind run from the name alone: slot 2 (+0x10) of the RTTI-identified TrocTrBuyStockFromStoreReq vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Scripted blind run from the name alone: slot 2 (+0x10) of the RTTI-identified TrocTrBuyStockFromStoreReq vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5366,
@@ -52822,6 +52757,11 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 0F B7 DA 48 8B F1 48 8B 0D ?? ?? ?? ?? 8B D3 49 8B F8 E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 83 7A 7C 00",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 0F B7 DA 48 8B F1 48 8B 0D ?? ?? ?? ?? 8B D3 49 8B F8 E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 83 7A 78 00 74 0D 0F B7 D3",
           "ops": [
             "expect 48 89 5C 24 08"
@@ -52841,15 +52781,7 @@
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732, starting from the stored 1.0.0.3732 address (anchor run 2026-11-23)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Function start: 16-bit id arg, calls a getter, tests [rax+0x78], then tail-jumps to a helper; body identical on 3663 (same cmp 0xffff / [rdi+8] / [rdi+0x10] / lea [rdi+0x28] logic).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Function start: 16-bit id arg, calls a getter, tests [rax+0x78], then tail-jumps to a helper; body identical on 3663 (same cmp 0xffff / [rdi+8] / [rdi+0x10] / lea [rdi+0x28] logic).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5390,
@@ -54409,6 +54341,11 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 48 8B F1 45 33 ED 48 8D 54 24",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 D0 FD FF FF 48 81 EC 30 03 00 00 48 8B F1",
           "ops": [],
           "source": "cdal pack sign on 1.0.0.3663 (from an in-game hook site)"
@@ -54419,15 +54356,7 @@
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732, starting from the stored 1.0.0.3732 address (anchor run 2026-11-23)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Function with 0x330 frame, calls via global holder then tests byte [rsp+0x68]; same bytes both builds, +0x1F0 after item 5438 on both.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Function with 0x330 frame, calls via global holder then tests byte [rsp+0x68]; same bytes both builds, +0x1F0 after item 5438 on both.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5440,
@@ -54743,6 +54672,11 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "48 8B C4 4C 89 40 18 48 89 50 10 48 89 48 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 68 F9 FF FF",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 8B C4 4C 89 40 18 48 89 50 10 48 89 48 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 78 F9 FF FF",
           "ops": [],
           "source": "cdal pack sign on 1.0.0.3663 (from an in-game hook site)"
@@ -54756,15 +54690,7 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): RTTI vtable lookup for `.?AVClientMercenaryClanActorComponent@pa@@` slot 26 (+0xD0); both builds resolve to identical 1512-instruction functions.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): RTTI vtable lookup for `.?AVClientMercenaryClanActorComponent@pa@@` slot 26 (+0xD0); both builds resolve to identical 1512-instruction functions.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5451,
@@ -55074,6 +55000,11 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 44 88 4C 24 ?? 88 54 24 ?? 48 89 4C 24",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVServerMercenaryClanActorComponent@pa@@",
           "ops": [
             "ptr 0x1C0",
@@ -55095,15 +55026,7 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): RTTI vtable lookup for `.?AVServerMercenaryClanActorComponent@pa@@` slot 56 (+0x1C0); both builds resolve to identical 326-instruction functions.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): RTTI vtable lookup for `.?AVServerMercenaryClanActorComponent@pa@@` slot 56 (+0x1C0); both builds resolve to identical 326-instruction functions.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5461,
@@ -55235,6 +55158,11 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 44 88 4C 24 ?? 48 89 54 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4D 8B E8",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVServerSkillActorComponent@pa@@",
           "ops": [
             "ptr 0x178",
@@ -55256,15 +55184,7 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): RTTI vtable lookup for `.?AVServerSkillActorComponent@pa@@` slot 47 (+0x178); both builds resolve to identical 0x24E8-byte functions with matching prologues and epilogues.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): RTTI vtable lookup for `.?AVServerSkillActorComponent@pa@@` slot 47 (+0x178); both builds resolve to identical 0x24E8-byte functions with matching prologues and epilogues.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5465,
@@ -55332,6 +55252,11 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 81 EC ?? ?? ?? ?? 48 89 CE 0F B7 91 98 00 00 00",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 81 EC 50 08 00 00 48 89 CE 0F B7 91 96 00 00 00 BB FF FF 00 00 39 DA 74 26",
           "source": "same prologue and 0x850 frame, the 0xFFFF key compare moved from [rcx+0x98] to [rcx+0x96]; diff-query function match; only caller is a single jmp thunk on both builds"
         },
@@ -55346,15 +55271,7 @@
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732, starting from the stored 1.0.0.3732 address (anchor run 2026-11-23)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Same large frame (0x850) and first ~25 instructions identical on both builds: checks words at [rcx+0x98] and [rcx+0x64] against 0xFFFF, then builds a 0x801 string buffer.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Same large frame (0x850) and first ~25 instructions identical on both builds: checks words at [rcx+0x98] and [rcx+0x64] against 0xFFFF, then builds a 0x801 string buffer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5468,
@@ -56657,6 +56574,11 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "65 48 8B 04 25 58 00 00 00 41 B8 60 02 00 00 48 8B 08 49 8B 04 08 48 83 B8 E0 02 00 00 00",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVServerStatusActorComponent@pa@@",
           "ops": [
             "ptr 0x1A0",
@@ -56678,15 +56600,7 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable of .?AVServerStatusActorComponent@pa@@ (0x5F687B0 on 3732, 0x5F63430 on 3663) slot 52 (+0x1A0) points to an identical 45-byte leaf TLS-slot helper (mov rax, gs:[0x58]; ... ret) on both builds.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable of .?AVServerStatusActorComponent@pa@@ (0x5F687B0 on 3732, 0x5F63430 on 3663) slot 52 (+0x1A0) points to an identical 45-byte leaf TLS-slot helper (mov rax, gs:[0x58]; ... ret) on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5509,
@@ -57507,6 +57421,11 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B 10 8B 40 08 48 8D 0C 40 48 8D 04 CA 48 3B D0 0F 84 ?? ?? ?? ?? 0F 1F 00",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "E8 ?? ?? ?? ?? 48 8B 10 8B 40 08 48 8D 0C 40 48 8D 04 CA 48 3B D0 0F 84 ?? ?? ?? ?? 66 90",
           "source": "1.0.0.3840: same call site found by matching the old function (mapped by function matching) and the instruction sequence after the site, same ordinal among identical sites; test-sig gives one match on 3840"
         },
@@ -57524,15 +57443,7 @@
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732, starting from the stored 1.0.0.3732 address (anchor run 2026-11-23)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): call 0x267a800-style after movzx ebx,[rsi+8]; mov rcx,rax, at +0x12A3 in function 0x10e52f0 (3663: 0x10e3760, same +0x12A3).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): call 0x267a800-style after movzx ebx,[rsi+8]; mov rcx,rax, at +0x12A3 in function 0x10e52f0 (3663: 0x10e3760, same +0x12A3).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5533,
@@ -57582,6 +57493,11 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B 10 8B 40 08 48 8D 0C 40 48 8D 04 CA 48 3B D0 74 ?? 66 39 5A 14 74 ?? 48 83 C2 18 48 3B D0 75 ?? 48 8B 05",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 0F 45 C8 E8 ?? ?? ?? ?? 48 8B 10 8B 40 08 48 8D 0C 40 48 8D 04 CA 48 3B D0 74 0F 66 39 5A 14",
           "ops": [
             "add 4"
@@ -57602,15 +57518,7 @@
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732, starting from the stored 1.0.0.3732 address (anchor run 2026-11-23)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): In a function (+0xA7) that walks a table of 0xD0-byte entries by word id; the call is the first of two chained calls (0x3db320 result -> call 0x267a800) followed by the 0x18-stride loop comparing word [rdx+0x14]. Body identical on 3663 (function 0x22F6AA0, +0xA7).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): In a function (+0xA7) that walks a table of 0xD0-byte entries by word id; the call is the first of two chained calls (0x3db320 result -> call 0x267a800) followed by the 0x18-stride loop comparing word [rdx+0x14]. Body identical on 3663 (function 0x22F6AA0, +0xA7).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5535,
@@ -57659,6 +57567,11 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "48 8B C4 4C 89 40 18 48 89 50 10 48 89 48 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 C8 FE FF FF",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVClientInventoryActorComponent@pa@@",
           "ops": [
             "ptr 0xD0",
@@ -57680,15 +57593,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "vtable slot 26 of pa::ClientInventoryActorComponent primary vtable (RTTI); prologue identical on both builds",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "vtable slot 26 of pa::ClientInventoryActorComponent primary vtable (RTTI); prologue identical on both builds", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5537,
@@ -58081,6 +57986,14 @@
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC ?? ?? ?? ?? 4C 8B FA",
+          "ops": [
+            "add 0x3b3",
+            "expect E8 ?? ?? ?? ?? 83 78 08 00 75 40 48 8B CF E8 ?? ?? ?? ?? 83 78 08 00"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 89 5C 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 70 4C 8B FA 4C 8B F1 48 C7 01 FF FF FF FF",
           "ops": [
             "find_in_func 48 0F 45 F8 48 8B CF E8 ?? ?? ?? ?? 83 78 08 00 75 ?? 48 8B CF E8 ?? ?? ?? ?? 83 78 08 00 75 ?? 48 8B CF E8",
@@ -58105,15 +58018,7 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Inventory::ScanMatchingItems (+0x51A) calls 0x266E8F0 (3663) / 0x2670DA0 (3732) to construct 0xC8-byte TrItemValue structs (size 0x3AC on both); +0x2F1 is the unique call to 0x2678350 / 0x267A800 at the end of the constructor.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Inventory::ScanMatchingItems (+0x51A) calls 0x266E8F0 (3663) / 0x2670DA0 (3732) to construct 0xC8-byte TrItemValue structs (size 0x3AC on both); +0x2F1 is the unique call to 0x2678350 / 0x267A800 at the end of the constructor.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 5548,
@@ -62022,6 +61927,13 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "0F B6 81 C8 00 00 00 80 FA 05 75",
+          "ops": [
+            "expect 0F B6 81 C8 00 00 00 80 FA 05 75 06"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVClientActor@pa@@",
           "ops": [
             "ptr 0x188",
@@ -62030,19 +61942,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "No string or RTTI anchor; unique instruction sequence at the function start (12 bytes). Weak.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "No string or RTTI anchor; unique instruction sequence at the function start (12 bytes). Weak.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5717,
@@ -62944,6 +62844,15 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
+            "ptr 0x12b0",
+            "expect 48 89 5C 24 10 4C 89 44 24 18 48 89 4C 24 08"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVTrocTrAutoEquipItemReq@pa@@",
           "ops": [
             "ptr 0x10",
@@ -62952,19 +62861,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI vtable .?AVpa::TrocTrAutoEquipItemReq@pa@@ slot 2 (+0x10).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI vtable .?AVpa::TrocTrAutoEquipItemReq@pa@@ slot 2 (+0x10).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5744,
@@ -62974,6 +62871,15 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
+            "ptr 0x12f8",
+            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVTrocTrMercenaryEquipItemReq@pa@@",
           "ops": [
             "ptr 0x10",
@@ -62982,19 +62888,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI vtable .?AVpa::TrocTrMercenaryEquipItemReq@pa@@ slot 2 (+0x10).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI vtable .?AVpa::TrocTrMercenaryEquipItemReq@pa@@ slot 2 (+0x10).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5745,
@@ -63004,6 +62898,15 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
+            "ptr 0x1310",
+            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVTrocTrMercenaryUnequipItemReq@pa@@",
           "ops": [
             "ptr 0x10",
@@ -63012,19 +62915,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI vtable .?AVpa::TrocTrMercenaryUnequipItemReq@pa@@ slot 2 (+0x10).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI vtable .?AVpa::TrocTrMercenaryUnequipItemReq@pa@@ slot 2 (+0x10).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5746,
@@ -63224,6 +63115,15 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
+            "ptr 0x1658",
+            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVTrocTrSwapEquipSlotToOtherSlotReq@pa@@",
           "ops": [
             "ptr 0x10",
@@ -63232,19 +63132,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI vtable of pa::TrocTrSwapEquipSlotToOtherSlotReq, slot 2 (+0x10).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI vtable of pa::TrocTrSwapEquipSlotToOtherSlotReq, slot 2 (+0x10).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5753,
@@ -63254,6 +63142,15 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
+            "ptr 0xde8",
+            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVTrocTrTransferMercenaryItemReq@pa@@",
           "ops": [
             "ptr 0x10",
@@ -63262,19 +63159,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI vtable of pa::TrocTrTransferMercenaryItemReq, slot 2 (+0x10).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI vtable of pa::TrocTrTransferMercenaryItemReq, slot 2 (+0x10).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5754,
@@ -64035,6 +63920,15 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
+            "ptr 0x2bb8",
+            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVTrocTrRegionInOutReq@pa@@",
           "ops": [
             "ptr 0x10",
@@ -64043,19 +63937,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI vtable slot 2 of the class.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI vtable slot 2 of the class.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5775,
@@ -64065,6 +63947,15 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
+            "ptr 0x1b98",
+            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVTrocTrGimmickExecuteFrameEventReq@pa@@",
           "ops": [
             "ptr 0x10",
@@ -64073,19 +63964,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI vtable slot 2 of the class.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI vtable slot 2 of the class.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5776,
@@ -64095,6 +63974,15 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
+            "ptr 0xd58",
+            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVTrocTrSelectMercenarySpawnReq@pa@@",
           "ops": [
             "ptr 0x10",
@@ -64103,19 +63991,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI vtable slot 2 of the class.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI vtable slot 2 of the class.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5777,
@@ -64125,6 +64001,15 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
+            "ptr 0xc38",
+            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVTrocTrRecoveryMercenaryReq@pa@@",
           "ops": [
             "ptr 0x10",
@@ -64133,19 +64018,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI vtable slot 2 of the class.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI vtable slot 2 of the class.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5778,
@@ -64155,6 +64028,15 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
+            "ptr 0xa88",
+            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVTrocTrSyncStageOceanLevelCandidatePostionReq@pa@@",
           "ops": [
             "ptr 0x10",
@@ -64163,19 +64045,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI vtable slot 2 of the class.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI vtable slot 2 of the class.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5779,
@@ -64718,6 +64588,13 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 41 8B FF 44 39 BE 28 02 00 00",
+          "ops": [
+            "expect E8 ?? ?? ?? ?? 41 8B FF 44 39 BE 28 02 00 00 76 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVClientEquipSlotActorComponent@pa@@",
           "ops": [
             "ptr 0x168",
@@ -64742,19 +64619,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "The unique call to ID 1053 followed by 'mov edi,r15d; cmp [rsi+0x220],r15d'.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 2, "how": "The unique call to ID 1053 followed by 'mov edi,r15d; cmp [rsi+0x220],r15d'.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5797,
@@ -64763,6 +64628,13 @@
       "description": "Code ID: the 'call ID 1053 Appearance::BuildEquipmentParts' (E8 rel32) inside the function at 0xADAFD0 (0xADA720 on 3663); next insn 'mov edi,[rax]' reads the returned u32, then 'lea rcx,[rbp+0x90]; call 0xADC300'. The enclosing function (one caller, 0xD27CB0+0x24D) uses ItemInfo::GetByRow, UsableItem::Construct/Destroy, ItemDye::Copy, ApplyDyeListByEquipSlot_Callee, OwnedMercenaryMap::FindByMercenaryNo, Inventory::GetItem. Not established: its game name (placeholder name). Used by Sov3ryn Armory - Wardrobe - Gear placement - Fixes (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. Call offset inside the function moved from +0x561 to +0x586 on 1.0.0.3840.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 38 48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 65",
+          "ops": [
+            "expect E8 ?? ?? ?? ?? 8B 38 48 8D 8D 90 00 00 00 E8 ?? ?? ?? ?? 4C 8B 65 80"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "rtti .?AVTrocTrTransferItemAck@pa@@",
           "ops": [
@@ -64788,19 +64660,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "The unique call to ID 1053 followed by 'mov edi,[rax]; lea rcx,[rbp+0x90]; call'.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 2, "how": "The unique call to ID 1053 followed by 'mov edi,[rax]; lea rcx,[rbp+0x90]; call'.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5798,
@@ -65338,6 +65198,13 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "C5 FA 10 05 ?? ?? ?? ?? C4 C1 78 2F 04 24",
+          "ops": [
+            "expect C5 FA 10 05 ?? ?? ?? ?? C4 C1 78 2F 04 24 48 8B 78 20"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVUIGamePlayControlCommon_Gauge@pa@@",
           "ops": [
             "ptr 0x538",
@@ -65350,19 +65217,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI vtable of pa::UIGamePlayControlCommon_Gauge slot 167, follow the tail jmp at +0x5D, then +0xE62.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI vtable of pa::UIGamePlayControlCommon_Gauge slot 167, follow the tail jmp at +0x5D, then +0xE62.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5815,
@@ -66172,6 +66027,13 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "C5 F8 77 E8 ?? ?? ?? ?? 90 48 8B 5D ?? 48 8B 03 33 D2 48 8B CB FF 50 20 80 7D ?? 01 0F 85",
+          "ops": [
+            "add 0x3"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVClientRemoteCatchActorComponent@pa@@",
           "ops": [
             "ptr 0x108",
@@ -66197,19 +66059,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI slot 33 -> call at +0x62 -> 0x675CE0 +0x3A2.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI slot 33 -> call at +0x62 -> 0x675CE0 +0x3A2.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5839,
@@ -66317,6 +66167,11 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 90 4C 89 7C 24 ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 90 48 89 7C 24",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVClientRemoteCatchActorComponent@pa@@",
           "ops": [
             "ptr 0x108",
@@ -66343,19 +66198,7 @@
           "source": "CDAL, hardened from game code on 1.0.0.3850 (guarded find_in_func)"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI slot 33 -> call at +0x116 -> 0x67CAC0 +0xEC5.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI slot 33 -> call at +0x116 -> 0x67CAC0 +0xEC5.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5842,
@@ -66524,6 +66367,11 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 90 48 89 5C 24 ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 44 89 36",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVClientStatusActorComponent@pa@@",
           "ops": [
             "ptr 0x90",
@@ -66544,19 +66392,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Slot 18 (+0x90) of RTTI .?AVClientStatusActorComponent@pa@@ is a jmp stub to the body; inside the body the call that follows 'call X; cmp al,2; jne; mov r9d,[r11+0x28]'. The body is in .text1 and its layout changes per build, so only the byte pattern re-finds the site; RTTI finds the function entry (the stub) only.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 2, "how": "Slot 18 (+0x90) of RTTI .?AVClientStatusActorComponent@pa@@ is a jmp stub to the body; inside the body the call that follows 'call X; cmp al,2; jne; mov r9d,[r11+0x28]'. The body is in .text1 and its layout changes per build, so only the byte pattern re-finds the site; RTTI finds the function entry (the stub) only.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5847,
@@ -66601,6 +66437,13 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B 85 ?? ?? ?? ?? 49 89 06 48 89 B5",
+          "ops": [
+            "expect E8 ?? ?? ?? ?? 48 8B 85 48 01 00 00 49 89 06 48 89 B5 48 01 00 00"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVClientProjectile_Wave@pa@@",
           "ops": [
             "ptr 0x18",
@@ -66613,19 +66456,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Prologue window (+0x28) of 0x91E920, add 0x3B6, expect call. Body-byte window (rel32/rip displacements wildcarded) unique on both builds; the function's first 0x300 bytes are token-identical on 1.0.0.3663. No string or RTTI class exists for it, so this is the last-resort kind of anchor (a unique instruction window).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Prologue window (+0x28) of 0x91E920, add 0x3B6, expect call. Body-byte window (rel32/rip displacements wildcarded) unique on both builds; the function's first 0x300 bytes are token-identical on 1.0.0.3663. No string or RTTI class exists for it, so this is the last-resort kind of anchor (a unique instruction window).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5849,
@@ -66634,6 +66465,11 @@
       "description": "The instruction `lea rcx,[rax+rbx]` at +0x149 of slot 2 (+0x10) of pa::ClientProjectile_Shot, right after `call GameClock::GetMilliseconds` (ID 333); rbx is FieldTime::ClientClockBias (ID 1918) or 0. rcx=now+bias is compared with [rdi+0x28]; if lower, bytes [rdi+0x204] and [rdi+0x297] are set to 1. Meaning of the stamp and thread not established. Used by Bullet-time or Slow-motion mod (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. 1.0.0.3840: slot 2 of ClientProjectile_Shot moved; the existing find_in_func signature gives 0x960789 and the surrounding bytes (lea rcx,[rax+rbx]; cmp rcx,[rdi+0x28]; jae; mov byte [rdi+0x204],1 ...) match the old build.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 8D 0C 18 48 3B 4F 28 73 ?? C6 87 40 02 00 00 01",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "rtti .?AVClientProjectile_Shot@pa@@",
           "ops": [
@@ -66648,19 +66484,7 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI .?AVClientProjectile_Shot@pa@@ slot 2, add 0x149, expect the lea.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI .?AVClientProjectile_Shot@pa@@ slot 2, add 0x149, expect the lea.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5850,
@@ -68351,6 +68175,11 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "83 41 2C FF 75 ?? C7 41 28 FF FF FF FF",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVWindowsRWLockBase@pa@@",
           "ops": [
             "ptr 0x20",
@@ -68360,19 +68189,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI pa::WindowsRWLockBase vtable slot 4 (ptr 0x20), then +0xF.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI pa::WindowsRWLockBase vtable slot 4 (ptr 0x20), then +0xF.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5902,
@@ -68979,6 +68796,11 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "48 8D 4D ?? E8 ?? ?? ?? ?? 90 48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 83 C6 08 49 3B F6 0F 85 ?? ?? ?? ?? 48 8D 45",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 8B C4 48 89 58 18 48 89 50 10 48 89 48 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 38 FC FF FF 48 81 EC",
           "ops": [
             "add 0x36D",
@@ -68987,19 +68809,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Prologue of the one-caller function 0x59AE50 (mov rax,rsp; stores rbx/rdx/rcx; 7 pushes; lea rbp,[rax-0x3c8]; sub rsp) plus 0x36D, with an expect on the cleanup bytes.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Prologue of the one-caller function 0x59AE50 (mov rax,rsp; stores rbx/rdx/rcx; 7 pushes; lea rbp,[rax-0x3c8]; sub rsp) plus 0x36D, with an expect on the cleanup bytes.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5923,
@@ -69533,6 +69343,13 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "C5 42 5F 05 ?? ?? ?? ?? 41 BE FF FF FF FF",
+          "ops": [
+            "expect C5 42 5F 05 ?? ?? ?? ?? 41 BE FF FF FF FF 48 8B BE 88 00 00 00"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVCameraManager@pa@@",
           "ops": [
             "ptr 0x8",
@@ -69542,19 +69359,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "ID 4885 + 0x3BC. Byte pattern from the site's instructions (rel32/disp wildcarded); unique on both builds and lands on the value, but it is an instruction run, not an RTTI/string anchor. Parent ID + offset is equally exact.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "ID 4885 + 0x3BC. Byte pattern from the site's instructions (rel32/disp wildcarded); unique on both builds and lands on the value, but it is an instruction run, not an RTTI/string anchor. Parent ID + offset is equally exact.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5941,
@@ -70902,6 +70707,15 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "66 66 0F 1F 84 00 00 00 00 00 44 8B 03 48 8D 54 24 ?? 48 8B 0D",
+          "ops": [
+            "add 0x1d",
+            "rip 1 5",
+            "expect 48 89 5C 24 08 48 89 54 24 10 55 56"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVClientActorManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -70910,19 +70724,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI class pa::ClientActorManager vtable, slot 2 (ptr 0x10), the same way ID 304 uses slot 4 (ptr 0x20).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI class pa::ClientActorManager vtable, slot 2 (ptr 0x10), the same way ID 304 uses slot 4 (ptr 0x20).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5983,
@@ -72372,6 +72174,11 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "48 89 54 24 ?? 48 89 4C 24 ?? 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4C 8B 21",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "str sql->pushFriendlyList",
           "ops": [
             "add -0x12B",
@@ -72381,19 +72188,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Unique call pair: first call to FieldTime::DecodeProgressMilliseconds followed by a loop calling OwnedMercenaryMap::FindByMercenaryNo; byte signature of the prologue and the ID 320 call site (rel32 wildcarded).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Unique call pair: first call to FieldTime::DecodeProgressMilliseconds followed by a loop calling OwnedMercenaryMap::FindByMercenaryNo; byte signature of the prologue and the ID 320 call site (rel32 wildcarded).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 6031,
@@ -73089,6 +72884,13 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 8B 5D ?? 85 DB 0F 84 ?? ?? ?? ?? 49 8B 45 08",
+          "ops": [
+            "expect E8 ?? ?? ?? ?? 8B 5D 84 85 DB 0F 84 ?? ?? ?? ?? 49 8B 45 08"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVServerSkillActorComponent@pa@@",
           "ops": [
             "ptr 0x170",
@@ -73107,19 +72909,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "RTTI vtable of pa::ServerSkillActorComponent, slot 46 (ptr 0x170), +0x872, E8 then 8B 5D 88 85 DB.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 2, "how": "RTTI vtable of pa::ServerSkillActorComponent, slot 46 (ptr 0x170), +0x872, E8 then 8B 5D 88 85 DB.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 6055,
@@ -73625,6 +73415,13 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B 4D ?? 33 D2 48 8B 49 30",
+          "ops": [
+            "expect E8 ?? ?? ?? ?? 48 8B 4D 38 33 D2 48 8B 49 30 E8"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVClientPhase_Terminate@pa@@",
           "ops": [
             "ptr 0x18",
@@ -73634,19 +73431,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI vtable of ClientPhase_Terminate, slot 3, +0x57, an E8 call.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI vtable of ClientPhase_Terminate, slot 3, +0x57, an E8 call.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 6073,
@@ -75529,6 +75314,13 @@
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B 4E 38 33 D2 48 8B 49 30",
+          "ops": [
+            "expect E8 ?? ?? ?? ?? 48 8B 4E 38 33 D2 48 8B 49 30 E8"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVClientPhase_LivePlay@pa@@",
           "ops": [
             "ptr 0x18",
@@ -75538,19 +75330,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI class ClientPhase_LivePlay (CommonPlay gives the same), vtable slot 3 (+0x18), add 0x4F9, expect E8.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI class ClientPhase_LivePlay (CommonPlay gives the same), vtable slot 3 (+0x18), add 0x4F9, expect E8.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 6134,

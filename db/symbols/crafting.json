@@ -9,6 +9,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 59 10 8B 41 18 4C 8D 34 43 49 3B DE",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVCraftToolGroupInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -27,7 +34,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): CraftToolGroupInfoManager vtable slot 2 is mov [rip+X],rcx (set instance) and the next function stores 0 (clear); the CraftToolInfo loader reads the same qword to look up group rows.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): CraftToolGroupInfoManager vtable slot 2 is mov [rip+X],rcx (set instance) and the next function stores 0 (clear); the CraftToolInfo loader reads the same qword to look up group rows.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 3825,

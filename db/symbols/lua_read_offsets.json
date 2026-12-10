@@ -9,6 +9,14 @@
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 85 C0 74 ?? 8B C8 E8 ?? ?? ?? ?? 48 8B D8 48 85 C0 74 ?? 48 8B C8 E8 ?? ?? ?? ?? 48 85 C0 74 ?? BE 06 00 00 00",
+          "ops": [
+            "rip 1 5",
+            "read u8 0x2"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 48 8B FA 4D 8B F1 0F B7 11 49 8B F0 48 8B D9 E8 ?? ?? ?? ?? 80 78 1A 02 74 ??",
           "ops": [
             "add 0x24",
@@ -59,7 +67,7 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the row-count getter in slot 12 (mov eax, [rcx+N]; ret), shared by every definition manager"
         }
       ],
-      "game_code": {"signature": 4, "how": "Slot 12 (+0x60) of pa::ItemInfoManager's vtable, shared by every definition manager, is mov eax, [rcx+N]; ret, the u32 row count (N = 0x28 on 1.0.0.3732, 0x20 on 1.0.0.3840).", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {"signature": 5, "how": "Slot 12 (+0x60) of pa::ItemInfoManager's vtable, shared by every definition manager, is mov eax, [rcx+N]; ret, the u32 row count (N = 0x28 on 1.0.0.3732, 0x20 on 1.0.0.3840).", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
     },
     {
       "id": 451,

@@ -531,6 +531,11 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "4C 8B DC 49 89 5B 10 49 89 6B 18 49 89 73 20 57 41 54 41 55 41 56 41 57 48 83 EC ?? 0F B7 DA",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVConditionData_CheckHaveGimmick@pa@@",
           "ops": [
             "ptr 0xA8",
@@ -548,15 +553,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Function with RCX holder, DX key: read-lock, scans buckets, for items with +0x10 count>0 walks entries at item+0xB8 (count from info +0x60) with cmp byte [rsi],0x12 / cmp word [rsi+2],di.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Function with RCX holder, DX key: read-lock, scans buckets, for items with +0x10 count>0 walks entries at item+0xB8 (count from info +0x60) with cmp byte [rsi],0x12 / cmp word [rsi+2],di.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 3605,

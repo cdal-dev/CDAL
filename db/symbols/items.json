@@ -808,6 +808,13 @@
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B7 6C 24",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "E8 ?? ?? ?? ?? 0F B7 6C 24 70 66 39 68 20 7F 0F 8B 05 ?? ?? ?? ?? 85 C0",
           "ops": [
             "call",
@@ -846,15 +853,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {
-        "signature": 3,
-        "how": "Swap validation calls the ordinal lookup whose manager load is this global. The returned row supplies the equipment group’s slot list, and EquipInfoManager vtable slot 2 assigns the very same global.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 4, "how": "Swap validation calls the ordinal lookup whose manager load is this global. The returned row supplies the equipment group’s slot list, and EquipInfoManager vtable slot 2 assigns the very same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 98,
@@ -924,6 +923,13 @@
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 8B 01 89 45 ?? 80 BF 20 02 00 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "E8 ?? ?? ?? ?? 8B 48 08 89 4D ?? 80 BF 10 02 00 00 00",
           "ops": [
             "call",
@@ -950,15 +956,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "EquipTypeInfoManager slot 2 stores the instance here and slot 3 clears it. Equipment code loads this global for the equip-type definition table’s lookup.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "EquipTypeInfoManager slot 2 stores the instance here and slot 3 clears it. Equipment code loads this global for the equip-type definition table’s lookup.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 100,
@@ -1414,6 +1412,13 @@
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B7 01 66 89 47 FC",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 48 C7 43 78 FF FF FF FF 48 C7 83 80 00 00 00 FF FF FF FF 48 C7 83",
           "ops": [
             "rip 3 7",
@@ -1450,15 +1455,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {
-        "signature": 3,
-        "how": "InventoryInfoManager vtable slot 2 stores RCX in this global, and slot 3 writes zero to the identical address.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 4, "how": "InventoryInfoManager vtable slot 2 stores RCX in this global, and slot 3 writes zero to the identical address.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 118,

@@ -46,6 +46,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B6 41 2E 40 3A C7",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 C1 E6 04 48 03 F7 48 3B FE 0F 84 ?? ?? ?? ?? 66 0F 1F 84 00 00 00 00 00 4C 8B 15 ?? ?? ?? ??",
           "ops": [
             "add 0x19",
@@ -63,7 +70,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): MercenaryInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): MercenaryInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4256,
@@ -111,6 +118,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 1D ?? ?? ?? ?? 41 83 7B 5C 00 74 ?? 45 8B 43 58 45 85 C0 74 ?? 33 D2 8B 4D ?? 8B C1 41 F7 F0 44 8B D2 49 C1 E2 08 4D 03 53 68 44 8B C7",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "41 56 41 57 48 83 EC ?? 4D 8B F9 4D 8B E0 48 8B F2 4C 8B F1 45 8B 10 4C 8B 1D ?? ?? ?? ?? 33 C9",
           "ops": [
             "add 0x17",
@@ -136,7 +150,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): FactionInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): FactionInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4258,
@@ -146,6 +160,13 @@
       "description": "Address of a writable eight-byte cell holding a pa::RegionInfoManager*. Dereference once to obtain the manager pointer. Slot 2 publishes the pointer from RCX and slot 3 clears it to null. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "8B 15 ?? ?? ?? ?? 48 8B FA 41 83 7A 5C 00 74 ?? 41 8B 4A 58 85 C9 74 ?? 45 0F B7 08",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "41 FF 47 10 48 83 C3 08 48 3B DF 75 ?? 4C 8B 75 ?? 45 33 FF 0F B7 4E 30 4C 8B 1D ?? ?? ?? ??",
           "ops": [
@@ -164,7 +185,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RegionInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RegionInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4259,
@@ -174,6 +195,13 @@
       "description": "Address of a writable eight-byte cell holding a pa::SkillGroupInfoManager*. Dereference once to obtain the manager pointer. Slot 2 publishes the pointer from RCX and slot 3 clears it to null. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. Cell moved to 0x73F2208 on 1.0.0.3840; slots 2 and 3 of the manager vtable unchanged.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 41 8B C4 8B 57 30",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 48 8D 97 98 00 00 00 41 B8 08 00 00 00 0F B7 08 66 89 8F 92 00 00 00 48 8B CB",
           "ops": [
@@ -204,7 +232,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): SkillGroupInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): SkillGroupInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4260,
@@ -214,6 +242,13 @@
       "description": "Address of a writable eight-byte cell holding a pa::ElementalMaterialInfoManager*. Dereference once to obtain the manager pointer. Slot 2 publishes the pointer from RCX and slot 3 clears it to null. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 3B 19 74 ?? 4C 8B 0D",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 41 56 48 8B 1D ?? ?? ?? ?? 45 33 C0 44 8B 12 4C 8B F1",
           "ops": [
@@ -232,7 +267,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ElementalMaterialInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ElementalMaterialInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4261,
@@ -242,6 +277,13 @@
       "description": "Address of a writable eight-byte cell holding a pa::HousingObjectInfoManager*. Dereference once to obtain the manager pointer. Slot 2 publishes the pointer from RCX and slot 3 clears it to null. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 56 60",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "4C 8B 0D ?? ?? ?? ?? BD FF FF 00 00 44 0F B7 00 66 44 89 43 30 45 33 C0 8B 47 08 89 43 08",
           "ops": [
@@ -259,7 +301,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): HousingObjectInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): HousingObjectInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4262,
@@ -269,6 +311,13 @@
       "description": "Address of a writable eight-byte cell holding a pa::FactionManagementInfoManager*. Dereference once to obtain the manager pointer. Slot 2 publishes the pointer from RCX and slot 3 clears it to null. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 80 79 0B 00 74 ?? 48 8B 05 ?? ?? ?? ?? 48 8B 88 80 00 00 00 41 B0 01",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "4C 8B 04 C8 45 39 48 04 0F 84 ?? ?? ?? ?? FF C2 3B D3 72 ?? BF FF FF 00 00 4C 8B 15 ?? ?? ?? ??",
           "ops": [
@@ -287,7 +336,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): FactionManagementInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): FactionManagementInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4263,
@@ -297,6 +346,13 @@
       "description": "Address of a writable eight-byte cell holding a pa::FactionSpawnDataInfoManager*. Dereference once to obtain the manager pointer. Slot 2 publishes the pointer from RCX and slot 3 clears it to null. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "8B 1D ?? ?? ?? ?? 41 83 7B 5C 00 0F 84 ?? ?? ?? ?? 41 8B 4B 58 85 C9 0F 84 ?? ?? ?? ?? 33 D2 41 8B C1 F7 F1 44 8B D2 49 C1 E2 08 4D 03 53 68 8B D6 41 8B 1A 85 DB 74",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "72 ?? EB ?? 49 83 C3 08 74 ?? 45 0F B7 23 66 44 89 64 24 ?? 41 8B 4D 04 4C 8B 1D ?? ?? ?? ??",
           "ops": [
@@ -315,7 +371,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): FactionSpawnDataInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): FactionSpawnDataInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4264,
@@ -362,6 +418,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 44 39 A1 B0 01 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "48 8D 14 49 49 8D 0C D0 48 6B D1 3C 8B 48 08 48 03 D1 48 6B CA 3C 8B 40 0C 48 03 C8 48 89 4D ??",
           "ops": [
             "add 0x3d",
@@ -388,7 +451,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): MissionInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): MissionInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4266,
@@ -426,6 +489,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 35 ?? ?? ?? ?? 48 85 C0 48 0F 45 F0 48 8D 8D",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "C5 FC 11 8F 9C 03 00 00 C5 F8 11 87 BC 03 00 00 8B 56 18 48 8D 4F 28 C5 F8 77 E8 ?? ?? ?? ??",
           "ops": [
             "add 0x1A",
@@ -457,7 +527,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): FieldInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): FieldInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4268,
@@ -467,6 +537,13 @@
       "description": "Address of a writable eight-byte cell holding a pa::RoyalSupplyInfoManager*. Dereference once to obtain the manager pointer. Slot 2 publishes the pointer from RCX and slot 3 clears it to null. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. Cell moved to 0x73F6438 on 1.0.0.3840; slots 2 and 3 of the manager vtable unchanged.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "8B 1D ?? ?? ?? ?? 41 83 7B 5C 00 74 ?? 44 0F B7 07 41 8B 4B 58 85 C9 74 ?? 33 D2 41 8B C0 F7 F1 44 8B D2 49 C1 E2 08 4D 03 53 68 41 8B C4",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "4D 8D 6E 2C BB FF FF 00 00 66 0F 1F 84 00 00 00 00 00 41 0F B7 55 FC 48 8D 4D ?? E8 ?? ?? ?? ??",
           "ops": [
@@ -499,7 +576,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RoyalSupplyInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RoyalSupplyInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4269,
@@ -546,6 +623,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 89 7D ?? 48 8D 44 24 ?? 48 89 45 ?? 48 8D 55",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "8B 46 10 C6 07 04 89 57 08 89 47 0C 88 4F 10 E9 ?? ?? ?? ?? 8B 4A 08 4C 8B 0D ?? ?? ?? ??",
           "ops": [
             "add 0x17",
@@ -563,7 +647,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): KnowledgeGroupInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): KnowledgeGroupInfoManager RTTI vtable slot 2 is 'mov [rip+disp], rcx' and slot 3 is 'mov qword [rip+disp], 0' on the same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4271,
@@ -573,6 +657,13 @@
       "description": "Address of a writable eight-byte cell holding a pa::QuestGroupInfoManager*. Dereference once to obtain the manager pointer. Slot 2 publishes the pointer from RCX and slot 3 clears it to null. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "8B 0D ?? ?? ?? ?? 8B D7 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 80 79 0E 03",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 0F B7 08 66 89 4F 30 48 8B 03 41 B8 04 00 00 00 48 8D 94 24 ?? ?? ?? ?? 48 89 D9",
           "ops": [
@@ -602,7 +693,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::QuestGroupInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::QuestGroupInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4272,
@@ -613,6 +704,14 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "0F 1F 00 48 8B 5B 10 FF CA 85 D2 7E ?? 48 85 DB 75 ?? 33 C0 49 3B D8 48 0F 44 C7",
+          "ops": [
+            "add 0x32",
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVGimmickEventTableInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -622,7 +721,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::GimmickEventTableInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::GimmickEventTableInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
     },
     {
       "id": 4273,
@@ -632,6 +731,13 @@
       "description": "Address of a writable eight-byte cell holding a pa::ItemUseInfoManager*. Dereference once to obtain the manager pointer. Slot 2 publishes the pointer from RCX and slot 3 clears it to null. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. Cell moved to 0x73F7A90 on 1.0.0.3840; slots 2 and 3 of the manager vtable unchanged.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "8B 1D ?? ?? ?? ?? 41 83 7B 5C 00 0F 84 ?? ?? ?? ?? 45 8B 43 58 45 85 C0 0F 84 ?? ?? ?? ?? 33 D2 8B C1 41 F7 F0 44 8B D2 49 C1 E2 08 4D 03 53 68 45 33 ED",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "rtti .?AVItemUseInfoManager@pa@@",
           "ops": [
@@ -658,7 +764,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::ItemUseInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::ItemUseInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4274,
@@ -668,6 +774,14 @@
       "description": "Address of a writable eight-byte cell holding a pa::MercenaryGroupInfoManager*. Dereference once to obtain the manager pointer. Slot 2 publishes the pointer from RCX and slot 3 clears it to null. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "8B D3 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B7 D3 44 38 61 40",
+          "ops": [
+            "add 0x3",
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "4C 89 AC 24 ?? ?? ?? ?? E8 ?? ?? ?? ?? 41 BD FF FF 00 00 84 C0 74 ?? 4C 8B 15 ?? ?? ?? ??",
           "ops": [
@@ -685,7 +799,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::MercenaryGroupInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::MercenaryGroupInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4275,
@@ -785,6 +899,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 35 ?? ?? ?? ?? 48 85 C0 48 0F 45 F0 48 8B 45 ?? 48 8B 18",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVActionPointInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -810,7 +931,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::ActionPointInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::ActionPointInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4279,
@@ -875,6 +996,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 C5 F8 57 C0 C5 FA 11 45 ?? 44 89 6D",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVGimmickGateInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -884,7 +1012,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::GimmickGateInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::GimmickGateInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
     },
     {
       "id": 4282,
@@ -894,6 +1022,13 @@
       "description": "Address of a writable eight-byte cell holding a pa::DyeColorGroupInfoManager*. Dereference once to obtain the manager pointer. Slot 2 publishes the pointer from RCX and slot 3 clears it to null. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3840 the manager's vtable has 13 slots instead of 14 (the last one is gone, PF-074); slot 2 still stores RCX into this global and slot 3 clears it, and a second signature from a caller that loads the global for the table lookup gives the same address. The definition-table layout changed with it: the u32 row count is at +0x20, the entry array at +0x18, and each entry is 0x30 bytes with the row pointer at entry +0x20. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "8B 1D ?? ?? ?? ?? 44 8B 8F 30 04 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "8B 15 ?? ?? ?? ?? 44 8B 8B 30 04 00 00",
           "ops": [
@@ -917,7 +1052,7 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): a caller that loads the manager global before the table lookup"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::DyeColorGroupInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::DyeColorGroupInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4283,
@@ -1031,6 +1166,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 1D ?? ?? ?? ?? 48 85 C0 48 0F 45 D8 48 8B 47 08 48 8B 50 68",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVJobInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1048,7 +1190,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::JobInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::JobInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4641,
@@ -1088,6 +1230,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 48 8D 44 24 ?? 48 89 44 24 ?? 48 8D 84 24 ?? ?? ?? ?? 48 89 44 24 ?? 48 8D 84 24",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVMiniGameDataInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1105,7 +1254,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::MiniGameDataInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::MiniGameDataInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4643,
@@ -1144,6 +1293,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? 48 0F 45 05 ?? ?? ?? ?? 48 8B 00 48 8B 50 08 48 8B 82 B0 01 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "8B 0D ?? ?? ?? ?? 4C 8D 85 D8 07 00 00",
           "ops": [
             "rip 2 6"
@@ -1159,7 +1315,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::LocalStringInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::LocalStringInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4645,
@@ -1170,6 +1326,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B6 41 09 3C 02 74 ?? 3C 01 75 ?? 32 C0",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVHouseInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1187,7 +1350,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::HouseInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::HouseInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4646,
@@ -1198,6 +1361,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? 41 83 79 5C 00 74 ?? 41 8B 49 58 85 C9 74 ?? 33 D2 8B C3 F7 F1 44 8B C2 49 C1 E0 08 4D 03 41 68 45 8B 10 45 85 D2 74 ?? 0F 1F 80 00 00 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVTribeInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1215,7 +1385,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::TribeInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::TribeInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4647,
@@ -1254,6 +1424,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 0D ?? ?? ?? ?? 48 85 C0 4C 0F 45 C8 33 FF 41 38 79 0A 0F 85",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVGlobalStageSequencerInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1271,7 +1448,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::GlobalStageSequencerInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::GlobalStageSequencerInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4649,
@@ -1282,6 +1459,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 35 ?? ?? ?? ?? 41 83 7E 5C 00 74 ?? 45 0F B7 4D 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVGlobalGameEventGroupInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1299,7 +1483,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::GlobalGameEventGroupInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::GlobalGameEventGroupInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4650,
@@ -1310,6 +1494,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 1D ?? ?? ?? ?? 41 83 7B 5C 00 74 ?? 45 0F B7 4D 02",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVGlobalGameEventInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1327,7 +1518,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::GlobalGameEventInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::GlobalGameEventInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4651,
@@ -1338,6 +1529,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? 8B D7 48 89 B4 24 ?? ?? ?? ?? 49 6B F6 58",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVGameGlobalEffectInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1355,7 +1553,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::GameGlobalEffectInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::GameGlobalEffectInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4652,
@@ -1365,6 +1563,13 @@
       "description": "data, address of a writable 8-byte pointer cell. One dereference yields pa::FactionRelationGroupInfoManager* or null. Primary slot 2 stores RCX (this) and slot 3 clears the cell. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "8B 0D ?? ?? ?? ?? 44 0F B7 E3 41 8B D4",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 0F B7 08 66 89 4F 50",
           "ops": [
@@ -1384,7 +1589,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::FactionRelationGroupInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::FactionRelationGroupInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4653,
@@ -1394,6 +1599,13 @@
       "description": "data, address of a writable 8-byte pointer cell. One dereference yields pa::GameLevelInfoManager* or null. Primary slot 2 stores RCX (this) and slot 3 clears the cell. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 4D 8B 47 10",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "rtti .?AVGameLevelInfoManager@pa@@",
           "ops": [
@@ -1412,7 +1624,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::GameLevelInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::GameLevelInfoManager vtable is 'mov [rip+disp], rcx; ret' storing this into the global, and slot 3 is 'mov [rip+disp], 0; ret' clearing the same cell (checked by computing both targets); same code on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4654,
@@ -1458,6 +1670,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 8B 01 89 43 4C 48 8B 5C 24",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVAIActionAttributeInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1476,7 +1695,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::AIActionAttributeInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::AIActionAttributeInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4656,
@@ -1487,6 +1706,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 15 ?? ?? ?? ?? 45 33 FF 45 39 7A 5C 74 ?? 41 8B 4A 58 85 C9 74 ?? 33 D2 8B C6",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVActionRestrictionOrderInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1505,7 +1731,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::ActionRestrictionOrderInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::ActionRestrictionOrderInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4657,
@@ -1516,6 +1742,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? 48 0F 45 05 ?? ?? ?? ?? 48 8B 00 48 8B 50 08 48 8B 82 90 00 00 00 44 0F B7 A8 80 00 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVBitmapPositionInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1534,7 +1767,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::BitmapPositionInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::BitmapPositionInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4658,
@@ -1545,6 +1778,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 45 33 C0 44 38 45",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVGameEventHandlerInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1563,7 +1803,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::GameEventHandlerInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::GameEventHandlerInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4659,
@@ -1632,6 +1872,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B6 57 10",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVPlatformEntitlementInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1650,7 +1897,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::PlatformEntitlementInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::PlatformEntitlementInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4662,
@@ -1661,6 +1908,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 15 ?? ?? ?? ?? 41 83 7A 5C 00 0F 84 ?? ?? ?? ?? 41 8B 4A 58 85 C9 0F 84 ?? ?? ?? ?? 33 D2 41 8B C1 F7 F1 44 8B DA 49 C1 E3 08 4D 03 5A 68 41 8B D0",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVUIFilterGroupInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1679,7 +1933,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::UIFilterGroupInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::UIFilterGroupInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4663,
@@ -1689,6 +1943,13 @@
       "description": "data, address of a writable 8-byte pointer cell. One dereference yields pa::GameAdviceInfoManager* or null. Primary slot 2 stores RCX (this) and slot 3 clears the cell. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. Cell moved to 0x73F6448 on 1.0.0.3840; slots 2 and 3 of the manager vtable unchanged.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 49 60 48 85 C9",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "46 8B 44 28 38 4C 8B 1D",
           "ops": [
@@ -1707,7 +1968,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::GameAdviceInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::GameAdviceInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4664,
@@ -1747,6 +2008,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 BE FF FF FF FF 80 79 0B 01",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVEffectInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1765,7 +2033,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::EffectInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::EffectInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4666,
@@ -1776,6 +2044,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 C5 FA 10 41 0C C5 F8 2E C6",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVAIDialogTypeInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1794,7 +2069,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::AIDialogTypeInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::AIDialogTypeInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4667,
@@ -1805,6 +2080,14 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B7 41 72 48 8D 3D",
+          "ops": [
+            "add 0x26",
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVDialogVoiceInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1823,7 +2106,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::DialogVoiceInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::DialogVoiceInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4668,
@@ -1834,6 +2117,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? 0F B7 50 24 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 8B 01",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVMaterialMatchInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1852,7 +2142,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::MaterialMatchInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::MaterialMatchInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4669,
@@ -1863,6 +2153,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 1D ?? ?? ?? ?? 45 39 43 5C 74 ?? 45 8B 4B 58",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVTerrainRegionAutoSpawnInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1881,7 +2178,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::TerrainRegionAutoSpawnInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::TerrainRegionAutoSpawnInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4670,
@@ -1892,6 +2189,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 66 44 39 31 74 ?? FF C7 3B BD",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVCharacterGroupInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1910,7 +2214,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::CharacterGroupInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::CharacterGroupInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4671,
@@ -1921,6 +2225,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 1D ?? ?? ?? ?? 4C 8B D1 C6 01 FF",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVGameStartInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1939,7 +2250,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::GameStartInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::GameStartInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4672,
@@ -1950,6 +2261,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 C7 44 24 ?? 00 00 00 00 0F B6 5B 10",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVPlatformAchievementInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -1968,7 +2286,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::PlatformAchievementInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::PlatformAchievementInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4673,
@@ -2015,6 +2333,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 1D ?? ?? ?? ?? 41 83 7B 5C 00 74 ?? 45 8B 43 58 45 85 C0 74 ?? 33 D2 41 F7 F0 44 8B D2 49 C1 E2 08 4D 03 53 68 45 8B C6",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVPartPrefabDyeSlotInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2033,7 +2358,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::PartPrefabDyeSlotInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::PartPrefabDyeSlotInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4675,
@@ -2044,6 +2369,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 1D ?? ?? ?? ?? 48 85 C0 48 0F 45 D8 0F B7 5B 14 44 8B FF",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVNpcInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2062,7 +2394,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::NpcInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::NpcInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4676,
@@ -2073,6 +2405,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 1D ?? ?? ?? ?? 41 83 7B 5C 00 74 ?? 45 8B 43 58 45 85 C0 74 ?? 33 D2 8B C1 41 F7 F0 44 8B CA 49 C1 E1 08 4D 03 4B 68 45 8B C7 41 8B 19 85 DB 74 ?? 66 0F 1F 44 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVVibratePatternInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2091,7 +2430,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::VibratePatternInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::VibratePatternInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4677,
@@ -2101,6 +2440,13 @@
       "description": "Dereference the qword cell once for the borrowed pa::QuickTimeEventInfoManager*. The publisher receives the instance in RCX. The next slot clears the same cell. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 41 10 80 38 00 75 ?? 48 8B 05 ?? ?? ?? ?? 48 8B 88 80 00 00 00 33 D2",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "8B 1D ?? ?? ?? ?? 49 8B E9 4D 8B 78 10",
           "ops": [
@@ -2118,7 +2464,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::QuickTimeEventInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::QuickTimeEventInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4678,
@@ -2129,6 +2475,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 1D ?? ?? ?? ?? 41 83 7B 5C 00 0F 84 ?? ?? ?? ?? 45 8B 43 58 45 85 C0 0F 84 ?? ?? ?? ?? 33 D2 8B C1 41 F7 F0 44 8B CA 49 C1 E1 08 4D 03 4B 68 45 8B C4",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVSpawningPoolAutoSpawnInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2147,7 +2500,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::SpawningPoolAutoSpawnInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::SpawningPoolAutoSpawnInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4679,
@@ -2158,6 +2511,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 41 83 FD FF",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVDailyRoutineInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2176,7 +2536,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::DailyRoutineInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::DailyRoutineInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4680,
@@ -2186,6 +2546,13 @@
       "description": "Dereference the qword cell once for the borrowed pa::NPCActivityInfoManager*. The publisher receives the instance in RCX. The next slot clears the same cell. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B6 56 20",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "8B 15 ?? ?? ?? ?? 41 BF FF FF 00 00 45 33 F6",
           "ops": [
@@ -2203,7 +2570,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::NPCActivityInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::NPCActivityInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4681,
@@ -2213,6 +2580,13 @@
       "description": "data, address of a writable 8-byte pointer cell. One dereference yields pa::AIDialogStringInfoManager* or null. Primary slot 2 stores RCX (this) and slot 3 clears the cell. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 41 40 0F B6 48 14",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "rtti .?AVAIDialogStringInfoManager@pa@@",
           "ops": [
@@ -2232,7 +2606,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::AIDialogStringInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::AIDialogStringInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4682,
@@ -2301,6 +2675,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 4D 8B C7 49 8B D5",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVUITalkTreeInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2319,7 +2700,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::UITalkTreeInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::UITalkTreeInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4685,
@@ -2330,6 +2711,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 66 44 39 61 0C",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVSkillTreeGroupInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2348,7 +2736,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of SkillTreeGroupInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of SkillTreeGroupInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4686,
@@ -2359,6 +2747,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 1D ?? ?? ?? ?? 41 83 7B 5C 00 74 ?? 41 8B 4B 58 85 C9 74 ?? 33 D2 41 8B C1 F7 F1 44 8B D2 49 C1 E2 08 4D 03 53 68 33 D2 41 8B 3A 85 FF 74 ?? 0F 1F 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVSequencerSpawnInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2377,7 +2772,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of SequencerSpawnInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of SequencerSpawnInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4687,
@@ -2388,6 +2783,14 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "EB ?? 4C 8B 1D ?? ?? ?? ?? 41 83 7B 5C 00 74 ?? 41 8B 4B 58",
+          "ops": [
+            "add 0x3",
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVAIMemoryInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2406,7 +2809,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of AIMemoryInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of AIMemoryInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4688,
@@ -2417,6 +2820,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? 48 8B 40 30 0F B7 14 70",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVManagementNeedsSynergyInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2435,7 +2845,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of ManagementNeedsSynergyInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of ManagementNeedsSynergyInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4689,
@@ -2446,6 +2856,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 44 8B 09 44 39 AF AC 00 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVGameAdviceGroupInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2464,7 +2881,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of GameAdviceGroupInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of GameAdviceGroupInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4690,
@@ -2475,6 +2892,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 49 10 48 8B 01 33 D2 FF 50 08 41 B1 06 45 33 C0 48 8B D0 48 8B CB E8 ?? ?? ?? ?? 4C 8D 25",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVFactionGroupInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2493,7 +2917,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of FactionGroupInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of FactionGroupInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4691,
@@ -2504,6 +2928,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 B8 FF FF 00 00 66 39 41 30",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVHousingObjectGroupInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2522,7 +2953,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of HousingObjectGroupInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of HousingObjectGroupInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4692,
@@ -2533,6 +2964,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? 0F B7 14 30 E8 ?? ?? ?? ?? 48 8B 0D",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVNpcFriendlyInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2551,7 +2989,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of NpcFriendlyInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of NpcFriendlyInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4693,
@@ -2562,6 +3000,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 15 ?? ?? ?? ?? 48 89 74 24 ?? 4C 89 74 24",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVKeyMapSettingListInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2580,7 +3025,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of KeyMapSettingListInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of KeyMapSettingListInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4694,
@@ -2591,6 +3036,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 E8 ?? ?? ?? ?? FF C3",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVPatternDescriptionInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2609,7 +3061,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of PatternDescriptionInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of PatternDescriptionInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4695,
@@ -2620,6 +3072,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? FF 87 50 02 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVFactionOperationGroupInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2638,7 +3097,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of FactionOperationGroupInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of FactionOperationGroupInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4696,
@@ -2774,6 +3233,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 8D 54 24 ?? 48 85 C0 41 B8 04 00 00 00 48 0F 45 C8 8B 01 48 8B CF 89 44 24 ?? 48 8B 07 FF 50 08 0F B7 53 20",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVNPCActivityGroupInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2792,7 +3258,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of NPCActivityGroupInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of NPCActivityGroupInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4701,
@@ -2803,6 +3269,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 1D ?? ?? ?? ?? 41 83 7B 5C 00 0F 84 ?? ?? ?? ?? 41 8B 4B 58 85 C9 0F 84 ?? ?? ?? ?? 33 D2 41 8B C1 F7 F1 44 8B D2 49 C1 E2 08 4D 03 53 68 45 33 F6",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVAllyGroupInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2821,7 +3294,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of AllyGroupInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of AllyGroupInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4702,
@@ -2861,6 +3334,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? 8B 14 BA E8 ?? ?? ?? ?? 48 8B 0D",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVBoardInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2879,7 +3359,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of BoardInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of BoardInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4704,
@@ -2919,6 +3399,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 1D ?? ?? ?? ?? 48 85 C0 48 0F 45 D8 8B 95 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 4C 89 7D",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVPersonalityInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2937,7 +3424,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of PersonalityInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of PersonalityInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4706,
@@ -2977,6 +3464,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? 8B D3 E8 ?? ?? ?? ?? 48 8B 35 ?? ?? ?? ?? 48 85 C0 48 8B 0D",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVCharacterChangeInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -2995,7 +3489,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of CharacterChangeInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of CharacterChangeInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4708,
@@ -3035,6 +3529,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? 0F B7 F0 8B D6 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 66 44 39 61 0A",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVFactionNodeSpawnInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -3053,7 +3554,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of FactionNodeSpawnInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of FactionNodeSpawnInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4710,
@@ -3122,6 +3623,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 33 C0 85 FF",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVNpcNameInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -3140,7 +3648,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of NpcNameInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of NpcNameInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4713,
@@ -3265,6 +3773,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B6 59 0C 41 8B D7 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 3A 59 0C 77",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVRelationInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -3283,7 +3798,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::RelationInfoManager vtable is `mov [rip+disp], rcx` (stores this) and slot 3 is `mov qword [rip+disp], 0` to the same global, so the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::RelationInfoManager vtable is `mov [rip+disp], rcx` (stores this) and slot 3 is `mov qword [rip+disp], 0` to the same global, so the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4718,
@@ -3294,6 +3809,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 15 ?? ?? ?? ?? 41 83 7A 5C 00 0F 84 ?? ?? ?? ?? 41 8B 4A 58 85 C9 0F 84 ?? ?? ?? ?? 33 D2 44 8B 45",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVAIEventTableInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -3312,7 +3834,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::AIEventTableInfoManager vtable is `mov [rip+disp], rcx` (stores this) and slot 3 is `mov qword [rip+disp], 0` to the same global, so the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::AIEventTableInfoManager vtable is `mov [rip+disp], rcx` (stores this) and slot 3 is `mov qword [rip+disp], 0` to the same global, so the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4719,
@@ -3352,6 +3874,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? 8B D5 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 B8 FF FF 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVSheetMusicInfoManager@pa@@",
           "ops": [
             "ptr 0x10",
@@ -3370,7 +3899,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::SheetMusicInfoManager vtable is `mov [rip+disp], rcx` (stores this) and slot 3 is `mov qword [rip+disp], 0` to the same global, so the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the pa::SheetMusicInfoManager vtable is `mov [rip+disp], rcx` (stores this) and slot 3 is `mov qword [rip+disp], 0` to the same global, so the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4721,

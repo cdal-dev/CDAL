@@ -196,6 +196,15 @@
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
+            "ptr 0x1220",
+            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVTrocTrResetSkillsIfPossibleReq@pa@@",
           "ops": [
             "ptr 0x10",
@@ -212,15 +221,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Primary RTTI vtable slot 2 (+0x10) dispatches TrocTrResetSkillsIfPossibleReq on both builds. It decodes the one-byte category under a native scope, forwards it by pointer to the actor handler, and performs scope and packet cleanup.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Primary RTTI vtable slot 2 (+0x10) dispatches TrocTrResetSkillsIfPossibleReq on both builds. It decodes the one-byte category under a native scope, forwards it by pointer to the actor handler, and performs scope and packet cleanup.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 746,
@@ -230,6 +231,15 @@
       "description": "Checked offline on 2976/3392/3424/3446/3460: slot 2 (+0x10) of RTTI .?AVTrocTrLearnSkillReq@pa@@. Native received-request execution, not the client builder. It decodes/forwards skill row key, requested level and reason through an actor-owning scope and native dispatch callback and performs native scope/packet cleanup. Preserve every argument, native lock and failure path; full generic dispatcher arguments are not represented by prototype metadata. A request receiver does not establish current controlled-player equality, successful application, FRAME affinity or save completion. Do not construct this native request, synthesize packets through 335, or use this ID as permission for Lua mutation. See docs/research/SKILL_PROGRESSION.md for builder evidence and remaining restrictions.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C7 83 D8 00 00 00 E7 FF FB FF",
+          "ops": [
+            "rip 2 6",
+            "ptr 0x470",
+            "expect 48 89 5C 24 08 55 56 57 41 54 41 55"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
         {
           "pattern": "rtti .?AVTrocTrLearnSkillReq@pa@@",
           "ops": [
@@ -247,15 +257,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Primary RTTI vtable slot 2 (+0x10) dispatches TrocTrLearnSkillReq on both builds. It decodes request fields, forwards their addresses and actor context to the learn-skill handler, and restores the scope and packet state.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Primary RTTI vtable slot 2 (+0x10) dispatches TrocTrLearnSkillReq on both builds. It decodes request fields, forwards their addresses and actor context to the learn-skill handler, and restores the scope and packet state.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 747,

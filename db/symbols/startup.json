@@ -895,6 +895,14 @@
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
+          "pattern": "48 8B 49 10 E8 ?? ?? ?? ?? 90 48 8D 8D",
+          "ops": [
+            "add 0x4",
+            "expect E8 ?? ?? ?? ?? 90 48 8D 8D 90 00 00 00 E8 ?? ?? ?? ?? 90 48 8B BD 08 03 00 00"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "90 C6 45 29 00 48 8D 95 A0 00 00 00 48 8B 0D ?? ?? ?? ?? 48 8B 49 10 E8 ?? ?? ?? ?? 90 48 8D 8D A0 00 00 00",
           "ops": [
             "add 23"
@@ -935,15 +943,7 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the request built on the stack, the loading manager from the world global, then the call"
         }
       ],
-      "game_code": {
-        "signature": 3,
-        "how": "In slot 68 (+0x220) of pa::ClientSequencerStage_StageChartProcessor, the call to LoadingManager::QueueRequest (39) with the manager loaded from [global]+0x10 and the request on the stack (+0xA55 on 1.0.0.3732, +0x109E on 1.0.0.3840).",
-        "checked_builds": [
-          "1.0.0.3732",
-          "1.0.0.3840"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 4, "how": "In slot 68 (+0x220) of pa::ClientSequencerStage_StageChartProcessor, the call to LoadingManager::QueueRequest (39) with the manager loaded from [global]+0x10 and the request on the stack (+0xA55 on 1.0.0.3732, +0x109E on 1.0.0.3840).", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
     },
     {
       "id": 74,

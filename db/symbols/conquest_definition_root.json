@@ -8,6 +8,13 @@
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 0D ?? ?? ?? ?? 48 85 C0 4C 0F 45 C8 44 39 AE A4 00 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "0F B7 96 E8 02 00 00 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 0D ?? ?? ?? ?? 48 85 C0 4C 0F 45 C8 41 8B D5 45 8B 41 ?? 45 85 C0 74",
           "ops": [
             "add 7",
@@ -70,15 +77,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {
-        "signature": 5,
-        "how": "On both builds, RTTI identifies the pa::QuestGaugeInfoManager vtable, whose slot 4 passes the game string \"questgaugeinfo\" to its loader and whose slot 2 stores RCX in this global. The lookup (0x6BC660 on 3663, 0x6BC9D0 on 3732) takes a pointer to a u16 key in RCX, loads the manager once from the global, checks its u32 bound at +0x28 and indexes the array at +0x20 at 0x18-byte stride, using entry +0x08 for the cached row with a load path and fallback.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 6, "how": "On both builds, RTTI identifies the pa::QuestGaugeInfoManager vtable, whose slot 4 passes the game string \"questgaugeinfo\" to its loader and whose slot 2 stores RCX in this global. The lookup (0x6BC660 on 3663, 0x6BC9D0 on 3732) takes a pointer to a u16 key in RCX, loads the manager once from the global, checks its u32 bound at +0x28 and indexes the array at +0x20 at 0x18-byte stride, using entry +0x08 for the cached row with a load path and fallback.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 1895,

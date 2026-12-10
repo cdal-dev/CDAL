@@ -86,6 +86,14 @@
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
+          "pattern": "41 B8 98 ED 7D 73 48 8D 0D",
+          "ops": [
+            "add 0x2b",
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVClientTargetActorComponent@pa@@",
           "ops": [
             "ptr 0x108",
@@ -145,7 +153,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 4, "how": "The evaluator reads this float directly with a RIP-relative VMULSS to compute end - (end - start) * fraction, and the updater uses the same float to scale the copied-record limits. The initializer loads 0.5 and stores it here and at +4.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 5, "how": "The evaluator reads this float directly with a RIP-relative VMULSS to compute end - (end - start) * fraction, and the updater uses the same float to scale the copied-record limits. The initializer loads 0.5 and stores it here and at +4.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 593,

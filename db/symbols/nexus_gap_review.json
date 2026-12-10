@@ -147,6 +147,13 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "8D 1D ?? ?? ?? ?? 48 85 C0 48 0F 45 D8 0F B7 53 24 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 66 39 B1 A6 00 00 00 0F 84",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "8D 1D ?? ?? ?? ?? 48 85 C0 48 0F 45 D8 0F B7 53 24 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 66 39 B1 A4 00 00 00 0F 84",
           "ops": [
             "rip 2 6"
@@ -175,15 +182,7 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 3,
-        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched MercenaryClan::ComputeMemberCost's fallback lea r15, [rip+disp32] selected on null from OwnedMercenaryMap::FindByMercenaryNo and immediately checked for +0x28 == -1 and +0x24 == 0xFFFF. Unique 1-of-1 match on both builds.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 4, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched MercenaryClan::ComputeMemberCost's fallback lea r15, [rip+disp32] selected on null from OwnedMercenaryMap::FindByMercenaryNo and immediately checked for +0x28 == -1 and +0x24 == 0xFFFF. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4062,

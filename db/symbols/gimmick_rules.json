@@ -613,6 +613,11 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? 49 8B 41 68 48 8B D9 48 8B FA 48 8B 48 30 48 8B 01 FF 90 80 01 00 00 48 8B D7 48 8B C8 4C 8B 00 4D 8B 88 78 01 00 00",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVGimmickEventHandlerData_RecoverEquipItemCoolTime@pa@@",
           "ops": [
             "ptr 0x20",
@@ -629,15 +634,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_RecoverEquipItemCoolTime; C=[[r9+0x68]+0x30]; C virtual +0x180 interface, its virtual +0x168 with RDX=result, R8=handler.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_RecoverEquipItemCoolTime; C=[[r9+0x68]+0x30]; C virtual +0x180 interface, its virtual +0x168 with RDX=result, R8=handler.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 3686,
@@ -718,6 +715,11 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "40 53 48 83 EC ?? 49 8B 41 68 4C 8B C1 48 8B DA 48 8B 54 24 ?? 48 8B 48 30 48 8B 01 FF 90 A8 02 00 00",
+          "ops": [],
+          "source": "cdal auto-repair, 1.0.0.3999"
+        },
+        {
           "pattern": "rtti .?AVGimmickEventHandlerData_SetHousingVisible@pa@@",
           "ops": [
             "ptr 0x20",
@@ -734,15 +736,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_SetHousingVisible; C=[[r9+0x68]+0x30]; C virtual +0x2A8 with RDX=event, R8=handler; writes 0.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_SetHousingVisible; C=[[r9+0x68]+0x30]; C virtual +0x2A8 with RDX=event, R8=handler; writes 0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 3689,

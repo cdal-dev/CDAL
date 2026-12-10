@@ -31,8 +31,9 @@ KNOWN = {
 }
 
 # (id, signature index) whose `expect` pins every byte extracted by `read` (written before PF-092); shrink only.
+# 450: patch day 1.0.0.3999 put a new unpinned signature first, so its two old pinned ones are now 1 and 2.
 KNOWN_PINNED = {
-    (450, 0), (450, 1), (452, 3), (457, 1), (457, 2), (541, 0), (593, 0), (593, 1),
+    (450, 1), (450, 2), (452, 3), (457, 1), (457, 2), (541, 0), (593, 0), (593, 1),
     (673, 2), (674, 2), (675, 0), (675, 1), (675, 2), (700, 0), (722, 0), (723, 0),
     (1563, 2), (3700, 2), (3701, 2), (3702, 2), (3703, 2), (3704, 1), (3705, 2),
     (3706, 1), (3854, 0), (3967, 0), (3980, 0), (4028, 1), (4029, 1), (4030, 1),
