@@ -52,8 +52,15 @@
       "name": "StatDefinitions::ClientRoot",
       "kind": "data",
       "found_by": "cdal",
-      "description": "Address of the default-branch definition root pointer selected by ApplyStatDelta. Checked on 2976/3392/3424/3446/3460: dereference the slot, then read pointers at root+0, holder+8, data+0x10; u16 at resulting definition+0xA0 is the HP selector. The default branch is named client by the existing realm convention (inferred). No numeric HP selector is proven for every live data set; the disabled Lua prototype checked both roots, but that did not establish a safe mutation context. Lua stat changes currently refuse after a 3460 live fault; see bsx/lua/CHANGES_CONTRACT.md.",
+      "description": "Address of the default-branch definition root pointer selected by ApplyStatDelta. Checked on 2976/3392/3424/3446/3460: dereference the slot, then read pointers at root+0, holder+8, data+0x10; u16 at resulting definition+0xA0 is the HP selector. The default branch is named client by the existing realm convention (inferred). No numeric HP selector is proven for every live data set; the disabled Lua prototype checked both roots, but that did not establish a safe mutation context. Lua stat changes currently refuse after a 3460 live fault; see bsx/lua/CHANGES_CONTRACT.md. the HP selector read in ApplyStatDelta is now at definition +0x80 (was +0x70 in the pattern's context); root global moved",
       "signatures": [
+        {
+          "pattern": "8B 05 ?? ?? ?? ?? 44 38 75 ?? 48 0F 45 05 ?? ?? ?? ?? 48 8B 00 48 8B 50 08 4C 8B 42 10 45 0F B7 80 80 00 00 00 48 8D 54 24 ?? 48 8B 49 18",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL auto-repair research for 1.0.0.3999: test-sig gives the new value on 1.0.0.3999 (unique) and the old value or a clean miss on 1.0.0.3850; disasm-pair shows the same code structure at the new address"
+        },
         {
           "pattern": "8B 05 ?? ?? ?? ?? 44 38 75 ?? 48 0F 45 05 ?? ?? ?? ?? 48 8B 00 48 8B 50 08 4C 8B 42 10 45 0F B7 40 70 48 8D 54 24 ?? 48 8B 49 18",
           "ops": [
@@ -78,15 +85,22 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Anchored from the stored address (bytes): Disassembled on 3663 and 3732: the pair is read together as `mov rax,[rootA]; cmp byte [tls+0x1EB],0; cmovne rax,[rootB]; mov rax,[rax]; mov rcx,[rax+8]; mov x,[rcx+...]`, so the second slot is chosen when the realm byte (gs:[0x58] TLS + 0x1EB) is nonzero, then root+0 and holder+8 are read, as the contract says. Not proven: I did not find ApplyStatDelta itself (no string), and no site reads a u16 at +0xA0 of the data+0x10 object on 3663 (its u16 selectors there are at +0x78..+0xE2, +0xA0 unused), so the HP-selector detail is unverified. The roots are sha", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 3, "how": "Anchored from the stored address (bytes): Disassembled on 3663 and 3732: the pair is read together as `mov rax,[rootA]; cmp byte [tls+0x1EB],0; cmovne rax,[rootB]; mov rax,[rax]; mov rcx,[rax+8]; mov x,[rcx+...]`, so the second slot is chosen when the realm byte (gs:[0x58] TLS + 0x1EB) is nonzero, then root+0 and holder+8 are read, as the contract says. Not proven: I did not find ApplyStatDelta itself (no string), and no site reads a u16 at +0xA0 of the data+0x10 object on 3663 (its u16 selectors there are at +0x78..+0xE2, +0xA0 unused), so the HP-selector detail is unverified. The roots are sha", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 253,
       "name": "StatDefinitions::ServerRoot",
       "kind": "data",
       "found_by": "cdal",
-      "description": "Address of the alternate-branch definition root pointer selected by ApplyStatDelta when its realm TLS byte is nonzero. Same guarded pointer chain and HP selector as StatDefinitions::ClientRoot, checked on 2976/3392/3424/3446/3460. The alternate branch is named server by the existing realm convention (inferred). The disabled Lua prototype required both roots to identify HP as stat 0, but that did not establish thread-local state or safe mutation. Lua stat changes currently refuse; see bsx/lua/CHANGES_CONTRACT.md.",
+      "description": "Address of the alternate-branch definition root pointer selected by ApplyStatDelta when its realm TLS byte is nonzero. Same guarded pointer chain and HP selector as StatDefinitions::ClientRoot, checked on 2976/3392/3424/3446/3460. The alternate branch is named server by the existing realm convention (inferred). The disabled Lua prototype required both roots to identify HP as stat 0, but that did not establish thread-local state or safe mutation. Lua stat changes currently refuse; see bsx/lua/CHANGES_CONTRACT.md. same as 252 for the alternate root global",
       "signatures": [
+        {
+          "pattern": "0F 45 05 ?? ?? ?? ?? 48 8B 00 48 8B 50 08 4C 8B 42 10 45 0F B7 80 80 00 00 00 48 8D 54 24 ?? 48 8B 49 18 E8 ?? ?? ?? ?? 48 8B 5C 24 ?? 48 85 DB 7E",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL auto-repair research for 1.0.0.3999: test-sig gives the new value on 1.0.0.3999 (unique) and the old value or a clean miss on 1.0.0.3850; disasm-pair shows the same code structure at the new address"
+        },
         {
           "pattern": "0F 45 05 ?? ?? ?? ?? 48 8B 00 48 8B 50 08 4C 8B 42 10 45 0F B7 40 70 48 8D 54 24 ?? 48 8B 49 18 E8 ?? ?? ?? ?? 48 8B 5C 24 ?? 48 85 DB 7E",
           "ops": [
@@ -112,7 +126,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Anchored from the stored address (bytes): Disassembled on 3663 and 3732: the pair is read together as `mov rax,[rootA]; cmp byte [tls+0x1EB],0; cmovne rax,[rootB]; mov rax,[rax]; mov rcx,[rax+8]; mov x,[rcx+...]`, so the second slot is chosen when the realm byte (gs:[0x58] TLS + 0x1EB) is nonzero, then root+0 and holder+8 are read, as the contract says. Not proven: I did not find ApplyStatDelta itself (no string), and no site reads a u16 at +0xA0 of the data+0x10 object on 3663 (its u16 selectors there are at +0x78..+0xE2, +0xA0 unused), so the HP-selector detail is unverified. The roots are sha", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 3, "how": "Anchored from the stored address (bytes): Disassembled on 3663 and 3732: the pair is read together as `mov rax,[rootA]; cmp byte [tls+0x1EB],0; cmovne rax,[rootB]; mov rax,[rax]; mov rcx,[rax+8]; mov x,[rcx+...]`, so the second slot is chosen when the realm byte (gs:[0x58] TLS + 0x1EB) is nonzero, then root+0 and holder+8 are read, as the contract says. Not proven: I did not find ApplyStatDelta itself (no string), and no site reads a u16 at +0xA0 of the data+0x10 object on 3663 (its u16 selectors there are at +0x78..+0xE2, +0xA0 unused), so the HP-selector detail is unverified. The roots are sha", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     }
   ]
 }

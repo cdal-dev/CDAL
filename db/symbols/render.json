@@ -132,9 +132,16 @@
       "name": "FrameGeneration::Configure_Call",
       "kind": "code",
       "found_by": "cdal",
-      "description": "call [rip+...] to the FidelityFX ffxConfigure entry that configures frame generation: RCX is the FFX context and RDX the 144-byte descriptor at RSP+0x20 (frameGenerationEnabled is the byte at descriptor +0x38). The `mov edx, 7` before it does not mean enabled: 7 is the debug-draw flags value stored at descriptor +0x70, chosen only when [RDI+0xC7] and a global debug byte are both nonzero (0 otherwise), and RDX is then replaced by the descriptor pointer. Its return address (this + 6) identifies the game's own frame-generation configure call.",
+      "description": "call [rip+...] to the FidelityFX ffxConfigure entry that configures frame generation: RCX is the FFX context and RDX the 144-byte descriptor at RSP+0x20 (frameGenerationEnabled is the byte at descriptor +0x38). The `mov edx, 7` before it does not mean enabled: 7 is the debug-draw flags value stored at descriptor +0x70, chosen only when [RDI+0xC7] and a global debug byte are both nonzero (0 otherwise), and RDX is then replaced by the descriptor pointer. Its return address (this + 6) identifies the game's own frame-generation configure call. call [rip] to ffxConfigure moved with the frame-generation function",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "48 C7 44 24 ?? 00 00 00 00 FF 15 ?? ?? ?? ?? 48 8B 9C 24",
+          "ops": [
+            "add 0x9"
+          ],
+          "source": "CDAL auto-repair research for 1.0.0.3999: test-sig gives the new value on 1.0.0.3999 (unique) and the old value or a clean miss on 1.0.0.3850; disasm-pair shows the same code structure at the new address"
+        },
         {
           "pattern": "74 0E 38 05 ?? ?? ?? ?? BA 07 00 00 00 0F 45 C2 48 8D 54 24 20 89 84 24 90 00 00 00 48 C7 44 24 28 00 00 00 00 FF 15 ?? ?? ?? ?? 48 8B 9C 24 C0 00 00 00 48 81 C4 B0 00 00 00 5F",
           "ops": [
@@ -142,9 +149,15 @@
           ],
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976): around the caller that Ratty123/Crimson-FastLoad@2aca8d6 src/loading_framegen.cpp:19 admits"
         },
-        {"pattern": "BA 07 00 00 00 0F 45 C2 48 8D 54 24 20 89 84 24 90 00 00 00 48 C7 44 24 28 00 00 00 00 FF 15", "ops": ["add 0x1D"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "BA 07 00 00 00 0F 45 C2 48 8D 54 24 20 89 84 24 90 00 00 00 48 C7 44 24 28 00 00 00 00 FF 15",
+          "ops": [
+            "add 0x1D"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The FF 15 operand maps to the amd_fidelityfx_loader_dx12.dll import ffxConfigure on both builds. RCX points to the FFX context and RDX to the 0x90-byte descriptor at RSP+0x20, with its enable byte at RSP+0x58 and debug flags at RSP+0x90 selected by the object’s +0xC7 byte and the global debug byte.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "The FF 15 operand maps to the amd_fidelityfx_loader_dx12.dll import ffxConfigure on both builds. RCX points to the FFX context and RDX to the 0x90-byte descriptor at RSP+0x20, with its enable byte at RSP+0x58 and debug flags at RSP+0x90 selected by the object’s +0xC7 byte and the global debug byte.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 186,

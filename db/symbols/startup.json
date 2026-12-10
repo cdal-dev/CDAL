@@ -270,9 +270,17 @@
       "name": "SaveGame::LoadSlot",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Loads a save slot. u32* fn(void* sender, u32* result, const u64* key, u32 argument). On 1.0.0.2976 this address is a 5-byte jmp to the body; hook it here so every caller is covered.",
+      "description": "Loads a save slot. u32* fn(void* sender, u32* result, const u64* key, u32 argument). On 1.0.0.2976 this address is a 5-byte jmp to the body; hook it here so every caller is covered. SaveGame::LoadSlot moved to 0xA39750 on 1.0.0.3999.",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "48 8B 89 D0 00 00 00 E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 44 24",
+          "ops": [
+            "add 0x7",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code on 1.0.0.3999: call [globalmgr+0xD0] helper before the lea of the vtable; gives 0xA1ECB0 on 1.0.0.3850 and 0xA39750 on 1.0.0.3999 (test-sig, one match each)"
+        },
         {
           "pattern": "48 B9 FF FF FF FF FF FF FF 7F 48 89 4D 7F 44 8B C8 4C 8D 45 7F 48 8D 55 67 48 8B 0D ?? ?? ?? ?? 48 8B 89 D0 00 00 00 E8 ?? ?? ?? ?? 8B 5D 67 85 DB",
           "ops": [
@@ -330,15 +338,7 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {
-        "signature": 2,
-        "how": "The Continue caller and the previous load routine both call this five-byte JMP thunk. Its body reads the key through R8, stores it at self+0xC90, writes the effective R9D argument at self+0xCA4, and returns the result pointer supplied in RDX.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "The Continue caller and the previous load routine both call this five-byte JMP thunk. Its body reads the key through R8, stores it at self+0xC90, writes the effective R9D argument at self+0xCA4, and returns the result pointer supplied in RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 42,
@@ -708,9 +708,16 @@
       "name": "Travel::QueueCall1",
       "kind": "code",
       "found_by": "cdal",
-      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x8F7F80 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning.",
+      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x8F7F80 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3999 the filler it calls is at 0x8D8FB0 and the call takes r8 as well; the return-address meaning is unchanged.",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "4C 8D 44 24 ?? 48 8D 94 24 ?? ?? 00 00 48 8B 0D ?? ?? ?? ?? 48 8B 49 60 E8 ?? ?? ?? ?? 8B 84 24 ?? ?? 00 00 85 C0 74 ?? 89 07",
+          "ops": [
+            "add 0x18"
+          ],
+          "source": "call [loading manager singleton+0x60] -> 0x8D8FB0 (the load request filler, was 0x8BCE30) with the stage-transfer selector bytes, then test of the returned selector"
+        },
         {
           "pattern": "C6 84 24 EC 00 00 00 04 C6 84 24 DF 00 00 00 01 48 8D 54 24 20 48 8B 0D ?? ?? ?? ?? 48 8B 49 60 E8 ?? ?? ?? ?? C7 07 00 00 00 00 48 8D 4C 24 20",
           "ops": [
@@ -735,24 +742,23 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchored from the stored address (rtti): Call to the load-request filler 0x8812F0 (which copies a load-request struct) in ClientGimmickActorComponent vtable slot 68 (+0x220), at +0xE7. Anchored by RTTI slot + add; expect E8. Which of the 21 callers of the filler are 'travel' is by the stored choice; I did not independently prove travel semantics.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Anchored from the stored address (rtti): Call to the load-request filler 0x8812F0 (which copies a load-request struct) in ClientGimmickActorComponent vtable slot 68 (+0x220), at +0xE7. Anchored by RTTI slot + add; expect E8. Which of the 21 callers of the filler are 'travel' is by the stored choice; I did not independently prove travel semantics.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 70,
       "name": "Travel::QueueCall2",
       "kind": "code",
       "found_by": "cdal",
-      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x8F8090 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning.",
+      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x8F8090 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3999 the call target is 0x8D8FB0 and the surrounding code was re-laid out; same call in the same function.",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "4C 8D 45 ?? 48 8D 95 ?? ?? 00 00 48 8B 0D ?? ?? ?? ?? 48 8B 49 60 E8 ?? ?? ?? ?? 8B 85 ?? ?? 00 00 85 C0 74 ?? 89 07",
+          "ops": [
+            "add 0x16"
+          ],
+          "source": "same QueueRequest-family call (0x8D8FB0) with singleton+0x60, followed by the returned-selector test and store to [rdi]"
+        },
         {
           "pattern": "C6 45 7C 04 4C 8D 2D ?? ?? ?? ?? 48 8D 55 B0 48 8B 0D ?? ?? ?? ?? 48 8B 49 60 E8 ?? ?? ?? ?? 33 C0 89 07",
           "ops": [
@@ -777,24 +783,23 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchored from the stored address (rtti): Same filler call in ClientGimmickActorComponent slot 69 (+0x228) at +0x6A2. RTTI slot + add.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Anchored from the stored address (rtti): Same filler call in ClientGimmickActorComponent slot 69 (+0x228) at +0x6A2. RTTI slot + add.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 71,
       "name": "Travel::QueueCall3",
       "kind": "code",
       "found_by": "cdal",
-      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x96BE50 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning.",
+      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x96BE50 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3999 the call target is 0x8D8FB0 (r8 argument added).",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "4C 8D 44 24 ?? 48 8D 95 ?? ?? 00 00 49 8B 8E A8 00 00 00 E8 ?? ?? ?? ?? 90 48 8D 4C 24 ?? E8",
+          "ops": [
+            "add 0x13"
+          ],
+          "source": "call 0x8D8FB0 with rcx=[r14+0xA8], after lea r8/rdx stack args, followed by lea rcx,[rsp+0x60] destructor call"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 90 C6 44 24 59 00 48 8D 54 24 60 49 8B 8E A8 00 00 00 E8 ?? ?? ?? ?? 90 48 8D 4C 24 60",
           "ops": [
@@ -825,24 +830,23 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchored from the stored address (rtti): Filler call in 0xAA25E0, reached from UIGamePlayControlRootWorldMap slot 18 (+0x90) -> call at +0x72 (AA0BF0) -> call at +0x4FB (AA25E0) -> +0x272. World-map UI supports the travel meaning. RTTI + call chain with rip.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Anchored from the stored address (rtti): Filler call in 0xAA25E0, reached from UIGamePlayControlRootWorldMap slot 18 (+0x90) -> call at +0x72 (AA0BF0) -> call at +0x4FB (AA25E0) -> +0x272. World-map UI supports the travel meaning. RTTI + call chain with rip.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 72,
       "name": "Travel::QueueCall4",
       "kind": "code",
       "found_by": "cdal",
-      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x6315C0 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning.",
+      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x6315C0 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3999 the call target is 0x8D8FB0 (r8 argument added).",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "4C 8D 45 ?? 48 8D 95 ?? ?? 00 00 48 8B 0D ?? ?? ?? ?? 48 8B 49 60 E8 ?? ?? ?? ?? 83 BD ?? ?? 00 00 00 74 ?? BB 0E 02 00 00",
+          "ops": [
+            "add 0x16"
+          ],
+          "source": "call 0x8D8FB0 with singleton+0x60 followed by cmp dword [rbp+..],0 and mov ebx,0x20E (source line constant)"
+        },
         {
           "pattern": "45 33 E4 48 8B 7C 24 58 48 8D 55 D0 48 8B 0D ?? ?? ?? ?? 48 8B 49 60 E8 ?? ?? ?? ?? 48 8D 44 24 60 48 89 44 24 20",
           "ops": [
@@ -876,15 +880,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchored from the stored address (rtti): Filler call in 0x71E690 (+0xFF1), reached from ClientSequencerStage_StageChartProcessor slot 68 -> call +0x3CE (71DBB0) -> +0x7B (71E2E0) -> +0x2A6 (71E690). RTTI + call chain.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Anchored from the stored address (rtti): Filler call in 0x71E690 (+0xFF1), reached from ClientSequencerStage_StageChartProcessor slot 68 -> call +0x3CE (71DBB0) -> +0x7B (71E2E0) -> +0x2A6 (71E690). RTTI + call chain.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 73,
@@ -950,9 +946,16 @@
       "name": "Travel::QueueCall6",
       "kind": "code",
       "found_by": "cdal",
-      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0xA99AD0 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3840 the call goes to a small helper (0xC28BA0) instead of straight to QueueRequest: the helper takes the same request in RDX, adds stage information only for selector 5, loads the loading manager from [global]+0x10, restores its stack frame and tail-jumps (jmp) to LoadingManager::QueueRequest. QueueRequest therefore still sees this + 5 as its return address, so the contract above holds, but a check that the call's own target is QueueRequest fails; follow the helper (or compare the return address only). The function holding the call is no longer in the ClientSequencerStageManager vtable (slot 7 on 1.0.0.3732); the stage-branch loading-ack handler (pa::TrocTrStageBranchStateLoadingAck slot 2) calls it directly on the stage manager. The helper has a second caller at 0x713AAF that no Travel ID covers yet. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); Crimson FastLoad 1.1.9 ran in game on 1.0.0.3840 with this value (its own signature), so travel loads were recognised there.",
+      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0xA99AD0 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3840 the call goes to a small helper (0xC28BA0) instead of straight to QueueRequest: the helper takes the same request in RDX, adds stage information only for selector 5, loads the loading manager from [global]+0x10, restores its stack frame and tail-jumps (jmp) to LoadingManager::QueueRequest. QueueRequest therefore still sees this + 5 as its return address, so the contract above holds, but a check that the call's own target is QueueRequest fails; follow the helper (or compare the return address only). The function holding the call is no longer in the ClientSequencerStageManager vtable (slot 7 on 1.0.0.3732); the stage-branch loading-ack handler (pa::TrocTrStageBranchStateLoadingAck slot 2) calls it directly on the stage manager. The helper has a second caller at 0x713AAF that no Travel ID covers yet. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); Crimson FastLoad 1.1.9 ran in game on 1.0.0.3840 with this value (its own signature), so travel loads were recognised there. On 1.0.0.3999 the call to the stage-info wrapper function is at 0xC485A0 and its rcx comes from [rbp+0x270].",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "48 8B 48 30 48 89 8D ?? ?? 00 00 48 8D 95 ?? ?? 00 00 48 8B 8D ?? ?? 00 00 E8 ?? ?? ?? ?? 90 48 8D 8D ?? ?? 00 00 E8 ?? ?? ?? ?? 90 48 8B 9D ?? ?? 00 00 48 85 DB",
+          "ops": [
+            "add 0x19"
+          ],
+          "source": "call to the StageInfoWrapper-initialising function 0xC485A0 (was 0xC28BA0, identical body) after the [rax+0x30] store; rcx is now [rbp+0x270]"
+        },
         {
           "pattern": "45 33 C0 48 8B 89 08 01 00 00 E8 ?? ?? ?? ?? 48 8D 54 24 70 48 8B CE E8 ?? ?? ?? ?? 48 8B BD 38 02 00 00 44 89 27",
           "ops": [
@@ -997,23 +1000,23 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the request filled on the frame, then the helper call with the manager in R13; matches once on 1.0.0.3840 and not on 1.0.0.3663 or 1.0.0.3732"
         }
       ],
-      "game_code": {
-        "signature": 3,
-        "how": "On 1.0.0.3840, slot 2 (+0x10) of pa::TrocTrStageBranchStateLoadingAck gets the stage manager from a virtual call and calls its transfer function (0xC2E7A0); in that function the call at +0x497 passes the request (RDX = frame+0xB0) to the helper 0xC28BA0, which ends in mov rcx,[global]; mov rcx,[rcx+0x10]; restore frame; jmp LoadingManager::QueueRequest (39). The same handler reaches the same call on 1.0.0.3732: TrocTrStageBranchStateLoadingAck slot 2 (0xD72330) calls 0xBE36C0, which calls ClientSequencerStageManager slot 7 (0xBDD6F0), which calls QueueRequest directly at the stored 0xBDDE18; on 1.0.0.3840 one level of that chain is inlined and the slot left the vtable. On 1.0.0.3663 and 1.0.0.3732, signature 2 re-finds it.",
-        "checked_builds": [
-          "1.0.0.3840"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 4, "how": "On 1.0.0.3840, slot 2 (+0x10) of pa::TrocTrStageBranchStateLoadingAck gets the stage manager from a virtual call and calls its transfer function (0xC2E7A0); in that function the call at +0x497 passes the request (RDX = frame+0xB0) to the helper 0xC28BA0, which ends in mov rcx,[global]; mov rcx,[rcx+0x10]; restore frame; jmp LoadingManager::QueueRequest (39). The same handler reaches the same call on 1.0.0.3732: TrocTrStageBranchStateLoadingAck slot 2 (0xD72330) calls 0xBE36C0, which calls ClientSequencerStageManager slot 7 (0xBDD6F0), which calls QueueRequest directly at the stored 0xBDDE18; on 1.0.0.3840 one level of that chain is inlined and the slot left the vtable. On 1.0.0.3663 and 1.0.0.3732, signature 2 re-finds it.", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
     },
     {
       "id": 75,
       "name": "Travel::QueueCall7",
       "kind": "code",
       "found_by": "cdal",
-      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0xA9A860 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning.",
+      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0xA9A860 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3999 the call target is 0x8D8FB0 (r8 argument added).",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "4C 8D 45 ?? 48 8D 95 ?? ?? 00 00 48 8B 0D ?? ?? ?? ?? 48 8B 49 10 E8 ?? ?? ?? ?? 83 38 00 75 ??",
+          "ops": [
+            "add 0x16"
+          ],
+          "source": "call 0x8D8FB0 with singleton+0x10 followed by cmp dword [rax],0 / jne"
+        },
         {
           "pattern": "C6 45 A9 09 C6 45 5C 04 48 8D 55 90 48 8B 0D ?? ?? ?? ?? 48 8B 49 10 E8 ?? ?? ?? ?? C6 85 48 01 00 00 01 C7 44 24 40 00 00 00 00",
           "ops": [
@@ -1044,15 +1047,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchored from the stored address (rtti): Filler call in 0xBDDAE0 (+0x1C8), reached from UIGamePlayControlRootWorldMap slot 118 (+0x3B0) -> call +0x106 (74E470) -> call +0x1CC (BDDAE0). RTTI + call chain.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Anchored from the stored address (rtti): Filler call in 0xBDDAE0 (+0x1C8), reached from UIGamePlayControlRootWorldMap slot 118 (+0x3B0) -> call +0x106 (74E470) -> call +0x1CC (BDDAE0). RTTI + call chain.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 180,
@@ -1369,9 +1364,16 @@
       "name": "LoadingManager::Finish",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Explicit loading finish path. void fn(LoadingManager* manager in RCX, uint8_t result in DL). Sets progress to 0x18, invokes and clears manager+0x70 callbacks with the supplied result, then sets CompletionProperty true even when result is zero. The zero-result path also cleans actor gameplay state. Not evidence of successful or playable loading; caller meanings and thread require tracing. Checked on 2976/3392/3424/3446/3460. On 1.0.0.3663 Finish writes 0x19 (not 0x18) to progress at +0x24C, drains the callbacks at +0x130 and reads +0x1C0 and +0x1A8 (checked offline); 0x18 is an intermediate state there.",
+      "description": "Explicit loading finish path. void fn(LoadingManager* manager in RCX, uint8_t result in DL). Sets progress to 0x18, invokes and clears manager+0x70 callbacks with the supplied result, then sets CompletionProperty true even when result is zero. The zero-result path also cleans actor gameplay state. Not evidence of successful or playable loading; caller meanings and thread require tracing. Checked on 2976/3392/3424/3446/3460. On 1.0.0.3663 Finish writes 0x19 (not 0x18) to progress at +0x24C, drains the callbacks at +0x130 and reads +0x1C0 and +0x1A8 (checked offline); 0x18 is an intermediate state there. On 1.0.0.3999 the contract holds (RCX manager, DL result) but the manager is kept in RBX inside, the progress byte is at +0x254 and the callback array/count at +0x138/+0x140 (the LoadingManager grew by 8 from +0x130 on), and LoadingManager::Update no longer writes the terminal state itself: it calls Finish(manager, 1), so a hook here also sees Update's normal completion. Two independent runs agreed on 0x8DE220 (PF-120).",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "48 8D 4C 24 ?? FF 15 ?? ?? ?? ?? C6 ?? ?? ?? 00 00 19 83 ?? ?? ?? 00 00 00 76 1D 48 8D 54 24 ?? 48 8D ?? ?? ?? 00 00 E8",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3850 and 1.0.0.3999: the import call with RCX = a stack local, then the terminal progress store mov byte [manager+disp],0x19 and the callback-count test, inside LoadingManager::Finish; func_start gives the function"
+        },
         {
           "pattern": "48 89 5C 24 18 48 89 74 24 20 88 54 24 10 57 48 83 EC 50 0F B6 F2 48 8B F9 48 8D 4C 24 60 FF 15 ?? ?? ?? ?? C6 87 ?? ?? ?? ?? ?? 83 BF ?? ?? ?? ?? 00 76 ?? 48 8D 54 24 68 48 8D 8F",
           "source": "cdal suggest, 1.0.0.3663, checked by disassembly (pattern extended): same body, manager fields moved"
@@ -1411,7 +1413,7 @@
         ]
       },
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "The function saves the result in DL, writes 0x19 to manager+0x24C and drains the callbacks at +0x130. It sends true to the completion property before testing the result, so the zero-result path reaches the same setter.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1520,9 +1522,16 @@
       "name": "LoadingManager::Progress",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Byte progress state at manager+offset, read directly. QueueRequest initializes 1; Update dispatches the intermediate states, then writes the terminal value, and Finish can also write it with a zero result. The terminal value is LoadingManager::TerminalState (ID 775): 24 (0x18) up to 1.0.0.3576, 0x19 on 1.0.0.3663, where 0x18 is an intermediate state. The offset is 0x15C up to 3576 and 0x24C on 3663. Distinct from Stage (ID 200). Checked on 2976/3392/3424/3446/3460; the second signature (Finish prologue) is unique on 3576 and 3663.",
+      "description": "Byte progress state at manager+offset, read directly. QueueRequest initializes 1; Update dispatches the intermediate states, then writes the terminal value, and Finish can also write it with a zero result. The terminal value is LoadingManager::TerminalState (ID 775): 24 (0x18) up to 1.0.0.3576, 0x19 on 1.0.0.3663, where 0x18 is an intermediate state. The offset is 0x15C up to 3576 and 0x24C on 3663. Distinct from Stage (ID 200). Checked on 2976/3392/3424/3446/3460; the second signature (Finish prologue) is unique on 3576 and 3663. On 1.0.0.3999 the offset is 0x254 (the LoadingManager grew by 8 from +0x130 on); terminal value still 0x19, intermediate 0x18, and Update reaches the terminal state by calling Finish(manager, 1). Two independent runs agreed (PF-120).",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "48 8D 4C 24 ?? FF 15 ?? ?? ?? ?? C6 ?? ?? ?? ?? ?? 19 83 ?? ?? ?? 00 00 00 76 1D 48 8D 54 24",
+          "ops": [
+            "read u32 0xD"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3850 and 1.0.0.3999: displacement of the terminal 0x19 progress store in LoadingManager::Finish (no move before the read)"
+        },
         {
           "pattern": "C6 87 ?? ?? ?? ?? 18 83 7F 78 00 76 17 48 8D 54 24 68 48 8D 4F 70",
           "ops": [
@@ -1546,7 +1555,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Update dispatches on the byte at manager+0x24C and writes 0x18 as an intermediate state and 0x19 as terminal. Finish independently writes 0x19 at the same displacement.",
         "checked_builds": [
           "1.0.0.3732"
@@ -1715,6 +1724,90 @@
         "checked_builds": [
           "1.0.0.3663",
           "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
+    },
+    {
+      "id": 6322,
+      "name": "LoadingManager::QueueRequestOut",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Queues a loading stage transfer, with the three-argument contract of 1.0.0.3999 and later: u32* fn(LoadingManager* manager (RCX), u32* result_out (RDX), const Request* request (R8)); returns result_out. An early check can store a nonzero error code in *result_out and return without queuing. Otherwise it copies the request into the manager at the same offsets as LoadingManager::QueueRequest did (request byte +0x18 is the stage selector, rewritten 3 -> 4), and sets the progress byte, now at manager+0x254 (+0x24C on 1.0.0.3850). Replaces LoadingManager::QueueRequest (39), whose two-argument contract changed meaning on 1.0.0.3999 (PF-120). Found from the game's code alone on 1.0.0.3999; two independent research runs agreed on the address and contract; no in-game validation.",
+      "seen_in": "1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 70 4D 8B E8 48 8B F2 4C 8B E1",
+          "source": "1.0.0.3999, from the game's code: the prologue that moves R8 (request) to R13, RDX (result_out) to RSI and RCX (manager) to R12"
+        },
+        {
+          "pattern": "4C 8D 04 0C 48 8D 95 ?? ?? ?? ?? 48 8B 4B 58 E8 ?? ?? ?? ?? 8B 85 ?? ?? ?? ?? 85 C0",
+          "ops": [
+            "add 15",
+            "call"
+          ],
+          "source": "1.0.0.3999, from the game's code: the call in SaveGame::LoadSlot (ID 6323's site)"
+        }
+      ],
+      "prototype": {
+        "calling_convention": "win64",
+        "return_type": "ptr",
+        "arguments": [
+          {
+            "name": "manager",
+            "type": "ptr"
+          },
+          {
+            "name": "result_out",
+            "type": "ptr"
+          },
+          {
+            "name": "request",
+            "type": "ptr"
+          }
+        ],
+        "stack_argument_count": 0,
+        "return_register": "RAX",
+        "checked_builds": [
+          "1.0.0.3999"
+        ]
+      },
+      "game_code": {
+        "signature": 0,
+        "how": "SaveGame::LoadSlot loads the loading manager from [RBX+0x58] into RCX, a result slot into RDX and the stack request into R8, calls this routine and then tests the dword it wrote; the callee moves R8/RDX/RCX to R13/RSI/R12, copies the request selector to manager+0x18 and sets the progress byte at manager+0x254. Same 21 callers and body as LoadingManager::QueueRequest on 1.0.0.3850.",
+        "tools": [
+          "cdal diff-query"
+        ],
+        "checked_builds": [
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2
+      }
+    },
+    {
+      "id": 6323,
+      "name": "SaveGame::LoadSlot_QueueRequestOutCall",
+      "kind": "code",
+      "found_by": "cdal",
+      "description": "The call to LoadingManager::QueueRequestOut inside the SaveGame::LoadSlot body on 1.0.0.3999 and later (RCX = [RBX+0x58] the manager, RDX = result_out at [RBP+0x100], R8 = the stack request); the caller tests *result_out right after the call. Its return address (this + 5) identifies a queue request made by a save load. Replaces SaveGame::LoadSlot_QueueCall (43), whose RDX = request contract changed meaning on 1.0.0.3999 (PF-120). Found from the game's code alone on 1.0.0.3999; two independent research runs agreed; no in-game validation.",
+      "seen_in": "1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "4C 8D 04 0C 48 8D 95 ?? ?? ?? ?? 48 8B 4B 58 E8 ?? ?? ?? ?? 8B 85 ?? ?? ?? ?? 85 C0",
+          "ops": [
+            "add 15"
+          ],
+          "source": "1.0.0.3999, from the game's code: lea r8 (request), lea rdx (result_out), mov rcx,[rbx+0x58], call, then the result test"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The LoadSlot body forms the stack request (stage 6 or 8 by cmovne), loads R8 with its address through the protector's constant, RDX with the result slot and RCX with [RBX+0x58] immediately before this five-byte call, then reads the result dword and tests it.",
+        "tools": [
+          "cdal diff-query"
+        ],
+        "checked_builds": [
+          "1.0.0.3999"
         ],
         "agreed_runs": 2
       }

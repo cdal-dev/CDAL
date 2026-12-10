@@ -711,9 +711,13 @@
       "id": 3386,
       "name": "Unclassified::SceneObject_SetLocalTransform_NativeBody",
       "kind": "function",
-      "description": "void fn(void* RCX, const void* transform RDX (0x2C bytes), u8 R8B, u8 R9B): stores the transform at +0x1D0, adds the object's sector offset (the shorts at +0x1FA, times 1000) to its position, builds the world value at +0x1A8 and passes it to the object's virtual +0x4C8 with the two flags. Reached through a jmp thunk. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which these signatures match). Found on 1.0.0.3663 from the game's code alone by two independent runs that agree. Exact place, read on 1.0.0.3663 and 1.0.0.3732 on 2026-11-24 (where the text above says otherwise, this holds): First byte of the function that copies a 0x2C-byte transform to this+0x1D0, adds sector shorts at +0x1FA to the position, stores the world value at +0x1A8 and calls vtable +0x4C8(this, value, flag, flag); distinct from neighbours by the +0x1FA/+0x1A8/+0x4C8 triple; reached via jmp thunk 0x2969670. On 1.0.0.3840 the object's fields moved down by 0x10: the transform is stored at +0x1C0 (was +0x1D0), the sector shorts are at +0x1EA (was +0x1FA) and the world value at +0x198 (was +0x1A8); the prototype and the virtual call are unchanged. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "void fn(void* RCX, const void* transform RDX (0x2C bytes), u8 R8B, u8 R9B): stores the transform at +0x1D0, adds the object's sector offset (the shorts at +0x1FA, times 1000) to its position, builds the world value at +0x1A8 and passes it to the object's virtual +0x4C8 with the two flags. Reached through a jmp thunk. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which these signatures match). Found on 1.0.0.3663 from the game's code alone by two independent runs that agree. Exact place, read on 1.0.0.3663 and 1.0.0.3732 on 2026-11-24 (where the text above says otherwise, this holds): First byte of the function that copies a 0x2C-byte transform to this+0x1D0, adds sector shorts at +0x1FA to the position, stores the world value at +0x1A8 and calls vtable +0x4C8(this, value, flag, flag); distinct from neighbours by the +0x1FA/+0x1A8/+0x4C8 triple; reached via jmp thunk 0x2969670. On 1.0.0.3840 the object's fields moved down by 0x10: the transform is stored at +0x1C0 (was +0x1D0), the sector shorts are at +0x1EA (was +0x1FA) and the world value at +0x198 (was +0x1A8); the prototype and the virtual call are unchanged. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. moved on 1.0.0.3999",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? C5 FC 10 0A",
+          "source": "same callers (+0xFA), same prologue; test-sig: unique on 3999, old value or clean miss on 3850"
+        },
         {
           "pattern": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 50 C5 FC 10 0A",
           "source": "CDAL, from the game's code on 1.0.0.3576 and 1.0.0.3663 (two independent runs agree), checked on both builds"
@@ -726,15 +730,7 @@
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732 (2026-11-24)"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "The body copies a 0x2C-byte transform into the object, adds the sector shorts and calls vtable +0x4C8 with the two flags.",
-        "checked_builds": [
-          "1.0.0.3732",
-          "1.0.0.3840"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 1, "how": "The body copies a 0x2C-byte transform into the object, adds the sector shorts and calls vtable +0x4C8 with the two flags.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
     },
     {
       "id": 3387,

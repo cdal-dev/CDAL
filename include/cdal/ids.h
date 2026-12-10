@@ -5186,5 +5186,8 @@
 #define CDAL_ID_LightRenderBuffers_PackBegin_Mid 6319u /* code */
 #define CDAL_ID_LightRenderBuffers_AltPackBegin_Mid 6320u /* code */
 #define CDAL_ID_LightRenderBuffers_AddLight 6321u /* function */
+#define CDAL_ID_LoadingManager_QueueRequestOut 6322u /* function */
+#define CDAL_ID_SaveGame_LoadSlot_QueueRequestOutCall 6323u /* code */
+#define CDAL_ID_ClientSequencerStageManager_GetCutsceneHandle 6324u /* function */
 
 #endif /* CDAL_IDS_H */

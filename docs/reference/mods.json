@@ -8,7 +8,7 @@
    "pe_timestamp": "0x6AB28F00",
    "ids": {
     "found": 1138,
-    "total": 5138,
+    "total": 5141,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -28,7 +28,7 @@
    "pe_timestamp": "0x6AE2C6A6",
    "ids": {
     "found": 1023,
-    "total": 5138,
+    "total": 5141,
     "gone": 0,
     "held": 0,
     "lost": 168,
@@ -48,7 +48,7 @@
    "pe_timestamp": "0x6AE387F2",
    "ids": {
     "found": 1024,
-    "total": 5138,
+    "total": 5141,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -68,7 +68,7 @@
    "pe_timestamp": "0x6AE46DD0",
    "ids": {
     "found": 1025,
-    "total": 5138,
+    "total": 5141,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -88,7 +88,7 @@
    "pe_timestamp": "0x6AE58024",
    "ids": {
     "found": 1026,
-    "total": 5138,
+    "total": 5141,
     "gone": 0,
     "held": 0,
     "lost": 1,
@@ -108,7 +108,7 @@
    "pe_timestamp": "0x6AE5F627",
    "ids": {
     "found": 1026,
-    "total": 5138,
+    "total": 5141,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -128,7 +128,7 @@
    "pe_timestamp": "0x6AE6E3E8",
    "ids": {
     "found": 2004,
-    "total": 5138,
+    "total": 5141,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -148,7 +148,7 @@
    "pe_timestamp": "0x6AEA07A6",
    "ids": {
     "found": 2003,
-    "total": 5138,
+    "total": 5141,
     "gone": 0,
     "held": 0,
     "lost": 2,
@@ -168,7 +168,7 @@
    "pe_timestamp": "0x6AED2E85",
    "ids": {
     "found": 3856,
-    "total": 5138,
+    "total": 5141,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -188,7 +188,7 @@
    "pe_timestamp": "0x6AF5D198",
    "ids": {
     "found": 4905,
-    "total": 5083,
+    "total": 5086,
     "gone": 55,
     "held": 0,
     "lost": 56,
@@ -208,7 +208,7 @@
    "pe_timestamp": "0x6AFDC0CF",
    "ids": {
     "found": 4905,
-    "total": 5082,
+    "total": 5085,
     "gone": 56,
     "held": 0,
     "lost": 1,
@@ -228,7 +228,7 @@
    "pe_timestamp": "0x6B07E5E9",
    "ids": {
     "found": 4838,
-    "total": 4955,
+    "total": 4958,
     "gone": 183,
     "held": 0,
     "lost": 128,
@@ -248,7 +248,7 @@
    "pe_timestamp": "0x6B0D18E9",
    "ids": {
     "found": 4955,
-    "total": 4955,
+    "total": 4958,
     "gone": 183,
     "held": 0,
     "lost": 0,
@@ -267,15 +267,15 @@
    "steam_build_id": "27279318",
    "pe_timestamp": "0x6B196C20",
    "ids": {
-    "found": 4049,
+    "found": 4119,
     "total": 4957,
-    "gone": 181,
+    "gone": 184,
     "held": 0,
-    "lost": 908,
+    "lost": 841,
     "lost_why": {
      "held": 0,
-     "quarantined": 908,
-     "changed_meaning": 0,
+     "quarantined": 838,
+     "changed_meaning": 3,
      "removed": 0,
      "not_found": 0
     }
@@ -392,22 +392,8 @@
       {
        "feature": "Fast startup, save and travel loading",
        "missing": [
-        "pa::ClientUserActor::vftable",
         "LoadingManager::QueueRequest",
-        "SaveGame::LoadSlot",
-        "SaveGame::LoadSlot_QueueCall",
-        "Travel::QueueCall1",
-        "Travel::QueueCall2",
-        "Travel::QueueCall3",
-        "Travel::QueueCall4",
-        "Travel::QueueCall6",
-        "Travel::QueueCall7"
-       ]
-      },
-      {
-       "feature": "Render scale and frame generation during loading",
-       "missing": [
-        "FrameGeneration::Configure_Call"
+        "SaveGame::LoadSlot_QueueCall"
        ]
       }
      ]
@@ -2712,67 +2698,19 @@
       {
        "feature": "Player snapshots, positions and overlay",
        "missing": [
-        "ClientActor::GetCutsceneHandle",
-        "pa::ClientActorManager::vftable",
-        "pa::ClientChildOnlyInGameActor::vftable",
-        "pa::ClientTransformSyncActorComponent::vftable"
-       ]
-      },
-      {
-       "feature": "Blood and gore",
-       "missing": [
-        "Unclassified::SceneObject_SetLocalTransform_NativeBody",
-        "Unclassified::WhiteCrowCompanionFunctionA"
-       ]
-      },
-      {
-       "feature": "Destruction and debris physics",
-       "missing": [
-        "AttackImpulse::GetRequiredBreakLevel",
-        "Destruction::RegisterDebrisBody",
-        "PhysicsWorld::Instance"
+        "ClientActor::GetCutsceneHandle"
        ]
       },
       {
        "feature": "Ragdoll motors, collisions and Havok powers",
        "missing": [
-        "ActorScope::Release",
-        "CharacterStaticStatus::Table",
-        "ClientActor::GetCutsceneHandle",
-        "ClientFrameEventSetRagdollPreset::Slot1_ApplyCallStub",
-        "ClientStatusActorComponent::NotifyDead",
-        "ClientTransformSyncActorComponent::RequestFall",
-        "PhysicsWorld::Instance",
-        "ServerTransformSyncActorComponent::ProcessFall",
-        "Unclassified::SpouseOverhaulSiteC",
-        "pa::ClientChildOnlyInGameActor::vftable",
-        "pa::ClientNormalInGameActor::vftable"
+        "ClientActor::GetCutsceneHandle"
        ]
       },
       {
        "feature": "Combat, deaths and animation control",
        "missing": [
-        "CharCtrlSub48::BuildPushback",
-        "CharacterStaticStatus::Table",
-        "ClientActor::GetCutsceneHandle",
-        "ClientFrameEventGamePlayCameraEffect::Slot1",
-        "ClientFrameEventRotate::Slot1",
-        "ClientFrameEventRotateCamera::Slot1",
-        "ClientFrameEventTimeScale::Slot1",
-        "CommonCatchActorComponent::CanCatchTarget",
-        "CommonStatusActorComponent::StatContainer",
-        "ServerAttackActorComponent::PostProcessTargetHitEffects",
-        "pa::ClientChildOnlyInGameActor::vftable",
-        "pa::ClientNormalInGameActor::vftable",
-        "pa::ServerStatusActorComponent::vftable"
-       ]
-      },
-      {
-       "feature": "Test Arena spawners, pacify and server teleport",
-       "missing": [
-        "ActorScope::Release",
-        "pa::FieldAttacherForActor::vftable",
-        "pa::ServerTransformSyncActorComponent::vftable"
+        "ClientActor::GetCutsceneHandle"
        ]
       }
      ]
@@ -3072,20 +3010,7 @@
       {
        "feature": "Script",
        "missing": [
-        "CommonStatusActorComponent::StatContainer",
-        "pa::ClientEquipSlotActorComponent::vftable",
-        "pa::ClientActorManager::vftable",
-        "pa::ClientChildOnlyInGameActor::vftable",
-        "pa::ClientTransformSyncActorComponent::vftable",
-        "ClientActor::GetCutsceneHandle",
-        "WeatherState::Resource",
-        "WeatherResource::Climate",
-        "Climate::RainBase",
-        "Climate::SnowBase",
-        "Climate::DustTermA",
-        "Climate::DustTermB",
-        "Weather::GetRainIntensity",
-        "Weather::GetSnowIntensity"
+        "ClientActor::GetCutsceneHandle"
        ]
       }
      ]
@@ -4353,116 +4278,8 @@
      "off": []
     },
     "1.0.0.3999": {
-     "status": "broken",
-     "off": [
-      {
-       "feature": "Current actor ownership",
-       "missing": [
-        "CommonStatusActorComponent::StatContainer",
-        "pa::ClientUserActor::vftable",
-        "pa::ClientChildOnlyInGameActor::vftable",
-        "pa::ClientNormalInGameActor::vftable",
-        "pa::ServerChildOnlyInGameActor::vftable"
-       ]
-      },
-      {
-       "feature": "Grounded Force Palm server update debit",
-       "missing": [
-        "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
-        "StatusInfo::sTable"
-       ]
-      },
-      {
-       "feature": "Native storage transfer gain",
-       "missing": [
-        "Inventory::GetHolder",
-        "InventoryOperation::RemoveSlotRecords"
-       ]
-      },
-      {
-       "feature": "Loot and purchases",
-       "missing": [
-        "Inventory::GetHolder"
-       ]
-      },
-      {
-       "feature": "Retail shop delivery",
-       "missing": [
-        "InventoryOperation::RemoveSlotRecords"
-       ]
-      },
-      {
-       "feature": "Health native recovery",
-       "missing": [
-        "StatDefinitions::ClientRoot",
-        "StatDefinitions::ServerRoot",
-        "StatDefinitions::HpSelector"
-       ]
-      },
-      {
-       "feature": "Stamina native rate and delta",
-       "missing": [
-        "StatDefinitions::ClientRoot",
-        "StatDefinitions::ServerRoot",
-        "StatusInfoManager::ValidateAndCacheRows"
-       ]
-      },
-      {
-       "feature": "Spirit native rate and delta",
-       "missing": [
-        "StatDefinitions::ClientRoot",
-        "StatDefinitions::ServerRoot",
-        "StatusInfoManager::ValidateAndCacheRows"
-       ]
-      },
-      {
-       "feature": "Unmounted mount Health diagnostic",
-       "missing": [
-        "pa::ClientNormalInGameActor::vftable",
-        "pa::ClientChildOnlyInGameActor::vftable",
-        "pa::ClientActorManager::Slot5"
-       ]
-      },
-      {
-       "feature": "Blackstar village summon",
-       "missing": [
-        "DragonSummon::VillageRestrict_Branch"
-       ]
-      },
-      {
-       "feature": "Mount Health diagnostic",
-       "missing": [
-        "pa::ClientUserActor::vftable",
-        "pa::ClientChildOnlyInGameActor::vftable",
-        "pa::ServerChildOnlyInGameActor::vftable",
-        "pa::ServerNormalInGameActor::vftable",
-        "CommonStatusActorComponent::StatContainer",
-        "Actor::GetVehicleKey"
-       ]
-      },
-      {
-       "feature": "Oxygen",
-       "missing": [
-        "pa::ClientUserActor::vftable",
-        "pa::ClientChildOnlyInGameActor::vftable",
-        "pa::ServerChildOnlyInGameActor::vftable",
-        "CommonStatusActorComponent::StatContainer",
-        "StatusInfo::sTable",
-        "CharacterInfo::StatusGroupInfo"
-       ]
-      },
-      {
-       "feature": "Ship healing",
-       "missing": [
-        "pa::ClientUserActor::vftable",
-        "pa::ClientChildOnlyInGameActor::vftable",
-        "pa::ServerChildOnlyInGameActor::vftable",
-        "pa::ServerNormalInGameActor::vftable",
-        "CommonStatusActorComponent::StatContainer",
-        "Actor::GetVehicleKey"
-       ]
-      }
-     ]
+     "status": "ok",
+     "off": []
     }
    }
   },
@@ -5376,20 +5193,8 @@
      "off": []
     },
     "1.0.0.3999": {
-     "status": "partly",
-     "off": [
-      {
-       "feature": "Crosshair targeting and catch range",
-       "missing": [
-        "pa::ClientRemoteCatchActorComponent::Slot33_Call2",
-        "ClientRemoteCatchActorComponent::UpdateStateWrapper_ResetBranch",
-        "ClientRemoteCatchActorComponent::UpdateStateWrapper_SpatialStateCall",
-        "ClientRemoteCatchActorComponent::UpdateRequestMode1_ShapeQueryCall",
-        "ClientFrameEventRemoteCatch::Slot1_ApplyCall",
-        "pa::ClientActorManager::UpdateActorPhase"
-       ]
-      }
-     ]
+     "status": "ok",
+     "off": []
     }
    }
   }

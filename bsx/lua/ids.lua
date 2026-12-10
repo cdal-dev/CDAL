@@ -650,6 +650,7 @@
 ---| '"ClientSelfQuestActorComponent::CreateManager"'
 ---| '"ClientSelfQuestDialogActorComponent::HasSpeakingActor"'
 ---| '"ClientSelfQuestDialogActorComponent::IsSpeakingForActor"'
+---| '"ClientSequencerStageManager::GetCutsceneHandle"'
 ---| '"ClientSequencerStage_StageChartProcessor::ActivateMiniGame"'
 ---| '"ClientSkillActorComponent::ApplyBuffAck"'
 ---| '"ClientSkillActorComponent::UnapplyBuffAck"'
@@ -2239,6 +2240,7 @@
 ---| '"LoadingManager::Finish_StateWrite_Store"'
 ---| '"LoadingManager::Progress"'
 ---| '"LoadingManager::QueueRequest"'
+---| '"LoadingManager::QueueRequestOut"'
 ---| '"LoadingManager::Stage"'
 ---| '"LoadingManager::TerminalState"'
 ---| '"LoadingManager::Update"'
@@ -2693,6 +2695,7 @@
 ---| '"SaveGame::LoadSlot"'
 ---| '"SaveGame::LoadSlot_AfterQueueCall"'
 ---| '"SaveGame::LoadSlot_QueueCall"'
+---| '"SaveGame::LoadSlot_QueueRequestOutCall"'
 ---| '"SaveGame::LocalMode"'
 ---| '"SaveGame::sUnavailableError"'
 ---| '"SaveGame::sUnavailableError_Read"'
@@ -5790,6 +5793,7 @@ local ids = {
     ["ClientSelfQuestActorComponent::CreateManager"] = "ClientSelfQuestActorComponent::CreateManager",
     ["ClientSelfQuestDialogActorComponent::HasSpeakingActor"] = "ClientSelfQuestDialogActorComponent::HasSpeakingActor",
     ["ClientSelfQuestDialogActorComponent::IsSpeakingForActor"] = "ClientSelfQuestDialogActorComponent::IsSpeakingForActor",
+    ["ClientSequencerStageManager::GetCutsceneHandle"] = "ClientSequencerStageManager::GetCutsceneHandle",
     ["ClientSequencerStage_StageChartProcessor::ActivateMiniGame"] = "ClientSequencerStage_StageChartProcessor::ActivateMiniGame",
     ["ClientSkillActorComponent::ApplyBuffAck"] = "ClientSkillActorComponent::ApplyBuffAck",
     ["ClientSkillActorComponent::UnapplyBuffAck"] = "ClientSkillActorComponent::UnapplyBuffAck",
@@ -7379,6 +7383,7 @@ local ids = {
     ["LoadingManager::Finish_StateWrite_Store"] = "LoadingManager::Finish_StateWrite_Store",
     ["LoadingManager::Progress"] = "LoadingManager::Progress",
     ["LoadingManager::QueueRequest"] = "LoadingManager::QueueRequest",
+    ["LoadingManager::QueueRequestOut"] = "LoadingManager::QueueRequestOut",
     ["LoadingManager::Stage"] = "LoadingManager::Stage",
     ["LoadingManager::TerminalState"] = "LoadingManager::TerminalState",
     ["LoadingManager::Update"] = "LoadingManager::Update",
@@ -7833,6 +7838,7 @@ local ids = {
     ["SaveGame::LoadSlot"] = "SaveGame::LoadSlot",
     ["SaveGame::LoadSlot_AfterQueueCall"] = "SaveGame::LoadSlot_AfterQueueCall",
     ["SaveGame::LoadSlot_QueueCall"] = "SaveGame::LoadSlot_QueueCall",
+    ["SaveGame::LoadSlot_QueueRequestOutCall"] = "SaveGame::LoadSlot_QueueRequestOutCall",
     ["SaveGame::LocalMode"] = "SaveGame::LocalMode",
     ["SaveGame::sUnavailableError"] = "SaveGame::sUnavailableError",
     ["SaveGame::sUnavailableError_Read"] = "SaveGame::sUnavailableError_Read",

@@ -527,9 +527,16 @@
       "name": "PhysicsWorld::Instance",
       "kind": "data",
       "found_by": "cdal",
-      "description": "Address of the static PhysicsWorld wrapper object (with vtable at 0x61B0640 on 1.0.0.3850). Use the address directly as the this pointer (rcx) for PhysicsWorld vtable calls after verifying PhysicsWorld::Manager (ID 6199) and [mgr+0x60] are non-null. Each vtable slot (+0x008 setGravity, +0x0C0 applyBodyLinearImpulse, +0x0C8 applyBodyAngularImpulse, +0x100 setBodyLinearDamping, +0x108 setBodyAngularDamping, +0x110 setBodyGravityFactor) acquires TLS hknpWorldWriteLock internally and dispatches to Havok. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+      "description": "Address of the static PhysicsWorld wrapper object (with vtable at 0x61B0640 on 1.0.0.3850). Use the address directly as the this pointer (rcx) for PhysicsWorld vtable calls after verifying PhysicsWorld::Manager (ID 6199) and [mgr+0x60] are non-null. Each vtable slot (+0x008 setGravity, +0x0C0 applyBodyLinearImpulse, +0x0C8 applyBodyAngularImpulse, +0x100 setBodyLinearDamping, +0x108 setBodyAngularDamping, +0x110 setBodyGravityFactor) acquires TLS hknpWorldWriteLock internally and dispatches to Havok. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. PhysicsWorld wrapper object moved to 0x6EB8178 on 1.0.0.3999.",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 44 24 ?? C6 44 24 ?? 00 C7 44 24 ?? 00 00 00 00 33 D2 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 90 4D 8B C5",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "same RIP-relative LEA of the static PhysicsWorld wrapper followed by the world-scope setup and call; resolves the old value on 1.0.0.3850 and 0x6EB8178 on 1.0.0.3999"
+        },
         {
           "pattern": "48 8B 9E B0 03 00 00 48 8D 05 ?? ?? ?? ?? 48 89 44 24 20 C6 44 24 28 00 C7 44 24 2C 00 00 00 00 33 D2 48 8D 4C 24 20 E8",
           "ops": [
@@ -539,18 +546,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): RIP-relative LEA loading static PhysicsWorld wrapper object in RagdollController freeze activation block"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Static PhysicsWorld object loaded via RIP-relative LEA at 0x38EC824 before acquiring the world scope and calling setBodyActivationControl (vtable +0x178).",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 1,
-        "tools": [
-          "capstone",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Static PhysicsWorld object loaded via RIP-relative LEA at 0x38EC824 before acquiring the world scope and calling setBodyActivationControl (vtable +0x178).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
     },
     {
       "id": 6199,
@@ -586,36 +582,33 @@
       "name": "AttackImpulse::GetRequiredBreakLevel",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Relocated body of AttackImpulse::GetRequiredBreakLevel (target of 5-byte jmp stub 0x1A93230 on 1.0.0.3850), called by AttackImpulse::IsLevelBreakable (ID 3280) and its three destruction test callers (0x8D917D, 0x8D92FC, 0x25A60E1). ABI: uint8_t __fastcall(std::uintptr_t obj_rcx). Returns the required attack impulse level (1..10 for breakable objects, 0xB = 11 when non-breakable). Clean standard prolog suitable for FunctionHook. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+      "description": "Relocated body of AttackImpulse::GetRequiredBreakLevel (target of 5-byte jmp stub 0x1A93230 on 1.0.0.3850), called by AttackImpulse::IsLevelBreakable (ID 3280) and its three destruction test callers (0x8D917D, 0x8D92FC, 0x25A60E1). ABI: uint8_t __fastcall(std::uintptr_t obj_rcx). Returns the required attack impulse level (1..10 for breakable objects, 0xB = 11 when non-breakable). Clean standard prolog suitable for FunctionHook. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. moved on 1.0.0.3999",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 80 B9 DB 01 00 00 00",
+          "source": "4 refs with the same caller offsets (+B5,+AA,+3C); test-sig: unique on 3999, old value or clean miss on 3850"
+        },
         {
           "pattern": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 80 B9 DB 01 00 00 00 48 89 CF BE FB 01 00 00 74 3A 65 48 8B 04 25 58 00 00 00 48 8D 9F 18 01 00 00",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): relocated body of AttackImpulse::GetRequiredBreakLevel (stub 0x1A93230) called by ID 3280"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Relocated function targeted by the 5-byte jmp stub 0x1A93230 invoked at +0x3E inside AttackImpulse::IsLevelBreakable (ID 3280).",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 1,
-        "tools": [
-          "capstone",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Relocated function targeted by the 5-byte jmp stub 0x1A93230 invoked at +0x3E inside AttackImpulse::IsLevelBreakable (ID 3280).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
     },
     {
       "id": 6201,
       "name": "ClientStatusActorComponent::NotifyDead",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Client override of StatusActorComponent death notification slot +0x300, called by CommonStatusActorComponent::HandleDead (ID 386) after setting dead flag [rcx+0x293]=1. ABI: void __fastcall(std::uintptr_t status_comp_rcx, std::uintptr_t source_actor_rdx, uint64_t time_r8, uint8_t reason_r9b, uint8_t flag_a_stack20). Acquires actor write lock, updates ragdoll dead collision layer via ClientRagdollSubComp (0xBFB450), and releases the write lock. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+      "description": "Client override of StatusActorComponent death notification slot +0x300, called by CommonStatusActorComponent::HandleDead (ID 386) after setting dead flag [rcx+0x293]=1. ABI: void __fastcall(std::uintptr_t status_comp_rcx, std::uintptr_t source_actor_rdx, uint64_t time_r8, uint8_t reason_r9b, uint8_t flag_a_stack20). Acquires actor write lock, updates ragdoll dead collision layer via ClientRagdollSubComp (0xBFB450), and releases the write lock. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. moved on 1.0.0.3999",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 44 88 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 41 0F B6 F9",
+          "source": "150/150 instructions identical, one vtable pointer; test-sig: unique on 3999, old value or clean miss on 3850"
+        },
         {
           "pattern": "rtti .?AVClientStatusActorComponent@pa@@",
           "ops": [
@@ -625,27 +618,26 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): vtable slot +0x300 of pa::ClientStatusActorComponent"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Vtable slot +0x300 of RTTI-identified pa::ClientStatusActorComponent, called by CommonStatusActorComponent::HandleDead (ID 386) after setting dead byte +0x293.",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 1,
-        "tools": [
-          "capstone",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Vtable slot +0x300 of RTTI-identified pa::ClientStatusActorComponent, called by CommonStatusActorComponent::HandleDead (ID 386) after setting dead byte +0x293.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
     },
     {
       "id": 6202,
       "name": "ClientFrameEventTimeScale::Slot1",
       "kind": "function",
       "found_by": "cdal",
-      "description": "ActionChart frame-event executor slot 1 (+0x08) of pa::ClientFrameEventTimeScale (5-byte jmp stub to 0x939B6B0 on 1.0.0.3850). ABI: uint32_t* __fastcall(void* self_rcx, uint32_t* out_err_rdx, void* event_wrap_r8, void* ctx_r9, void* actor_ctx_stack20). Dereferencing [actor_ctx] yields the owning Actor*. Setting *out_err = 0 and returning out_err without calling original suppresses the time-scale frame event cleanly. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+      "description": "ActionChart frame-event executor slot 1 (+0x08) of pa::ClientFrameEventTimeScale (5-byte jmp stub to 0x939B6B0 on 1.0.0.3850). ABI: uint32_t* __fastcall(void* self_rcx, uint32_t* out_err_rdx, void* event_wrap_r8, void* ctx_r9, void* actor_ctx_stack20). Dereferencing [actor_ctx] yields the owning Actor*. Setting *out_err = 0 and returning out_err without calling original suppresses the time-scale frame event cleanly. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 the RTTI names are gone. The first signature finds the class's constructor by its type tag (mov dword [rcx+0xC], tag), follows the vtable it stores and reads slot 1. Other frame-event classes share the tag, so it picks the Nth such constructor in address order (`index`): a patch that adds a constructor with the same tag ahead of it would return another class's stub, so re-check this value on every patch (PF-120). Three independent runs agreed on the 1.0.0.3999 value; the slot-1 body matches 1.0.0.3850's.",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "C7 41 0C 20 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 41 10 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 10 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 10",
+          "ops": [
+            "add 0x27",
+            "rip 3 7",
+            "ptr 0x08"
+          ],
+          "index": 6,
+          "source": "1.0.0.3999 repair: the 6th constructor (address order) that writes type tag 0x20 at +0xC, its vtable store, slot 1; gives the stored value on 1.0.0.3850 and 1.0.0.3999; index-based, re-check on every patch (PF-120)"
+        },
         {
           "pattern": "rtti .?AVClientFrameEventTimeScale@pa@@",
           "ops": [
@@ -656,7 +648,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventTimeScale.",
         "checked_builds": [
           "1.0.0.3850"
@@ -697,9 +689,19 @@
       "name": "ClientFrameEventGamePlayCameraEffect::Slot1",
       "kind": "function",
       "found_by": "cdal",
-      "description": "ActionChart frame-event executor slot 1 (+0x08) of pa::ClientFrameEventGamePlayCameraEffect (5-byte jmp stub to 0x9380370 on 1.0.0.3850). ABI: uint32_t* __fastcall(void* self_rcx, uint32_t* out_err_rdx, void* event_wrap_r8, void* ctx_r9, void* actor_ctx_stack20). Dereferencing [actor_ctx] yields the owning Actor*. Setting *out_err = 0 and returning out_err suppresses the gameplay camera effect cleanly. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+      "description": "ActionChart frame-event executor slot 1 (+0x08) of pa::ClientFrameEventGamePlayCameraEffect (5-byte jmp stub to 0x9380370 on 1.0.0.3850). ABI: uint32_t* __fastcall(void* self_rcx, uint32_t* out_err_rdx, void* event_wrap_r8, void* ctx_r9, void* actor_ctx_stack20). Dereferencing [actor_ctx] yields the owning Actor*. Setting *out_err = 0 and returning out_err suppresses the gameplay camera effect cleanly. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 the RTTI names are gone. The first signature finds the class's constructor by its type tag (mov dword [rcx+0xC], tag), follows the vtable it stores and reads slot 1. Other frame-event classes share the tag, so it picks the Nth such constructor in address order (`index`): a patch that adds a constructor with the same tag ahead of it would return another class's stub, so re-check this value on every patch (PF-120). Three independent runs agreed on the 1.0.0.3999 value; the slot-1 body matches 1.0.0.3850's.",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "C7 41 0C 3C 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 41 10 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 10 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 10",
+          "ops": [
+            "add 0x27",
+            "rip 3 7",
+            "ptr 0x08"
+          ],
+          "index": 1,
+          "source": "1.0.0.3999 repair: the 1th constructor (address order) that writes type tag 0x3C at +0xC, its vtable store, slot 1; gives the stored value on 1.0.0.3850 and 1.0.0.3999; index-based, re-check on every patch (PF-120)"
+        },
         {
           "pattern": "rtti .?AVClientFrameEventGamePlayCameraEffect@pa@@",
           "ops": [
@@ -710,7 +712,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventGamePlayCameraEffect.",
         "checked_builds": [
           "1.0.0.3850"
@@ -727,9 +729,16 @@
       "name": "CharacterStaticStatus::Table",
       "kind": "data",
       "found_by": "cdal",
-      "description": "Address of the global pointer variable holding the CharacterStaticStatus lookup table. Dereference once (std::uintptr_t table = *(std::uintptr_t*)addr) and pass in rcx to CharacterStaticStatus::Lookup (ID 6206) with uint16_t character_id from [status_comp + 0x30]. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+      "description": "Address of the global pointer variable holding the CharacterStaticStatus lookup table. Dereference once (std::uintptr_t table = *(std::uintptr_t*)addr) and pass in rcx to CharacterStaticStatus::Lookup (ID 6206) with uint16_t character_id from [status_comp + 0x30]. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 the table global is still the CharacterInfoManager global (same value as ID 52, as on 1.0.0.3850).",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? 48 8B 50 68 48 8B 42 20 0F B7 50 30 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 38 59 53",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "on 1.0.0.3850 this global equals CharacterInfoManager::sInstance (ID 52, both 0x73F20F8); the same load-before-Lookup site gives ID 52 value on 1.0.0.3999"
+        },
         {
           "pattern": "rtti .?AVConditionData_CheckBossBattle@pa@@",
           "ops": [
@@ -741,18 +750,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): CharacterStaticStatus table pointer load inside ConditionData_CheckBossBattle::Evaluate"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Global pointer loaded at +0x137 inside RTTI-anchored ConditionData_CheckBossBattle::Evaluate (vtable +0xA8) before calling CharacterStaticStatus::Lookup.",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 1,
-        "tools": [
-          "capstone",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Global pointer loaded at +0x137 inside RTTI-anchored ConditionData_CheckBossBattle::Evaluate (vtable +0xA8) before calling CharacterStaticStatus::Lookup.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
     },
     {
       "id": 6206,
@@ -788,27 +786,23 @@
       "name": "pa::ServerStatusActorComponent::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Primary RTTI vtable of pa::ServerStatusActorComponent. Used to identify whether a StatusComponent belongs to a server actor or a client actor mirror inside StatusComponent::ApplyHpDelta (ID 385). Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+      "description": "Primary RTTI vtable of pa::ServerStatusActorComponent. Used to identify whether a StatusComponent belongs to a server actor or a client actor mirror inside StatusComponent::ApplyHpDelta (ID 385). Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. moved on 1.0.0.3999",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C6 83 62 04 00 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "vtable store in constructor; old value agrees on 1.0.0.3850; test-sig: unique on 3999, old value or clean miss on 3850"
+        },
         {
           "pattern": "rtti .?AVServerStatusActorComponent@pa@@",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): primary RTTI vtable of pa::ServerStatusActorComponent"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Primary RTTI vtable of pa::ServerStatusActorComponent.",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 1,
-        "tools": [
-          "capstone",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Primary RTTI vtable of pa::ServerStatusActorComponent.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
     },
     {
       "id": 6208,
@@ -895,9 +889,13 @@
       "name": "ServerTransformSyncActorComponent::ProcessFall",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Transitions a living server actor into CommonFalling (param[+0x05]==0) or CommonCliffFall (param[+0x05]==1) using native dynamic ragdoll simulation and AI stand-up recovery. ABI: uint8_t __fastcall(std::uintptr_t comp_rcx, const void* fall_param_38_rdx). Acquires the server actor lock internally; safe only when the caller does not already hold that actor lock. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+      "description": "Transitions a living server actor into CommonFalling (param[+0x05]==0) or CommonCliffFall (param[+0x05]==1) using native dynamic ragdoll simulation and AI stand-up recovery. ABI: uint8_t __fastcall(std::uintptr_t comp_rcx, const void* fall_param_38_rdx). Acquires the server actor lock internally; safe only when the caller does not already hold that actor lock. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. moved on 1.0.0.3999",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 08 48 89 70 10 55 57 41 56 48 8D A8 48 FF FF FF 48 81 EC ?? ?? ?? ?? C5 F8 29 70 D8 C5 F8 29 78 C8",
+          "source": "149/150 instructions identical, callers +0x28E and +0x15; test-sig: unique on 3999, old value or clean miss on 3850"
+        },
         {
           "pattern": "rtti .?AVServerTransformSyncActorComponent@pa@@",
           "ops": [
@@ -909,27 +907,26 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): direct callee of ServerTransformSyncActorComponent::RequestFall (ID 6210)"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Direct call at +0x15 inside RTTI-anchored ServerTransformSyncActorComponent::RequestFall (vtable +0x200).",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 1,
-        "tools": [
-          "capstone",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Direct call at +0x15 inside RTTI-anchored ServerTransformSyncActorComponent::RequestFall (vtable +0x200).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
     },
     {
       "id": 6212,
       "name": "ClientTransformSyncActorComponent::RequestFall",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Client-side RequestFall virtual slot +0x200 of pa::ClientTransformSyncActorComponent (5-byte jmp stub to 0x9BE1190 on 1.0.0.3850). ABI: uint8_t __fastcall(std::uintptr_t comp_rcx, const void* fall_param_38_rdx). Acquires actor write lock, checks already-falling flag ([comps+0x58]+0x4CE), copies the 0x38-byte FallParam into [comp+0x518], sets pending byte [comp+0x51C]=1, and calls actor->vtable[+0x1B0](actor, 0, 1) to send TrocTrProcessFallReq to the local server. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+      "description": "Client-side RequestFall virtual slot +0x200 of pa::ClientTransformSyncActorComponent (5-byte jmp stub to 0x9BE1190 on 1.0.0.3850). ABI: uint8_t __fastcall(std::uintptr_t comp_rcx, const void* fall_param_38_rdx). Acquires actor write lock, checks already-falling flag ([comps+0x58]+0x4CE), copies the 0x38-byte FallParam into [comp+0x518], sets pending byte [comp+0x51C]=1, and calls actor->vtable[+0x1B0](actor, 0, 1) to send TrocTrProcessFallReq to the local server. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 RTTI names are gone; slot +0x200 is the jmp stub 0xB9E970 (to 0x978B8B0).",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 48 89 4C 24 08 57 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 31 FF 48 89 BB 10 05 00 00 48 89 BB 18 05 00 00 C7 83 20 05 00 00 00 00 00 FF",
+          "ops": [
+            "add 0x18",
+            "expect 48 8D 05",
+            "rip 3 7",
+            "ptr 0x200"
+          ],
+          "source": "vtable slot +0x200 read from the vtable that the constructor stores; wrapper body is identical on both builds (jmp stub to 0x978B8B0)"
+        },
         {
           "pattern": "rtti .?AVClientTransformSyncActorComponent@pa@@",
           "ops": [
@@ -939,27 +936,20 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): vtable slot +0x200 of pa::ClientTransformSyncActorComponent"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Vtable slot +0x200 of RTTI-identified pa::ClientTransformSyncActorComponent.",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 1,
-        "tools": [
-          "capstone",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Vtable slot +0x200 of RTTI-identified pa::ClientTransformSyncActorComponent.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
     },
     {
       "id": 6213,
       "name": "ActorScope::Release",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Releases a reference-counted actor scope handle returned by ServerActorManager::FindCharacterScope (ID 339) or ClientActorManager lookups. ABI: void __fastcall(void* actor_scope_rcx). Must be called to avoid leaking actor scope references after reading or dispatching onto a scoped actor. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. Same function as ClientActorScope::Release (305).",
+      "description": "Releases a reference-counted actor scope handle returned by ServerActorManager::FindCharacterScope (ID 339) or ClientActorManager lookups. ABI: void __fastcall(void* actor_scope_rcx). Must be called to avoid leaking actor scope references after reading or dispatching onto a scoped actor. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. Same function as ClientActorScope::Release (305). Moved to 0x170F170 on 1.0.0.3999; still the same function as ID 305.",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B F1 80 79 10 00 74 ?? 48 8B 79 08 80 79 11 00 75 ??",
+          "source": "actor scope release body (checks +0x10 and +0x11); same function as ClientActorScope::Release (305), documented as identical"
+        },
         {
           "pattern": "rtti .?AVTrocTrProcessFallReq@pa@@",
           "ops": [
@@ -971,18 +961,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): actor scope cleanup call inside TrocTrProcessFallReq::Execute"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Scope cleanup call at +0x340 inside RTTI-anchored TrocTrProcessFallReq::Execute (vtable +0x10) releasing the FindCharacterScope output.",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 1,
-        "tools": [
-          "capstone",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Scope cleanup call at +0x340 inside RTTI-anchored TrocTrProcessFallReq::Execute (vtable +0x10) releasing the FindCharacterScope output.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
     },
     {
       "id": 6214,
@@ -1198,54 +1177,50 @@
       "name": "pa::FieldAttacherForActor::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Primary virtual function table of pa::FieldAttacherForActor, placed at offset +0x00 of a 0x18-byte field-attacher scope wrapper (+0x08 owner actor pointer, +0x10 held flag) passed as the 3rd argument (R8) to Unclassified::SpawnActorFromServerEvent (ID 5825). Resolved from MSVC RTTI. Checked offline by RTTI on 1.0.0.3850 (2026-12-04); not checked in game.",
+      "description": "Primary virtual function table of pa::FieldAttacherForActor, placed at offset +0x00 of a 0x18-byte field-attacher scope wrapper (+0x08 owner actor pointer, +0x10 held flag) passed as the 3rd argument (R8) to Unclassified::SpawnActorFromServerEvent (ID 5825). Resolved from MSVC RTTI. Checked offline by RTTI on 1.0.0.3850 (2026-12-04); not checked in game. Vtable moved to 0x5EDF598 on 1.0.0.3999; MSVC RTTI names are no longer present, so the signature anchors on code.",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "F7 83 38 02 00 00 FF FF FF 1F 41 0F 95 C4 48 8B 4C 24 ?? 48 8B 01 B2 01 FF 50 20 90",
+          "ops": [
+            "add 0x1C",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "LEA of the vtable inside the same matched function (old 0x3C7970+0x4FF, new 0x3CE070+0x4FF); old build gives 0x5ED9A00"
+        },
         {
           "pattern": "rtti .?AVFieldAttacherForActor@pa@@",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): MSVC RTTI .?AVFieldAttacherForActor@pa@@"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Primary RTTI vtable for pa::FieldAttacherForActor (.?AVFieldAttacherForActor@pa@@).",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 1,
-        "tools": [
-          "rtti",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Primary RTTI vtable for pa::FieldAttacherForActor (.?AVFieldAttacherForActor@pa@@).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["rtti", "cdal resolve"]}
     },
     {
       "id": 6222,
       "name": "pa::ServerTransformSyncActorComponent::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Primary virtual function table of pa::ServerTransformSyncActorComponent stored at [actor_components + ActorComponents::TransformSync]. Used to validate server transform components before calling ServerTransformSyncActorComponent::Teleport (ID 6223). Resolved from MSVC RTTI. Checked offline by RTTI on 1.0.0.3850 (2026-12-04); not checked in game.",
+      "description": "Primary virtual function table of pa::ServerTransformSyncActorComponent stored at [actor_components + ActorComponents::TransformSync]. Used to validate server transform components before calling ServerTransformSyncActorComponent::Teleport (ID 6223). Resolved from MSVC RTTI. Checked offline by RTTI on 1.0.0.3850 (2026-12-04); not checked in game. Vtable moved to 0x60E4BE8 on 1.0.0.3999; RTTI names are no longer present, anchored on the constructor.",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 45 31 C0 4C 89 83 10 05 00 00 48 8D 93 18 05 00 00",
+          "ops": [
+            "add 0x13",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "constructor storing the vtable then clearing +0x510 and +0x518; same body on both builds, gives the old value on 1.0.0.3850"
+        },
         {
           "pattern": "rtti .?AVServerTransformSyncActorComponent@pa@@",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): MSVC RTTI .?AVServerTransformSyncActorComponent@pa@@"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Primary RTTI vtable for pa::ServerTransformSyncActorComponent (.?AVServerTransformSyncActorComponent@pa@@).",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 1,
-        "tools": [
-          "rtti",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Primary RTTI vtable for pa::ServerTransformSyncActorComponent (.?AVServerTransformSyncActorComponent@pa@@).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["rtti", "cdal resolve"]}
     },
     {
       "id": 6223,
@@ -1401,28 +1376,20 @@
       "name": "Destruction::RegisterDebrisBody",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Win64 function entry registering a newly created Havok destruction debris rigid body handle (ABI: void __fastcall(void* unused_rcx, const uint64_t* body_handle_ptr_rdx)). Invoked via helper 0x3BFDA90 from all four destruction debris-spawning loops (0x3BFC4CE, 0x3C00275, 0x3C02BF4, 0x3C04E34) right after PhysicsWorld::addBodies (vt+0x078). Reads the 64-bit Havok body handle at [rdx] and calls vtable slot +0x410 on the destruction physics singleton. Clean standard prolog suitable for FunctionHook. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+      "description": "Win64 function entry registering a newly created Havok destruction debris rigid body handle (ABI: void __fastcall(void* unused_rcx, const uint64_t* body_handle_ptr_rdx)). Invoked via helper 0x3BFDA90 from all four destruction debris-spawning loops (0x3BFC4CE, 0x3C00275, 0x3C02BF4, 0x3C04E34) right after PhysicsWorld::addBodies (vt+0x078). Reads the 64-bit Havok body handle at [rdx] and calls vtable slot +0x410 on the destruction physics singleton. Clean standard prolog suitable for FunctionHook. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 the function calls vtable slot +0x418 (was +0x410) on the destruction physics singleton.",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 89 D7 48 8B 0D ?? ?? ?? ?? 48 8B 01 45 31 C0 48 8B 12 FF 90 ?? 04 00 00",
+          "source": "same function body, only the vtable slot of the destruction singleton moved from +0x410 to +0x418"
+        },
         {
           "pattern": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 70 48 89 D7 48 8B 0D ?? ?? ?? ?? 48 8B 01 45 31 C0 48 8B 12 FF 90 10 04 00 00",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): entry prolog of Destruction::RegisterDebrisBody invoked via 0x3BFDA90 from all four debris spawn loops"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Entry prolog of the debris body registration callback called via 0x3BFDA90 from all four destruction debris spawn loops (0x3BFC4CE, 0x3C00275, 0x3C02BF4, 0x3C04E34) immediately after PhysicsWorld::addBodies (vt+0x078).",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "capstone",
-          "cdal disasm",
-          "cdal xrefs"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Entry prolog of the debris body registration callback called via 0x3BFDA90 from all four destruction debris spawn loops (0x3BFC4CE, 0x3C00275, 0x3C02BF4, 0x3C04E34) immediately after PhysicsWorld::addBodies (vt+0x078).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm", "cdal xrefs"]}
     },
     {
       "id": 6229,
@@ -2187,9 +2154,13 @@
       "name": "ServerAttackActorComponent::PostProcessTargetHitEffects",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Server-side per-target hit-effect applier called exclusively by ServerAttackActorComponent::PostProcessTargets (ID 380). ABI: void __fastcall(void* srvAtk_rcx, void* ctx_rdx, void* hitEntry_r8, void* outFlags_r9). Reads hitEntry+0x08 (target Actor*) and hitEntry+0x1C0 (effect_flags: 0x02 hitstop, 0x04 pushback, 0x10 yaw-snap). Masking [r8+0x1C0] before original and restoring after cleanly suppresses server-replicated yaw-snap/pushback/hitstop. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+      "description": "Server-side per-target hit-effect applier called exclusively by ServerAttackActorComponent::PostProcessTargets (ID 380). ABI: void __fastcall(void* srvAtk_rcx, void* ctx_rdx, void* hitEntry_r8, void* outFlags_r9). Reads hitEntry+0x08 (target Actor*) and hitEntry+0x1C0 (effect_flags: 0x02 hitstop, 0x04 pushback, 0x10 yaw-snap). Masking [r8+0x1C0] before original and restoring after cleanly suppresses server-replicated yaw-snap/pushback/hitstop. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. Layout changed on 1.0.0.3999: hitEntry effect_flags are at +0x1E4 (was +0x1C0), same bits 0x02/0x04/0x10; the entry target flag test is at +0x1FC (was +0x1D8). RTTI names are no longer present.",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 10 48 89 48 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC ?? ?? ?? ?? C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 C5 78 29 48 88 4D 8B E1",
+          "source": "prologue of the same function; existing call-site signature 0 gives the same value"
+        },
         {
           "pattern": "C5 FA 7F 45 D0 C5 7A 11 45 E0 4C 8D 4D A0 4C 8B C3 48 8B D7 E8 ?? ?? ?? ?? 4C 8D 4D A0 4C 8B C3 48 8B D7 E8",
           "ops": [
@@ -2209,19 +2180,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): direct call at +0x119 inside RTTI-anchored ServerAttackActorComponent::PostProcessTargets (vtable +0x240)"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Sole callee at +0x119 inside RTTI-anchored ServerAttackActorComponent::PostProcessTargets (vtable +0x240, ID 380) dispatching server hitstop, pushback, and yaw-snap.",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "capstone",
-          "cdal disasm",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Sole callee at +0x119 inside RTTI-anchored ServerAttackActorComponent::PostProcessTargets (vtable +0x240, ID 380) dispatching server hitstop, pushback, and yaw-snap.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm", "cdal resolve"]}
     },
     {
       "id": 6254,
@@ -2300,9 +2259,16 @@
       "name": "CharCtrlSub48::BuildPushback",
       "kind": "function",
       "found_by": "cdal",
-      "description": "5-byte jmp entry stub (relocated body 0xBC273F0 on 1.0.0.3850; use resolve_jmp_stub when hooking) constructing a 32-byte PushbackRecord on hit. ABI: uint8_t __fastcall(void* actor_rcx, const float* dir3_rdx, float strength_xmm2, float scale_xmm3, void* ctx_s20, uint8_t flag_s28, void* outRec_s30). Scaling strength_xmm2 or scale_xmm3 scales generated pushback magnitude. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+      "description": "5-byte jmp entry stub (relocated body 0xBC273F0 on 1.0.0.3850; use resolve_jmp_stub when hooking) constructing a 32-byte PushbackRecord on hit. ABI: uint8_t __fastcall(void* actor_rcx, const float* dir3_rdx, float strength_xmm2, float scale_xmm3, void* ctx_s20, uint8_t flag_s28, void* outRec_s30). Scaling strength_xmm2 or scale_xmm3 scales generated pushback magnitude. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. Entry stub at 0x1A9E1D0 on 1.0.0.3999 (jmp to 0xB64E070).",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? C5 FA 10 43 08 C5 FA 10 15",
+          "ops": [
+            "rip 1 5"
+          ],
+          "source": "call to the BuildPushback jmp stub inside PostProcessTargetHitEffects; gives the old stub 0x1A70B10 on 1.0.0.3850"
+        },
         {
           "pattern": "48 8D 96 EC 01 00 00 48 8D 45 C7 48 89 44 24 30 41 0F B6 47 7D 88 44 24 28 48 89 7C 24 20 49 8B CE E8",
           "ops": [
@@ -2312,19 +2278,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): pushback builder call inside PostProcessTargetHitEffects (ID 6253)"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Callee of PostProcessTargetHitEffects (ID 6253) building PushbackRecord (+0x00 dir3, +0x10 start_ms, +0x18 init_vel, +0x1C mass_scale).",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "capstone",
-          "cdal disasm",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "Callee of PostProcessTargetHitEffects (ID 6253) building PushbackRecord (+0x00 dir3, +0x10 start_ms, +0x18 init_vel, +0x1C mass_scale).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm", "cdal resolve"]}
     },
     {
       "id": 6257,
@@ -2359,7 +2313,7 @@
       "name": "CommonCatchActorComponent::CanCatchTarget",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Evaluates whether catcher_catch may initiate a synced catch/finisher/execution/assassination on target_actor. ABI: uint8_t __fastcall(void* catcherCatch_rcx, void* targetActor_rdx, uint32_t aiEventHash_r8d, float param_xmm3, uint32_t catchTagHash_s20, uint8_t singleTargetType_s28). Returning 0 cleanly falls through to normal attack damage without soft-locking Kliff (proven in 0x186B621..0x186B66C and 0x2CA989A..0x2CA98BE). Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+      "description": "Evaluates whether catcher_catch may initiate a synced catch/finisher/execution/assassination on target_actor. ABI: uint8_t __fastcall(void* catcherCatch_rcx, void* targetActor_rdx, uint32_t aiEventHash_r8d, float param_xmm3, uint32_t catchTagHash_s20, uint8_t singleTargetType_s28). Returning 0 cleanly falls through to normal attack damage without soft-locking Kliff (proven in 0x186B621..0x186B66C and 0x2CA989A..0x2CA98BE). Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. Moved to 0x23C5D20 on 1.0.0.3999; prologue changed (frame 0x1F0), existing call-site signature 0 gives it; RTTI names are no longer present.",
       "seen_in": "1.0.0.3850",
       "signatures": [
         {
@@ -2376,19 +2330,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): entry prolog of CommonCatchActorComponent::CanCatchTarget"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Eligibility gate called by CommonAttackActorComponent::CatchTarget (0x186AFC0) before attaching a synced catch or execution animation.",
-        "checked_builds": [
-          "1.0.0.3850"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "capstone",
-          "cdal disasm",
-          "cdal resolve"
-        ]
-      }
+      "game_code": {"signature": 0, "how": "Eligibility gate called by CommonAttackActorComponent::CatchTarget (0x186AFC0) before attaching a synced catch or execution animation.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm", "cdal resolve"]}
     },
     {
       "id": 6259,
@@ -2505,9 +2447,19 @@
       "name": "ClientFrameEventRotateCamera::Slot1",
       "kind": "function",
       "found_by": "cdal",
-      "description": "ActionChart frame-event executor slot 1 (+0x08) of pa::ClientFrameEventRotateCamera (5-byte jmp stub to 0x9388710 on 1.0.0.3850; use resolve_jmp_stub when hooking). Standard FrameEvent Slot1 ABI: uint32_t* __fastcall(void* self_rcx, uint32_t* outErr_rdx, void* eventWrap_r8, void* ctx_r9, void* actorCtx_s20). Setting *outErr = 0 and returning outErr suppresses forced camera rotation cleanly. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+      "description": "ActionChart frame-event executor slot 1 (+0x08) of pa::ClientFrameEventRotateCamera (5-byte jmp stub to 0x9388710 on 1.0.0.3850; use resolve_jmp_stub when hooking). Standard FrameEvent Slot1 ABI: uint32_t* __fastcall(void* self_rcx, uint32_t* outErr_rdx, void* eventWrap_r8, void* ctx_r9, void* actorCtx_s20). Setting *outErr = 0 and returning outErr suppresses forced camera rotation cleanly. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 the RTTI names are gone. The first signature finds the class's constructor by its type tag (mov dword [rcx+0xC], tag), follows the vtable it stores and reads slot 1. Other frame-event classes share the tag, so it picks the Nth such constructor in address order (`index`): a patch that adds a constructor with the same tag ahead of it would return another class's stub, so re-check this value on every patch (PF-120). Three independent runs agreed on the 1.0.0.3999 value; the slot-1 body matches 1.0.0.3850's.",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "C7 41 0C 1C 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 41 10 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 10 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 10",
+          "ops": [
+            "add 0x27",
+            "rip 3 7",
+            "ptr 0x08"
+          ],
+          "index": 1,
+          "source": "1.0.0.3999 repair: the 1th constructor (address order) that writes type tag 0x1C at +0xC, its vtable store, slot 1; gives the stored value on 1.0.0.3850 and 1.0.0.3999; index-based, re-check on every patch (PF-120)"
+        },
         {
           "pattern": "rtti .?AVClientFrameEventRotateCamera@pa@@",
           "ops": [
@@ -2518,7 +2470,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventRotateCamera.",
         "checked_builds": [
           "1.0.0.3850"
@@ -2586,9 +2538,19 @@
       "name": "ClientFrameEventRotate::Slot1",
       "kind": "function",
       "found_by": "cdal",
-      "description": "ActionChart frame-event executor slot 1 (+0x08) of pa::ClientFrameEventRotate (5-byte jmp stub to 0x9374930 on 1.0.0.3850; use resolve_jmp_stub when hooking). Standard FrameEvent Slot1 ABI: uint32_t* __fastcall(void* self_rcx, uint32_t* outErr_rdx, void* eventWrap_r8, void* ctx_r9, void* actorCtx_s20). Setting *outErr = 0 and returning outErr suppresses forced combat attack auto-rotation cleanly. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+      "description": "ActionChart frame-event executor slot 1 (+0x08) of pa::ClientFrameEventRotate (5-byte jmp stub to 0x9374930 on 1.0.0.3850; use resolve_jmp_stub when hooking). Standard FrameEvent Slot1 ABI: uint32_t* __fastcall(void* self_rcx, uint32_t* outErr_rdx, void* eventWrap_r8, void* ctx_r9, void* actorCtx_s20). Setting *outErr = 0 and returning outErr suppresses forced combat attack auto-rotation cleanly. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 the RTTI names are gone. The first signature finds the class's constructor by its type tag (mov dword [rcx+0xC], tag), follows the vtable it stores and reads slot 1. Other frame-event classes share the tag, so it picks the Nth such constructor in address order (`index`): a patch that adds a constructor with the same tag ahead of it would return another class's stub, so re-check this value on every patch (PF-120). Three independent runs agreed on the 1.0.0.3999 value; the slot-1 body matches 1.0.0.3850's.",
       "seen_in": "1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "C7 41 0C 3C 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 41 10 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 10 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 10",
+          "ops": [
+            "add 0x27",
+            "rip 3 7",
+            "ptr 0x08"
+          ],
+          "index": 0,
+          "source": "1.0.0.3999 repair: the 0th constructor (address order) that writes type tag 0x3C at +0xC, its vtable store, slot 1; gives the stored value on 1.0.0.3850 and 1.0.0.3999; index-based, re-check on every patch (PF-120)"
+        },
         {
           "pattern": "rtti .?AVClientFrameEventRotate@pa@@",
           "ops": [
@@ -2599,7 +2561,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventRotate.",
         "checked_builds": [
           "1.0.0.3850"

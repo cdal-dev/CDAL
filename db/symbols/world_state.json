@@ -1275,6 +1275,59 @@
         ],
         "agreed_runs": 2
       }
+    },
+    {
+      "id": 6324,
+      "name": "ClientSequencerStageManager::GetCutsceneHandle",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Copies the cutscene handle (u64 at owner+0x2C0) of the client actor's owner object to an output slot, 1.0.0.3999 and later: u64* fn(ClientSequencerStageManager* owner (RCX), u64* out (RDX)); returns out. It takes no lock: the caller must hold the owner's read scope, as the game's only caller does (3999 0x9AB230: it gets a ref through 0x1A62E50 on [[this+8]+8], calls the ref object's slot 9 (+0x48) for the owner, takes the read scope with 0x3EB1E0 (locks [owner+8]), calls this through the owner's vtable slot 11 (+0x58), then releases the scope). Replaces ClientActor::GetCutsceneHandle (334), which took the actor and walked [[[actor+0x68]+0xA8]+0x18] itself; on 1.0.0.3999 that function and the actor vtable slots 139-142 around it were removed and this owner-level virtual was added as slot 11 of the owner's vtable (its later slots moved up by one) (PF-120). The owner's vtable is the one RTTI named pa::ClientSequencerStageManager on 1.0.0.3850. Found from the game's code alone on 1.0.0.3999; two independent runs agreed; no in-game validation.",
+      "seen_in": "1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 45 31 F6 4C 89 B1 78 01 00 00 4C 89 B1 80 01 00 00",
+          "ops": [
+            "rip 3 7",
+            "ptr 0x58",
+            "expect 48 8B 81 C0 02 00 00 48 89 02 48 8B C2 C3"
+          ],
+          "source": "1.0.0.3999, from the game's code: the owner class's constructor stores its vtable (lea/mov [rcx]) and zeroes +0x178/+0x180; slot 11 (+0x58) is the getter, and expect checks that it copies +0x2C0 to [rdx]. On 1.0.0.3850 the same constructor's slot 11 is another function and the expect fails"
+        },
+        {
+          "pattern": "48 8B 81 C0 02 00 00 48 89 02 48 8B C2 C3",
+          "source": "1.0.0.3999, from the game's code: the getter's own bytes (mov rax,[rcx+0x2C0]; mov [rdx],rax; mov rax,rdx; ret); unique on 1.0.0.3999, absent on 1.0.0.3850"
+        }
+      ],
+      "prototype": {
+        "calling_convention": "win64",
+        "return_type": "ptr",
+        "arguments": [
+          {
+            "name": "owner",
+            "type": "ptr"
+          },
+          {
+            "name": "out",
+            "type": "ptr"
+          }
+        ],
+        "stack_argument_count": 0,
+        "return_register": "RAX",
+        "checked_builds": [
+          "1.0.0.3999"
+        ]
+      },
+      "game_code": {
+        "signature": 0,
+        "how": "The owner class's constructor (3999 0x9934F70) stores the vtable at 0x5BB1580, whose slot 11 is this function; the game's only caller (0x9AB230) takes the owner's read scope with 0x3EB1E0, calls [vtbl+0x58] with RCX = owner and RDX = a u64 slot, releases the scope and compares the copied handle with [this+0xF8], the field 1.0.0.3850 compared ClientActor::GetCutsceneHandle's result with.",
+        "tools": [
+          "cdal diff-query"
+        ],
+        "checked_builds": [
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

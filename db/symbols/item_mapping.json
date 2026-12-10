@@ -714,7 +714,7 @@
       "id": 1007,
       "name": "InventoryOperation::RemoveSlotRecords",
       "kind": "function",
-      "description": "Walks slot records and calls the native inventory removal routine, checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is an operation object and RDX a writable four-byte result returned in RAX. It gets an actor's holder through ID 45, walks the array at object +0x18 with count at +0x20 and stride 0xE0, maps each record's +0xDA word through InventoryInfoManager (110), and calls Inventory::RemoveAtSlot (261) with the slot at record +0xD8 and amount at +0x10. It stops on the first nonzero result; an empty list or absent holder writes zero. The namespace is descriptive; the native operation class is unidentified. Rollback, transaction atomicity, ownership and calling thread are unproven. The calling shape was reviewed on each build listed in the prototype; see docs/research/PROTOTYPE_REVIEW.md. It does not establish a safe native or Lua call.",
+      "description": "Walks slot records and calls the native inventory removal routine, checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is an operation object and RDX a writable four-byte result returned in RAX. It gets an actor's holder through ID 45, walks the array at object +0x18 with count at +0x20 and stride 0xE0, maps each record's +0xDA word through InventoryInfoManager (110), and calls Inventory::RemoveAtSlot (261) with the slot at record +0xD8 and amount at +0x10. It stops on the first nonzero result; an empty list or absent holder writes zero. The namespace is descriptive; the native operation class is unidentified. Rollback, transaction atomicity, ownership and calling thread are unproven. The calling shape was reviewed on each build listed in the prototype; see docs/research/PROTOTYPE_REVIEW.md. It does not establish a safe native or Lua call. function moved; prologue now has a changed stack frame size",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "prototype": {
         "calling_convention": "win64",
@@ -743,6 +743,10 @@
       },
       "signatures": [
         {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 56 41 57 48 83 EC ?? 48 8B F9 4C 8B F2",
+          "source": "CDAL auto-repair research for 1.0.0.3999: test-sig gives the new value on 1.0.0.3999 (unique) and the old value or a clean miss on 1.0.0.3850; disasm-pair shows the same code structure at the new address"
+        },
+        {
           "pattern": "48 89 5C 24 10 48 89 6C 24 18 56 57 41 56 48 83 EC 30 48 8B F9 4C 8B F2 48 8B 49 10 E8 ?? ?? ?? ?? 48 8B E8 48 85 C0 0F 84 ?? ?? ?? ?? 48 8B 5F 18",
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 1)"
@@ -756,15 +760,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "The operation retrieves the holder from its actor and walks +0x18 data/+0x20 count in steps of 0xE0. It resolves the +0xDA tag through the inventory-info manager, sends +0xD8 slot and +0x10 amount to the removal entry, and returns its caller's status pointer, stopping at the first error.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "The operation retrieves the holder from its actor and walks +0x18 data/+0x20 count in steps of 0xE0. It resolves the +0xDA tag through the inventory-info manager, sends +0xD8 slot and +0x10 amount to the removal entry, and returns its caller's status pointer, stopping at the first error.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 1031,

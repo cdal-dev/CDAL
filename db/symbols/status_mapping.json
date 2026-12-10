@@ -53,7 +53,7 @@
       "id": 3158,
       "name": "CharacterInfo::StatusGroupInfo",
       "kind": "offset",
-      "description": "u16 compact StatusGroupInfo ordinal in CharacterInfo: +0x5B8 on 1.0.0.2976, +0x3A6 on the eight reviewed later builds. The CharacterInfo parser names the member _statusGroupInfo; GetStatEntry (47) loads it from the CharacterInfo row returned for the status component and looks up that group. This is an ordinal in a different table, not a status ordinal or a stat-entry index. Checked by Claude: each signature resolves once on every listed build. No in-game validation. On 1.0.0.3840 the CharacterInfo reader still stores _statusGroupInfo at +0x3A6 (the fields before it moved up by 4 with the shorter row header, PF-074, and the alignment padding absorbed it). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "u16 compact StatusGroupInfo ordinal in CharacterInfo: +0x5B8 on 1.0.0.2976, +0x3A6 on the eight reviewed later builds. The CharacterInfo parser names the member _statusGroupInfo; GetStatEntry (47) loads it from the CharacterInfo row returned for the status component and looks up that group. This is an ordinal in a different table, not a status ordinal or a stat-entry index. Checked by Claude: each signature resolves once on every listed build. No in-game validation. On 1.0.0.3840 the CharacterInfo reader still stores _statusGroupInfo at +0x3A6 (the fields before it moved up by 4 with the shorter row header, PF-074, and the alignment padding absorbed it). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 the CharacterInfo reader stores _statusGroupInfo at +0x3AE (lea rdx,[rdi+0x3AE] right before the failure message that names it); existing string-anchored signature 3 gives it, +0x3A6 on 1.0.0.3850.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
@@ -87,15 +87,7 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the _statusGroupInfo read before CharacterInfo's failure message, on 1.0.0.3732 and 1.0.0.3840"
         }
       ],
-      "game_code": {
-        "signature": 3,
-        "how": "The CharacterInfo reader passes the row field to the reader (lea rdx, [reg+N]) just before the failure message that names _statusGroupInfo; the signature starts from that message's one use.",
-        "checked_builds": [
-          "1.0.0.3732",
-          "1.0.0.3840"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "The CharacterInfo reader passes the row field to the reader (lea rdx, [reg+N]) just before the failure message that names _statusGroupInfo; the signature starts from that message's one use.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
     },
     {
       "id": 3159,

@@ -1583,9 +1583,13 @@
       "name": "StatusInfoManager::ValidateAndCacheRows",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the status-info manager. RDX supplies a 32-bit load status returned as a pointer in RAX. Caches named 16-bit row ordinals, including Pressure at +0xC0 on 3663 and +0xE0 on 3576, and RangeHitRate at +0xC8 and +0xE8 respectively. The leading required-row cache region starts at +0x78 and +0xA0 respectively. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. 1.0.0.3840: moved; existing rtti ptr 0x40 signatures still resolve to it.",
+      "description": "RCX is the status-info manager. RDX supplies a 32-bit load status returned as a pointer in RAX. Caches named 16-bit row ordinals, including Pressure at +0xC0 on 3663 and +0xE0 on 3576, and RangeHitRate at +0xC8 and +0xE8 respectively. The leading required-row cache region starts at +0x78 and +0xA0 respectively. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. 1.0.0.3840: moved; existing rtti ptr 0x40 signatures still resolve to it. moved on 1.0.0.3999",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC ?? 4C 8B E2 C7 45 ?? 00 00 00 00",
+          "source": "vtable slot 8 entry, matched by string anchor; test-sig: unique on 3999, old value or clean miss on 3850"
+        },
         {
           "pattern": "rtti .?AVStatusInfoManager@pa@@",
           "ops": [
@@ -1610,15 +1614,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Only function loading \"[StatusInfo] ... RangeHitRate missing\" together with the RangeHitRate name lookups.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Only function loading \"[StatusInfo] ... RangeHitRate missing\" together with the RangeHitRate name lookups.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 4141,

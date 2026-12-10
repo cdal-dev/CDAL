@@ -57,9 +57,17 @@
       "name": "StatusInfo::sTable",
       "kind": "data",
       "found_by": "cdal",
-      "description": "Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. Address of the qword pointer to the lazy StatusInfo table: dereference once. Before 1.0.0.3663: table +0x08 u32 capacity, +0x58 qword row-pointer cache indexed by compact ordinal, row key/name offsets 2976 +0/+8, later +8/+0; empty slots require native lazy loading. This is not the runtime known-name object whose +0xA0 selects HP. On 1.0.0.3663: u32 row count at +0x28, 0x18-byte entries at +0x20 (row ptr entry +0x08), keyed hash at +0x50/+0x54/+0x60. On 1.0.0.3840 and 1.0.0.3850 (verified against 1.0.0.3850 lookup 0x3EA930): StatusInfoManager vtable has 13 slots instead of 14 (PF-074); slot 2 still stores the table into this global; count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr at entry +0x20), and keyed hash fields at +0x48/+0x4C/+0x58/+0x60. Read with bounds, guarded pointers and stable checks; prefer the native lookup over raw array reads.",
+      "description": "Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. Address of the qword pointer to the lazy StatusInfo table: dereference once. Before 1.0.0.3663: table +0x08 u32 capacity, +0x58 qword row-pointer cache indexed by compact ordinal, row key/name offsets 2976 +0/+8, later +8/+0; empty slots require native lazy loading. This is not the runtime known-name object whose +0xA0 selects HP. On 1.0.0.3663: u32 row count at +0x28, 0x18-byte entries at +0x20 (row ptr entry +0x08), keyed hash at +0x50/+0x54/+0x60. On 1.0.0.3840 and 1.0.0.3850 (verified against 1.0.0.3850 lookup 0x3EA930): StatusInfoManager vtable has 13 slots instead of 14 (PF-074); slot 2 still stores the table into this global; count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr at entry +0x20), and keyed hash fields at +0x48/+0x4C/+0x58/+0x60. Read with bounds, guarded pointers and stable checks; prefer the native lookup over raw array reads. StatusInfo keyed-hash lookup now loads the table with a qword mov r10,[rip] and reads +0x5C/+0x58 fields",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "74 ?? 4C 8B 15 ?? ?? ?? ?? 41 39 7A 5C 74 ?? 45 8B 42 58 45 85 C0 74 ?? 33 D2 8B C1 41 F7 F0 44 8B C2 49 C1 E0 08 4D 03 42 68 45 8B 18 45 85 DB 74 ?? 0F 1F 84 00 00 00 00 00",
+          "ops": [
+            "add 0x3",
+            "rip 2 6"
+          ],
+          "source": "CDAL auto-repair research for 1.0.0.3999: test-sig gives the new value on 1.0.0.3999 (unique) and the old value or a clean miss on 1.0.0.3850; disasm-pair shows the same code structure at the new address"
+        },
         {
           "pattern": "48 8D 4C 24 20 E8 ?? ?? ?? ?? 90 65 48 8B 04 25 58 00 00 00 48 8B 08 B8 EB 01 00 00 48 8B 2D",
           "ops": [
@@ -117,15 +125,7 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the StatusInfo keyed hash lookup loads the table global"
         }
       ],
-      "game_code": {
-        "signature": 4,
-        "how": "pa::StatusInfoManager vtable slot 2 stores RCX into this global and slot 3 clears it (1.0.0.3732 and 1.0.0.3840); the keyed hash lookup loads the same global.",
-        "checked_builds": [
-          "1.0.0.3732",
-          "1.0.0.3840"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 5, "how": "pa::StatusInfoManager vtable slot 2 stores RCX into this global and slot 3 clears it (1.0.0.3732 and 1.0.0.3840); the keyed hash lookup loads the same global.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
     },
     {
       "id": 292,

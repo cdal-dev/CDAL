@@ -5,9 +5,16 @@
       "name": "StatDefinitions::HpSelector",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Unsigned 16-bit HP status-row selector member of the runtime known-stat definition object, not a constant stat ID or physical StatEntry index. Checked offline on 2976/3392/3424/3446/3460: ApplyStatDelta (10) compares the entry DX selector, saved in BX, with this member before calling ApplyHpDelta (385). Value 0xA0 on all five. Select the native realm root (252/253), dereference its slot, then root+0, holder+8, data+0x10 before this member. The roots are definition holders, not controlled-player stat containers. This offset alone establishes neither a numeric HP row, object lifetime, client/server identity nor a safe Lua read. Preserve mapped entry lookup (47), native scopes and the current refusal. See docs/research/DAMAGE_HEALTH.md; no in-game validation. On 1.0.0.3663 the value is 0x78: ApplyStatDelta (10) compares BX with word [rcx+0x78] (checked offline). On 1.0.0.3840 the member moved from 0x78 to 0x70 (ApplyStatDelta at 0x19E12F0: cmp bx, word ptr [rcx + 0x70]).",
+      "description": "Unsigned 16-bit HP status-row selector member of the runtime known-stat definition object, not a constant stat ID or physical StatEntry index. Checked offline on 2976/3392/3424/3446/3460: ApplyStatDelta (10) compares the entry DX selector, saved in BX, with this member before calling ApplyHpDelta (385). Value 0xA0 on all five. Select the native realm root (252/253), dereference its slot, then root+0, holder+8, data+0x10 before this member. The roots are definition holders, not controlled-player stat containers. This offset alone establishes neither a numeric HP row, object lifetime, client/server identity nor a safe Lua read. Preserve mapped entry lookup (47), native scopes and the current refusal. See docs/research/DAMAGE_HEALTH.md; no in-game validation. On 1.0.0.3663 the value is 0x78: ApplyStatDelta (10) compares BX with word [rcx+0x78] (checked offline). On 1.0.0.3840 the member moved from 0x78 to 0x70 (ApplyStatDelta at 0x19E12F0: cmp bx, word ptr [rcx + 0x70]). HP selector member moved from +0x70 to +0x80 (cmp bx,[rcx+0x80])",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "66 3B 99 80 00 00 00 75 ?? 48 8B 8C 24",
+          "ops": [
+            "read u16 3"
+          ],
+          "source": "CDAL auto-repair research for 1.0.0.3999: test-sig gives the new value on 1.0.0.3999 (unique) and the old value or a clean miss on 1.0.0.3850; disasm-pair shows the same code structure at the new address"
+        },
         {
           "pattern": "41 80 3C 10 00 48 0F 45 0D ?? ?? ?? ?? 48 8B 09 48 8B 51 08 48 8B 4A 10 66 3B 59 ?? 75 ??",
           "ops": [
@@ -37,7 +44,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 3, "how": "The stat-delta dispatch at 0x194D0F0 (3663) and 0x194EF80 (3732) saves entry DX in BX, selects a definition root through a thread-local byte, then follows +0, +8 and +0x10 from the selected root pointer. The word comparison with [RCX+0x78] gates the HP-specific delta call, whose body reads the same selector for mapped lookup.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 4, "how": "The stat-delta dispatch at 0x194D0F0 (3663) and 0x194EF80 (3732) saves entry DX in BX, selects a definition root through a thread-local byte, then follows +0, +8 and +0x10 from the selected root pointer. The word comparison with [RCX+0x78] gates the HP-specific delta call, whose body reads the same selector for mapped lookup.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 691,

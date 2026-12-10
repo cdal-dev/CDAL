@@ -4,9 +4,16 @@
       "id": 6,
       "name": "pa::ClientChildOnlyInGameActor::vftable",
       "kind": "vtable",
-      "description": "vtable of pa::ClientChildOnlyInGameActor (companions and summons). Compare an actor's vptr against it to identify the type. RTTI .?AVClientChildOnlyInGameActor@pa@@. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation.",
+      "description": "vtable of pa::ClientChildOnlyInGameActor (companions and summons). Compare an actor's vptr against it to identify the type. RTTI .?AVClientChildOnlyInGameActor@pa@@. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor",
       "seen_in": "1.00.02-1.01.03",
       "signatures": [
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 06 48 8D 9E 20 01 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: the constructor's vtable store; the same pattern gives the old value on 1.0.0.3850 (test-sig, one match on both builds)"
+        },
         {
           "pattern": "rtti .?AVClientChildOnlyInGameActor@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
@@ -28,15 +35,7 @@
           "source": "blizz3010/CrimsonDesertCoop@c0a8938 include/cdcoop/core/game_structures.h:758 (from tkhquang EquipHide)"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "The executable's MSVC type descriptor .?AVClientChildOnlyInGameActor@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 1, "how": "The executable's MSVC type descriptor .?AVClientChildOnlyInGameActor@pa@@ leads through its offset-zero complete object locator to this primary vtable.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 7,
@@ -389,9 +388,16 @@
       "name": "pa::ClientEquipSlotActorComponent::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "vtable of the actor component that holds a character's equipment slots, at [[actor+0x68]+0x38]. ClientEquipment::Equip and Unequip take this component. RTTI .?AVClientEquipSlotActorComponent@pa@@.",
+      "description": "vtable of the actor component that holds a character's equipment slots, at [[actor+0x68]+0x38]. ClientEquipment::Equip and Unequip take this component. RTTI .?AVClientEquipSlotActorComponent@pa@@. on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 07 48 89 9F F8 01 00 00 48 89 9F 00 02 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: the constructor's vtable store; the same pattern gives the old value on 1.0.0.3850 (test-sig, one match on both builds)"
+        },
         {
           "pattern": "rtti .?AVClientEquipSlotActorComponent@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
@@ -413,24 +419,23 @@
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976): the vtable store in a ClientEquipSlotActorComponent destructor"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "The executable's MSVC type descriptor .?AVClientEquipSlotActorComponent@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 1, "how": "The executable's MSVC type descriptor .?AVClientEquipSlotActorComponent@pa@@ leads through its offset-zero complete object locator to this primary vtable.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 62,
       "name": "pa::ClientUserActor::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "vtable of the local user's actor object at ActorManager+0x58. Its +0xD0 is the pa::ClientChildOnlyInGameActor at ActorManager+0x50 (id 6), and +0xD8 the character actor it controls. RTTI .?AVClientUserActor@pa@@.",
+      "description": "vtable of the local user's actor object at ActorManager+0x58. Its +0xD0 is the pa::ClientChildOnlyInGameActor at ActorManager+0x50 (id 6), and +0xD8 the character actor it controls. RTTI .?AVClientUserActor@pa@@. on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 06 48 C7 44 24 ?? 00 00 00 00 33 DB",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: the constructor's vtable store; the same pattern gives the old value on 1.0.0.3850 (test-sig, one match on both builds)"
+        },
         {
           "pattern": "rtti .?AVClientUserActor@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
@@ -444,15 +449,7 @@
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976): the vtable store in a ClientUserActor constructor"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "The executable's MSVC type descriptor .?AVClientUserActor@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 1, "how": "The executable's MSVC type descriptor .?AVClientUserActor@pa@@ leads through its offset-zero complete object locator to this primary vtable.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 63,
@@ -498,9 +495,16 @@
       "name": "pa::ClientTransformSyncActorComponent::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "vtable of a character actor's transform component, at [[actor+0x68]+0x1A0]; +8 is the owning actor. RTTI .?AVClientTransformSyncActorComponent@pa@@.",
+      "description": "vtable of a character actor's transform component, at [[actor+0x68]+0x1A0]; +8 is the owning actor. RTTI .?AVClientTransformSyncActorComponent@pa@@. on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 31 FF 48 89 BB 10 05 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: the constructor's vtable store; the same pattern gives the old value on 1.0.0.3850 (test-sig, one match on both builds)"
+        },
         {
           "pattern": "rtti .?AVClientTransformSyncActorComponent@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
@@ -522,15 +526,7 @@
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976): the vtable store in a ClientTransformSyncActorComponent destructor"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "The executable's MSVC type descriptor .?AVClientTransformSyncActorComponent@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 1, "how": "The executable's MSVC type descriptor .?AVClientTransformSyncActorComponent@pa@@ leads through its offset-zero complete object locator to this primary vtable.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 65,
@@ -616,23 +612,22 @@
       "id": 82,
       "name": "pa::ClientActorManager::vftable",
       "kind": "vtable",
-      "description": "vtable of the client actor manager, the object that holds the actor list. tkhquang's CrimsonDesertCore checks that a found manager pointer really is one. 10 slots on 2.03.02. RTTI .?AVClientActorManager@pa@@. Used by tkhquang/CrimsonDesertTools (byte pattern; from CDAL's research records, commit f0db7e51).",
+      "description": "vtable of the client actor manager, the object that holds the actor list. tkhquang's CrimsonDesertCore checks that a found manager pointer really is one. 10 slots on 2.03.02. RTTI .?AVClientActorManager@pa@@. Used by tkhquang/CrimsonDesertTools (byte pattern; from CDAL's research records, commit f0db7e51). on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 07 48 89 77 40 89 77 48",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: the constructor's vtable store; the same pattern gives the old value on 1.0.0.3850 (test-sig, one match on both builds)"
+        },
         {
           "pattern": "rtti .?AVClientActorManager@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "The executable's MSVC type descriptor .?AVClientActorManager@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 1, "how": "The executable's MSVC type descriptor .?AVClientActorManager@pa@@ leads through its offset-zero complete object locator to this primary vtable.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 83,
@@ -1908,23 +1903,22 @@
       "id": 203,
       "name": "pa::ServerChildOnlyInGameActor::vftable",
       "kind": "vtable",
-      "description": "vtable of pa::ServerChildOnlyInGameActor, the server side of an in-game character such as the controlled character (see PlayerBase::sInstance, ID 2). Outfit Loadouts swaps its slot 49 (ServerActor::Slot49) for its per-frame player hook. RTTI .?AVServerChildOnlyInGameActor@pa@@. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Slot 49 is unchanged. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. Used by Outfit Loadouts (byte pattern; from CDAL's research records, commit fe7ba815).",
+      "description": "vtable of pa::ServerChildOnlyInGameActor, the server side of an in-game character such as the controlled character (see PlayerBase::sInstance, ID 2). Outfit Loadouts swaps its slot 49 (ServerActor::Slot49) for its per-frame player hook. RTTI .?AVServerChildOnlyInGameActor@pa@@. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Slot 49 is unchanged. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. Used by Outfit Loadouts (byte pattern; from CDAL's research records, commit fe7ba815). on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 06 48 89 BE D0 00 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: the constructor's vtable store; the same pattern gives the old value on 1.0.0.3850 (test-sig, one match on both builds)"
+        },
         {
           "pattern": "rtti .?AVServerChildOnlyInGameActor@pa@@",
           "source": "CDAL, from Outfit Loadouts' vtable slot hooks recorded on 1.0.0.3446 by CDAL.Collector 0.2.0; checked offline on the 2976, 3392, 3424 and 3446 exes"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "The executable's MSVC type descriptor .?AVServerChildOnlyInGameActor@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 1, "how": "The executable's MSVC type descriptor .?AVServerChildOnlyInGameActor@pa@@ leads through its offset-zero complete object locator to this primary vtable.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 204,

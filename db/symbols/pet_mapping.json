@@ -737,9 +737,13 @@
       "name": "Actor::GetVehicleKey",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Gets an actor's own vehicle info key (it does not follow the actor it rides). RCX is the actor, RDX a pointer to a u16 output; it writes the key there and returns RDX in RAX. Actor kinds 1, 3, 4, 5, 6, 8 and 9 take it from character info +0xA0; kind 7 (gimmicks) from the gimmick info at +0x2E8 on 1.0.0.3663 (+0x2D8 on 1.0.0.3576); other kinds write 0xFFFF. It takes no lock and does not null-check the actor. The vehicle conditions above call it. The calling thread is not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. on 1.0.0.3840 the function is at 0x1A26450 (found from the game code).",
+      "description": "Gets an actor's own vehicle info key (it does not follow the actor it rides). RCX is the actor, RDX a pointer to a u16 output; it writes the key there and returns RDX in RAX. Actor kinds 1, 3, 4, 5, 6, 8 and 9 take it from character info +0xA0; kind 7 (gimmicks) from the gimmick info at +0x2E8 on 1.0.0.3663 (+0x2D8 on 1.0.0.3576); other kinds write 0xFFFF. It takes no lock and does not null-check the actor. The vehicle conditions above call it. The calling thread is not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. on 1.0.0.3840 the function is at 0x1A26450 (found from the game code). moved on 1.0.0.3999",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC ?? 48 8B 81 88 00 00 00 48 8B DA 0F B6 50 01 8D 42 FD 83 F8 06 77 ?? 4C 8D 0D ?? ?? ?? ?? 48 98 45 8B 84 81 70 2C A5 01",
+          "source": "same callers/offsets, same jump-table prologue; test-sig: unique on 3999, old value or clean miss on 3850"
+        },
         {
           "pattern": "rtti .?AVConditionData_CheckRidingVehicleKeyList@pa@@",
           "ops": [
@@ -774,15 +778,7 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by AIOperatorValue_CurrentSeatedRiderCount slot 6 with the vehicle owner actor; switches on actor kind [[a+0x88]+1]: kind 1 -> +0xA0, kind 7 -> gimmick info +0x2E8 (3732 and 3663), default writes 0xFFFF; returns RDX.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by AIOperatorValue_CurrentSeatedRiderCount slot 6 with the vehicle owner actor; switches on actor kind [[a+0x88]+1]: kind 1 -> +0xA0, kind 7 -> gimmick info +0x2E8 (3732 and 3663), default writes 0xFFFF; returns RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 3626,

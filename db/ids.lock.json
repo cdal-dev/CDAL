@@ -20736,6 +20736,18 @@
     "6321": {
       "name": "LightRenderBuffers::AddLight",
       "kind": "function"
+    },
+    "6322": {
+      "name": "LoadingManager::QueueRequestOut",
+      "kind": "function"
+    },
+    "6323": {
+      "name": "SaveGame::LoadSlot_QueueRequestOutCall",
+      "kind": "code"
+    },
+    "6324": {
+      "name": "ClientSequencerStageManager::GetCutsceneHandle",
+      "kind": "function"
     }
   }
 }

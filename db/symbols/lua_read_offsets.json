@@ -185,9 +185,16 @@
       "name": "WeatherState::Resource",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Pointer member +0x60 in the weather state reached through RenderManager::WeatherState. Both precipitation getters read this resource. Null dependencies must be refused by guarded readers.",
+      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Pointer member +0x60 in the weather state reached through RenderManager::WeatherState. Both precipitation getters read this resource. Null dependencies must be refused by guarded readers. On 1.0.0.3999 the resource pointer in the weather state moved from +0x60 to +0x38 (the temperature flag now lives behind [state+0x30]+0x29).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "48 8B 51 ?? 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 4C 8B 08 49 8B 42 ?? 4D 8D 81 ?? ?? ?? ?? 80 78 29 00 74 12 4D 85 C9 B8 98 01 00 00",
+          "ops": [
+            "read u8 3"
+          ],
+          "source": "anchored on the weather getter's instruction sequence in 1.0.0.3999; function at 0x42EF990 (rain), 0x42EFA40 (snow), 0x42EFAF0 (dust): mov rdx,[rcx+0x38] / lea rax,[rdx+0x20] / lea r8,[r9+off] / cmp byte [[r10+0x30]+0x29],0"
+        },
         {
           "pattern": "48 8B 51 60 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 41 80 7A 31 00 4C 8B 08 4D 8D 81 70 01 00 00 74 ?? 4D 85 C9 B8 98 01 00 00 4C 0F 44 C0 C4 C1 7A 10 00 C3",
           "ops": [
@@ -214,16 +221,23 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "WeatherEffectScriptComponent RTTI slot 7 passes the object at [render context+0xF70] in RCX to the rain and snow getters. Each getter starts by loading the resource pointer from [RCX+0x60] (3663 RVAs 0x4142CC0/0x4142D70, 3732 RVAs 0x41471B0/0x4147260).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 3, "how": "WeatherEffectScriptComponent RTTI slot 7 passes the object at [render context+0xF70] in RCX to the rain and snow getters. Each getter starts by loading the resource pointer from [RCX+0x60] (3663 RVAs 0x4142CC0/0x4142D70, 3732 RVAs 0x41471B0/0x4147260).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 454,
       "name": "WeatherResource::Climate",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Pointer member selecting the base climate: +0x18 on 2976, +0x20 later. The precipitation getters dereference this member; safe readers refuse null rather than using the native low-address fallback branches.",
+      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Pointer member selecting the base climate: +0x18 on 2976, +0x20 later. The precipitation getters dereference this member; safe readers refuse null rather than using the native low-address fallback branches. Unchanged on 1.0.0.3999 (climate pointer is still resource+0x20); new signature follows the relocated getter.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "48 8B 51 ?? 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 ?? 48 0F 44 C1 4C 8B 08 49 8B 42 ?? 4D 8D 81 ?? ?? ?? ?? 80 78 29 00 74 12 4D 85 C9 B8 98 01 00 00",
+          "ops": [
+            "read u8 0x12"
+          ],
+          "source": "anchored on the weather getter's instruction sequence in 1.0.0.3999; function at 0x42EF990 (rain), 0x42EFA40 (snow), 0x42EFAF0 (dust): mov rdx,[rcx+0x38] / lea rax,[rdx+0x20] / lea r8,[r9+off] / cmp byte [[r10+0x30]+0x29],0"
+        },
         {
           "pattern": "48 8B 51 60 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 41 80 7A 31 00 4C 8B 08 4D 8D 81 70 01 00 00 74 ?? 4D 85 C9 B8 98 01 00 00 4C 0F 44 C0 C4 C1 7A 10 00 C3",
           "ops": [
@@ -250,16 +264,23 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "In both getters reached from WeatherEffectScriptComponent slot 7, RDX holds the resource and the non-null path dereferences the address formed by lea rax,[rdx+0x20] into R9, the base climate used to address the float (3663 RVAs 0x4142CCF/0x4142D7F, 3732 RVAs 0x41471BF/0x414726F).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 3, "how": "In both getters reached from WeatherEffectScriptComponent slot 7, RDX holds the resource and the non-null path dereferences the address formed by lea rax,[rdx+0x20] into R9, the base climate used to address the float (3663 RVAs 0x4142CCF/0x4142D7F, 3732 RVAs 0x41471BF/0x414726F).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 455,
       "name": "Climate::RainBase",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Raw float rain field in the climate: +0x16C on 2976, +0x170 later. The rain getter can further attenuate this value; it is not the final weather intensity or a proven 0..1 value.",
+      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Raw float rain field in the climate: +0x16C on 2976, +0x170 later. The rain getter can further attenuate this value; it is not the final weather intensity or a proven 0..1 value. Unchanged on 1.0.0.3999 (+0x170); new signature follows the relocated rain getter.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "48 8B 51 ?? 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 4C 8B 08 49 8B 42 ?? 4D 8D 81 ?? ?? ?? ?? 80 78 29 00 74 12 4D 85 C9 B8 98 01 00 00",
+          "ops": [
+            "read u32 0x21"
+          ],
+          "source": "anchored on the weather getter's instruction sequence in 1.0.0.3999; function at 0x42EF990 (rain), 0x42EFA40 (snow), 0x42EFAF0 (dust): mov rdx,[rcx+0x38] / lea rax,[rdx+0x20] / lea r8,[r9+off] / cmp byte [[r10+0x30]+0x29],0"
+        },
         {
           "pattern": "48 8B 51 60 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 41 80 7A 31 00 4C 8B 08 4D 8D 81 70 01 00 00 74 ?? 4D 85 C9 B8 98 01 00 00 4C 0F 44 C0 C4 C1 7A 10 00 C3",
           "ops": [
@@ -286,16 +307,23 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "WeatherEffectScriptComponent slot 7 uses the return from the first precipitation getter for the effect initialized with 'fx_weather_a__rain.system.effect'. The getter forms the raw float address with lea r8,[r9+0x170] (3663 RVA 0x4142CDF, 3732 RVA 0x41471CF) and either returns the value directly or multiplies it by the attenuation factor.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 3, "how": "WeatherEffectScriptComponent slot 7 uses the return from the first precipitation getter for the effect initialized with 'fx_weather_a__rain.system.effect'. The getter forms the raw float address with lea r8,[r9+0x170] (3663 RVA 0x4142CDF, 3732 RVA 0x41471CF) and either returns the value directly or multiplies it by the attenuation factor.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 456,
       "name": "Climate::SnowBase",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Raw float snow field in the climate: +0x168 on 2976, +0x16C later. The snow getter can further attenuate this value; it is not the final weather intensity or a proven 0..1 value.",
+      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Raw float snow field in the climate: +0x168 on 2976, +0x16C later. The snow getter can further attenuate this value; it is not the final weather intensity or a proven 0..1 value. Unchanged on 1.0.0.3999 (+0x16C); new signature follows the relocated snow getter.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "48 8B 51 ?? 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 4C 8B 08 49 8B 42 ?? 4D 8D 81 ?? ?? ?? ?? 80 78 29 00 74 12 4D 85 C9 B8 94 01 00 00",
+          "ops": [
+            "read u32 0x21"
+          ],
+          "source": "anchored on the weather getter's instruction sequence in 1.0.0.3999; function at 0x42EF990 (rain), 0x42EFA40 (snow), 0x42EFAF0 (dust): mov rdx,[rcx+0x38] / lea rax,[rdx+0x20] / lea r8,[r9+off] / cmp byte [[r10+0x30]+0x29],0"
+        },
         {
           "pattern": "48 8B 51 60 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 41 80 7A 31 00 4C 8B 08 4D 8D 81 6C 01 00 00 74 ?? 4D 85 C9 B8 94 01 00 00 4C 0F 44 C0 C4 C1 7A 10 00 C3",
           "ops": [
@@ -322,7 +350,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "WeatherEffectScriptComponent slot 7 uses the second precipitation getter to drive the effect initialized with 'fx_weather_a__snow.system.effect'. The getter forms the raw float address with lea r8,[r9+0x16C] (3663 RVA 0x4142D8F, 3732 RVA 0x414727F) and either returns the value directly or multiplies it by the attenuation factor.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 3, "how": "WeatherEffectScriptComponent slot 7 uses the second precipitation getter to drive the effect initialized with 'fx_weather_a__snow.system.effect'. The getter forms the raw float address with lea r8,[r9+0x16C] (3663 RVA 0x4142D8F, 3732 RVA 0x414727F) and either returns the value directly or multiplies it by the attenuation factor.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 457,

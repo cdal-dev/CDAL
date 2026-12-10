@@ -30815,9 +30815,17 @@
       "id": 3051,
       "name": "Unclassified::SpouseOverhaulSiteC",
       "kind": "code",
-      "description": "An instruction. Used by Spouse Overhaul (byte pattern; name generated from the surrounding code, not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3576 only. No in-game validation. On 1.0.0.3840 the address is still an E9 jmp thunk, now to 0x8C48F30 (the function matched to the 1.0.0.3732 target), and signature 2's caller still calls it. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "An instruction. Used by Spouse Overhaul (byte pattern; name generated from the surrounding code, not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3576 only. No in-game validation. On 1.0.0.3840 the address is still an E9 jmp thunk, now to 0x8C48F30 (the function matched to the 1.0.0.3732 target), and signature 2's caller still calls it. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. site moved with its function; surrounding code changed slightly",
       "seen_in": "1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8D 9C 24 ?? ?? ?? ?? 49 8B 5B 28 49 8B 73 30 C4 C1 78 28 73 F0",
+          "ops": [
+            "add 0x7",
+            "rip 1 5"
+          ],
+          "source": "CDAL auto-repair research for 1.0.0.3999: test-sig gives the new value on 1.0.0.3999 (unique) and the old value or a clean miss on 1.0.0.3850; disasm-pair shows the same code structure at the new address"
+        },
         {
           "pattern": "F0 FF 4B 0C 48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8D 9C 24 ?? ?? ?? ?? 49 8B 5B ??",
           "ops": [
@@ -30838,15 +30846,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Anchored from the stored address (bytes): Stored address is an E9 jmp thunk to 0x8C957E0 (226 callers). No string/class anchor; signature = unique caller call-site bytes with rip 1 5. Resolves to the stored value on both builds.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Anchored from the stored address (bytes): Stored address is an E9 jmp thunk to 0x8C957E0 (226 callers). No string/class anchor; signature = unique caller call-site bytes with rip 1 5. Resolves to the stored value on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 3052,
@@ -54148,9 +54148,13 @@
       "id": 5433,
       "name": "Unclassified::WhiteCrowCompanionFunctionA",
       "kind": "function",
-      "description": "A function with no other CDAL ID. Used by White Crow Companion (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. On 1.0.0.3840 the entry keeps RDX in RSI instead of R14; the body has the same shape. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "A function with no other CDAL ID. Used by White Crow Companion (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. On 1.0.0.3840 the entry keeps RDX in RSI instead of R14; the body has the same shape. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. function moved; frame size changed",
       "seen_in": "1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 4C 89 44 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4D 8B E8 48 8B F2",
+          "source": "CDAL auto-repair research for 1.0.0.3999: test-sig gives the new value on 1.0.0.3999 (unique) and the old value or a clean miss on 1.0.0.3850; disasm-pair shows the same code structure at the new address"
+        },
         {
           "pattern": "48 89 5C 24 08 4C 89 44 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 30 FF FF FF 48 81 EC D0 01 00 00 4C 8B F2",
           "ops": [],
@@ -54169,14 +54173,7 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the 1.0.0.3840 entry"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "The entry of the function White Crow Companion hooks: RDX kept in RSI, RCX in R13.",
-        "checked_builds": [
-          "1.0.0.3840"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "The entry of the function White Crow Companion hooks: RDX kept in RSI, RCX in R13.", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
     },
     {
       "id": 5434,
@@ -63240,9 +63237,16 @@
       "id": 5756,
       "name": "ClientFrameEventRemoteCatch::Slot1_ApplyCall",
       "kind": "code",
-      "description": "`call 0x698710` (3663 0x6983A0) at +0x177 of slot 1 of pa::ClientFrameEventRemoteCatch (function 0x909C10, 3663 0x9094F0). RCX=RSI=the remote-catch component ([[actor+0x68]+0x78]). Just before it, under a referenced lock (ID 1173), the handler copied the frame-event data (R9 byte +8 and 32 bytes at +0x10; R8 three 32-byte blocks) into the component's record at [component+0x160] (byte +8, then +0x10,+0x30,+0x50,+0x70). 0x698710 has five callers on both builds (this, UpdateSpatialState ID 1112 +0x1769 and three more component functions). Not established: what 0x698710 does, threading. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "`call 0x698710` (3663 0x6983A0) at +0x177 of slot 1 of pa::ClientFrameEventRemoteCatch (function 0x909C10, 3663 0x9094F0). RCX=RSI=the remote-catch component ([[actor+0x68]+0x78]). Just before it, under a referenced lock (ID 1173), the handler copied the frame-event data (R9 byte +8 and 32 bytes at +0x10; R8 three 32-byte blocks) into the component's record at [component+0x160] (byte +8, then +0x10,+0x30,+0x50,+0x70). 0x698710 has five callers on both builds (this, UpdateSpatialState ID 1112 +0x1769 and three more component functions). Not established: what 0x698710 does, threading. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. same call site, moved with the slot function",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 8B CE C5 F8 77 E8 ?? ?? ?? ?? 90 48 8B 5C 24",
+          "ops": [
+            "add 0x6"
+          ],
+          "source": "CDAL auto-repair research for 1.0.0.3999: test-sig gives the new value on 1.0.0.3999 (unique) and the old value or a clean miss on 1.0.0.3850; disasm-pair shows the same code structure at the new address"
+        },
         {
           "pattern": "rtti .?AVClientFrameEventRemoteCatch@pa@@",
           "ops": [
@@ -63263,19 +63267,7 @@
           "source": "CDAL, hardened from game code on 1.0.0.3850 (guarded find_in_func)"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI slot 1 of ClientFrameEventRemoteCatch, +0x177 (an E8 call).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI slot 1 of ClientFrameEventRemoteCatch, +0x177 (an E8 call).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5757,
@@ -63338,9 +63330,13 @@
       "id": 5758,
       "name": "pa::ClientRemoteCatchActorComponent::Slot33_Call2",
       "kind": "code",
-      "description": "A `call` (E8) at +0x45D in the per-actor update stage function at 0x9CF980 (3663 0x9CF100) to slot 33 (+0x108) of pa::ClientRemoteCatchActorComponent (0x674B10, 3663 0x6747A0). Before it: RCX=[[actor+0x68]+0x78] (the actor's remote-catch component), XMM1=the frame update float (XMM6: the manager's float at +0x3B0 or the actor's own at +0x108). The enclosing function's arguments are RCX=manager (actor array at +0x148, local actor at +0x50), EDX=stage/actor index, R8=context. Not established: units of the float, threading, the owner class of the manager. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "A `call` (E8) at +0x45D in the per-actor update stage function at 0x9CF980 (3663 0x9CF100) to slot 33 (+0x108) of pa::ClientRemoteCatchActorComponent (0x674B10, 3663 0x6747A0). Before it: RCX=[[actor+0x68]+0x78] (the actor's remote-catch component), XMM1=the frame update float (XMM6: the manager's float at +0x3B0 or the actor's own at +0x108). The enclosing function's arguments are RCX=manager (actor array at +0x148, local actor at +0x50), EDX=stage/actor index, R8=context. Not established: units of the float, threading, the owner class of the manager. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. call site moved; the register holding the next argument is now R12 (was R13 in the older pattern)",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B 4F 68 C5 F8 28 CE 48 8B 89 88 00 00 00 E8 ?? ?? ?? ?? 4D 8B C4",
+          "source": "CDAL auto-repair research for 1.0.0.3999: test-sig gives the new value on 1.0.0.3999 (unique) and the old value or a clean miss on 1.0.0.3850; disasm-pair shows the same code structure at the new address"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 48 8B 4F 68 C5 F8 28 CE 48 8B 89 88 00 00 00 E8 ?? ?? ?? ?? 4D 8B C5",
           "ops": [],
@@ -63377,19 +63373,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Walk from RTTI WinApp slot 9 (+0x48) through fixed calls to function 0x9D0040, +0x16C call 0x9CC0A0, +0xD9 call 0x9DCB80, +0x20 lea of wrapper 0x9DE740, +7 jmp to 0x9CF980, then +0x45D (the same early chain the existing ID 5246 uses).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 2, "how": "Walk from RTTI WinApp slot 9 (+0x48) through fixed calls to function 0x9D0040, +0x16C call 0x9CC0A0, +0xD9 call 0x9DCB80, +0x20 lea of wrapper 0x9DE740, +7 jmp to 0x9CF980, then +0x45D (the same early chain the existing ID 5246 uses).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5759,
@@ -65976,9 +65960,13 @@
       "id": 5837,
       "name": "ClientRemoteCatchActorComponent::UpdateStateWrapper_ResetBranch",
       "kind": "code",
-      "description": "The `je 0x6760E5` after `cmp byte ptr [rbp+0x67],0` at +0x310 of the slot-33 helper 0x675CE0 (RCX = component, [component+8] = owner, [component+0x160] = request record, record byte +8 == 4 means empty). Taken: normal dispatch (descriptor mode 0 -> ID 1112, mode 1 -> 0x677EC0); not taken: falls to the reset path that clears the record and calls 0x698710. Not established: the flag's meaning. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): moved on 1.0.0.3840; the old fixed offset (+0x310) lands inside an instruction there.",
+      "description": "The `je 0x6760E5` after `cmp byte ptr [rbp+0x67],0` at +0x310 of the slot-33 helper 0x675CE0 (RCX = component, [component+8] = owner, [component+0x160] = request record, record byte +8 == 4 means empty). Taken: normal dispatch (descriptor mode 0 -> ID 1112, mode 1 -> 0x677EC0); not taken: falls to the reset path that clears the record and calls 0x698710. Not established: the flag's meaning. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): moved on 1.0.0.3840; the old fixed offset (+0x310) lands inside an instruction there. je after cmp byte [rbp+0x67] moved; owner register is now R12",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "0F 84 ?? ?? ?? ?? 49 8B 44 24 08 48 8D 50 08 48 85 C0 BB 00 00 00 00 48 0F 44 D3 41 B0 01",
+          "source": "CDAL auto-repair research for 1.0.0.3999: test-sig gives the new value on 1.0.0.3999 (unique) and the old value or a clean miss on 1.0.0.3850; disasm-pair shows the same code structure at the new address"
+        },
         {
           "pattern": "rtti .?AVClientRemoteCatchActorComponent@pa@@",
           "ops": [
@@ -66005,19 +65993,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI slot 33 -> call at +0x62 -> 0x675CE0 +0x310.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI slot 33 -> call at +0x62 -> 0x675CE0 +0x310.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5838,
@@ -66065,9 +66041,16 @@
       "id": 5839,
       "name": "ClientRemoteCatchActorComponent::UpdateStateWrapper_SpatialStateCall",
       "kind": "code",
-      "description": "The `call 0x676210` at +0x512 of 0x675CE0: the call to existing ID 1112 ClientRemoteCatchActorComponent::UpdateSpatialState with RCX = component (r13), RDX = stack descriptor (rbp-0x69); used when the descriptor mode byte is 0. It is the call SITE, not the callee, so ID 1112 does not cover it. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): moved on 1.0.0.3840; the old fixed offset (+0x512) lands elsewhere there.",
+      "description": "The `call 0x676210` at +0x512 of 0x675CE0: the call to existing ID 1112 ClientRemoteCatchActorComponent::UpdateSpatialState with RCX = component (r13), RDX = stack descriptor (rbp-0x69); used when the descriptor mode byte is 0. It is the call SITE, not the callee, so ID 1112 does not cover it. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): moved on 1.0.0.3840; the old fixed offset (+0x512) lands elsewhere there. call to the spatial state update moved",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 8D 55 ?? 49 8B CC E8 ?? ?? ?? ?? 48 81 C4",
+          "ops": [
+            "add 0x7"
+          ],
+          "source": "CDAL auto-repair research for 1.0.0.3999: test-sig gives the new value on 1.0.0.3999 (unique) and the old value or a clean miss on 1.0.0.3850; disasm-pair shows the same code structure at the new address"
+        },
         {
           "pattern": "rtti .?AVClientRemoteCatchActorComponent@pa@@",
           "ops": [
@@ -66094,27 +66077,19 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI slot 33 -> call at +0x62 -> 0x675CE0 +0x512.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI slot 33 -> call at +0x62 -> 0x675CE0 +0x512.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5840,
       "name": "ClientRemoteCatchActorComponent::UpdateRequestMode1_ShapeQueryCall",
       "kind": "code",
-      "description": "The `call 0x3D7E2F0` (existing ID 2299 PhysicsQuery::ShapeBufferQuery) at +0x526 of 0x677EC0, the mode-1 handler called from 0x675CE0 at +0x504. At the call RCX = [rcx+0x10] (world object), RDX = rbp+0x60 (query), R8B = 4, R9 = rbp-0x80; on AL != 0 the code walks 0x58-byte hit records ([rbp+0x110], count [rbp+0x118]). A call SITE of ID 2299, not ID 2299 itself. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. 1.0.0.3840: function body was reshuffled; offset from the function start moved, so the site is now found by a byte pattern inside the function.",
+      "description": "The `call 0x3D7E2F0` (existing ID 2299 PhysicsQuery::ShapeBufferQuery) at +0x526 of 0x677EC0, the mode-1 handler called from 0x675CE0 at +0x504. At the call RCX = [rcx+0x10] (world object), RDX = rbp+0x60 (query), R8B = 4, R9 = rbp-0x80; on AL != 0 the code walks 0x58-byte hit records ([rbp+0x110], count [rbp+0x118]). A call SITE of ID 2299, not ID 2299 itself. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. 1.0.0.3840: function body was reshuffled; offset from the function start moved, so the site is now found by a byte pattern inside the function. shape query call moved with its function",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 4C 8B AD ?? ?? ?? ?? 8B 85",
+          "source": "CDAL auto-repair research for 1.0.0.3999: test-sig gives the new value on 1.0.0.3999 (unique) and the old value or a clean miss on 1.0.0.3850; disasm-pair shows the same code structure at the new address"
+        },
         {
           "pattern": "rtti .?AVClientRemoteCatchActorComponent@pa@@",
           "ops": [
@@ -66145,19 +66120,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "RTTI slot 33 -> call at +0x62 -> 0x675CE0 -> call at +0x504 -> 0x677EC0 +0x526.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 2, "how": "RTTI slot 33 -> call at +0x62 -> 0x675CE0 -> call at +0x504 -> 0x677EC0 +0x526.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5841,
@@ -67655,9 +67618,16 @@
       "id": 5884,
       "name": "ClientFrameEventSetRagdollPreset::Slot1_ApplyCallStub",
       "kind": "code",
-      "description": "A 5-byte 'jmp rel32' entry stub (no exception-table function) that pa::ClientFrameEventSetRagdollPreset::Slot1 (ID 4057) calls at +0x59F on both builds (call at 0x7CA4FF on 3732, 0x7C9DDF on 3663). It jumps to the real function at 0x994B0D0 (3663: 0x9C0BFE0); the same function is also called directly from 0x9ABCDA0+0x158 (3663: 0x9DD1E60+0x149). At the call: rcx=[[ctx+0x40]+0xE0] (an object whose [rcx+0x18]->+0x130 is a sub-object), edx=new value, r9=pointer to a local record (passed as r8 to the inner call). Returns al=1 and stores edx at [rcx+0x50] on success; al=0 and [rcx+0x50] left at a sentinel (-1 on 3663, an obfuscated constant on 3732) on failure. On 3732 the function body is in obfuscated protector-style code with a dead tail. Not established: what [rcx+0x50] means (a ragdoll preset index is likely but not shown), thread, safe call. Used by Ragdoll on Command (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "A 5-byte 'jmp rel32' entry stub (no exception-table function) that pa::ClientFrameEventSetRagdollPreset::Slot1 (ID 4057) calls at +0x59F on both builds (call at 0x7CA4FF on 3732, 0x7C9DDF on 3663). It jumps to the real function at 0x994B0D0 (3663: 0x9C0BFE0); the same function is also called directly from 0x9ABCDA0+0x158 (3663: 0x9DD1E60+0x149). At the call: rcx=[[ctx+0x40]+0xE0] (an object whose [rcx+0x18]->+0x130 is a sub-object), edx=new value, r9=pointer to a local record (passed as r8 to the inner call). Returns al=1 and stores edx at [rcx+0x50] on success; al=0 and [rcx+0x50] left at a sentinel (-1 on 3663, an obfuscated constant on 3732) on failure. On 3732 the function body is in obfuscated protector-style code with a dead tail. Not established: what [rcx+0x50] means (a ragdoll preset index is likely but not shown), thread, safe call. Used by Ragdoll on Command (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. stub call site in slot 1 moved",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 45 84 F6 0F 84 ?? ?? ?? ?? 48 8B 47 68",
+          "ops": [
+            "rip 1 5"
+          ],
+          "source": "CDAL auto-repair research for 1.0.0.3999: test-sig gives the new value on 1.0.0.3999 (unique) and the old value or a clean miss on 1.0.0.3850; disasm-pair shows the same code structure at the new address"
+        },
         {
           "pattern": "rtti .?AVClientFrameEventSetRagdollPreset@pa@@",
           "ops": [
@@ -67670,19 +67640,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI vtable .?AVClientFrameEventSetRagdollPreset@pa@@ slot 1 (ID 4057), +0x59F, expect call, follow the rel32 to the stub (expect E9).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI vtable .?AVClientFrameEventSetRagdollPreset@pa@@ slot 1 (ID 4057), +0x59F, expect call, follow the rel32 to the stub (expect E9).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5885,
@@ -70730,9 +70688,13 @@
       "id": 5983,
       "name": "pa::ClientActorManager::UpdateActorPhase",
       "kind": "function",
-      "description": "Function start (exception table) and instruction start. rcx=pa::ClientActorManager (uses [rcx+0x50]=ControlledActor (ID 194), [rcx+0x148]=actor pointer array, [rcx+0x3B0]=a time value), edx=phase number, r8=extra argument forwarded to 0x5E0020. The byte flag at 0x7195048 (3663: 0x718EEF8) selects the mode: when 0, the phase indexes the actor array directly ([rcx+0x148]+edx*8); when non-zero, phases 0..3 act on the controlled actor ([rcx+0x50]) and phase>=4 indexes the array with phase-4. On the actor it calls component update helpers on the component block [actor+0x68]: phase 0 (+0x1B0,+0x90,+0x78,+0x88), 1 (+0x120,+0x158), 2 (+0x168,+0xB8 and 0x5E0020), 3 (+0xF8). Then it calls actor vfunc +8 and, if that returns true, atomically sets byte [actor+0x4B] 0->1 and calls actor vfunc +0x10. Not established: the meaning of each phase; the thread it runs on (it is a per-phase job body, see anchor). Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "Function start (exception table) and instruction start. rcx=pa::ClientActorManager (uses [rcx+0x50]=ControlledActor (ID 194), [rcx+0x148]=actor pointer array, [rcx+0x3B0]=a time value), edx=phase number, r8=extra argument forwarded to 0x5E0020. The byte flag at 0x7195048 (3663: 0x718EEF8) selects the mode: when 0, the phase indexes the actor array directly ([rcx+0x148]+edx*8); when non-zero, phases 0..3 act on the controlled actor ([rcx+0x50]) and phase>=4 indexes the array with phase-4. On the actor it calls component update helpers on the component block [actor+0x68]: phase 0 (+0x1B0,+0x90,+0x78,+0x88), 1 (+0x120,+0x158), 2 (+0x168,+0xB8 and 0x5E0020), 3 (+0xF8). Then it calls actor vfunc +8 and, if that returns true, atomically sets byte [actor+0x4B] 0->1 and calls actor vfunc +0x10. Not established: the meaning of each phase; the thread it runs on (it is a per-phase job body, see anchor). Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. moved on 1.0.0.3999",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 08 4C 89 40 18 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC ?? ?? ?? ?? C5 F8 29 70 B8 4D 8B E0",
+          "source": "function reached through one jmp thunk with the same shape; test-sig: unique on 3999, old value or clean miss on 3850"
+        },
         {
           "pattern": "48 89 5C 24 ?? 4C 89 44 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC ?? C5 F8 29 74 24 ?? 4D 8B E8",
           "ops": [],
@@ -70767,19 +70729,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 1,
-        "how": "Not in any vtable; found by its own prologue plus the 'cmp byte [flag],0 / je / cmp r14d,4 / jae' phase dispatch (unique on both builds).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 2, "how": "Not in any vtable; found by its own prologue plus the 'cmp byte [flag],0 / je / cmp r14d,4 / jae' phase dispatch (unique on both builds).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 5984,
@@ -75280,9 +75230,17 @@
       "id": 6132,
       "name": "pa::ClientActorManager::Slot5",
       "kind": "function",
-      "description": "Function start; slot 5 (+0x28) of the pa::ClientActorManager vtable (ID 82; 3732 vtable 0x59C7A08, 3663 0x59C2760). Win64: rcx=ClientActorManager, rdx=Scope* output (0x20 bytes: +0 vptr, +8 actor pointer, +0x10 valid byte, +0x11 mode, +0x18 state), r8d=u32 actor key, r9=a fourth argument passed on to the lock object's vfunc +0x18. Returns rdx. Same shape as slot 4 = FindActorScope (ID 304) and slot 2 (ID 5982): when the key is 0 or (key & 0x30000000)==0x10000000 it writes an EMPTY scope; otherwise it takes the manager lock object at [rcx+0x10] (vfunc +0x18 acquire, +0x20 release), looks the actor up with 0x140535BF0([rcx+8], key) and, if it exists with (actor+0x5E & 0x10), stores it at +8 with valid = actor vfunc +0xC0(4,0x10); else an empty scope. Not established: how it differs from slots 2 and 4, thread, lifetime. 117 callers on both builds. Used by Witch companions with magic (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "Function start; slot 5 (+0x28) of the pa::ClientActorManager vtable (ID 82; 3732 vtable 0x59C7A08, 3663 0x59C2760). Win64: rcx=ClientActorManager, rdx=Scope* output (0x20 bytes: +0 vptr, +8 actor pointer, +0x10 valid byte, +0x11 mode, +0x18 state), r8d=u32 actor key, r9=a fourth argument passed on to the lock object's vfunc +0x18. Returns rdx. Same shape as slot 4 = FindActorScope (ID 304) and slot 2 (ID 5982): when the key is 0 or (key & 0x30000000)==0x10000000 it writes an EMPTY scope; otherwise it takes the manager lock object at [rcx+0x10] (vfunc +0x18 acquire, +0x20 release), looks the actor up with 0x140535BF0([rcx+8], key) and, if it exists with (actor+0x5E & 0x10), stores it at +8 with valid = actor vfunc +0xC0(4,0x10); else an empty scope. Not established: how it differs from slots 2 and 4, thread, lifetime. 117 callers on both builds. Used by Witch companions with magic (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. moved on 1.0.0.3999",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "44 8B C3 48 8D 55 ?? 48 8B 0D ?? ?? ?? ?? 48 8B 49 30 E8 ?? ?? ?? ?? 48 8B D8 48 8B 4D ?? 48 8B 41 10",
+          "ops": [
+            "add 0x12",
+            "rip 1 5"
+          ],
+          "source": "150/150 instructions identical, 122 callers, vtable slot; test-sig: unique on 3999, old value or clean miss on 3850"
+        },
         {
           "pattern": "rtti .?AVClientActorManager@pa@@",
           "ops": [
@@ -75292,19 +75250,7 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "RTTI class ClientActorManager, vtable slot 5 (+0x28).",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
-      }
+      "game_code": {"signature": 1, "how": "RTTI class ClientActorManager, vtable slot 5 (+0x28).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2, "tools": ["rea", "cdal disasm"]}
     },
     {
       "id": 6133,

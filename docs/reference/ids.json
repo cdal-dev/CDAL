@@ -83,7 +83,7 @@
    "build": "1.0.0.3999",
    "pe_timestamp": "0x6B196C20",
    "size_of_image": "0x13BA7000",
-   "values": 4049
+   "values": 4119
   }
  ],
  "ids": [
@@ -500,7 +500,7 @@
    "kind": "vtable",
    "area": "actor",
    "retired": false,
-   "description": "vtable of pa::ClientChildOnlyInGameActor (companions and summons). Compare an actor's vptr against it to identify the type. RTTI .?AVClientChildOnlyInGameActor@pa@@. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation.",
+   "description": "vtable of pa::ClientChildOnlyInGameActor (companions and summons). Compare an actor's vptr against it to identify the type. RTTI .?AVClientChildOnlyInGameActor@pa@@. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -508,7 +508,7 @@
     ]
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "The executable's MSVC type descriptor .?AVClientChildOnlyInGameActor@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
     "checked_builds": [
      "1.0.0.3663",
@@ -517,6 +517,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 06 48 8D 9E 20 01 00 00",
+     "ops": [
+      "rip 2 6"
+     ]
+    },
     {
      "pattern": "rtti .?AVClientChildOnlyInGameActor@pa@@",
      "ops": []
@@ -589,10 +595,10 @@
      "value": "0x5B237C0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5B714C0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -2554,7 +2560,7 @@
    "kind": "code",
    "area": "dragon",
    "retired": false,
-   "description": "The jump after the village check when summoning the dragon. On 1.0.0.2976 and later: inside the summon check, a loop asks a virtual function ([[RBX+0x68]+0x20] vtable +0x2B0, R8 = a region key) for each key of a list ending in 0xFFFF whether the summoner is inside that region; `test al,al` then `je` near (0F 84 rel32) back to the loop head when AL = 0. When AL = 1 (inside a village) the je is not taken, the function stores R15D (0) to [R13] and returns early, which refuses the summon; the stored code is the same 0 as on the normal path, so the early exit is the refusal. To allow the summon, make the je unconditional: 0F 84 -> 90 E9 (same rel32). Older 1.0x builds had a short je here (74 -> EB). Confirmed in game on 1.0.0.3446 with CDAL.Probe: AL = 1 on two refused village summons, AL = 0 on an allowed one outside.",
+   "description": "The jump after the village check when summoning the dragon. On 1.0.0.2976 and later: inside the summon check, a loop asks a virtual function ([[RBX+0x68]+0x20] vtable +0x2B0, R8 = a region key) for each key of a list ending in 0xFFFF whether the summoner is inside that region; `test al,al` then `je` near (0F 84 rel32) back to the loop head when AL = 0. When AL = 1 (inside a village) the je is not taken, the function stores R15D (0) to [R13] and returns early, which refuses the summon; the stored code is the same 0 as on the normal path, so the early exit is the refusal. To allow the summon, make the je unconditional: 0F 84 -> 90 E9 (same rel32). Older 1.0x builds had a short je here (74 -> EB). Confirmed in game on 1.0.0.3446 with CDAL.Probe: AL = 1 on two refused village summons, AL = 0 on an allowed one outside. On 1.0.0.3999 the same virtual-call/test al,al/je sequence now loads the object from [rbp-0x40] instead of rbx.",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -2562,7 +2568,7 @@
     ]
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "Anchored from the stored address (rtti): Disassembly on both builds confirms the contract: loop over a 0xFFFF-terminated word list, mov rax,[rbx+0x68]; mov rcx,[rax+0x20]; mov rax,[rcx]; r8=[rbp-0x80]; call [rax+0x2b0]; test al,al; je rel32 back to the loop head (0F 84 F6 FE FF FF); fallthrough stores r15d to [r13] and exits. The function is vtable slot 1 of pa::ClientFrameEventCallMercenaryReservedSlot (the only pointer to it), so the anchor is the RTTI vtable, ptr 0x8, add 0x7B3 to the je, with expect on the je bytes (the same distance on both builds). The function's own strings are FrameEven",
     "checked_builds": [
      "1.0.0.3663",
@@ -2571,6 +2577,13 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 8B 45 ?? 48 8B 40 68 48 8B 48 20 48 8B 01 4C 8B 45 ?? FF 90 B0 02 00 00 84 C0 0F 84",
+     "ops": [
+      "add 0x1b",
+      "expect 0F 84"
+     ]
+    },
     {
      "pattern": "48 8B 43 68 48 8B 48 20 48 8B 01 4C 8B 45 ?? FF 90 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 45 89 7D 00",
      "ops": [
@@ -2644,10 +2657,10 @@
      "value": "0x94B7FB",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x963F9B",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -3748,7 +3761,7 @@
     "1.0.0.3999": null
    },
    "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": "changed-meaning"
    }
   },
   {
@@ -3854,7 +3867,7 @@
    "kind": "function",
    "area": "startup",
    "retired": false,
-   "description": "Loads a save slot. u32* fn(void* sender, u32* result, const u64* key, u32 argument). On 1.0.0.2976 this address is a 5-byte jmp to the body; hook it here so every caller is covered.",
+   "description": "Loads a save slot. u32* fn(void* sender, u32* result, const u64* key, u32 argument). On 1.0.0.2976 this address is a 5-byte jmp to the body; hook it here so every caller is covered. SaveGame::LoadSlot moved to 0xA39750 on 1.0.0.3999.",
    "prototype": {
     "calling_convention": "win64",
     "return_type": "ptr",
@@ -3890,7 +3903,7 @@
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "The Continue caller and the previous load routine both call this five-byte JMP thunk. Its body reads the key through R8, stores it at self+0xC90, writes the effective R9D argument at self+0xCA4, and returns the result pointer supplied in RDX.",
     "checked_builds": [
      "1.0.0.3663",
@@ -3899,6 +3912,13 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 8B 89 D0 00 00 00 E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 44 24",
+     "ops": [
+      "add 0x7",
+      "rip 1 5"
+     ]
+    },
     {
      "pattern": "48 B9 FF FF FF FF FF FF FF 7F 48 89 4D 7F 44 8B C8 4C 8D 45 7F 48 8D 55 67 48 8B 0D ?? ?? ?? ?? 48 8B 89 D0 00 00 00 E8 ?? ?? ?? ?? 8B 5D 67 85 DB",
      "ops": [
@@ -3975,10 +3995,10 @@
      "value": "0xA1ECB0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xA39750",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -4190,7 +4210,7 @@
     "1.0.0.3999": null
    },
    "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": "changed-meaning"
    }
   },
   {
@@ -4301,7 +4321,7 @@
    "kind": "function",
    "area": "items",
    "retired": false,
-   "description": "Checked by disassembly on 2976/3392/3424/3446/3460. void* fn(actor RCX). Returns the actor inventory holder, possibly redirecting through an owner according to character class. Reads actor+0x68 and ultimately the component table Inventory offset (205); RCX is an actor, not an already resolved holder. Requires a live actor and component lifetime; a nonzero return alone does not identify the controlled player. On 1.0.0.3840 the prototype is unchanged (RCX actor, returns the holder); the character row is read through the table lookup and its holder selector is at row +0xA4 (was +0xA6, PF-074). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+   "description": "Checked by disassembly on 2976/3392/3424/3446/3460. void* fn(actor RCX). Returns the actor inventory holder, possibly redirecting through an owner according to character class. Reads actor+0x68 and ultimately the component table Inventory offset (205); RCX is an actor, not an already resolved holder. Requires a live actor and component lifetime; a nonzero return alone does not identify the controlled player. On 1.0.0.3840 the prototype is unchanged (RCX actor, returns the holder); the character row is read through the table lookup and its holder selector is at row +0xA4 (was +0xA6, PF-074). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. entry unchanged; the actor class-info read moved from +0xA4 to +0xA6 and the globals moved",
    "prototype": {
     "calling_convention": "win64",
     "return_type": "ptr",
@@ -4328,7 +4348,7 @@
     ]
    },
    "game_code": {
-    "signature": 4,
+    "signature": 5,
     "how": "ClientEquipment::Equip (34) calls this with the component's actor at entry; the body reads actor+0x68 and the character row's +0xA4 holder selector through the table lookup.",
     "checked_builds": [
      "1.0.0.3840"
@@ -4336,6 +4356,10 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "40 53 48 83 EC ?? 48 8B 41 68 48 8B D9 48 8B 0D",
+     "ops": []
+    },
     {
      "pattern": "40 53 48 83 EC 20 48 8B 41 68 48 8B D9 48 8B 50 20 0F B7 52 30 E8 ?? ?? ?? ?? 0F B7 90 A6 00 00 00 81 FA FF FF 00 00 75 ?? B0 03 EB ?? E8 ?? ?? ?? ?? 0F B6 40 21 0F B6 C8 84 C0",
      "ops": []
@@ -4410,10 +4434,10 @@
      "value": "0x2437870",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x2454680",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -6198,12 +6222,12 @@
    "kind": "vtable",
    "area": "actor",
    "retired": false,
-   "description": "vtable of the actor component that holds a character's equipment slots, at [[actor+0x68]+0x38]. ClientEquipment::Equip and Unequip take this component. RTTI .?AVClientEquipSlotActorComponent@pa@@.",
+   "description": "vtable of the actor component that holds a character's equipment slots, at [[actor+0x68]+0x38]. ClientEquipment::Equip and Unequip take this component. RTTI .?AVClientEquipSlotActorComponent@pa@@. on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "The executable's MSVC type descriptor .?AVClientEquipSlotActorComponent@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
     "checked_builds": [
      "1.0.0.3663",
@@ -6212,6 +6236,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 07 48 89 9F F8 01 00 00 48 89 9F 00 02 00 00",
+     "ops": [
+      "rip 2 6"
+     ]
+    },
     {
      "pattern": "rtti .?AVClientEquipSlotActorComponent@pa@@",
      "ops": []
@@ -6284,10 +6314,10 @@
      "value": "0x5B5C6B0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5BA5598",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -6298,12 +6328,12 @@
    "kind": "vtable",
    "area": "actor",
    "retired": false,
-   "description": "vtable of the local user's actor object at ActorManager+0x58. Its +0xD0 is the pa::ClientChildOnlyInGameActor at ActorManager+0x50 (id 6), and +0xD8 the character actor it controls. RTTI .?AVClientUserActor@pa@@.",
+   "description": "vtable of the local user's actor object at ActorManager+0x58. Its +0xD0 is the pa::ClientChildOnlyInGameActor at ActorManager+0x50 (id 6), and +0xD8 the character actor it controls. RTTI .?AVClientUserActor@pa@@. on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "The executable's MSVC type descriptor .?AVClientUserActor@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
     "checked_builds": [
      "1.0.0.3663",
@@ -6312,6 +6342,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 06 48 C7 44 24 ?? 00 00 00 00 33 DB",
+     "ops": [
+      "rip 2 6"
+     ]
+    },
     {
      "pattern": "rtti .?AVClientUserActor@pa@@",
      "ops": []
@@ -6377,10 +6413,10 @@
      "value": "0x5B55308",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5B9ED20",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -6491,12 +6527,12 @@
    "kind": "vtable",
    "area": "actor",
    "retired": false,
-   "description": "vtable of a character actor's transform component, at [[actor+0x68]+0x1A0]; +8 is the owning actor. RTTI .?AVClientTransformSyncActorComponent@pa@@.",
+   "description": "vtable of a character actor's transform component, at [[actor+0x68]+0x1A0]; +8 is the owning actor. RTTI .?AVClientTransformSyncActorComponent@pa@@. on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "The executable's MSVC type descriptor .?AVClientTransformSyncActorComponent@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
     "checked_builds": [
      "1.0.0.3663",
@@ -6505,6 +6541,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 31 FF 48 89 BB 10 05 00 00",
+     "ops": [
+      "rip 2 6"
+     ]
+    },
     {
      "pattern": "rtti .?AVClientTransformSyncActorComponent@pa@@",
      "ops": []
@@ -6577,10 +6619,10 @@
      "value": "0x5B5F308",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5BA7A08",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -6981,12 +7023,12 @@
    "kind": "code",
    "area": "startup",
    "retired": false,
-   "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x8F7F80 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning.",
+   "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x8F7F80 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3999 the filler it calls is at 0x8D8FB0 and the call takes r8 as well; the return-address meaning is unchanged.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "Anchored from the stored address (rtti): Call to the load-request filler 0x8812F0 (which copies a load-request struct) in ClientGimmickActorComponent vtable slot 68 (+0x220), at +0xE7. Anchored by RTTI slot + add; expect E8. Which of the 21 callers of the filler are 'travel' is by the stored choice; I did not independently prove travel semantics.",
     "checked_builds": [
      "1.0.0.3663",
@@ -6995,6 +7037,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "4C 8D 44 24 ?? 48 8D 94 24 ?? ?? 00 00 48 8B 0D ?? ?? ?? ?? 48 8B 49 60 E8 ?? ?? ?? ?? 8B 84 24 ?? ?? 00 00 85 C0 74 ?? 89 07",
+     "ops": [
+      "add 0x18"
+     ]
+    },
     {
      "pattern": "C6 84 24 EC 00 00 00 04 C6 84 24 DF 00 00 00 01 48 8D 54 24 20 48 8B 0D ?? ?? ?? ?? 48 8B 49 60 E8 ?? ?? ?? ?? C7 07 00 00 00 00 48 8D 4C 24 20",
      "ops": [
@@ -7069,10 +7117,10 @@
      "value": "0xA52C27",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xA6E65D",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -7083,12 +7131,12 @@
    "kind": "code",
    "area": "startup",
    "retired": false,
-   "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x8F8090 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning.",
+   "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x8F8090 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3999 the call target is 0x8D8FB0 and the surrounding code was re-laid out; same call in the same function.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "Anchored from the stored address (rtti): Same filler call in ClientGimmickActorComponent slot 69 (+0x228) at +0x6A2. RTTI slot + add.",
     "checked_builds": [
      "1.0.0.3663",
@@ -7097,6 +7145,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "4C 8D 45 ?? 48 8D 95 ?? ?? 00 00 48 8B 0D ?? ?? ?? ?? 48 8B 49 60 E8 ?? ?? ?? ?? 8B 85 ?? ?? 00 00 85 C0 74 ?? 89 07",
+     "ops": [
+      "add 0x16"
+     ]
+    },
     {
      "pattern": "C6 45 7C 04 4C 8D 2D ?? ?? ?? ?? 48 8D 55 B0 48 8B 0D ?? ?? ?? ?? 48 8B 49 60 E8 ?? ?? ?? ?? 33 C0 89 07",
      "ops": [
@@ -7171,10 +7225,10 @@
      "value": "0xA53302",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xA6ED52",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -7185,12 +7239,12 @@
    "kind": "code",
    "area": "startup",
    "retired": false,
-   "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x96BE50 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning.",
+   "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x96BE50 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3999 the call target is 0x8D8FB0 (r8 argument added).",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "Anchored from the stored address (rtti): Filler call in 0xAA25E0, reached from UIGamePlayControlRootWorldMap slot 18 (+0x90) -> call at +0x72 (AA0BF0) -> call at +0x4FB (AA25E0) -> +0x272. World-map UI supports the travel meaning. RTTI + call chain with rip.",
     "checked_builds": [
      "1.0.0.3663",
@@ -7199,6 +7253,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "4C 8D 44 24 ?? 48 8D 95 ?? ?? 00 00 49 8B 8E A8 00 00 00 E8 ?? ?? ?? ?? 90 48 8D 4C 24 ?? E8",
+     "ops": [
+      "add 0x13"
+     ]
+    },
     {
      "pattern": "E8 ?? ?? ?? ?? 90 C6 44 24 59 00 48 8D 54 24 60 49 8B 8E A8 00 00 00 E8 ?? ?? ?? ?? 90 48 8D 4C 24 60",
      "ops": [
@@ -7279,10 +7339,10 @@
      "value": "0xAE8F55",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xB07884",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -7293,12 +7353,12 @@
    "kind": "code",
    "area": "startup",
    "retired": false,
-   "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x6315C0 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning.",
+   "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0x6315C0 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3999 the call target is 0x8D8FB0 (r8 argument added).",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "Anchored from the stored address (rtti): Filler call in 0x71E690 (+0xFF1), reached from ClientSequencerStage_StageChartProcessor slot 68 -> call +0x3CE (71DBB0) -> +0x7B (71E2E0) -> +0x2A6 (71E690). RTTI + call chain.",
     "checked_builds": [
      "1.0.0.3663",
@@ -7307,6 +7367,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "4C 8D 45 ?? 48 8D 95 ?? ?? 00 00 48 8B 0D ?? ?? ?? ?? 48 8B 49 60 E8 ?? ?? ?? ?? 83 BD ?? ?? 00 00 00 74 ?? BB 0E 02 00 00",
+     "ops": [
+      "add 0x16"
+     ]
+    },
     {
      "pattern": "45 33 E4 48 8B 7C 24 58 48 8D 55 D0 48 8B 0D ?? ?? ?? ?? 48 8B 49 60 E8 ?? ?? ?? ?? 48 8D 44 24 60 48 89 44 24 20",
      "ops": [
@@ -7390,10 +7456,10 @@
      "value": "0x757DC4",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x77296F",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -7528,12 +7594,12 @@
    "kind": "code",
    "area": "startup",
    "retired": false,
-   "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0xA99AD0 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3840 the call goes to a small helper (0xC28BA0) instead of straight to QueueRequest: the helper takes the same request in RDX, adds stage information only for selector 5, loads the loading manager from [global]+0x10, restores its stack frame and tail-jumps (jmp) to LoadingManager::QueueRequest. QueueRequest therefore still sees this + 5 as its return address, so the contract above holds, but a check that the call's own target is QueueRequest fails; follow the helper (or compare the return address only). The function holding the call is no longer in the ClientSequencerStageManager vtable (slot 7 on 1.0.0.3732); the stage-branch loading-ack handler (pa::TrocTrStageBranchStateLoadingAck slot 2) calls it directly on the stage manager. The helper has a second caller at 0x713AAF that no Travel ID covers yet. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); Crimson FastLoad 1.1.9 ran in game on 1.0.0.3840 with this value (its own signature), so travel loads were recognised there.",
+   "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0xA99AD0 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3840 the call goes to a small helper (0xC28BA0) instead of straight to QueueRequest: the helper takes the same request in RDX, adds stage information only for selector 5, loads the loading manager from [global]+0x10, restores its stack frame and tail-jumps (jmp) to LoadingManager::QueueRequest. QueueRequest therefore still sees this + 5 as its return address, so the contract above holds, but a check that the call's own target is QueueRequest fails; follow the helper (or compare the return address only). The function holding the call is no longer in the ClientSequencerStageManager vtable (slot 7 on 1.0.0.3732); the stage-branch loading-ack handler (pa::TrocTrStageBranchStateLoadingAck slot 2) calls it directly on the stage manager. The helper has a second caller at 0x713AAF that no Travel ID covers yet. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); Crimson FastLoad 1.1.9 ran in game on 1.0.0.3840 with this value (its own signature), so travel loads were recognised there. On 1.0.0.3999 the call to the stage-info wrapper function is at 0xC485A0 and its rcx comes from [rbp+0x270].",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 3,
+    "signature": 4,
     "how": "On 1.0.0.3840, slot 2 (+0x10) of pa::TrocTrStageBranchStateLoadingAck gets the stage manager from a virtual call and calls its transfer function (0xC2E7A0); in that function the call at +0x497 passes the request (RDX = frame+0xB0) to the helper 0xC28BA0, which ends in mov rcx,[global]; mov rcx,[rcx+0x10]; restore frame; jmp LoadingManager::QueueRequest (39). The same handler reaches the same call on 1.0.0.3732: TrocTrStageBranchStateLoadingAck slot 2 (0xD72330) calls 0xBE36C0, which calls ClientSequencerStageManager slot 7 (0xBDD6F0), which calls QueueRequest directly at the stored 0xBDDE18; on 1.0.0.3840 one level of that chain is inlined and the slot left the vtable. On 1.0.0.3663 and 1.0.0.3732, signature 2 re-finds it.",
     "checked_builds": [
      "1.0.0.3840"
@@ -7541,6 +7607,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 8B 48 30 48 89 8D ?? ?? 00 00 48 8D 95 ?? ?? 00 00 48 8B 8D ?? ?? 00 00 E8 ?? ?? ?? ?? 90 48 8D 8D ?? ?? 00 00 E8 ?? ?? ?? ?? 90 48 8B 9D ?? ?? 00 00 48 85 DB",
+     "ops": [
+      "add 0x19"
+     ]
+    },
     {
      "pattern": "45 33 C0 48 8B 89 08 01 00 00 E8 ?? ?? ?? ?? 48 8D 54 24 70 48 8B CE E8 ?? ?? ?? ?? 48 8B BD 38 02 00 00 44 89 27",
      "ops": [
@@ -7633,10 +7705,10 @@
      "value": "0xC2EC37",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xC4E6DB",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -7647,12 +7719,12 @@
    "kind": "code",
    "area": "startup",
    "retired": false,
-   "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0xA9A860 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning.",
+   "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0xA9A860 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3999 the call target is 0x8D8FB0 (r8 argument added).",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "Anchored from the stored address (rtti): Filler call in 0xBDDAE0 (+0x1C8), reached from UIGamePlayControlRootWorldMap slot 118 (+0x3B0) -> call +0x106 (74E470) -> call +0x1CC (BDDAE0). RTTI + call chain.",
     "checked_builds": [
      "1.0.0.3663",
@@ -7661,6 +7733,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "4C 8D 45 ?? 48 8D 95 ?? ?? 00 00 48 8B 0D ?? ?? ?? ?? 48 8B 49 10 E8 ?? ?? ?? ?? 83 38 00 75 ??",
+     "ops": [
+      "add 0x16"
+     ]
+    },
     {
      "pattern": "C6 45 A9 09 C6 45 5C 04 48 8D 55 90 48 8B 0D ?? ?? ?? ?? 48 8B 49 10 E8 ?? ?? ?? ?? C6 85 48 01 00 00 01 C7 44 24 40 00 00 00 00",
      "ops": [
@@ -7741,10 +7819,10 @@
      "value": "0xC29765",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xC4917F",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -7755,12 +7833,12 @@
    "kind": "code",
    "area": "render",
    "retired": false,
-   "description": "call [rip+...] to the FidelityFX ffxConfigure entry that configures frame generation: RCX is the FFX context and RDX the 144-byte descriptor at RSP+0x20 (frameGenerationEnabled is the byte at descriptor +0x38). The `mov edx, 7` before it does not mean enabled: 7 is the debug-draw flags value stored at descriptor +0x70, chosen only when [RDI+0xC7] and a global debug byte are both nonzero (0 otherwise), and RDX is then replaced by the descriptor pointer. Its return address (this + 6) identifies the game's own frame-generation configure call.",
+   "description": "call [rip+...] to the FidelityFX ffxConfigure entry that configures frame generation: RCX is the FFX context and RDX the 144-byte descriptor at RSP+0x20 (frameGenerationEnabled is the byte at descriptor +0x38). The `mov edx, 7` before it does not mean enabled: 7 is the debug-draw flags value stored at descriptor +0x70, chosen only when [RDI+0xC7] and a global debug byte are both nonzero (0 otherwise), and RDX is then replaced by the descriptor pointer. Its return address (this + 6) identifies the game's own frame-generation configure call. call [rip] to ffxConfigure moved with the frame-generation function",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 1,
+    "signature": 2,
     "how": "The FF 15 operand maps to the amd_fidelityfx_loader_dx12.dll import ffxConfigure on both builds. RCX points to the FFX context and RDX to the 0x90-byte descriptor at RSP+0x20, with its enable byte at RSP+0x58 and debug flags at RSP+0x90 selected by the object’s +0xC7 byte and the global debug byte.",
     "checked_builds": [
      "1.0.0.3663",
@@ -7769,6 +7847,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 C7 44 24 ?? 00 00 00 00 FF 15 ?? ?? ?? ?? 48 8B 9C 24",
+     "ops": [
+      "add 0x9"
+     ]
+    },
     {
      "pattern": "74 0E 38 05 ?? ?? ?? ?? BA 07 00 00 00 0F 45 C2 48 8D 54 24 20 89 84 24 90 00 00 00 48 C7 44 24 28 00 00 00 00 FF 15 ?? ?? ?? ?? 48 8B 9C 24 C0 00 00 00 48 81 C4 B0 00 00 00 5F",
      "ops": [
@@ -7835,10 +7919,10 @@
      "value": "0x442D3E7",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x4468777",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -8426,7 +8510,7 @@
    "kind": "vtable",
    "area": "actor",
    "retired": false,
-   "description": "vtable of the client actor manager, the object that holds the actor list. tkhquang's CrimsonDesertCore checks that a found manager pointer really is one. 10 slots on 2.03.02. RTTI .?AVClientActorManager@pa@@. Used by tkhquang/CrimsonDesertTools (byte pattern; from CDAL's research records, commit f0db7e51).",
+   "description": "vtable of the client actor manager, the object that holds the actor list. tkhquang's CrimsonDesertCore checks that a found manager pointer really is one. 10 slots on 2.03.02. RTTI .?AVClientActorManager@pa@@. Used by tkhquang/CrimsonDesertTools (byte pattern; from CDAL's research records, commit f0db7e51). on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -8434,7 +8518,7 @@
     ]
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "The executable's MSVC type descriptor .?AVClientActorManager@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
     "checked_builds": [
      "1.0.0.3663",
@@ -8443,6 +8527,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 07 48 89 77 40 89 77 48",
+     "ops": [
+      "rip 2 6"
+     ]
+    },
     {
      "pattern": "rtti .?AVClientActorManager@pa@@",
      "ops": []
@@ -8501,10 +8591,10 @@
      "value": "0x5B55FF0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5B9F1F8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -14713,7 +14803,7 @@
    "kind": "function",
    "area": "world",
    "retired": false,
-   "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live weather state, returns float in xmm0; no other or stack arguments. Reads the resource at state+0x60 and its climate data pointer at resource+0x18 on 2976, +0x20 later; rain is climate+0x16C or +0x170 respectively. If state+0x31 is zero, also reads another resource block and state+0xE8 (2976) or +0x100 (later) to attenuate rain by temperature; it is not always a direct field read. Not null-safe: null selection leads to low addresses (0x40/0x48 and further sentinels) that are then dereferenced. Guard live state and all dependencies. This reads intensity; it does not request a weather change. Used by Crimson Weather, XeTrinityz/Trinity (byte pattern; from CDAL's research records, commit 05b82969).",
+   "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live weather state, returns float in xmm0; no other or stack arguments. Reads the resource at state+0x60 and its climate data pointer at resource+0x18 on 2976, +0x20 later; rain is climate+0x16C or +0x170 respectively. If state+0x31 is zero, also reads another resource block and state+0xE8 (2976) or +0x100 (later) to attenuate rain by temperature; it is not always a direct field read. Not null-safe: null selection leads to low addresses (0x40/0x48 and further sentinels) that are then dereferenced. Guard live state and all dependencies. This reads intensity; it does not request a weather change. Used by Crimson Weather, XeTrinityz/Trinity (byte pattern; from CDAL's research records, commit 05b82969). On 1.0.0.3999 the getter reads the resource at state+0x38 (was +0x60) and the temperature flag through [state+0x30]+0x29 (was state+0x31); rain is climate+0x170 as before.",
    "prototype": {
     "calling_convention": "win64",
     "return_type": "f32",
@@ -14741,7 +14831,7 @@
     ]
    },
    "game_code": {
-    "signature": 1,
+    "signature": 2,
     "how": "WeatherEffectScriptComponent slot 7 calls this scalar getter. It loads climate through [[RCX+0x60]+0x20], selects climate+0x170 and conditionally attenuates the value using weather state+0x31 and +0x100.",
     "checked_builds": [
      "1.0.0.3663",
@@ -14750,6 +14840,10 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 8B 51 ?? 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 4C 8B 08 49 8B 42 ?? 4D 8D 81 ?? ?? ?? ?? 80 78 29 00 74 12 4D 85 C9 B8 98 01 00 00",
+     "ops": []
+    },
     {
      "pattern": "48 8B 51 60 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 41 80 7A 31 00 4C 8B 08 4D 8D 81 70 01 00 00 74 ?? 4D 85 C9 B8 98 01 00 00 4C 0F 44 C0 C4 C1 7A 10 00 C3",
      "ops": []
@@ -14818,10 +14912,10 @@
      "value": "0x42B5550",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x42EF990",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -14832,7 +14926,7 @@
    "kind": "function",
    "area": "world",
    "retired": false,
-   "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live weather state, returns float in xmm0; no other or stack arguments. Same dependency and temperature-attenuation flow as GetRainIntensity, reading climate+0x168 on 2976 or +0x16C later. The null branches select low addresses that are still read; neither state nor its dependencies are null-safe. This getter is not a native weather-change request. Used by XeTrinityz/Trinity, Crimson Desert Enhanced - DLC - Inventory Editor - Trainer - V11 (byte pattern; from CDAL's research records, commit 05b82969).",
+   "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live weather state, returns float in xmm0; no other or stack arguments. Same dependency and temperature-attenuation flow as GetRainIntensity, reading climate+0x168 on 2976 or +0x16C later. The null branches select low addresses that are still read; neither state nor its dependencies are null-safe. This getter is not a native weather-change request. Used by XeTrinityz/Trinity, Crimson Desert Enhanced - DLC - Inventory Editor - Trainer - V11 (byte pattern; from CDAL's research records, commit 05b82969). On 1.0.0.3999 the getter reads the resource at state+0x38 (was +0x60) and the temperature flag through [state+0x30]+0x29; snow is climate+0x16C as before.",
    "prototype": {
     "calling_convention": "win64",
     "return_type": "f32",
@@ -14860,7 +14954,7 @@
     ]
    },
    "game_code": {
-    "signature": 1,
+    "signature": 2,
     "how": "WeatherEffectScriptComponent slot 7 calls this scalar getter. It uses the same resource and attenuation flow as rain, with the base intensity at climate+0x16C.",
     "checked_builds": [
      "1.0.0.3663",
@@ -14869,6 +14963,10 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 8B 51 ?? 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 4C 8B 08 49 8B 42 ?? 4D 8D 81 ?? ?? ?? ?? 80 78 29 00 74 12 4D 85 C9 B8 94 01 00 00",
+     "ops": []
+    },
     {
      "pattern": "48 8B 51 60 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 41 80 7A 31 00 4C 8B 08 4D 8D 81 6C 01 00 00 74 ?? 4D 85 C9 B8 94 01 00 00 4C 0F 44 C0 C4 C1 7A 10 00 C3",
      "ops": []
@@ -14937,10 +15035,10 @@
      "value": "0x42B5600",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x42EFA40",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -20905,12 +21003,12 @@
    "kind": "offset",
    "area": "stats",
    "retired": false,
-   "description": "Pointer member of the status actor component to its stat container (the object named StatusComponent by the existing stat-function IDs). Dereference once: Actor::Components -> ActorComponents::Status -> this member is three pointer reads from the actor. A native caller loads [R14+offset] into RCX immediately before StatusComponent::ApplyStatDelta at RVAs 0x62B9E1 / 0x6EA265 / 0x6EAAE5 on 2976 / 3392 / 3424 (checked). Value 0x18 on all three. The stat source argument in this caller is a separate actor pointer, not this container.",
+   "description": "Pointer member of the status actor component to its stat container (the object named StatusComponent by the existing stat-function IDs). Dereference once: Actor::Components -> ActorComponents::Status -> this member is three pointer reads from the actor. A native caller loads [R14+offset] into RCX immediately before StatusComponent::ApplyStatDelta at RVAs 0x62B9E1 / 0x6EA265 / 0x6EAAE5 on 2976 / 3392 / 3424 (checked). Value 0x18 on all three. The stat source argument in this caller is a separate actor pointer, not this container. Value still 0x18 on 1.0.0.3999; the RTTI-based signature no longer resolves, so a byte signature was added.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "Slot 21 of ConditionData_GetDataDefinedStaticStat performs the three pointer reads at +0x68, +0x20 and +0x18 before passing the result to the stat lookup path as RCX. The last read is from the status actor component to its stat container.",
     "checked_builds": [
      "1.0.0.3663",
@@ -20919,6 +21017,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 8B 82 28 08 00 00 48 8B 50 68 48 8B 42 20 48 8B 70 18 65 48 8B 04 25 58 00 00 00 48 8B 10 B8 FB 01 00 00 48 8B 3D ?? ?? ?? ?? 45 33 F6",
+     "ops": [
+      "read u8 0x12"
+     ]
+    },
     {
      "pattern": "4D 8B C7 0F B7 52 78 49 8B 4E ?? E8 ?? ?? ?? ?? 41 F6 45 5E 10 74 ?? 49 8B CE E8 ?? ?? ?? ??",
      "ops": [
@@ -20996,10 +21100,10 @@
      "value": "0x18",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x18",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -21429,7 +21533,7 @@
    "kind": "vtable",
    "area": "actor",
    "retired": false,
-   "description": "vtable of pa::ServerChildOnlyInGameActor, the server side of an in-game character such as the controlled character (see PlayerBase::sInstance, ID 2). Outfit Loadouts swaps its slot 49 (ServerActor::Slot49) for its per-frame player hook. RTTI .?AVServerChildOnlyInGameActor@pa@@. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Slot 49 is unchanged. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. Used by Outfit Loadouts (byte pattern; from CDAL's research records, commit fe7ba815).",
+   "description": "vtable of pa::ServerChildOnlyInGameActor, the server side of an in-game character such as the controlled character (see PlayerBase::sInstance, ID 2). Outfit Loadouts swaps its slot 49 (ServerActor::Slot49) for its per-frame player hook. RTTI .?AVServerChildOnlyInGameActor@pa@@. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Slot 49 is unchanged. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. Used by Outfit Loadouts (byte pattern; from CDAL's research records, commit fe7ba815). on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -21437,7 +21541,7 @@
     ]
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "The executable's MSVC type descriptor .?AVServerChildOnlyInGameActor@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
     "checked_builds": [
      "1.0.0.3663",
@@ -21446,6 +21550,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 06 48 89 BE D0 00 00 00",
+     "ops": [
+      "rip 2 6"
+     ]
+    },
     {
      "pattern": "rtti .?AVServerChildOnlyInGameActor@pa@@",
      "ops": []
@@ -21504,10 +21614,10 @@
      "value": "0x60F2C20",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x60D8E70",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -23646,7 +23756,7 @@
    "kind": "function",
    "area": "startup",
    "retired": false,
-   "description": "Explicit loading finish path. void fn(LoadingManager* manager in RCX, uint8_t result in DL). Sets progress to 0x18, invokes and clears manager+0x70 callbacks with the supplied result, then sets CompletionProperty true even when result is zero. The zero-result path also cleans actor gameplay state. Not evidence of successful or playable loading; caller meanings and thread require tracing. Checked on 2976/3392/3424/3446/3460. On 1.0.0.3663 Finish writes 0x19 (not 0x18) to progress at +0x24C, drains the callbacks at +0x130 and reads +0x1C0 and +0x1A8 (checked offline); 0x18 is an intermediate state there.",
+   "description": "Explicit loading finish path. void fn(LoadingManager* manager in RCX, uint8_t result in DL). Sets progress to 0x18, invokes and clears manager+0x70 callbacks with the supplied result, then sets CompletionProperty true even when result is zero. The zero-result path also cleans actor gameplay state. Not evidence of successful or playable loading; caller meanings and thread require tracing. Checked on 2976/3392/3424/3446/3460. On 1.0.0.3663 Finish writes 0x19 (not 0x18) to progress at +0x24C, drains the callbacks at +0x130 and reads +0x1C0 and +0x1A8 (checked offline); 0x18 is an intermediate state there. On 1.0.0.3999 the contract holds (RCX manager, DL result) but the manager is kept in RBX inside, the progress byte is at +0x254 and the callback array/count at +0x138/+0x140 (the LoadingManager grew by 8 from +0x130 on), and LoadingManager::Update no longer writes the terminal state itself: it calls Finish(manager, 1), so a hook here also sees Update's normal completion. Two independent runs agreed on 0x8DE220 (PF-120).",
    "prototype": {
     "calling_convention": "win64",
     "return_type": "void",
@@ -23674,7 +23784,7 @@
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "The function saves the result in DL, writes 0x19 to manager+0x24C and drains the callbacks at +0x130. It sends true to the completion property before testing the result, so the zero-result path reaches the same setter.",
     "checked_builds": [
      "1.0.0.3663",
@@ -23683,6 +23793,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 8D 4C 24 ?? FF 15 ?? ?? ?? ?? C6 ?? ?? ?? 00 00 19 83 ?? ?? ?? 00 00 00 76 1D 48 8D 54 24 ?? 48 8D ?? ?? ?? 00 00 E8",
+     "ops": [
+      "func_start"
+     ]
+    },
     {
      "pattern": "48 89 5C 24 18 48 89 74 24 20 88 54 24 10 57 48 83 EC 50 0F B6 F2 48 8B F9 48 8D 4C 24 60 FF 15 ?? ?? ?? ?? C6 87 ?? ?? ?? ?? ?? 83 BF ?? ?? ?? ?? 00 76 ?? 48 8D 54 24 68 48 8D 8F",
      "ops": []
@@ -23749,10 +23865,10 @@
      "value": "0x8C20B0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x8DE220",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -23976,12 +24092,12 @@
    "kind": "offset",
    "area": "startup",
    "retired": false,
-   "description": "Byte progress state at manager+offset, read directly. QueueRequest initializes 1; Update dispatches the intermediate states, then writes the terminal value, and Finish can also write it with a zero result. The terminal value is LoadingManager::TerminalState (ID 775): 24 (0x18) up to 1.0.0.3576, 0x19 on 1.0.0.3663, where 0x18 is an intermediate state. The offset is 0x15C up to 3576 and 0x24C on 3663. Distinct from Stage (ID 200). Checked on 2976/3392/3424/3446/3460; the second signature (Finish prologue) is unique on 3576 and 3663.",
+   "description": "Byte progress state at manager+offset, read directly. QueueRequest initializes 1; Update dispatches the intermediate states, then writes the terminal value, and Finish can also write it with a zero result. The terminal value is LoadingManager::TerminalState (ID 775): 24 (0x18) up to 1.0.0.3576, 0x19 on 1.0.0.3663, where 0x18 is an intermediate state. The offset is 0x15C up to 3576 and 0x24C on 3663. Distinct from Stage (ID 200). Checked on 2976/3392/3424/3446/3460; the second signature (Finish prologue) is unique on 3576 and 3663. On 1.0.0.3999 the offset is 0x254 (the LoadingManager grew by 8 from +0x130 on); terminal value still 0x19, intermediate 0x18, and Update reaches the terminal state by calling Finish(manager, 1). Two independent runs agreed (PF-120).",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "Update dispatches on the byte at manager+0x24C and writes 0x18 as an intermediate state and 0x19 as terminal. Finish independently writes 0x19 at the same displacement.",
     "checked_builds": [
      "1.0.0.3732"
@@ -23989,6 +24105,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 8D 4C 24 ?? FF 15 ?? ?? ?? ?? C6 ?? ?? ?? ?? ?? 19 83 ?? ?? ?? 00 00 00 76 1D 48 8D 54 24",
+     "ops": [
+      "read u32 0xD"
+     ]
+    },
     {
      "pattern": "C6 87 ?? ?? ?? ?? 18 83 7F 78 00 76 17 48 8D 54 24 68 48 8D 4F 70",
      "ops": [
@@ -24061,10 +24183,10 @@
      "value": "0x24C",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x254",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -24369,12 +24491,12 @@
    "kind": "data",
    "area": "lua_changes",
    "retired": false,
-   "description": "Address of the default-branch definition root pointer selected by ApplyStatDelta. Checked on 2976/3392/3424/3446/3460: dereference the slot, then read pointers at root+0, holder+8, data+0x10; u16 at resulting definition+0xA0 is the HP selector. The default branch is named client by the existing realm convention (inferred). No numeric HP selector is proven for every live data set; the disabled Lua prototype checked both roots, but that did not establish a safe mutation context. Lua stat changes currently refuse after a 3460 live fault; see bsx/lua/CHANGES_CONTRACT.md.",
+   "description": "Address of the default-branch definition root pointer selected by ApplyStatDelta. Checked on 2976/3392/3424/3446/3460: dereference the slot, then read pointers at root+0, holder+8, data+0x10; u16 at resulting definition+0xA0 is the HP selector. The default branch is named client by the existing realm convention (inferred). No numeric HP selector is proven for every live data set; the disabled Lua prototype checked both roots, but that did not establish a safe mutation context. Lua stat changes currently refuse after a 3460 live fault; see bsx/lua/CHANGES_CONTRACT.md. the HP selector read in ApplyStatDelta is now at definition +0x80 (was +0x70 in the pattern's context); root global moved",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "Anchored from the stored address (bytes): Disassembled on 3663 and 3732: the pair is read together as `mov rax,[rootA]; cmp byte [tls+0x1EB],0; cmovne rax,[rootB]; mov rax,[rax]; mov rcx,[rax+8]; mov x,[rcx+...]`, so the second slot is chosen when the realm byte (gs:[0x58] TLS + 0x1EB) is nonzero, then root+0 and holder+8 are read, as the contract says. Not proven: I did not find ApplyStatDelta itself (no string), and no site reads a u16 at +0xA0 of the data+0x10 object on 3663 (its u16 selectors there are at +0x78..+0xE2, +0xA0 unused), so the HP-selector detail is unverified. The roots are sha",
     "checked_builds": [
      "1.0.0.3663",
@@ -24383,6 +24505,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "8B 05 ?? ?? ?? ?? 44 38 75 ?? 48 0F 45 05 ?? ?? ?? ?? 48 8B 00 48 8B 50 08 4C 8B 42 10 45 0F B7 80 80 00 00 00 48 8D 54 24 ?? 48 8B 49 18",
+     "ops": [
+      "rip 2 6"
+     ]
+    },
     {
      "pattern": "8B 05 ?? ?? ?? ?? 44 38 75 ?? 48 0F 45 05 ?? ?? ?? ?? 48 8B 00 48 8B 50 08 4C 8B 42 10 45 0F B7 40 70 48 8D 54 24 ?? 48 8B 49 18",
      "ops": [
@@ -24457,10 +24585,10 @@
      "value": "0x73F1068",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x70A6888",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -24471,12 +24599,12 @@
    "kind": "data",
    "area": "lua_changes",
    "retired": false,
-   "description": "Address of the alternate-branch definition root pointer selected by ApplyStatDelta when its realm TLS byte is nonzero. Same guarded pointer chain and HP selector as StatDefinitions::ClientRoot, checked on 2976/3392/3424/3446/3460. The alternate branch is named server by the existing realm convention (inferred). The disabled Lua prototype required both roots to identify HP as stat 0, but that did not establish thread-local state or safe mutation. Lua stat changes currently refuse; see bsx/lua/CHANGES_CONTRACT.md.",
+   "description": "Address of the alternate-branch definition root pointer selected by ApplyStatDelta when its realm TLS byte is nonzero. Same guarded pointer chain and HP selector as StatDefinitions::ClientRoot, checked on 2976/3392/3424/3446/3460. The alternate branch is named server by the existing realm convention (inferred). The disabled Lua prototype required both roots to identify HP as stat 0, but that did not establish thread-local state or safe mutation. Lua stat changes currently refuse; see bsx/lua/CHANGES_CONTRACT.md. same as 252 for the alternate root global",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "Anchored from the stored address (bytes): Disassembled on 3663 and 3732: the pair is read together as `mov rax,[rootA]; cmp byte [tls+0x1EB],0; cmovne rax,[rootB]; mov rax,[rax]; mov rcx,[rax+8]; mov x,[rcx+...]`, so the second slot is chosen when the realm byte (gs:[0x58] TLS + 0x1EB) is nonzero, then root+0 and holder+8 are read, as the contract says. Not proven: I did not find ApplyStatDelta itself (no string), and no site reads a u16 at +0xA0 of the data+0x10 object on 3663 (its u16 selectors there are at +0x78..+0xE2, +0xA0 unused), so the HP-selector detail is unverified. The roots are sha",
     "checked_builds": [
      "1.0.0.3663",
@@ -24485,6 +24613,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "0F 45 05 ?? ?? ?? ?? 48 8B 00 48 8B 50 08 4C 8B 42 10 45 0F B7 80 80 00 00 00 48 8D 54 24 ?? 48 8B 49 18 E8 ?? ?? ?? ?? 48 8B 5C 24 ?? 48 85 DB 7E",
+     "ops": [
+      "rip 3 7"
+     ]
+    },
     {
      "pattern": "0F 45 05 ?? ?? ?? ?? 48 8B 00 48 8B 50 08 4C 8B 42 10 45 0F B7 40 70 48 8D 54 24 ?? 48 8B 49 18 E8 ?? ?? ?? ?? 48 8B 5C 24 ?? 48 85 DB 7E",
      "ops": [
@@ -24560,10 +24694,10 @@
      "value": "0x73F1070",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x70A6890",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -26985,12 +27119,12 @@
    "kind": "data",
    "area": "stats_mapping",
    "retired": false,
-   "description": "Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. Address of the qword pointer to the lazy StatusInfo table: dereference once. Before 1.0.0.3663: table +0x08 u32 capacity, +0x58 qword row-pointer cache indexed by compact ordinal, row key/name offsets 2976 +0/+8, later +8/+0; empty slots require native lazy loading. This is not the runtime known-name object whose +0xA0 selects HP. On 1.0.0.3663: u32 row count at +0x28, 0x18-byte entries at +0x20 (row ptr entry +0x08), keyed hash at +0x50/+0x54/+0x60. On 1.0.0.3840 and 1.0.0.3850 (verified against 1.0.0.3850 lookup 0x3EA930): StatusInfoManager vtable has 13 slots instead of 14 (PF-074); slot 2 still stores the table into this global; count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr at entry +0x20), and keyed hash fields at +0x48/+0x4C/+0x58/+0x60. Read with bounds, guarded pointers and stable checks; prefer the native lookup over raw array reads.",
+   "description": "Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. Address of the qword pointer to the lazy StatusInfo table: dereference once. Before 1.0.0.3663: table +0x08 u32 capacity, +0x58 qword row-pointer cache indexed by compact ordinal, row key/name offsets 2976 +0/+8, later +8/+0; empty slots require native lazy loading. This is not the runtime known-name object whose +0xA0 selects HP. On 1.0.0.3663: u32 row count at +0x28, 0x18-byte entries at +0x20 (row ptr entry +0x08), keyed hash at +0x50/+0x54/+0x60. On 1.0.0.3840 and 1.0.0.3850 (verified against 1.0.0.3850 lookup 0x3EA930): StatusInfoManager vtable has 13 slots instead of 14 (PF-074); slot 2 still stores the table into this global; count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr at entry +0x20), and keyed hash fields at +0x48/+0x4C/+0x58/+0x60. Read with bounds, guarded pointers and stable checks; prefer the native lookup over raw array reads. StatusInfo keyed-hash lookup now loads the table with a qword mov r10,[rip] and reads +0x5C/+0x58 fields",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 4,
+    "signature": 5,
     "how": "pa::StatusInfoManager vtable slot 2 stores RCX into this global and slot 3 clears it (1.0.0.3732 and 1.0.0.3840); the keyed hash lookup loads the same global.",
     "checked_builds": [
      "1.0.0.3732",
@@ -26999,6 +27133,13 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "74 ?? 4C 8B 15 ?? ?? ?? ?? 41 39 7A 5C 74 ?? 45 8B 42 58 45 85 C0 74 ?? 33 D2 8B C1 41 F7 F0 44 8B C2 49 C1 E0 08 4D 03 42 68 45 8B 18 45 85 DB 74 ?? 0F 1F 84 00 00 00 00 00",
+     "ops": [
+      "add 0x3",
+      "rip 2 6"
+     ]
+    },
     {
      "pattern": "48 8D 4C 24 20 E8 ?? ?? ?? ?? 90 65 48 8B 04 25 58 00 00 00 48 8B 08 B8 EB 01 00 00 48 8B 2D",
      "ops": [
@@ -27103,10 +27244,10 @@
      "value": "0x73F21A8",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x70A7100",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -28785,12 +28926,12 @@
    "kind": "vtable",
    "area": "actor_mapping",
    "retired": false,
-   "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. RTTI vtable of pa::ClientNormalInGameActor. Compare against the primary actor vptr or use class_name. Class identity alone does not establish NPC category, faction, hostility, mount status or lifetime. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation.",
+   "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. RTTI vtable of pa::ClientNormalInGameActor. Compare against the primary actor vptr or use class_name. Class identity alone does not establish NPC category, faction, hostility, mount status or lifetime. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3999 RTTI names are gone; the vtable is found from its constructor's store, and slots after about 138 moved down by 3.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "The MSVC type descriptor for pa::ClientNormalInGameActor leads through its offset-zero complete object locator to a primary table with 162 executable slots.",
     "checked_builds": [
      "1.0.0.3663",
@@ -28799,6 +28940,13 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 89 FA 48 89 F1 E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 06 48 89 7C 24 30 48 89 F9 E8 ?? ?? ?? ??",
+     "ops": [
+      "add 12",
+      "rip 3 7"
+     ]
+    },
     {
      "pattern": "rtti .?AVClientNormalInGameActor@pa@@",
      "ops": []
@@ -28857,10 +29005,10 @@
      "value": "0x5B23CD8",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5B70FC8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -28871,12 +29019,12 @@
    "kind": "vtable",
    "area": "actor_mapping",
    "retired": false,
-   "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. RTTI vtable of pa::ServerNormalInGameActor. Server and client actors have distinct lifetimes and execution contexts; never substitute this type for a client actor or infer hostility from the vptr. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation.",
+   "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. RTTI vtable of pa::ServerNormalInGameActor. Server and client actors have distinct lifetimes and execution contexts; never substitute this type for a client actor or infer hostility from the vptr. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "The MSVC type descriptor for pa::ServerNormalInGameActor leads through its offset-zero complete object locator to a primary table with 162 executable slots.",
     "checked_builds": [
      "1.0.0.3663",
@@ -28885,6 +29033,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 07 48 89 5D ?? 48 8B CB",
+     "ops": [
+      "rip 2 6"
+     ]
+    },
     {
      "pattern": "rtti .?AVServerNormalInGameActor@pa@@",
      "ops": []
@@ -28943,10 +29097,10 @@
      "value": "0x60F2708",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x60D8978",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -31613,7 +31767,7 @@
     "1.0.0.3999": null
    },
    "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": "changed-meaning"
    }
   },
   {
@@ -38478,12 +38632,12 @@
    "kind": "offset",
    "area": "lua_read_offsets",
    "retired": false,
-   "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Pointer member +0x60 in the weather state reached through RenderManager::WeatherState. Both precipitation getters read this resource. Null dependencies must be refused by guarded readers.",
+   "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Pointer member +0x60 in the weather state reached through RenderManager::WeatherState. Both precipitation getters read this resource. Null dependencies must be refused by guarded readers. On 1.0.0.3999 the resource pointer in the weather state moved from +0x60 to +0x38 (the temperature flag now lives behind [state+0x30]+0x29).",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "WeatherEffectScriptComponent RTTI slot 7 passes the object at [render context+0xF70] in RCX to the rain and snow getters. Each getter starts by loading the resource pointer from [RCX+0x60] (3663 RVAs 0x4142CC0/0x4142D70, 3732 RVAs 0x41471B0/0x4147260).",
     "checked_builds": [
      "1.0.0.3663",
@@ -38492,6 +38646,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 8B 51 ?? 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 4C 8B 08 49 8B 42 ?? 4D 8D 81 ?? ?? ?? ?? 80 78 29 00 74 12 4D 85 C9 B8 98 01 00 00",
+     "ops": [
+      "read u8 3"
+     ]
+    },
     {
      "pattern": "48 8B 51 60 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 41 80 7A 31 00 4C 8B 08 4D 8D 81 70 01 00 00 74 ?? 4D 85 C9 B8 98 01 00 00 4C 0F 44 C0 C4 C1 7A 10 00 C3",
      "ops": [
@@ -38568,10 +38728,10 @@
      "value": "0x60",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x38",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -38582,12 +38742,12 @@
    "kind": "offset",
    "area": "lua_read_offsets",
    "retired": false,
-   "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Pointer member selecting the base climate: +0x18 on 2976, +0x20 later. The precipitation getters dereference this member; safe readers refuse null rather than using the native low-address fallback branches.",
+   "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Pointer member selecting the base climate: +0x18 on 2976, +0x20 later. The precipitation getters dereference this member; safe readers refuse null rather than using the native low-address fallback branches. Unchanged on 1.0.0.3999 (climate pointer is still resource+0x20); new signature follows the relocated getter.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "In both getters reached from WeatherEffectScriptComponent slot 7, RDX holds the resource and the non-null path dereferences the address formed by lea rax,[rdx+0x20] into R9, the base climate used to address the float (3663 RVAs 0x4142CCF/0x4142D7F, 3732 RVAs 0x41471BF/0x414726F).",
     "checked_builds": [
      "1.0.0.3663",
@@ -38596,6 +38756,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 8B 51 ?? 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 ?? 48 0F 44 C1 4C 8B 08 49 8B 42 ?? 4D 8D 81 ?? ?? ?? ?? 80 78 29 00 74 12 4D 85 C9 B8 98 01 00 00",
+     "ops": [
+      "read u8 0x12"
+     ]
+    },
     {
      "pattern": "48 8B 51 60 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 41 80 7A 31 00 4C 8B 08 4D 8D 81 70 01 00 00 74 ?? 4D 85 C9 B8 98 01 00 00 4C 0F 44 C0 C4 C1 7A 10 00 C3",
      "ops": [
@@ -38672,10 +38838,10 @@
      "value": "0x20",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x20",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -38686,12 +38852,12 @@
    "kind": "offset",
    "area": "lua_read_offsets",
    "retired": false,
-   "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Raw float rain field in the climate: +0x16C on 2976, +0x170 later. The rain getter can further attenuate this value; it is not the final weather intensity or a proven 0..1 value.",
+   "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Raw float rain field in the climate: +0x16C on 2976, +0x170 later. The rain getter can further attenuate this value; it is not the final weather intensity or a proven 0..1 value. Unchanged on 1.0.0.3999 (+0x170); new signature follows the relocated rain getter.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "WeatherEffectScriptComponent slot 7 uses the return from the first precipitation getter for the effect initialized with 'fx_weather_a__rain.system.effect'. The getter forms the raw float address with lea r8,[r9+0x170] (3663 RVA 0x4142CDF, 3732 RVA 0x41471CF) and either returns the value directly or multiplies it by the attenuation factor.",
     "checked_builds": [
      "1.0.0.3663",
@@ -38700,6 +38866,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 8B 51 ?? 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 4C 8B 08 49 8B 42 ?? 4D 8D 81 ?? ?? ?? ?? 80 78 29 00 74 12 4D 85 C9 B8 98 01 00 00",
+     "ops": [
+      "read u32 0x21"
+     ]
+    },
     {
      "pattern": "48 8B 51 60 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 41 80 7A 31 00 4C 8B 08 4D 8D 81 70 01 00 00 74 ?? 4D 85 C9 B8 98 01 00 00 4C 0F 44 C0 C4 C1 7A 10 00 C3",
      "ops": [
@@ -38776,10 +38948,10 @@
      "value": "0x170",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x170",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -38790,12 +38962,12 @@
    "kind": "offset",
    "area": "lua_read_offsets",
    "retired": false,
-   "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Raw float snow field in the climate: +0x168 on 2976, +0x16C later. The snow getter can further attenuate this value; it is not the final weather intensity or a proven 0..1 value.",
+   "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460; no in-game verification. Raw float snow field in the climate: +0x168 on 2976, +0x16C later. The snow getter can further attenuate this value; it is not the final weather intensity or a proven 0..1 value. Unchanged on 1.0.0.3999 (+0x16C); new signature follows the relocated snow getter.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "WeatherEffectScriptComponent slot 7 uses the second precipitation getter to drive the effect initialized with 'fx_weather_a__snow.system.effect'. The getter forms the raw float address with lea r8,[r9+0x16C] (3663 RVA 0x4142D8F, 3732 RVA 0x414727F) and either returns the value directly or multiplies it by the attenuation factor.",
     "checked_builds": [
      "1.0.0.3663",
@@ -38804,6 +38976,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 8B 51 ?? 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 4C 8B 08 49 8B 42 ?? 4D 8D 81 ?? ?? ?? ?? 80 78 29 00 74 12 4D 85 C9 B8 94 01 00 00",
+     "ops": [
+      "read u32 0x21"
+     ]
+    },
     {
      "pattern": "48 8B 51 60 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 41 80 7A 31 00 4C 8B 08 4D 8D 81 6C 01 00 00 74 ?? 4D 85 C9 B8 94 01 00 00 4C 0F 44 C0 C4 C1 7A 10 00 C3",
      "ops": [
@@ -38880,10 +39058,10 @@
      "value": "0x16C",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x16C",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -47225,12 +47403,12 @@
    "kind": "offset",
    "area": "damage_health",
    "retired": false,
-   "description": "Unsigned 16-bit HP status-row selector member of the runtime known-stat definition object, not a constant stat ID or physical StatEntry index. Checked offline on 2976/3392/3424/3446/3460: ApplyStatDelta (10) compares the entry DX selector, saved in BX, with this member before calling ApplyHpDelta (385). Value 0xA0 on all five. Select the native realm root (252/253), dereference its slot, then root+0, holder+8, data+0x10 before this member. The roots are definition holders, not controlled-player stat containers. This offset alone establishes neither a numeric HP row, object lifetime, client/server identity nor a safe Lua read. Preserve mapped entry lookup (47), native scopes and the current refusal. See docs/research/DAMAGE_HEALTH.md; no in-game validation. On 1.0.0.3663 the value is 0x78: ApplyStatDelta (10) compares BX with word [rcx+0x78] (checked offline). On 1.0.0.3840 the member moved from 0x78 to 0x70 (ApplyStatDelta at 0x19E12F0: cmp bx, word ptr [rcx + 0x70]).",
+   "description": "Unsigned 16-bit HP status-row selector member of the runtime known-stat definition object, not a constant stat ID or physical StatEntry index. Checked offline on 2976/3392/3424/3446/3460: ApplyStatDelta (10) compares the entry DX selector, saved in BX, with this member before calling ApplyHpDelta (385). Value 0xA0 on all five. Select the native realm root (252/253), dereference its slot, then root+0, holder+8, data+0x10 before this member. The roots are definition holders, not controlled-player stat containers. This offset alone establishes neither a numeric HP row, object lifetime, client/server identity nor a safe Lua read. Preserve mapped entry lookup (47), native scopes and the current refusal. See docs/research/DAMAGE_HEALTH.md; no in-game validation. On 1.0.0.3663 the value is 0x78: ApplyStatDelta (10) compares BX with word [rcx+0x78] (checked offline). On 1.0.0.3840 the member moved from 0x78 to 0x70 (ApplyStatDelta at 0x19E12F0: cmp bx, word ptr [rcx + 0x70]). HP selector member moved from +0x70 to +0x80 (cmp bx,[rcx+0x80])",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 3,
+    "signature": 4,
     "how": "The stat-delta dispatch at 0x194D0F0 (3663) and 0x194EF80 (3732) saves entry DX in BX, selects a definition root through a thread-local byte, then follows +0, +8 and +0x10 from the selected root pointer. The word comparison with [RCX+0x78] gates the HP-specific delta call, whose body reads the same selector for mapped lookup.",
     "checked_builds": [
      "1.0.0.3663",
@@ -47239,6 +47417,12 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "66 3B 99 80 00 00 00 75 ?? 48 8B 8C 24",
+     "ops": [
+      "read u16 3"
+     ]
+    },
     {
      "pattern": "41 80 3C 10 00 48 0F 45 0D ?? ?? ?? ?? 48 8B 09 48 8B 51 08 48 8B 4A 10 66 3B 59 ?? 75 ??",
      "ops": [
@@ -47317,10 +47501,10 @@
      "value": "0x70",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x80",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -57168,7 +57352,7 @@
    "kind": "function",
    "area": "item_mapping",
    "retired": false,
-   "description": "Walks slot records and calls the native inventory removal routine, checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is an operation object and RDX a writable four-byte result returned in RAX. It gets an actor's holder through ID 45, walks the array at object +0x18 with count at +0x20 and stride 0xE0, maps each record's +0xDA word through InventoryInfoManager (110), and calls Inventory::RemoveAtSlot (261) with the slot at record +0xD8 and amount at +0x10. It stops on the first nonzero result; an empty list or absent holder writes zero. The namespace is descriptive; the native operation class is unidentified. Rollback, transaction atomicity, ownership and calling thread are unproven. The calling shape was reviewed on each build listed in the prototype; see docs/research/PROTOTYPE_REVIEW.md. It does not establish a safe native or Lua call.",
+   "description": "Walks slot records and calls the native inventory removal routine, checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is an operation object and RDX a writable four-byte result returned in RAX. It gets an actor's holder through ID 45, walks the array at object +0x18 with count at +0x20 and stride 0xE0, maps each record's +0xDA word through InventoryInfoManager (110), and calls Inventory::RemoveAtSlot (261) with the slot at record +0xD8 and amount at +0x10. It stops on the first nonzero result; an empty list or absent holder writes zero. The namespace is descriptive; the native operation class is unidentified. Rollback, transaction atomicity, ownership and calling thread are unproven. The calling shape was reviewed on each build listed in the prototype; see docs/research/PROTOTYPE_REVIEW.md. It does not establish a safe native or Lua call. function moved; prologue now has a changed stack frame size",
    "prototype": {
     "calling_convention": "win64",
     "return_type": "ptr",
@@ -57202,7 +57386,7 @@
     ]
    },
    "game_code": {
-    "signature": 1,
+    "signature": 2,
     "how": "The operation retrieves the holder from its actor and walks +0x18 data/+0x20 count in steps of 0xE0. It resolves the +0xDA tag through the inventory-info manager, sends +0xD8 slot and +0x10 amount to the removal entry, and returns its caller's status pointer, stopping at the first error.",
     "checked_builds": [
      "1.0.0.3663",
@@ -57211,6 +57395,10 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 56 41 57 48 83 EC ?? 48 8B F9 4C 8B F2",
+     "ops": []
+    },
     {
      "pattern": "48 89 5C 24 10 48 89 6C 24 18 56 57 41 56 48 83 EC 30 48 8B F9 4C 8B F2 48 8B 49 10 E8 ?? ?? ?? ?? 48 8B E8 48 85 C0 0F 84 ?? ?? ?? ?? 48 8B 5F 18",
      "ops": []
@@ -57276,10 +57464,10 @@
      "value": "0x2B7AB30",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x2B95890",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -82687,12 +82875,12 @@
    "kind": "offset",
    "area": "lua_world_readings",
    "retired": false,
-   "description": "Float32 at the climate +0x138 that Weather::GetDustIntensity takes as the vaddss memory operand (lea rax,[r8+DustTermA]; vaddss xmm1,xmm0,[rax]), added to Climate::DustTermB, which is loaded first with vmovss xmm0,[rdx], before the vminss clamp to 60.",
+   "description": "Float32 at the climate +0x138 that Weather::GetDustIntensity takes as the vaddss memory operand (lea rax,[r8+DustTermA]; vaddss xmm1,xmm0,[rax]), added to Climate::DustTermB, which is loaded first with vmovss xmm0,[rdx], before the vminss clamp to 60. Unchanged on 1.0.0.3999 (+0x138); the dust getter now at 0x42EFAF0 reads the resource at state+0x38.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 1,
+    "signature": 2,
     "how": "Settled by a review of a doubt about this ID (bytes anchor): Weather::GetDustIntensity (0x4147310 on 3732, same bytes on 3663): lea rdx,[r8+0x1AC]; lea rax,[r8+0x138]; vmovss xmm0,[rdx]; vaddss xmm1,xmm0,[rax]; vminss 60. The stored 0x138 is the vaddss memory operand, which is added to the loaded 0x1AC term. The description ('B added to A') suggests the reverse roles. Keeping the stored values and naming the operands settles it.",
     "checked_builds": [
      "1.0.0.3663",
@@ -82701,6 +82889,14 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 8B 41 ?? 41 B8 ?? 00 00 00 48 85 C0 41 B9 60 01 00 00 48 8D 50 20 B8 D4 01 00 00 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 ?? ?? ?? ?? 48 0F 44 D0 49 8D 80 ?? ?? ?? ??",
+     "ops": [
+      "add 0x31",
+      "expect 49 8D 80",
+      "read u32 3"
+     ]
+    },
     {
      "pattern": "48 8B 41 60 41 B8 ?? 00 00 00 48 85 C0 41 B9 60 01 00 00 48 8D 50 ?? B8 ?? 01 00 00 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 ?? ?? ?? ?? 48 0F 44 D0 49 8D 80 ?? ?? ?? ?? 49 0F 44 C1 80 79 31 00 C5 FA 10 02 C5 FA 58 08",
      "ops": [
@@ -82770,10 +82966,10 @@
      "value": "0x138",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x138",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -82784,12 +82980,12 @@
    "kind": "offset",
    "area": "lua_world_readings",
    "retired": false,
-   "description": "Float32 at the climate +0x1AC that Weather::GetDustIntensity loads first (lea rdx,[r8+DustTermB]; vmovss xmm0,[rdx]); Climate::DustTermA is added to it with vaddss xmm1,xmm0,[rax] before the vminss clamp to 60.",
+   "description": "Float32 at the climate +0x1AC that Weather::GetDustIntensity loads first (lea rdx,[r8+DustTermB]; vmovss xmm0,[rdx]); Climate::DustTermA is added to it with vaddss xmm1,xmm0,[rax] before the vminss clamp to 60. Unchanged on 1.0.0.3999 (+0x1AC); the dust getter now at 0x42EFAF0 reads the resource at state+0x38.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 1,
+    "signature": 2,
     "how": "Settled by a review of a doubt about this ID (bytes anchor): Same code as 1330: the stored 0x1AC is the term loaded first (lea rdx,[r8+0x1AC]; vmovss xmm0,[rdx]), and the 0x138 term is added to it by vaddss. So 'DustTermB added to DustTermA' names the roles the wrong way round for the stored values. Restating the operand roles keeps them.",
     "checked_builds": [
      "1.0.0.3663",
@@ -82798,6 +82994,14 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 8B 41 ?? 41 B8 ?? 00 00 00 48 85 C0 41 B9 60 01 00 00 48 8D 50 20 B8 D4 01 00 00 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 ?? ?? ?? ?? 48 0F 44 D0 49 8D 80 ?? ?? ?? ??",
+     "ops": [
+      "add 0x26",
+      "expect 49 8D 90",
+      "read u32 3"
+     ]
+    },
     {
      "pattern": "48 8B 41 60 41 B8 ?? 00 00 00 48 85 C0 41 B9 60 01 00 00 48 8D 50 ?? B8 ?? 01 00 00 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 ?? ?? ?? ?? 48 0F 44 D0 49 8D 80 ?? ?? ?? ?? 49 0F 44 C1 80 79 31 00 C5 FA 10 02 C5 FA 58 08",
      "ops": [
@@ -82867,10 +83071,10 @@
      "value": "0x1AC",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x1AC",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -181417,7 +181621,7 @@
    "kind": "code",
    "area": "mod_gaps",
    "retired": false,
-   "description": "An instruction. Used by Spouse Overhaul (byte pattern; name generated from the surrounding code, not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3576 only. No in-game validation. On 1.0.0.3840 the address is still an E9 jmp thunk, now to 0x8C48F30 (the function matched to the 1.0.0.3732 target), and signature 2's caller still calls it. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+   "description": "An instruction. Used by Spouse Overhaul (byte pattern; name generated from the surrounding code, not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3576 only. No in-game validation. On 1.0.0.3840 the address is still an E9 jmp thunk, now to 0x8C48F30 (the function matched to the 1.0.0.3732 target), and signature 2's caller still calls it. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. site moved with its function; surrounding code changed slightly",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -181425,7 +181629,7 @@
     ]
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "Anchored from the stored address (bytes): Stored address is an E9 jmp thunk to 0x8C957E0 (226 callers). No string/class anchor; signature = unique caller call-site bytes with rip 1 5. Resolves to the stored value on both builds.",
     "checked_builds": [
      "1.0.0.3663",
@@ -181434,6 +181638,13 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8D 9C 24 ?? ?? ?? ?? 49 8B 5B 28 49 8B 73 30 C4 C1 78 28 73 F0",
+     "ops": [
+      "add 0x7",
+      "rip 1 5"
+     ]
+    },
     {
      "pattern": "F0 FF 4B 0C 48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8D 9C 24 ?? ?? ?? ?? 49 8B 5B ??",
      "ops": [
@@ -181481,10 +181692,10 @@
      "value": "0x588330",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x59E950",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -189645,7 +189856,7 @@
    "kind": "offset",
    "area": "status_mapping",
    "retired": false,
-   "description": "u16 compact StatusGroupInfo ordinal in CharacterInfo: +0x5B8 on 1.0.0.2976, +0x3A6 on the eight reviewed later builds. The CharacterInfo parser names the member _statusGroupInfo; GetStatEntry (47) loads it from the CharacterInfo row returned for the status component and looks up that group. This is an ordinal in a different table, not a status ordinal or a stat-entry index. Checked by Claude: each signature resolves once on every listed build. No in-game validation. On 1.0.0.3840 the CharacterInfo reader still stores _statusGroupInfo at +0x3A6 (the fields before it moved up by 4 with the shorter row header, PF-074, and the alignment padding absorbed it). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+   "description": "u16 compact StatusGroupInfo ordinal in CharacterInfo: +0x5B8 on 1.0.0.2976, +0x3A6 on the eight reviewed later builds. The CharacterInfo parser names the member _statusGroupInfo; GetStatEntry (47) loads it from the CharacterInfo row returned for the status component and looks up that group. This is an ordinal in a different table, not a status ordinal or a stat-entry index. Checked by Claude: each signature resolves once on every listed build. No in-game validation. On 1.0.0.3840 the CharacterInfo reader still stores _statusGroupInfo at +0x3A6 (the fields before it moved up by 4 with the shorter row header, PF-074, and the alignment padding absorbed it). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 the CharacterInfo reader stores _statusGroupInfo at +0x3AE (lea rdx,[rdi+0x3AE] right before the failure message that names it); existing string-anchored signature 3 gives it, +0x3A6 on 1.0.0.3850.",
    "game_code": {
     "signature": 3,
     "how": "The CharacterInfo reader passes the row field to the reader (lea rdx, [reg+N]) just before the failure message that names _statusGroupInfo; the signature starts from that message's one use.",
@@ -189736,10 +189947,10 @@
      "value": "0x3A6",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x3AE",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -201626,7 +201837,7 @@
    "kind": "function",
    "area": "character_editor",
    "retired": false,
-   "description": "void fn(void* RCX, const void* transform RDX (0x2C bytes), u8 R8B, u8 R9B): stores the transform at +0x1D0, adds the object's sector offset (the shorts at +0x1FA, times 1000) to its position, builds the world value at +0x1A8 and passes it to the object's virtual +0x4C8 with the two flags. Reached through a jmp thunk. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which these signatures match). Found on 1.0.0.3663 from the game's code alone by two independent runs that agree. Exact place, read on 1.0.0.3663 and 1.0.0.3732 on 2026-11-24 (where the text above says otherwise, this holds): First byte of the function that copies a 0x2C-byte transform to this+0x1D0, adds sector shorts at +0x1FA to the position, stores the world value at +0x1A8 and calls vtable +0x4C8(this, value, flag, flag); distinct from neighbours by the +0x1FA/+0x1A8/+0x4C8 triple; reached via jmp thunk 0x2969670. On 1.0.0.3840 the object's fields moved down by 0x10: the transform is stored at +0x1C0 (was +0x1D0), the sector shorts are at +0x1EA (was +0x1FA) and the world value at +0x198 (was +0x1A8); the prototype and the virtual call are unchanged. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+   "description": "void fn(void* RCX, const void* transform RDX (0x2C bytes), u8 R8B, u8 R9B): stores the transform at +0x1D0, adds the object's sector offset (the shorts at +0x1FA, times 1000) to its position, builds the world value at +0x1A8 and passes it to the object's virtual +0x4C8 with the two flags. Reached through a jmp thunk. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which these signatures match). Found on 1.0.0.3663 from the game's code alone by two independent runs that agree. Exact place, read on 1.0.0.3663 and 1.0.0.3732 on 2026-11-24 (where the text above says otherwise, this holds): First byte of the function that copies a 0x2C-byte transform to this+0x1D0, adds sector shorts at +0x1FA to the position, stores the world value at +0x1A8 and calls vtable +0x4C8(this, value, flag, flag); distinct from neighbours by the +0x1FA/+0x1A8/+0x4C8 triple; reached via jmp thunk 0x2969670. On 1.0.0.3840 the object's fields moved down by 0x10: the transform is stored at +0x1C0 (was +0x1D0), the sector shorts are at +0x1EA (was +0x1FA) and the world value at +0x198 (was +0x1A8); the prototype and the virtual call are unchanged. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. moved on 1.0.0.3999",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -201634,7 +201845,7 @@
     ]
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "The body copies a 0x2C-byte transform into the object, adds the sector shorts and calls vtable +0x4C8 with the two flags.",
     "checked_builds": [
      "1.0.0.3732",
@@ -201643,6 +201854,10 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? C5 FC 10 0A",
+     "ops": []
+    },
     {
      "pattern": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 50 C5 FC 10 0A",
      "ops": []
@@ -201683,10 +201898,10 @@
      "value": "0xE630100",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xDD99460",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -209334,12 +209549,12 @@
    "kind": "function",
    "area": "pet_mapping",
    "retired": false,
-   "description": "Gets an actor's own vehicle info key (it does not follow the actor it rides). RCX is the actor, RDX a pointer to a u16 output; it writes the key there and returns RDX in RAX. Actor kinds 1, 3, 4, 5, 6, 8 and 9 take it from character info +0xA0; kind 7 (gimmicks) from the gimmick info at +0x2E8 on 1.0.0.3663 (+0x2D8 on 1.0.0.3576); other kinds write 0xFFFF. It takes no lock and does not null-check the actor. The vehicle conditions above call it. The calling thread is not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. on 1.0.0.3840 the function is at 0x1A26450 (found from the game code).",
+   "description": "Gets an actor's own vehicle info key (it does not follow the actor it rides). RCX is the actor, RDX a pointer to a u16 output; it writes the key there and returns RDX in RAX. Actor kinds 1, 3, 4, 5, 6, 8 and 9 take it from character info +0xA0; kind 7 (gimmicks) from the gimmick info at +0x2E8 on 1.0.0.3663 (+0x2D8 on 1.0.0.3576); other kinds write 0xFFFF. It takes no lock and does not null-check the actor. The vehicle conditions above call it. The calling thread is not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. on 1.0.0.3840 the function is at 0x1A26450 (found from the game code). moved on 1.0.0.3999",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by AIOperatorValue_CurrentSeatedRiderCount slot 6 with the vehicle owner actor; switches on actor kind [[a+0x88]+1]: kind 1 -> +0xA0, kind 7 -> gimmick info +0x2E8 (3732 and 3663), default writes 0xFFFF; returns RDX.",
     "checked_builds": [
      "1.0.0.3663",
@@ -209348,6 +209563,10 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "40 53 48 83 EC ?? 48 8B 81 88 00 00 00 48 8B DA 0F B6 50 01 8D 42 FD 83 F8 06 77 ?? 4C 8D 0D ?? ?? ?? ?? 48 98 45 8B 84 81 70 2C A5 01",
+     "ops": []
+    },
     {
      "pattern": "rtti .?AVConditionData_CheckRidingVehicleKeyList@pa@@",
      "ops": [
@@ -209407,10 +209626,10 @@
      "value": "0x1A26340",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x1A52BB0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -217068,12 +217287,12 @@
    "kind": "function",
    "area": "stats",
    "retired": false,
-   "description": "RCX request, RDX writable i32 result, R8 native context/envelope; returns the original result pointer. The wrapper tests a global signed counter. If positive, it decrements it and returns zero without running the pass. Otherwise it sets the counter to 10, invokes the regeneration pass with a temporary result, copies that result, and resets the counter to zero. This does not establish “skip ten ordinary timer ticks”: the counter is cleared after the normal call. Not established: actual scheduling period, concurrency, why the guard uses 10, and complete pass coverage. Re-entry suppression is an interpretation, not a recovered native name. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+   "description": "RCX request, RDX writable i32 result, R8 native context/envelope; returns the original result pointer. The wrapper tests a global signed counter. If positive, it decrements it and returns zero without running the pass. Otherwise it sets the counter to 10, invokes the regeneration pass with a temporary result, copies that result, and resets the counter to zero. This does not establish “skip ten ordinary timer ticks”: the counter is cleared after the normal call. Not established: actual scheduling period, concurrency, why the guard uses 10, and complete pass coverage. Re-entry suppression is an interpretation, not a recovered native name. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 the RTTI anchor is gone; the string-anchored registration finds the vtable, slot 2 is still a jmp stub into the protected body (global counter moved to 0x70E8608).",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0xed2c420 on 1.0.0.3663, 0xe5a8bb0 on 1.0.0.3732); the stored entry is a single jmp to it (PF-045). CDAL's signature `rtti .?AVTrocTrUpdateRegenerateServerStatRepeatTimer@pa@@` with `ptr 0x10` finds the entry.",
     "checked_builds": [
      "1.0.0.3663",
@@ -217082,6 +217301,16 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "str eTrUpdateRegenerateServerStatRepeatTimer",
+     "ops": [
+      "add 0x1A",
+      "expect 48 8D 05 ?? ?? ?? ?? 48 89 05",
+      "rip 3 7",
+      "ptr 0x10",
+      "expect E9"
+     ]
+    },
     {
      "pattern": "rtti .?AVTrocTrUpdateRegenerateServerStatRepeatTimer@pa@@",
      "ops": [
@@ -217119,10 +217348,10 @@
      "value": "0x3092C90",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x30AECC0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -255861,12 +256090,12 @@
    "kind": "function",
    "area": "definition_readers",
    "retired": false,
-   "description": "RCX is the status-info manager. RDX supplies a 32-bit load status returned as a pointer in RAX. Caches named 16-bit row ordinals, including Pressure at +0xC0 on 3663 and +0xE0 on 3576, and RangeHitRate at +0xC8 and +0xE8 respectively. The leading required-row cache region starts at +0x78 and +0xA0 respectively. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. 1.0.0.3840: moved; existing rtti ptr 0x40 signatures still resolve to it.",
+   "description": "RCX is the status-info manager. RDX supplies a 32-bit load status returned as a pointer in RAX. Caches named 16-bit row ordinals, including Pressure at +0xC0 on 3663 and +0xE0 on 3576, and RangeHitRate at +0xC8 and +0xE8 respectively. The leading required-row cache region starts at +0x78 and +0xA0 respectively. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. 1.0.0.3840: moved; existing rtti ptr 0x40 signatures still resolve to it. moved on 1.0.0.3999",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Only function loading \"[StatusInfo] ... RangeHitRate missing\" together with the RangeHitRate name lookups.",
     "checked_builds": [
      "1.0.0.3663",
@@ -255875,6 +256104,10 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC ?? 4C 8B E2 C7 45 ?? 00 00 00 00",
+     "ops": []
+    },
     {
      "pattern": "rtti .?AVStatusInfoManager@pa@@",
      "ops": [
@@ -255925,10 +256158,10 @@
      "value": "0x2977850",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x2997D60",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -348454,7 +348687,7 @@
    "kind": "function",
    "area": "mod_gaps",
    "retired": false,
-   "description": "A function with no other CDAL ID. Used by White Crow Companion (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. On 1.0.0.3840 the entry keeps RDX in RSI instead of R14; the body has the same shape. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+   "description": "A function with no other CDAL ID. Used by White Crow Companion (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. On 1.0.0.3840 the entry keeps RDX in RSI instead of R14; the body has the same shape. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. function moved; frame size changed",
    "credit": {
     "found_by": "mod",
     "hooks": [
@@ -348462,7 +348695,7 @@
     ]
    },
    "game_code": {
-    "signature": 2,
+    "signature": 3,
     "how": "The entry of the function White Crow Companion hooks: RDX kept in RSI, RCX in R13.",
     "checked_builds": [
      "1.0.0.3840"
@@ -348470,6 +348703,10 @@
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 89 5C 24 ?? 4C 89 44 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4D 8B E8 48 8B F2",
+     "ops": []
+    },
     {
      "pattern": "48 89 5C 24 08 4C 89 44 24 18 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 30 FF FF FF 48 81 EC D0 01 00 00 4C 8B F2",
      "ops": []
@@ -348511,10 +348748,10 @@
      "value": "0x5D5590",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5ECD80",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -371649,13 +371886,13 @@
    "kind": "code",
    "area": "mod_gaps",
    "retired": false,
-   "description": "`call 0x698710` (3663 0x6983A0) at +0x177 of slot 1 of pa::ClientFrameEventRemoteCatch (function 0x909C10, 3663 0x9094F0). RCX=RSI=the remote-catch component ([[actor+0x68]+0x78]). Just before it, under a referenced lock (ID 1173), the handler copied the frame-event data (R9 byte +8 and 32 bytes at +0x10; R8 three 32-byte blocks) into the component's record at [component+0x160] (byte +8, then +0x10,+0x30,+0x50,+0x70). 0x698710 has five callers on both builds (this, UpdateSpatialState ID 1112 +0x1769 and three more component functions). Not established: what 0x698710 does, threading. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+   "description": "`call 0x698710` (3663 0x6983A0) at +0x177 of slot 1 of pa::ClientFrameEventRemoteCatch (function 0x909C10, 3663 0x9094F0). RCX=RSI=the remote-catch component ([[actor+0x68]+0x78]). Just before it, under a referenced lock (ID 1173), the handler copied the frame-event data (R9 byte +8 and 32 bytes at +0x10; R8 three 32-byte blocks) into the component's record at [component+0x160] (byte +8, then +0x10,+0x30,+0x50,+0x70). 0x698710 has five callers on both builds (this, UpdateSpatialState ID 1112 +0x1769 and three more component functions). Not established: what 0x698710 does, threading. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. same call site, moved with the slot function",
    "credit": {
     "found_by": "mod",
     "unnamed": true
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "RTTI slot 1 of ClientFrameEventRemoteCatch, +0x177 (an E8 call).",
     "checked_builds": [
      "1.0.0.3663",
@@ -371668,6 +371905,12 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "48 8B CE C5 F8 77 E8 ?? ?? ?? ?? 90 48 8B 5C 24",
+     "ops": [
+      "add 0x6"
+     ]
+    },
     {
      "pattern": "rtti .?AVClientFrameEventRemoteCatch@pa@@",
      "ops": [
@@ -371712,10 +371955,10 @@
      "value": "0x9469D7",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x95F2E7",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -371819,13 +372062,13 @@
    "kind": "code",
    "area": "mod_gaps",
    "retired": false,
-   "description": "A `call` (E8) at +0x45D in the per-actor update stage function at 0x9CF980 (3663 0x9CF100) to slot 33 (+0x108) of pa::ClientRemoteCatchActorComponent (0x674B10, 3663 0x6747A0). Before it: RCX=[[actor+0x68]+0x78] (the actor's remote-catch component), XMM1=the frame update float (XMM6: the manager's float at +0x3B0 or the actor's own at +0x108). The enclosing function's arguments are RCX=manager (actor array at +0x148, local actor at +0x50), EDX=stage/actor index, R8=context. Not established: units of the float, threading, the owner class of the manager. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+   "description": "A `call` (E8) at +0x45D in the per-actor update stage function at 0x9CF980 (3663 0x9CF100) to slot 33 (+0x108) of pa::ClientRemoteCatchActorComponent (0x674B10, 3663 0x6747A0). Before it: RCX=[[actor+0x68]+0x78] (the actor's remote-catch component), XMM1=the frame update float (XMM6: the manager's float at +0x3B0 or the actor's own at +0x108). The enclosing function's arguments are RCX=manager (actor array at +0x148, local actor at +0x50), EDX=stage/actor index, R8=context. Not established: units of the float, threading, the owner class of the manager. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. call site moved; the register holding the next argument is now R12 (was R13 in the older pattern)",
    "credit": {
     "found_by": "mod",
     "unnamed": true
    },
    "game_code": {
-    "signature": 1,
+    "signature": 2,
     "how": "Walk from RTTI WinApp slot 9 (+0x48) through fixed calls to function 0x9D0040, +0x16C call 0x9CC0A0, +0xD9 call 0x9DCB80, +0x20 lea of wrapper 0x9DE740, +7 jmp to 0x9CF980, then +0x45D (the same early chain the existing ID 5246 uses).",
     "checked_builds": [
      "1.0.0.3663",
@@ -371838,6 +372081,10 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "E8 ?? ?? ?? ?? 48 8B 4F 68 C5 F8 28 CE 48 8B 89 88 00 00 00 E8 ?? ?? ?? ?? 4D 8B C4",
+     "ops": []
+    },
     {
      "pattern": "E8 ?? ?? ?? ?? 48 8B 4F 68 C5 F8 28 CE 48 8B 89 88 00 00 00 E8 ?? ?? ?? ?? 4D 8B C5",
      "ops": []
@@ -371898,10 +372145,10 @@
      "value": "0xA0DEAD",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xA2908D",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -377444,13 +377691,13 @@
    "kind": "code",
    "area": "mod_gaps",
    "retired": false,
-   "description": "The `je 0x6760E5` after `cmp byte ptr [rbp+0x67],0` at +0x310 of the slot-33 helper 0x675CE0 (RCX = component, [component+8] = owner, [component+0x160] = request record, record byte +8 == 4 means empty). Taken: normal dispatch (descriptor mode 0 -> ID 1112, mode 1 -> 0x677EC0); not taken: falls to the reset path that clears the record and calls 0x698710. Not established: the flag's meaning. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): moved on 1.0.0.3840; the old fixed offset (+0x310) lands inside an instruction there.",
+   "description": "The `je 0x6760E5` after `cmp byte ptr [rbp+0x67],0` at +0x310 of the slot-33 helper 0x675CE0 (RCX = component, [component+8] = owner, [component+0x160] = request record, record byte +8 == 4 means empty). Taken: normal dispatch (descriptor mode 0 -> ID 1112, mode 1 -> 0x677EC0); not taken: falls to the reset path that clears the record and calls 0x698710. Not established: the flag's meaning. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): moved on 1.0.0.3840; the old fixed offset (+0x310) lands inside an instruction there. je after cmp byte [rbp+0x67] moved; owner register is now R12",
    "credit": {
     "found_by": "mod",
     "unnamed": true
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "RTTI slot 33 -> call at +0x62 -> 0x675CE0 +0x310.",
     "checked_builds": [
      "1.0.0.3663",
@@ -377463,6 +377710,10 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "0F 84 ?? ?? ?? ?? 49 8B 44 24 08 48 8D 50 08 48 85 C0 BB 00 00 00 00 48 0F 44 D3 41 B0 01",
+     "ops": []
+    },
     {
      "pattern": "rtti .?AVClientRemoteCatchActorComponent@pa@@",
      "ops": [
@@ -377513,10 +377764,10 @@
      "value": "0x6AAB2A",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x6C3B73",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -377616,13 +377867,13 @@
    "kind": "code",
    "area": "mod_gaps",
    "retired": false,
-   "description": "The `call 0x676210` at +0x512 of 0x675CE0: the call to existing ID 1112 ClientRemoteCatchActorComponent::UpdateSpatialState with RCX = component (r13), RDX = stack descriptor (rbp-0x69); used when the descriptor mode byte is 0. It is the call SITE, not the callee, so ID 1112 does not cover it. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): moved on 1.0.0.3840; the old fixed offset (+0x512) lands elsewhere there.",
+   "description": "The `call 0x676210` at +0x512 of 0x675CE0: the call to existing ID 1112 ClientRemoteCatchActorComponent::UpdateSpatialState with RCX = component (r13), RDX = stack descriptor (rbp-0x69); used when the descriptor mode byte is 0. It is the call SITE, not the callee, so ID 1112 does not cover it. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): moved on 1.0.0.3840; the old fixed offset (+0x512) lands elsewhere there. call to the spatial state update moved",
    "credit": {
     "found_by": "mod",
     "unnamed": true
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "RTTI slot 33 -> call at +0x62 -> 0x675CE0 +0x512.",
     "checked_builds": [
      "1.0.0.3663",
@@ -377635,6 +377886,12 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "48 8D 55 ?? 49 8B CC E8 ?? ?? ?? ?? 48 81 C4",
+     "ops": [
+      "add 0x7"
+     ]
+    },
     {
      "pattern": "rtti .?AVClientRemoteCatchActorComponent@pa@@",
      "ops": [
@@ -377685,10 +377942,10 @@
      "value": "0x6AAD23",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x6C3D70",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -377699,13 +377956,13 @@
    "kind": "code",
    "area": "mod_gaps",
    "retired": false,
-   "description": "The `call 0x3D7E2F0` (existing ID 2299 PhysicsQuery::ShapeBufferQuery) at +0x526 of 0x677EC0, the mode-1 handler called from 0x675CE0 at +0x504. At the call RCX = [rcx+0x10] (world object), RDX = rbp+0x60 (query), R8B = 4, R9 = rbp-0x80; on AL != 0 the code walks 0x58-byte hit records ([rbp+0x110], count [rbp+0x118]). A call SITE of ID 2299, not ID 2299 itself. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. 1.0.0.3840: function body was reshuffled; offset from the function start moved, so the site is now found by a byte pattern inside the function.",
+   "description": "The `call 0x3D7E2F0` (existing ID 2299 PhysicsQuery::ShapeBufferQuery) at +0x526 of 0x677EC0, the mode-1 handler called from 0x675CE0 at +0x504. At the call RCX = [rcx+0x10] (world object), RDX = rbp+0x60 (query), R8B = 4, R9 = rbp-0x80; on AL != 0 the code walks 0x58-byte hit records ([rbp+0x110], count [rbp+0x118]). A call SITE of ID 2299, not ID 2299 itself. Used by Super Axiom Force (Updated) (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. 1.0.0.3840: function body was reshuffled; offset from the function start moved, so the site is now found by a byte pattern inside the function. shape query call moved with its function",
    "credit": {
     "found_by": "mod",
     "unnamed": true
    },
    "game_code": {
-    "signature": 1,
+    "signature": 2,
     "how": "RTTI slot 33 -> call at +0x62 -> 0x675CE0 -> call at +0x504 -> 0x677EC0 +0x526.",
     "checked_builds": [
      "1.0.0.3663",
@@ -377718,6 +377975,10 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 4C 8B AD ?? ?? ?? ?? 8B 85",
+     "ops": []
+    },
     {
      "pattern": "rtti .?AVClientRemoteCatchActorComponent@pa@@",
      "ops": [
@@ -377772,10 +378033,10 @@
      "value": "0x6ACF36",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x6C5F96",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -380891,13 +381152,13 @@
    "kind": "code",
    "area": "mod_gaps",
    "retired": false,
-   "description": "A 5-byte 'jmp rel32' entry stub (no exception-table function) that pa::ClientFrameEventSetRagdollPreset::Slot1 (ID 4057) calls at +0x59F on both builds (call at 0x7CA4FF on 3732, 0x7C9DDF on 3663). It jumps to the real function at 0x994B0D0 (3663: 0x9C0BFE0); the same function is also called directly from 0x9ABCDA0+0x158 (3663: 0x9DD1E60+0x149). At the call: rcx=[[ctx+0x40]+0xE0] (an object whose [rcx+0x18]->+0x130 is a sub-object), edx=new value, r9=pointer to a local record (passed as r8 to the inner call). Returns al=1 and stores edx at [rcx+0x50] on success; al=0 and [rcx+0x50] left at a sentinel (-1 on 3663, an obfuscated constant on 3732) on failure. On 3732 the function body is in obfuscated protector-style code with a dead tail. Not established: what [rcx+0x50] means (a ragdoll preset index is likely but not shown), thread, safe call. Used by Ragdoll on Command (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+   "description": "A 5-byte 'jmp rel32' entry stub (no exception-table function) that pa::ClientFrameEventSetRagdollPreset::Slot1 (ID 4057) calls at +0x59F on both builds (call at 0x7CA4FF on 3732, 0x7C9DDF on 3663). It jumps to the real function at 0x994B0D0 (3663: 0x9C0BFE0); the same function is also called directly from 0x9ABCDA0+0x158 (3663: 0x9DD1E60+0x149). At the call: rcx=[[ctx+0x40]+0xE0] (an object whose [rcx+0x18]->+0x130 is a sub-object), edx=new value, r9=pointer to a local record (passed as r8 to the inner call). Returns al=1 and stores edx at [rcx+0x50] on success; al=0 and [rcx+0x50] left at a sentinel (-1 on 3663, an obfuscated constant on 3732) on failure. On 3732 the function body is in obfuscated protector-style code with a dead tail. Not established: what [rcx+0x50] means (a ragdoll preset index is likely but not shown), thread, safe call. Used by Ragdoll on Command (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. stub call site in slot 1 moved",
    "credit": {
     "found_by": "mod",
     "unnamed": true
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "RTTI vtable .?AVClientFrameEventSetRagdollPreset@pa@@ slot 1 (ID 4057), +0x59F, expect call, follow the rel32 to the stub (expect E9).",
     "checked_builds": [
      "1.0.0.3663",
@@ -380910,6 +381171,12 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "E8 ?? ?? ?? ?? 45 84 F6 0F 84 ?? ?? ?? ?? 48 8B 47 68",
+     "ops": [
+      "rip 1 5"
+     ]
+    },
     {
      "pattern": "rtti .?AVClientFrameEventSetRagdollPreset@pa@@",
      "ops": [
@@ -380947,10 +381214,10 @@
      "value": "0xBFAA20",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xC1A3C0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -387660,13 +387927,13 @@
    "kind": "function",
    "area": "mod_gaps",
    "retired": false,
-   "description": "Function start (exception table) and instruction start. rcx=pa::ClientActorManager (uses [rcx+0x50]=ControlledActor (ID 194), [rcx+0x148]=actor pointer array, [rcx+0x3B0]=a time value), edx=phase number, r8=extra argument forwarded to 0x5E0020. The byte flag at 0x7195048 (3663: 0x718EEF8) selects the mode: when 0, the phase indexes the actor array directly ([rcx+0x148]+edx*8); when non-zero, phases 0..3 act on the controlled actor ([rcx+0x50]) and phase>=4 indexes the array with phase-4. On the actor it calls component update helpers on the component block [actor+0x68]: phase 0 (+0x1B0,+0x90,+0x78,+0x88), 1 (+0x120,+0x158), 2 (+0x168,+0xB8 and 0x5E0020), 3 (+0xF8). Then it calls actor vfunc +8 and, if that returns true, atomically sets byte [actor+0x4B] 0->1 and calls actor vfunc +0x10. Not established: the meaning of each phase; the thread it runs on (it is a per-phase job body, see anchor). Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+   "description": "Function start (exception table) and instruction start. rcx=pa::ClientActorManager (uses [rcx+0x50]=ControlledActor (ID 194), [rcx+0x148]=actor pointer array, [rcx+0x3B0]=a time value), edx=phase number, r8=extra argument forwarded to 0x5E0020. The byte flag at 0x7195048 (3663: 0x718EEF8) selects the mode: when 0, the phase indexes the actor array directly ([rcx+0x148]+edx*8); when non-zero, phases 0..3 act on the controlled actor ([rcx+0x50]) and phase>=4 indexes the array with phase-4. On the actor it calls component update helpers on the component block [actor+0x68]: phase 0 (+0x1B0,+0x90,+0x78,+0x88), 1 (+0x120,+0x158), 2 (+0x168,+0xB8 and 0x5E0020), 3 (+0xF8). Then it calls actor vfunc +8 and, if that returns true, atomically sets byte [actor+0x4B] 0->1 and calls actor vfunc +0x10. Not established: the meaning of each phase; the thread it runs on (it is a per-phase job body, see anchor). Used by Super Axiom Force (Updated) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. moved on 1.0.0.3999",
    "credit": {
     "found_by": "mod",
     "unnamed": true
    },
    "game_code": {
-    "signature": 1,
+    "signature": 2,
     "how": "Not in any vtable; found by its own prologue plus the 'cmp byte [flag],0 / je / cmp r14d,4 / jae' phase dispatch (unique on both builds).",
     "checked_builds": [
      "1.0.0.3663",
@@ -387679,6 +387946,10 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 08 4C 89 40 18 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC ?? ?? ?? ?? C5 F8 29 70 B8 4D 8B E0",
+     "ops": []
+    },
     {
      "pattern": "48 89 5C 24 ?? 4C 89 44 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC ?? C5 F8 29 74 24 ?? 4D 8B E8",
      "ops": []
@@ -387737,10 +388008,10 @@
      "value": "0xA0DA50",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xA28C30",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -397706,13 +397977,13 @@
    "kind": "function",
    "area": "mod_gaps",
    "retired": false,
-   "description": "Function start; slot 5 (+0x28) of the pa::ClientActorManager vtable (ID 82; 3732 vtable 0x59C7A08, 3663 0x59C2760). Win64: rcx=ClientActorManager, rdx=Scope* output (0x20 bytes: +0 vptr, +8 actor pointer, +0x10 valid byte, +0x11 mode, +0x18 state), r8d=u32 actor key, r9=a fourth argument passed on to the lock object's vfunc +0x18. Returns rdx. Same shape as slot 4 = FindActorScope (ID 304) and slot 2 (ID 5982): when the key is 0 or (key & 0x30000000)==0x10000000 it writes an EMPTY scope; otherwise it takes the manager lock object at [rcx+0x10] (vfunc +0x18 acquire, +0x20 release), looks the actor up with 0x140535BF0([rcx+8], key) and, if it exists with (actor+0x5E & 0x10), stores it at +8 with valid = actor vfunc +0xC0(4,0x10); else an empty scope. Not established: how it differs from slots 2 and 4, thread, lifetime. 117 callers on both builds. Used by Witch companions with magic (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+   "description": "Function start; slot 5 (+0x28) of the pa::ClientActorManager vtable (ID 82; 3732 vtable 0x59C7A08, 3663 0x59C2760). Win64: rcx=ClientActorManager, rdx=Scope* output (0x20 bytes: +0 vptr, +8 actor pointer, +0x10 valid byte, +0x11 mode, +0x18 state), r8d=u32 actor key, r9=a fourth argument passed on to the lock object's vfunc +0x18. Returns rdx. Same shape as slot 4 = FindActorScope (ID 304) and slot 2 (ID 5982): when the key is 0 or (key & 0x30000000)==0x10000000 it writes an EMPTY scope; otherwise it takes the manager lock object at [rcx+0x10] (vfunc +0x18 acquire, +0x20 release), looks the actor up with 0x140535BF0([rcx+8], key) and, if it exists with (actor+0x5E & 0x10), stores it at +8 with valid = actor vfunc +0xC0(4,0x10); else an empty scope. Not established: how it differs from slots 2 and 4, thread, lifetime. 117 callers on both builds. Used by Witch companions with magic (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. moved on 1.0.0.3999",
    "credit": {
     "found_by": "mod",
     "unnamed": true
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "RTTI class ClientActorManager, vtable slot 5 (+0x28).",
     "checked_builds": [
      "1.0.0.3663",
@@ -397725,6 +397996,13 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "44 8B C3 48 8D 55 ?? 48 8B 0D ?? ?? ?? ?? 48 8B 49 30 E8 ?? ?? ?? ?? 48 8B D8 48 8B 4D ?? 48 8B 41 10",
+     "ops": [
+      "add 0x12",
+      "rip 1 5"
+     ]
+    },
     {
      "pattern": "rtti .?AVClientActorManager@pa@@",
      "ops": [
@@ -397759,10 +398037,10 @@
      "value": "0xA06520",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xA21710",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -402515,12 +402793,12 @@
    "kind": "data",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "Address of the static PhysicsWorld wrapper object (with vtable at 0x61B0640 on 1.0.0.3850). Use the address directly as the this pointer (rcx) for PhysicsWorld vtable calls after verifying PhysicsWorld::Manager (ID 6199) and [mgr+0x60] are non-null. Each vtable slot (+0x008 setGravity, +0x0C0 applyBodyLinearImpulse, +0x0C8 applyBodyAngularImpulse, +0x100 setBodyLinearDamping, +0x108 setBodyAngularDamping, +0x110 setBodyGravityFactor) acquires TLS hknpWorldWriteLock internally and dispatches to Havok. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+   "description": "Address of the static PhysicsWorld wrapper object (with vtable at 0x61B0640 on 1.0.0.3850). Use the address directly as the this pointer (rcx) for PhysicsWorld vtable calls after verifying PhysicsWorld::Manager (ID 6199) and [mgr+0x60] are non-null. Each vtable slot (+0x008 setGravity, +0x0C0 applyBodyLinearImpulse, +0x0C8 applyBodyAngularImpulse, +0x100 setBodyLinearDamping, +0x108 setBodyAngularDamping, +0x110 setBodyGravityFactor) acquires TLS hknpWorldWriteLock internally and dispatches to Havok. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. PhysicsWorld wrapper object moved to 0x6EB8178 on 1.0.0.3999.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Static PhysicsWorld object loaded via RIP-relative LEA at 0x38EC824 before acquiring the world scope and calling setBodyActivationControl (vtable +0x178).",
     "checked_builds": [
      "1.0.0.3850"
@@ -402532,6 +402810,12 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 44 24 ?? C6 44 24 ?? 00 C7 44 24 ?? 00 00 00 00 33 D2 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 90 4D 8B C5",
+     "ops": [
+      "rip 3 7"
+     ]
+    },
     {
      "pattern": "48 8B 9E B0 03 00 00 48 8D 05 ?? ?? ?? ?? 48 89 44 24 20 C6 44 24 28 00 C7 44 24 2C 00 00 00 00 33 D2 48 8D 4C 24 20 E8",
      "ops": [
@@ -402557,10 +402841,10 @@
      "value": "0x70BE190",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x6EB8178",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -402626,12 +402910,12 @@
    "kind": "function",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "Relocated body of AttackImpulse::GetRequiredBreakLevel (target of 5-byte jmp stub 0x1A93230 on 1.0.0.3850), called by AttackImpulse::IsLevelBreakable (ID 3280) and its three destruction test callers (0x8D917D, 0x8D92FC, 0x25A60E1). ABI: uint8_t __fastcall(std::uintptr_t obj_rcx). Returns the required attack impulse level (1..10 for breakable objects, 0xB = 11 when non-breakable). Clean standard prolog suitable for FunctionHook. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+   "description": "Relocated body of AttackImpulse::GetRequiredBreakLevel (target of 5-byte jmp stub 0x1A93230 on 1.0.0.3850), called by AttackImpulse::IsLevelBreakable (ID 3280) and its three destruction test callers (0x8D917D, 0x8D92FC, 0x25A60E1). ABI: uint8_t __fastcall(std::uintptr_t obj_rcx). Returns the required attack impulse level (1..10 for breakable objects, 0xB = 11 when non-breakable). Clean standard prolog suitable for FunctionHook. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. moved on 1.0.0.3999",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Relocated function targeted by the 5-byte jmp stub 0x1A93230 invoked at +0x3E inside AttackImpulse::IsLevelBreakable (ID 3280).",
     "checked_builds": [
      "1.0.0.3850"
@@ -402643,6 +402927,10 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 80 B9 DB 01 00 00 00",
+     "ops": []
+    },
     {
      "pattern": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 80 B9 DB 01 00 00 00 48 89 CF BE FB 01 00 00 74 3A 65 48 8B 04 25 58 00 00 00 48 8D 9F 18 01 00 00",
      "ops": []
@@ -402665,10 +402953,10 @@
      "value": "0xBCB97B0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xB6FC0E0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -402679,12 +402967,12 @@
    "kind": "function",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "Client override of StatusActorComponent death notification slot +0x300, called by CommonStatusActorComponent::HandleDead (ID 386) after setting dead flag [rcx+0x293]=1. ABI: void __fastcall(std::uintptr_t status_comp_rcx, std::uintptr_t source_actor_rdx, uint64_t time_r8, uint8_t reason_r9b, uint8_t flag_a_stack20). Acquires actor write lock, updates ragdoll dead collision layer via ClientRagdollSubComp (0xBFB450), and releases the write lock. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+   "description": "Client override of StatusActorComponent death notification slot +0x300, called by CommonStatusActorComponent::HandleDead (ID 386) after setting dead flag [rcx+0x293]=1. ABI: void __fastcall(std::uintptr_t status_comp_rcx, std::uintptr_t source_actor_rdx, uint64_t time_r8, uint8_t reason_r9b, uint8_t flag_a_stack20). Acquires actor write lock, updates ragdoll dead collision layer via ClientRagdollSubComp (0xBFB450), and releases the write lock. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. moved on 1.0.0.3999",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Vtable slot +0x300 of RTTI-identified pa::ClientStatusActorComponent, called by CommonStatusActorComponent::HandleDead (ID 386) after setting dead byte +0x293.",
     "checked_builds": [
      "1.0.0.3850"
@@ -402696,6 +402984,10 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "48 89 5C 24 ?? 44 88 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 41 0F B6 F9",
+     "ops": []
+    },
     {
      "pattern": "rtti .?AVClientStatusActorComponent@pa@@",
      "ops": [
@@ -402721,10 +403013,10 @@
      "value": "0x74B520",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x765EC0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -402735,12 +403027,12 @@
    "kind": "function",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "ActionChart frame-event executor slot 1 (+0x08) of pa::ClientFrameEventTimeScale (5-byte jmp stub to 0x939B6B0 on 1.0.0.3850). ABI: uint32_t* __fastcall(void* self_rcx, uint32_t* out_err_rdx, void* event_wrap_r8, void* ctx_r9, void* actor_ctx_stack20). Dereferencing [actor_ctx] yields the owning Actor*. Setting *out_err = 0 and returning out_err without calling original suppresses the time-scale frame event cleanly. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+   "description": "ActionChart frame-event executor slot 1 (+0x08) of pa::ClientFrameEventTimeScale (5-byte jmp stub to 0x939B6B0 on 1.0.0.3850). ABI: uint32_t* __fastcall(void* self_rcx, uint32_t* out_err_rdx, void* event_wrap_r8, void* ctx_r9, void* actor_ctx_stack20). Dereferencing [actor_ctx] yields the owning Actor*. Setting *out_err = 0 and returning out_err without calling original suppresses the time-scale frame event cleanly. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 the RTTI names are gone. The first signature finds the class's constructor by its type tag (mov dword [rcx+0xC], tag), follows the vtable it stores and reads slot 1. Other frame-event classes share the tag, so it picks the Nth such constructor in address order (`index`): a patch that adds a constructor with the same tag ahead of it would return another class's stub, so re-check this value on every patch (PF-120). Three independent runs agreed on the 1.0.0.3999 value; the slot-1 body matches 1.0.0.3850's.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventTimeScale.",
     "checked_builds": [
      "1.0.0.3850"
@@ -402752,6 +403044,15 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "C7 41 0C 20 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 41 10 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 10 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 10",
+     "ops": [
+      "add 0x27",
+      "rip 3 7",
+      "ptr 0x08"
+     ],
+     "index": 6
+    },
     {
      "pattern": "rtti .?AVClientFrameEventTimeScale@pa@@",
      "ops": [
@@ -402777,10 +403078,10 @@
      "value": "0x808AE0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x8239F0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -402851,12 +403152,12 @@
    "kind": "function",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "ActionChart frame-event executor slot 1 (+0x08) of pa::ClientFrameEventGamePlayCameraEffect (5-byte jmp stub to 0x9380370 on 1.0.0.3850). ABI: uint32_t* __fastcall(void* self_rcx, uint32_t* out_err_rdx, void* event_wrap_r8, void* ctx_r9, void* actor_ctx_stack20). Dereferencing [actor_ctx] yields the owning Actor*. Setting *out_err = 0 and returning out_err suppresses the gameplay camera effect cleanly. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+   "description": "ActionChart frame-event executor slot 1 (+0x08) of pa::ClientFrameEventGamePlayCameraEffect (5-byte jmp stub to 0x9380370 on 1.0.0.3850). ABI: uint32_t* __fastcall(void* self_rcx, uint32_t* out_err_rdx, void* event_wrap_r8, void* ctx_r9, void* actor_ctx_stack20). Dereferencing [actor_ctx] yields the owning Actor*. Setting *out_err = 0 and returning out_err suppresses the gameplay camera effect cleanly. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 the RTTI names are gone. The first signature finds the class's constructor by its type tag (mov dword [rcx+0xC], tag), follows the vtable it stores and reads slot 1. Other frame-event classes share the tag, so it picks the Nth such constructor in address order (`index`): a patch that adds a constructor with the same tag ahead of it would return another class's stub, so re-check this value on every patch (PF-120). Three independent runs agreed on the 1.0.0.3999 value; the slot-1 body matches 1.0.0.3850's.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventGamePlayCameraEffect.",
     "checked_builds": [
      "1.0.0.3850"
@@ -402868,6 +403169,15 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "C7 41 0C 3C 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 41 10 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 10 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 10",
+     "ops": [
+      "add 0x27",
+      "rip 3 7",
+      "ptr 0x08"
+     ],
+     "index": 1
+    },
     {
      "pattern": "rtti .?AVClientFrameEventGamePlayCameraEffect@pa@@",
      "ops": [
@@ -402893,10 +403203,10 @@
      "value": "0x8019F0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x81CA70",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -402907,12 +403217,12 @@
    "kind": "data",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "Address of the global pointer variable holding the CharacterStaticStatus lookup table. Dereference once (std::uintptr_t table = *(std::uintptr_t*)addr) and pass in rcx to CharacterStaticStatus::Lookup (ID 6206) with uint16_t character_id from [status_comp + 0x30]. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+   "description": "Address of the global pointer variable holding the CharacterStaticStatus lookup table. Dereference once (std::uintptr_t table = *(std::uintptr_t*)addr) and pass in rcx to CharacterStaticStatus::Lookup (ID 6206) with uint16_t character_id from [status_comp + 0x30]. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 the table global is still the CharacterInfoManager global (same value as ID 52, as on 1.0.0.3850).",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Global pointer loaded at +0x137 inside RTTI-anchored ConditionData_CheckBossBattle::Evaluate (vtable +0xA8) before calling CharacterStaticStatus::Lookup.",
     "checked_builds": [
      "1.0.0.3850"
@@ -402924,6 +403234,12 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "48 8B 0D ?? ?? ?? ?? 48 8B 50 68 48 8B 42 20 0F B7 50 30 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 38 59 53",
+     "ops": [
+      "rip 3 7"
+     ]
+    },
     {
      "pattern": "rtti .?AVConditionData_CheckBossBattle@pa@@",
      "ops": [
@@ -402951,10 +403267,10 @@
      "value": "0x73F20F8",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x70A7050",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -403030,12 +403346,12 @@
    "kind": "vtable",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "Primary RTTI vtable of pa::ServerStatusActorComponent. Used to identify whether a StatusComponent belongs to a server actor or a client actor mirror inside StatusComponent::ApplyHpDelta (ID 385). Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+   "description": "Primary RTTI vtable of pa::ServerStatusActorComponent. Used to identify whether a StatusComponent belongs to a server actor or a client actor mirror inside StatusComponent::ApplyHpDelta (ID 385). Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. moved on 1.0.0.3999",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Primary RTTI vtable of pa::ServerStatusActorComponent.",
     "checked_builds": [
      "1.0.0.3850"
@@ -403047,6 +403363,12 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C6 83 62 04 00 00 00",
+     "ops": [
+      "rip 2 6"
+     ]
+    },
     {
      "pattern": "rtti .?AVServerStatusActorComponent@pa@@",
      "ops": []
@@ -403069,10 +403391,10 @@
      "value": "0x60F4EC0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x60DAFA8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -403251,12 +403573,12 @@
    "kind": "function",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "Transitions a living server actor into CommonFalling (param[+0x05]==0) or CommonCliffFall (param[+0x05]==1) using native dynamic ragdoll simulation and AI stand-up recovery. ABI: uint8_t __fastcall(std::uintptr_t comp_rcx, const void* fall_param_38_rdx). Acquires the server actor lock internally; safe only when the caller does not already hold that actor lock. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+   "description": "Transitions a living server actor into CommonFalling (param[+0x05]==0) or CommonCliffFall (param[+0x05]==1) using native dynamic ragdoll simulation and AI stand-up recovery. ABI: uint8_t __fastcall(std::uintptr_t comp_rcx, const void* fall_param_38_rdx). Acquires the server actor lock internally; safe only when the caller does not already hold that actor lock. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. moved on 1.0.0.3999",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Direct call at +0x15 inside RTTI-anchored ServerTransformSyncActorComponent::RequestFall (vtable +0x200).",
     "checked_builds": [
      "1.0.0.3850"
@@ -403268,6 +403590,10 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 08 48 89 70 10 55 57 41 56 48 8D A8 48 FF FF FF 48 81 EC ?? ?? ?? ?? C5 F8 29 70 D8 C5 F8 29 78 C8",
+     "ops": []
+    },
     {
      "pattern": "rtti .?AVServerTransformSyncActorComponent@pa@@",
      "ops": [
@@ -403295,10 +403621,10 @@
      "value": "0x3025EB0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x3042A60",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -403309,12 +403635,12 @@
    "kind": "function",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "Client-side RequestFall virtual slot +0x200 of pa::ClientTransformSyncActorComponent (5-byte jmp stub to 0x9BE1190 on 1.0.0.3850). ABI: uint8_t __fastcall(std::uintptr_t comp_rcx, const void* fall_param_38_rdx). Acquires actor write lock, checks already-falling flag ([comps+0x58]+0x4CE), copies the 0x38-byte FallParam into [comp+0x518], sets pending byte [comp+0x51C]=1, and calls actor->vtable[+0x1B0](actor, 0, 1) to send TrocTrProcessFallReq to the local server. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+   "description": "Client-side RequestFall virtual slot +0x200 of pa::ClientTransformSyncActorComponent (5-byte jmp stub to 0x9BE1190 on 1.0.0.3850). ABI: uint8_t __fastcall(std::uintptr_t comp_rcx, const void* fall_param_38_rdx). Acquires actor write lock, checks already-falling flag ([comps+0x58]+0x4CE), copies the 0x38-byte FallParam into [comp+0x518], sets pending byte [comp+0x51C]=1, and calls actor->vtable[+0x1B0](actor, 0, 1) to send TrocTrProcessFallReq to the local server. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 RTTI names are gone; slot +0x200 is the jmp stub 0xB9E970 (to 0x978B8B0).",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Vtable slot +0x200 of RTTI-identified pa::ClientTransformSyncActorComponent.",
     "checked_builds": [
      "1.0.0.3850"
@@ -403326,6 +403652,15 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "48 89 5C 24 10 48 89 4C 24 08 57 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 31 FF 48 89 BB 10 05 00 00 48 89 BB 18 05 00 00 C7 83 20 05 00 00 00 00 00 FF",
+     "ops": [
+      "add 0x18",
+      "expect 48 8D 05",
+      "rip 3 7",
+      "ptr 0x200"
+     ]
+    },
     {
      "pattern": "rtti .?AVClientTransformSyncActorComponent@pa@@",
      "ops": [
@@ -403351,10 +403686,10 @@
      "value": "0xB7F410",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xB9E970",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -403365,12 +403700,12 @@
    "kind": "function",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "Releases a reference-counted actor scope handle returned by ServerActorManager::FindCharacterScope (ID 339) or ClientActorManager lookups. ABI: void __fastcall(void* actor_scope_rcx). Must be called to avoid leaking actor scope references after reading or dispatching onto a scoped actor. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. Same function as ClientActorScope::Release (305).",
+   "description": "Releases a reference-counted actor scope handle returned by ServerActorManager::FindCharacterScope (ID 339) or ClientActorManager lookups. ABI: void __fastcall(void* actor_scope_rcx). Must be called to avoid leaking actor scope references after reading or dispatching onto a scoped actor. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. Same function as ClientActorScope::Release (305). Moved to 0x170F170 on 1.0.0.3999; still the same function as ID 305.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Scope cleanup call at +0x340 inside RTTI-anchored TrocTrProcessFallReq::Execute (vtable +0x10) releasing the FindCharacterScope output.",
     "checked_builds": [
      "1.0.0.3850"
@@ -403382,6 +403717,10 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B F1 80 79 10 00 74 ?? 48 8B 79 08 80 79 11 00 75 ??",
+     "ops": []
+    },
     {
      "pattern": "rtti .?AVTrocTrProcessFallReq@pa@@",
      "ops": [
@@ -403409,10 +403748,10 @@
      "value": "0x16E3A50",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x170F170",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -403814,12 +404153,12 @@
    "kind": "vtable",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "Primary virtual function table of pa::FieldAttacherForActor, placed at offset +0x00 of a 0x18-byte field-attacher scope wrapper (+0x08 owner actor pointer, +0x10 held flag) passed as the 3rd argument (R8) to Unclassified::SpawnActorFromServerEvent (ID 5825). Resolved from MSVC RTTI. Checked offline by RTTI on 1.0.0.3850 (2026-12-04); not checked in game.",
+   "description": "Primary virtual function table of pa::FieldAttacherForActor, placed at offset +0x00 of a 0x18-byte field-attacher scope wrapper (+0x08 owner actor pointer, +0x10 held flag) passed as the 3rd argument (R8) to Unclassified::SpawnActorFromServerEvent (ID 5825). Resolved from MSVC RTTI. Checked offline by RTTI on 1.0.0.3850 (2026-12-04); not checked in game. Vtable moved to 0x5EDF598 on 1.0.0.3999; MSVC RTTI names are no longer present, so the signature anchors on code.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Primary RTTI vtable for pa::FieldAttacherForActor (.?AVFieldAttacherForActor@pa@@).",
     "checked_builds": [
      "1.0.0.3850"
@@ -403831,6 +404170,14 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "F7 83 38 02 00 00 FF FF FF 1F 41 0F 95 C4 48 8B 4C 24 ?? 48 8B 01 B2 01 FF 50 20 90",
+     "ops": [
+      "add 0x1C",
+      "expect 48 8D 05",
+      "rip 3 7"
+     ]
+    },
     {
      "pattern": "rtti .?AVFieldAttacherForActor@pa@@",
      "ops": []
@@ -403853,10 +404200,10 @@
      "value": "0x5ED9A00",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5EDF598",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -403867,12 +404214,12 @@
    "kind": "vtable",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "Primary virtual function table of pa::ServerTransformSyncActorComponent stored at [actor_components + ActorComponents::TransformSync]. Used to validate server transform components before calling ServerTransformSyncActorComponent::Teleport (ID 6223). Resolved from MSVC RTTI. Checked offline by RTTI on 1.0.0.3850 (2026-12-04); not checked in game.",
+   "description": "Primary virtual function table of pa::ServerTransformSyncActorComponent stored at [actor_components + ActorComponents::TransformSync]. Used to validate server transform components before calling ServerTransformSyncActorComponent::Teleport (ID 6223). Resolved from MSVC RTTI. Checked offline by RTTI on 1.0.0.3850 (2026-12-04); not checked in game. Vtable moved to 0x60E4BE8 on 1.0.0.3999; RTTI names are no longer present, anchored on the constructor.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Primary RTTI vtable for pa::ServerTransformSyncActorComponent (.?AVServerTransformSyncActorComponent@pa@@).",
     "checked_builds": [
      "1.0.0.3850"
@@ -403884,6 +404231,14 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 45 31 C0 4C 89 83 10 05 00 00 48 8D 93 18 05 00 00",
+     "ops": [
+      "add 0x13",
+      "expect 48 8D 05",
+      "rip 3 7"
+     ]
+    },
     {
      "pattern": "rtti .?AVServerTransformSyncActorComponent@pa@@",
      "ops": []
@@ -403906,10 +404261,10 @@
      "value": "0x61015F0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x60E4BE8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -404199,12 +404554,12 @@
    "kind": "function",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "Win64 function entry registering a newly created Havok destruction debris rigid body handle (ABI: void __fastcall(void* unused_rcx, const uint64_t* body_handle_ptr_rdx)). Invoked via helper 0x3BFDA90 from all four destruction debris-spawning loops (0x3BFC4CE, 0x3C00275, 0x3C02BF4, 0x3C04E34) right after PhysicsWorld::addBodies (vt+0x078). Reads the 64-bit Havok body handle at [rdx] and calls vtable slot +0x410 on the destruction physics singleton. Clean standard prolog suitable for FunctionHook. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+   "description": "Win64 function entry registering a newly created Havok destruction debris rigid body handle (ABI: void __fastcall(void* unused_rcx, const uint64_t* body_handle_ptr_rdx)). Invoked via helper 0x3BFDA90 from all four destruction debris-spawning loops (0x3BFC4CE, 0x3C00275, 0x3C02BF4, 0x3C04E34) right after PhysicsWorld::addBodies (vt+0x078). Reads the 64-bit Havok body handle at [rdx] and calls vtable slot +0x410 on the destruction physics singleton. Clean standard prolog suitable for FunctionHook. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 the function calls vtable slot +0x418 (was +0x410) on the destruction physics singleton.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Entry prolog of the debris body registration callback called via 0x3BFDA90 from all four destruction debris spawn loops (0x3BFC4CE, 0x3C00275, 0x3C02BF4, 0x3C04E34) immediately after PhysicsWorld::addBodies (vt+0x078).",
     "checked_builds": [
      "1.0.0.3850"
@@ -404217,6 +404572,10 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 89 D7 48 8B 0D ?? ?? ?? ?? 48 8B 01 45 31 C0 48 8B 12 FF 90 ?? 04 00 00",
+     "ops": []
+    },
     {
      "pattern": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 70 48 89 D7 48 8B 0D ?? ?? ?? ?? 48 8B 01 45 31 C0 48 8B 12 FF 90 10 04 00 00",
      "ops": []
@@ -404239,10 +404598,10 @@
      "value": "0x11175670",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x10995F20",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -405639,12 +405998,12 @@
    "kind": "function",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "Server-side per-target hit-effect applier called exclusively by ServerAttackActorComponent::PostProcessTargets (ID 380). ABI: void __fastcall(void* srvAtk_rcx, void* ctx_rdx, void* hitEntry_r8, void* outFlags_r9). Reads hitEntry+0x08 (target Actor*) and hitEntry+0x1C0 (effect_flags: 0x02 hitstop, 0x04 pushback, 0x10 yaw-snap). Masking [r8+0x1C0] before original and restoring after cleanly suppresses server-replicated yaw-snap/pushback/hitstop. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+   "description": "Server-side per-target hit-effect applier called exclusively by ServerAttackActorComponent::PostProcessTargets (ID 380). ABI: void __fastcall(void* srvAtk_rcx, void* ctx_rdx, void* hitEntry_r8, void* outFlags_r9). Reads hitEntry+0x08 (target Actor*) and hitEntry+0x1C0 (effect_flags: 0x02 hitstop, 0x04 pushback, 0x10 yaw-snap). Masking [r8+0x1C0] before original and restoring after cleanly suppresses server-replicated yaw-snap/pushback/hitstop. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. Layout changed on 1.0.0.3999: hitEntry effect_flags are at +0x1E4 (was +0x1C0), same bits 0x02/0x04/0x10; the entry target flag test is at +0x1FC (was +0x1D8). RTTI names are no longer present.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Sole callee at +0x119 inside RTTI-anchored ServerAttackActorComponent::PostProcessTargets (vtable +0x240, ID 380) dispatching server hitstop, pushback, and yaw-snap.",
     "checked_builds": [
      "1.0.0.3850"
@@ -405657,6 +406016,10 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 10 48 89 48 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 68 A1 48 81 EC ?? ?? ?? ?? C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 C5 78 29 48 88 4D 8B E1",
+     "ops": []
+    },
     {
      "pattern": "C5 FA 7F 45 D0 C5 7A 11 45 E0 4C 8D 4D A0 4C 8B C3 48 8B D7 E8 ?? ?? ?? ?? 4C 8D 4D A0 4C 8B C3 48 8B D7 E8",
      "ops": [
@@ -405691,10 +406054,10 @@
      "value": "0x2CA61D0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x2CC30C0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -405827,12 +406190,12 @@
    "kind": "function",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "5-byte jmp entry stub (relocated body 0xBC273F0 on 1.0.0.3850; use resolve_jmp_stub when hooking) constructing a 32-byte PushbackRecord on hit. ABI: uint8_t __fastcall(void* actor_rcx, const float* dir3_rdx, float strength_xmm2, float scale_xmm3, void* ctx_s20, uint8_t flag_s28, void* outRec_s30). Scaling strength_xmm2 or scale_xmm3 scales generated pushback magnitude. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+   "description": "5-byte jmp entry stub (relocated body 0xBC273F0 on 1.0.0.3850; use resolve_jmp_stub when hooking) constructing a 32-byte PushbackRecord on hit. ABI: uint8_t __fastcall(void* actor_rcx, const float* dir3_rdx, float strength_xmm2, float scale_xmm3, void* ctx_s20, uint8_t flag_s28, void* outRec_s30). Scaling strength_xmm2 or scale_xmm3 scales generated pushback magnitude. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. Entry stub at 0x1A9E1D0 on 1.0.0.3999 (jmp to 0xB64E070).",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Callee of PostProcessTargetHitEffects (ID 6253) building PushbackRecord (+0x00 dir3, +0x10 start_ms, +0x18 init_vel, +0x1C mass_scale).",
     "checked_builds": [
      "1.0.0.3850"
@@ -405845,6 +406208,12 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? C5 FA 10 43 08 C5 FA 10 15",
+     "ops": [
+      "rip 1 5"
+     ]
+    },
     {
      "pattern": "48 8D 96 EC 01 00 00 48 8D 45 C7 48 89 44 24 30 41 0F B6 47 7D 88 44 24 28 48 89 7C 24 20 49 8B CE E8",
      "ops": [
@@ -405870,10 +406239,10 @@
      "value": "0x1A70B10",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x1A9E1D0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -405938,7 +406307,7 @@
    "kind": "function",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "Evaluates whether catcher_catch may initiate a synced catch/finisher/execution/assassination on target_actor. ABI: uint8_t __fastcall(void* catcherCatch_rcx, void* targetActor_rdx, uint32_t aiEventHash_r8d, float param_xmm3, uint32_t catchTagHash_s20, uint8_t singleTargetType_s28). Returning 0 cleanly falls through to normal attack damage without soft-locking Kliff (proven in 0x186B621..0x186B66C and 0x2CA989A..0x2CA98BE). Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+   "description": "Evaluates whether catcher_catch may initiate a synced catch/finisher/execution/assassination on target_actor. ABI: uint8_t __fastcall(void* catcherCatch_rcx, void* targetActor_rdx, uint32_t aiEventHash_r8d, float param_xmm3, uint32_t catchTagHash_s20, uint8_t singleTargetType_s28). Returning 0 cleanly falls through to normal attack damage without soft-locking Kliff (proven in 0x186B621..0x186B66C and 0x2CA989A..0x2CA98BE). Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. Moved to 0x23C5D20 on 1.0.0.3999; prologue changed (frame 0x1F0), existing call-site signature 0 gives it; RTTI names are no longer present.",
    "credit": {
     "found_by": "cdal"
    },
@@ -405985,10 +406354,10 @@
      "value": "0x23AA450",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x23C5D20",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -406245,12 +406614,12 @@
    "kind": "function",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "ActionChart frame-event executor slot 1 (+0x08) of pa::ClientFrameEventRotateCamera (5-byte jmp stub to 0x9388710 on 1.0.0.3850; use resolve_jmp_stub when hooking). Standard FrameEvent Slot1 ABI: uint32_t* __fastcall(void* self_rcx, uint32_t* outErr_rdx, void* eventWrap_r8, void* ctx_r9, void* actorCtx_s20). Setting *outErr = 0 and returning outErr suppresses forced camera rotation cleanly. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+   "description": "ActionChart frame-event executor slot 1 (+0x08) of pa::ClientFrameEventRotateCamera (5-byte jmp stub to 0x9388710 on 1.0.0.3850; use resolve_jmp_stub when hooking). Standard FrameEvent Slot1 ABI: uint32_t* __fastcall(void* self_rcx, uint32_t* outErr_rdx, void* eventWrap_r8, void* ctx_r9, void* actorCtx_s20). Setting *outErr = 0 and returning outErr suppresses forced camera rotation cleanly. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 the RTTI names are gone. The first signature finds the class's constructor by its type tag (mov dword [rcx+0xC], tag), follows the vtable it stores and reads slot 1. Other frame-event classes share the tag, so it picks the Nth such constructor in address order (`index`): a patch that adds a constructor with the same tag ahead of it would return another class's stub, so re-check this value on every patch (PF-120). Three independent runs agreed on the 1.0.0.3999 value; the slot-1 body matches 1.0.0.3850's.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventRotateCamera.",
     "checked_builds": [
      "1.0.0.3850"
@@ -406263,6 +406632,15 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "C7 41 0C 1C 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 41 10 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 10 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 10",
+     "ops": [
+      "add 0x27",
+      "rip 3 7",
+      "ptr 0x08"
+     ],
+     "index": 1
+    },
     {
      "pattern": "rtti .?AVClientFrameEventRotateCamera@pa@@",
      "ops": [
@@ -406288,10 +406666,10 @@
      "value": "0x802CB0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x81DD30",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -406426,12 +406804,12 @@
    "kind": "function",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "ActionChart frame-event executor slot 1 (+0x08) of pa::ClientFrameEventRotate (5-byte jmp stub to 0x9374930 on 1.0.0.3850; use resolve_jmp_stub when hooking). Standard FrameEvent Slot1 ABI: uint32_t* __fastcall(void* self_rcx, uint32_t* outErr_rdx, void* eventWrap_r8, void* ctx_r9, void* actorCtx_s20). Setting *outErr = 0 and returning outErr suppresses forced combat attack auto-rotation cleanly. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game.",
+   "description": "ActionChart frame-event executor slot 1 (+0x08) of pa::ClientFrameEventRotate (5-byte jmp stub to 0x9374930 on 1.0.0.3850; use resolve_jmp_stub when hooking). Standard FrameEvent Slot1 ABI: uint32_t* __fastcall(void* self_rcx, uint32_t* outErr_rdx, void* eventWrap_r8, void* ctx_r9, void* actorCtx_s20). Setting *outErr = 0 and returning outErr suppresses forced combat attack auto-rotation cleanly. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 the RTTI names are gone. The first signature finds the class's constructor by its type tag (mov dword [rcx+0xC], tag), follows the vtable it stores and reads slot 1. Other frame-event classes share the tag, so it picks the Nth such constructor in address order (`index`): a patch that adds a constructor with the same tag ahead of it would return another class's stub, so re-check this value on every patch (PF-120). Three independent runs agreed on the 1.0.0.3999 value; the slot-1 body matches 1.0.0.3850's.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
-    "signature": 0,
+    "signature": 1,
     "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventRotate.",
     "checked_builds": [
      "1.0.0.3850"
@@ -406444,6 +406822,15 @@
     ]
    },
    "signatures": [
+    {
+     "pattern": "C7 41 0C 3C 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 41 10 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 10 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 10",
+     "ops": [
+      "add 0x27",
+      "rip 3 7",
+      "ptr 0x08"
+     ],
+     "index": 0
+    },
     {
      "pattern": "rtti .?AVClientFrameEventRotate@pa@@",
      "ops": [
@@ -406469,10 +406856,10 @@
      "value": "0x7FAD20",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x815D50",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -409740,6 +410127,212 @@
    },
    "why_none": {
     "1.0.0.3999": "quarantined"
+   }
+  },
+  {
+   "id": 6322,
+   "name": "LoadingManager::QueueRequestOut",
+   "cpp": "cdal::ids::LoadingManager::QueueRequestOut",
+   "c": "CDAL_ID_LoadingManager_QueueRequestOut",
+   "kind": "function",
+   "area": "startup",
+   "retired": false,
+   "description": "Queues a loading stage transfer, with the three-argument contract of 1.0.0.3999 and later: u32* fn(LoadingManager* manager (RCX), u32* result_out (RDX), const Request* request (R8)); returns result_out. An early check can store a nonzero error code in *result_out and return without queuing. Otherwise it copies the request into the manager at the same offsets as LoadingManager::QueueRequest did (request byte +0x18 is the stage selector, rewritten 3 -> 4), and sets the progress byte, now at manager+0x254 (+0x24C on 1.0.0.3850). Replaces LoadingManager::QueueRequest (39), whose two-argument contract changed meaning on 1.0.0.3999 (PF-120). Found from the game's code alone on 1.0.0.3999; two independent research runs agreed on the address and contract; no in-game validation.",
+   "prototype": {
+    "calling_convention": "win64",
+    "return_type": "ptr",
+    "arguments": [
+     {
+      "name": "manager",
+      "type": "ptr"
+     },
+     {
+      "name": "result_out",
+      "type": "ptr"
+     },
+     {
+      "name": "request",
+      "type": "ptr"
+     }
+    ],
+    "stack_argument_count": 0,
+    "return_register": "RAX",
+    "checked_builds": [
+     "1.0.0.3999"
+    ]
+   },
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "SaveGame::LoadSlot loads the loading manager from [RBX+0x58] into RCX, a result slot into RDX and the stack request into R8, calls this routine and then tests the dword it wrote; the callee moves R8/RDX/RCX to R13/RSI/R12, copies the request selector to manager+0x18 and sets the progress byte at manager+0x254. Same 21 callers and body as LoadingManager::QueueRequest on 1.0.0.3850.",
+    "tools": [
+     "cdal diff-query"
+    ],
+    "checked_builds": [
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 70 4D 8B E8 48 8B F2 4C 8B E1",
+     "ops": []
+    },
+    {
+     "pattern": "4C 8D 04 0C 48 8D 95 ?? ?? ?? ?? 48 8B 4B 58 E8 ?? ?? ?? ?? 8B 85 ?? ?? ?? ?? 85 C0",
+     "ops": [
+      "add 15",
+      "call"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x8D8FB0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6323,
+   "name": "SaveGame::LoadSlot_QueueRequestOutCall",
+   "cpp": "cdal::ids::SaveGame::LoadSlot_QueueRequestOutCall",
+   "c": "CDAL_ID_SaveGame_LoadSlot_QueueRequestOutCall",
+   "kind": "code",
+   "area": "startup",
+   "retired": false,
+   "description": "The call to LoadingManager::QueueRequestOut inside the SaveGame::LoadSlot body on 1.0.0.3999 and later (RCX = [RBX+0x58] the manager, RDX = result_out at [RBP+0x100], R8 = the stack request); the caller tests *result_out right after the call. Its return address (this + 5) identifies a queue request made by a save load. Replaces SaveGame::LoadSlot_QueueCall (43), whose RDX = request contract changed meaning on 1.0.0.3999 (PF-120). Found from the game's code alone on 1.0.0.3999; two independent research runs agreed; no in-game validation.",
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The LoadSlot body forms the stack request (stage 6 or 8 by cmovne), loads R8 with its address through the protector's constant, RDX with the result slot and RCX with [RBX+0x58] immediately before this five-byte call, then reads the result dword and tests it.",
+    "tools": [
+     "cdal diff-query"
+    ],
+    "checked_builds": [
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2
+   },
+   "signatures": [
+    {
+     "pattern": "4C 8D 04 0C 48 8D 95 ?? ?? ?? ?? 48 8B 4B 58 E8 ?? ?? ?? ?? 8B 85 ?? ?? ?? ?? 85 C0",
+     "ops": [
+      "add 15"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x94A1353",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6324,
+   "name": "ClientSequencerStageManager::GetCutsceneHandle",
+   "cpp": "cdal::ids::ClientSequencerStageManager::GetCutsceneHandle",
+   "c": "CDAL_ID_ClientSequencerStageManager_GetCutsceneHandle",
+   "kind": "function",
+   "area": "world_state",
+   "retired": false,
+   "description": "Copies the cutscene handle (u64 at owner+0x2C0) of the client actor's owner object to an output slot, 1.0.0.3999 and later: u64* fn(ClientSequencerStageManager* owner (RCX), u64* out (RDX)); returns out. It takes no lock: the caller must hold the owner's read scope, as the game's only caller does (3999 0x9AB230: it gets a ref through 0x1A62E50 on [[this+8]+8], calls the ref object's slot 9 (+0x48) for the owner, takes the read scope with 0x3EB1E0 (locks [owner+8]), calls this through the owner's vtable slot 11 (+0x58), then releases the scope). Replaces ClientActor::GetCutsceneHandle (334), which took the actor and walked [[[actor+0x68]+0xA8]+0x18] itself; on 1.0.0.3999 that function and the actor vtable slots 139-142 around it were removed and this owner-level virtual was added as slot 11 of the owner's vtable (its later slots moved up by one) (PF-120). The owner's vtable is the one RTTI named pa::ClientSequencerStageManager on 1.0.0.3850. Found from the game's code alone on 1.0.0.3999; two independent runs agreed; no in-game validation.",
+   "prototype": {
+    "calling_convention": "win64",
+    "return_type": "ptr",
+    "arguments": [
+     {
+      "name": "owner",
+      "type": "ptr"
+     },
+     {
+      "name": "out",
+      "type": "ptr"
+     }
+    ],
+    "stack_argument_count": 0,
+    "return_register": "RAX",
+    "checked_builds": [
+     "1.0.0.3999"
+    ]
+   },
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The owner class's constructor (3999 0x9934F70) stores the vtable at 0x5BB1580, whose slot 11 is this function; the game's only caller (0x9AB230) takes the owner's read scope with 0x3EB1E0, calls [vtbl+0x58] with RCX = owner and RDX = a u64 slot, releases the scope and compares the copied handle with [this+0xF8], the field 1.0.0.3850 compared ClientActor::GetCutsceneHandle's result with.",
+    "tools": [
+     "cdal diff-query"
+    ],
+    "checked_builds": [
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2
+   },
+   "signatures": [
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 45 31 F6 4C 89 B1 78 01 00 00 4C 89 B1 80 01 00 00",
+     "ops": [
+      "rip 3 7",
+      "ptr 0x58",
+      "expect 48 8B 81 C0 02 00 00 48 89 02 48 8B C2 C3"
+     ]
+    },
+    {
+     "pattern": "48 8B 81 C0 02 00 00 48 89 02 48 8B C2 C3",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0xC47C20",
+     "status": "resolved"
+    }
    }
   }
  ]

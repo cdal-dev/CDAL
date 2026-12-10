@@ -5,34 +5,74 @@
       "name": "Climate::DustTermA",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Float32 at the climate +0x138 that Weather::GetDustIntensity takes as the vaddss memory operand (lea rax,[r8+DustTermA]; vaddss xmm1,xmm0,[rax]), added to Climate::DustTermB, which is loaded first with vmovss xmm0,[rdx], before the vminss clamp to 60.",
+      "description": "Float32 at the climate +0x138 that Weather::GetDustIntensity takes as the vaddss memory operand (lea rax,[r8+DustTermA]; vaddss xmm1,xmm0,[rax]), added to Climate::DustTermB, which is loaded first with vmovss xmm0,[rdx], before the vminss clamp to 60. Unchanged on 1.0.0.3999 (+0x138); the dust getter now at 0x42EFAF0 reads the resource at state+0x38.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
+          "pattern": "48 8B 41 ?? 41 B8 ?? 00 00 00 48 85 C0 41 B9 60 01 00 00 48 8D 50 20 B8 D4 01 00 00 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 ?? ?? ?? ?? 48 0F 44 D0 49 8D 80 ?? ?? ?? ??",
+          "ops": [
+            "add 0x31",
+            "expect 49 8D 80",
+            "read u32 3"
+          ],
+          "source": "anchored on the weather getter's instruction sequence in 1.0.0.3999; function at 0x42EF990 (rain), 0x42EFA40 (snow), 0x42EFAF0 (dust): mov rdx,[rcx+0x38] / lea rax,[rdx+0x20] / lea r8,[r9+off] / cmp byte [[r10+0x30]+0x29],0"
+        },
+        {
           "pattern": "48 8B 41 60 41 B8 ?? 00 00 00 48 85 C0 41 B9 60 01 00 00 48 8D 50 ?? B8 ?? 01 00 00 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 ?? ?? ?? ?? 48 0F 44 D0 49 8D 80 ?? ?? ?? ?? 49 0F 44 C1 80 79 31 00 C5 FA 10 02 C5 FA 58 08",
-          "ops": ["add 0x31", "read u32 3"],
+          "ops": [
+            "add 0x31",
+            "read u32 3"
+          ],
           "source": "Codex static review for BSX Lua (laptop overnight, lua4)"
         },
-        {"pattern": "48 8B 41 60 41 B8 48 00 00 00 48 85 C0 41 B9 ?? ?? ?? ?? 48 8D 50 20 B8 ?? ?? ?? ?? 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 ?? ?? ?? ?? 48 0F 44 D0 49 8D 80 ?? ?? ?? ?? 49 0F 44 C1 80 79 31 00 C5 FA 10 02 C5 FA 58 08", "ops": ["add 0x31", "expect 49 8D 80", "read u32 3"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor written by a review of a doubt about this ID (2026-11-21)"}
+        {
+          "pattern": "48 8B 41 60 41 B8 48 00 00 00 48 85 C0 41 B9 ?? ?? ?? ?? 48 8D 50 20 B8 ?? ?? ?? ?? 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 ?? ?? ?? ?? 48 0F 44 D0 49 8D 80 ?? ?? ?? ?? 49 0F 44 C1 80 79 31 00 C5 FA 10 02 C5 FA 58 08",
+          "ops": [
+            "add 0x31",
+            "expect 49 8D 80",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor written by a review of a doubt about this ID (2026-11-21)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Settled by a review of a doubt about this ID (bytes anchor): Weather::GetDustIntensity (0x4147310 on 3732, same bytes on 3663): lea rdx,[r8+0x1AC]; lea rax,[r8+0x138]; vmovss xmm0,[rdx]; vaddss xmm1,xmm0,[rax]; vminss 60. The stored 0x138 is the vaddss memory operand, which is added to the loaded 0x1AC term. The description ('B added to A') suggests the reverse roles. Keeping the stored values and naming the operands settles it.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Settled by a review of a doubt about this ID (bytes anchor): Weather::GetDustIntensity (0x4147310 on 3732, same bytes on 3663): lea rdx,[r8+0x1AC]; lea rax,[r8+0x138]; vmovss xmm0,[rdx]; vaddss xmm1,xmm0,[rax]; vminss 60. The stored 0x138 is the vaddss memory operand, which is added to the loaded 0x1AC term. The description ('B added to A') suggests the reverse roles. Keeping the stored values and naming the operands settles it.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 1331,
       "name": "Climate::DustTermB",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Float32 at the climate +0x1AC that Weather::GetDustIntensity loads first (lea rdx,[r8+DustTermB]; vmovss xmm0,[rdx]); Climate::DustTermA is added to it with vaddss xmm1,xmm0,[rax] before the vminss clamp to 60.",
+      "description": "Float32 at the climate +0x1AC that Weather::GetDustIntensity loads first (lea rdx,[r8+DustTermB]; vmovss xmm0,[rdx]); Climate::DustTermA is added to it with vaddss xmm1,xmm0,[rax] before the vminss clamp to 60. Unchanged on 1.0.0.3999 (+0x1AC); the dust getter now at 0x42EFAF0 reads the resource at state+0x38.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
+          "pattern": "48 8B 41 ?? 41 B8 ?? 00 00 00 48 85 C0 41 B9 60 01 00 00 48 8D 50 20 B8 D4 01 00 00 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 ?? ?? ?? ?? 48 0F 44 D0 49 8D 80 ?? ?? ?? ??",
+          "ops": [
+            "add 0x26",
+            "expect 49 8D 90",
+            "read u32 3"
+          ],
+          "source": "anchored on the weather getter's instruction sequence in 1.0.0.3999; function at 0x42EF990 (rain), 0x42EFA40 (snow), 0x42EFAF0 (dust): mov rdx,[rcx+0x38] / lea rax,[rdx+0x20] / lea r8,[r9+off] / cmp byte [[r10+0x30]+0x29],0"
+        },
+        {
           "pattern": "48 8B 41 60 41 B8 ?? 00 00 00 48 85 C0 41 B9 60 01 00 00 48 8D 50 ?? B8 ?? 01 00 00 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 ?? ?? ?? ?? 48 0F 44 D0 49 8D 80 ?? ?? ?? ?? 49 0F 44 C1 80 79 31 00 C5 FA 10 02 C5 FA 58 08",
-          "ops": ["add 0x26", "read u32 3"],
+          "ops": [
+            "add 0x26",
+            "read u32 3"
+          ],
           "source": "Codex static review for BSX Lua (laptop overnight, lua4)"
         },
-        {"pattern": "48 8B 41 60 41 B8 48 00 00 00 48 85 C0 41 B9 ?? ?? ?? ?? 48 8D 50 20 B8 ?? ?? ?? ?? 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 ?? ?? ?? ?? 48 0F 44 D0 49 8D 80 ?? ?? ?? ?? 49 0F 44 C1 80 79 31 00 C5 FA 10 02 C5 FA 58 08", "ops": ["add 0x26", "expect 49 8D 90", "read u32 3"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor written by a review of a doubt about this ID (2026-11-21)"}
+        {
+          "pattern": "48 8B 41 60 41 B8 48 00 00 00 48 85 C0 41 B9 ?? ?? ?? ?? 48 8D 50 20 B8 ?? ?? ?? ?? 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 ?? ?? ?? ?? 48 0F 44 D0 49 8D 80 ?? ?? ?? ?? 49 0F 44 C1 80 79 31 00 C5 FA 10 02 C5 FA 58 08",
+          "ops": [
+            "add 0x26",
+            "expect 49 8D 90",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor written by a review of a doubt about this ID (2026-11-21)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Settled by a review of a doubt about this ID (bytes anchor): Same code as 1330: the stored 0x1AC is the term loaded first (lea rdx,[r8+0x1AC]; vmovss xmm0,[rdx]), and the 0x138 term is added to it by vaddss. So 'DustTermB added to DustTermA' names the roles the wrong way round for the stored values. Restating the operand roles keeps them.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 2, "how": "Settled by a review of a doubt about this ID (bytes anchor): Same code as 1330: the stored 0x1AC is the term loaded first (lea rdx,[r8+0x1AC]; vmovss xmm0,[rdx]), and the 0x138 term is added to it by vaddss. So 'DustTermB added to DustTermA' names the roles the wrong way round for the stored values. Restating the operand roles keeps them.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     }
   ]
 }

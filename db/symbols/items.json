@@ -395,9 +395,13 @@
       "id": 45,
       "name": "Inventory::GetHolder",
       "kind": "function",
-      "description": "Checked by disassembly on 2976/3392/3424/3446/3460. void* fn(actor RCX). Returns the actor inventory holder, possibly redirecting through an owner according to character class. Reads actor+0x68 and ultimately the component table Inventory offset (205); RCX is an actor, not an already resolved holder. Requires a live actor and component lifetime; a nonzero return alone does not identify the controlled player. On 1.0.0.3840 the prototype is unchanged (RCX actor, returns the holder); the character row is read through the table lookup and its holder selector is at row +0xA4 (was +0xA6, PF-074). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "Checked by disassembly on 2976/3392/3424/3446/3460. void* fn(actor RCX). Returns the actor inventory holder, possibly redirecting through an owner according to character class. Reads actor+0x68 and ultimately the component table Inventory offset (205); RCX is an actor, not an already resolved holder. Requires a live actor and component lifetime; a nonzero return alone does not identify the controlled player. On 1.0.0.3840 the prototype is unchanged (RCX actor, returns the holder); the character row is read through the table lookup and its holder selector is at row +0xA4 (was +0xA6, PF-074). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. entry unchanged; the actor class-info read moved from +0xA4 to +0xA6 and the globals moved",
       "seen_in": "2.03.02",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC ?? 48 8B 41 68 48 8B D9 48 8B 0D",
+          "source": "CDAL auto-repair research for 1.0.0.3999: test-sig gives the new value on 1.0.0.3999 (unique) and the old value or a clean miss on 1.0.0.3850; disasm-pair shows the same code structure at the new address"
+        },
         {
           "pattern": "40 53 48 83 EC 20 48 8B 41 68 48 8B D9 48 8B 50 20 0F B7 52 30 E8 ?? ?? ?? ?? 0F B7 90 A6 00 00 00 81 FA FF FF 00 00 75 ?? B0 03 EB ?? E8 ?? ?? ?? ?? 0F B6 40 21 0F B6 C8 84 C0",
           "ops": [],
@@ -443,14 +447,7 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {
-        "signature": 4,
-        "how": "ClientEquipment::Equip (34) calls this with the component's actor at entry; the body reads actor+0x68 and the character row's +0xA4 holder selector through the table lookup.",
-        "checked_builds": [
-          "1.0.0.3840"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 5, "how": "ClientEquipment::Equip (34) calls this with the component's actor at entry; the body reads actor+0x68 and the character row's +0xA4 holder selector through the table lookup.", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
     },
     {
       "id": 46,

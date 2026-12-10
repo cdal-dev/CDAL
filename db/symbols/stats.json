@@ -749,9 +749,16 @@
       "name": "CommonStatusActorComponent::StatContainer",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Pointer member of the status actor component to its stat container (the object named StatusComponent by the existing stat-function IDs). Dereference once: Actor::Components -> ActorComponents::Status -> this member is three pointer reads from the actor. A native caller loads [R14+offset] into RCX immediately before StatusComponent::ApplyStatDelta at RVAs 0x62B9E1 / 0x6EA265 / 0x6EAAE5 on 2976 / 3392 / 3424 (checked). Value 0x18 on all three. The stat source argument in this caller is a separate actor pointer, not this container.",
+      "description": "Pointer member of the status actor component to its stat container (the object named StatusComponent by the existing stat-function IDs). Dereference once: Actor::Components -> ActorComponents::Status -> this member is three pointer reads from the actor. A native caller loads [R14+offset] into RCX immediately before StatusComponent::ApplyStatDelta at RVAs 0x62B9E1 / 0x6EA265 / 0x6EAAE5 on 2976 / 3392 / 3424 (checked). Value 0x18 on all three. The stat source argument in this caller is a separate actor pointer, not this container. Value still 0x18 on 1.0.0.3999; the RTTI-based signature no longer resolves, so a byte signature was added.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424",
       "signatures": [
+        {
+          "pattern": "48 8B 82 28 08 00 00 48 8B 50 68 48 8B 42 20 48 8B 70 18 65 48 8B 04 25 58 00 00 00 48 8B 10 B8 FB 01 00 00 48 8B 3D ?? ?? ?? ?? 45 33 F6",
+          "ops": [
+            "read u8 0x12"
+          ],
+          "source": "CDAL, from the game's code on 1.0.0.3999: the status component's stat container load mov rsi,[rax+0x18] after [[actor+0x828]+0x68]; same bytes give 0x18 on 1.0.0.3850 (test-sig)"
+        },
         {
           "pattern": "4D 8B C7 0F B7 52 78 49 8B 4E ?? E8 ?? ?? ?? ?? 41 F6 45 5E 10 74 ?? 49 8B CE E8 ?? ?? ?? ??",
           "ops": [
@@ -779,15 +786,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {
-        "signature": 2,
-        "how": "Slot 21 of ConditionData_GetDataDefinedStaticStat performs the three pointer reads at +0x68, +0x20 and +0x18 before passing the result to the stat lookup path as RCX. The last read is from the status actor component to its stat container.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 3, "how": "Slot 21 of ConditionData_GetDataDefinedStaticStat performs the three pointer reads at +0x68, +0x20 and +0x18 before passing the result to the stat lookup path as RCX. The last read is from the status actor component to its stat container.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 223,
@@ -1536,9 +1535,20 @@
       "name": "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX request, RDX writable i32 result, R8 native context/envelope; returns the original result pointer. The wrapper tests a global signed counter. If positive, it decrements it and returns zero without running the pass. Otherwise it sets the counter to 10, invokes the regeneration pass with a temporary result, copies that result, and resets the counter to zero. This does not establish “skip ten ordinary timer ticks”: the counter is cleared after the normal call. Not established: actual scheduling period, concurrency, why the guard uses 10, and complete pass coverage. Re-entry suppression is an interpretation, not a recovered native name. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "RCX request, RDX writable i32 result, R8 native context/envelope; returns the original result pointer. The wrapper tests a global signed counter. If positive, it decrements it and returns zero without running the pass. Otherwise it sets the counter to 10, invokes the regeneration pass with a temporary result, copies that result, and resets the counter to zero. This does not establish “skip ten ordinary timer ticks”: the counter is cleared after the normal call. Not established: actual scheduling period, concurrency, why the guard uses 10, and complete pass coverage. Re-entry suppression is an interpretation, not a recovered native name. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 the RTTI anchor is gone; the string-anchored registration finds the vtable, slot 2 is still a jmp stub into the protected body (global counter moved to 0x70E8608).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "str eTrUpdateRegenerateServerStatRepeatTimer",
+          "ops": [
+            "add 0x1A",
+            "expect 48 8D 05 ?? ?? ?? ?? 48 89 05",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect E9"
+          ],
+          "source": "1.0.0.3999 repair: the timer's registration function loads its name string and then stores its vtable; slot 2 is the Execute jmp stub; checked on 1.0.0.3850 and 1.0.0.3999 by two independent runs"
+        },
         {
           "pattern": "rtti .?AVTrocTrUpdateRegenerateServerStatRepeatTimer@pa@@",
           "ops": [
@@ -1549,7 +1559,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0xed2c420 on 1.0.0.3663, 0xe5a8bb0 on 1.0.0.3732); the stored entry is a single jmp to it (PF-045). CDAL's signature `rtti .?AVTrocTrUpdateRegenerateServerStatRepeatTimer@pa@@` with `ptr 0x10` finds the entry.",
         "checked_builds": [
           "1.0.0.3663",

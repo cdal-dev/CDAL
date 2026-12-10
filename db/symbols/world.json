@@ -403,9 +403,13 @@
       "id": 141,
       "name": "Weather::GetRainIntensity",
       "kind": "function",
-      "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live weather state, returns float in xmm0; no other or stack arguments. Reads the resource at state+0x60 and its climate data pointer at resource+0x18 on 2976, +0x20 later; rain is climate+0x16C or +0x170 respectively. If state+0x31 is zero, also reads another resource block and state+0xE8 (2976) or +0x100 (later) to attenuate rain by temperature; it is not always a direct field read. Not null-safe: null selection leads to low addresses (0x40/0x48 and further sentinels) that are then dereferenced. Guard live state and all dependencies. This reads intensity; it does not request a weather change. Used by Crimson Weather, XeTrinityz/Trinity (byte pattern; from CDAL's research records, commit 05b82969).",
+      "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live weather state, returns float in xmm0; no other or stack arguments. Reads the resource at state+0x60 and its climate data pointer at resource+0x18 on 2976, +0x20 later; rain is climate+0x16C or +0x170 respectively. If state+0x31 is zero, also reads another resource block and state+0xE8 (2976) or +0x100 (later) to attenuate rain by temperature; it is not always a direct field read. Not null-safe: null selection leads to low addresses (0x40/0x48 and further sentinels) that are then dereferenced. Guard live state and all dependencies. This reads intensity; it does not request a weather change. Used by Crimson Weather, XeTrinityz/Trinity (byte pattern; from CDAL's research records, commit 05b82969). On 1.0.0.3999 the getter reads the resource at state+0x38 (was +0x60) and the temperature flag through [state+0x30]+0x29 (was state+0x31); rain is climate+0x170 as before.",
       "seen_in": "2.03.02",
       "signatures": [
+        {
+          "pattern": "48 8B 51 ?? 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 4C 8B 08 49 8B 42 ?? 4D 8D 81 ?? ?? ?? ?? 80 78 29 00 74 12 4D 85 C9 B8 98 01 00 00",
+          "source": "anchored on the weather getter's instruction sequence in 1.0.0.3999; function at 0x42EF990 (rain), 0x42EFA40 (snow), 0x42EFAF0 (dust): mov rdx,[rcx+0x38] / lea rax,[rdx+0x20] / lea r8,[r9+off] / cmp byte [[r10+0x30]+0x29],0"
+        },
         {
           "pattern": "48 8B 51 60 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 41 80 7A 31 00 4C 8B 08 4D 8D 81 70 01 00 00 74 ?? 4D 85 C9 B8 98 01 00 00 4C 0F 44 C0 C4 C1 7A 10 00 C3",
           "ops": [],
@@ -442,23 +446,19 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {
-        "signature": 1,
-        "how": "WeatherEffectScriptComponent slot 7 calls this scalar getter. It loads climate through [[RCX+0x60]+0x20], selects climate+0x170 and conditionally attenuates the value using weather state+0x31 and +0x100.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "WeatherEffectScriptComponent slot 7 calls this scalar getter. It loads climate through [[RCX+0x60]+0x20], selects climate+0x170 and conditionally attenuates the value using weather state+0x31 and +0x100.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 142,
       "name": "Weather::GetSnowIntensity",
       "kind": "function",
-      "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live weather state, returns float in xmm0; no other or stack arguments. Same dependency and temperature-attenuation flow as GetRainIntensity, reading climate+0x168 on 2976 or +0x16C later. The null branches select low addresses that are still read; neither state nor its dependencies are null-safe. This getter is not a native weather-change request. Used by XeTrinityz/Trinity, Crimson Desert Enhanced - DLC - Inventory Editor - Trainer - V11 (byte pattern; from CDAL's research records, commit 05b82969).",
+      "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live weather state, returns float in xmm0; no other or stack arguments. Same dependency and temperature-attenuation flow as GetRainIntensity, reading climate+0x168 on 2976 or +0x16C later. The null branches select low addresses that are still read; neither state nor its dependencies are null-safe. This getter is not a native weather-change request. Used by XeTrinityz/Trinity, Crimson Desert Enhanced - DLC - Inventory Editor - Trainer - V11 (byte pattern; from CDAL's research records, commit 05b82969). On 1.0.0.3999 the getter reads the resource at state+0x38 (was +0x60) and the temperature flag through [state+0x30]+0x29; snow is climate+0x16C as before.",
       "seen_in": "2.03.02",
       "signatures": [
+        {
+          "pattern": "48 8B 51 ?? 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 4C 8B 08 49 8B 42 ?? 4D 8D 81 ?? ?? ?? ?? 80 78 29 00 74 12 4D 85 C9 B8 94 01 00 00",
+          "source": "anchored on the weather getter's instruction sequence in 1.0.0.3999; function at 0x42EF990 (rain), 0x42EFA40 (snow), 0x42EFAF0 (dust): mov rdx,[rcx+0x38] / lea rax,[rdx+0x20] / lea r8,[r9+off] / cmp byte [[r10+0x30]+0x29],0"
+        },
         {
           "pattern": "48 8B 51 60 4C 8B D1 48 85 D2 B9 48 00 00 00 48 8D 42 20 48 0F 44 C1 41 80 7A 31 00 4C 8B 08 4D 8D 81 6C 01 00 00 74 ?? 4D 85 C9 B8 94 01 00 00 4C 0F 44 C0 C4 C1 7A 10 00 C3",
           "ops": [],
@@ -495,15 +495,7 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {
-        "signature": 1,
-        "how": "WeatherEffectScriptComponent slot 7 calls this scalar getter. It uses the same resource and attenuation flow as rain, with the base intensity at climate+0x16C.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 2, "how": "WeatherEffectScriptComponent slot 7 calls this scalar getter. It uses the same resource and attenuation flow as rain, with the base intensity at climate+0x16C.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 143,

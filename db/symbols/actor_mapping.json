@@ -282,16 +282,24 @@
       "name": "pa::ClientNormalInGameActor::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. RTTI vtable of pa::ClientNormalInGameActor. Compare against the primary actor vptr or use class_name. Class identity alone does not establish NPC category, faction, hostility, mount status or lifetime. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation.",
+      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. RTTI vtable of pa::ClientNormalInGameActor. Compare against the primary actor vptr or use class_name. Class identity alone does not establish NPC category, faction, hostility, mount status or lifetime. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3999 RTTI names are gone; the vtable is found from its constructor's store, and slots after about 138 moved down by 3.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "48 89 FA 48 89 F1 E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 06 48 89 7C 24 30 48 89 F9 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 12",
+            "rip 3 7"
+          ],
+          "source": "1.0.0.3999 repair: the constructor's vtable store (lea rax, vtable; mov [rsi], rax) after the base constructor call with rsi+0x120; checked on 1.0.0.3850 and 1.0.0.3999 by two independent runs"
+        },
         {
           "pattern": "rtti .?AVClientNormalInGameActor@pa@@",
           "source": "CDAL offline actor mapping: unique signature and disassembly checked on 1.0.0.2976, 3392, 3424, 3446 and 3460; no in-game validation. See docs/guides/MOD_AUTHORS.md, Offline actor mapping."
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The MSVC type descriptor for pa::ClientNormalInGameActor leads through its offset-zero complete object locator to a primary table with 162 executable slots.",
         "checked_builds": [
           "1.0.0.3663",
@@ -305,23 +313,22 @@
       "name": "pa::ServerNormalInGameActor::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. RTTI vtable of pa::ServerNormalInGameActor. Server and client actors have distinct lifetimes and execution contexts; never substitute this type for a client actor or infer hostility from the vptr. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation.",
+      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. RTTI vtable of pa::ServerNormalInGameActor. Server and client actors have distinct lifetimes and execution contexts; never substitute this type for a client actor or infer hostility from the vptr. On 1.0.0.3663 this vtable has 162 slots, not 161: 2.05 inserted one at index 118 (+0x3B0), so the slots from 118 on are one later (+8); slots 0 to 117 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. on 1.0.0.3999 the RTTI is stripped; the vtable is found from the vtable store (lea rax,[rip+vtable]; mov [reg],rax) in the constructor",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 07 48 89 5D ?? 48 8B CB",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: the constructor's vtable store; the same pattern gives the old value on 1.0.0.3850 (test-sig, one match on both builds)"
+        },
         {
           "pattern": "rtti .?AVServerNormalInGameActor@pa@@",
           "source": "CDAL offline actor mapping: unique signature and disassembly checked on 1.0.0.2976, 3392, 3424, 3446 and 3460; no in-game validation. See docs/guides/MOD_AUTHORS.md, Offline actor mapping."
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "The MSVC type descriptor for pa::ServerNormalInGameActor leads through its offset-zero complete object locator to a primary table with 162 executable slots.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 1, "how": "The MSVC type descriptor for pa::ServerNormalInGameActor leads through its offset-zero complete object locator to a primary table with 162 executable slots.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },
     {
       "id": 309,

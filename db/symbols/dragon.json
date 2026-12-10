@@ -50,9 +50,17 @@
       "id": 30,
       "name": "DragonSummon::VillageRestrict_Branch",
       "kind": "code",
-      "description": "The jump after the village check when summoning the dragon. On 1.0.0.2976 and later: inside the summon check, a loop asks a virtual function ([[RBX+0x68]+0x20] vtable +0x2B0, R8 = a region key) for each key of a list ending in 0xFFFF whether the summoner is inside that region; `test al,al` then `je` near (0F 84 rel32) back to the loop head when AL = 0. When AL = 1 (inside a village) the je is not taken, the function stores R15D (0) to [R13] and returns early, which refuses the summon; the stored code is the same 0 as on the normal path, so the early exit is the refusal. To allow the summon, make the je unconditional: 0F 84 -> 90 E9 (same rel32). Older 1.0x builds had a short je here (74 -> EB). Confirmed in game on 1.0.0.3446 with CDAL.Probe: AL = 1 on two refused village summons, AL = 0 on an allowed one outside.",
+      "description": "The jump after the village check when summoning the dragon. On 1.0.0.2976 and later: inside the summon check, a loop asks a virtual function ([[RBX+0x68]+0x20] vtable +0x2B0, R8 = a region key) for each key of a list ending in 0xFFFF whether the summoner is inside that region; `test al,al` then `je` near (0F 84 rel32) back to the loop head when AL = 0. When AL = 1 (inside a village) the je is not taken, the function stores R15D (0) to [R13] and returns early, which refuses the summon; the stored code is the same 0 as on the normal path, so the early exit is the refusal. To allow the summon, make the je unconditional: 0F 84 -> 90 E9 (same rel32). Older 1.0x builds had a short je here (74 -> EB). Confirmed in game on 1.0.0.3446 with CDAL.Probe: AL = 1 on two refused village summons, AL = 0 on an allowed one outside. On 1.0.0.3999 the same virtual-call/test al,al/je sequence now loads the object from [rbp-0x40] instead of rbx.",
       "seen_in": "1.00.02-1.01.03",
       "signatures": [
+        {
+          "pattern": "48 8B 45 ?? 48 8B 40 68 48 8B 48 20 48 8B 01 4C 8B 45 ?? FF 90 B0 02 00 00 84 C0 0F 84",
+          "ops": [
+            "add 0x1b",
+            "expect 0F 84"
+          ],
+          "source": "virtual call [[[rbp-0x40]+0x68]+0x20] vtable +0x2B0 with r8=region key, test al,al then je (the village restrict branch)"
+        },
         {
           "pattern": "48 8B 43 68 48 8B 48 20 48 8B 01 4C 8B 45 ?? FF 90 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 45 89 7D 00",
           "ops": [
@@ -76,7 +84,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "Anchored from the stored address (rtti): Disassembly on both builds confirms the contract: loop over a 0xFFFF-terminated word list, mov rax,[rbx+0x68]; mov rcx,[rax+0x20]; mov rax,[rcx]; r8=[rbp-0x80]; call [rax+0x2b0]; test al,al; je rel32 back to the loop head (0F 84 F6 FE FF FF); fallthrough stores r15d to [r13] and exits. The function is vtable slot 1 of pa::ClientFrameEventCallMercenaryReservedSlot (the only pointer to it), so the anchor is the RTTI vtable, ptr 0x8, add 0x7B3 to the je, with expect on the je bytes (the same distance on both builds). The function's own strings are FrameEven", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 3, "how": "Anchored from the stored address (rtti): Disassembly on both builds confirms the contract: loop over a 0xFFFF-terminated word list, mov rax,[rbx+0x68]; mov rcx,[rax+0x20]; mov rax,[rcx]; r8=[rbp-0x80]; call [rax+0x2b0]; test al,al; je rel32 back to the loop head (0F 84 F6 FE FF FF); fallthrough stores r15d to [r13] and exits. The function is vtable slot 1 of pa::ClientFrameEventCallMercenaryReservedSlot (the only pointer to it), so the anchor is the RTTI vtable, ptr 0x8, add 0x7B3 to the je, with expect on the je bytes (the same distance on both builds). The function's own strings are FrameEven", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     }
   ]
 }
