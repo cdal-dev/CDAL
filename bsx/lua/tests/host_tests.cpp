@@ -1720,6 +1720,21 @@ void adapter_decode_tests() {
     found = 0xFFFFu;
     CHECK(!find_gimmick_row_in_hash(reinterpret_cast<std::uintptr_t>(mgr_3999), 0x48u, 11002u, found, copy_fn, canon_fn));
     CHECK(find_gimmick_row_in_hash(reinterpret_cast<std::uintptr_t>(mgr_3999), 0x58u, 11002u, found, copy_fn, canon_fn) && found == 42u);
+
+    const unsigned char sync_old[4]{0x8B,0x5E,0x30,0x00};
+    const unsigned char sync_3999[4]{0x44,0x8B,0x7B,0x30};
+    const unsigned char sync_bad[4]{0x8B,0x5E,0x34,0x00};
+    CHECK(decode_light_pack_sync_reg(sync_old, 3) == LightMgrReg::Rsi);
+    CHECK(decode_light_pack_sync_reg(sync_3999, 4) == LightMgrReg::Rbx);
+    CHECK(decode_light_pack_sync_reg(sync_3999, 3) == LightMgrReg::Unknown);
+    CHECK(decode_light_pack_sync_reg(sync_bad, 4) == LightMgrReg::Unknown);
+
+    const unsigned char alt_old[4]{0x8B,0x4E,0x30,0x00};
+    const unsigned char alt_3999[4]{0x8B,0x4F,0x30,0x00};
+    const unsigned char alt_bad[4]{0x8B,0x4D,0x30,0x00};
+    CHECK(decode_light_pack_alt_reg(alt_old, 3) == LightMgrReg::Rsi);
+    CHECK(decode_light_pack_alt_reg(alt_3999, 3) == LightMgrReg::Rdi);
+    CHECK(decode_light_pack_alt_reg(alt_bad, 3) == LightMgrReg::Unknown);
 }
 int main(int argc, char** argv) {
     try {

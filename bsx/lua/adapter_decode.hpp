@@ -71,4 +71,22 @@ inline bool find_gimmick_row_in_hash(std::uintptr_t mgr, std::uint32_t hash_base
     return false;
 }
 
+enum class LightMgrReg : std::uint8_t { Unknown = 0, Rsi, Rbx, Rdi };
+
+inline LightMgrReg decode_light_pack_sync_reg(const unsigned char* bytes, std::size_t size) noexcept {
+    if (!bytes) return LightMgrReg::Unknown;
+    // 6319: mov ebx,[rsi+0x30] (8B 5E 30) on <=3850; mov r15d,[rbx+0x30] (44 8B 7B 30) on 1.0.0.3999.
+    if (size >= 3 && bytes[0] == 0x8B && bytes[1] == 0x5E && bytes[2] == 0x30) return LightMgrReg::Rsi;
+    if (size >= 4 && bytes[0] == 0x44 && bytes[1] == 0x8B && bytes[2] == 0x7B && bytes[3] == 0x30) return LightMgrReg::Rbx;
+    return LightMgrReg::Unknown;
+}
+
+inline LightMgrReg decode_light_pack_alt_reg(const unsigned char* bytes, std::size_t size) noexcept {
+    if (!bytes) return LightMgrReg::Unknown;
+    // 6320: mov ecx,[rsi+0x30] (8B 4E 30) on <=3850; mov ecx,[rdi+0x30] (8B 4F 30) on 1.0.0.3999.
+    if (size >= 3 && bytes[0] == 0x8B && bytes[1] == 0x4E && bytes[2] == 0x30) return LightMgrReg::Rsi;
+    if (size >= 3 && bytes[0] == 0x8B && bytes[1] == 0x4F && bytes[2] == 0x30) return LightMgrReg::Rdi;
+    return LightMgrReg::Unknown;
+}
+
 }  // namespace bsx::lua

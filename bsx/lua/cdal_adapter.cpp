@@ -11886,8 +11886,9 @@ int seh_enqueue_named_ui_panel(std::uintptr_t q_global, std::uintptr_t fn_enq, c
         if (!seh_copy(&busy, reinterpret_cast<const void*>(queue + 0x60u), sizeof busy) || busy != 0) {
             return 3;
         }
-        using enqueue_panel_fn = void (*)(void* queue, const char* panel, const char* arg, uint8_t open_flag);
-        reinterpret_cast<enqueue_panel_fn>(fn_enq)(reinterpret_cast<void*>(queue), panel_name, "", open_flag);
+        // 1.0.0.3999 reads a 5th stack argument (entry_RSP+0x28); older 4-arg builds ignore it.
+        using enqueue_panel_fn = void (*)(void* queue, const char* panel, const char* arg, uint8_t open_flag, uint8_t arg5);
+        reinterpret_cast<enqueue_panel_fn>(fn_enq)(reinterpret_cast<void*>(queue), panel_name, "", open_flag, 0u);
         return 0;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return 2;

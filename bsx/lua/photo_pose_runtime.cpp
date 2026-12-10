@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "photo_pose_runtime.hpp"
+#include "adapter_decode.hpp"
 
 #include <cdal/cdal.h>
 #include <cdal/ids.hpp>
@@ -238,6 +239,8 @@ struct PhotoRuntime {
     cdal::hooks::MidHook hook_world_speed{};
     cdal::hooks::MidHook hook_light_pack_sync{};
     cdal::hooks::MidHook hook_light_pack_alt{};
+    bsx::lua::LightMgrReg light_sync_reg = bsx::lua::LightMgrReg::Unknown;
+    bsx::lua::LightMgrReg light_alt_reg = bsx::lua::LightMgrReg::Unknown;
 
     // Pose & expression runtime state
     std::mutex pose_mutex;
@@ -2391,13 +2394,20 @@ void on_world_speed_timer(cdal_context& ctx) {
     apply_world_speed_seh(reinterpret_cast<const uint8_t*>(ctx.rdi), active, scale);
 }
 
-void on_light_pack_begin(cdal_context& ctx) {
-    if (g_rt.shutting_down.load(std::memory_order_acquire)) return;
+void* light_mgr_from_context(const cdal_context& ctx, bsx::lua::LightMgrReg reg) noexcept {
+    switch (reg) {
+    case bsx::lua::LightMgrReg::Rsi: return reinterpret_cast<void*>(ctx.rsi);
+    case bsx::lua::LightMgrReg::Rbx: return reinterpret_cast<void*>(ctx.rbx);
+    case bsx::lua::LightMgrReg::Rdi: return reinterpret_cast<void*>(ctx.rdi);
+    default: return nullptr;
+    }
+}
+
+void on_light_pack_begin_with_mgr(void* mgr) {
+    if (!mgr || g_rt.shutting_down.load(std::memory_order_acquire)) return;
     const bool want_lights = g_rt.studio_lights_any_enabled.load(std::memory_order_acquire);
     const bool want_lantern_off = g_rt.suppress_lantern_light.load(std::memory_order_acquire);
     if (!want_lights && !want_lantern_off) return;
-    void* mgr = reinterpret_cast<void*>(ctx.rsi);
-    if (!mgr) return;
 
     if (want_lantern_off && g_rt.kliff_waist_valid.load(std::memory_order_acquire)) {
         float waist[3]{};
@@ -2421,6 +2431,14 @@ void on_light_pack_begin(cdal_context& ctx) {
         }
     }
     if (any) inject_studio_lights_seh(mgr, snap);
+}
+
+void on_light_pack_begin_sync(cdal_context& ctx) {
+    on_light_pack_begin_with_mgr(light_mgr_from_context(ctx, g_rt.light_sync_reg));
+}
+
+void on_light_pack_begin_alt(cdal_context& ctx) {
+    on_light_pack_begin_with_mgr(light_mgr_from_context(ctx, g_rt.light_alt_reg));
 }
 
 // ---------------------------------------------------------------------------
@@ -2928,25 +2946,48 @@ bool ensure_lights_feature(std::string& error) {
         return false;
     }
     auto fn_add = cdal_addr_as<AddLightFn>(ids::LightRenderBuffers::AddLight);
-    if (!fn_add) {
-        g_rt.lights_err = "LightRenderBuffers::AddLight address is null";
+    const auto addr_sync = cdal_address(ids::LightRenderBuffers::PackBegin_Mid);
+    const auto addr_alt = cdal_address(ids::LightRenderBuffers::AltPackBegin_Mid);
+    if (!fn_add || !addr_sync || !addr_alt) {
+        g_rt.lights_err = !fn_add ? "LightRenderBuffers::AddLight address is null"
+                                  : "LightRenderBuffers pack mid-hook address is null";
+        error = g_rt.lights_err;
+        return false;
+    }
+    std::string herr;
+    const auto sync_bytes = cdal::hooks::read_original(addr_sync, 4, nullptr, &herr);
+    const auto sync_reg = bsx::lua::decode_light_pack_sync_reg(sync_bytes.data(), sync_bytes.size());
+    if (sync_reg == bsx::lua::LightMgrReg::Unknown) {
+        g_rt.lights_err = herr.empty() ? "LightRenderBuffers::PackBegin_Mid prologue mismatch" : herr;
+        error = g_rt.lights_err;
+        return false;
+    }
+    const auto alt_bytes = cdal::hooks::read_original(addr_alt, 4, nullptr, &herr);
+    const auto alt_reg = bsx::lua::decode_light_pack_alt_reg(alt_bytes.data(), alt_bytes.size());
+    if (alt_reg == bsx::lua::LightMgrReg::Unknown) {
+        g_rt.lights_err = herr.empty() ? "LightRenderBuffers::AltPackBegin_Mid prologue mismatch" : herr;
         error = g_rt.lights_err;
         return false;
     }
     g_rt.fn_add_light = fn_add;
-    std::string herr;
+    g_rt.light_sync_reg = sync_reg;
+    g_rt.light_alt_reg = alt_reg;
     g_rt.hook_light_pack_sync = cdal::hooks::MidHook::create(
-        ids::LightRenderBuffers::PackBegin_Mid, on_light_pack_begin, kHookOpts, &herr);
+        ids::LightRenderBuffers::PackBegin_Mid, on_light_pack_begin_sync, kHookOpts, &herr);
     if (!g_rt.hook_light_pack_sync) {
+        g_rt.light_sync_reg = bsx::lua::LightMgrReg::Unknown;
+        g_rt.light_alt_reg = bsx::lua::LightMgrReg::Unknown;
         g_rt.fn_add_light = nullptr;
         g_rt.lights_err = herr.empty() ? "failed hooking LightRenderBuffers::PackBegin_Mid" : herr;
         error = g_rt.lights_err;
         return false;
     }
     g_rt.hook_light_pack_alt = cdal::hooks::MidHook::create(
-        ids::LightRenderBuffers::AltPackBegin_Mid, on_light_pack_begin, kHookOpts, &herr);
+        ids::LightRenderBuffers::AltPackBegin_Mid, on_light_pack_begin_alt, kHookOpts, &herr);
     if (!g_rt.hook_light_pack_alt) {
         g_rt.hook_light_pack_sync.reset();
+        g_rt.light_sync_reg = bsx::lua::LightMgrReg::Unknown;
+        g_rt.light_alt_reg = bsx::lua::LightMgrReg::Unknown;
         g_rt.fn_add_light = nullptr;
         g_rt.lights_err = herr.empty() ? "failed hooking LightRenderBuffers::AltPackBegin_Mid" : herr;
         error = g_rt.lights_err;
