@@ -4,6 +4,8 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- Added 26 supplemental mod-requested IDs (`6395`-`6420`), resolved across `1.0.0.3840`, `1.0.0.3850`, and `1.0.0.3999`: `6395`-`6411` (`cdal-dev/CDAL#16`, **Player Status Modifier (Updated)** inventory move vtables and checked-receipt/commit/stat-settlement call/epilogue witnesses) and `6412`-`6420` (`cdal-dev/CDAL#17`, **Super Axiom Force (Updated)** remote-catch vptr/dispatcher/body-lookup witnesses and alternate angular correction sites).
+
 ## 0.9.0
 
 CDAL 0.9.0 brings **C ABI 10 runtime contract adapters** (`insert_arg`, `move_arg`, `drop_arg`, `return_ptr_to_value`, `reg_alias`, `return_address_map`), the **`find_ptr`** data-section pointer-lookup recipe op, full **`1.0.0.3999` (`2.07.00`)** database support (`5,003` resolved values and `3` contract adapters, with `6/6` enrolled mods working), **BSX 0.7.0 / BSX Lua 0.7.0 / BSX Overlay 0.7.0** updates for `1.0.0.3999`, **64 new mod-requested IDs** (`6327`-`6390`) plus replacement IDs (`6322`-`6326`, `6391`-`6394`), and **CDAL Studio 0.9.0** updates.

@@ -1163,6 +1163,84 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6409,
+      "name": "StatEntry::SetCurrentBody_ResultEpilogue",
+      "kind": "code",
+      "description": "add rsp, 0x40 instruction at +0x30 of the chained .pdata epilogue chunk of StatEntry::SetCurrentBody (1001), immediately after mov word ptr [rdi+0x50], ax and mov qword ptr [rdi+8], rbx (the final value store). Resides in a protected code section (.reloc/.sxdata/.trace). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "31 C0 48 89 D9 48 2B 0E",
+          "ops": [
+            "find_in_func 48 89 5F 08 48 83 C4 40 41 5E 5F",
+            "add 0x4",
+            "expect 48 83 C4 40"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: add rsp, 0x40 immediately after final [rdi+8], rbx store inside StatEntry::SetCurrentBody (1001) chained .pdata epilogue"
+        },
+        {
+          "pattern": "48 89 5F 08 48 83 C4 40 41 5E 5F",
+          "ops": [
+            "add 0x4",
+            "expect 48 83 C4 40"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for add rsp, 0x40 immediately after final [rdi+8], rbx store"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "In the chained .pdata epilogue range of StatEntry::SetCurrentBody (1001) at +0x30, find_in_func locates add rsp, 0x40 right after mov word ptr [rdi+0x50], ax and mov [rdi+8], rbx.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6411,
+      "name": "StatusComponent::ApplyKeyedDelta_ApplySpiritCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside StatusComponent::ApplyKeyedDelta (1002) at +0x315 invoking a tail thunk to StatusComponent::ApplySpiritDelta (6342). Followed immediately by movzx r15d, al and mov rdi, [rbp+0x1F]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 74 24 18 66 89 54 24 10 55",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 44 0F B6 F8 48 8B 7D 1F 48 8B 0F",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call to StatusComponent::ApplySpiritDelta (6342) tail thunk inside StatusComponent::ApplyKeyedDelta (1002)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 44 0F B6 F8 48 8B 7D 1F 48 8B 0F",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call to StatusComponent::ApplySpiritDelta (6342) tail thunk"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside StatusComponent::ApplyKeyedDelta (1002) at +0x315, find_in_func locates the call to the StatusComponent::ApplySpiritDelta (6342) thunk right before movzx r15d, al.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

@@ -33,7 +33,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "Primary pa::ClientRemoteCatchActorComponent slot 33 calls a wrapper at slot entry +0x62. On the wrapper?s type-zero branch, its call at +0x512 passes the same component in RCX and the stack descriptor in RDX to the function, which follows actor references through component+0x8 and computes three-axis positional differences.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Primary pa::ClientRemoteCatchActorComponent slot 33 calls a wrapper at slot entry +0x62. On the wrapper?s type-zero branch, its call at +0x512 passes the same component in RCX and the stack descriptor in RDX to the function, which follows actor references through component+0x8 and computes three-axis positional differences.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1113,
@@ -47,9 +55,25 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 3, b3w2)"
         },
-        {"pattern": "C5 FA 59 F6 C5 F8 28 CE 49 8B CE E8 ?? ?? ?? ?? 40 32 F6 4C 8D 2D ?? ?? ?? ?? 41 BC 01 00 00 00", "ops": ["add 0xB", "rip 1 5", "expect 48 8B C4 48 89 58 ?? 55 56 57 41 54 41 55"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "C5 FA 59 F6 C5 F8 28 CE 49 8B CE E8 ?? ?? ?? ?? 40 32 F6 4C 8D 2D ?? ?? ?? ?? 41 BC 01 00 00 00",
+          "ops": [
+            "add 0xB",
+            "rip 1 5",
+            "expect 48 8B C4 48 89 58 ?? 55 56 57 41 54 41 55"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The native caller (3663 0x6845E0, 3732 0x684950) passes the component in RCX and a scaled floating-point update in XMM1. The callee acquires read scopes, subtracts the indexed timestamp at component+0xD98+index*0x10 from a clock-derived value, and compares it with a float-to-integer threshold before passing the index in DL and state 2 in R8B to the component?s primary vtable slot 43 implementation.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The native caller (3663 0x6845E0, 3732 0x684950) passes the component in RCX and a scaled floating-point update in XMM1. The callee acquires read scopes, subtracts the indexed timestamp at component+0xD98+index*0x10 from a clock-derived value, and compares it with a float-to-integer threshold before passing the index in DL and state 2 in R8B to the component?s primary vtable slot 43 implementation.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1114,
@@ -80,7 +104,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The implementation called by primary pa::ClientRemoteCatchActorComponent slot 43 and a separate scoped wrapper both pass the component in RCX and the index in DL. The callee sign-extends DL, writes 5 to component+0xA4C+index*0x1A0, then conditionally follows object references and stores a value derived from a three-axis distance and a separate scalar at indexed offsets +0xB24 and +0xB20.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The implementation called by primary pa::ClientRemoteCatchActorComponent slot 43 and a separate scoped wrapper both pass the component in RCX and the index in DL. The callee sign-extends DL, writes 5 to component+0xA4C+index*0x1A0, then conditionally follows object references and stores a value derived from a three-axis distance and a separate scalar at indexed offsets +0xB24 and +0xB20.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1115,
@@ -106,7 +138,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Primary pa::gameClientScript::RemoteCatchFunctions slots 1 and 2 both call the same function and test AL, passing the actor in RDX, the state selector in R8B, the descriptor in R9 and a fifth stack argument. The callee acquires a read scope, looks up the indexed state through the actor?s remote-catch component, copies packed positions and compares position differences against shared float thresholds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary pa::gameClientScript::RemoteCatchFunctions slots 1 and 2 both call the same function and test AL, passing the actor in RDX, the state selector in R8B, the descriptor in R9 and a fifth stack argument. The callee acquires a read scope, looks up the indexed state through the actor?s remote-catch component, copies packed positions and compares position differences against shared float thresholds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 6327,
@@ -759,6 +799,274 @@
       "game_code": {
         "signature": 0,
         "how": "Inside the 1830-byte ClientRemoteCatchActorComponent helper, find_in_func locates vmovss xmm8, [rip+disp32] at +0x23F reading pa::GlobalVariableFloat::Instance_6DCE9B68 (6330) + 0x38 directly before test rbx, rbx.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6412,
+      "name": "ClientRemoteCatchActorComponent::Ctor_VptrInit",
+      "kind": "code",
+      "description": "7-byte lea rax, [rip+disp32] instruction inside the pa::ClientRemoteCatchActorComponent constructor at +0x70, followed by mov [rbx], rax storing pa::ClientRemoteCatchActorComponent::vftable (6327). Resides in a protected code section (.reloc/.sxdata/.trace). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#17).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 48 89 4C 24 08 57 48 83 EC 20 48 89 CB 48 8D 05 ?? ?? ?? ?? 48 89 01 31 ED",
+          "ops": [
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 03 48 89 AB 10 01 00 00 48 89 AB 18 01 00 00",
+            "expect 48 8D 05 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: lea rax, [rip+disp32] loading pa::ClientRemoteCatchActorComponent::vftable (6327) inside pa::ClientRemoteCatchActorComponent constructor"
+        },
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 48 89 AB 10 01 00 00 48 89 AB 18 01 00 00",
+          "ops": [
+            "expect 48 8D 05 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for lea rax, [rip+disp32] loading pa::ClientRemoteCatchActorComponent::vftable (6327)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the pa::ClientRemoteCatchActorComponent constructor at +0x70, find_in_func locates lea rax, [rip+disp32] loading 6327 immediately before mov [rbx], rax.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6413,
+      "name": "ClientRemoteCatchActorComponent::Dtor_VptrTeardown",
+      "kind": "code",
+      "description": "7-byte lea rax, [rip+disp32] instruction inside the pa::ClientRemoteCatchActorComponent destructor at +0x17, followed by mov [rcx], rax storing pa::ClientRemoteCatchActorComponent::vftable (6327). Resides in a protected code section (.reloc/.sxdata/.trace). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#17).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 48 89 74 24 18 48 89 4C 24 08 57 48 83 EC 20 48 89 CF 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 99 80 0D 00 00",
+          "ops": [
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 99 80 0D 00 00 48 85 DB",
+            "expect 48 8D 05 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: lea rax, [rip+disp32] loading pa::ClientRemoteCatchActorComponent::vftable (6327) inside pa::ClientRemoteCatchActorComponent destructor"
+        },
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 99 80 0D 00 00 48 85 DB",
+          "ops": [
+            "expect 48 8D 05 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for lea rax, [rip+disp32] loading pa::ClientRemoteCatchActorComponent::vftable (6327)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the pa::ClientRemoteCatchActorComponent destructor at +0x17, find_in_func locates lea rax, [rip+disp32] loading 6327 immediately before mov [rcx], rax.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6414,
+      "name": "ClientRemoteCatchActorComponent::UpdateSpatialState_BodyLookupCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside ClientRemoteCatchActorComponent::UpdateSpatialState (1112) at +0x15F9 (1.0.0.3840, 1.0.0.3850) or +0x1603 (1.0.0.3999) invoking ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner (6335). Followed by movzx r14d, byte ptr [rax] and mov r15d, [rax+4]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#17).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 38 EB FF FF B8 C8 15 00 00",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 44 0F B6 30 44 8B 78 04 C5 78 10 40 08",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call to ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner (6335) inside ClientRemoteCatchActorComponent::UpdateSpatialState (1112)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 44 0F B6 30 44 8B 78 04 C5 78 10 40 08",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call to ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner (6335)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside ClientRemoteCatchActorComponent::UpdateSpatialState (1112), find_in_func locates the call to ResolveBodyBackedWorldTargetOwner (6335) before movzx r14d, byte ptr [rax] across all three builds.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6415,
+      "name": "ClientRemoteCatchActorComponent::UpdateRequestMode1_BodyLookupCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside the function enclosing ClientRemoteCatchActorComponent::UpdateRequestMode1_ShapeQueryCall (5840) at +0x8C6 invoking ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner (6335). Followed by movzx r14d, byte ptr [rax] and vmovups xmm6, [rax+8]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#17).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 20 48 89 48 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 98 FB FF FF",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 44 0F B6 30 44 8B 78 04 C5 F8 10 70 08",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call to ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner (6335) inside enclosing UpdateRequestMode1 function (5840)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 44 0F B6 30 44 8B 78 04 C5 F8 10 70 08",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call to ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner (6335)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the 3016-byte function enclosing ID 5840 at +0x8C6, find_in_func locates the call to ResolveBodyBackedWorldTargetOwner (6335) before vmovups xmm6, [rax+8].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6416,
+      "name": "pa::ClientRemoteCatchActorComponent::Slot33_DispatcherCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside pa::ClientRemoteCatchActorComponent::Slot33 (5836) at +0x116 invoking the shared remote-catch dispatcher (0x6B16F0 on 1.0.0.3840/3850, 0x6CA750 on 1.0.0.3999) with r8b=1, rdx=[rsp+0x90], rcx=rsi. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#17).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 70 C5 F8 29 74 24 60 C5 F8 28 F1",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? EB ?? 48 8D 15 ?? ?? ?? ?? 48 89 54 24 30",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call to shared remote-catch dispatcher inside pa::ClientRemoteCatchActorComponent::Slot33 (5836)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? EB ?? 48 8D 15 ?? ?? ?? ?? 48 89 54 24 30",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call to shared remote-catch dispatcher"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside pa::ClientRemoteCatchActorComponent::Slot33 (5836) at +0x116, find_in_func locates the call to the shared remote-catch dispatcher (0x6B16F0 / 0x6CA750) across all three builds.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6417,
+      "name": "pa::ClientFrameEventRemoteCatch::Slot1_DispatcherCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside pa::ClientFrameEventRemoteCatch::Slot1 (5847) at +0x1E2 invoking the same shared remote-catch dispatcher (0x6B16F0 on 1.0.0.3840/3850, 0x6CA750 on 1.0.0.3999) with r8d=0, rdx=rdi, rcx=rsi. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#17).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 81 EC 50 01 00 00 48 8B FA",
+          "ops": [
+            "find_in_func 48 8B CE E8 ?? ?? ?? ?? 48 8B C7 4C 8D 9C 24 50 01 00 00",
+            "add 0x3",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call to shared remote-catch dispatcher inside pa::ClientFrameEventRemoteCatch::Slot1 (5847)"
+        },
+        {
+          "pattern": "48 8B CE E8 ?? ?? ?? ?? 48 8B C7 4C 8D 9C 24 50 01 00 00",
+          "ops": [
+            "add 0x3",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call to shared remote-catch dispatcher"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside pa::ClientFrameEventRemoteCatch::Slot1 (5847) at +0x1E2, find_in_func locates the call to the shared remote-catch dispatcher (0x6B16F0 / 0x6CA750) right before mov rax, rdi and epilogue restore.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6418,
+      "name": "ClientRemoteCatchActorComponent::DispatchCatch_Case5Call",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside the shared remote-catch dispatcher at +0x2AB invoking the function enclosing ClientRemoteCatchActorComponent::CatchRange0_Load (6372) with rdx=[rbp+0x20] and rcx=rsi. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#17).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 08 4C 89 48 20 44 88 40 18 55",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 44 0F B6 F0 E9 ?? ?? ?? ?? 48 8B 46 08",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: case 5 call to CatchRange0_Load (6372) owner inside shared remote-catch dispatcher (0x6B16F0 / 0x6CA750)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 44 0F B6 F0 E9 ?? ?? ?? ?? 48 8B 46 08",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for case 5 call to CatchRange0_Load (6372) owner"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the shared remote-catch dispatcher at +0x2AB, find_in_func locates the case 5 call invoking the 1830-byte owner of CatchRange0_Load (6372) before movzx r14d, al.",
         "checked_builds": [
           "1.0.0.3840",
           "1.0.0.3850",

@@ -5259,5 +5259,31 @@
 #define CDAL_ID_UiCommandQueue_EnqueueNamedPanel5 6392u /* function */
 #define CDAL_ID_LightRenderBuffers_PackBeginRbx_Mid 6393u /* code */
 #define CDAL_ID_LightRenderBuffers_AltPackBeginRdi_Mid 6394u /* code */
+#define CDAL_ID_pa_ItemPushInventory_vftable 6395u /* vtable */
+#define CDAL_ID_pa_ItemPopInventory_vftable 6396u /* vtable */
+#define CDAL_ID_pa_MoveItemBehavior_InventoryToOtherInventory_vftable 6397u /* vtable */
+#define CDAL_ID_InventoryReceipt_PrepareCheckedTransaction_PlanCall 6398u /* code */
+#define CDAL_ID_InventoryTransfer_ApplyNonType2Branch_PlanCall 6399u /* code */
+#define CDAL_ID_InventoryTransfer_ApplyNonType2Branch_MoveDispatchCall 6400u /* code */
+#define CDAL_ID_InventoryTransfer_DispatchStorageItemMove_PlanCall 6401u /* code */
+#define CDAL_ID_WorldPickup_ProcessTimerReceipt_CheckedReceiptCall 6402u /* code */
+#define CDAL_ID_WorldPickup_ProcessTimerReceipt_CommitCall 6403u /* code */
+#define CDAL_ID_RetailShop_SubmitPurchase_CheckedReceiptCall 6404u /* code */
+#define CDAL_ID_RetailShop_SubmitPurchase_CommitCall 6405u /* code */
+#define CDAL_ID_StatusComponent_ApplyStatDelta_ApplyHpCall 6406u /* code */
+#define CDAL_ID_StatEntry_ApplyDelta_AfterSetCurrent 6407u /* code */
+#define CDAL_ID_StatEntry_ApplyDelta_UnchangedEpilogue 6408u /* code */
+#define CDAL_ID_StatEntry_SetCurrentBody_ResultEpilogue 6409u /* code */
+#define CDAL_ID_StatusComponent_ApplyHpDelta_AfterMutationCall 6410u /* code */
+#define CDAL_ID_StatusComponent_ApplyKeyedDelta_ApplySpiritCall 6411u /* code */
+#define CDAL_ID_ClientRemoteCatchActorComponent_Ctor_VptrInit 6412u /* code */
+#define CDAL_ID_ClientRemoteCatchActorComponent_Dtor_VptrTeardown 6413u /* code */
+#define CDAL_ID_ClientRemoteCatchActorComponent_UpdateSpatialState_BodyLookupCall 6414u /* code */
+#define CDAL_ID_ClientRemoteCatchActorComponent_UpdateRequestMode1_BodyLookupCall 6415u /* code */
+#define CDAL_ID_pa_ClientRemoteCatchActorComponent_Slot33_DispatcherCall 6416u /* code */
+#define CDAL_ID_pa_ClientFrameEventRemoteCatch_Slot1_DispatcherCall 6417u /* code */
+#define CDAL_ID_ClientRemoteCatchActorComponent_DispatchCatch_Case5Call 6418u /* code */
+#define CDAL_ID_AerialManeuver_AltAngularCorrection_Call 6419u /* code */
+#define CDAL_ID_AerialManeuver_AltAngularCorrection_FlagTest 6420u /* code */
 
 #endif /* CDAL_IDS_H */

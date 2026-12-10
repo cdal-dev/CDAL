@@ -21028,6 +21028,110 @@
     "6394": {
       "name": "LightRenderBuffers::AltPackBeginRdi_Mid",
       "kind": "code"
+    },
+    "6395": {
+      "name": "pa::ItemPushInventory::vftable",
+      "kind": "vtable"
+    },
+    "6396": {
+      "name": "pa::ItemPopInventory::vftable",
+      "kind": "vtable"
+    },
+    "6397": {
+      "name": "pa::MoveItemBehavior_InventoryToOtherInventory::vftable",
+      "kind": "vtable"
+    },
+    "6398": {
+      "name": "InventoryReceipt::PrepareCheckedTransaction_PlanCall",
+      "kind": "code"
+    },
+    "6399": {
+      "name": "InventoryTransfer::ApplyNonType2Branch_PlanCall",
+      "kind": "code"
+    },
+    "6400": {
+      "name": "InventoryTransfer::ApplyNonType2Branch_MoveDispatchCall",
+      "kind": "code"
+    },
+    "6401": {
+      "name": "InventoryTransfer::DispatchStorageItemMove_PlanCall",
+      "kind": "code"
+    },
+    "6402": {
+      "name": "WorldPickup::ProcessTimerReceipt_CheckedReceiptCall",
+      "kind": "code"
+    },
+    "6403": {
+      "name": "WorldPickup::ProcessTimerReceipt_CommitCall",
+      "kind": "code"
+    },
+    "6404": {
+      "name": "RetailShop::SubmitPurchase_CheckedReceiptCall",
+      "kind": "code"
+    },
+    "6405": {
+      "name": "RetailShop::SubmitPurchase_CommitCall",
+      "kind": "code"
+    },
+    "6406": {
+      "name": "StatusComponent::ApplyStatDelta_ApplyHpCall",
+      "kind": "code"
+    },
+    "6407": {
+      "name": "StatEntry::ApplyDelta_AfterSetCurrent",
+      "kind": "code"
+    },
+    "6408": {
+      "name": "StatEntry::ApplyDelta_UnchangedEpilogue",
+      "kind": "code"
+    },
+    "6409": {
+      "name": "StatEntry::SetCurrentBody_ResultEpilogue",
+      "kind": "code"
+    },
+    "6410": {
+      "name": "StatusComponent::ApplyHpDelta_AfterMutationCall",
+      "kind": "code"
+    },
+    "6411": {
+      "name": "StatusComponent::ApplyKeyedDelta_ApplySpiritCall",
+      "kind": "code"
+    },
+    "6412": {
+      "name": "ClientRemoteCatchActorComponent::Ctor_VptrInit",
+      "kind": "code"
+    },
+    "6413": {
+      "name": "ClientRemoteCatchActorComponent::Dtor_VptrTeardown",
+      "kind": "code"
+    },
+    "6414": {
+      "name": "ClientRemoteCatchActorComponent::UpdateSpatialState_BodyLookupCall",
+      "kind": "code"
+    },
+    "6415": {
+      "name": "ClientRemoteCatchActorComponent::UpdateRequestMode1_BodyLookupCall",
+      "kind": "code"
+    },
+    "6416": {
+      "name": "pa::ClientRemoteCatchActorComponent::Slot33_DispatcherCall",
+      "kind": "code"
+    },
+    "6417": {
+      "name": "pa::ClientFrameEventRemoteCatch::Slot1_DispatcherCall",
+      "kind": "code"
+    },
+    "6418": {
+      "name": "ClientRemoteCatchActorComponent::DispatchCatch_Case5Call",
+      "kind": "code"
+    },
+    "6419": {
+      "name": "AerialManeuver::AltAngularCorrection_Call",
+      "kind": "code"
+    },
+    "6420": {
+      "name": "AerialManeuver::AltAngularCorrection_FlagTest",
+      "kind": "code"
     }
   }
 }

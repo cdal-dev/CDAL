@@ -183,6 +183,8 @@
 ---| '"ActorUpdate::DispatchRegisteredObjects"'
 ---| '"ActorUpdateBatch::DispatchRecords"'
 ---| '"ActorWeather::GetStateMask"'
+---| '"AerialManeuver::AltAngularCorrection_Call"'
+---| '"AerialManeuver::AltAngularCorrection_FlagTest"'
 ---| '"AerialManeuver::AngularApply_Call"'
 ---| '"AerialManeuver::ComputeWaypointQuaternion"'
 ---| '"AerialManeuver::FillBasis_Call"'
@@ -618,6 +620,9 @@
 ---| '"ClientRemoteCatchActorComponent::CandidateDistance_Compare"'
 ---| '"ClientRemoteCatchActorComponent::CatchRange0_Load"'
 ---| '"ClientRemoteCatchActorComponent::CommitAnchor"'
+---| '"ClientRemoteCatchActorComponent::Ctor_VptrInit"'
+---| '"ClientRemoteCatchActorComponent::DispatchCatch_Case5Call"'
+---| '"ClientRemoteCatchActorComponent::Dtor_VptrTeardown"'
 ---| '"ClientRemoteCatchActorComponent::EnterIndexedState5"'
 ---| '"ClientRemoteCatchActorComponent::EnterIndexedState5_Branch"'
 ---| '"ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare"'
@@ -627,10 +632,12 @@
 ---| '"ClientRemoteCatchActorComponent::SurfaceCommit"'
 ---| '"ClientRemoteCatchActorComponent::UpdateIndexedSlot"'
 ---| '"ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch"'
+---| '"ClientRemoteCatchActorComponent::UpdateRequestMode1_BodyLookupCall"'
 ---| '"ClientRemoteCatchActorComponent::UpdateRequestMode1_ShapeQueryCall"'
 ---| '"ClientRemoteCatchActorComponent::UpdateSecondHelper_Id5122Call"'
 ---| '"ClientRemoteCatchActorComponent::UpdateSecondHelper_ScopeResultCheck"'
 ---| '"ClientRemoteCatchActorComponent::UpdateSpatialState"'
+---| '"ClientRemoteCatchActorComponent::UpdateSpatialState_BodyLookupCall"'
 ---| '"ClientRemoteCatchActorComponent::UpdateSpatialState_ConstantSelect"'
 ---| '"ClientRemoteCatchActorComponent::UpdateSpatialState_Read"'
 ---| '"ClientRemoteCatchActorComponent::UpdateSpatialState_ThresholdCompare"'
@@ -2085,9 +2092,12 @@
 ---| '"InventoryPlacement::Slot"'
 ---| '"InventoryPlacement::Stride"'
 ---| '"InventoryReceipt::PrepareCheckedTransaction"'
+---| '"InventoryReceipt::PrepareCheckedTransaction_PlanCall"'
 ---| '"InventoryTransfer::ApplyInsertRecords"'
 ---| '"InventoryTransfer::ApplyNonType2Branch"'
 ---| '"InventoryTransfer::ApplyNonType2Branch_Check"'
+---| '"InventoryTransfer::ApplyNonType2Branch_MoveDispatchCall"'
+---| '"InventoryTransfer::ApplyNonType2Branch_PlanCall"'
 ---| '"InventoryTransfer::ApplyNonType2Branch_Read"'
 ---| '"InventoryTransfer::ApplyNonType2Branch_Site"'
 ---| '"InventoryTransfer::ApplyType2Branch"'
@@ -2113,6 +2123,7 @@
 ---| '"InventoryTransfer::ClientMoveItem_Site"'
 ---| '"InventoryTransfer::ClientMoveItem_Store"'
 ---| '"InventoryTransfer::DispatchStorageItemMove"'
+---| '"InventoryTransfer::DispatchStorageItemMove_PlanCall"'
 ---| '"InventoryTransfer::PrepareInsertRecords"'
 ---| '"InventoryUi::PrepareItemDialog"'
 ---| '"InventoryUi::PrepareItemDialog_Read"'
@@ -2693,6 +2704,8 @@
 ---| '"RetailShop::CommitPurchase"'
 ---| '"RetailShop::ExecuteBuy"'
 ---| '"RetailShop::SubmitPurchase"'
+---| '"RetailShop::SubmitPurchase_CheckedReceiptCall"'
+---| '"RetailShop::SubmitPurchase_CommitCall"'
 ---| '"RetailShop::UpdateVendorStock"'
 ---| '"RideOnMovementMethod::Slot7"'
 ---| '"RootTitle::InitializeControls"'
@@ -2920,8 +2933,10 @@
 ---| '"StatDefinitions::SpiritSelector"'
 ---| '"StatDefinitions::StaminaSelector"'
 ---| '"StatEntry::ApplyDelta"'
+---| '"StatEntry::ApplyDelta_AfterSetCurrent"'
 ---| '"StatEntry::ApplyDelta_CurrentValue"'
 ---| '"StatEntry::ApplyDelta_PostWrite"'
+---| '"StatEntry::ApplyDelta_UnchangedEpilogue"'
 ---| '"StatEntry::Current"'
 ---| '"StatEntry::EvaluatedRateCoefficient_Hook"'
 ---| '"StatEntry::Floor"'
@@ -2945,6 +2960,7 @@
 ---| '"StatEntry::SetCurrentBody_BoundedWrite"'
 ---| '"StatEntry::SetCurrentBody_DeltaStore"'
 ---| '"StatEntry::SetCurrentBody_MaxClamp"'
+---| '"StatEntry::SetCurrentBody_ResultEpilogue"'
 ---| '"StatEntry::SetCurrentBody_TailStore"'
 ---| '"StatEntry::SetCurrent_CurrentStore"'
 ---| '"StatusComponent::AddMaterialCriticalRate"'
@@ -2953,10 +2969,12 @@
 ---| '"StatusComponent::AddMinFlat"'
 ---| '"StatusComponent::AdjustRegenHold"'
 ---| '"StatusComponent::ApplyHpDelta"'
+---| '"StatusComponent::ApplyHpDelta_AfterMutationCall"'
 ---| '"StatusComponent::ApplyHpDelta_Prepared"'
 ---| '"StatusComponent::ApplyHpDelta_Read"'
 ---| '"StatusComponent::ApplyKeyedDelta"'
 ---| '"StatusComponent::ApplyKeyedDelta_AccumulatorLoad"'
+---| '"StatusComponent::ApplyKeyedDelta_ApplySpiritCall"'
 ---| '"StatusComponent::ApplySkillOwnerAndDriverResources"'
 ---| '"StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"'
 ---| '"StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall"'
@@ -2968,6 +2986,7 @@
 ---| '"StatusComponent::ApplyStaminaNet_Hook"'
 ---| '"StatusComponent::ApplyStaminaNet_RateAdd"'
 ---| '"StatusComponent::ApplyStatDelta"'
+---| '"StatusComponent::ApplyStatDelta_ApplyHpCall"'
 ---| '"StatusComponent::ApplyStatDelta_Prologue5"'
 ---| '"StatusComponent::ApplyStatDelta_Site"'
 ---| '"StatusComponent::ApplyStatDelta_TlsRead"'
@@ -4340,6 +4359,8 @@
 ---| '"WorldMap::UpdateView_Site2"'
 ---| '"WorldMap::UpdateView_Site3"'
 ---| '"WorldPickup::ProcessTimerReceipt"'
+---| '"WorldPickup::ProcessTimerReceipt_CheckedReceiptCall"'
+---| '"WorldPickup::ProcessTimerReceipt_CommitCall"'
 ---| '"WorldSystem::ActorManager"'
 ---| '"WorldSystem::Construct_ReadContextField38"'
 ---| '"WorldSystem::Construct_StoreField0xC8"'
@@ -4414,6 +4435,7 @@
 ---| '"pa::ClientFrameEventPrefab::Slot1"'
 ---| '"pa::ClientFrameEventPrefab::Slot1_Call"'
 ---| '"pa::ClientFrameEventRemoteCatch::Slot1"'
+---| '"pa::ClientFrameEventRemoteCatch::Slot1_DispatcherCall"'
 ---| '"pa::ClientFrameEventSealToInventory::Slot1_Call"'
 ---| '"pa::ClientFrameEventSetRagdollPreset::Slot1"'
 ---| '"pa::ClientFrameEventSetRagdollPreset::Slot1_Read"'
@@ -4466,6 +4488,7 @@
 ---| '"pa::ClientRemoteCatchActorComponent::Slot33_Call"'
 ---| '"pa::ClientRemoteCatchActorComponent::Slot33_Call2"'
 ---| '"pa::ClientRemoteCatchActorComponent::Slot33_Call3"'
+---| '"pa::ClientRemoteCatchActorComponent::Slot33_DispatcherCall"'
 ---| '"pa::ClientRemoteCatchActorComponent::Slot40"'
 ---| '"pa::ClientRemoteCatchActorComponent::Slot43"'
 ---| '"pa::ClientRemoteCatchActorComponent::Slot54_Call"'
@@ -4585,8 +4608,11 @@
 ---| '"pa::InteractionInfoManager::vftable"'
 ---| '"pa::InventoryInfoManager::vftable"'
 ---| '"pa::ItemInfoManager::vftable"'
+---| '"pa::ItemPopInventory::vftable"'
+---| '"pa::ItemPushInventory::vftable"'
 ---| '"pa::ItemUseData_CustomizeCharacter::vftable"'
 ---| '"pa::KnowledgeInfoManager::vftable"'
+---| '"pa::MoveItemBehavior_InventoryToOtherInventory::vftable"'
 ---| '"pa::OrContentsLogicFunction::Slot1"'
 ---| '"pa::PhotoCamera::vftable"'
 ---| '"pa::PlatformAchievementInfoManager::vftable"'
@@ -5396,6 +5422,8 @@ local ids = {
     ["ActorUpdate::DispatchRegisteredObjects"] = "ActorUpdate::DispatchRegisteredObjects",
     ["ActorUpdateBatch::DispatchRecords"] = "ActorUpdateBatch::DispatchRecords",
     ["ActorWeather::GetStateMask"] = "ActorWeather::GetStateMask",
+    ["AerialManeuver::AltAngularCorrection_Call"] = "AerialManeuver::AltAngularCorrection_Call",
+    ["AerialManeuver::AltAngularCorrection_FlagTest"] = "AerialManeuver::AltAngularCorrection_FlagTest",
     ["AerialManeuver::AngularApply_Call"] = "AerialManeuver::AngularApply_Call",
     ["AerialManeuver::ComputeWaypointQuaternion"] = "AerialManeuver::ComputeWaypointQuaternion",
     ["AerialManeuver::FillBasis_Call"] = "AerialManeuver::FillBasis_Call",
@@ -5831,6 +5859,9 @@ local ids = {
     ["ClientRemoteCatchActorComponent::CandidateDistance_Compare"] = "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
     ["ClientRemoteCatchActorComponent::CatchRange0_Load"] = "ClientRemoteCatchActorComponent::CatchRange0_Load",
     ["ClientRemoteCatchActorComponent::CommitAnchor"] = "ClientRemoteCatchActorComponent::CommitAnchor",
+    ["ClientRemoteCatchActorComponent::Ctor_VptrInit"] = "ClientRemoteCatchActorComponent::Ctor_VptrInit",
+    ["ClientRemoteCatchActorComponent::DispatchCatch_Case5Call"] = "ClientRemoteCatchActorComponent::DispatchCatch_Case5Call",
+    ["ClientRemoteCatchActorComponent::Dtor_VptrTeardown"] = "ClientRemoteCatchActorComponent::Dtor_VptrTeardown",
     ["ClientRemoteCatchActorComponent::EnterIndexedState5"] = "ClientRemoteCatchActorComponent::EnterIndexedState5",
     ["ClientRemoteCatchActorComponent::EnterIndexedState5_Branch"] = "ClientRemoteCatchActorComponent::EnterIndexedState5_Branch",
     ["ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare"] = "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare",
@@ -5840,10 +5871,12 @@ local ids = {
     ["ClientRemoteCatchActorComponent::SurfaceCommit"] = "ClientRemoteCatchActorComponent::SurfaceCommit",
     ["ClientRemoteCatchActorComponent::UpdateIndexedSlot"] = "ClientRemoteCatchActorComponent::UpdateIndexedSlot",
     ["ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch"] = "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch",
+    ["ClientRemoteCatchActorComponent::UpdateRequestMode1_BodyLookupCall"] = "ClientRemoteCatchActorComponent::UpdateRequestMode1_BodyLookupCall",
     ["ClientRemoteCatchActorComponent::UpdateRequestMode1_ShapeQueryCall"] = "ClientRemoteCatchActorComponent::UpdateRequestMode1_ShapeQueryCall",
     ["ClientRemoteCatchActorComponent::UpdateSecondHelper_Id5122Call"] = "ClientRemoteCatchActorComponent::UpdateSecondHelper_Id5122Call",
     ["ClientRemoteCatchActorComponent::UpdateSecondHelper_ScopeResultCheck"] = "ClientRemoteCatchActorComponent::UpdateSecondHelper_ScopeResultCheck",
     ["ClientRemoteCatchActorComponent::UpdateSpatialState"] = "ClientRemoteCatchActorComponent::UpdateSpatialState",
+    ["ClientRemoteCatchActorComponent::UpdateSpatialState_BodyLookupCall"] = "ClientRemoteCatchActorComponent::UpdateSpatialState_BodyLookupCall",
     ["ClientRemoteCatchActorComponent::UpdateSpatialState_ConstantSelect"] = "ClientRemoteCatchActorComponent::UpdateSpatialState_ConstantSelect",
     ["ClientRemoteCatchActorComponent::UpdateSpatialState_Read"] = "ClientRemoteCatchActorComponent::UpdateSpatialState_Read",
     ["ClientRemoteCatchActorComponent::UpdateSpatialState_ThresholdCompare"] = "ClientRemoteCatchActorComponent::UpdateSpatialState_ThresholdCompare",
@@ -7298,9 +7331,12 @@ local ids = {
     ["InventoryPlacement::Slot"] = "InventoryPlacement::Slot",
     ["InventoryPlacement::Stride"] = "InventoryPlacement::Stride",
     ["InventoryReceipt::PrepareCheckedTransaction"] = "InventoryReceipt::PrepareCheckedTransaction",
+    ["InventoryReceipt::PrepareCheckedTransaction_PlanCall"] = "InventoryReceipt::PrepareCheckedTransaction_PlanCall",
     ["InventoryTransfer::ApplyInsertRecords"] = "InventoryTransfer::ApplyInsertRecords",
     ["InventoryTransfer::ApplyNonType2Branch"] = "InventoryTransfer::ApplyNonType2Branch",
     ["InventoryTransfer::ApplyNonType2Branch_Check"] = "InventoryTransfer::ApplyNonType2Branch_Check",
+    ["InventoryTransfer::ApplyNonType2Branch_MoveDispatchCall"] = "InventoryTransfer::ApplyNonType2Branch_MoveDispatchCall",
+    ["InventoryTransfer::ApplyNonType2Branch_PlanCall"] = "InventoryTransfer::ApplyNonType2Branch_PlanCall",
     ["InventoryTransfer::ApplyNonType2Branch_Read"] = "InventoryTransfer::ApplyNonType2Branch_Read",
     ["InventoryTransfer::ApplyNonType2Branch_Site"] = "InventoryTransfer::ApplyNonType2Branch_Site",
     ["InventoryTransfer::ApplyType2Branch"] = "InventoryTransfer::ApplyType2Branch",
@@ -7326,6 +7362,7 @@ local ids = {
     ["InventoryTransfer::ClientMoveItem_Site"] = "InventoryTransfer::ClientMoveItem_Site",
     ["InventoryTransfer::ClientMoveItem_Store"] = "InventoryTransfer::ClientMoveItem_Store",
     ["InventoryTransfer::DispatchStorageItemMove"] = "InventoryTransfer::DispatchStorageItemMove",
+    ["InventoryTransfer::DispatchStorageItemMove_PlanCall"] = "InventoryTransfer::DispatchStorageItemMove_PlanCall",
     ["InventoryTransfer::PrepareInsertRecords"] = "InventoryTransfer::PrepareInsertRecords",
     ["InventoryUi::PrepareItemDialog"] = "InventoryUi::PrepareItemDialog",
     ["InventoryUi::PrepareItemDialog_Read"] = "InventoryUi::PrepareItemDialog_Read",
@@ -7906,6 +7943,8 @@ local ids = {
     ["RetailShop::CommitPurchase"] = "RetailShop::CommitPurchase",
     ["RetailShop::ExecuteBuy"] = "RetailShop::ExecuteBuy",
     ["RetailShop::SubmitPurchase"] = "RetailShop::SubmitPurchase",
+    ["RetailShop::SubmitPurchase_CheckedReceiptCall"] = "RetailShop::SubmitPurchase_CheckedReceiptCall",
+    ["RetailShop::SubmitPurchase_CommitCall"] = "RetailShop::SubmitPurchase_CommitCall",
     ["RetailShop::UpdateVendorStock"] = "RetailShop::UpdateVendorStock",
     ["RideOnMovementMethod::Slot7"] = "RideOnMovementMethod::Slot7",
     ["RootTitle::InitializeControls"] = "RootTitle::InitializeControls",
@@ -8133,8 +8172,10 @@ local ids = {
     ["StatDefinitions::SpiritSelector"] = "StatDefinitions::SpiritSelector",
     ["StatDefinitions::StaminaSelector"] = "StatDefinitions::StaminaSelector",
     ["StatEntry::ApplyDelta"] = "StatEntry::ApplyDelta",
+    ["StatEntry::ApplyDelta_AfterSetCurrent"] = "StatEntry::ApplyDelta_AfterSetCurrent",
     ["StatEntry::ApplyDelta_CurrentValue"] = "StatEntry::ApplyDelta_CurrentValue",
     ["StatEntry::ApplyDelta_PostWrite"] = "StatEntry::ApplyDelta_PostWrite",
+    ["StatEntry::ApplyDelta_UnchangedEpilogue"] = "StatEntry::ApplyDelta_UnchangedEpilogue",
     ["StatEntry::Current"] = "StatEntry::Current",
     ["StatEntry::EvaluatedRateCoefficient_Hook"] = "StatEntry::EvaluatedRateCoefficient_Hook",
     ["StatEntry::Floor"] = "StatEntry::Floor",
@@ -8158,6 +8199,7 @@ local ids = {
     ["StatEntry::SetCurrentBody_BoundedWrite"] = "StatEntry::SetCurrentBody_BoundedWrite",
     ["StatEntry::SetCurrentBody_DeltaStore"] = "StatEntry::SetCurrentBody_DeltaStore",
     ["StatEntry::SetCurrentBody_MaxClamp"] = "StatEntry::SetCurrentBody_MaxClamp",
+    ["StatEntry::SetCurrentBody_ResultEpilogue"] = "StatEntry::SetCurrentBody_ResultEpilogue",
     ["StatEntry::SetCurrentBody_TailStore"] = "StatEntry::SetCurrentBody_TailStore",
     ["StatEntry::SetCurrent_CurrentStore"] = "StatEntry::SetCurrent_CurrentStore",
     ["StatusComponent::AddMaterialCriticalRate"] = "StatusComponent::AddMaterialCriticalRate",
@@ -8166,10 +8208,12 @@ local ids = {
     ["StatusComponent::AddMinFlat"] = "StatusComponent::AddMinFlat",
     ["StatusComponent::AdjustRegenHold"] = "StatusComponent::AdjustRegenHold",
     ["StatusComponent::ApplyHpDelta"] = "StatusComponent::ApplyHpDelta",
+    ["StatusComponent::ApplyHpDelta_AfterMutationCall"] = "StatusComponent::ApplyHpDelta_AfterMutationCall",
     ["StatusComponent::ApplyHpDelta_Prepared"] = "StatusComponent::ApplyHpDelta_Prepared",
     ["StatusComponent::ApplyHpDelta_Read"] = "StatusComponent::ApplyHpDelta_Read",
     ["StatusComponent::ApplyKeyedDelta"] = "StatusComponent::ApplyKeyedDelta",
     ["StatusComponent::ApplyKeyedDelta_AccumulatorLoad"] = "StatusComponent::ApplyKeyedDelta_AccumulatorLoad",
+    ["StatusComponent::ApplyKeyedDelta_ApplySpiritCall"] = "StatusComponent::ApplyKeyedDelta_ApplySpiritCall",
     ["StatusComponent::ApplySkillOwnerAndDriverResources"] = "StatusComponent::ApplySkillOwnerAndDriverResources",
     ["StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"] = "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall",
     ["StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall"] = "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
@@ -8181,6 +8225,7 @@ local ids = {
     ["StatusComponent::ApplyStaminaNet_Hook"] = "StatusComponent::ApplyStaminaNet_Hook",
     ["StatusComponent::ApplyStaminaNet_RateAdd"] = "StatusComponent::ApplyStaminaNet_RateAdd",
     ["StatusComponent::ApplyStatDelta"] = "StatusComponent::ApplyStatDelta",
+    ["StatusComponent::ApplyStatDelta_ApplyHpCall"] = "StatusComponent::ApplyStatDelta_ApplyHpCall",
     ["StatusComponent::ApplyStatDelta_Prologue5"] = "StatusComponent::ApplyStatDelta_Prologue5",
     ["StatusComponent::ApplyStatDelta_Site"] = "StatusComponent::ApplyStatDelta_Site",
     ["StatusComponent::ApplyStatDelta_TlsRead"] = "StatusComponent::ApplyStatDelta_TlsRead",
@@ -9553,6 +9598,8 @@ local ids = {
     ["WorldMap::UpdateView_Site2"] = "WorldMap::UpdateView_Site2",
     ["WorldMap::UpdateView_Site3"] = "WorldMap::UpdateView_Site3",
     ["WorldPickup::ProcessTimerReceipt"] = "WorldPickup::ProcessTimerReceipt",
+    ["WorldPickup::ProcessTimerReceipt_CheckedReceiptCall"] = "WorldPickup::ProcessTimerReceipt_CheckedReceiptCall",
+    ["WorldPickup::ProcessTimerReceipt_CommitCall"] = "WorldPickup::ProcessTimerReceipt_CommitCall",
     ["WorldSystem::ActorManager"] = "WorldSystem::ActorManager",
     ["WorldSystem::Construct_ReadContextField38"] = "WorldSystem::Construct_ReadContextField38",
     ["WorldSystem::Construct_StoreField0xC8"] = "WorldSystem::Construct_StoreField0xC8",
@@ -9627,6 +9674,7 @@ local ids = {
     ["pa::ClientFrameEventPrefab::Slot1"] = "pa::ClientFrameEventPrefab::Slot1",
     ["pa::ClientFrameEventPrefab::Slot1_Call"] = "pa::ClientFrameEventPrefab::Slot1_Call",
     ["pa::ClientFrameEventRemoteCatch::Slot1"] = "pa::ClientFrameEventRemoteCatch::Slot1",
+    ["pa::ClientFrameEventRemoteCatch::Slot1_DispatcherCall"] = "pa::ClientFrameEventRemoteCatch::Slot1_DispatcherCall",
     ["pa::ClientFrameEventSealToInventory::Slot1_Call"] = "pa::ClientFrameEventSealToInventory::Slot1_Call",
     ["pa::ClientFrameEventSetRagdollPreset::Slot1"] = "pa::ClientFrameEventSetRagdollPreset::Slot1",
     ["pa::ClientFrameEventSetRagdollPreset::Slot1_Read"] = "pa::ClientFrameEventSetRagdollPreset::Slot1_Read",
@@ -9679,6 +9727,7 @@ local ids = {
     ["pa::ClientRemoteCatchActorComponent::Slot33_Call"] = "pa::ClientRemoteCatchActorComponent::Slot33_Call",
     ["pa::ClientRemoteCatchActorComponent::Slot33_Call2"] = "pa::ClientRemoteCatchActorComponent::Slot33_Call2",
     ["pa::ClientRemoteCatchActorComponent::Slot33_Call3"] = "pa::ClientRemoteCatchActorComponent::Slot33_Call3",
+    ["pa::ClientRemoteCatchActorComponent::Slot33_DispatcherCall"] = "pa::ClientRemoteCatchActorComponent::Slot33_DispatcherCall",
     ["pa::ClientRemoteCatchActorComponent::Slot40"] = "pa::ClientRemoteCatchActorComponent::Slot40",
     ["pa::ClientRemoteCatchActorComponent::Slot43"] = "pa::ClientRemoteCatchActorComponent::Slot43",
     ["pa::ClientRemoteCatchActorComponent::Slot54_Call"] = "pa::ClientRemoteCatchActorComponent::Slot54_Call",
@@ -9798,8 +9847,11 @@ local ids = {
     ["pa::InteractionInfoManager::vftable"] = "pa::InteractionInfoManager::vftable",
     ["pa::InventoryInfoManager::vftable"] = "pa::InventoryInfoManager::vftable",
     ["pa::ItemInfoManager::vftable"] = "pa::ItemInfoManager::vftable",
+    ["pa::ItemPopInventory::vftable"] = "pa::ItemPopInventory::vftable",
+    ["pa::ItemPushInventory::vftable"] = "pa::ItemPushInventory::vftable",
     ["pa::ItemUseData_CustomizeCharacter::vftable"] = "pa::ItemUseData_CustomizeCharacter::vftable",
     ["pa::KnowledgeInfoManager::vftable"] = "pa::KnowledgeInfoManager::vftable",
+    ["pa::MoveItemBehavior_InventoryToOtherInventory::vftable"] = "pa::MoveItemBehavior_InventoryToOtherInventory::vftable",
     ["pa::OrContentsLogicFunction::Slot1"] = "pa::OrContentsLogicFunction::Slot1",
     ["pa::PhotoCamera::vftable"] = "pa::PhotoCamera::vftable",
     ["pa::PlatformAchievementInfoManager::vftable"] = "pa::PlatformAchievementInfoManager::vftable",

@@ -620,7 +620,7 @@
           "source": "cdal auto-repair, 1.0.0.3840"
         },
         {
-          "pattern": "str DropSetInfo의 _key를 읽어들이는데 실패했다.",
+          "pattern": "str DropSetInfo\uc758 _key\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "func_start"
           ],
@@ -636,7 +636,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str DropSetInfo의 _stringKey를 읽어들이는데 실패했다.",
+          "pattern": "str DropSetInfo\uc758 _stringKey\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "func_start"
           ],
@@ -645,7 +645,7 @@
       ],
       "game_code": {
         "signature": 3,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Function containing the error strings 'DropSetInfo의 _stringKey/_key/_dropRollCount/_list/_totalDropRate/_rollDiceSkipRate...'; RCX reader, RDX row (rdi), reads via reader virtual +0x28; returns AL.",
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Function containing the error strings 'DropSetInfo\uc758 _stringKey/_key/_dropRollCount/_list/_totalDropRate/_rollDiceSkipRate...'; RCX reader, RDX row (rdi), reads via reader virtual +0x28; returns AL.",
         "checked_builds": [
           "1.0.0.3663",
           "1.0.0.3732"
@@ -671,7 +671,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str DropSetInfo의 _dropRollCount를 읽어들이는데 실패했다.",
+          "pattern": "str DropSetInfo\uc758 _dropRollCount\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "add -0x17",
             "read u8 3"
@@ -707,7 +707,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str DropSetInfo의 _totalDropRate를 읽어들이는데 실패했다.",
+          "pattern": "str DropSetInfo\uc758 _totalDropRate\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "add -0x17",
             "read u8 3"
@@ -743,7 +743,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str DropSetInfo의 _rollDiceSkipRate를 읽어들이는데 실패했다.",
+          "pattern": "str DropSetInfo\uc758 _rollDiceSkipRate\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "add -0x17",
             "read u8 3"
@@ -766,7 +766,7 @@
       "name": "CommonGimmickActorComponent::AdditionalCollectDropRate",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "An eight-byte field at component+0x1A0. The named event handler obtains the component through [[R9+0x68]+0x30], acquires its owner’s referenced lock, and copies the handler’s eight-byte configured value at +0x58 into this field. This is a component-relative offset, not an actor-relative offset. Not established: numeric scale, downstream combination rules, synchronization required outside this handler or persistence. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840: the component field is at +0x1A8. On 1.0.0.3999 moved to offset 0x1C0 (was 0x1A8 on 1.0.0.3850).",
+      "description": "An eight-byte field at component+0x1A0. The named event handler obtains the component through [[R9+0x68]+0x30], acquires its owner\u2019s referenced lock, and copies the handler\u2019s eight-byte configured value at +0x58 into this field. This is a component-relative offset, not an actor-relative offset. Not established: numeric scale, downstream combination rules, synchronization required outside this handler or persistence. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840: the component field is at +0x1A8. On 1.0.0.3999 moved to offset 0x1C0 (was 0x1A8 on 1.0.0.3850).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -814,7 +814,7 @@
       "name": "CommonVaryCollectDropRateBuffProcessor::AccumulateExistingRate",
       "kind": "code",
       "found_by": "cdal",
-      "description": "The instruction is add qword ptr [rax+8],rbp on both builds. RAX points to the matching 0x10-byte keyed-rate entry: dword key at +0, eight-byte accumulated amount at +8. ESI holds the matched key; RBP holds the computed R9-minus-R8 delta. Executes while the processor’s referenced lock remains held. Flags are changed by the addition. Not established: entry lifetime after lock release, numeric scale, thread or consequences of altering the accumulator. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "The instruction is add qword ptr [rax+8],rbp on both builds. RAX points to the matching 0x10-byte keyed-rate entry: dword key at +0, eight-byte accumulated amount at +8. ESI holds the matched key; RBP holds the computed R9-minus-R8 delta. Executes while the processor\u2019s referenced lock remains held. Flags are changed by the addition. Not established: entry lifetime after lock release, numeric scale, thread or consequences of altering the accumulator. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -889,11 +889,11 @@
       "name": "DropInfoData::DropResultType",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Unsigned one-byte result discriminator at DropInfoData+0x60. Serialization and deserialization accept values 0x00–0x11 and dispatch through jump tables to type-specific handling of storage beginning at +0x38. Values above 0x11 enter the unsupported-type diagnostic path. This selects the record’s result representation; it does not report whether a drop was awarded. Not established: complete payload layouts for all 18 variants, gameplay execution or award semantics, thread, lifetime or safe discriminator changes. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3840 DropInfoData::_dropResultType (u8, values 0-0x11, jump table) is at +0x78 (was +0x60).",
+      "description": "Unsigned one-byte result discriminator at DropInfoData+0x60. Serialization and deserialization accept values 0x00\u20130x11 and dispatch through jump tables to type-specific handling of storage beginning at +0x38. Values above 0x11 enter the unsupported-type diagnostic path. This selects the record\u2019s result representation; it does not report whether a drop was awarded. Not established: complete payload layouts for all 18 variants, gameplay execution or award semantics, thread, lifetime or safe discriminator changes. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3840 DropInfoData::_dropResultType (u8, values 0-0x11, jump table) is at +0x78 (was +0x60).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
-          "pattern": "str DropInfoData의 _dropResultType를 읽어들이는데 실패했다.",
+          "pattern": "str DropInfoData\uc758 _dropResultType\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "add -0x17",
             "expect 48 8D 6E ??",
@@ -911,7 +911,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str DropInfoData의 _dropResultType를 읽어들이는데 실패했다.",
+          "pattern": "str DropInfoData\uc758 _dropResultType\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "add -0xE",
             "expect 48 8D 77 60",
@@ -935,11 +935,11 @@
       "name": "DropInfoData::EnchantLevel",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Two-byte enchant-level setting at DropInfoData + 0x30. The deserializer receives the record in RCX and reader in RDX, preserving them in RDI and RBX. It passes record+0x30 as the destination and R8D=2 to reader vtable slot +0x28. This is distinct from EXISTING ID 275, InventoryItem::EnchantLevel, which describes another object’s +0xA field. Not established: signedness, valid levels, meaning of 0xFFFF, conversion into awarded-item enchantment, thread, lifetime or safe mutation. The additional byte read at +0x61 on 3663 shares the enchant error message but is a separate field. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3840 DropInfoData was reordered: _enchantLevel (2 bytes) is at +0x48 (was +0x30).",
+      "description": "Two-byte enchant-level setting at DropInfoData + 0x30. The deserializer receives the record in RCX and reader in RDX, preserving them in RDI and RBX. It passes record+0x30 as the destination and R8D=2 to reader vtable slot +0x28. This is distinct from EXISTING ID 275, InventoryItem::EnchantLevel, which describes another object\u2019s +0xA field. Not established: signedness, valid levels, meaning of 0xFFFF, conversion into awarded-item enchantment, thread, lifetime or safe mutation. The additional byte read at +0x61 on 3663 shares the enchant error message but is a separate field. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3840 DropInfoData was reordered: _enchantLevel (2 bytes) is at +0x48 (was +0x30).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
-          "pattern": "str DropInfoData의 _enchantLevel를 읽어들이는데 실패했다.",
+          "pattern": "str DropInfoData\uc758 _enchantLevel\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "add -0x14",
             "expect 48 8D ?? ??",
@@ -957,7 +957,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str DropInfoData의 _enchantLevel를 읽어들이는데 실패했다.",
+          "pattern": "str DropInfoData\uc758 _enchantLevel\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "add -0x14",
             "expect 48 8D 57 30",
@@ -985,7 +985,7 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
-          "pattern": "str DropInfoData의 _maxValue를 읽어들이는데 실패했다.",
+          "pattern": "str DropInfoData\uc758 _maxValue\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "add -0x14",
             "expect 48 8D ?? ??",
@@ -1003,7 +1003,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str DropInfoData의 _maxValue를 읽어들이는데 실패했다.",
+          "pattern": "str DropInfoData\uc758 _maxValue\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "add -0x14",
             "expect 48 8D 57 28",
@@ -1031,7 +1031,7 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
-          "pattern": "str DropInfoData의 _minValue를 읽어들이는데 실패했다.",
+          "pattern": "str DropInfoData\uc758 _minValue\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "add -0x14",
             "expect 48 8D ?? ??",
@@ -1049,7 +1049,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str DropInfoData의 _minValue를 읽어들이는데 실패했다.",
+          "pattern": "str DropInfoData\uc758 _minValue\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "add -0x14",
             "expect 48 8D 57 20",
@@ -1086,7 +1086,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str DropInfoData의 _ownerConditionInfo를 읽어들이는데 실패했다.",
+          "pattern": "str DropInfoData\uc758 _ownerConditionInfo\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "add -0x10",
             "expect 48 8D 57 04",
@@ -1114,7 +1114,7 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
-          "pattern": "str DropInfoData의 _percent를 읽어들이는데 실패했다.",
+          "pattern": "str DropInfoData\uc758 _percent\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "add -0x14",
             "expect 48 8D ?? ??",
@@ -1132,7 +1132,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str DropInfoData의 _percent를 읽어들이는데 실패했다.",
+          "pattern": "str DropInfoData\uc758 _percent\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "add -0x14",
             "expect 48 8D 57 10",
@@ -1169,7 +1169,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str DropInfoData의 _playerConditionInfo를 읽어들이는데 실패했다.",
+          "pattern": "str DropInfoData\uc758 _playerConditionInfo\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "add -0x10",
             "expect 48 8D 57 06",
@@ -1193,7 +1193,7 @@
       "name": "DropInfoData::ReadDefinition",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX points to destination DropInfoData; RDX points to the native reader. Returns success/failure in AL. The reader’s virtual +0x28 receives destination RDX and byte count R8D. Established fields include _keyRaw +0x68/8 bytes, _dropResultType +0x60/1, condition wrappers +4/+6/+8, _dropTagNameHash +0xC/4, _percent +0x10/8, _subPercent +0x18/8, _minValue +0x20/8, _maxValue +0x28/8 and _enchantLevel +0x30/2. Further payload decoding depends on result type. Failures log and return false; earlier writes are not rolled back. 3663 additionally reads one byte into +0x61; 3576 does not. Not established: complete object construction, reader ownership, thread, safe direct invocation or compatibility of whole serialized records across builds. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3840 ReadDefinition is at 0x1D5B2A0; found by its _keyRaw error string with func_start (existing signature resolves it). DropInfoData layout reordered (key +0x80, resultType +0x78, percent +0x28, subPercent +0x30, min +0x38, max +0x40, enchant +0x48, dropTagNameHash +0x20).",
+      "description": "RCX points to destination DropInfoData; RDX points to the native reader. Returns success/failure in AL. The reader\u2019s virtual +0x28 receives destination RDX and byte count R8D. Established fields include _keyRaw +0x68/8 bytes, _dropResultType +0x60/1, condition wrappers +4/+6/+8, _dropTagNameHash +0xC/4, _percent +0x10/8, _subPercent +0x18/8, _minValue +0x20/8, _maxValue +0x28/8 and _enchantLevel +0x30/2. Further payload decoding depends on result type. Failures log and return false; earlier writes are not rolled back. 3663 additionally reads one byte into +0x61; 3576 does not. Not established: complete object construction, reader ownership, thread, safe direct invocation or compatibility of whole serialized records across builds. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3840 ReadDefinition is at 0x1D5B2A0; found by its _keyRaw error string with func_start (existing signature resolves it). DropInfoData layout reordered (key +0x80, resultType +0x78, percent +0x28, subPercent +0x30, min +0x38, max +0x40, enchant +0x48, dropTagNameHash +0x20).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -1202,7 +1202,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str DropInfoData의 _keyRaw를 읽어들이는데 실패했다.",
+          "pattern": "str DropInfoData\uc758 _keyRaw\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
           "ops": [
             "func_start"
           ],
@@ -1211,7 +1211,7 @@
       ],
       "game_code": {
         "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The only function that loads the 'DropInfoData의 _keyRaw...' failure string; reader vtable +0x28 called with rdx=rcx+0x68,r8d=8 first, then the other fields.",
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The only function that loads the 'DropInfoData\uc758 _keyRaw...' failure string; reader vtable +0x28 called with rdx=rcx+0x68,r8d=8 first, then the other fields.",
         "checked_builds": [
           "1.0.0.3663",
           "1.0.0.3732"
@@ -1224,7 +1224,7 @@
       "name": "DropSetInfoManager::sInstance",
       "kind": "data",
       "found_by": "cdal",
-      "description": "Address of the global eight-byte manager pointer. Dereference once to obtain the DropSetInfoManager object; do not treat the global’s address as the object. RTTI slot 2 assigns RCX to it, and slot 3 clears it to null. Native row lookup reads the global and then the manager’s row array/count at +0x20/+0x28. Not established: initialization/reload lifetime, thread ownership or safe concurrent traversal. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "Address of the global eight-byte manager pointer. Dereference once to obtain the DropSetInfoManager object; do not treat the global\u2019s address as the object. RTTI slot 2 assigns RCX to it, and slot 3 clears it to null. Native row lookup reads the global and then the manager\u2019s row array/count at +0x20/+0x28. Not established: initialization/reload lifetime, thread ownership or safe concurrent traversal. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -1268,7 +1268,7 @@
       "name": "LevelGimmickDrop::ReadRemainingRollCount",
       "kind": "code",
       "found_by": "cdal",
-      "description": "Reads the matched 0x38-byte drop-state entry’s unsigned remaining-roll dword at +0x2C into EBX. 3663: mov ebx,[rcx+0x2C], with RCX pointing to the entry. 3576: mov ebx,[rdx+0x2C], with RDX pointing to it. RDI points to the condition in both builds. The actor read lock is still held at this instruction; immediately afterwards native code releases it and compares EBX with the configured threshold. Not established: entry lifetime after unlocking, thread, and consequences of overriding EBX. LevelGimmickDrop is a descriptive proposed namespace, not recovered RTTI. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "Reads the matched 0x38-byte drop-state entry\u2019s unsigned remaining-roll dword at +0x2C into EBX. 3663: mov ebx,[rcx+0x2C], with RCX pointing to the entry. 3576: mov ebx,[rdx+0x2C], with RDX pointing to it. RDI points to the condition in both builds. The actor read lock is still held at this instruction; immediately afterwards native code releases it and compares EBX with the configured threshold. Not established: entry lifetime after unlocking, thread, and consequences of overriding EBX. LevelGimmickDrop is a descriptive proposed namespace, not recovered RTTI. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -1311,6 +1311,116 @@
       "game_code": {
         "signature": 0,
         "how": "Entry prologue and register-saving block of the world-pickup timer receipt processor preserving entry RCX/RDX/R8/R9 and stack parameters [RSP+0x28]..[RSP+0x50].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6402,
+      "name": "WorldPickup::ProcessTimerReceipt_CheckedReceiptCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside WorldPickup::ProcessTimerReceipt (6351) at +0xA06 (1.0.0.3840, 1.0.0.3850) or +0xA13 (1.0.0.3999) invoking InventoryReceipt::PrepareCheckedTransaction (6352). Stack frame layout shifts between 1.0.0.3850 ([rbp+0x68] / [rbp+0x98]) and 1.0.0.3999 ([rbp+0x70] / [rbp+0x60]). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 4C 89 4C 24 20 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4D 8B E9 4D 8B E0 4C 8B FA 48 8B F1",
+          "ops": [
+            "find_in_func 90 48 8D 55 70 48 8B 4D 60 E8 ?? ?? ?? ??",
+            "add 0x9",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: call to InventoryReceipt::PrepareCheckedTransaction (6352) inside WorldPickup::ProcessTimerReceipt (6351)"
+        },
+        {
+          "pattern": "48 89 5C 24 10 4C 89 4C 24 20 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4D 8B E9 4D 8B E0 4C 8B FA 48 8B F1",
+          "ops": [
+            "find_in_func 90 48 8D 55 68 48 8B 8D 98 00 00 00 E8 ?? ?? ?? ??",
+            "add 0xC",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: call to InventoryReceipt::PrepareCheckedTransaction (6352) inside WorldPickup::ProcessTimerReceipt (6351)"
+        },
+        {
+          "pattern": "90 48 8D 55 70 48 8B 4D 60 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 0x9",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: local fallback byte pattern without find_in_func for call to InventoryReceipt::PrepareCheckedTransaction (6352)"
+        },
+        {
+          "pattern": "90 48 8D 55 68 48 8B 8D 98 00 00 00 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 0xC",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: local fallback byte pattern without find_in_func for call to InventoryReceipt::PrepareCheckedTransaction (6352)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside WorldPickup::ProcessTimerReceipt (6351), find_in_func locates the call to InventoryReceipt::PrepareCheckedTransaction (6352) on 1.0.0.3999 (+0xA13) and 1.0.0.3840/3850 (+0xA06).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6403,
+      "name": "WorldPickup::ProcessTimerReceipt_CommitCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside WorldPickup::ProcessTimerReceipt (6351) at +0xDC8 (1.0.0.3840, 1.0.0.3850) or +0xE15 (1.0.0.3999) invoking RetailShop::CommitPurchase (6362). Following the call, mov edi,[rax] and mov rbx,[rbp+0x10] (3840/3850) or [rbp-0x28] (3999) load the result and context pointer. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 4C 89 4C 24 20 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4D 8B E9 4D 8B E0 4C 8B FA 48 8B F1",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 38 48 8B 5D D8 48 8B 03",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: call to RetailShop::CommitPurchase (6362) inside WorldPickup::ProcessTimerReceipt (6351)"
+        },
+        {
+          "pattern": "48 89 5C 24 10 4C 89 4C 24 20 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4D 8B E9 4D 8B E0 4C 8B FA 48 8B F1",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 38 48 8B 5D 10 48 8B 03",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: call to RetailShop::CommitPurchase (6362) inside WorldPickup::ProcessTimerReceipt (6351)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 38 48 8B 5D D8 48 8B 03",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: local fallback byte pattern without find_in_func for call to RetailShop::CommitPurchase (6362)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 38 48 8B 5D 10 48 8B 03",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: local fallback byte pattern without find_in_func for call to RetailShop::CommitPurchase (6362)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside WorldPickup::ProcessTimerReceipt (6351), find_in_func locates the call to RetailShop::CommitPurchase (6362) on 1.0.0.3999 (+0xE15) and 1.0.0.3840/3850 (+0xDC8).",
         "checked_builds": [
           "1.0.0.3840",
           "1.0.0.3850",

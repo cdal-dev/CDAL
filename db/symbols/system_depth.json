@@ -4168,6 +4168,271 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6395,
+      "name": "pa::ItemPushInventory::vftable",
+      "kind": "vtable",
+      "description": "Primary virtual method table of pa::ItemPushInventory (7 virtual slots; RTTI .?AVItemPushInventory@pa@@ present on 1.0.0.3840 and 1.0.0.3850, stripped on 1.0.0.3999). Stored at [obj] in constructors and destructors reached from storage/receipt inventory factories (1960). Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 7C 24 50 48 85 FF 74 ?? 48 89 2F 48 89 5F 08 48 8D 05 ?? ?? ?? ?? 48 89 07 48 89 5F 10",
+          "ops": [
+            "add 0x11",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: ItemPushInventory constructor vptr store (lea rax,[rip+...]; mov [rdi],rax)"
+        },
+        {
+          "pattern": "rtti .?AVItemPushInventory@pa@@",
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850 (stripped on 1.0.0.3999)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ItemPushInventory factory constructor writes [rdi] via lea rax, [rip+disp32] after storing [rdi+0x08] (3840 0x2B423A7, 3850 0x2B422B7, 3999 0x2B5CC27), agreeing with RTTI .?AVItemPushInventory@pa@@ on 1.0.0.3840 and 1.0.0.3850.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6396,
+      "name": "pa::ItemPopInventory::vftable",
+      "kind": "vtable",
+      "description": "Primary virtual method table of pa::ItemPopInventory (8 virtual slots; RTTI .?AVItemPopInventory@pa@@ present on 1.0.0.3840 and 1.0.0.3850, stripped on 1.0.0.3999). Stored at [obj] in constructors and destructors paired with ItemPushInventory (6395) in inventory moves. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5F 10 48 89 5F 18 48 89 5F 20 66 44 89 7F 28 48 8D 05 ?? ?? ?? ?? 48 89 07 48 89 5F 38",
+          "ops": [
+            "add 0x11",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: ItemPopInventory constructor vptr store (lea rax,[rip+...]; mov [rdi],rax)"
+        },
+        {
+          "pattern": "rtti .?AVItemPopInventory@pa@@",
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850 (stripped on 1.0.0.3999)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "ItemPopInventory factory constructor writes [rdi] via lea rax, [rip+disp32] right after mov [rdi+0x28], r15w (3840 0x2B422F4, 3850 0x2B42204, 3999 0x2B5CB74), agreeing with RTTI .?AVItemPopInventory@pa@@ on 1.0.0.3840 and 1.0.0.3850.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6397,
+      "name": "pa::MoveItemBehavior_InventoryToOtherInventory::vftable",
+      "kind": "vtable",
+      "description": "Primary virtual method table of pa::MoveItemBehavior_InventoryToOtherInventory (9 virtual slots; RTTI .?AVMoveItemBehavior_InventoryToOtherInventory@pa@@ present on 1.0.0.3840 and 1.0.0.3850, stripped on 1.0.0.3999). Its constructor and destructor initialize [this] before owning embedded pop (+0x30) and push (+0x98) behavior subobjects. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "4C 89 51 10 4C 89 51 18 4C 89 51 20 4C 89 51 28 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 41 30",
+          "ops": [
+            "add 0x10",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: MoveItemBehavior_InventoryToOtherInventory constructor vptr store"
+        },
+        {
+          "pattern": "rtti .?AVMoveItemBehavior_InventoryToOtherInventory@pa@@",
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850 (stripped on 1.0.0.3999)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Constructor writes [rcx] via lea rax, [rip+disp32] and sets subobject pointers (+0x30, +0x98) at 3840 0x2B80DD0, 3850 0x2B80CE0, and 3999 0x2B9B9F0, agreeing with RTTI on 1.0.0.3840 and 1.0.0.3850.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6398,
+      "name": "InventoryReceipt::PrepareCheckedTransaction_PlanCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside InventoryReceipt::PrepareCheckedTransaction (6352) at +0x40 invoking InventoryTransfer::PrepareInsertRecords (6165). Immediately before the call, rcx receives [rdi+0x30] and rdx receives lea [rsp+0x70]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 18 57 48 83 EC 60 48 8B DA",
+          "ops": [
+            "find_in_func 48 8B 4F 30 48 8D 54 24 70 E8 ?? ?? ?? ?? 8B 00",
+            "add 0x9",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call to InventoryTransfer::PrepareInsertRecords (6165) inside InventoryReceipt::PrepareCheckedTransaction (6352)"
+        },
+        {
+          "pattern": "48 8B 4F 30 48 8D 54 24 70 E8 ?? ?? ?? ?? 8B 00",
+          "ops": [
+            "add 0x9",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call to InventoryTransfer::PrepareInsertRecords (6165)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryReceipt::PrepareCheckedTransaction (6352) at +0x40, find_in_func locates the call to InventoryTransfer::PrepareInsertRecords (6165) with rcx=[rdi+0x30] and rdx=[rsp+0x70].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6399,
+      "name": "InventoryTransfer::ApplyNonType2Branch_PlanCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside InventoryTransfer::ApplyNonType2Branch (1960) at +0x1896 invoking InventoryTransfer::PrepareInsertRecords (6165). Immediately before the call, rbx/rcx receives [rbp+0x98] and rdx receives lea [rbp+0x164]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "4C 89 4C 24 20 4C 89 44 24 18 48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 B8 FA FF FF",
+          "ops": [
+            "find_in_func 48 8D 95 64 01 00 00 48 8B CB E8 ?? ?? ?? ?? 8B 38",
+            "add 0xA",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call to InventoryTransfer::PrepareInsertRecords (6165) inside InventoryTransfer::ApplyNonType2Branch (1960)"
+        },
+        {
+          "pattern": "48 8D 95 64 01 00 00 48 8B CB E8 ?? ?? ?? ?? 8B 38",
+          "ops": [
+            "add 0xA",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call to InventoryTransfer::PrepareInsertRecords (6165)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryTransfer::ApplyNonType2Branch (1960) at +0x1896, find_in_func locates the call to InventoryTransfer::PrepareInsertRecords (6165) with rdx=[rbp+0x164] and rcx=rbx.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6400,
+      "name": "InventoryTransfer::ApplyNonType2Branch_MoveDispatchCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside InventoryTransfer::ApplyNonType2Branch (1960) at +0x1612 invoking InventoryTransfer::DispatchStorageItemMove (6166). Immediately before the call, rdx receives lea [rbp+0x128] and rcx receives [rbp+0xB8]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "4C 89 4C 24 20 4C 89 44 24 18 48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 B8 FA FF FF",
+          "ops": [
+            "find_in_func 48 8B 8D B8 00 00 00 C5 F8 77 E8 ?? ?? ?? ?? 8B 38",
+            "add 0xA",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call to InventoryTransfer::DispatchStorageItemMove (6166) inside InventoryTransfer::ApplyNonType2Branch (1960)"
+        },
+        {
+          "pattern": "48 8B 8D B8 00 00 00 C5 F8 77 E8 ?? ?? ?? ?? 8B 38",
+          "ops": [
+            "add 0xA",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call to InventoryTransfer::DispatchStorageItemMove (6166)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryTransfer::ApplyNonType2Branch (1960) at +0x1612, find_in_func locates the call to InventoryTransfer::DispatchStorageItemMove (6166) with rdx=[rbp+0x128] and rcx=[rbp+0xB8].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6401,
+      "name": "InventoryTransfer::DispatchStorageItemMove_PlanCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside InventoryTransfer::DispatchStorageItemMove (6166) at +0x328 invoking InventoryTransfer::PrepareInsertRecords (6165). Immediately before the call, rdx receives lea [rbp+0x80] and rcx receives rbx. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 4C 89 4C 24 20 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 49 8B F8",
+          "ops": [
+            "find_in_func 48 8D 95 80 00 00 00 48 8B CB E8 ?? ?? ?? ?? 8B 00",
+            "add 0xA",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call to InventoryTransfer::PrepareInsertRecords (6165) inside InventoryTransfer::DispatchStorageItemMove (6166)"
+        },
+        {
+          "pattern": "48 8D 95 80 00 00 00 48 8B CB E8 ?? ?? ?? ?? 8B 00",
+          "ops": [
+            "add 0xA",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call to InventoryTransfer::PrepareInsertRecords (6165)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryTransfer::DispatchStorageItemMove (6166) at +0x328, find_in_func locates the call to InventoryTransfer::PrepareInsertRecords (6165) with rdx=[rbp+0x80] and rcx=rbx.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

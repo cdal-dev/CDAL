@@ -486,14 +486,14 @@
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
-          "pattern": "str TrocTrNotifyHandleDeadAck 실패! 프로그램팀 확인필요.",
+          "pattern": "str TrocTrNotifyHandleDeadAck \uc2e4\ud328! \ud504\ub85c\uadf8\ub7a8\ud300 \ud655\uc778\ud544\uc694.",
           "ops": [
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3999: function start from the unique Korean failure string"
         },
         {
-          "pattern": "str TrocTrNotifyHandleDeadAck 실패! 프로그램팀 확인필요.",
+          "pattern": "str TrocTrNotifyHandleDeadAck \uc2e4\ud328! \ud504\ub85c\uadf8\ub7a8\ud300 \ud655\uc778\ud544\uc694.",
           "ops": [
             "add -0x2BF",
             "expect 48 89 5C 24 08 55 56 57"
@@ -521,7 +521,7 @@
       ],
       "game_code": {
         "signature": 3,
-        "how": "TrocTrNotifyHandleDeadAck RTTI slot +0x10 references the Korean log string \"TrocTrNotifyHandleDeadAck 실패! 프로그램팀 확인필요.\" after a failed handler result. Its call at +0x2B3 loads target components+0x20 and passes the decoded source key in R8D, reason in R9B, and the byte, time and byte on the stack.",
+        "how": "TrocTrNotifyHandleDeadAck RTTI slot +0x10 references the Korean log string \"TrocTrNotifyHandleDeadAck \uc2e4\ud328! \ud504\ub85c\uadf8\ub7a8\ud300 \ud655\uc778\ud544\uc694.\" after a failed handler result. Its call at +0x2B3 loads target components+0x20 and passes the decoded source key in R8D, reason in R9B, and the byte, time and byte on the stack.",
         "checked_builds": [
           "1.0.0.3663",
           "1.0.0.3732"
@@ -721,6 +721,44 @@
       "game_code": {
         "signature": 0,
         "how": "Inside StatusComponent::ApplyHpDelta (385), find_in_func locates mov r12, qword ptr [rax+0x18] immediately following call StatusComponent::GetStatEntry (47).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6410,
+      "name": "StatusComponent::ApplyHpDelta_AfterMutationCall",
+      "kind": "code",
+      "description": "mov byte ptr [rsp+0x51], al instruction inside StatusComponent::ApplyHpDelta (385) at +0x2E4 (1.0.0.3840, 1.0.0.3850) or +0x2EA (1.0.0.3999) immediately after the call to the StatusComponent::ApplySpiritDelta (6342) tail thunk. Stores the returned apply flag into the stack frame before checking zero. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#16).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 18 4C 89 4C 24 20 48 89 54 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 20 FF FF FF 48 81 EC E0 01 00 00 49 8B F8",
+          "ops": [
+            "find_in_func 88 44 24 51 84 C0 74 ?? 48 8B 4D B0",
+            "expect 88 44 24 51"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: mov byte ptr [rsp+0x51], al after StatusComponent::ApplySpiritDelta (6342) call inside StatusComponent::ApplyHpDelta (385)"
+        },
+        {
+          "pattern": "88 44 24 51 84 C0 74 ?? 48 8B 4D B0",
+          "ops": [
+            "expect 88 44 24 51"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for mov byte ptr [rsp+0x51], al after StatusComponent::ApplySpiritDelta (6342) call"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside StatusComponent::ApplyHpDelta (385), find_in_func locates mov byte ptr [rsp+0x51], al immediately after the call to StatusComponent::ApplySpiritDelta (6342) across all three builds.",
         "checked_builds": [
           "1.0.0.3840",
           "1.0.0.3850",
