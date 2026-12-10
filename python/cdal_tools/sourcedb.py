@@ -1042,21 +1042,27 @@ def replacement(b: Build, s: Symbol, by_id: dict[int, Symbol]) -> Symbol | None:
 
 
 def replaced_pairs(db: "SourceDB") -> dict[str, str]:
-    """{old name: new name} for every ID that changed meaning on some build and names the ID that took over from it
-    (that build's quarantine reason "... Use Name (id)", else the ID's description: successor). A mod that lists
-    both in one feature uses whichever the running build has (mods.status)."""
+    """{old name: new name} for every ID that changed meaning or was adapted to a replacement ID on some build
+    (that build's quarantine reason "... Use Name (id)", adapter target, or the ID's description: successor).
+    A mod that lists both in one feature uses whichever the running build has (mods.status)."""
     by_id = db.by_id()
+    build_adapters = [adapters_of(b) for b in db.builds]
     out = {}
     for s in db.symbols:
         if s.retired:
             continue
         new = None
-        for b in db.builds:
+        for b, adps in zip(db.builds, build_adapters):
             if missing_reason(b, s.id) == "changed-meaning":
                 for name, num in _SUCCESSOR.findall(str(b.meta.get("quarantined", {}).get(str(s.id), ""))):
                     t = by_id.get(int(num))
                     if t is not None and t.name == name and not t.retired and t.id != s.id:
                         new = t
+            adp = adps.get(s.id)
+            if isinstance(adp, dict) and isinstance(adp.get("target"), int):
+                t = by_id.get(adp["target"])
+                if t is not None and not t.retired and t.id != s.id:
+                    new = t
         new = new or successor(s, by_id)
         if new is not None:
             out[s.name] = new.name

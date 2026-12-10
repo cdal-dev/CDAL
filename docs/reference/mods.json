@@ -401,15 +401,8 @@
    ],
    "builds": {
     "1.0.0.2976": {
-     "status": "broken",
+     "status": "partly",
      "off": [
-      {
-       "feature": "Fast startup, save and travel loading",
-       "missing": [
-        "LoadingManager::QueueRequestOut",
-        "SaveGame::LoadSlot_QueueRequestOutCall"
-       ]
-      },
       {
        "feature": "Startup string poll",
        "missing": [
@@ -428,15 +421,8 @@
      ]
     },
     "1.0.0.3392": {
-     "status": "broken",
+     "status": "partly",
      "off": [
-      {
-       "feature": "Fast startup, save and travel loading",
-       "missing": [
-        "LoadingManager::QueueRequestOut",
-        "SaveGame::LoadSlot_QueueRequestOutCall"
-       ]
-      },
       {
        "feature": "Startup string poll",
        "missing": [
@@ -452,15 +438,8 @@
      ]
     },
     "1.0.0.3424": {
-     "status": "broken",
+     "status": "partly",
      "off": [
-      {
-       "feature": "Fast startup, save and travel loading",
-       "missing": [
-        "LoadingManager::QueueRequestOut",
-        "SaveGame::LoadSlot_QueueRequestOutCall"
-       ]
-      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -470,15 +449,8 @@
      ]
     },
     "1.0.0.3446": {
-     "status": "broken",
+     "status": "partly",
      "off": [
-      {
-       "feature": "Fast startup, save and travel loading",
-       "missing": [
-        "LoadingManager::QueueRequestOut",
-        "SaveGame::LoadSlot_QueueRequestOutCall"
-       ]
-      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -488,15 +460,8 @@
      ]
     },
     "1.0.0.3460": {
-     "status": "broken",
+     "status": "partly",
      "off": [
-      {
-       "feature": "Fast startup, save and travel loading",
-       "missing": [
-        "LoadingManager::QueueRequestOut",
-        "SaveGame::LoadSlot_QueueRequestOutCall"
-       ]
-      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -506,15 +471,8 @@
      ]
     },
     "1.0.0.3462": {
-     "status": "broken",
+     "status": "partly",
      "off": [
-      {
-       "feature": "Fast startup, save and travel loading",
-       "missing": [
-        "LoadingManager::QueueRequestOut",
-        "SaveGame::LoadSlot_QueueRequestOutCall"
-       ]
-      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -524,15 +482,8 @@
      ]
     },
     "1.0.0.3479": {
-     "status": "broken",
+     "status": "partly",
      "off": [
-      {
-       "feature": "Fast startup, save and travel loading",
-       "missing": [
-        "LoadingManager::QueueRequestOut",
-        "SaveGame::LoadSlot_QueueRequestOutCall"
-       ]
-      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -542,15 +493,8 @@
      ]
     },
     "1.0.0.3527": {
-     "status": "broken",
+     "status": "partly",
      "off": [
-      {
-       "feature": "Fast startup, save and travel loading",
-       "missing": [
-        "LoadingManager::QueueRequestOut",
-        "SaveGame::LoadSlot_QueueRequestOutCall"
-       ]
-      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -560,15 +504,8 @@
      ]
     },
     "1.0.0.3576": {
-     "status": "broken",
+     "status": "partly",
      "off": [
-      {
-       "feature": "Fast startup, save and travel loading",
-       "missing": [
-        "LoadingManager::QueueRequestOut",
-        "SaveGame::LoadSlot_QueueRequestOutCall"
-       ]
-      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -578,15 +515,8 @@
      ]
     },
     "1.0.0.3663": {
-     "status": "broken",
+     "status": "partly",
      "off": [
-      {
-       "feature": "Fast startup, save and travel loading",
-       "missing": [
-        "LoadingManager::QueueRequestOut",
-        "SaveGame::LoadSlot_QueueRequestOutCall"
-       ]
-      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -598,15 +528,8 @@
      ]
     },
     "1.0.0.3732": {
-     "status": "broken",
+     "status": "partly",
      "off": [
-      {
-       "feature": "Fast startup, save and travel loading",
-       "missing": [
-        "LoadingManager::QueueRequestOut",
-        "SaveGame::LoadSlot_QueueRequestOutCall"
-       ]
-      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -618,15 +541,8 @@
      ]
     },
     "1.0.0.3840": {
-     "status": "broken",
+     "status": "partly",
      "off": [
-      {
-       "feature": "Fast startup, save and travel loading",
-       "missing": [
-        "LoadingManager::QueueRequestOut",
-        "SaveGame::LoadSlot_QueueRequestOutCall"
-       ]
-      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -638,16 +554,8 @@
      ]
     },
     "1.0.0.3850": {
-     "status": "broken",
-     "off": [
-      {
-       "feature": "Fast startup, save and travel loading",
-       "missing": [
-        "LoadingManager::QueueRequestOut",
-        "SaveGame::LoadSlot_QueueRequestOutCall"
-       ]
-      }
-     ]
+     "status": "ok",
+     "off": []
     },
     "1.0.0.3999": {
      "status": "partly",

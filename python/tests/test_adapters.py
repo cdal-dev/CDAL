@@ -419,3 +419,28 @@ def test_repair_wave1_carries_forward_adapters(tmp_path: Path, monkeypatch):
     assert 39 in a_bad.dropped_adapters and 5665 in a_bad.dropped_adapters
     assert list(w_bad.get("adapters", {})) == ["43"]
     assert "39" in w_bad["quarantined"] and "5665" in w_bad["quarantined"]
+
+
+def test_replaced_pairs_includes_adapted_targets_for_dual_id_mods(tmp_path: Path):
+    root = _make_source_db(tmp_path, _sample_adapters())
+    (root / "mods" / "fastload.json").write_text(json.dumps({
+        "name": "Crimson FastLoad",
+        "author": "Ratty123",
+        "features": [
+            {"name": "Loading hooks", "core": True, "ids": [
+                "LoadingManager::QueueRequest",
+                "LoadingManager::QueueRequestOut",
+                "SaveGame::LoadSlot_QueueCall",
+                "SaveGame::LoadSlot_QueueRequestOutCall",
+            ]},
+        ],
+    }, indent=2) + "\n", encoding="utf-8")
+
+    db = sourcedb.load(root)
+    pairs = sourcedb.replaced_pairs(db)
+    assert pairs["LoadingManager::QueueRequest"] == "LoadingManager::QueueRequestOut"
+    assert pairs["SaveGame::LoadSlot_QueueCall"] == "SaveGame::LoadSlot_QueueRequestOutCall"
+
+    per = mods.build_statuses(db, mods.load(db))["fastload"]
+    assert per["1.0.0.3850"]["status"] == "ok" and per["1.0.0.3850"]["off"] == []
+    assert per["1.0.0.3999"]["status"] == "ok" and per["1.0.0.3999"]["off"] == []
