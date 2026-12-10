@@ -133,6 +133,13 @@ typedef void* (*sn_get_stat_entry_fn)(void* container, uint16_t stat_id);
 typedef int64_t* (*sn_get_value_at_fn)(void* entry, int64_t* out_val, uint64_t now_ms, uint16_t* out_rem);
 typedef uint64_t (*sn_get_clock_ms_fn)(void);
 typedef uint64_t* (*sn_get_cutscene_fn)(void* actor, uint64_t* out_handle);
+/* From 1.0.0.3999 the cutscene getter is ID 6324 on the owner object (u64* fn(owner, out)), with no lock of
+   its own; sn_cut_owner is then 1 and the trace takes the owner's read scope around it, as the game does. */
+static int sn_cut_owner;
+static uintptr_t sn_cut_ref[2]; /* Actor::CallTransformSyncSlot40 (5714), ClientTransformSyncActorComponent::StageRef_Release (6326) */
+typedef void* (*sn_stage_ref_fn)(void* actor, uintptr_t* ref);
+typedef void (*sn_stage_ref_release_fn)(uintptr_t* ref);
+typedef uintptr_t (*sn_virtual0_fn)(void* self);
 typedef uint8_t (*sn_try_lock_fn)(void* lock, uint8_t shared);
 typedef void (*sn_unlock_fn)(void* lock, uint8_t shared);
 typedef void* (*sn_transform_get_fn)(const void* snapshot_0x78, void* out_0x28);
@@ -220,12 +227,38 @@ static void sn_probe_actor(const char* tag, uintptr_t mgr, uint32_t key, unsigne
                             if (!used) snprintf(stat_buf, sizeof stat_buf, "empty(n=%u)", entry_count);
                         }
                     }
-                    if (guarded_copy(&dep_slot, (const unsigned char*)comp + 0xA8, sizeof dep_slot) && dep_slot &&
+                    if (!sn_cut_owner &&
+                        guarded_copy(&dep_slot, (const unsigned char*)comp + 0xA8, sizeof dep_slot) && dep_slot &&
                         guarded_copy(&dep, (const unsigned char*)dep_slot + 0x18, sizeof dep) && dep &&
                         guarded_copy(&dep_lock, (const unsigned char*)dep + 8, sizeof dep_lock) && dep_lock) {
                         (void)guarded_copy(&dep_lock_flags, (const unsigned char*)dep_lock + 0x0C, sizeof dep_lock_flags);
                         ((sn_get_cutscene_fn)sn_addr[7])(actor, &cs_handle);
                         cs_called = 1;
+                    } else if (sn_cut_owner && tsync) {
+                        /* 1.0.0.3999 on: the game's stage-reference sequence (bsx/lua/cutscene_handle.hpp). */
+                        uintptr_t ref[6] = {0, 0, 0, 0, 0, 0};
+                        uintptr_t stage = 0, stage_vt = 0, slot9 = 0, mgr_vt = 0, slot11 = 0, scope_vt = 0, scope_rel = 0;
+                        void* dep_scope = NULL;
+                        ((sn_stage_ref_fn)sn_cut_ref[0])((void*)actor, ref);
+                        stage = ref[1];
+                        if (stage && ((const unsigned char*)ref)[0x10] &&
+                            guarded_copy(&stage_vt, (const void*)stage, sizeof stage_vt) && stage_vt &&
+                            guarded_copy(&slot9, (const unsigned char*)stage_vt + 9 * sizeof(void*), sizeof slot9) && slot9) {
+                            dep = ((sn_virtual0_fn)slot9)((void*)stage);
+                            if (dep && guarded_copy(&mgr_vt, (const void*)dep, sizeof mgr_vt) && mgr_vt &&
+                                guarded_copy(&slot11, (const unsigned char*)mgr_vt + 11 * sizeof(void*), sizeof slot11) &&
+                                slot11 == sn_addr[7] &&
+                                guarded_copy(&dep_lock, (const unsigned char*)dep + 8, sizeof dep_lock) && dep_lock) {
+                                (void)guarded_copy(&dep_lock_flags, (const unsigned char*)dep_lock + 0x0C, sizeof dep_lock_flags);
+                                ((sn_read_lock_fn)sn_addr[3])(&dep_scope, (void*)dep_lock);
+                                ((sn_get_cutscene_fn)sn_addr[7])((void*)dep, &cs_handle);
+                                cs_called = 1;
+                                if (dep_scope && guarded_copy(&scope_vt, dep_scope, sizeof scope_vt) && scope_vt &&
+                                    guarded_copy(&scope_rel, (const unsigned char*)scope_vt + 0x20, sizeof scope_rel) && scope_rel)
+                                    ((sn_unlock_fn)scope_rel)(dep_scope, 1);
+                            }
+                        }
+                        ((sn_stage_ref_release_fn)sn_cut_ref[1])(ref);
                     }
                 }
                 if (lock_vtable) {
@@ -326,7 +359,7 @@ static void sn_start(const char* plugin_dir) {
     QueryPerformanceFrequency(&sn_qpc_freq);
 #if defined(CDAL_HAS_HOOKS)
     {
-        const uint32_t addr_ids[] = {
+        uint32_t addr_ids[] = {
             CDAL_ID_ClientActorManager_ActorListRead,
             CDAL_ID_ClientActorManager_FindActorScope,
             CDAL_ID_ClientActorScope_Release,
@@ -351,7 +384,7 @@ static void sn_start(const char* plugin_dir) {
             CDAL_ID_CommonTransformSyncActorComponent_TransformSnapshot,
             CDAL_ID_TransformSnapshot_RelativeFrame
         };
-        const uint32_t req[] = {
+        uint32_t req[] = {
             CDAL_ID_ClientActorManager_ActorListRead, CDAL_ID_ClientActorManager_FindActorScope,
             CDAL_ID_ClientActorScope_Release, CDAL_ID_ReadLockScope_Acquire,
             CDAL_ID_StatusComponent_GetStatEntry, CDAL_ID_StatEntry_GetValueAt,
@@ -369,6 +402,15 @@ static void sn_start(const char* plugin_dir) {
         cdal_hook_options owner = {sizeof owner, PLUGIN_NAME " SnapshotTrace", 0};
         cdal_result res;
         unsigned i;
+        sn_cut_owner = !cdal_build_supports(CDAL_ID_ClientActor_GetCutsceneHandle, 0) &&
+                       cdal_build_supports(CDAL_ID_ClientSequencerStageManager_GetCutsceneHandle, 0) &&
+                       cdal_build_supports(CDAL_ID_Actor_CallTransformSyncSlot40, 0) &&
+                       cdal_build_supports(CDAL_ID_ClientTransformSyncActorComponent_StageRef_Release, 0);
+        if (sn_cut_owner) {
+            addr_ids[7] = CDAL_ID_ClientSequencerStageManager_GetCutsceneHandle;
+            for (i = 0; i < sizeof req / sizeof *req; ++i)
+                if (req[i] == CDAL_ID_ClientActor_GetCutsceneHandle) req[i] = CDAL_ID_ClientSequencerStageManager_GetCutsceneHandle;
+        }
         if (!cdal_build_matched()) {
             snprintf(line, sizeof line, "SNAPSHOT_TRACE_CONFIG enabled=0 requested=1 reason=build_mismatch\n");
             write_record(line, (DWORD)strlen(line));
@@ -386,6 +428,11 @@ static void sn_start(const char* plugin_dir) {
             res = cdal_value(off_ids[i], &val);
             if (res == CDAL_OK && val > 0x10000) res = CDAL_E_ARGS;
             sn_off[i] = (uintptr_t)val;
+        }
+        if (res == CDAL_OK && sn_cut_owner) {
+            sn_cut_ref[0] = cdal_address(CDAL_ID_Actor_CallTransformSyncSlot40);
+            sn_cut_ref[1] = cdal_address(CDAL_ID_ClientTransformSyncActorComponent_StageRef_Release);
+            if (!sn_cut_ref[0] || !sn_cut_ref[1]) res = CDAL_E_ARGS;
         }
         if (res == CDAL_OK)
             res = cdal_hook_mid_id(CDAL_ID_ClientActorManager_ActorListRead, sn_actor_list_mid, NULL, &owner, &sn_list_hook);

@@ -8,7 +8,7 @@
    "pe_timestamp": "0x6AB28F00",
    "ids": {
     "found": 1138,
-    "total": 5142,
+    "total": 5143,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -28,7 +28,7 @@
    "pe_timestamp": "0x6AE2C6A6",
    "ids": {
     "found": 1023,
-    "total": 5142,
+    "total": 5143,
     "gone": 0,
     "held": 0,
     "lost": 168,
@@ -48,7 +48,7 @@
    "pe_timestamp": "0x6AE387F2",
    "ids": {
     "found": 1024,
-    "total": 5142,
+    "total": 5143,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -68,7 +68,7 @@
    "pe_timestamp": "0x6AE46DD0",
    "ids": {
     "found": 1025,
-    "total": 5142,
+    "total": 5143,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -88,7 +88,7 @@
    "pe_timestamp": "0x6AE58024",
    "ids": {
     "found": 1026,
-    "total": 5142,
+    "total": 5143,
     "gone": 0,
     "held": 0,
     "lost": 1,
@@ -108,7 +108,7 @@
    "pe_timestamp": "0x6AE5F627",
    "ids": {
     "found": 1026,
-    "total": 5142,
+    "total": 5143,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -128,7 +128,7 @@
    "pe_timestamp": "0x6AE6E3E8",
    "ids": {
     "found": 2004,
-    "total": 5142,
+    "total": 5143,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -148,7 +148,7 @@
    "pe_timestamp": "0x6AEA07A6",
    "ids": {
     "found": 2003,
-    "total": 5142,
+    "total": 5143,
     "gone": 0,
     "held": 0,
     "lost": 2,
@@ -168,7 +168,7 @@
    "pe_timestamp": "0x6AED2E85",
    "ids": {
     "found": 3856,
-    "total": 5142,
+    "total": 5143,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -188,7 +188,7 @@
    "pe_timestamp": "0x6AF5D198",
    "ids": {
     "found": 4905,
-    "total": 5087,
+    "total": 5088,
     "gone": 55,
     "held": 0,
     "lost": 56,
@@ -208,7 +208,7 @@
    "pe_timestamp": "0x6AFDC0CF",
    "ids": {
     "found": 4905,
-    "total": 5086,
+    "total": 5087,
     "gone": 56,
     "held": 0,
     "lost": 1,
@@ -228,7 +228,7 @@
    "pe_timestamp": "0x6B07E5E9",
    "ids": {
     "found": 4838,
-    "total": 4959,
+    "total": 4960,
     "gone": 183,
     "held": 0,
     "lost": 128,
@@ -247,8 +247,8 @@
    "steam_build_id": "27031466",
    "pe_timestamp": "0x6B0D18E9",
    "ids": {
-    "found": 4955,
-    "total": 4959,
+    "found": 4956,
+    "total": 4960,
     "gone": 183,
     "held": 0,
     "lost": 0,
@@ -267,8 +267,8 @@
    "steam_build_id": "27279318",
    "pe_timestamp": "0x6B196C20",
    "ids": {
-    "found": 4120,
-    "total": 4957,
+    "found": 4121,
+    "total": 4958,
     "gone": 185,
     "held": 0,
     "lost": 841,
@@ -427,6 +427,7 @@
       "ClientActorScope::Release",
       "ReadLockScope::Acquire",
       "ClientActor::GetCutsceneHandle",
+      "ClientSequencerStageManager::GetCutsceneHandle",
       "pa::ClientActorManager::vftable",
       "pa::ClientChildOnlyInGameActor::vftable",
       "Actor::Components",
@@ -538,6 +539,8 @@
       "CharacterStaticStatus::Lookup",
       "CharacterStaticStatus::Table",
       "ClientActor::GetCutsceneHandle",
+      "ClientSequencerStageManager::GetCutsceneHandle",
+      "ReadLockScope::Acquire",
       "ClientActorManager::ActorRegistry",
       "ClientActorManager::ControlledActor",
       "ClientActorManager::FindActorScope",
@@ -618,6 +621,8 @@
       "CharacterStaticStatus::Lookup",
       "CharacterStaticStatus::Table",
       "ClientActor::GetCutsceneHandle",
+      "ClientSequencerStageManager::GetCutsceneHandle",
+      "ReadLockScope::Acquire",
       "ClientActorManager::ControlledActor",
       "ClientCharacterControlActorComponent::GetEffectiveAnimSpeed",
       "ClientFrameEventBlockCameraInputUntilNeutral::Slot1",
@@ -2698,37 +2703,8 @@
      "off": []
     },
     "1.0.0.3999": {
-     "status": "broken",
-     "off": [
-      {
-       "feature": "Player snapshots, positions and overlay",
-       "missing": [
-        "ClientActor::GetCutsceneHandle"
-       ],
-       "replaced_by": {
-        "ClientActor::GetCutsceneHandle": "ClientSequencerStageManager::GetCutsceneHandle"
-       }
-      },
-      {
-       "feature": "Ragdoll motors, collisions and Havok powers",
-       "missing": [
-        "ClientActor::GetCutsceneHandle"
-       ],
-       "replaced_by": {
-        "ClientActor::GetCutsceneHandle": "ClientSequencerStageManager::GetCutsceneHandle"
-       }
-      },
-      {
-       "feature": "Combat, deaths and animation control",
-       "missing": [
-        "ClientActor::GetCutsceneHandle"
-       ],
-       "replaced_by": {
-        "ClientActor::GetCutsceneHandle": "ClientSequencerStageManager::GetCutsceneHandle"
-       }
-      }
-     ],
-     "mod_update": true
+     "status": "ok",
+     "off": []
     }
    }
   },

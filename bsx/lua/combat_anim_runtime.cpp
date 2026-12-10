@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "combat_anim_runtime.hpp"
+#include "cutscene_handle.hpp"
 #include <cdal/cdal.h>
 #include <cdal/ids.hpp>
 #if defined(CDAL_HAS_HOOKS) && defined(_WIN32)
@@ -102,7 +103,6 @@ using CanBranchFn = uint32_t*(__fastcall*)(std::uintptr_t self,
 using CharStaticLookupFn = const void*(__fastcall*)(std::uintptr_t table, uint16_t char_id);
 using ArOrderLookupFn = const void*(__fastcall*)(std::uintptr_t mgr, uint32_t order_idx);
 using ActorIsInBattleFn = uint8_t(__fastcall*)(std::uintptr_t actor);
-using ActorGetCutsceneHandleFn = uint64_t*(__fastcall*)(std::uintptr_t actor, uint64_t* out_handle);
 using ActorTestGroggyFn = uint8_t(__fastcall*)(std::uintptr_t actor);
 using GetStatEntryFn = void*(__fastcall*)(std::uintptr_t stat_container, uint16_t stat_id);
 using GetActorTimeMsFn = uint64_t(__fastcall*)(std::uintptr_t actor);
@@ -185,7 +185,7 @@ struct CombatAnimState {
     std::uintptr_t addr_ar_order_mgr = 0;
     ArOrderLookupFn fn_ar_lookup = nullptr;
     ActorIsInBattleFn fn_is_in_battle = nullptr;
-    ActorGetCutsceneHandleFn fn_get_cutscene_handle = nullptr;
+    bsx::cutscene::Reader cutscene;  // 334, or 6324 + owner read scope from 1.0.0.3999
     ActorTestGroggyFn fn_test_groggy = nullptr;
     GetStatEntryFn fn_get_stat_entry = nullptr;
 
@@ -558,15 +558,9 @@ bool seh_actor_mounted(std::uintptr_t actor, std::uintptr_t comps) noexcept {
     }
 }
 
-bool seh_actor_in_cutscene_call(ActorGetCutsceneHandleFn fn, std::uintptr_t actor) noexcept {
-    if (!fn || !is_canon_ptr(actor)) return false;
-    __try {
-        uint64_t handle = 0;
-        (void)fn(actor, &handle);
-        return handle != 0ULL;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return false;
-    }
+bool seh_actor_in_cutscene_call(const bsx::cutscene::Reader& reader, std::uintptr_t actor) noexcept {
+    uint64_t handle = 0;
+    return bsx::cutscene::seh_cutscene_handle(reader, actor, handle) && handle != 0ULL;
 }
 
 bool seh_actor_test_groggy(ActorTestGroggyFn fn, std::uintptr_t actor) noexcept {
@@ -964,10 +958,7 @@ void resolve_extra_addrs_locked() noexcept {
         g_ca.fn_is_in_battle = reinterpret_cast<ActorIsInBattleFn>(
             cdal_address(cdal::ids::Actor::IsInBattle));
     }
-    if (cdal_build_supports(cdal::ids::ClientActor::GetCutsceneHandle, 0)) {
-        g_ca.fn_get_cutscene_handle = reinterpret_cast<ActorGetCutsceneHandleFn>(
-            cdal_address(cdal::ids::ClientActor::GetCutsceneHandle));
-    }
+    g_ca.cutscene = bsx::cutscene::resolve();
     if (cdal_build_supports(cdal::ids::Actor::TestGroggy, 0)) {
         g_ca.fn_test_groggy = reinterpret_cast<ActorTestGroggyFn>(
             cdal_address(cdal::ids::Actor::TestGroggy));
@@ -1533,7 +1524,7 @@ bool should_suppress_frame_event_for_actor(std::uintptr_t* actor_ctx, bool playe
     if (!seh_read_ptr(reinterpret_cast<std::uintptr_t>(actor_ctx), actor) || !is_canon_ptr(actor)) {
         return false;
     }
-    if (seh_actor_in_cutscene_call(g_ca.fn_get_cutscene_handle, actor)) {
+    if (seh_actor_in_cutscene_call(g_ca.cutscene, actor)) {
         return false;
     }
     uint32_t pkey = 0;
@@ -1644,7 +1635,7 @@ bool should_suppress_actor_rotate(std::uintptr_t* actor_ctx, std::uintptr_t even
     if (!seh_read_ptr(reinterpret_cast<std::uintptr_t>(actor_ctx), actor) || !is_canon_ptr(actor)) {
         return false;
     }
-    if (seh_actor_in_cutscene_call(g_ca.fn_get_cutscene_handle, actor)) {
+    if (seh_actor_in_cutscene_call(g_ca.cutscene, actor)) {
         return false;
     }
     uint32_t pkey = 0;

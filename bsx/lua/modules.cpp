@@ -258,6 +258,11 @@ private:
         if ((name == "DefinitionTable::RowEntries" || name == "DefinitionEntry::Row") &&
             std::find(s_.manifest.ids.begin(), s_.manifest.ids.end(), "DefinitionTable::CachedRows") != s_.manifest.ids.end())
             return true;
+        // The cutscene-handle reader from 1.0.0.3999 on (cutscene_handle.hpp) is declared by 334.
+        if ((name == "ClientSequencerStageManager::GetCutsceneHandle" || name == "ReadLockScope::Acquire" ||
+             name == "Actor::CallTransformSyncSlot40" || name == "ClientTransformSyncActorComponent::StageRef_Release") &&
+            std::find(s_.manifest.ids.begin(), s_.manifest.ids.end(), "ClientActor::GetCutsceneHandle") != s_.manifest.ids.end())
+            return true;
         if (name == "DefinitionEntry::InternalName" &&
             std::find(s_.manifest.ids.begin(), s_.manifest.ids.end(), "DefinitionRow::InternalName") != s_.manifest.ids.end())
             return true;

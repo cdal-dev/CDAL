@@ -222,6 +222,26 @@ void reads(const fs::path& root) {
         Fake fake; Host host(fake.api,dir,data.requirements()); CHECK(host.start()); fake.frame(); off(host,"needs " + id);
     }
     {
+        // From game build 1.0.0.3999 ClientActor::GetCutsceneHandle (334) has no value. A script that lists it
+        // still starts and reads through the stage-reference path ending in
+        // ClientSequencerStageManager::GetCutsceneHandle (6324); with any part of that path missing it reports
+        // 334 as before.
+        ReadFixture data;
+        const auto json = data.manifest();
+        data.addresses.erase("ClientActor::GetCutsceneHandle");
+        for (const char* name : {"ClientSequencerStageManager::GetCutsceneHandle","Actor::CallTransformSyncSlot40",
+                                "ClientTransformSyncActorComponent::StageRef_Release"})
+            data.addresses[name] = {1,"resolved"};
+        run(data,"local r, why = game.in_cutscene(); "
+                 "assert(r ~= nil or not (string.find(why,'not listed',1,true) or string.find(why,'GetCutsceneHandle',1,true)), tostring(why))",
+            json);
+        data.addresses.erase("ClientTransformSyncActorComponent::StageRef_Release");
+        const auto dir = root / std::to_string(++serial);
+        script(dir,"missing","error('must not run')",json);
+        Fake fake; Host host(fake.api,dir,data.requirements()); CHECK(host.start()); fake.frame();
+        off(host,"needs ClientActor::GetCutsceneHandle");
+    }
+    {
         ReadFixture data;
         for (const char* name : {"InventoryItem::Row","InventoryItem::Amount"}) {
             const auto saved = data.values.at(name); data.values.erase(name);

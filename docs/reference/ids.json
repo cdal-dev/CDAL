@@ -77,13 +77,13 @@
    "build": "1.0.0.3850",
    "pe_timestamp": "0x6B0D18E9",
    "size_of_image": "0x142F3000",
-   "values": 4955
+   "values": 4956
   },
   {
    "build": "1.0.0.3999",
    "pe_timestamp": "0x6B196C20",
    "size_of_image": "0x13BA7000",
-   "values": 4120
+   "values": 4121
   }
  ],
  "ids": [
@@ -410386,6 +410386,75 @@
     "1.0.0.3850": null,
     "1.0.0.3999": {
      "value": "0x8DE247",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6326,
+   "name": "ClientTransformSyncActorComponent::StageRef_Release",
+   "cpp": "cdal::ids::ClientTransformSyncActorComponent::StageRef_Release",
+   "c": "CDAL_ID_ClientTransformSyncActorComponent_StageRef_Release",
+   "kind": "function",
+   "area": "world_state",
+   "retired": false,
+   "description": "Releases the 0x30-byte stage reference that pa::ClientTransformSyncActorComponent vtable slot 40 (+0x140) fills, as reached through Actor::CallTransformSyncSlot40 (5714): void fn(StageRef* ref (RCX)). Ref layout: +0x08 the world's stage object ([[WorldSystem+0xC8]]), +0x10 valid byte (the object's scope was taken), +0x20 a value slot 40 computed, +0x28 the transform-sync component. When +0x10 is set it calls the component's vtable slot 41 (+0x148), then ClientActorScope::Release (305) on the ref. The game calls it after every slot-40 reference, valid or not. Used to read a client actor's cutscene handle from 1.0.0.3999 on: 5714(actor, &ref); if ref+0x10 and ref+0x08 are set, the object's vtable slot 9 (+0x48) returns the ClientSequencerStageManager; take ReadLockScope::Acquire (319) on [manager+8], call ClientSequencerStageManager::GetCutsceneHandle (6324), release the lock through its vtable +0x20 with DL=1; then this function on the ref (PF-120). The same sequence and the same body exist on 1.0.0.3850. Found from the game's code alone; two independent runs agreed; no in-game validation.",
+   "prototype": {
+    "calling_convention": "win64",
+    "return_type": "void",
+    "arguments": [
+     {
+      "name": "ref",
+      "type": "ptr"
+     }
+    ],
+    "stack_argument_count": 0,
+    "return_register": "none",
+    "checked_builds": [
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ]
+   },
+   "credit": {
+    "found_by": "cdal"
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The only function with this body: after its callers' 5714 call and the stage-manager read (3999 0x9AC475..0x9AC500, 0x7ADD47..), they pass the reference to it; it ends with a call to ClientActorScope::Release (305).",
+    "tools": [
+     "cdal disasm"
+    ],
+    "checked_builds": [
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 80 79 10 00 74 0E 48 8B 49 28 48 8B 01 FF 90 48 01 00 00 90 48 8D 05 ?? ?? ?? ?? 48 89 03 48 8D 05 ?? ?? ?? ?? 48 89 03 48 8B CB E8",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": {
+     "value": "0x23D56E0",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x23F1310",
      "status": "resolved"
     }
    }

@@ -11,6 +11,7 @@
 #include "blood_physics_runtime.hpp"
 #include "havok_powers_runtime.hpp"
 #include "combat_anim_runtime.hpp"
+#include "cutscene_handle.hpp"
 #include "photo_pose_runtime.hpp"
 #include <cdal/cdal.h>
 #include <cdal/ids.hpp>
@@ -690,7 +691,7 @@ struct State {
     std::uintptr_t addr_get_stat_entry = 0;
     std::uintptr_t addr_get_value_at = 0;
     std::uintptr_t addr_get_clock_ms = 0;
-    std::uintptr_t addr_get_cutscene = 0;
+    bsx::cutscene::Reader cutscene;  // 334, or 6324 + owner read scope from 1.0.0.3999
     std::uintptr_t addr_status_table = 0;
     std::uintptr_t vt_client_normal = 0;
     std::uintptr_t vt_client_child = 0;
@@ -1271,7 +1272,6 @@ void actor_list_mid(cdal_context& ctx) {
 bool seh_probe_cutscene(std::uintptr_t mgr, uint32_t key, uint64_t& out_handle) noexcept {
     using find_scope_fn = void* (*)(void* mgr, uint64_t* scope, uint32_t key);
     using release_scope_fn = void (*)(uint64_t* scope);
-    using get_cutscene_fn = uint64_t* (*)(void* actor, uint64_t* out);
     uint64_t scope[4]{0, 0, 0, 0};
     bool acquired = false;
     bool ok = false;
@@ -1280,18 +1280,9 @@ bool seh_probe_cutscene(std::uintptr_t mgr, uint32_t key, uint64_t& out_handle) 
         acquired = true;
         const auto valid = *reinterpret_cast<const uint8_t*>(reinterpret_cast<const unsigned char*>(scope) + 0x10);
         const auto actor = static_cast<std::uintptr_t>(scope[1]);
-        if (valid && actor) {
-            std::uintptr_t comp = 0, dep_slot = 0, dep = 0, dep_lock = 0;
-            if (seh_copy(&comp, reinterpret_cast<const void*>(actor + state.off_actor_components), sizeof comp) && comp &&
-                seh_copy(&dep_slot, reinterpret_cast<const void*>(comp + 0xA8), sizeof dep_slot) && dep_slot &&
-                seh_copy(&dep, reinterpret_cast<const void*>(dep_slot + 0x18), sizeof dep) && dep &&
-                seh_copy(&dep_lock, reinterpret_cast<const void*>(dep + 8), sizeof dep_lock) && dep_lock) {
-                uint64_t h = 0;
-                reinterpret_cast<get_cutscene_fn>(state.addr_get_cutscene)(reinterpret_cast<void*>(actor), &h);
-                out_handle = h;
-                ok = true;
-            }
-        }
+        // bsx::cutscene checks the owner chain first and reads through 334 or, from 1.0.0.3999, 6324
+        // under the owner's read scope.
+        if (valid && actor) ok = bsx::cutscene::seh_cutscene_handle(state.cutscene, actor, out_handle);
         reinterpret_cast<release_scope_fn>(state.addr_release_scope)(scope);
         acquired = false;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
@@ -1589,7 +1580,6 @@ bool install_snapshot(void*, std::string& error) {
         cdal::ids::StatusComponent::GetStatEntry,
         cdal::ids::StatEntry::GetValueAt,
         cdal::ids::GameClock::GetMilliseconds,
-        cdal::ids::ClientActor::GetCutsceneHandle,
         cdal::ids::StatusInfo::sTable,
         cdal::ids::DefinitionTable::Capacity,
         cdal::ids::DefinitionRow::Key,
@@ -1597,6 +1587,8 @@ bool install_snapshot(void*, std::string& error) {
         cdal::ids::StatEntry::Max,
         cdal::ids::StatEntry::Overcap
     };
+    for (uint32_t id : bsx::cutscene::required_ids())
+        if (std::find(req.begin(), req.end(), id) == req.end()) req.push_back(id);
     uint64_t row_entries_val = 0, entry_row_val = 0, entry_name_val = 0;
     const bool has_205_def =
         cdal_build_supports(cdal::ids::DefinitionTable::RowEntries, 0) &&
@@ -1648,7 +1640,6 @@ bool install_snapshot(void*, std::string& error) {
           addr_of(cdal::ids::StatusComponent::GetStatEntry, state.addr_get_stat_entry) &&
           addr_of(cdal::ids::StatEntry::GetValueAt, state.addr_get_value_at) &&
           addr_of(cdal::ids::GameClock::GetMilliseconds, state.addr_get_clock_ms) &&
-          addr_of(cdal::ids::ClientActor::GetCutsceneHandle, state.addr_get_cutscene) &&
           addr_of(cdal::ids::StatusInfo::sTable, state.addr_status_table) &&
           off_of(cdal::ids::WorldSystem::ActorManager, state.off_world_actor_mgr) &&
           off_of(cdal::ids::ClientActorManager::ActorRegistry, state.off_mgr_registry) &&
@@ -1669,6 +1660,11 @@ bool install_snapshot(void*, std::string& error) {
           off_of(cdal::ids::StatEntry::Max, state.off_stat_max) &&
           off_of(cdal::ids::StatEntry::Overcap, state.off_stat_overcap))) {
         error = "invalid snapshot ID address or offset";
+        return false;
+    }
+    state.cutscene = bsx::cutscene::resolve();
+    if (!state.cutscene.ready()) {
+        error = "no cutscene handle path on this build";
         return false;
     }
     if (state.off_snapshot_relative < sizeof(PositionPackedTransform) ||

@@ -968,7 +968,11 @@ int stats_read(lua_State* L) {
 int game_in_cutscene(lua_State* L) {
     auto& s = script(L);
     Walk w(s); std::uintptr_t unused = 0; uint32_t build = 0;
-    if (!(w.address("ClientActor::GetCutsceneHandle", unused) && w.build(build))) return w.result(L, 0);
+    // 334 up to 1.0.0.3850; from 1.0.0.3999 the stage-reference path ending in 6324 (cutscene_handle.hpp).
+    const bool have_reader = w.optional_address("ClientActor::GetCutsceneHandle", unused) ||
+        w.optional_address("ClientSequencerStageManager::GetCutsceneHandle", unused) ||
+        w.address("ClientActor::GetCutsceneHandle", unused);
+    if (!(have_reader && w.build(build))) return w.result(L, 0);
     std::string reason;
     if (!snapshot_ready(s, false, "cutscene handle requires a native read scope; bounded acquisition, dependent actor lifetime and FRAME lock phase are not verified", reason))
         return failure(L, reason.c_str());

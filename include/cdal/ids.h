@@ -5190,5 +5190,6 @@
 #define CDAL_ID_SaveGame_LoadSlot_QueueRequestOutCall 6323u /* code */
 #define CDAL_ID_ClientSequencerStageManager_GetCutsceneHandle 6324u /* function */
 #define CDAL_ID_LoadingManager_Finish_StateWrite_StoreRbx 6325u /* code */
+#define CDAL_ID_ClientTransformSyncActorComponent_StageRef_Release 6326u /* function */
 
 #endif /* CDAL_IDS_H */

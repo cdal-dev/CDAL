@@ -674,6 +674,7 @@
 ---| '"ClientTransformSyncActorComponent::Owner"'
 ---| '"ClientTransformSyncActorComponent::RequestFall"'
 ---| '"ClientTransformSyncActorComponent::RequestPackedPosition"'
+---| '"ClientTransformSyncActorComponent::StageRef_Release"'
 ---| '"ClientUserActor::ControlledActorOffset"'
 ---| '"ClientWeatherEffectState::AdjustReferenceCount"'
 ---| '"ClientWorldManager::sInstance"'
@@ -5818,6 +5819,7 @@ local ids = {
     ["ClientTransformSyncActorComponent::Owner"] = "ClientTransformSyncActorComponent::Owner",
     ["ClientTransformSyncActorComponent::RequestFall"] = "ClientTransformSyncActorComponent::RequestFall",
     ["ClientTransformSyncActorComponent::RequestPackedPosition"] = "ClientTransformSyncActorComponent::RequestPackedPosition",
+    ["ClientTransformSyncActorComponent::StageRef_Release"] = "ClientTransformSyncActorComponent::StageRef_Release",
     ["ClientUserActor::ControlledActorOffset"] = "ClientUserActor::ControlledActorOffset",
     ["ClientWeatherEffectState::AdjustReferenceCount"] = "ClientWeatherEffectState::AdjustReferenceCount",
     ["ClientWorldManager::sInstance"] = "ClientWorldManager::sInstance",

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "blood_physics_runtime.hpp"
 #include "combat_anim_runtime.hpp"
+#include "cutscene_handle.hpp"
 #include "havok_powers_runtime.hpp"
 #include "transform_math.hpp"
 #include "vfx_runtime.hpp"
@@ -178,7 +179,6 @@ using BuildStateSpecsFn = void(__fastcall*)(std::uintptr_t dataset, std::uintptr
                                              std::uintptr_t out_spec);
 using CharStaticLookupFn = const void*(__fastcall*)(std::uintptr_t table, uint16_t char_id);
 using ActorIsInBattleFn = uint8_t(__fastcall*)(std::uintptr_t actor);
-using ActorGetCutsceneHandleFn = uint64_t*(__fastcall*)(std::uintptr_t actor, uint64_t* out_handle);
 using GetDamageCtxFn = std::uintptr_t(__fastcall*)(std::uintptr_t status_comp);
 using RequestFallFn = uint8_t(__fastcall*)(std::uintptr_t tsync_comp, const void* fall_param_38);
 using FindCharacterScopeFn = void*(__fastcall*)(std::uintptr_t mgr, void* out_scope, uint32_t actor_key);
@@ -887,7 +887,7 @@ struct RuntimeState {
     std::uintptr_t addr_preset_dataset_holder = 0;
     std::atomic<std::uintptr_t> cached_preset_dataset{0};
     ActorIsInBattleFn fn_is_in_battle = nullptr;
-    ActorGetCutsceneHandleFn fn_get_cutscene_handle = nullptr;
+    bsx::cutscene::Reader cutscene;  // 334, or 6324 + owner read scope from 1.0.0.3999
     ApplyHitDirImpulseFn fn_apply_hit_dir_impulse = nullptr;
     GetStatEntryFn fn_get_stat_entry = nullptr;
     std::uintptr_t addr_server_actor_mgr = 0;
@@ -1398,10 +1398,7 @@ void resolve_extra_addrs_locked() noexcept {
         g_bp.fn_is_in_battle = reinterpret_cast<ActorIsInBattleFn>(
             cdal_address(cdal::ids::Actor::IsInBattle));
     }
-    if (cdal_build_supports(cdal::ids::ClientActor::GetCutsceneHandle, 0)) {
-        g_bp.fn_get_cutscene_handle = reinterpret_cast<ActorGetCutsceneHandleFn>(
-            cdal_address(cdal::ids::ClientActor::GetCutsceneHandle));
-    }
+    g_bp.cutscene = bsx::cutscene::resolve();
     if (cdal_build_supports(cdal::ids::ClientRagdollSubComp::ApplyHitDirectionImpulse, 0)) {
         g_bp.fn_apply_hit_dir_impulse = reinterpret_cast<ApplyHitDirImpulseFn>(
             cdal_address(cdal::ids::ClientRagdollSubComp::ApplyHitDirectionImpulse));
@@ -1580,15 +1577,9 @@ bool seh_actor_mounted(std::uintptr_t actor, std::uintptr_t off_comp) noexcept {
     }
 }
 
-bool seh_actor_in_cutscene(ActorGetCutsceneHandleFn fn, std::uintptr_t actor) noexcept {
-    if (!fn || !is_canon_ptr(actor)) return false;
-    __try {
-        uint64_t handle = 0;
-        (void)fn(actor, &handle);
-        return handle != 0ULL;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return false;
-    }
+bool seh_actor_in_cutscene(const bsx::cutscene::Reader& reader, std::uintptr_t actor) noexcept {
+    uint64_t handle = 0;
+    return bsx::cutscene::seh_cutscene_handle(reader, actor, handle) && handle != 0ULL;
 }
 
 bool seh_read_actor_world_pos_and_yaw(const ActorOffsets& offs, std::uintptr_t actor,
@@ -10097,7 +10088,7 @@ bool should_suppress_combat_fx(int32_t mode, std::uintptr_t* actor_ctx) noexcept
     if (!seh_read_ptr(reinterpret_cast<std::uintptr_t>(actor_ctx), actor) || !is_canon_ptr(actor)) {
         return false;
     }
-    if (seh_actor_in_cutscene(g_bp.fn_get_cutscene_handle, actor)) return false;
+    if (seh_actor_in_cutscene(g_bp.cutscene, actor)) return false;
     const uint64_t now = steady_ms_now();
     const uint64_t last_death = g_bp.last_npc_death_ms.load(std::memory_order_acquire);
     const bool recent_kill = (last_death != 0ULL && now >= last_death && (now - last_death) <= 800ULL) ||
@@ -14131,7 +14122,7 @@ bool trigger_living_fall(const LivingFallRequest& req, std::string& error) {
             error = "cannot trigger fall while mounted";
             return false;
         }
-        if (seh_actor_in_cutscene(g_bp.fn_get_cutscene_handle, client_actor)) {
+        if (seh_actor_in_cutscene(g_bp.cutscene, client_actor)) {
             error = "cannot trigger fall during cutscene";
             return false;
         }

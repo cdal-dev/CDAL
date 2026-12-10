@@ -20752,6 +20752,10 @@
     "6325": {
       "name": "LoadingManager::Finish_StateWrite_StoreRbx",
       "kind": "code"
+    },
+    "6326": {
+      "name": "ClientTransformSyncActorComponent::StageRef_Release",
+      "kind": "function"
     }
   }
 }

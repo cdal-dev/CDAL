@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "havok_powers_runtime.hpp"
+#include "cutscene_handle.hpp"
 
 #if defined(CDAL_HAS_HOOKS) && defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -130,7 +131,6 @@ using CastPhysicsOwnerFn = std::uintptr_t(__fastcall*)(std::uintptr_t obj);
 using FindActorScopeFn = void* (__fastcall*)(void* actor_mgr, uint64_t* scope, uint32_t key);
 using ReleaseActorScopeFn = void(__fastcall*)(uint64_t* scope);
 using CharStaticLookupFn = void* (__fastcall*)(std::uintptr_t table, uint16_t char_id);
-using ActorGetCutsceneHandleFn = void* (__fastcall*)(std::uintptr_t actor, uint64_t* out_handle);
 
 struct alignas(16) HknpAabbQuery {
     uint64_t m_filterData = 0;          // +0x00
@@ -195,7 +195,7 @@ struct ActorOffsets {
     ReleaseActorScopeFn fn_release_scope = nullptr;
     std::uintptr_t addr_char_static_table = 0;
     CharStaticLookupFn fn_char_static_lookup = nullptr;
-    ActorGetCutsceneHandleFn fn_get_cutscene_handle = nullptr;
+    bsx::cutscene::Reader cutscene;  // 334, or 6324 + owner read scope from 1.0.0.3999
 };
 
 struct AntigravEntry {
@@ -1330,10 +1330,7 @@ void resolve_actor_offsets_locked() noexcept {
             o.fn_char_static_lookup = reinterpret_cast<CharStaticLookupFn>(
                 cdal_address(cdal::ids::CharacterStaticStatus::Lookup));
         }
-        if (cdal_build_supports(cdal::ids::ClientActor::GetCutsceneHandle, 0)) {
-            o.fn_get_cutscene_handle = reinterpret_cast<ActorGetCutsceneHandleFn>(
-                cdal_address(cdal::ids::ClientActor::GetCutsceneHandle));
-        }
+        o.cutscene = bsx::cutscene::resolve();
         o.valid = (o.world_g && o.vt_cn && o.vt_cc && o.off_am && o.off_ctrl && o.off_ak && o.off_comp);
     }
     g_hp.actor_offs = o;
@@ -3118,10 +3115,9 @@ bool seh_is_eligible_bowling_npc(const ActorOffsets& offs, std::uintptr_t actor,
                 return false;
             }
         }
-        if (offs.fn_get_cutscene_handle) {
+        if (offs.cutscene.ready()) {
             uint64_t ch = 0;
-            (void)offs.fn_get_cutscene_handle(actor, &ch);
-            if (ch != 0ULL) return false;
+            if (bsx::cutscene::seh_cutscene_handle(offs.cutscene, actor, ch) && ch != 0ULL) return false;
         }
 
         // Skip boss actors.
