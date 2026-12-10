@@ -1626,6 +1626,126 @@
           "cdal disasm"
         ]
       }
+    },
+    {
+      "id": 6340,
+      "name": "pa::ServerStatusActorComponent::Slot102",
+      "kind": "function",
+      "description": "Win64 function entry at slot 102 (+0x330) of pa::ServerStatusActorComponent::vftable (6207). RCX is ServerStatusActorComponent* this, RDX is uint32_t* outResult (returned in RAX; 0 on success), R8W is u16 statusKey, R9 is int64_t param4, [RSP+0x28] is int64_t param5, [RSP+0x30] is int64_t param6, [RSP+0x38] is int64_t param7, [RSP+0x40] is int64_t param8, and [RSP+0x48] is u8 param9. Checks actor validity, writes non-zero error code and exits on failure, otherwise forwards (this, statusKey, param5, param6, param7) to ServerStatusActorComponent::UpdateBoundaryTransitionSkills (6163). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C6 83 62 04 00 00 00",
+          "ops": [
+            "rip 2 6",
+            "ptr 0x330",
+            "expect 4C 8B DC 49 89 5B 08"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999: constructor vtable store followed by slot 102 (+0x330)"
+        },
+        {
+          "pattern": "4C 8B DC 49 89 5B 08 49 89 6B 10 49 89 73 20 66 45 89 43 18 57 41 56 41 57 48 83 EC 60 0F B6 84 24 C0 00 00 00 4C 8B F2",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        },
+        {
+          "pattern": "rtti .?AVServerStatusActorComponent@pa@@",
+          "ops": [
+            "ptr 0x330",
+            "expect 4C 8B DC 49 89 5B 08"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Slot 102 (+0x330) of pa::ServerStatusActorComponent::vftable (6207), located via the constructor's vtable store; validates actor state and calls ServerStatusActorComponent::UpdateBoundaryTransitionSkills (6163).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6342,
+      "name": "StatusComponent::ApplySpiritDelta",
+      "kind": "function",
+      "description": "Win64 function entry: enclosing function of StatusComponent::ApplySpiritDelta_Call (16), residing in a protected code section (.reloc on 1.0.0.3840, .sxdata on 1.0.0.3850, .trace on 1.0.0.3999) with a .pdata entry. RCX is StatusComponent* this, DX is u16 spirit selector, R8 is int64_t minOrContext, R9 is int64_t signedDelta, and [RSP+0x28] is void* outSnapshot. Resolves the stat entry, invokes ApplySpiritDelta_Call (16) at +0x31, copies stat snapshot fields to [outSnapshot] on success, and returns bool AL (1 if applied). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "49 89 D8 48 89 F2 48 89 C1 48 89 C5 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 89 FA E8",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        },
+        {
+          "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 0F B7 FA 4C 89 CB 0F B7 D7 4C 89 C6 E8 ?? ?? ?? ?? 49 89 D8 48 89 F2 48 89 C1 48 89 C5 E8",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Primary .pdata function enclosing StatusComponent::ApplySpiritDelta_Call (16) at +0x31; resolves the spirit StatEntry and forwards signed delta R9 into the protected call.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6382,
+      "name": "StatusComponent::ApplySpiritDelta_CostArguments",
+      "kind": "code",
+      "description": "mov rcx, rax instruction inside StatusComponent::ApplySpiritDelta (6342) at +0x2B on all three checked builds (6 bytes before StatusComponent::ApplySpiritDelta_Call, ID 16). Copies the StatEntry* returned by call StatusComponent::GetStatEntry (47) into rcx after mov r8, rbx and mov rdx, rsi, immediately before mov rbp, rax and call 16. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 0F B7 FA 4C 89 CB 0F B7 D7 4C 89 C6",
+          "ops": [
+            "find_in_func 49 89 D8 48 89 F2 48 89 C1 48 89 C5 E8",
+            "add 6",
+            "expect 48 89 C1 48 89 C5 E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: mov rcx, rax at +0x2B of StatusComponent::ApplySpiritDelta (6342) before ID 16"
+        },
+        {
+          "pattern": "0F B7 D7 4C 89 C6 E8 ?? ?? ?? ?? 49 89 D8 48 89 F2 48 89 C1 48 89 C5 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 0x11",
+            "expect 48 89 C1 48 89 C5 E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for ApplySpiritDelta_CostArguments"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside StatusComponent::ApplySpiritDelta (6342) at +0x2B, find_in_func locates mov rcx, rax immediately after call 47, mov r8, rbx, mov rdx, rsi and 6 bytes before StatusComponent::ApplySpiritDelta_Call (16).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

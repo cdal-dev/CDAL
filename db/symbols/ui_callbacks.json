@@ -100,6 +100,434 @@
           "cdal disasm"
         ]
       }
+    },
+    {
+      "id": 6343,
+      "name": "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+      "kind": "function",
+      "description": "Win64 function entry: updates the spirit action gauge UI control. RCX is UIGamePlayControlRootStatusGauge* this, RDX is Actor* owner (returns 0 if null or [R9+0x293]!=0), R8 is void* flagOrContext, and XMM3 is float deltaTime. Refreshes the sub-gauge via pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues (5997), checks spirit-action visibility/state, advances fade timers at [RCX+0x378]+8 and [RCX+0x314], and returns bool AL. Sole caller is pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36 (5502). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVUIGamePlayControlRootStatusGauge@uiCommonScript@pa@@",
+          "ops": [
+            "ptr 0x120",
+            "find_in_func 48 8D 3D ?? ?? ?? ?? C4 C1 78 28 D8 4D 8B C5 49 8B D7 48 8B CE E8 ?? ?? ?? ??",
+            "add 21",
+            "call"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        },
+        {
+          "pattern": "48 89 5C 24 08 48 89 6C 24 18 48 89 74 24 20 57 48 83 EC 40 C5 F8 29 74 24 30 C5 F8 28 F3 49 8B F0 48 8B DA 48 8B F9 48 85 D2 0F 84 ?? ?? ?? ?? 48 8B 42 68 4C 8B 48 20 41 80 B9 93 02 00 00 00 0F 85 ?? ?? ?? ?? 33 ED F6 81 74 03 00 00 04",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Direct callee inside UIGamePlayControlRootStatusGauge::Slot36 (5502, RTTI slot 36 at +0x120) immediately preceding the sibling gauge call; refreshes the stat gauge via RefreshValues (5997).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6377,
+      "name": "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithFloor",
+      "kind": "code",
+      "description": "movabs rax, 0x20C49BA5E353F7CF instruction inside pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues (5997), at +0x135 on 3840 and 3850 and +0x138 on 3999. Follows the first call StatusComponent::GetValueByKey (283) and mov rcx, [rax], dividing rcx by 1000 via signed reciprocal multiply and subtracting the floor in rdi before multiplying by 1000. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 60 48 8B EA 4C 8B F1 48 85 D2 0F 84",
+          "ops": [
+            "find_in_func 48 B8 CF F7 53 E3 A5 9B C4 20",
+            "expect 48 B8 CF F7 53 E3 A5 9B C4 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: movabs rax, 0x20C49BA5E353F7CF inside RefreshValues (5997) after the first call 283"
+        },
+        {
+          "pattern": "4C 8B CE 44 0F B7 C3 48 8D 54 24 48 48 8B 49 18 E8 ?? ?? ?? ?? 48 8B 08 48 B8 CF F7 53 E3 A5 9B C4 20",
+          "ops": [
+            "add 0x18",
+            "expect 48 B8 CF F7 53 E3 A5 9B C4 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for RefreshValues_GaugeWithFloor"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside RefreshValues (5997), find_in_func locates the unique movabs rax, 0x20C49BA5E353F7CF instruction immediately after the first call StatusComponent::GetValueByKey (283) on the floored-gauge branch.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6378,
+      "name": "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor",
+      "kind": "code",
+      "description": "movabs rdi, 0x20C49BA5E353F7CF instruction inside pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues (5997), at +0x26D on 3840 and 3850 and +0x273 on 3999. Follows the second call StatusComponent::GetValueByKey (283) and mov rcx, [rax], dividing rcx by 1000 via signed reciprocal multiply without subtracting a floor. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 60 48 8B EA 4C 8B F1 48 85 D2 0F 84",
+          "ops": [
+            "find_in_func 4C 8B C8 44 0F B7 C3 48 8D 54 24 48 48 8B CF E8 ?? ?? ?? ?? 48 8B 08 48 BF CF F7 53 E3 A5 9B C4 20",
+            "add 0x17",
+            "expect 48 BF CF F7 53 E3 A5 9B C4 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: movabs rdi, 0x20C49BA5E353F7CF inside RefreshValues (5997) after the second call 283"
+        },
+        {
+          "pattern": "4C 8B C8 44 0F B7 C3 48 8D 54 24 48 48 8B CF E8 ?? ?? ?? ?? 48 8B 08 48 BF CF F7 53 E3 A5 9B C4 20",
+          "ops": [
+            "add 0x17",
+            "expect 48 BF CF F7 53 E3 A5 9B C4 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for RefreshValues_GaugeWithoutFloor"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside RefreshValues (5997), find_in_func locates movabs rdi, 0x20C49BA5E353F7CF immediately after the second call StatusComponent::GetValueByKey (283) (mov r9, rax; mov rcx, rdi; call 283).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6379,
+      "name": "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
+      "kind": "code",
+      "description": "First movabs r15, 0x20C49BA5E353F7CF instruction inside pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues (5997), at +0x585 on 3840 and 3850 and +0x58B on 3999. Runs after call StatusComponent::GetValueByKey (283) using explicit key word ptr [r14+0x258], divides rcx by 1000, stores into [r14+0x230], and is followed by mov r8, rsi. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 60 48 8B EA 4C 8B F1 48 85 D2 0F 84",
+          "ops": [
+            "find_in_func 49 BF CF F7 53 E3 A5 9B C4 20 49 8B C7 48 F7 E9 48 C1 FA 07 48 8B C2 48 C1 E8 3F 48 03 D0 48 69 C2 E8 03 00 00 49 89 86 30 02 00 00 48 8B 45 68 48 8B 48 20 4C 8B C6",
+            "expect 49 BF CF F7 53 E3 A5 9B C4 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: first movabs r15, 0x20C49BA5E353F7CF inside RefreshValues (5997) followed by mov r8, rsi"
+        },
+        {
+          "pattern": "49 BF CF F7 53 E3 A5 9B C4 20 49 8B C7 48 F7 E9 48 C1 FA 07 48 8B C2 48 C1 E8 3F 48 03 D0 48 69 C2 E8 03 00 00 49 89 86 30 02 00 00 48 8B 45 68 48 8B 48 20 4C 8B C6",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for RefreshValues_GaugeExplicit"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside RefreshValues (5997), find_in_func distinguishes the first movabs r15, 0x20C49BA5E353F7CF (after call 283 with [r14+0x258]) by the trailing mov r8, rsi after storing [r14+0x230].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6380,
+      "name": "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
+      "kind": "code",
+      "description": "Second movabs r15, 0x20C49BA5E353F7CF instruction inside pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues (5997), at +0x7B8 on 3840 and 3850 and +0x7C4 on 3999. Runs on the alternate branch after call StatusComponent::GetValueByKey (283) using explicit key word ptr [r14+0x258], divides rcx by 1000, stores into [r14+0x230], and is followed by movzx r8d, word ptr [r14+0x258]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 60 48 8B EA 4C 8B F1 48 85 D2 0F 84",
+          "ops": [
+            "find_in_func 49 BF CF F7 53 E3 A5 9B C4 20 49 8B C7 48 F7 E9 48 C1 FA 07 48 8B C2 48 C1 E8 3F 48 03 D0 48 69 C2 E8 03 00 00 49 89 86 30 02 00 00 48 8B 45 68 48 8B 48 20 45 0F B7 86 58 02 00 00",
+            "expect 49 BF CF F7 53 E3 A5 9B C4 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: second movabs r15, 0x20C49BA5E353F7CF inside RefreshValues (5997) followed by movzx r8d, word ptr [r14+0x258]"
+        },
+        {
+          "pattern": "49 BF CF F7 53 E3 A5 9B C4 20 49 8B C7 48 F7 E9 48 C1 FA 07 48 8B C2 48 C1 E8 3F 48 03 D0 48 69 C2 E8 03 00 00 49 89 86 30 02 00 00 48 8B 45 68 48 8B 48 20 45 0F B7 86 58 02 00 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for RefreshValues_GaugeExplicitAlternate"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside RefreshValues (5997), find_in_func distinguishes the alternate movabs r15, 0x20C49BA5E353F7CF (after call 283 with [r14+0x258]) by the trailing movzx r8d, word ptr [r14+0x258] after storing [r14+0x230].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6381,
+      "name": "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate",
+      "kind": "code",
+      "description": "6-byte jb rel32 conditional jump (0F 82) inside UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge (6343) at +0x65 on all three checked builds. Immediately follows vcomiss xmm0, dword ptr [rax+8] (where rax = [rcx+0x378]) when test byte ptr [rcx+0x374], 4 is zero, gating the spirit action gauge refresh. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 6C 24 18 48 89 74 24 20 57 48 83 EC 40 C5 F8 29 74 24 30 C5 F8 28 F3 49 8B F0 48 8B DA 48 8B F9 48 85 D2 0F 84 ?? ?? ?? ?? 48 8B 42 68 4C 8B 48 20 41 80 B9 93 02 00 00 00 0F 85 ?? ?? ?? ?? 33 ED F6 81 74 03 00 00 04",
+          "ops": [
+            "find_in_func C5 FA 10 05 ?? ?? ?? ?? C5 F8 2F 40 08 0F 82",
+            "add 0xD",
+            "expect 0F 82"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: jb conditional jump at +0x65 of UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge (6343)"
+        },
+        {
+          "pattern": "48 8B 81 78 03 00 00 C5 FA 10 05 ?? ?? ?? ?? C5 F8 2F 40 08 0F 82 ?? ?? ?? ?? 0F B7 91 40 02 00 00",
+          "ops": [
+            "add 0x14",
+            "expect 0F 82"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for UpdateSpiritActionGauge_RefreshGate"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge (6343) at +0x65, find_in_func locates the jb rel32 immediately after vcomiss xmm0, dword ptr [rax+8].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6383,
+      "name": "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+      "kind": "code",
+      "description": "mov rcx, qword ptr [rsi+0x1E0] instruction inside pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x239 on all three checked builds. Runs directly after mov r13, qword ptr [rsp+0x48] on the mounted-actor branch, loading the mounted gauge child widget in rcx before writing dword ptr [r13+0x60] to [rcx+0xD0]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 78 FE FF FF 48 81 EC 50 02 00 00 C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 C5 78 29 48 88 C5 78 28 C1 48 8B F1",
+          "ops": [
+            "find_in_func 4C 8B 6C 24 48 48 8B 8E E0 01 00 00 41 8B 45 60",
+            "add 5",
+            "expect 48 8B 8E E0 01 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: mov rcx, [rsi+0x1E0] at +0x239 of UIGamePlayControlRootStatusGauge::Slot36 (5502)"
+        },
+        {
+          "pattern": "80 7C 24 50 00 0F 84 ?? ?? ?? ?? 4C 8B 6C 24 48 48 8B 8E E0 01 00 00 41 8B 45 60",
+          "ops": [
+            "add 0x10",
+            "expect 48 8B 8E E0 01 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for Slot36_MountedActor"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x239, find_in_func locates mov rcx, qword ptr [rsi+0x1E0] directly after mov r13, [rsp+0x48] and before mov eax, [r13+0x60].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6384,
+      "name": "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+      "kind": "code",
+      "description": "mov eax, dword ptr [rcx+0x40] instruction inside pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x2A1 on all three checked builds. Reads the vehicle-info field at [rcx+0x40] right after looking up the entry through VehicleInfoManager::sInstance (4254) (with fallback cmovne rcx, rax), before comparing eax against vehicle category constants. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 78 FE FF FF 48 81 EC 50 02 00 00 C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 C5 78 29 48 88 C5 78 28 C1 48 8B F1",
+          "ops": [
+            "find_in_func 0F B7 10 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 8B 41 40 39 05 ?? ?? ?? ?? 0F 84",
+            "add 0x1D",
+            "expect 8B 41 40"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: mov eax, [rcx+0x40] at +0x2A1 of UIGamePlayControlRootStatusGauge::Slot36 (5502)"
+        },
+        {
+          "pattern": "0F B7 10 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 8B 41 40 39 05 ?? ?? ?? ?? 0F 84",
+          "ops": [
+            "add 0x1D",
+            "expect 8B 41 40"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for Slot36_VehicleInfo"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x2A1, find_in_func locates mov eax, dword ptr [rcx+0x40] immediately after the VehicleInfoManager::sInstance (4254) lookup and cmovne rcx, rax.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6385,
+      "name": "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+      "kind": "code",
+      "description": "cmp dword ptr [rsi+0x300], 0 instruction inside pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x53D on all three checked builds. Entry target of the unridden-actor branch right after the cleanup calls to pa::UIBaseScriptObject::Slot5 (2791) and xor r14d, r14d; jmp. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 78 FE FF FF 48 81 EC 50 02 00 00 C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 C5 78 29 48 88 C5 78 28 C1 48 8B F1",
+          "ops": [
+            "find_in_func 45 33 F6 E9 ?? ?? ?? ?? 83 BE 00 03 00 00 00 74 47",
+            "add 8",
+            "expect 83 BE 00 03 00 00 00 74"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: cmp dword ptr [rsi+0x300], 0 at +0x53D of UIGamePlayControlRootStatusGauge::Slot36 (5502)"
+        },
+        {
+          "pattern": "45 33 F6 E9 ?? ?? ?? ?? 83 BE 00 03 00 00 00 74 47 44 89 B6 00 03 00 00",
+          "ops": [
+            "add 8",
+            "expect 83 BE 00 03 00 00 00 74"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for Slot36_UnriddenActor"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x53D, find_in_func locates cmp dword ptr [rsi+0x300], 0 immediately after the unridden cleanup branch (calling ID 2791).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6386,
+      "name": "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_GaugeActionCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x64C on all three checked builds, invoking UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge (6343). Called with rcx=rsi, rdx=r15, r8=r13, and xmm3=xmm8. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 78 FE FF FF 48 81 EC 50 02 00 00 C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 C5 78 29 48 88 C5 78 28 C1 48 8B F1",
+          "ops": [
+            "find_in_func 48 8D 3D ?? ?? ?? ?? C4 C1 78 28 D8 4D 8B C5 49 8B D7 48 8B CE E8",
+            "add 0x15",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call to UpdateSpiritActionGauge (6343) at +0x64C of UIGamePlayControlRootStatusGauge::Slot36 (5502)"
+        },
+        {
+          "pattern": "48 8D 3D ?? ?? ?? ?? C4 C1 78 28 D8 4D 8B C5 49 8B D7 48 8B CE E8 ?? ?? ?? ?? C4 C1 78 28 D8 4D 8B C5",
+          "ops": [
+            "add 0x15",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for Slot36_GaugeActionCall"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x64C, find_in_func locates the call rel32 targeting UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge (6343) with rcx=rsi, rdx=r15, r8=r13, xmm3=xmm8.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6387,
+      "name": "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_BreathGaugeSample",
+      "kind": "code",
+      "description": "mov rax, qword ptr [rsi+0x1B0] instruction inside pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x884 on all three checked builds. Runs on the true branch after call UiStatusGauge::SyncStatValue (6162), test al, al, and je, loading the breath-gauge child widget in rax before converting cached qword fields [rax+0xE8] and [rax+0xF0] to floats. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 78 FE FF FF 48 81 EC 50 02 00 00 C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 C5 78 29 48 88 C5 78 28 C1 48 8B F1",
+          "ops": [
+            "find_in_func 48 8B 86 B0 01 00 00 C5 F8 57 C0 C4 E1 FA 2A 80 E8 00 00 00",
+            "expect 48 8B 86 B0 01 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: mov rax, [rsi+0x1B0] at +0x884 of UIGamePlayControlRootStatusGauge::Slot36 (5502)"
+        },
+        {
+          "pattern": "48 8B D3 49 8B C8 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 48 8B 86 B0 01 00 00 C5 F8 57 C0 C4 E1 FA 2A 80 E8 00 00 00",
+          "ops": [
+            "add 0x13",
+            "expect 48 8B 86 B0 01 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for Slot36_BreathGaugeSample"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x884, find_in_func locates mov rax, qword ptr [rsi+0x1B0] right after call UiStatusGauge::SyncStatValue (6162) and before converting [rax+0xE8] to float.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

@@ -392,6 +392,46 @@
         {"pattern": "49 8B F8 C5 F8 28 F1 4C 8B E9 48 8D 99 ?? 02 00 00 48 8B 03 C5 F8 57 C0 C4 E3 79 21 05 ?? ?? ?? ?? 10", "ops": ["add 0xA", "expect 48 8D 99 D0 02 00 00 48 8B 03"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
       ],
       "game_code": {"signature": 3, "how": "Immediately after saving RCX to R13, R8 to RDI and XMM1 to XMM6, SolveMotion executes LEA RBX,[RCX+0x2D0] on both builds. The following dereference feeds the body position read at +0x90 and vector read at +0x180.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+    },
+    {
+      "id": 6336,
+      "name": "PhysicsQuery::HitRecordArray_Grow",
+      "kind": "function",
+      "description": "Function start (target of the jump thunk called by PhysicsQuery::HitRecordArray_ResizeInner (5960) at +0x3D and over 2800 other callers, plus 116+ direct callers). ABI: void fn(void* array rcx, const void* inline_buf rdx, uint32_t new_min_cap r8d, uint32_t elem_size r9d). Preserves Win64 entry ABI across 1.0.0.3840 (353 B), 1.0.0.3850 (347 B) and 1.0.0.3999 (358 B): the +11 B size difference on 1.0.0.3999 reflects a plain mov r14d, 0x20E TLS index load (-8 B vs obfuscated load+xor) and an OOM-error/protector global update (+19 B) with identical arguments, frame and capacity growth logic (max(2*cap+1, new_min_cap), allocates aligned buffer, copies count*elem_size bytes, frees old heap buffer if [rcx]!=rdx, stores ptr/cap). No in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 57 48 83 EC 20 48 8B D9 8B FA 3B 51 08 73 11 89 79 08 C5 F8 77",
+          "ops": [
+            "add 0x3D",
+            "expect E8",
+            "rip 1 5",
+            "expect E9",
+            "rip 1 5",
+            "expect 48 89 5C 24 08 48 89 6C 24 10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call at +0x3D of PhysicsQuery::HitRecordArray_ResizeInner (5960) through its jump thunk"
+        },
+        {
+          "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 8B 41 0C 44 89 C6 44 89 CD",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: unique function prologue"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PhysicsQuery::HitRecordArray_ResizeInner (5960) at +0x3D calls the jump thunk (3840/3850 0x3EE810, 3999 0x3F5500) which jumps directly to this array-growth function (rcx=array, rdx=rcx+0x10, r8d=new_cap, r9d=0x58).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

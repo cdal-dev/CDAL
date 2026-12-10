@@ -1265,6 +1265,34 @@
         ],
         "agreed_runs": 2
       }
+    },
+    {
+      "id": 6351,
+      "name": "WorldPickup::ProcessTimerReceipt",
+      "kind": "function",
+      "description": "Win64 function entry: processes a timed world-pickup loot/reward receipt. RCX is the timer/pickup handler context (Actor* at [RCX+8]), RDX is uint32_t* outResult (returned in RAX; 0 on success), R8 is receipt/item payload, R9 is target context, and stack arguments [RSP+0x28]..[RSP+0x50] pass item/count/flags. On 1.0.0.3999 the function body grew by +128 bytes (7509 to 7637 bytes) and adjusted local RBP frame offsets (lea rbp,[rsp-0x3B0] to [rsp-0x370]) for an internal call setup, while preserving the full Win64 entry ABI (RCX, RDX, R8, R9, [RSP+0x28]..[RSP+0x50], and RDX return in RAX). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 4C 89 4C 24 20 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4D 8B E9 4D 8B E0 4C 8B FA 48 8B F1",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Entry prologue and register-saving block of the world-pickup timer receipt processor preserving entry RCX/RDX/R8/R9 and stack parameters [RSP+0x28]..[RSP+0x50].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

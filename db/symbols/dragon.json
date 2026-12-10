@@ -85,6 +85,164 @@
         }
       ],
       "game_code": {"signature": 3, "how": "Anchored from the stored address (rtti): Disassembly on both builds confirms the contract: loop over a 0xFFFF-terminated word list, mov rax,[rbx+0x68]; mov rcx,[rax+0x20]; mov rax,[rcx]; r8=[rbp-0x80]; call [rax+0x2b0]; test al,al; je rel32 back to the loop head (0F 84 F6 FE FF FF); fallthrough stores r15d to [r13] and exits. The function is vtable slot 1 of pa::ClientFrameEventCallMercenaryReservedSlot (the only pointer to it), so the anchor is the RTTI vtable, ptr 0x8, add 0x7B3 to the je, with expect on the je bytes (the same distance on both builds). The function's own strings are FrameEven", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+    },
+    {
+      "id": 6347,
+      "name": "DragonSummon::ValidateActorSummon",
+      "kind": "function",
+      "description": "Win64 function entry: enclosing function of FlightFreedom::AbyssSummonBranch (1581). RCX is uint32_t* outResult (returned in RAX; 0 on success or refusal code such as DragonSummon::RegionRefusalCode (6350)), RDX is Actor* summoner, and R8 is vehicle/mercenary request context. Validates actor eligibility and forbidden region keys before allowing summon. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "49 8B 44 24 68 48 8B 88 A0 01 00 00 48 8D 55 ?? 48 8B 49 38 E8 ?? ?? ?? ?? 84 C0 74 ?? 8B 05",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        },
+        {
+          "pattern": "48 8B C4 48 89 58 08 48 89 70 10 48 89 78 18 55 41 54 41 55 41 56 41 57 48 8D A8 A8 FD FF FF 48 81 EC 30 03 00 00 C5 F8 29 70 C8 C5 F8 29 78 B8",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Primary .pdata function enclosing FlightFreedom::AbyssSummonBranch (1581) and the DragonSummon::RegionRefusalCode (6350) read immediately after it.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6348,
+      "name": "DragonSummon::IndoorRefusalCode",
+      "kind": "data",
+      "description": "Address of the global uint32_t error code registered for \"eErrNoCallVehicleMercenaryIndoor\" and read inside Unclassified::FlightFreedomFunctionA (5072) when the indoor check rejects a dragon/mercenary summon. Dereference once as uint32_t; 0 in static .data on disk and populated during startup error-table registration. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet validated in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "str eErrNoCallVehicleMercenaryIndoor",
+          "index": 1,
+          "ops": [
+            "add -0xA",
+            "expect 4C 8D 05 ?? ?? ?? ?? 48 8B C8 48 8D 15",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        },
+        {
+          "pattern": "4C 8D 45 C7 48 8D 54 24 30 48 8B 49 10 E8 ?? ?? ?? ?? 84 C0 74 0E 8B 05 ?? ?? ?? ?? 89 06",
+          "ops": [
+            "add 22",
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Global uint32_t address passed in R8 to the error-table registration call with \"eErrNoCallVehicleMercenaryIndoor\" and read inside Unclassified::FlightFreedomFunctionA (5072).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6349,
+      "name": "DragonSummon::RoofRefusalCode",
+      "kind": "data",
+      "description": "Address of the global uint32_t error code registered for \"eErrNoCallVehicleMercenaryOnRoof\" and read inside Unclassified::FlightFreedomFunctionA (5072) when the roof/elevation check rejects a dragon/mercenary summon. Dereference once as uint32_t; 0 in static .data on disk and populated during startup error-table registration. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet validated in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "str eErrNoCallVehicleMercenaryOnRoof",
+          "index": 1,
+          "ops": [
+            "add -0xA",
+            "expect 4C 8D 05 ?? ?? ?? ?? 48 8B C8 48 8D 15",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        },
+        {
+          "pattern": "C5 F8 28 D6 49 8B D7 48 8B CB E8 ?? ?? ?? ?? 84 C0 74 0A 8B 05 ?? ?? ?? ?? 89 06",
+          "ops": [
+            "add 19",
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Global uint32_t address passed in R8 to the error-table registration call with \"eErrNoCallVehicleMercenaryOnRoof\" and read inside Unclassified::FlightFreedomFunctionA (5072).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6350,
+      "name": "DragonSummon::RegionRefusalCode",
+      "kind": "data",
+      "description": "Address of the global uint32_t error code registered for \"eErrNoCallVehicleMercenaryRegion\" and read immediately after FlightFreedom::AbyssSummonBranch (1581) inside DragonSummon::ValidateActorSummon (6347). Dereference once as uint32_t; 0 in static .data on disk and populated during startup error-table registration. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet validated in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "str eErrNoCallVehicleMercenaryRegion",
+          "index": 1,
+          "ops": [
+            "add -0xA",
+            "expect 4C 8D 05 ?? ?? ?? ?? 48 8B C8 48 8D 15",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        },
+        {
+          "pattern": "49 8B 44 24 68 48 8B 88 A0 01 00 00 48 8D 55 ?? 48 8B 49 38 E8 ?? ?? ?? ?? 84 C0 74 ?? 8B 05 ?? ?? ?? ?? 89 06",
+          "ops": [
+            "add 29",
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Global uint32_t address passed in R8 to the error-table registration call with \"eErrNoCallVehicleMercenaryRegion\" and read immediately after FlightFreedom::AbyssSummonBranch (1581) in DragonSummon::ValidateActorSummon (6347).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

@@ -4461,8 +4461,8 @@
       "id": 6164,
       "name": "Inventory::PlanAndInsertItems",
       "kind": "function",
-      "description": "Win64 function entry: resolves item rows, groups input items by destination bucket and generates insertion records into matching sub-holders. RCX is Inventory* this ([RCX+8] Actor*, [RCX+0x18] InventoryHolder* span), RDX is int32_t* outResult (returned in RAX; 0 on success), R8 is UsableItemSpan* (0xC8-byte elements), R9 is output insert-record list, [RSP+0x28] is u8 modeFlag, [RSP+0x30] is unused scratch overwritten locally, [RSP+0x38] is bool flag, and [RSP+0x40] is u16 targetBucket. Looks up item rows via ItemInfoManager::sInstance (ID 92) and sEmptyRow (ID 94), routes buckets with Inventory::GetBucketForItemRow (ID 459) and calls Inventory::InsertIntoHolder (ID 146). Called by Inventory::ScanMatchingItems (ID 1048), ConditionData_CheckTargetSealable::Evaluate (ID 4789), InventoryTransfer::PrepareInsertRecords (ID 6165) and 6 other callers. Not established: safety of calling without holding the actor/inventory lock. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#3).",
-      "seen_in": "1.0.0.3850",
+      "description": "Win64 function entry: resolves item rows, groups input items by destination bucket and generates insertion records into matching sub-holders. RCX is Inventory* this ([RCX+8] Actor*, [RCX+0x18] InventoryHolder* span), RDX is int32_t* outResult (returned in RAX; 0 on success), R8 is UsableItemSpan* (0xC8-byte elements), R9 is output insert-record list, [RSP+0x28] is u8 modeFlag, [RSP+0x30] is unused scratch overwritten locally, [RSP+0x38] is bool flag, and [RSP+0x40] is u16 targetBucket. Looks up item rows via ItemInfoManager::sInstance (ID 92) and sEmptyRow (ID 94), routes buckets with Inventory::GetBucketForItemRow (ID 459) and calls Inventory::InsertIntoHolder (ID 146). Called by Inventory::ScanMatchingItems (ID 1048), ConditionData_CheckTargetSealable::Evaluate (ID 4789), InventoryTransfer::PrepareInsertRecords (ID 6165) and 6 other callers. Not established: safety of calling without holding the actor/inventory lock. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#3). Checked offline on 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, and 1.0.0.3999 (entry ABI preserved; 1.0.0.3663/1.0.0.3732 use the u16* ItemInfo lookup internally).",
+      "seen_in": "1.0.0.3663, 1.0.0.3732, 1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
       "signatures": [
         {
           "pattern": "rtti .?AVConditionData_CheckTargetSealable@pa@@",
@@ -4479,18 +4479,67 @@
           "pattern": "48 89 5C 24 ?? 4C 89 4C 24 ?? 48 89 54 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 49 8B F8 48 8B F2 4C 8B F1 0F B7 9D ?? ?? ?? ?? 45 33 FF",
           "ops": [],
           "source": "CDAL, written from the game's code (two blind REA 6.9.0 runs on 1.0.0.3850)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 4C 89 4C 24 ?? 48 89 54 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 00 FF FF FF 48 81 EC 00 02 00 00 ?? 8B ?? ?? 8B ?? ?? 8B ??",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999 (entry prologue covering both 2.05 and 2.06 register assignments)"
         }
       ],
       "game_code": {
         "signature": 0,
         "how": "Called by ConditionData_CheckTargetSealable::Evaluate (ID 4789, RTTI slot 21 at +0xA8), Inventory::ScanMatchingItems (ID 1048) and InventoryTransfer::PrepareInsertRecords (ID 6165); resolves item rows via ItemInfoManager::sInstance (ID 92), groups by Inventory::GetBucketForItemRow (ID 459) and inserts via Inventory::InsertIntoHolder (ID 146).",
         "checked_builds": [
-          "1.0.0.3850"
+          "1.0.0.3663",
+          "1.0.0.3732",
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
         ],
         "agreed_runs": 2,
         "tools": [
           "rea",
           "cdal disasm"
+        ]
+      }
+    },
+    {
+      "id": 6341,
+      "name": "ItemInfo::Lookup",
+      "kind": "function",
+      "description": "Win64 function entry: looks up an ItemInfo definition row by uint16_t item key on 2.06+ builds. ABI: const void* __fastcall(const void* manager_rcx, uint16_t item_id_dx), where manager_rcx is dereferenced from ItemInfoManager::sInstance (92). Returns pointer to the cached ItemInfo row (or null when out of range or unloaded). Called by Inventory::PlanAndInsertItems (6164). Thread safety of arbitrary calls outside game read contexts is unestablished. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "41 0F B7 14 24 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 85 C0 75 ?? 48 8B 05 ?? ?? ?? ?? ?? ?? 48 8B 88 B8 01 00 00",
+          "ops": [
+            "add 12",
+            "call"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999: call inside Inventory::PlanAndInsertItems (6164) before ItemInfo+0x1B8 access"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 4C 89 4C 24 ?? 48 89 54 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 49 8B F8 48 8B F2 4C 8B F1 0F B7 9D ?? ?? ?? ?? 45 33 FF",
+          "ops": [
+            "find_in_func 41 0F B7 14 24 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 85 C0",
+            "add 12",
+            "call"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Direct callee inside Inventory::PlanAndInsertItems (6164) taking ItemInfoManager::sInstance (92) in RCX and item key in DX, immediately followed by reading ItemInfo+0x1B8 on the returned row.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
         ]
       }
     }

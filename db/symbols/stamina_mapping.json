@@ -31,7 +31,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The owner and separately scoped driver paths pass stat containers from the actor component chain in RCX, the same u16 skill-selector pointer in RDX, SkillInfo+0xA8 or +0xC8 in R8, and the apply/remove byte in R9B to this entry. It copies 0x18-byte rows and merges effect rows before branching on the byte at row+4 into the apply-only delta and aggregated contribution paths.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The owner and separately scoped driver paths pass stat containers from the actor component chain in RCX, the same u16 skill-selector pointer in RDX, SkillInfo+0xA8 or +0xC8 in R8, and the apply/remove byte in R9B to this entry. It copies 0x18-byte rows and merges effect rows before branching on the byte at row+4 into the apply-only delta and aggregated contribution paths.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 671,
@@ -62,7 +70,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The Korean SkillInfo _useResourceStatList diagnostic is the failure branch for the reader called with LEA RDX,[RDI+0xA8]. The reader appends 0x18-byte rows using the embedded pointer/count/capacity header, and the owner caller passes that header's address in R8 to the shared consumer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The Korean SkillInfo _useResourceStatList diagnostic is the failure branch for the reader called with LEA RDX,[RDI+0xA8]. The reader appends 0x18-byte rows using the embedded pointer/count/capacity header, and the owner caller passes that header's address in R8 to the shared consumer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 672,
@@ -93,7 +109,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The Korean SkillInfo _useDriverResourceStatList diagnostic guards the same vector reader at SkillInfo+0xC8. The caller checks count at +0xD0, resolves the driver separately, and passes the +0xC8 header and that actor's stat container to the shared consumer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The Korean SkillInfo _useDriverResourceStatList diagnostic guards the same vector reader at SkillInfo+0xC8. The caller checks count at +0xD0, resolves the driver separately, and passes the +0xC8 header and that actor's stat container to the shared consumer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 673,
@@ -116,9 +140,27 @@
           ],
           "source": "d10-staminamap: unique native consumer call or named UseResourceStat parser witness; all variants tested against all five images, including misses. Disassembly, caller provenance and signatures in docs/research/STAMINA.md."
         },
-        {"pattern": "66 89 6C 24 ?? C6 44 24 ?? 03 E8 ?? ?? ?? ?? 84 C0 74 ?? 8B 4B 08 8B 43 0C", "ops": ["add 0xA", "rip 1 5", "add 0x56", "expect 48 8D 57 02 48 8B CB E8 ?? ?? ?? ?? 84 C0 75 ?? 48 8D 0D ?? ?? ?? ?? EB ?? 48 8D 57 04 48 8B 03", "read u8 3"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "66 89 6C 24 ?? C6 44 24 ?? 03 E8 ?? ?? ?? ?? 84 C0 74 ?? 8B 4B 08 8B 43 0C",
+          "ops": [
+            "add 0xA",
+            "rip 1 5",
+            "add 0x56",
+            "expect 48 8D 57 02 48 8B CB E8 ?? ?? ?? ?? 84 C0 75 ?? 48 8D 0D ?? ?? ?? ?? EB ?? 48 8D 57 04 48 8B 03",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The Korean UseResourceStat _statusInfo diagnostic follows the definition-key reader passed record+2, which resolves a serialized key and stores a u16 selector there or 0xFFFF. The consumer forwards the same copied word to the one-off calculator and the rate path.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The Korean UseResourceStat _statusInfo diagnostic follows the definition-key reader passed record+2, which resolves a serialized key and stores a u16 selector there or 0xFFFF. The consumer forwards the same copied word to the one-off calculator and the rate path.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 674,
@@ -141,9 +183,27 @@
           ],
           "source": "d10-staminamap: unique native consumer call or named UseResourceStat parser witness; all variants tested against all five images, including misses. Disassembly, caller provenance and signatures in docs/research/STAMINA.md."
         },
-        {"pattern": "66 89 6C 24 ?? C6 44 24 ?? 03 E8 ?? ?? ?? ?? 84 C0 74 ?? 8B 4B 08 8B 43 0C", "ops": ["add 0xA", "rip 1 5", "add 0x56", "expect 48 8D 57 02 48 8B CB E8 ?? ?? ?? ?? 84 C0 75 ?? 48 8D 0D ?? ?? ?? ?? EB ?? 48 8D 57 04 48 8B 03", "read u8 0x1C"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "66 89 6C 24 ?? C6 44 24 ?? 03 E8 ?? ?? ?? ?? 84 C0 74 ?? 8B 4B 08 8B 43 0C",
+          "ops": [
+            "add 0xA",
+            "rip 1 5",
+            "add 0x56",
+            "expect 48 8D 57 02 48 8B CB E8 ?? ?? ?? ?? 84 C0 75 ?? 48 8D 0D ?? ?? ?? ?? EB ?? 48 8D 57 04 48 8B 03",
+            "read u8 0x1C"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The Korean UseResourceStat _isRegen diagnostic follows a one-byte read into record+4. The consumer tests this byte to aggregate ongoing contributions, and a zero flag reaches the apply-only amount calculation.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The Korean UseResourceStat _isRegen diagnostic follows a one-byte read into record+4. The consumer tests this byte to aggregate ongoing contributions, and a zero flag reaches the apply-only amount calculation.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 675,
@@ -170,9 +230,27 @@
           ],
           "source": "d10-staminamap: unique native consumer call or named UseResourceStat parser witness; all variants tested against all five images, including misses. Disassembly, caller provenance and signatures in docs/research/STAMINA.md."
         },
-        {"pattern": "66 89 6C 24 ?? C6 44 24 ?? 03 E8 ?? ?? ?? ?? 84 C0 74 ?? 8B 4B 08 8B 43 0C", "ops": ["add 0xA", "rip 1 5", "add 0x8F", "expect 48 8D 57 08 48 8B 03 41 B8 08 00 00 00 48 8B CB FF 50 28 84 C0 75 ?? 48 8D 0D ?? ?? ?? ?? EB ?? 48 8D 57 10 48 8B CB E8 ?? ?? ?? ??", "read u8 3"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "66 89 6C 24 ?? C6 44 24 ?? 03 E8 ?? ?? ?? ?? 84 C0 74 ?? 8B 4B 08 8B 43 0C",
+          "ops": [
+            "add 0xA",
+            "rip 1 5",
+            "add 0x8F",
+            "expect 48 8D 57 08 48 8B 03 41 B8 08 00 00 00 48 8B CB FF 50 28 84 C0 75 ?? 48 8D 0D ?? ?? ?? ?? EB ?? 48 8D 57 10 48 8B CB E8 ?? ?? ?? ??",
+            "read u8 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The Korean UseResourceStat _varyStatAmount diagnostic follows an eight-byte read into record+8. The consumer sends that qword in R9 to the signed one-off amount calculation and sums it for ongoing contributions.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The Korean UseResourceStat _varyStatAmount diagnostic follows an eight-byte read into record+8. The consumer sends that qword in R9 to the signed one-off amount calculation and sums it for ongoing contributions.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1562,
@@ -195,23 +273,39 @@
           ],
           "source": "r4-stamina: native instruction sequence checked uniquely on all seven supplied images."
         },
-        {"pattern": "4C 8B 4E F6 4C 8D 46 F0 48 8D 55 ?? 49 8B CE E8 ?? ?? ?? ?? 90 48 8B 8D ?? ?? ?? ?? 48 8B 01", "ops": ["add 0xF"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "4C 8B 4E F6 4C 8D 46 F0 48 8D 55 ?? 49 8B CE E8 ?? ?? ?? ?? 90 48 8B 8D ?? ?? ?? ?? 48 8B 01",
+          "ops": [
+            "add 0xF"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "On the zero-_isRegen apply path, the call follows LEA R8,[RSI-0x10] and MOV R9,[RSI-0xA], which select the copied row's +2 selector and +8 signed amount. The callee reads the word through R8 and copies R9 to output+8 before modifier processing.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "On the zero-_isRegen apply path, the call follows LEA R8,[RSI-0x10] and MOV R9,[RSI-0xA], which select the copied row's +2 selector and +8 signed amount. The callee reads the word through R8 and copies R9 to output+8 before modifier processing.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1563,
       "name": "StatDefinitions::StaminaSelector",
       "kind": "offset",
-      "description": "Offset of the unsigned 16-bit Stamina selector in the runtime known-stat definition object. The named initializer stores a lookup result at +0xE6; its failure path refers to Stamina. Select StatDefinitions::ClientRoot (252), dereference its slot, then pointers at root+0, holder+8 and data+0x10 before reading this member. 0xFFFF means unresolved. The signature deliberately requires the checked 0xE6 operand and refuses if that layout changes. Checked on 2976/3392/3424/3446/3460/3462/3479; the runtime selector and gameplay behavior remain unverified. On 1.0.0.3663 the store is at +0xC6: the initializer's neighbouring selector stores moved by -0x20 as well (+0xE0/+0xEA to +0xC0/+0xCA; checked offline).",
+      "description": "Offset of the unsigned 16-bit Stamina selector in the runtime known-stat definition object. Select StatDefinitions::ClientRoot (252), dereference its slot, then pointers at root+0, holder+8 and data+0x10 before reading this member. 0xFFFF means unresolved. Checked offline on 2976/3392/3424/3446/3460/3462/3479 (0xE6), 3663/3732 (0xC6), 3840/3850 (0xBE; +0xC6 became gv_StatusKey_EquipLeftMainWeapon), and 3999 (0xCE). The runtime selector and gameplay behavior remain unverified.",
       "seen_in": "1.0.0.2976/1.0.0.3392/1.0.0.3424/1.0.0.3446/1.0.0.3460/1.0.0.3462/1.0.0.3479",
       "signatures": [
         {
-          "pattern": "0F B7 00 66 41 89 87 C6 00 00 00 66 41 3B C5 74 ?? 48 8B 0D ?? ?? ?? ??",
+          "pattern": "str [StatusInfo] 코드에서 무조건쓰는 Stamina 가 없습니다.\n\nKey : %#",
           "ops": [
-            "read u32 7"
+            "add -0x1B",
+            "expect 66 45 89 AF ?? ?? ?? ?? 48 8B 05 ?? ?? ?? ?? 48 8B 08 48 8D 45 ?? 48 89 44 24 ??",
+            "read u32 4"
           ],
-          "source": "Codex proposal (pass 3), 1.0.0.3663, checked by disassembly (same operation; see the patch-day evidence)"
+          "source": "CDAL, from the game's code alone on 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
         },
         {
           "pattern": "0F B7 00 66 41 89 87 E6 00 00 00 66 41 3B C5 74 ?? 48 8B 0D ?? ?? ?? ??",
@@ -219,10 +313,24 @@
             "read u32 7"
           ],
           "source": "r4-stamina: native instruction sequence checked uniquely on all seven supplied images."
-        },
-        {"pattern": "rtti .?AVStatusInfoManager@pa@@", "ops": ["ptr 0x40", "add 0x765", "expect 66 45 89 AF C6 00 00 00 48 8B 05 ?? ?? ?? ?? 48 8B 08 48 8D 45 ?? 48 89 44 24 ?? 48 8D 05 ?? ?? ?? ??", "add 0x33", "expect 66 41 89 87 C6 00 00 00 66 41 3B C5", "read u32 4"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        }
       ],
-      "game_code": {"signature": 2, "how": "pa::StatusInfoManager primary vtable slot 8 stores the lookup's u16 selector at +0xC6. The paired 0xFFFF store and sentinel check branch to the Korean [StatusInfo] missing-Stamina diagnostic.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "StatusInfoManager::ValidateAndCacheRows (4140) stores the looked-up Stamina u16 selector (or 0xFFFF sentinel) into [r15+offset] at -0x1B before loading the UTF-8 missing-Stamina diagnostic string.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732",
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     },
     {
       "id": 1564,
@@ -238,9 +346,23 @@
           ],
           "source": "r4-stamina: checked native rate-coefficient conversion on all seven supplied images."
         },
-        {"pattern": "C5 FB 5E CB C5 EB 5E D1 C5 EB 59 DB C4 61 FB 2C DB 4D 85 C0 74 ?? 48 8D 4B 28 4C 3B C6 73 ??", "ops": ["add 0x11"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "C5 FB 5E CB C5 EB 5E D1 C5 EB 59 DB C4 61 FB 2C DB 4D 85 C0 74 ?? 48 8D 4B 28 4C 3B C6 73 ??",
+          "ops": [
+            "add 0x11"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "On the time-advancing path of the stat evaluator, RBX preserves entry RCX and the definition helper reads its word at +0. VCVTTSD2SI puts the normalized aggregate coefficient in signed R11 immediately before TEST R8,R8, and the evaluator subsequently multiplies elapsed time by R11.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "On the time-advancing path of the stat evaluator, RBX preserves entry RCX and the definition helper reads its word at +0. VCVTTSD2SI puts the normalized aggregate coefficient in signed R11 immediately before TEST R8,R8, and the evaluator subsequently multiplies elapsed time by R11.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1565,
@@ -254,9 +376,166 @@
           "ops": [],
           "source": "r4-stamina: checked native immediate-delta instructions on all seven supplied images."
         },
-        {"pattern": "4C 8D 4C 24 ?? 49 89 D0 48 8D 54 24 ?? E8 ?? ?? ?? ?? 48 8B 4C 24 ?? 4C 8D 04 19 48 C1 EB 3F", "ops": ["add 0x12", "expect 48 8B 4C 24 58"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "4C 8D 4C 24 ?? 49 89 D0 48 8D 54 24 ?? E8 ?? ?? ?? ?? 48 8B 4C 24 ?? 4C 8D 04 19 48 C1 EB 3F",
+          "ops": [
+            "add 0x12",
+            "expect 48 8B 4C 24 58"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The delta routine saves StatEntry RCX in RSI and signed delta R8 in RBX, then reaches the evaluator only through the nonzero-delta branch. MOV RCX,[RSP+0x58] immediately retrieves the evaluator's output and the next instruction adds RBX with LEA R8,[RCX+RBX].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The delta routine saves StatEntry RCX in RSI and signed delta R8 in RBX, then reaches the evaluator only through the nonzero-delta branch. MOV RCX,[RSP+0x58] immediately retrieves the evaluator's output and the next instruction adds RBX with LEA R8,[RCX+RBX].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
+    },
+    {
+      "id": 6339,
+      "name": "StatDefinitions::SpiritSelector",
+      "kind": "offset",
+      "description": "Offset of the unsigned 16-bit Spirit (StatMP) selector in the runtime known-stat definition object initialized by StatusInfoManager::ValidateAndCacheRows (4140). Select StatDefinitions::ClientRoot (252), dereference its slot, then pointers at root+0, holder+8, and data+0x10 before reading this u16 member (0xFFFF means unresolved). Value is 0xE0 on 1.0.0.3663/1.0.0.3732, 0xD8 on 1.0.0.3840/1.0.0.3850, and 0xE8 on 1.0.0.3999. Checked offline by disassembly on 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet validated in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3663, 1.0.0.3732, 1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "str [StatusInfo] 코드에서 쓰는 gv_StatusKey_StatMP 가 없습니다.\n\nKey : %#",
+          "ops": [
+            "add -0x1B",
+            "expect 66 45 89 AF ?? ?? ?? ?? 48 8B 05 ?? ?? ?? ?? 48 8B 08 48 8D 45 ?? 48 89 44 24 ??",
+            "read u32 4"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "StatusInfoManager::ValidateAndCacheRows (4140) stores the looked-up gv_StatusKey_StatMP u16 selector (or 0xFFFF sentinel) into [r15+offset] at -0x1B before loading the UTF-8 missing-StatMP diagnostic string.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732",
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6346,
+      "name": "StatusComponent::ApplySkillOwnerAndDriverResources",
+      "kind": "function",
+      "description": "Win64 function entry: applies or removes skill resource costs for both the skill owner list (SkillInfo+0xA0) and driver list (SkillInfo+0xC0). RCX is the skill-owner wrapper (Actor* at [RCX+8]), RDX is uint32_t* outResult (returned in RAX; 0 on success), R8 is const u16* skillSelector, R9B is u8 applyFlag, and [RSP+0x28] is bool enabledFlag. Resolves the skill row, calls StatusComponent::ApplySkillResources (670) twice (+0xA0 and +0xC0), and processes secondary skill effects. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 74 24 18 48 89 7C 24 20 48 89 54 24 10 55 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 45 0F B6 F1 49 8B F8 4C 8B EA 48 8B F1 80 7D 50 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique caller that invokes StatusComponent::ApplySkillResources (670) twice in sequence for SkillInfo+0xA0 and SkillInfo+0xC0 when [RBP+0x50] is non-zero.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6388,
+      "name": "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside StatusComponent::ApplySkillOwnerAndDriverResources (6346) at +0x7D on all three checked builds, invoking StatusComponent::ApplySkillResources (670) for the skill-owner resource list (r8 = SkillInfo + 0xA0, rcx = rbx StatusComponent*, rdx = rdi skill selector pointer, r9d = zero-extended r14b apply flag). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 74 24 18 48 89 7C 24 20 48 89 54 24 10 55 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 45 0F B6 F1 49 8B F8",
+          "ops": [
+            "find_in_func 49 81 C0 A0 00 00 00 45 0F B6 CE 48 8B D7 48 8B CB E8",
+            "add 0x11",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: first call to ApplySkillResources (670) with SkillInfo+0xA0 at +0x7D of StatusComponent::ApplySkillOwnerAndDriverResources (6346)"
+        },
+        {
+          "pattern": "49 81 C0 A0 00 00 00 45 0F B6 CE 48 8B D7 48 8B CB E8 ?? ?? ?? ?? 0F B7 17",
+          "ops": [
+            "add 0x11",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for ApplySkillOwnerAndDriverResources_OwnerCall"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside StatusComponent::ApplySkillOwnerAndDriverResources (6346) at +0x7D, find_in_func locates add r8, 0xA0 followed by the first call StatusComponent::ApplySkillResources (670).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6389,
+      "name": "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside StatusComponent::ApplySkillOwnerAndDriverResources (6346) at +0x16F on all three checked builds, invoking StatusComponent::ApplySkillResources (670) for the driver resource list (r8 = SkillInfo + 0xC0, rcx = rbx StatusComponent*, rdx = rdi skill selector pointer, r9d = zero-extended r14b apply flag). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 74 24 18 48 89 7C 24 20 48 89 54 24 10 55 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 45 0F B6 F1 49 8B F8",
+          "ops": [
+            "find_in_func 49 81 C0 C0 00 00 00 45 0F B6 CE 48 8B D7 48 8B CB E8",
+            "add 0x11",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: second call to ApplySkillResources (670) with SkillInfo+0xC0 at +0x16F of StatusComponent::ApplySkillOwnerAndDriverResources (6346)"
+        },
+        {
+          "pattern": "49 81 C0 C0 00 00 00 45 0F B6 CE 48 8B D7 48 8B CB E8 ?? ?? ?? ?? 90 4C 89 65 B8",
+          "ops": [
+            "add 0x11",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for ApplySkillOwnerAndDriverResources_DriverCall"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside StatusComponent::ApplySkillOwnerAndDriverResources (6346) at +0x16F, find_in_func locates add r8, 0xC0 followed by the second call StatusComponent::ApplySkillResources (670).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

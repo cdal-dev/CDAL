@@ -645,6 +645,46 @@
         ],
         "agreed_runs": 2
       }
+    },
+    {
+      "id": 6375,
+      "name": "StatusComponent::ApplyHpDelta_Prepared",
+      "kind": "code",
+      "description": "mov r12, qword ptr [rax+0x18] instruction inside StatusComponent::ApplyHpDelta (385), at +0x2C1 on 3840 and 3850 and +0x2C7 on 3999. Runs immediately after call StatusComponent::GetStatEntry (47), reading [rax+0x18] from the returned StatEntry before loading the stack output at [rbp-0x60] and calling the prepared delta helper with rcx=rbx, dx=r13w, r8=[rbp+0x128], r9=rdi. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 18 4C 89 4C 24 20 48 89 54 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 20 FF FF FF 48 81 EC E0 01 00 00 49 8B F8",
+          "ops": [
+            "find_in_func 48 8B 9D 20 01 00 00 48 8B CB E8 ?? ?? ?? ?? 4C 8B 60 18",
+            "add 0xF",
+            "expect 4C 8B 60 18 48 8D 45 A0"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: mov r12, [rax+0x18] inside StatusComponent::ApplyHpDelta (385) immediately after call 47"
+        },
+        {
+          "pattern": "0F B7 D6 48 8B 9D 20 01 00 00 48 8B CB E8 ?? ?? ?? ?? 4C 8B 60 18 48 8D 45 A0 48 89 44 24 20",
+          "ops": [
+            "add 0x12",
+            "expect 4C 8B 60 18 48 8D 45 A0"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for StatusComponent::ApplyHpDelta_Prepared"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside StatusComponent::ApplyHpDelta (385), find_in_func locates mov r12, qword ptr [rax+0x18] immediately following call StatusComponent::GetStatEntry (47).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

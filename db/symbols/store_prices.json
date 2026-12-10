@@ -1279,6 +1279,358 @@
           "cdal resolve"
         ]
       }
+    },
+    {
+      "id": 6354,
+      "name": "Shop::ProcessReorderReceipt",
+      "kind": "function",
+      "description": "Win64 function entry: int32_t* fn(void* ctx RCX, int32_t* outResult RDX, uint32_t R8D, uint16_t R9W, const uint16_t* gimmickKeyPtr entry_RSP+0x28, ... entry_RSP+0x30), returning outResult in RAX. Checks gimmick state via GimmickInfo::GetByRow (ID 6271), prepares the receipt via InventoryReceipt::PrepareCheckedTransaction (ID 6352), dispatches actor updates (ID 1130), and commits via RetailShop::CommitPurchase (ID 6362). Sole caller is DirectShop::DispatchReorder (ID 6357). On 1.0.0.3999 the body shrank by 32 bytes (3340B -> 3308B) because the early GimmickInfo+0x32F / GimmickGroupInfo check was replaced by cmp word ptr [rcx+0x2EC], 0xFFFF; the Win64 entry arguments, stack slots, and return value are unchanged across 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "E9 ?? ?? ?? ?? 33 DB 48 89 5D ?? 48 89 5D ?? 48 89 5D ?? 48 89 5D ?? 48 89 5D ?? 48 8D 45 ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        },
+        {
+          "pattern": "48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 48 89 4C 24 08 55 41 54 41 55 41 56 41 57 48 8D AC 24 50 FF FF FF 48 81 EC D0 01 00 00",
+          "ops": [],
+          "source": "CDAL, fallback prologue signature on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Matches the unique post-check local receipt zero-initialization sequence inside the sole callee of DirectShop::DispatchReorder (ID 6357) after GimmickInfo::GetByRow (ID 6271) and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6355,
+      "name": "Shop::ProcessBuyReceipt",
+      "kind": "function",
+      "description": "Win64 function entry: int32_t* fn(void* ctx RCX, int32_t* outResult RDX, ... R8, void* itemDesc R9, ... entry_RSP+0x28), returning outResult in RAX. Checks actor wanted level (ID 3175), gimmick info (ID 6271), and store/item info (ID 3766 / ID 92), prepares the receipt via InventoryReceipt::PrepareCheckedTransaction (ID 6352), dispatches actor updates (ID 1130), commits via RetailShop::CommitPurchase (ID 6362), and updates vendor stock via RetailShop::UpdateVendorStock (ID 6363). Called solely from the TrocTrBuyStockFromStoreReq receipt dispatcher. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 75 ?? 49 8B 55 38 0F B7 52 50 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        },
+        {
+          "pattern": "48 89 5C 24 18 4C 89 4C 24 20 48 89 54 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 80 FE FF FF",
+          "ops": [],
+          "source": "CDAL, fallback prologue signature on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Matches the unique lookup reading [r13+0x38]+0x50 before calling GimmickInfo::GetByRow (ID 6271) and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6356,
+      "name": "DirectShop::ExecuteReorder",
+      "kind": "function",
+      "description": "Win64 function entry: int32_t* fn(void* ctx RCX, int32_t* outResult RDX, uint32_t R8D, uint16_t R9W, ...), reading stack arguments at entry RSP+0x28, +0x30, +0x38, and +0x40, and returning outResult in RAX. Appends checked item entries via ItemOperation::AppendCheckedEntries (ID 1055), prepares destination records via InventoryTransfer::PrepareInsertRecords (ID 6165), acquires lock via ReferencedLockScope::AcquireMode0 (ID 1173), and applies removal and insertion via InventoryOperation::RemoveSlotRecords (ID 1007) and InventoryTransfer::ApplyInsertRecords (ID 1962). Sole caller is DirectShop::DispatchReorder (ID 6357). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "E9 ?? ?? ?? ?? 33 F6 48 89 74 24 ?? 48 89 74 24 ?? 48 89 75 ?? 48 89 75 ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        },
+        {
+          "pattern": "48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 48 89 4C 24 08 55 41 54 41 55 41 56 41 57 48 8D 6C 24 C0 48 81 EC 40 01 00 00 41 0F B7 F9",
+          "ops": [],
+          "source": "CDAL, fallback prologue signature on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Matches the unique transfer-context zero-initialization sequence inside the direct reorder executor (calls ID 1055, ID 6165, ID 1007, and ID 1962) and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6357,
+      "name": "DirectShop::DispatchReorder",
+      "kind": "function",
+      "description": "Win64 function entry: int32_t* fn(void* ctx RCX, int32_t* outResult RDX, int32_t* R8, int32_t* R9, void* entry_RSP+0x28, int32_t* entry_RSP+0x30, int64_t entry_RSP+0x38), returning outResult in RAX. Looks up holder and bucket via Inventory::GetHolder (ID 45) and Inventory::GetBucketForItemRow (ID 459), then dispatches to DirectShop::ExecuteReorder (ID 6356) or checks GimmickInfo::GetByRow (ID 6271) and dispatches to Shop::ProcessReorderReceipt (ID 6354). Sole caller is TrocTrReorderItemFromStoreReq slot 2. On 1.0.0.3999 the body shrank by 27 bytes (1419B -> 1392B) because the GimmickInfo+0x32F / GimmickGroupInfo check was replaced by cmp word ptr [rcx+0x2EC], bx alongside GimmickInfoManager field shifts (+0x10); the Win64 entry arguments, stack slots, and return value are unchanged across 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "4C 89 55 ?? 4C 89 55 ?? 44 88 55 ?? 48 89 54 24 ?? 48 8D 05 ?? ?? ?? ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        },
+        {
+          "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 20 4C 89 44 24 18 55 41 54 41 55 41 56 41 57 48 8D AC 24 70 FF FF FF 48 81 EC 90 01 00 00 49 8B F9",
+          "ops": [],
+          "source": "CDAL, fallback prologue signature on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Matches the unique scope setup before store/gimmick dispatch inside the TrocTrReorderItemFromStoreReq slot 2 callee and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6358,
+      "name": "DirectShop::ExecuteBuy",
+      "kind": "function",
+      "description": "Win64 function entry: int32_t* fn(void* transferState RCX, int32_t* outResult RDX, ... R8, void* actorHolderCtx R9, ...), reading stack arguments from entry RSP+0x28 through +0x70 and returning outResult in RAX. Acquires lock via ReferencedLockScope::AcquireMode0 (ID 1173), prepares insert records via InventoryTransfer::PrepareInsertRecords (ID 6165), commits removal and insertion via InventoryOperation::RemoveSlotRecords (ID 1007) and InventoryTransfer::ApplyInsertRecords (ID 1962), and logs out via ServerActor::Logout (ID 6214) on failure. Called by VaryResource::ProcessRequest (ID 1207), Inventory::ExchangeTradeItem (ID 6150), InventoryTransfer::ApplyType2Branch (ID 1961), and DirectShop::DispatchBuy (ID 6359). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "0F 84 ?? ?? ?? ?? F0 FF 4B 0C E9 ?? ?? ?? ?? 48 8B 5C 24 ?? 48 8B 03 33 D2 48 8B CB FF 50 20 BF FF FF FF FF",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        },
+        {
+          "pattern": "4C 8B DC 49 89 5B 08 49 89 6B 10 49 89 73 18 57 41 54 41 55 41 56 41 57 48 81 EC 80 00 00 00 4D 8B E9",
+          "ops": [],
+          "source": "CDAL, fallback prologue signature on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Matches the unique lock-release sequence between InventoryTransfer::PrepareInsertRecords (ID 6165) and InventoryOperation::RemoveSlotRecords (ID 1007) and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6359,
+      "name": "DirectShop::DispatchBuy",
+      "kind": "function",
+      "description": "Win64 function entry: int32_t* fn(void* ctx RCX, int32_t* outResult RDX, uint32_t R8D, uint16_t R9W, void* itemDesc entry_RSP+0x28, uint64_t entry_RSP+0x30, void* entry_RSP+0x38, uint16_t entry_RSP+0x40), returning outResult in RAX. Checks inventory buckets and slot count (ID 45, ID 459, ID 3497), executes direct purchase via DirectShop::ExecuteBuy (ID 6358), calls ServerGimmickActorComponent::Slot99_Callee (ID 2762), and updates stock via RetailShop::UpdateVendorStock (ID 6363). Sole caller is the TrocTrBuyStockFromStoreReq receipt dispatcher. On 1.0.0.3999 the body grew by 16 bytes (2835B -> 2851B) due to alignment padding and +0x10 field offset shifts (+0x7A/+0x7C/+0x7E -> +0x8A/+0x8C/+0x8E) on the subobject at [rdx+0x220]; the Win64 entry arguments, stack slots, and return value are unchanged across 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B 4C 24 ?? 48 8B 01 B2 01 FF 50 20 44 0F B7 64 24 ?? C6 44 24 ?? 00",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        },
+        {
+          "pattern": "48 89 5C 24 18 48 89 54 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 00 FF FF FF",
+          "ops": [],
+          "source": "CDAL, fallback prologue signature on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Matches the unique lock release and u16 item-key reload after Inventory::GetBucketForItemRow (ID 459) inside the direct-buy dispatcher and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6360,
+      "name": "RetailShop::ExecuteBuy",
+      "kind": "function",
+      "description": "Win64 function entry: int32_t* fn(void* ctx RCX, int32_t* outResult RDX, uint16_t R8W, void* itemDesc R9), returning outResult in RAX. Acquires read lock (ID 319), resolves character/store/item rows, submits the purchase via RetailShop::SubmitPurchase (ID 6361), and updates vendor stock via RetailShop::UpdateVendorStock (ID 6363). Sole caller is the TrocTrBuyStockFromStoreReq receipt dispatcher. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "41 83 7D 20 FF 74 ?? 49 8B D5 49 8B CE E8 ?? ?? ?? ?? 48 83 F8 01",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        },
+        {
+          "pattern": "48 89 5C 24 10 66 44 89 44 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 80 FE FF FF",
+          "ops": [],
+          "source": "CDAL, fallback prologue signature on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Matches the unique [r13+0x20] == -1 check and subsequent helper call comparing RAX to 1 after ReadLockScope::Acquire (ID 319) and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6361,
+      "name": "RetailShop::SubmitPurchase",
+      "kind": "function",
+      "description": "Win64 function entry: int32_t* fn(void* receipt RCX, int32_t* outResult RDX, void* actorContext R8, ...), reading stack arguments from entry RSP+0x28 through +0x90 and returning outResult in RAX. Acquires read lock (ID 319), validates the receipt via InventoryReceipt::PrepareCheckedTransaction (ID 6352), dispatches actor updates (ID 1130), acquires lock mode 0 (ID 1173), and commits via RetailShop::CommitPurchase (ID 6362). Called by pa::ServerGimmickActorComponent::Slot99_Callee (ID 2762 at +0xD1), RetailShop::ExecuteBuy (ID 6360), ID 5208, and 51 other callers. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "4C 8B DC 49 89 5B 08 49 89 73 10 49 89 7B 18 55 49 8D 6B F1",
+          "ops": [
+            "find_in_func 48 8D 45 ?? 48 89 44 24 ?? 49 8B CA E8 ?? ?? ?? ?? 90",
+            "add 0xC",
+            "call"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999 (direct call target at +0xD1 inside pa::ServerGimmickActorComponent::Slot99_Callee, ID 2762)"
+        },
+        {
+          "pattern": "4C 8B DC 49 89 5B 08 49 89 6B 10 49 89 73 18 57 41 56 41 57 48 81 EC B0 00 00 00 4D 8B F0",
+          "ops": [],
+          "source": "CDAL, fallback prologue signature on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Called directly at +0xD1 inside pa::ServerGimmickActorComponent::Slot99_Callee (ID 2762), located via find_in_func on the call instruction with rcx=r10 before nop.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6362,
+      "name": "RetailShop::CommitPurchase",
+      "kind": "function",
+      "description": "Win64 function entry: int32_t* fn(void* receipt RCX, int32_t* outResult RDX), returning outResult in RAX. Runs pre-commit check, removes source slots via InventoryOperation::RemoveSlotRecords (ID 1007) on [RCX+0x38], applies destination inserts via InventoryTransfer::ApplyInsertRecords (ID 1962) on [RCX+0x30] when [sub+0x60] is nonzero, decodes progress via FieldTime::DecodeProgressMilliseconds (ID 320), and runs post-commit updates. Called by RetailShop::SubmitPurchase (ID 6361), LootCatch::ProcessCatchReceipt (ID 6353), Shop::ProcessReorderReceipt (ID 6354), Shop::ProcessBuyReceipt (ID 6355), ID 5208, and 38 other callers. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 6C 24 ?? 89 6C 24 ?? 40 88 6C 24 ?? 48 89 6C 24 ?? E8 ?? ?? ?? ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        },
+        {
+          "pattern": "40 53 55 57 48 81 EC 80 00 00 00 48 8B DA 48 8B F9 E8 ?? ?? ?? ?? 84 C0 74 12 33 ED 48 8B C2",
+          "ops": [],
+          "source": "CDAL, fallback prologue signature on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Matches the unique FieldTime::DecodeProgressMilliseconds (ID 320) call setup after InventoryTransfer::ApplyInsertRecords (ID 1962) and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6363,
+      "name": "RetailShop::UpdateVendorStock",
+      "kind": "function",
+      "description": "Win64 function entry: void fn(void* stockComponent RCX, void* itemInfoRow RDX, int64_t stockDelta R8). Acquires lock mode 0 via ReferencedLockScope::AcquireMode0 (ID 1173) on [RCX+0x08], looks up [RDX+0x08] in StoreInfoManager::sInstance (ID 3766), traverses the store and item hash buckets in [RCX+0x38]/[RCX+0x40], and adds R8 to [entry+0x28]. Called by Inventory::ExchangeTradeItem (ID 6150), DirectShop::DispatchBuy (ID 6359), RetailShop::ExecuteBuy (ID 6360), Shop::ProcessBuyReceipt (ID 6355), ID 2515, and 2 other callers. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B 14 C8 44 39 42 04 74 ?? FF C7 41 3B FB 72 ?? EB ?? 48 83 C2 08",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        },
+        {
+          "pattern": "48 89 5C 24 10 48 89 6C 24 18 56 57 41 56 48 83 EC 30 4D 8B F0 48 8B EA 48 8B F1 48 8B 41 08",
+          "ops": [],
+          "source": "CDAL, fallback prologue signature on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Matches the unique inner hash-bucket lookup loop right before add qword ptr [rdx+0x28], r14 and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

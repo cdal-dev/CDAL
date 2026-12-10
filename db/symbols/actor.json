@@ -2419,6 +2419,34 @@
           "cdal disasm"
         ]
       }
+    },
+    {
+      "id": 6344,
+      "name": "CharacterInfo::ReadStaticStatusForActor",
+      "kind": "function",
+      "description": "Win64 function entry: evaluates static character status for an actor target. RCX holds a wrapper whose [RCX+8] is the context/actor pointer and RDX holds a condition-descriptor pointer; loads CharacterInfoManager::sInstance (52) / CharacterStaticStatus::Table (6205), calls CharacterStaticStatus::Lookup (6206) with [status_comp+0x30], and returns uint8_t status code in AL (0 on match, 1 on mismatch, 2 when unresolved/ineligible). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 57 48 81 EC 60 04 00 00 48 8B FA 48 8B 59 08 48 8D 54 24 30 48 8B CB E8 ?? ?? ?? ?? 90 80 7C 24 40 00 0F 84 ?? ?? ?? ?? 48 8B 07 0F B6 50 04 44 8B 48 08 0F B6 78 0C 80 FA ??",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Reads actor context from [RCX+8], loads CharacterInfoManager::sInstance (52) / CharacterStaticStatus::Table (6205), calls CharacterStaticStatus::Lookup (6206), and returns the 0/1/2 comparison byte in AL.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

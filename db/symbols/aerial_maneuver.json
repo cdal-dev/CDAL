@@ -17,6 +17,120 @@
         {"pattern": "48 8D 0D ?? ?? ?? ?? C7 44 24 58 38 00 00 00 48 89 4C 24 50 A8 04 74 2B 4C 89 6C 24 60 C7 44 24 68 17 00 00 00 4C 8D 0D ?? ?? ?? ??", "ops": ["add 0x25", "rip 3 7", "add 0x7DD", "call", "add 0x3DE", "expect E8 6D CF FF FF"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a string anchor for the stored address, checked by a second review (2026-11-21)"}
       ],
       "game_code": {"signature": 1, "how": "Anchored from the stored address (string): Contract confirmed on both builds: at the target is a 5-byte E8 call; just before it 'mov rdx,rdi', 'lea r9,[rdi+0x50]', 'lea r8,[rdi+0xa0]' and 'vmovaps xmm0,xmm8' (low float from XMM8), inside a counted loop (sub rbx,1 / jne) in the function at 0x13BCDB0 (3663), whose only caller is 0x13BE2F0. 0x13BE2F0 is a callback whose address is taken three times by 0xD99C40, which uses the string '::pa::gameClientScript::updateMovementInternal_RopeSwing'. Signature: the lea of that string plus the following lea r9,[rip] of the callback (wildcarded disps), add 0x2", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+    },
+    {
+      "id": 6337,
+      "name": "AerialManeuver::ComputeWaypointQuaternion",
+      "kind": "function",
+      "description": "Function start. Computes a normalized shortest-arc quaternion rotating direction *rdx to direction *r8, storing {x, y, z, w} into *rcx (with anti-parallel fallback via perpendicular vector helper). ABI: void fn(float* out_quat4 rcx, const float* from_dir3 rdx, const float* to_dir3 r8). Called from 138 sites across movement and aerial/remote-catch code. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999 (412 B identical body shape); no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 08 57 48 81 EC C0 00 00 00 C5 F8 29 70 E8 C4 C1 7A 10 70 04",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: unique function prologue"
+        },
+        {
+          "pattern": "4C 8D 44 24 20 48 8D 54 24 30 48 8D 4C 24 40 C5 FA 11 44 24 38 E8 ?? ?? ?? ?? C5 F8 10 5C 24 40",
+          "ops": [
+            "add 0x15",
+            "expect E8",
+            "rip 1 5",
+            "expect 48 8B C4 48 89 58 08 57 48 81 EC C0 00 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call site passing out_quat, from_dir and to_dir"
+        }
+      ],
+      "game_code": {
+        "signature": 1,
+        "how": "Caller passes out quaternion buffer in rcx and two 3-float direction pointers in rdx and r8; the callee computes cross/dot products, handles anti-parallel vectors and normalizes the output quaternion at [rcx].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6338,
+      "name": "AerialManeuver::RadialTetherStep",
+      "kind": "function",
+      "description": "Function start; enclosing function of Unclassified::SuperAxiomForce24Site_Site (2660, +0x7F) and Unclassified::SuperAxiomForce24Site_Site2 (2661, in the second chained .pdata range at +0x143). ABI: void fn(void* tether_state rcx, float dt xmm1). Updates radial speed/distance ([rcx+0xB0], [rcx+0xB4], [rcx+0xB8], [rcx+0xD4]) using global float thresholds and writes scaled direction back to [rcx+0x50..+0x58] in its third chained .pdata range. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "C5 F2 58 15 ?? ?? ?? ?? C5 FA 10 B3 B0 00 00 00",
+          "ops": [
+            "func_start",
+            "expect 48 8B C4 48 89 58 10 57 48 81 EC B0 00 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: enclosing function start of ID 2660 via func_start"
+        },
+        {
+          "pattern": "48 8B C4 48 89 58 10 57 48 81 EC B0 00 00 00 C5 F8 29 70 E8 C5 F8 29 78 D8 C5 78 29 40 C8 C5 78 29 48 B8 C5 78 29 50 A8 48 8B D9 0F B7 49 3C",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: unique function prologue (non-0.8 fallback without func_start)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Enclosing function start of IDs 2660 (+0x7F) and 2661 (chained .pdata range at +0x143); func_start from 2660 resolves to the primary .pdata start on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6368,
+      "name": "AerialManeuver::AngularApply_Call",
+      "kind": "code",
+      "description": "lea rcx, [rsp+0x40] instruction inside a ~5482-byte aerial-maneuver helper at +0x1394 on all three checked builds (+0xF after Unclassified::Site4881, ID 4881). Passes the stack buffer at [rsp+0x40] in rcx immediately after the three vmulss instructions at 4881 and immediately before the 5-byte call instruction (0x3EFFF0 on 3840/3850, 0x3F6CA0 on 3999). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 38 FF FF FF 48 81 EC 88 01 00 00 C5 F8 29 70 A8 C5 F8 29 78 98 C5 78 29 40 88 C5 78 29 88 78 FF FF FF C5 78 29 90 68 FF FF FF C5 78 29 98 58 FF FF FF C5 78 29 A0 48 FF FF FF C5 78 29 A8 38 FF FF FF C5 78 29 B0 28 FF FF FF C5 78 29 B8 18 FF FF FF 4D 8B F1",
+          "ops": [
+            "find_in_func C4 C1 22 59 DE C4 C1 32 59 D6 C4 C1 2A 59 CE 48 8D 4C 24 40 E8 ?? ?? ?? ??",
+            "add 0xF",
+            "expect 48 8D 4C 24 40 E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: lea rcx, [rsp+0x40] at +0x1394 (+0xF after 4881) inside the enclosing aerial-maneuver function"
+        },
+        {
+          "pattern": "C5 7A 11 0F C5 FA 6F 05 ?? ?? ?? ?? C5 F8 11 44 24 40 C4 C1 22 59 DE C4 C1 32 59 D6 C4 C1 2A 59 CE 48 8D 4C 24 40 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 0x21",
+            "expect 48 8D 4C 24 40 E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for AerialManeuver::AngularApply_Call"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the 5482-byte function enclosing Unclassified::Site4881 (4881), find_in_func locates the three vmulss instructions followed at +0xF by lea rcx, [rsp+0x40] right before the angular-apply call.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

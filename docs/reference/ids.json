@@ -59,31 +59,31 @@
    "build": "1.0.0.3663",
    "pe_timestamp": "0x6AF5D198",
    "size_of_image": "0x144E9000",
-   "values": 4907
+   "values": 4909
   },
   {
    "build": "1.0.0.3732",
    "pe_timestamp": "0x6AFDC0CF",
    "size_of_image": "0x13C7E000",
-   "values": 4907
+   "values": 4909
   },
   {
    "build": "1.0.0.3840",
    "pe_timestamp": "0x6B07E5E9",
    "size_of_image": "0x13D05000",
-   "values": 4838
+   "values": 4903
   },
   {
    "build": "1.0.0.3850",
    "pe_timestamp": "0x6B0D18E9",
    "size_of_image": "0x142F3000",
-   "values": 4956
+   "values": 5020
   },
   {
    "build": "1.0.0.3999",
    "pe_timestamp": "0x6B196C20",
    "size_of_image": "0x13BA7000",
-   "values": 4467
+   "values": 4532
   }
  ],
  "ids": [
@@ -87558,38 +87558,36 @@
    "kind": "offset",
    "area": "stamina_mapping",
    "retired": false,
-   "description": "Offset of the unsigned 16-bit Stamina selector in the runtime known-stat definition object. The named initializer stores a lookup result at +0xE6; its failure path refers to Stamina. Select StatDefinitions::ClientRoot (252), dereference its slot, then pointers at root+0, holder+8 and data+0x10 before reading this member. 0xFFFF means unresolved. The signature deliberately requires the checked 0xE6 operand and refuses if that layout changes. Checked on 2976/3392/3424/3446/3460/3462/3479; the runtime selector and gameplay behavior remain unverified. On 1.0.0.3663 the store is at +0xC6: the initializer's neighbouring selector stores moved by -0x20 as well (+0xE0/+0xEA to +0xC0/+0xCA; checked offline).",
+   "description": "Offset of the unsigned 16-bit Stamina selector in the runtime known-stat definition object. Select StatDefinitions::ClientRoot (252), dereference its slot, then pointers at root+0, holder+8 and data+0x10 before reading this member. 0xFFFF means unresolved. Checked offline on 2976/3392/3424/3446/3460/3462/3479 (0xE6), 3663/3732 (0xC6), 3840/3850 (0xBE; +0xC6 became gv_StatusKey_EquipLeftMainWeapon), and 3999 (0xCE). The runtime selector and gameplay behavior remain unverified.",
    "game_code": {
-    "signature": 2,
-    "how": "pa::StatusInfoManager primary vtable slot 8 stores the lookup's u16 selector at +0xC6. The paired 0xFFFF store and sentinel check branch to the Korean [StatusInfo] missing-Stamina diagnostic.",
+    "signature": 0,
+    "how": "StatusInfoManager::ValidateAndCacheRows (4140) stores the looked-up Stamina u16 selector (or 0xFFFF sentinel) into [r15+offset] at -0x1B before loading the UTF-8 missing-Stamina diagnostic string.",
     "checked_builds": [
      "1.0.0.3663",
-     "1.0.0.3732"
+     "1.0.0.3732",
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
     ],
-    "agreed_runs": 2
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
    },
    "signatures": [
     {
-     "pattern": "0F B7 00 66 41 89 87 C6 00 00 00 66 41 3B C5 74 ?? 48 8B 0D ?? ?? ?? ??",
+     "pattern": "str [StatusInfo] 코드에서 무조건쓰는 Stamina 가 없습니다.\n\nKey : %#",
      "ops": [
-      "read u32 7"
+      "add -0x1B",
+      "expect 66 45 89 AF ?? ?? ?? ?? 48 8B 05 ?? ?? ?? ?? 48 8B 08 48 8D 45 ?? 48 89 44 24 ??",
+      "read u32 4"
      ]
     },
     {
      "pattern": "0F B7 00 66 41 89 87 E6 00 00 00 66 41 3B C5 74 ?? 48 8B 0D ?? ?? ?? ??",
      "ops": [
       "read u32 7"
-     ]
-    },
-    {
-     "pattern": "rtti .?AVStatusInfoManager@pa@@",
-     "ops": [
-      "ptr 0x40",
-      "add 0x765",
-      "expect 66 45 89 AF C6 00 00 00 48 8B 05 ?? ?? ?? ?? 48 8B 08 48 8D 45 ?? 48 89 44 24 ?? 48 8D 05 ?? ?? ?? ??",
-      "add 0x33",
-      "expect 66 41 89 87 C6 00 00 00 66 41 3B C5",
-      "read u32 4"
      ]
     }
    ],
@@ -87639,17 +87637,17 @@
      "status": "resolved"
     },
     "1.0.0.3840": {
-     "value": "0xC6",
+     "value": "0xBE",
      "status": "resolved"
     },
     "1.0.0.3850": {
-     "value": "0xC6",
+     "value": "0xBE",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xCE",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -402339,7 +402337,7 @@
    "kind": "function",
    "area": "items",
    "retired": false,
-   "description": "Win64 function entry: resolves item rows, groups input items by destination bucket and generates insertion records into matching sub-holders. RCX is Inventory* this ([RCX+8] Actor*, [RCX+0x18] InventoryHolder* span), RDX is int32_t* outResult (returned in RAX; 0 on success), R8 is UsableItemSpan* (0xC8-byte elements), R9 is output insert-record list, [RSP+0x28] is u8 modeFlag, [RSP+0x30] is unused scratch overwritten locally, [RSP+0x38] is bool flag, and [RSP+0x40] is u16 targetBucket. Looks up item rows via ItemInfoManager::sInstance (ID 92) and sEmptyRow (ID 94), routes buckets with Inventory::GetBucketForItemRow (ID 459) and calls Inventory::InsertIntoHolder (ID 146). Called by Inventory::ScanMatchingItems (ID 1048), ConditionData_CheckTargetSealable::Evaluate (ID 4789), InventoryTransfer::PrepareInsertRecords (ID 6165) and 6 other callers. Not established: safety of calling without holding the actor/inventory lock. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#3).",
+   "description": "Win64 function entry: resolves item rows, groups input items by destination bucket and generates insertion records into matching sub-holders. RCX is Inventory* this ([RCX+8] Actor*, [RCX+0x18] InventoryHolder* span), RDX is int32_t* outResult (returned in RAX; 0 on success), R8 is UsableItemSpan* (0xC8-byte elements), R9 is output insert-record list, [RSP+0x28] is u8 modeFlag, [RSP+0x30] is unused scratch overwritten locally, [RSP+0x38] is bool flag, and [RSP+0x40] is u16 targetBucket. Looks up item rows via ItemInfoManager::sInstance (ID 92) and sEmptyRow (ID 94), routes buckets with Inventory::GetBucketForItemRow (ID 459) and calls Inventory::InsertIntoHolder (ID 146). Called by Inventory::ScanMatchingItems (ID 1048), ConditionData_CheckTargetSealable::Evaluate (ID 4789), InventoryTransfer::PrepareInsertRecords (ID 6165) and 6 other callers. Not established: safety of calling without holding the actor/inventory lock. Checked offline on 1.0.0.3850 by two independent blind REA 6.9.0 runs; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#3). Checked offline on 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, and 1.0.0.3999 (entry ABI preserved; 1.0.0.3663/1.0.0.3732 use the u16* ItemInfo lookup internally).",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -402350,7 +402348,11 @@
     "signature": 0,
     "how": "Called by ConditionData_CheckTargetSealable::Evaluate (ID 4789, RTTI slot 21 at +0xA8), Inventory::ScanMatchingItems (ID 1048) and InventoryTransfer::PrepareInsertRecords (ID 6165); resolves item rows via ItemInfoManager::sInstance (ID 92), groups by Inventory::GetBucketForItemRow (ID 459) and inserts via Inventory::InsertIntoHolder (ID 146).",
     "checked_builds": [
-     "1.0.0.3850"
+     "1.0.0.3663",
+     "1.0.0.3732",
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
     ],
     "agreed_runs": 2,
     "tools": [
@@ -402372,6 +402374,10 @@
     {
      "pattern": "48 89 5C 24 ?? 4C 89 4C 24 ?? 48 89 54 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 49 8B F8 48 8B F2 4C 8B F1 0F B7 9D ?? ?? ?? ?? 45 33 FF",
      "ops": []
+    },
+    {
+     "pattern": "48 89 5C 24 ?? 4C 89 4C 24 ?? 48 89 54 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 00 FF FF FF 48 81 EC 00 02 00 00 ?? 8B ?? ?? 8B ?? ?? 8B ??",
+     "ops": []
     }
    ],
    "builds": {
@@ -402384,9 +402390,18 @@
     "1.0.0.3479": null,
     "1.0.0.3527": null,
     "1.0.0.3576": null,
-    "1.0.0.3663": null,
-    "1.0.0.3732": null,
-    "1.0.0.3840": null,
+    "1.0.0.3663": {
+     "value": "0x23676A0",
+     "status": "resolved"
+    },
+    "1.0.0.3732": {
+     "value": "0x23691D0",
+     "status": "resolved"
+    },
+    "1.0.0.3840": {
+     "value": "0x243D690",
+     "status": "resolved"
+    },
     "1.0.0.3850": {
      "value": "0x243D580",
      "status": "resolved"
@@ -412484,6 +412499,4475 @@
     },
     "1.0.0.3999": {
      "value": "0x23F1310",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6327,
+   "name": "pa::ClientRemoteCatchActorComponent::vftable",
+   "cpp": "cdal::ids::pa::ClientRemoteCatchActorComponent::vftable",
+   "c": "CDAL_ID_pa_ClientRemoteCatchActorComponent_vftable",
+   "kind": "vtable",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "Primary virtual method table of pa::ClientRemoteCatchActorComponent (55 virtual slots on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; RTTI .?AVClientRemoteCatchActorComponent@pa@@ present on 1.0.0.3840 and 1.0.0.3850, stripped on 1.0.0.3999). Slot 33 (+0x108) is ID 5836, slot 40 (+0x140) is ID 5924, slot 43 (+0x158) is ID 5926, and slot 46 (+0x170) is ClientRemoteCatchActorComponent::CommitAnchor (6333). Stored at [this] in the constructor and destructor. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Constructor vptr store (lea rax,[rip+...]; mov [rbx],rax at 3850 0x90E2560, 3999 0x8CD0D70) and destructor vptr store (mov [rcx],rax at 3850 0x90E37E7, 3999 0x8CD18D7); verified vtable slots 33 (5836), 40 (5924) and 43 (5926) on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 AB D8 00 00 00 48 89 AB E0 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 03 48 89 AB 10 01 00 00 48 89 AB 18 01 00 00",
+     "ops": [
+      "add 0xE",
+      "rip 3 7"
+     ]
+    },
+    {
+     "pattern": "48 89 CF 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 99 80 0D 00 00",
+     "ops": [
+      "add 3",
+      "rip 3 7"
+     ]
+    },
+    {
+     "pattern": "rtti .?AVClientRemoteCatchActorComponent@pa@@",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x5B273C8",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x5B273B8",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x5B74560",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6328,
+   "name": "ClientRemoteCatchActorComponent::NativePathFlag",
+   "cpp": "cdal::ids::ClientRemoteCatchActorComponent::NativePathFlag",
+   "c": "CDAL_ID_ClientRemoteCatchActorComponent_NativePathFlag",
+   "kind": "data",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "Global boolean byte flag (+0x38 value field of a pa::GlobalVariableBool object registered with hash 0x5DABE7D6) tested right before ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch (5755) inside ClientRemoteCatchActorComponent::UpdateIndexedSlot (5843). When 0, the je at 5755 skips the native path block. Safe write conditions, thread synchronization and broader gameplay effects are not established; no in-game validation. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside ClientRemoteCatchActorComponent::UpdateIndexedSlot (5843), the cmp byte ptr [rip+...], 0 instruction immediately preceding ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch (5755); also matches the +0x38 field of the GlobalVariable initialized with hash 0x5DABE7D6.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "44 0F B6 C6 C5 F8 28 CE 48 8B CF E8 ?? ?? ?? ?? 49 BC 00 00 00 00 00 00 00 80 40 FE C6 40 80 FE 02",
+     "ops": [
+      "add 0xB",
+      "expect E8",
+      "call",
+      "find_in_func 80 3D ?? ?? ?? ?? 00 0F 84 ?? ?? ?? ?? 48 8B 46 78 48 85 C0",
+      "rip 2 7"
+     ]
+    },
+    {
+     "pattern": "44 0F B6 C6 C5 F8 28 CE 48 8B CF E8 ?? ?? ?? ?? 49 BC 00 00 00 00 00 00 00 80 40 FE C6 40 80 FE 02",
+     "ops": [
+      "add 0xB",
+      "expect E8",
+      "call",
+      "add 0x32F",
+      "expect 80 3D ?? ?? ?? ?? 00 0F 84",
+      "rip 2 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x7317CF8",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x7317C68",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x6FCB6C8",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6329,
+   "name": "pa::GlobalVariableFloat::Instance_8A220E76",
+   "cpp": "cdal::ids::pa::GlobalVariableFloat::Instance_8A220E76",
+   "c": "CDAL_ID_pa_GlobalVariableFloat_Instance_8A220E76",
+   "kind": "data",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "Address of a static pa::GlobalVariableFloat object (object start +0x0 where the vftable pointer is stored, matching the ID 6006 convention). Registered by a static initializer (3840/3850 0x9AA4E, 3999 0x9B00E) that passes the 32-bit name hash 0x8A220E76 in r8d and sets the default float value 256.0f at +0x38 and +0x3C. Not established: variable name, full reader/writer semantics, thread rules; no in-game validation. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Static initializer passes unique hash 0x8A220E76 in r8d directly before lea rcx, [object] and initializes +0x38 and +0x3C to 256.0f; rip 9 13 resolves the object start.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 B8 76 0E 22 8A 48 8D 0D ?? ?? ?? ??",
+     "ops": [
+      "rip 9 13"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x7315C50",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x7315BC0",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x6FC9620",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6330,
+   "name": "pa::GlobalVariableFloat::Instance_6DCE9B68",
+   "cpp": "cdal::ids::pa::GlobalVariableFloat::Instance_6DCE9B68",
+   "c": "CDAL_ID_pa_GlobalVariableFloat_Instance_6DCE9B68",
+   "kind": "data",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "Address of a static pa::GlobalVariableFloat object (object start +0x0 where the vftable pointer is stored, matching the ID 6006 convention). Registered by a static initializer (3840 0x82C69BE, 3850 0x84163CE, 3999 0x802D7CE) that passes the 32-bit name hash 0x6DCE9B68 in r8d and sets the default float value 20.0f at +0x38 and +0x3C. Not established: variable name, full reader/writer semantics, thread rules; no in-game validation. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Static initializer passes unique hash 0x6DCE9B68 in r8d directly before lea rcx, [object] and initializes +0x38 and +0x3C to 20.0f; rip 9 13 resolves the object start.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 B8 68 9B CE 6D 48 8D 0D ?? ?? ?? ??",
+     "ops": [
+      "rip 9 13"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x7315C00",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x7315B70",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x6FC95D0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6331,
+   "name": "pa::GlobalVariableFloat::Instance_2B0F7180",
+   "cpp": "cdal::ids::pa::GlobalVariableFloat::Instance_2B0F7180",
+   "c": "CDAL_ID_pa_GlobalVariableFloat_Instance_2B0F7180",
+   "kind": "data",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "Address of a static pa::GlobalVariableFloat object (object start +0x0 where the vftable pointer is stored, matching the ID 6006 convention). Registered by a static initializer (3840 0x83173DE, 3850 0x846350E, 3999 0x8080D7E) that passes the 32-bit name hash 0x2B0F7180 in r8d and sets the default float value 40.0f at +0x38 and +0x3C. Not established: variable name, full reader/writer semantics, thread rules; no in-game validation. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Static initializer passes unique hash 0x2B0F7180 in r8d directly before lea rcx, [object] and initializes +0x38 and +0x3C to 40.0f; rip 9 13 resolves the object start.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 B8 80 71 0F 2B 48 8D 0D ?? ?? ?? ??",
+     "ops": [
+      "rip 9 13"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x7316790",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x7316700",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x6FCA160",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6332,
+   "name": "ClientRemoteCatchActorComponent::SurfaceCommit",
+   "cpp": "cdal::ids::ClientRemoteCatchActorComponent::SurfaceCommit",
+   "c": "CDAL_ID_ClientRemoteCatchActorComponent_SurfaceCommit",
+   "kind": "function",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "Function start. Called only from IndexedFadeState::AdvanceExternalFade (1293) at +0x198. ABI: void fn(void* component rcx, uint8_t index_or_flag dl, void* descriptor r8). Full body comparison on 1.0.0.3840 (5516 B), 1.0.0.3850 (5516 B) and 1.0.0.3999 (5480 B) confirms the Win64 entry ABI (rcx, dl, r8, void return) is unchanged across all three builds; the -36 B size difference on 1.0.0.3999 is inside the dl==7 branch where an internal flag check simplifies to cmp word ptr [rcx+0x2EC], 0xFFFF alongside shifted subobject offsets (+0x4A8/+0x4B0/+0x2BE). Internally acquires read scopes, reads transform and surface state, calls ClientRemoteCatchActorComponent::CommitAnchor (6333), and invokes slot 42 (+0x1A8) on the component. Threading, descriptor layout and ownership are not fully established; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "The unique call at IndexedFadeState::AdvanceExternalFade (1293) +0x198 passes component in rcx, byte flag/index in dl and descriptor in r8; prologue bytes verified identical across 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "4C 8D 45 90 41 0F B6 D7 48 8B CB E8 ?? ?? ?? ?? EB 0C 41 0F B6 D7 48 8B CB E8",
+     "ops": [
+      "add 0xB",
+      "expect E8",
+      "rip 1 5",
+      "expect 48 8B C4 48 89 58 08 48 89 70 18 88 50 10"
+     ]
+    },
+    {
+     "pattern": "48 8B C4 48 89 58 08 48 89 70 18 88 50 10 57 41 54 41 55 41 56 41 57 48 81 EC 20 04 00 00",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x6BEAD0",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x6BEAD0",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x6D7B40",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6333,
+   "name": "ClientRemoteCatchActorComponent::CommitAnchor",
+   "cpp": "cdal::ids::ClientRemoteCatchActorComponent::CommitAnchor",
+   "c": "CDAL_ID_ClientRemoteCatchActorComponent_CommitAnchor",
+   "kind": "function",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "Function start, slot 46 (+0x170) of pa::ClientRemoteCatchActorComponent::vftable (6327), and called directly from 9 sites including SurfaceCommit (6332). ABI: uint8_t fn(void* component rcx, uint8_t index_or_flag dl, void* out_transform r8). Copies a stack transform descriptor, calls an internal anchor helper (passing rcx, dl and local descriptor), unpacks packed coordinates, writes 0x28 bytes to [r8] and returns the helper's low byte in AL. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999 (240 B identical body shape); no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Slot 46 (+0x170) of pa::ClientRemoteCatchActorComponent::vftable (6327), confirmed from constructor vptr store across 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999, with expect on the 9-byte prologue.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 AB D8 00 00 00 48 89 AB E0 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 03 48 89 AB 10 01 00 00 48 89 AB 18 01 00 00",
+     "ops": [
+      "add 0xE",
+      "rip 3 7",
+      "ptr 0x170",
+      "expect 40 53 48 81 EC 90 00 00 00"
+     ]
+    },
+    {
+     "pattern": "40 53 48 81 EC 90 00 00 00 C5 FB 10 05 ?? ?? ?? ?? 8B 05 ?? ?? ?? ?? 49 8B D8",
+     "ops": []
+    },
+    {
+     "pattern": "rtti .?AVClientRemoteCatchActorComponent@pa@@",
+     "ops": [
+      "ptr 0x170",
+      "expect 40 53 48 81 EC 90 00 00 00"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x6C1C40",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x6C1C40",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x6DAC90",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6334,
+   "name": "ClientRemoteCatchActorComponent::ResetCatchState",
+   "cpp": "cdal::ids::ClientRemoteCatchActorComponent::ResetCatchState",
+   "c": "CDAL_ID_ClientRemoteCatchActorComponent_ResetCatchState",
+   "kind": "function",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "Function start. Called from 5 sites including slot 4 (+0x20) of pa::ClientRemoteCatchActorComponent::vftable (6327) with rcx = component. ABI: void fn(void* component rcx). Resets catch-state fields at component+0xF0..+0x15C (sets byte +0xF0 = 3, zeroes dword +0xF4 and xmm +0xF8, sets qword +0x108 = -1, sets default floats/vectors at +0x110..+0x15C and byte +0x140 = 2). Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999 (205 B identical body shape); no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Slot 4 (+0x20) of pa::ClientRemoteCatchActorComponent::vftable (6327) passes component in rcx to this function immediately before allocating 0x90 bytes; checked on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 AB D8 00 00 00 48 89 AB E0 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 03 48 89 AB 10 01 00 00 48 89 AB 18 01 00 00",
+     "ops": [
+      "add 0xE",
+      "rip 3 7",
+      "ptr 0x20",
+      "find_in_func 48 8B CB E8 ?? ?? ?? ?? B9 90 00 00 00 E8",
+      "add 3",
+      "expect E8",
+      "rip 1 5",
+      "expect 48 83 EC 28 C6 81 F0 00 00 00 03"
+     ]
+    },
+    {
+     "pattern": "48 83 EC 28 C6 81 F0 00 00 00 03 33 D2 89 91 F4 00 00 00 48 C7 81 08 01 00 00 FF FF FF FF",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x6CD380",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x6CD380",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x6E6560",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6335,
+   "name": "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
+   "cpp": "cdal::ids::ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
+   "c": "CDAL_ID_ClientRemoteCatchActorComponent_ResolveBodyBackedWorldTargetOwner",
+   "kind": "function",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "Function start. Called from 2 native remote-catch routines (3840/3850 0x6AAD40+0x15F9 and 0x6ACA10+0x8C6; 3999 0x6C3D90+0x1603 and 0x6C5A70+0x8C6). ABI: void* fn(void* out rcx, const void* weak_ref rdx, const uint64_t* id_ptr r8, const void* src_obj r9, const uint32_t* key_ptr stack28, const float* vec3 stack30, uint64_t unused_stack38, const float* quat4 stack40), returning out in RAX. Writes a 0x4C-byte resolved world-target record (valid byte +0, dword +4, vec +8, qword +0x18, dword +0x20, vec/pos +0x24..+0x38, normalized quat +0x3C). Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999 (2152 B identical body shape); no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 1,
+    "how": "Called directly at 3850 0x6AD2D6 (3999 0x6C6336) with out-pointer in rcx, weak reference in rdx, qword pointer in r8, source object in r9 and stack arguments; returns out in rax after writing the 0x4C-byte resolved target record.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 08 48 89 70 18 48 89 78 20 48 89 50 10 55 41 54 41 55 41 56 41 57 48 8D A8 18 FF FF FF 48 81 EC C0 01 00 00",
+     "ops": []
+    },
+    {
+     "pattern": "4C 8B 4D D0 4C 8D 45 D8 48 8D 55 E0 48 8D 4D 00 E8 ?? ?? ?? ?? 44 0F B6 30",
+     "ops": [
+      "add 0x10",
+      "expect E8",
+      "rip 1 5",
+      "expect 48 8B C4 48 89 58 08 48 89 70 18"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x6CCB10",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x6CCB10",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x6E5CF0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6336,
+   "name": "PhysicsQuery::HitRecordArray_Grow",
+   "cpp": "cdal::ids::PhysicsQuery::HitRecordArray_Grow",
+   "c": "CDAL_ID_PhysicsQuery_HitRecordArray_Grow",
+   "kind": "function",
+   "area": "physics",
+   "retired": false,
+   "description": "Function start (target of the jump thunk called by PhysicsQuery::HitRecordArray_ResizeInner (5960) at +0x3D and over 2800 other callers, plus 116+ direct callers). ABI: void fn(void* array rcx, const void* inline_buf rdx, uint32_t new_min_cap r8d, uint32_t elem_size r9d). Preserves Win64 entry ABI across 1.0.0.3840 (353 B), 1.0.0.3850 (347 B) and 1.0.0.3999 (358 B): the +11 B size difference on 1.0.0.3999 reflects a plain mov r14d, 0x20E TLS index load (-8 B vs obfuscated load+xor) and an OOM-error/protector global update (+19 B) with identical arguments, frame and capacity growth logic (max(2*cap+1, new_min_cap), allocates aligned buffer, copies count*elem_size bytes, frees old heap buffer if [rcx]!=rdx, stores ptr/cap). No in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "PhysicsQuery::HitRecordArray_ResizeInner (5960) at +0x3D calls the jump thunk (3840/3850 0x3EE810, 3999 0x3F5500) which jumps directly to this array-growth function (rcx=array, rdx=rcx+0x10, r8d=new_cap, r9d=0x58).",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 57 48 83 EC 20 48 8B D9 8B FA 3B 51 08 73 11 89 79 08 C5 F8 77",
+     "ops": [
+      "add 0x3D",
+      "expect E8",
+      "rip 1 5",
+      "expect E9",
+      "rip 1 5",
+      "expect 48 89 5C 24 08 48 89 6C 24 10"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 8B 41 0C 44 89 C6 44 89 CD",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x8AB8030",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x8BD6C70",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x882E130",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6337,
+   "name": "AerialManeuver::ComputeWaypointQuaternion",
+   "cpp": "cdal::ids::AerialManeuver::ComputeWaypointQuaternion",
+   "c": "CDAL_ID_AerialManeuver_ComputeWaypointQuaternion",
+   "kind": "function",
+   "area": "aerial_maneuver",
+   "retired": false,
+   "description": "Function start. Computes a normalized shortest-arc quaternion rotating direction *rdx to direction *r8, storing {x, y, z, w} into *rcx (with anti-parallel fallback via perpendicular vector helper). ABI: void fn(float* out_quat4 rcx, const float* from_dir3 rdx, const float* to_dir3 r8). Called from 138 sites across movement and aerial/remote-catch code. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999 (412 B identical body shape); no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 1,
+    "how": "Caller passes out quaternion buffer in rcx and two 3-float direction pointers in rdx and r8; the callee computes cross/dot products, handles anti-parallel vectors and normalizes the output quaternion at [rcx].",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 08 57 48 81 EC C0 00 00 00 C5 F8 29 70 E8 C4 C1 7A 10 70 04",
+     "ops": []
+    },
+    {
+     "pattern": "4C 8D 44 24 20 48 8D 54 24 30 48 8D 4C 24 40 C5 FA 11 44 24 38 E8 ?? ?? ?? ?? C5 F8 10 5C 24 40",
+     "ops": [
+      "add 0x15",
+      "expect E8",
+      "rip 1 5",
+      "expect 48 8B C4 48 89 58 08 57 48 81 EC C0 00 00 00"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x4FFB30",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x4FFB30",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x51C350",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6338,
+   "name": "AerialManeuver::RadialTetherStep",
+   "cpp": "cdal::ids::AerialManeuver::RadialTetherStep",
+   "c": "CDAL_ID_AerialManeuver_RadialTetherStep",
+   "kind": "function",
+   "area": "aerial_maneuver",
+   "retired": false,
+   "description": "Function start; enclosing function of Unclassified::SuperAxiomForce24Site_Site (2660, +0x7F) and Unclassified::SuperAxiomForce24Site_Site2 (2661, in the second chained .pdata range at +0x143). ABI: void fn(void* tether_state rcx, float dt xmm1). Updates radial speed/distance ([rcx+0xB0], [rcx+0xB4], [rcx+0xB8], [rcx+0xD4]) using global float thresholds and writes scaled direction back to [rcx+0x50..+0x58] in its third chained .pdata range. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Enclosing function start of IDs 2660 (+0x7F) and 2661 (chained .pdata range at +0x143); func_start from 2660 resolves to the primary .pdata start on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "C5 F2 58 15 ?? ?? ?? ?? C5 FA 10 B3 B0 00 00 00",
+     "ops": [
+      "func_start",
+      "expect 48 8B C4 48 89 58 10 57 48 81 EC B0 00 00 00"
+     ]
+    },
+    {
+     "pattern": "48 8B C4 48 89 58 10 57 48 81 EC B0 00 00 00 C5 F8 29 70 E8 C5 F8 29 78 D8 C5 78 29 40 C8 C5 78 29 48 B8 C5 78 29 50 A8 48 8B D9 0F B7 49 3C",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x1444250",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x1444140",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x1469FD0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6339,
+   "name": "StatDefinitions::SpiritSelector",
+   "cpp": "cdal::ids::StatDefinitions::SpiritSelector",
+   "c": "CDAL_ID_StatDefinitions_SpiritSelector",
+   "kind": "offset",
+   "area": "stamina_mapping",
+   "retired": false,
+   "description": "Offset of the unsigned 16-bit Spirit (StatMP) selector in the runtime known-stat definition object initialized by StatusInfoManager::ValidateAndCacheRows (4140). Select StatDefinitions::ClientRoot (252), dereference its slot, then pointers at root+0, holder+8, and data+0x10 before reading this u16 member (0xFFFF means unresolved). Value is 0xE0 on 1.0.0.3663/1.0.0.3732, 0xD8 on 1.0.0.3840/1.0.0.3850, and 0xE8 on 1.0.0.3999. Checked offline by disassembly on 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet validated in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "StatusInfoManager::ValidateAndCacheRows (4140) stores the looked-up gv_StatusKey_StatMP u16 selector (or 0xFFFF sentinel) into [r15+offset] at -0x1B before loading the UTF-8 missing-StatMP diagnostic string.",
+    "checked_builds": [
+     "1.0.0.3663",
+     "1.0.0.3732",
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str [StatusInfo] 코드에서 쓰는 gv_StatusKey_StatMP 가 없습니다.\n\nKey : %#",
+     "ops": [
+      "add -0x1B",
+      "expect 66 45 89 AF ?? ?? ?? ?? 48 8B 05 ?? ?? ?? ?? 48 8B 08 48 8D 45 ?? 48 89 44 24 ??",
+      "read u32 4"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": {
+     "value": "0xE0",
+     "status": "resolved"
+    },
+    "1.0.0.3732": {
+     "value": "0xE0",
+     "status": "resolved"
+    },
+    "1.0.0.3840": {
+     "value": "0xD8",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0xD8",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0xE8",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6340,
+   "name": "pa::ServerStatusActorComponent::Slot102",
+   "cpp": "cdal::ids::pa::ServerStatusActorComponent::Slot102",
+   "c": "CDAL_ID_pa_ServerStatusActorComponent_Slot102",
+   "kind": "function",
+   "area": "stats",
+   "retired": false,
+   "description": "Win64 function entry at slot 102 (+0x330) of pa::ServerStatusActorComponent::vftable (6207). RCX is ServerStatusActorComponent* this, RDX is uint32_t* outResult (returned in RAX; 0 on success), R8W is u16 statusKey, R9 is int64_t param4, [RSP+0x28] is int64_t param5, [RSP+0x30] is int64_t param6, [RSP+0x38] is int64_t param7, [RSP+0x40] is int64_t param8, and [RSP+0x48] is u8 param9. Checks actor validity, writes non-zero error code and exits on failure, otherwise forwards (this, statusKey, param5, param6, param7) to ServerStatusActorComponent::UpdateBoundaryTransitionSkills (6163). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Slot 102 (+0x330) of pa::ServerStatusActorComponent::vftable (6207), located via the constructor's vtable store; validates actor state and calls ServerStatusActorComponent::UpdateBoundaryTransitionSkills (6163).",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 C6 83 62 04 00 00 00",
+     "ops": [
+      "rip 2 6",
+      "ptr 0x330",
+      "expect 4C 8B DC 49 89 5B 08"
+     ]
+    },
+    {
+     "pattern": "4C 8B DC 49 89 5B 08 49 89 6B 10 49 89 73 20 66 45 89 43 18 57 41 56 41 57 48 83 EC 60 0F B6 84 24 C0 00 00 00 4C 8B F2",
+     "ops": []
+    },
+    {
+     "pattern": "rtti .?AVServerStatusActorComponent@pa@@",
+     "ops": [
+      "ptr 0x330",
+      "expect 4C 8B DC 49 89 5B 08"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x2D6B0D0",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x2D6AFE0",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x2D88F40",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6341,
+   "name": "ItemInfo::Lookup",
+   "cpp": "cdal::ids::ItemInfo::Lookup",
+   "c": "CDAL_ID_ItemInfo_Lookup",
+   "kind": "function",
+   "area": "items",
+   "retired": false,
+   "description": "Win64 function entry: looks up an ItemInfo definition row by uint16_t item key on 2.06+ builds. ABI: const void* __fastcall(const void* manager_rcx, uint16_t item_id_dx), where manager_rcx is dereferenced from ItemInfoManager::sInstance (92). Returns pointer to the cached ItemInfo row (or null when out of range or unloaded). Called by Inventory::PlanAndInsertItems (6164). Thread safety of arbitrary calls outside game read contexts is unestablished. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Direct callee inside Inventory::PlanAndInsertItems (6164) taking ItemInfoManager::sInstance (92) in RCX and item key in DX, immediately followed by reading ItemInfo+0x1B8 on the returned row.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 0F B7 14 24 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 85 C0 75 ?? 48 8B 05 ?? ?? ?? ?? ?? ?? 48 8B 88 B8 01 00 00",
+     "ops": [
+      "add 12",
+      "call"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 ?? 4C 89 4C 24 ?? 48 89 54 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 49 8B F8 48 8B F2 4C 8B F1 0F B7 9D ?? ?? ?? ?? 45 33 FF",
+     "ops": [
+      "find_in_func 41 0F B7 14 24 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 85 C0",
+      "add 12",
+      "call"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x3EA540",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x3EA540",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x3F0F50",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6342,
+   "name": "StatusComponent::ApplySpiritDelta",
+   "cpp": "cdal::ids::StatusComponent::ApplySpiritDelta",
+   "c": "CDAL_ID_StatusComponent_ApplySpiritDelta",
+   "kind": "function",
+   "area": "stats",
+   "retired": false,
+   "description": "Win64 function entry: enclosing function of StatusComponent::ApplySpiritDelta_Call (16), residing in a protected code section (.reloc on 1.0.0.3840, .sxdata on 1.0.0.3850, .trace on 1.0.0.3999) with a .pdata entry. RCX is StatusComponent* this, DX is u16 spirit selector, R8 is int64_t minOrContext, R9 is int64_t signedDelta, and [RSP+0x28] is void* outSnapshot. Resolves the stat entry, invokes ApplySpiritDelta_Call (16) at +0x31, copies stat snapshot fields to [outSnapshot] on success, and returns bool AL (1 if applied). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Primary .pdata function enclosing StatusComponent::ApplySpiritDelta_Call (16) at +0x31; resolves the spirit StatEntry and forwards signed delta R9 into the protected call.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "49 89 D8 48 89 F2 48 89 C1 48 89 C5 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 89 FA E8",
+     "ops": [
+      "func_start"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 0F B7 FA 4C 89 CB 0F B7 D7 4C 89 C6 E8 ?? ?? ?? ?? 49 89 D8 48 89 F2 48 89 C1 48 89 C5 E8",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0xB514280",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0xB9E1E00",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0xB47F9C0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6343,
+   "name": "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+   "cpp": "cdal::ids::UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+   "c": "CDAL_ID_UIGamePlayControlRootStatusGauge_UpdateSpiritActionGauge",
+   "kind": "function",
+   "area": "ui_callbacks",
+   "retired": false,
+   "description": "Win64 function entry: updates the spirit action gauge UI control. RCX is UIGamePlayControlRootStatusGauge* this, RDX is Actor* owner (returns 0 if null or [R9+0x293]!=0), R8 is void* flagOrContext, and XMM3 is float deltaTime. Refreshes the sub-gauge via pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues (5997), checks spirit-action visibility/state, advances fade timers at [RCX+0x378]+8 and [RCX+0x314], and returns bool AL. Sole caller is pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36 (5502). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Direct callee inside UIGamePlayControlRootStatusGauge::Slot36 (5502, RTTI slot 36 at +0x120) immediately preceding the sibling gauge call; refreshes the stat gauge via RefreshValues (5997).",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "rtti .?AVUIGamePlayControlRootStatusGauge@uiCommonScript@pa@@",
+     "ops": [
+      "ptr 0x120",
+      "find_in_func 48 8D 3D ?? ?? ?? ?? C4 C1 78 28 D8 4D 8B C5 49 8B D7 48 8B CE E8 ?? ?? ?? ??",
+      "add 21",
+      "call"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 08 48 89 6C 24 18 48 89 74 24 20 57 48 83 EC 40 C5 F8 29 74 24 30 C5 F8 28 F3 49 8B F0 48 8B DA 48 8B F9 48 85 D2 0F 84 ?? ?? ?? ?? 48 8B 42 68 4C 8B 48 20 41 80 B9 93 02 00 00 00 0F 85 ?? ?? ?? ?? 33 ED F6 81 74 03 00 00 04",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x1299BA0",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x1299BA0",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x12B9DF0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6344,
+   "name": "CharacterInfo::ReadStaticStatusForActor",
+   "cpp": "cdal::ids::CharacterInfo::ReadStaticStatusForActor",
+   "c": "CDAL_ID_CharacterInfo_ReadStaticStatusForActor",
+   "kind": "function",
+   "area": "actor",
+   "retired": false,
+   "description": "Win64 function entry: evaluates static character status for an actor target. RCX holds a wrapper whose [RCX+8] is the context/actor pointer and RDX holds a condition-descriptor pointer; loads CharacterInfoManager::sInstance (52) / CharacterStaticStatus::Table (6205), calls CharacterStaticStatus::Lookup (6206) with [status_comp+0x30], and returns uint8_t status code in AL (0 on match, 1 on mismatch, 2 when unresolved/ineligible). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Reads actor context from [RCX+8], loads CharacterInfoManager::sInstance (52) / CharacterStaticStatus::Table (6205), calls CharacterStaticStatus::Lookup (6206), and returns the 0/1/2 comparison byte in AL.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 57 48 81 EC 60 04 00 00 48 8B FA 48 8B 59 08 48 8D 54 24 30 48 8B CB E8 ?? ?? ?? ?? 90 80 7C 24 40 00 0F 84 ?? ?? ?? ?? 48 8B 07 0F B6 50 04 44 8B 48 08 0F B6 78 0C 80 FA ??",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x3C2940",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x3C2940",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x3C8E00",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6345,
+   "name": "Actor::IsGrounded",
+   "cpp": "cdal::ids::Actor::IsGrounded",
+   "c": "CDAL_ID_Actor_IsGrounded",
+   "kind": "function",
+   "area": "movement",
+   "retired": false,
+   "description": "Win64 leaf function entry (no .pdata entry): tests whether an actor is grounded/supported. RCX is Actor* this; dereferences [[[[[RCX+0x68]+0x40]+0xC8]+0x60]+0xD8] and [parent+0x140], checking movement/grounding state flags (1.0.0.3840/1.0.0.3850: +0x10A0/+0x1080/+0x10A1/+0x470/+0x2FE; 1.0.0.3999: +0x10C8/+0x10A8/+0x10C9/+0x460/+0x2FE) and returning bool AL (1 if grounded, 0 otherwise). Signature avoids func_start/find_in_func because this leaf function has no .pdata entry. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Full 84-byte leaf function (no .pdata entry) walking the actor movement-controller pointer chain and returning AL 1/0 after testing the grounding flags.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 41 68 48 8B 48 40 48 8B 81 C8 00 00 00 48 8B 48 60 48 8B 81 D8 00 00 00 80 B8 ?? ?? 00 00 00 74 09 83 B8 ?? ?? 00 00 FF 75 25 80 B8 ?? ?? 00 00 00 75 19 48 8B 81 40 01 00 00 80 B8 ?? ?? 00 00 01 74 0C 80 B8 FE 02 00 00 00 74 03 32 C0 C3 B0 01 C3",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x61B5F0",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x61B5F0",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x632A40",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6346,
+   "name": "StatusComponent::ApplySkillOwnerAndDriverResources",
+   "cpp": "cdal::ids::StatusComponent::ApplySkillOwnerAndDriverResources",
+   "c": "CDAL_ID_StatusComponent_ApplySkillOwnerAndDriverResources",
+   "kind": "function",
+   "area": "stamina_mapping",
+   "retired": false,
+   "description": "Win64 function entry: applies or removes skill resource costs for both the skill owner list (SkillInfo+0xA0) and driver list (SkillInfo+0xC0). RCX is the skill-owner wrapper (Actor* at [RCX+8]), RDX is uint32_t* outResult (returned in RAX; 0 on success), R8 is const u16* skillSelector, R9B is u8 applyFlag, and [RSP+0x28] is bool enabledFlag. Resolves the skill row, calls StatusComponent::ApplySkillResources (670) twice (+0xA0 and +0xC0), and processes secondary skill effects. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique caller that invokes StatusComponent::ApplySkillResources (670) twice in sequence for SkillInfo+0xA0 and SkillInfo+0xC0 when [RBP+0x50] is non-zero.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 48 89 74 24 18 48 89 7C 24 20 48 89 54 24 10 55 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 45 0F B6 F1 49 8B F8 4C 8B EA 48 8B F1 80 7D 50 00",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x3051580",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x3051490",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x306E450",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6347,
+   "name": "DragonSummon::ValidateActorSummon",
+   "cpp": "cdal::ids::DragonSummon::ValidateActorSummon",
+   "c": "CDAL_ID_DragonSummon_ValidateActorSummon",
+   "kind": "function",
+   "area": "dragon",
+   "retired": false,
+   "description": "Win64 function entry: enclosing function of FlightFreedom::AbyssSummonBranch (1581). RCX is uint32_t* outResult (returned in RAX; 0 on success or refusal code such as DragonSummon::RegionRefusalCode (6350)), RDX is Actor* summoner, and R8 is vehicle/mercenary request context. Validates actor eligibility and forbidden region keys before allowing summon. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Primary .pdata function enclosing FlightFreedom::AbyssSummonBranch (1581) and the DragonSummon::RegionRefusalCode (6350) read immediately after it.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "49 8B 44 24 68 48 8B 88 A0 01 00 00 48 8D 55 ?? 48 8B 49 38 E8 ?? ?? ?? ?? 84 C0 74 ?? 8B 05",
+     "ops": [
+      "func_start"
+     ]
+    },
+    {
+     "pattern": "48 8B C4 48 89 58 08 48 89 70 10 48 89 78 18 55 41 54 41 55 41 56 41 57 48 8D A8 A8 FD FF FF 48 81 EC 30 03 00 00 C5 F8 29 70 C8 C5 F8 29 78 B8",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0xB62FD0",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0xB62FD0",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0xB82180",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6348,
+   "name": "DragonSummon::IndoorRefusalCode",
+   "cpp": "cdal::ids::DragonSummon::IndoorRefusalCode",
+   "c": "CDAL_ID_DragonSummon_IndoorRefusalCode",
+   "kind": "data",
+   "area": "dragon",
+   "retired": false,
+   "description": "Address of the global uint32_t error code registered for \"eErrNoCallVehicleMercenaryIndoor\" and read inside Unclassified::FlightFreedomFunctionA (5072) when the indoor check rejects a dragon/mercenary summon. Dereference once as uint32_t; 0 in static .data on disk and populated during startup error-table registration. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet validated in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Global uint32_t address passed in R8 to the error-table registration call with \"eErrNoCallVehicleMercenaryIndoor\" and read inside Unclassified::FlightFreedomFunctionA (5072).",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str eErrNoCallVehicleMercenaryIndoor",
+     "ops": [
+      "add -0xA",
+      "expect 4C 8D 05 ?? ?? ?? ?? 48 8B C8 48 8D 15",
+      "rip 3 7"
+     ],
+     "index": 1
+    },
+    {
+     "pattern": "4C 8D 45 C7 48 8D 54 24 30 48 8B 49 10 E8 ?? ?? ?? ?? 84 C0 74 0E 8B 05 ?? ?? ?? ?? 89 06",
+     "ops": [
+      "add 22",
+      "rip 2 6"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x737BEA0",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x737BE20",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x7030730",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6349,
+   "name": "DragonSummon::RoofRefusalCode",
+   "cpp": "cdal::ids::DragonSummon::RoofRefusalCode",
+   "c": "CDAL_ID_DragonSummon_RoofRefusalCode",
+   "kind": "data",
+   "area": "dragon",
+   "retired": false,
+   "description": "Address of the global uint32_t error code registered for \"eErrNoCallVehicleMercenaryOnRoof\" and read inside Unclassified::FlightFreedomFunctionA (5072) when the roof/elevation check rejects a dragon/mercenary summon. Dereference once as uint32_t; 0 in static .data on disk and populated during startup error-table registration. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet validated in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Global uint32_t address passed in R8 to the error-table registration call with \"eErrNoCallVehicleMercenaryOnRoof\" and read inside Unclassified::FlightFreedomFunctionA (5072).",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str eErrNoCallVehicleMercenaryOnRoof",
+     "ops": [
+      "add -0xA",
+      "expect 4C 8D 05 ?? ?? ?? ?? 48 8B C8 48 8D 15",
+      "rip 3 7"
+     ],
+     "index": 1
+    },
+    {
+     "pattern": "C5 F8 28 D6 49 8B D7 48 8B CB E8 ?? ?? ?? ?? 84 C0 74 0A 8B 05 ?? ?? ?? ?? 89 06",
+     "ops": [
+      "add 19",
+      "rip 2 6"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x737BEA4",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x737BE24",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x7030734",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6350,
+   "name": "DragonSummon::RegionRefusalCode",
+   "cpp": "cdal::ids::DragonSummon::RegionRefusalCode",
+   "c": "CDAL_ID_DragonSummon_RegionRefusalCode",
+   "kind": "data",
+   "area": "dragon",
+   "retired": false,
+   "description": "Address of the global uint32_t error code registered for \"eErrNoCallVehicleMercenaryRegion\" and read immediately after FlightFreedom::AbyssSummonBranch (1581) inside DragonSummon::ValidateActorSummon (6347). Dereference once as uint32_t; 0 in static .data on disk and populated during startup error-table registration. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet validated in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Global uint32_t address passed in R8 to the error-table registration call with \"eErrNoCallVehicleMercenaryRegion\" and read immediately after FlightFreedom::AbyssSummonBranch (1581) in DragonSummon::ValidateActorSummon (6347).",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str eErrNoCallVehicleMercenaryRegion",
+     "ops": [
+      "add -0xA",
+      "expect 4C 8D 05 ?? ?? ?? ?? 48 8B C8 48 8D 15",
+      "rip 3 7"
+     ],
+     "index": 1
+    },
+    {
+     "pattern": "49 8B 44 24 68 48 8B 88 A0 01 00 00 48 8D 55 ?? 48 8B 49 38 E8 ?? ?? ?? ?? 84 C0 74 ?? 8B 05 ?? ?? ?? ?? 89 06",
+     "ops": [
+      "add 29",
+      "rip 2 6"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x737BEA8",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x737BE28",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x7030738",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6351,
+   "name": "WorldPickup::ProcessTimerReceipt",
+   "cpp": "cdal::ids::WorldPickup::ProcessTimerReceipt",
+   "c": "CDAL_ID_WorldPickup_ProcessTimerReceipt",
+   "kind": "function",
+   "area": "looting",
+   "retired": false,
+   "description": "Win64 function entry: processes a timed world-pickup loot/reward receipt. RCX is the timer/pickup handler context (Actor* at [RCX+8]), RDX is uint32_t* outResult (returned in RAX; 0 on success), R8 is receipt/item payload, R9 is target context, and stack arguments [RSP+0x28]..[RSP+0x50] pass item/count/flags. On 1.0.0.3999 the function body grew by +128 bytes (7509 to 7637 bytes) and adjusted local RBP frame offsets (lea rbp,[rsp-0x3B0] to [rsp-0x370]) for an internal call setup, while preserving the full Win64 entry ABI (RCX, RDX, R8, R9, [RSP+0x28]..[RSP+0x50], and RDX return in RAX). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Entry prologue and register-saving block of the world-pickup timer receipt processor preserving entry RCX/RDX/R8/R9 and stack parameters [RSP+0x28]..[RSP+0x50].",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 10 4C 89 4C 24 20 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4D 8B E9 4D 8B E0 4C 8B FA 48 8B F1",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x2EE4980",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x2EE4890",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x2F03690",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6352,
+   "name": "InventoryReceipt::PrepareCheckedTransaction",
+   "cpp": "cdal::ids::InventoryReceipt::PrepareCheckedTransaction",
+   "c": "CDAL_ID_InventoryReceipt_PrepareCheckedTransaction",
+   "kind": "function",
+   "area": "system_depth",
+   "retired": false,
+   "description": "Win64 function entry: int32_t* fn(void* receipt RCX, int32_t* outResult RDX). Prepares and validates every sub-operation on a transaction receipt before commit, returning outResult in RAX (0 on success, nonzero error code on failure). Calls InventoryTransfer::PrepareInsertRecords (ID 6165) on [RCX+0x30], PushFriendlyBehavior::BuildPushList (ID 6030) on [RCX+0x140], and sub-helpers on [RCX+0x38], [RCX+0x150], [RCX+0x40], [RCX+0xB0], [RCX+0x160], [RCX+0x168], and [RCX+0x170]. Called by RetailShop::SubmitPurchase (ID 6361), LootCatch::ProcessCatchReceipt (ID 6353), Shop::ProcessReorderReceipt (ID 6354), Shop::ProcessBuyReceipt (ID 6355), and 39 other callers. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Matches the unique optional sub-object ([rdi+0x160]) call sequence after PushFriendlyBehavior::BuildPushList (ID 6030) and resolves to the function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "66 89 44 24 ?? 48 C7 44 24 ?? 00 00 00 00 E8 ?? ?? ?? ?? 8B 44 24 ?? 85 C0",
+     "ops": [
+      "func_start"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 18 57 48 83 EC 60 48 8B DA 48 8B F9 48 8B 49 38 48 8D 54 24 70 E8 ?? ?? ?? ??",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x2B44BD0",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x2B44AE0",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x2B5F600",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6353,
+   "name": "LootCatch::ProcessCatchReceipt",
+   "cpp": "cdal::ids::LootCatch::ProcessCatchReceipt",
+   "c": "CDAL_ID_LootCatch_ProcessCatchReceipt",
+   "kind": "function",
+   "area": "loot_catch",
+   "retired": false,
+   "description": "Win64 function entry: int32_t* fn(void* catchCtx RCX, int32_t* outResult RDX, ... R8, void* R9, ...), reading additional stack arguments at entry RSP+0x28, +0x30, and +0x38, and returning outResult in RAX. Processes a creature/loot catch transaction: resolves character static status, processes dead-body drops via Looting::ProcessDeadBodyDrop (ID 2293) and TrItemValue::Construct (ID 145), validates via InventoryReceipt::PrepareCheckedTransaction (ID 6352), checks crime/wanted state via Wanted::CheckCrimeTarget (ID 720), dispatches actor updates (ID 1130), and commits via RetailShop::CommitPurchase (ID 6362). Called by TrocTrPushCharacterToInventoryOnceTimer::Execute (ID 665 at +0x95) and 6 other callers. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Called directly at +0x95 inside TrocTrPushCharacterToInventoryOnceTimer::Execute (ID 665), located via find_in_func on the call instruction before mov [r14], esi.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 41 56 48 83 EC ?? 4C 8B F2 49 8B 78 18",
+     "ops": [
+      "find_in_func 4C 8B 4C 24 ?? 4C 8B C3 48 8D 94 24 ?? ?? ?? ?? E8 ?? ?? ?? ?? 41 89 36",
+      "add 0x10",
+      "call"
+     ]
+    },
+    {
+     "pattern": "4C 89 4C 24 20 4C 89 44 24 18 48 89 54 24 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 78 FE FF FF",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x2F8A9E0",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x2F8A8F0",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x2FA7590",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6354,
+   "name": "Shop::ProcessReorderReceipt",
+   "cpp": "cdal::ids::Shop::ProcessReorderReceipt",
+   "c": "CDAL_ID_Shop_ProcessReorderReceipt",
+   "kind": "function",
+   "area": "store_prices",
+   "retired": false,
+   "description": "Win64 function entry: int32_t* fn(void* ctx RCX, int32_t* outResult RDX, uint32_t R8D, uint16_t R9W, const uint16_t* gimmickKeyPtr entry_RSP+0x28, ... entry_RSP+0x30), returning outResult in RAX. Checks gimmick state via GimmickInfo::GetByRow (ID 6271), prepares the receipt via InventoryReceipt::PrepareCheckedTransaction (ID 6352), dispatches actor updates (ID 1130), and commits via RetailShop::CommitPurchase (ID 6362). Sole caller is DirectShop::DispatchReorder (ID 6357). On 1.0.0.3999 the body shrank by 32 bytes (3340B -> 3308B) because the early GimmickInfo+0x32F / GimmickGroupInfo check was replaced by cmp word ptr [rcx+0x2EC], 0xFFFF; the Win64 entry arguments, stack slots, and return value are unchanged across 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Matches the unique post-check local receipt zero-initialization sequence inside the sole callee of DirectShop::DispatchReorder (ID 6357) after GimmickInfo::GetByRow (ID 6271) and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "E9 ?? ?? ?? ?? 33 DB 48 89 5D ?? 48 89 5D ?? 48 89 5D ?? 48 89 5D ?? 48 89 5D ?? 48 8D 45 ??",
+     "ops": [
+      "func_start"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 48 89 4C 24 08 55 41 54 41 55 41 56 41 57 48 8D AC 24 50 FF FF FF 48 81 EC D0 01 00 00",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x3058650",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x3058560",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x3074BE0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6355,
+   "name": "Shop::ProcessBuyReceipt",
+   "cpp": "cdal::ids::Shop::ProcessBuyReceipt",
+   "c": "CDAL_ID_Shop_ProcessBuyReceipt",
+   "kind": "function",
+   "area": "store_prices",
+   "retired": false,
+   "description": "Win64 function entry: int32_t* fn(void* ctx RCX, int32_t* outResult RDX, ... R8, void* itemDesc R9, ... entry_RSP+0x28), returning outResult in RAX. Checks actor wanted level (ID 3175), gimmick info (ID 6271), and store/item info (ID 3766 / ID 92), prepares the receipt via InventoryReceipt::PrepareCheckedTransaction (ID 6352), dispatches actor updates (ID 1130), commits via RetailShop::CommitPurchase (ID 6362), and updates vendor stock via RetailShop::UpdateVendorStock (ID 6363). Called solely from the TrocTrBuyStockFromStoreReq receipt dispatcher. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Matches the unique lookup reading [r13+0x38]+0x50 before calling GimmickInfo::GetByRow (ID 6271) and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 75 ?? 49 8B 55 38 0F B7 52 50 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ??",
+     "ops": [
+      "func_start"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 18 4C 89 4C 24 20 48 89 54 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 80 FE FF FF",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x3059B40",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x3059A50",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x30760B0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6356,
+   "name": "DirectShop::ExecuteReorder",
+   "cpp": "cdal::ids::DirectShop::ExecuteReorder",
+   "c": "CDAL_ID_DirectShop_ExecuteReorder",
+   "kind": "function",
+   "area": "store_prices",
+   "retired": false,
+   "description": "Win64 function entry: int32_t* fn(void* ctx RCX, int32_t* outResult RDX, uint32_t R8D, uint16_t R9W, ...), reading stack arguments at entry RSP+0x28, +0x30, +0x38, and +0x40, and returning outResult in RAX. Appends checked item entries via ItemOperation::AppendCheckedEntries (ID 1055), prepares destination records via InventoryTransfer::PrepareInsertRecords (ID 6165), acquires lock via ReferencedLockScope::AcquireMode0 (ID 1173), and applies removal and insertion via InventoryOperation::RemoveSlotRecords (ID 1007) and InventoryTransfer::ApplyInsertRecords (ID 1962). Sole caller is DirectShop::DispatchReorder (ID 6357). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Matches the unique transfer-context zero-initialization sequence inside the direct reorder executor (calls ID 1055, ID 6165, ID 1007, and ID 1962) and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "E9 ?? ?? ?? ?? 33 F6 48 89 74 24 ?? 48 89 74 24 ?? 48 89 75 ?? 48 89 75 ??",
+     "ops": [
+      "func_start"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 48 89 4C 24 08 55 41 54 41 55 41 56 41 57 48 8D 6C 24 C0 48 81 EC 40 01 00 00 41 0F B7 F9",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x3057B40",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x3057A50",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x30740D0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6357,
+   "name": "DirectShop::DispatchReorder",
+   "cpp": "cdal::ids::DirectShop::DispatchReorder",
+   "c": "CDAL_ID_DirectShop_DispatchReorder",
+   "kind": "function",
+   "area": "store_prices",
+   "retired": false,
+   "description": "Win64 function entry: int32_t* fn(void* ctx RCX, int32_t* outResult RDX, int32_t* R8, int32_t* R9, void* entry_RSP+0x28, int32_t* entry_RSP+0x30, int64_t entry_RSP+0x38), returning outResult in RAX. Looks up holder and bucket via Inventory::GetHolder (ID 45) and Inventory::GetBucketForItemRow (ID 459), then dispatches to DirectShop::ExecuteReorder (ID 6356) or checks GimmickInfo::GetByRow (ID 6271) and dispatches to Shop::ProcessReorderReceipt (ID 6354). Sole caller is TrocTrReorderItemFromStoreReq slot 2. On 1.0.0.3999 the body shrank by 27 bytes (1419B -> 1392B) because the GimmickInfo+0x32F / GimmickGroupInfo check was replaced by cmp word ptr [rcx+0x2EC], bx alongside GimmickInfoManager field shifts (+0x10); the Win64 entry arguments, stack slots, and return value are unchanged across 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Matches the unique scope setup before store/gimmick dispatch inside the TrocTrReorderItemFromStoreReq slot 2 callee and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "4C 89 55 ?? 4C 89 55 ?? 44 88 55 ?? 48 89 54 24 ?? 48 8D 05 ?? ?? ?? ??",
+     "ops": [
+      "func_start"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 20 4C 89 44 24 18 55 41 54 41 55 41 56 41 57 48 8D AC 24 70 FF FF FF 48 81 EC 90 01 00 00 49 8B F9",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x3056A90",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x30569A0",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x3073030",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6358,
+   "name": "DirectShop::ExecuteBuy",
+   "cpp": "cdal::ids::DirectShop::ExecuteBuy",
+   "c": "CDAL_ID_DirectShop_ExecuteBuy",
+   "kind": "function",
+   "area": "store_prices",
+   "retired": false,
+   "description": "Win64 function entry: int32_t* fn(void* transferState RCX, int32_t* outResult RDX, ... R8, void* actorHolderCtx R9, ...), reading stack arguments from entry RSP+0x28 through +0x70 and returning outResult in RAX. Acquires lock via ReferencedLockScope::AcquireMode0 (ID 1173), prepares insert records via InventoryTransfer::PrepareInsertRecords (ID 6165), commits removal and insertion via InventoryOperation::RemoveSlotRecords (ID 1007) and InventoryTransfer::ApplyInsertRecords (ID 1962), and logs out via ServerActor::Logout (ID 6214) on failure. Called by VaryResource::ProcessRequest (ID 1207), Inventory::ExchangeTradeItem (ID 6150), InventoryTransfer::ApplyType2Branch (ID 1961), and DirectShop::DispatchBuy (ID 6359). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Matches the unique lock-release sequence between InventoryTransfer::PrepareInsertRecords (ID 6165) and InventoryOperation::RemoveSlotRecords (ID 1007) and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "0F 84 ?? ?? ?? ?? F0 FF 4B 0C E9 ?? ?? ?? ?? 48 8B 5C 24 ?? 48 8B 03 33 D2 48 8B CB FF 50 20 BF FF FF FF FF",
+     "ops": [
+      "func_start"
+     ]
+    },
+    {
+     "pattern": "4C 8B DC 49 89 5B 08 49 89 6B 10 49 89 73 18 57 41 54 41 55 41 56 41 57 48 81 EC 80 00 00 00 4D 8B E9",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x2B7ED40",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x2B7EC50",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x2B999E0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6359,
+   "name": "DirectShop::DispatchBuy",
+   "cpp": "cdal::ids::DirectShop::DispatchBuy",
+   "c": "CDAL_ID_DirectShop_DispatchBuy",
+   "kind": "function",
+   "area": "store_prices",
+   "retired": false,
+   "description": "Win64 function entry: int32_t* fn(void* ctx RCX, int32_t* outResult RDX, uint32_t R8D, uint16_t R9W, void* itemDesc entry_RSP+0x28, uint64_t entry_RSP+0x30, void* entry_RSP+0x38, uint16_t entry_RSP+0x40), returning outResult in RAX. Checks inventory buckets and slot count (ID 45, ID 459, ID 3497), executes direct purchase via DirectShop::ExecuteBuy (ID 6358), calls ServerGimmickActorComponent::Slot99_Callee (ID 2762), and updates stock via RetailShop::UpdateVendorStock (ID 6363). Sole caller is the TrocTrBuyStockFromStoreReq receipt dispatcher. On 1.0.0.3999 the body grew by 16 bytes (2835B -> 2851B) due to alignment padding and +0x10 field offset shifts (+0x7A/+0x7C/+0x7E -> +0x8A/+0x8C/+0x8E) on the subobject at [rdx+0x220]; the Win64 entry arguments, stack slots, and return value are unchanged across 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Matches the unique lock release and u16 item-key reload after Inventory::GetBucketForItemRow (ID 459) inside the direct-buy dispatcher and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 4C 24 ?? 48 8B 01 B2 01 FF 50 20 44 0F B7 64 24 ?? C6 44 24 ?? 00",
+     "ops": [
+      "func_start"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 18 48 89 54 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 00 FF FF FF",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x3057020",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x3056F30",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x30735A0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6360,
+   "name": "RetailShop::ExecuteBuy",
+   "cpp": "cdal::ids::RetailShop::ExecuteBuy",
+   "c": "CDAL_ID_RetailShop_ExecuteBuy",
+   "kind": "function",
+   "area": "store_prices",
+   "retired": false,
+   "description": "Win64 function entry: int32_t* fn(void* ctx RCX, int32_t* outResult RDX, uint16_t R8W, void* itemDesc R9), returning outResult in RAX. Acquires read lock (ID 319), resolves character/store/item rows, submits the purchase via RetailShop::SubmitPurchase (ID 6361), and updates vendor stock via RetailShop::UpdateVendorStock (ID 6363). Sole caller is the TrocTrBuyStockFromStoreReq receipt dispatcher. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Matches the unique [r13+0x20] == -1 check and subsequent helper call comparing RAX to 1 after ReadLockScope::Acquire (ID 319) and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 83 7D 20 FF 74 ?? 49 8B D5 49 8B CE E8 ?? ?? ?? ?? 48 83 F8 01",
+     "ops": [
+      "func_start"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 10 66 44 89 44 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 80 FE FF FF",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x3059360",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x3059270",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x30758D0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6361,
+   "name": "RetailShop::SubmitPurchase",
+   "cpp": "cdal::ids::RetailShop::SubmitPurchase",
+   "c": "CDAL_ID_RetailShop_SubmitPurchase",
+   "kind": "function",
+   "area": "store_prices",
+   "retired": false,
+   "description": "Win64 function entry: int32_t* fn(void* receipt RCX, int32_t* outResult RDX, void* actorContext R8, ...), reading stack arguments from entry RSP+0x28 through +0x90 and returning outResult in RAX. Acquires read lock (ID 319), validates the receipt via InventoryReceipt::PrepareCheckedTransaction (ID 6352), dispatches actor updates (ID 1130), acquires lock mode 0 (ID 1173), and commits via RetailShop::CommitPurchase (ID 6362). Called by pa::ServerGimmickActorComponent::Slot99_Callee (ID 2762 at +0xD1), RetailShop::ExecuteBuy (ID 6360), ID 5208, and 51 other callers. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Called directly at +0xD1 inside pa::ServerGimmickActorComponent::Slot99_Callee (ID 2762), located via find_in_func on the call instruction with rcx=r10 before nop.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "4C 8B DC 49 89 5B 08 49 89 73 10 49 89 7B 18 55 49 8D 6B F1",
+     "ops": [
+      "find_in_func 48 8D 45 ?? 48 89 44 24 ?? 49 8B CA E8 ?? ?? ?? ?? 90",
+      "add 0xC",
+      "call"
+     ]
+    },
+    {
+     "pattern": "4C 8B DC 49 89 5B 08 49 89 6B 10 49 89 73 18 57 41 56 41 57 48 81 EC B0 00 00 00 4D 8B F0",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x2B46130",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x2B46040",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x2B60B60",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6362,
+   "name": "RetailShop::CommitPurchase",
+   "cpp": "cdal::ids::RetailShop::CommitPurchase",
+   "c": "CDAL_ID_RetailShop_CommitPurchase",
+   "kind": "function",
+   "area": "store_prices",
+   "retired": false,
+   "description": "Win64 function entry: int32_t* fn(void* receipt RCX, int32_t* outResult RDX), returning outResult in RAX. Runs pre-commit check, removes source slots via InventoryOperation::RemoveSlotRecords (ID 1007) on [RCX+0x38], applies destination inserts via InventoryTransfer::ApplyInsertRecords (ID 1962) on [RCX+0x30] when [sub+0x60] is nonzero, decodes progress via FieldTime::DecodeProgressMilliseconds (ID 320), and runs post-commit updates. Called by RetailShop::SubmitPurchase (ID 6361), LootCatch::ProcessCatchReceipt (ID 6353), Shop::ProcessReorderReceipt (ID 6354), Shop::ProcessBuyReceipt (ID 6355), ID 5208, and 38 other callers. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Matches the unique FieldTime::DecodeProgressMilliseconds (ID 320) call setup after InventoryTransfer::ApplyInsertRecords (ID 1962) and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 6C 24 ?? 89 6C 24 ?? 40 88 6C 24 ?? 48 89 6C 24 ?? E8 ?? ?? ?? ??",
+     "ops": [
+      "func_start"
+     ]
+    },
+    {
+     "pattern": "40 53 55 57 48 81 EC 80 00 00 00 48 8B DA 48 8B F9 E8 ?? ?? ?? ?? 84 C0 74 12 33 ED 48 8B C2",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x2B45340",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x2B45250",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x2B5FD70",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6363,
+   "name": "RetailShop::UpdateVendorStock",
+   "cpp": "cdal::ids::RetailShop::UpdateVendorStock",
+   "c": "CDAL_ID_RetailShop_UpdateVendorStock",
+   "kind": "function",
+   "area": "store_prices",
+   "retired": false,
+   "description": "Win64 function entry: void fn(void* stockComponent RCX, void* itemInfoRow RDX, int64_t stockDelta R8). Acquires lock mode 0 via ReferencedLockScope::AcquireMode0 (ID 1173) on [RCX+0x08], looks up [RDX+0x08] in StoreInfoManager::sInstance (ID 3766), traverses the store and item hash buckets in [RCX+0x38]/[RCX+0x40], and adds R8 to [entry+0x28]. Called by Inventory::ExchangeTradeItem (ID 6150), DirectShop::DispatchBuy (ID 6359), RetailShop::ExecuteBuy (ID 6360), Shop::ProcessBuyReceipt (ID 6355), ID 2515, and 2 other callers. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Matches the unique inner hash-bucket lookup loop right before add qword ptr [rdx+0x28], r14 and resolves to function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 14 C8 44 39 42 04 74 ?? FF C7 41 3B FB 72 ?? EB ?? 48 83 C2 08",
+     "ops": [
+      "func_start"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 10 48 89 6C 24 18 56 57 41 56 48 83 EC 30 4D 8B F0 48 8B EA 48 8B F1 48 8B 41 08",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x2516DB0",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x2516CA0",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x2532DA0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6364,
+   "name": "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+   "cpp": "cdal::ids::IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+   "c": "CDAL_ID_IndexedFadeState_AdvanceExternalFade_SurfaceCommitCall",
+   "kind": "code",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "5-byte call rel32 instruction (E8) inside IndexedFadeState::AdvanceExternalFade (1293) at +0x198 on all three checked builds, invoking ClientRemoteCatchActorComponent::SurfaceCommit (6332). Immediately before the call, rcx receives rbx (component), edx receives zero-extended r15b (index or flag), and r8 receives [rbp-0x70] (descriptor). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside IndexedFadeState::AdvanceExternalFade (1293) at +0x198, find_in_func locates the unique call site targeting ClientRemoteCatchActorComponent::SurfaceCommit (6332) with rcx=rbx, dl=r15b, and r8=[rbp-0x70].",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 20 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 F8 FE FF FF 48 81 EC D0 01 00 00 C5 F8 29 70 B8",
+     "ops": [
+      "find_in_func 4C 8D 45 90 41 0F B6 D7 48 8B CB E8 ?? ?? ?? ?? EB 0C",
+      "add 0xB",
+      "expect E8"
+     ]
+    },
+    {
+     "pattern": "4C 8D 45 90 41 0F B6 D7 48 8B CB E8 ?? ?? ?? ?? EB 0C 41 0F B6 D7 48 8B CB E8",
+     "ops": [
+      "add 0xB",
+      "expect E8"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x6BB7E8",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x6BB7E8",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x6D4848",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6365,
+   "name": "RemoteCatchFunctions::ClampA_DistanceLimit",
+   "cpp": "cdal::ids::RemoteCatchFunctions::ClampA_DistanceLimit",
+   "c": "CDAL_ID_RemoteCatchFunctions_ClampA_DistanceLimit",
+   "kind": "code",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "vminss xmm1, xmm0, dword ptr [rip+disp32] instruction inside a ~3139-byte RemoteCatchFunctions helper (called by RemoteCatchFunctions primary vtable slot 1) at +0x543 on all three checked builds. Reads the 20.0f float field at pa::GlobalVariableFloat::Instance_6DCE9B68 (6330) + 0x38 to clamp the computed distance in xmm0, followed by vmaxss into xmm6 and a secondary [rdi+0x18] clamp block. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside the enclosing 3139-byte RemoteCatchFunctions clamp helper called by RemoteCatchFunctions slot 1, find_in_func locates vminss xmm1, xmm0, [rip+disp32] targeting pa::GlobalVariableFloat::Instance_6DCE9B68 (6330) + 0x38 right before the [rdi+0x18] clamp.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 20 C5 FA 11 48 10 48 89 48 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 A8 FC FF FF 48 81 EC 20 04 00 00",
+     "ops": [
+      "find_in_func C5 FA 51 C0 EB 05 E8 ?? ?? ?? ?? C5 FA 5D 0D ?? ?? ?? ?? C5 FA 10 05 ?? ?? ?? ?? C5 FA 5F F1 C5 FA 10 4F 18",
+      "add 0xB",
+      "expect C5 FA 5D 0D ?? ?? ?? ?? C5 FA 10 05"
+     ]
+    },
+    {
+     "pattern": "C5 E0 57 DB C5 F8 2E D8 77 06 C5 FA 51 C0 EB 05 E8 ?? ?? ?? ?? C5 FA 5D 0D ?? ?? ?? ?? C5 FA 10 05 ?? ?? ?? ?? C5 FA 5F F1 C5 FA 10 4F 18",
+     "ops": [
+      "add 0x15",
+      "expect C5 FA 5D 0D ?? ?? ?? ?? C5 FA 10 05"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x1415223",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x1415113",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x14399C3",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6366,
+   "name": "RemoteCatchFunctions::ClampB_DistanceLimit",
+   "cpp": "cdal::ids::RemoteCatchFunctions::ClampB_DistanceLimit",
+   "c": "CDAL_ID_RemoteCatchFunctions_ClampB_DistanceLimit",
+   "kind": "code",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "vminss xmm1, xmm0, dword ptr [rip+disp32] instruction in a split .pdata tail chunk (+0x269 in the split chunk, +0x4B3 from primary entry) of a RemoteCatchFunctions helper called by RemoteCatchFunctions slot 1. Reads pa::GlobalVariableFloat::Instance_6DCE9B68 (6330) + 0x38 (20.0f) right after vsqrtss xmm0, xmm3, xmm3 and the negative-domain fallback call, immediately before vmaxss into xmm6 and the [rbx+0x18] clamp block. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside the split .pdata chunk of the RemoteCatchFunctions ClampB helper called by RemoteCatchFunctions slot 1, the local sequence from vaddss/vsqrtss lands at +0x1D on vminss xmm1, xmm0, [rip+disp32] reading pa::GlobalVariableFloat::Instance_6DCE9B68 (6330) + 0x38.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "C5 EA 58 D9 C5 F8 57 C0 C5 F8 2E C3 77 06 C5 E2 51 C3 EB 09 C5 F8 28 C3 E8 ?? ?? ?? ?? C5 FA 5D 0D ?? ?? ?? ??",
+     "ops": [
+      "add 0x1D",
+      "expect C5 FA 5D 0D ?? ?? ?? ?? C5 FA 10 05"
+     ]
+    },
+    {
+     "pattern": "C5 FA 5D 0D ?? ?? ?? ?? C5 FA 10 05 ?? ?? ?? ?? C5 FA 5F F1 C5 FA 10 4B 18 C5 F2 5D 15 ?? ?? ?? ?? C5 FA 10 05 ?? ?? ?? ?? C5 CA 59 4C 24 30",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x1419533",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x1419423",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x143DCD3",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6367,
+   "name": "RemoteCatchFunctions::BuildCatchQuery_RangeLoad",
+   "cpp": "cdal::ids::RemoteCatchFunctions::BuildCatchQuery_RangeLoad",
+   "c": "CDAL_ID_RemoteCatchFunctions_BuildCatchQuery_RangeLoad",
+   "kind": "code",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "vmovss xmm6, dword ptr [rip+disp32] instruction inside a ~3231-byte RemoteCatchFunctions query-building helper (sole caller: RemoteCatchFunctions primary vtable slot 10) at +0x69 on all three checked builds. Loads the 256.0f float at pa::GlobalVariableFloat::Instance_8A220E76 (6329) + 0x38 into xmm6 directly after mov r12, r9; mov r13, r8; mov rdi, rdx and before mov r15, qword ptr [rbp+0x7A0]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside the sole callee of RemoteCatchFunctions primary vtable slot 10, find_in_func locates vmovss xmm6, [rip+disp32] at +0x69 loading pa::GlobalVariableFloat::Instance_8A220E76 (6329) + 0x38 right before mov r15, [rbp+0x7A0].",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 48 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 88 F8 FF FF 48 81 EC 38 08 00 00 C5 F8 29 70 A8",
+     "ops": [
+      "find_in_func 4D 8B E1 4D 8B E8 48 8B FA C5 FA 10 35 ?? ?? ?? ?? 4C 8B BD A0 07 00 00",
+      "add 9",
+      "expect C5 FA 10 35 ?? ?? ?? ?? 4C 8B BD A0 07 00 00"
+     ]
+    },
+    {
+     "pattern": "4D 8B E1 4D 8B E8 48 8B FA C5 FA 10 35 ?? ?? ?? ?? 4C 8B BD A0 07 00 00 C4 C1 7B 10 00 C4 C1 7B 11 47 18",
+     "ops": [
+      "add 9",
+      "expect C5 FA 10 35 ?? ?? ?? ?? 4C 8B BD A0 07 00 00"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x141DFC9",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x141DEB9",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x1442769",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6368,
+   "name": "AerialManeuver::AngularApply_Call",
+   "cpp": "cdal::ids::AerialManeuver::AngularApply_Call",
+   "c": "CDAL_ID_AerialManeuver_AngularApply_Call",
+   "kind": "code",
+   "area": "aerial_maneuver",
+   "retired": false,
+   "description": "lea rcx, [rsp+0x40] instruction inside a ~5482-byte aerial-maneuver helper at +0x1394 on all three checked builds (+0xF after Unclassified::Site4881, ID 4881). Passes the stack buffer at [rsp+0x40] in rcx immediately after the three vmulss instructions at 4881 and immediately before the 5-byte call instruction (0x3EFFF0 on 3840/3850, 0x3F6CA0 on 3999). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside the 5482-byte function enclosing Unclassified::Site4881 (4881), find_in_func locates the three vmulss instructions followed at +0xF by lea rcx, [rsp+0x40] right before the angular-apply call.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 38 FF FF FF 48 81 EC 88 01 00 00 C5 F8 29 70 A8 C5 F8 29 78 98 C5 78 29 40 88 C5 78 29 88 78 FF FF FF C5 78 29 90 68 FF FF FF C5 78 29 98 58 FF FF FF C5 78 29 A0 48 FF FF FF C5 78 29 A8 38 FF FF FF C5 78 29 B0 28 FF FF FF C5 78 29 B8 18 FF FF FF 4D 8B F1",
+     "ops": [
+      "find_in_func C4 C1 22 59 DE C4 C1 32 59 D6 C4 C1 2A 59 CE 48 8D 4C 24 40 E8 ?? ?? ?? ??",
+      "add 0xF",
+      "expect 48 8D 4C 24 40 E8"
+     ]
+    },
+    {
+     "pattern": "C5 7A 11 0F C5 FA 6F 05 ?? ?? ?? ?? C5 F8 11 44 24 40 C4 C1 22 59 DE C4 C1 32 59 D6 C4 C1 2A 59 CE 48 8D 4C 24 40 E8 ?? ?? ?? ??",
+     "ops": [
+      "add 0x21",
+      "expect 48 8D 4C 24 40 E8"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x1443364",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x1443254",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x14690E4",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6369,
+   "name": "IndexedFadeState::AdvanceExternalFade_ReelClockStore",
+   "cpp": "cdal::ids::IndexedFadeState::AdvanceExternalFade_ReelClockStore",
+   "c": "CDAL_ID_IndexedFadeState_AdvanceExternalFade_ReelClockStore",
+   "kind": "code",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "vmovss dword ptr [r14+rcx+0xB30], xmm0 instruction inside IndexedFadeState::AdvanceExternalFade (1293) at +0x6F on all three checked builds (+0xA after IndexedFadeState::AdvanceExternalFade_FadeAdd, ID 2155). Stores the incremented reel-clock float in xmm0 back to the indexed slot (r14 = sign-extended index * 0x1A0, rcx = component). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside IndexedFadeState::AdvanceExternalFade (1293) at +0x6F, find_in_func locates the vaddss/vmovss pair at [r14+rcx+0xB30] immediately following ID 2155.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 20 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 F8 FE FF FF 48 81 EC D0 01 00 00 C5 F8 29 70 B8",
+     "ops": [
+      "find_in_func C4 C1 72 58 84 0E 30 0B 00 00 C4 C1 7A 11 84 0E 30 0B 00 00",
+      "add 0xA",
+      "expect C4 C1 7A 11 84 0E 30 0B 00 00"
+     ]
+    },
+    {
+     "pattern": "4C 69 F7 A0 01 00 00 C4 C1 72 58 84 0E 30 0B 00 00 C4 C1 7A 11 84 0E 30 0B 00 00 C4 C1 7A 10 8C 0E 34 0B 00 00",
+     "ops": [
+      "add 0x11",
+      "expect C4 C1 7A 11 84 0E 30 0B 00 00"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x6BB6BF",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x6BB6BF",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x6D471F",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6370,
+   "name": "IndexedFadeState::AdvanceFade_PropellClockStore",
+   "cpp": "cdal::ids::IndexedFadeState::AdvanceFade_PropellClockStore",
+   "c": "CDAL_ID_IndexedFadeState_AdvanceFade_PropellClockStore",
+   "kind": "code",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "vmovss dword ptr [rdi+rcx+0xB30], xmm0 instruction inside the fade-advance helper called solely by ClientRemoteCatchActorComponent::UpdateTimedStates (1113), at +0x35 on all three checked builds (+0x9 after IndexedFadeState::AdvanceFade_FadeAdd, ID 2157). Stores the updated propell-clock float in xmm0 into the indexed slot (rdi = sign-extended index * 0x1A0, rcx = component). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside the enclosing function of IndexedFadeState::AdvanceFade_FadeAdd (2157, called solely by ID 1113), find_in_func locates vmovss [rdi+rcx+0xB30], xmm0 at +0x35 immediately after ID 2157.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 20 55 48 8D 6C 24 A0 48 81 EC 60 01 00 00 41 0F BE F0",
+     "ops": [
+      "find_in_func C5 F2 58 84 0F 30 0B 00 00 C5 FA 11 84 0F 30 0B 00 00",
+      "add 9",
+      "expect C5 FA 11 84 0F 30 0B 00 00"
+     ]
+    },
+    {
+     "pattern": "48 69 FA A0 01 00 00 C5 F2 58 84 0F 30 0B 00 00 C5 FA 11 84 0F 30 0B 00 00 48 8B 8C 0F D0 09 00 00",
+     "ops": [
+      "add 0x10",
+      "expect C5 FA 11 84 0F 30 0B 00 00"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x6BD525",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x6BD525",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x6D6595",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6371,
+   "name": "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
+   "cpp": "cdal::ids::ClientRemoteCatchActorComponent::CandidateDistance_Compare",
+   "c": "CDAL_ID_ClientRemoteCatchActorComponent_CandidateDistance_Compare",
+   "kind": "code",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "vcomiss xmm6, dword ptr [rip+disp32] instruction inside the 1986-byte spatial candidate helper called solely by pa::ClientRemoteCatchActorComponent::Slot33 (5836), at +0x439 on all three checked builds. Compares candidate distance in xmm6 against pa::GlobalVariableFloat::Instance_6DCE9B68 (6330) + 0x38 (20.0f) right after vsqrtss/vmovaps xmm6, xmm0 and before jbe branching past ClientActorScope::Release (305 / 6213). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "pa::ClientRemoteCatchActorComponent::Slot33 (5836) calls the enclosing 1986-byte helper, where find_in_func locates vcomiss xmm6, [rip+disp32] comparing against pa::GlobalVariableFloat::Instance_6DCE9B68 (6330) + 0x38 right before jbe and ClientActorScope::Release (305).",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 70 C5 F8 29 74 24 60 C5 F8 28 F1 48 8B F1 4C 8B 05 ?? ?? ?? ??",
+     "ops": [
+      "find_in_func 48 8B CE E8 ?? ?? ?? ?? C5 F8 28 CE 48 8B CE E8",
+      "add 3",
+      "expect E8",
+      "call",
+      "find_in_func C5 F8 28 F0 C5 F8 2F 35 ?? ?? ?? ?? 76",
+      "add 4",
+      "expect C5 F8 2F 35 ?? ?? ?? ?? 76"
+     ]
+    },
+    {
+     "pattern": "C5 FA 51 F0 EB 09 E8 ?? ?? ?? ?? C5 F8 28 F0 C5 F8 2F 35 ?? ?? ?? ?? 76 14 48 89 7C 24 28 48 8D 4C 24 28",
+     "ops": [
+      "add 0xF",
+      "expect C5 F8 2F 35 ?? ?? ?? ?? 76"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x6ADA19",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x6ADA19",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x6C6A79",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6372,
+   "name": "ClientRemoteCatchActorComponent::CatchRange0_Load",
+   "cpp": "cdal::ids::ClientRemoteCatchActorComponent::CatchRange0_Load",
+   "c": "CDAL_ID_ClientRemoteCatchActorComponent_CatchRange0_Load",
+   "kind": "code",
+   "area": "remote_catch",
+   "retired": false,
+   "description": "vmovss xmm8, dword ptr [rip+disp32] instruction inside an 1830-byte ClientRemoteCatchActorComponent helper at +0x23F on all three checked builds. Loads pa::GlobalVariableFloat::Instance_6DCE9B68 (6330) + 0x38 (20.0f) into xmm8 directly after mov edx, 0xA8; test rax, rax; cmove rcx, rdx; mov rax, [rcx]; mov r13, [rax] and immediately before test rbx, rbx. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Super Axiom Force (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside the 1830-byte ClientRemoteCatchActorComponent helper, find_in_func locates vmovss xmm8, [rip+disp32] at +0x23F reading pa::GlobalVariableFloat::Instance_6DCE9B68 (6330) + 0x38 directly before test rbx, rbx.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 10 48 89 70 18 48 89 78 20 55 41 54 41 55 41 56 41 57 48 8D A8 B8 FE FF FF 48 81 EC 20 02 00 00 C5 F8 29 70 C8 C5 F8 29 78 B8 C5 78 29 40 A8 4C 8B FA 4C 8B E1",
+     "ops": [
+      "find_in_func BA A8 00 00 00 48 85 C0 48 0F 44 CA 48 8B 01 4C 8B 28 C5 7A 10 05 ?? ?? ?? ??",
+      "add 0x12",
+      "expect C5 7A 10 05 ?? ?? ?? ?? 48 85 DB"
+     ]
+    },
+    {
+     "pattern": "BA A8 00 00 00 48 85 C0 48 0F 44 CA 48 8B 01 4C 8B 28 C5 7A 10 05 ?? ?? ?? ?? 48 85 DB 74 06 48 8D 53 08",
+     "ops": [
+      "add 0x12",
+      "expect C5 7A 10 05 ?? ?? ?? ?? 48 85 DB"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x6B0CDF",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x6B0CDF",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x6C9D3F",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6373,
+   "name": "StatEntry::SetCurrentBody_BoundedWrite",
+   "cpp": "cdal::ids::StatEntry::SetCurrentBody_BoundedWrite",
+   "c": "CDAL_ID_StatEntry_SetCurrentBody_BoundedWrite",
+   "kind": "code",
+   "area": "stats_mapping",
+   "retired": false,
+   "description": "cmp qword ptr [rdi+0x30], 0 instruction inside StatEntry::SetCurrentBody (1001) at +0x43 on all three checked builds. Entered right after clamping the new value in rbx against [rdi+0x18]+[rdi+0x20] and [rdi+0x28] (with rsi pointing to [rdi+0x18]), and followed by je into the split .pdata tail chunk holding StatEntry::SetCurrentBody_TailStore (2317). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside StatEntry::SetCurrentBody (1001) at +0x43, find_in_func locates cmp qword ptr [rdi+0x30], 0 immediately after the lower-bound clamp and lea rsi, [rdi+0x18].",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "66 44 89 4C 24 20 48 89 54 24 10 53 55 56 57 41 56 48 83 EC 40 4C 8D 71 18 48 89 CF 48 8B 49 20",
+     "ops": [
+      "find_in_func 48 89 C3 48 8D 77 18 48 83 7F 30 00 0F 84",
+      "add 7",
+      "expect 48 83 7F 30 00 0F 84"
+     ]
+    },
+    {
+     "pattern": "48 8B 47 28 48 39 C3 7D 07 48 89 C3 48 8D 77 18 48 83 7F 30 00 0F 84 ?? ?? ?? ?? 80 7F 52 00",
+     "ops": [
+      "add 0x10",
+      "expect 48 83 7F 30 00 0F 84"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0xB51A3E3",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0xB9EE893",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0xB4897E3",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6374,
+   "name": "StatEntry::SetCurrentBody_BeforeBoundedStore",
+   "cpp": "cdal::ids::StatEntry::SetCurrentBody_BeforeBoundedStore",
+   "c": "CDAL_ID_StatEntry_SetCurrentBody_BeforeBoundedStore",
+   "kind": "code",
+   "area": "stats_mapping",
+   "retired": false,
+   "description": "movzx eax, word ptr [rsp+0x88] instruction in the split .pdata tail chunk of StatEntry::SetCurrentBody (1001), at +0x20 in the split chunk (+0xE3 on 3840, +0x11D on 3850, +0x11F on 3999 from primary entry) and +0x11 after StatEntry::SetCurrentBody_TailStore (2317). Loads the 16-bit remainder from the stack right before storing it to word ptr [rdi+0x50] and the clamped value rbx to qword ptr [rdi+8]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "In the split .pdata tail chunk of StatEntry::SetCurrentBody (1001) targeted by 6373, +0x20 from the chunk start (past 2317) lands on movzx eax, word ptr [rsp+0x88] directly before mov word ptr [rdi+0x50], ax and mov [rdi+8], rbx.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "31 C0 48 89 D9 48 2B 0E 48 39 1E 48 0F 4E C1 48 89 47 20",
+     "ops": [
+      "add 0x20",
+      "expect 0F B7 84 24 88 00 00 00 66 89 47 50"
+     ]
+    },
+    {
+     "pattern": "0F B7 84 24 88 00 00 00 66 89 47 50 48 89 5F 08 48 83 C4 40 41 5E 5F 5E 5D 5B C3",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0xB51A4C6",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0xB9EE96D",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0xB4898BF",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6375,
+   "name": "StatusComponent::ApplyHpDelta_Prepared",
+   "cpp": "cdal::ids::StatusComponent::ApplyHpDelta_Prepared",
+   "c": "CDAL_ID_StatusComponent_ApplyHpDelta_Prepared",
+   "kind": "code",
+   "area": "combat_mapping",
+   "retired": false,
+   "description": "mov r12, qword ptr [rax+0x18] instruction inside StatusComponent::ApplyHpDelta (385), at +0x2C1 on 3840 and 3850 and +0x2C7 on 3999. Runs immediately after call StatusComponent::GetStatEntry (47), reading [rax+0x18] from the returned StatEntry before loading the stack output at [rbp-0x60] and calling the prepared delta helper with rcx=rbx, dx=r13w, r8=[rbp+0x128], r9=rdi. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside StatusComponent::ApplyHpDelta (385), find_in_func locates mov r12, qword ptr [rax+0x18] immediately following call StatusComponent::GetStatEntry (47).",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 18 4C 89 4C 24 20 48 89 54 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 20 FF FF FF 48 81 EC E0 01 00 00 49 8B F8",
+     "ops": [
+      "find_in_func 48 8B 9D 20 01 00 00 48 8B CB E8 ?? ?? ?? ?? 4C 8B 60 18",
+      "add 0xF",
+      "expect 4C 8B 60 18 48 8D 45 A0"
+     ]
+    },
+    {
+     "pattern": "0F B7 D6 48 8B 9D 20 01 00 00 48 8B CB E8 ?? ?? ?? ?? 4C 8B 60 18 48 8D 45 A0 48 89 44 24 20",
+     "ops": [
+      "add 0x12",
+      "expect 4C 8B 60 18 48 8D 45 A0"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x19DF3B1",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x19DF2A1",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x1A0B287",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6376,
+   "name": "StatusComponent::GetValueByKey_HealthQuery",
+   "cpp": "cdal::ids::StatusComponent::GetValueByKey_HealthQuery",
+   "c": "CDAL_ID_StatusComponent_GetValueByKey_HealthQuery",
+   "kind": "code",
+   "area": "equipment",
+   "retired": false,
+   "description": "lea r9, [rsp+0x50] instruction inside StatusComponent::GetValueByKey (283), at +0x13D on 3840 and 3850 and +0x140 on 3999. Runs immediately after call StatusComponent::GetStatEntry (47, returning StatEntry* in rax), passing the stack remainder output pointer in r9 alongside r8=r14 (time), rdx=rdi (out*), and rcx=rax before call StatEntry::GetValueAt (157). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside StatusComponent::GetValueByKey (283), find_in_func locates lea r9, [rsp+0x50] immediately after call StatusComponent::GetStatEntry (47) and right before call StatEntry::GetValueAt (157).",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 48 89 6C 24 10 56 57 41 56 48 83 EC 20 41 0F B7 D8 48 8B FA 48 8B F1 8B D3 48 8B 0D ?? ?? ?? ?? 4D 8B F1 8B EB",
+     "ops": [
+      "find_in_func 0F B7 D3 48 8B CE E8 ?? ?? ?? ?? 4C 8D 4C 24 50 4D 8B C6 48 8B D7 48 8B C8 E8",
+      "add 0xB",
+      "expect 4C 8D 4C 24 50 4D 8B C6"
+     ]
+    },
+    {
+     "pattern": "0F B7 D3 48 8B CE E8 ?? ?? ?? ?? 4C 8D 4C 24 50 4D 8B C6 48 8B D7 48 8B C8 E8 ?? ?? ?? ??",
+     "ops": [
+      "add 0xB",
+      "expect 4C 8D 4C 24 50 4D 8B C6"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x19E092D",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x19E081D",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x1A0C830",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6377,
+   "name": "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithFloor",
+   "cpp": "cdal::ids::pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithFloor",
+   "c": "CDAL_ID_pa_uiCommonScript_UIGamePlayControlCommon_StatGauge_RefreshValues_GaugeWithFloor",
+   "kind": "code",
+   "area": "ui_callbacks",
+   "retired": false,
+   "description": "movabs rax, 0x20C49BA5E353F7CF instruction inside pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues (5997), at +0x135 on 3840 and 3850 and +0x138 on 3999. Follows the first call StatusComponent::GetValueByKey (283) and mov rcx, [rax], dividing rcx by 1000 via signed reciprocal multiply and subtracting the floor in rdi before multiplying by 1000. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside RefreshValues (5997), find_in_func locates the unique movabs rax, 0x20C49BA5E353F7CF instruction immediately after the first call StatusComponent::GetValueByKey (283) on the floored-gauge branch.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 60 48 8B EA 4C 8B F1 48 85 D2 0F 84",
+     "ops": [
+      "find_in_func 48 B8 CF F7 53 E3 A5 9B C4 20",
+      "expect 48 B8 CF F7 53 E3 A5 9B C4 20"
+     ]
+    },
+    {
+     "pattern": "4C 8B CE 44 0F B7 C3 48 8D 54 24 48 48 8B 49 18 E8 ?? ?? ?? ?? 48 8B 08 48 B8 CF F7 53 E3 A5 9B C4 20",
+     "ops": [
+      "add 0x18",
+      "expect 48 B8 CF F7 53 E3 A5 9B C4 20"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x10BE655",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x10BE655",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x10DCE58",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6378,
+   "name": "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor",
+   "cpp": "cdal::ids::pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor",
+   "c": "CDAL_ID_pa_uiCommonScript_UIGamePlayControlCommon_StatGauge_RefreshValues_GaugeWithoutFloor",
+   "kind": "code",
+   "area": "ui_callbacks",
+   "retired": false,
+   "description": "movabs rdi, 0x20C49BA5E353F7CF instruction inside pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues (5997), at +0x26D on 3840 and 3850 and +0x273 on 3999. Follows the second call StatusComponent::GetValueByKey (283) and mov rcx, [rax], dividing rcx by 1000 via signed reciprocal multiply without subtracting a floor. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside RefreshValues (5997), find_in_func locates movabs rdi, 0x20C49BA5E353F7CF immediately after the second call StatusComponent::GetValueByKey (283) (mov r9, rax; mov rcx, rdi; call 283).",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 60 48 8B EA 4C 8B F1 48 85 D2 0F 84",
+     "ops": [
+      "find_in_func 4C 8B C8 44 0F B7 C3 48 8D 54 24 48 48 8B CF E8 ?? ?? ?? ?? 48 8B 08 48 BF CF F7 53 E3 A5 9B C4 20",
+      "add 0x17",
+      "expect 48 BF CF F7 53 E3 A5 9B C4 20"
+     ]
+    },
+    {
+     "pattern": "4C 8B C8 44 0F B7 C3 48 8D 54 24 48 48 8B CF E8 ?? ?? ?? ?? 48 8B 08 48 BF CF F7 53 E3 A5 9B C4 20",
+     "ops": [
+      "add 0x17",
+      "expect 48 BF CF F7 53 E3 A5 9B C4 20"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x10BE78D",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x10BE78D",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x10DCF93",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6379,
+   "name": "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
+   "cpp": "cdal::ids::pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
+   "c": "CDAL_ID_pa_uiCommonScript_UIGamePlayControlCommon_StatGauge_RefreshValues_GaugeExplicit",
+   "kind": "code",
+   "area": "ui_callbacks",
+   "retired": false,
+   "description": "First movabs r15, 0x20C49BA5E353F7CF instruction inside pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues (5997), at +0x585 on 3840 and 3850 and +0x58B on 3999. Runs after call StatusComponent::GetValueByKey (283) using explicit key word ptr [r14+0x258], divides rcx by 1000, stores into [r14+0x230], and is followed by mov r8, rsi. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside RefreshValues (5997), find_in_func distinguishes the first movabs r15, 0x20C49BA5E353F7CF (after call 283 with [r14+0x258]) by the trailing mov r8, rsi after storing [r14+0x230].",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 60 48 8B EA 4C 8B F1 48 85 D2 0F 84",
+     "ops": [
+      "find_in_func 49 BF CF F7 53 E3 A5 9B C4 20 49 8B C7 48 F7 E9 48 C1 FA 07 48 8B C2 48 C1 E8 3F 48 03 D0 48 69 C2 E8 03 00 00 49 89 86 30 02 00 00 48 8B 45 68 48 8B 48 20 4C 8B C6",
+      "expect 49 BF CF F7 53 E3 A5 9B C4 20"
+     ]
+    },
+    {
+     "pattern": "49 BF CF F7 53 E3 A5 9B C4 20 49 8B C7 48 F7 E9 48 C1 FA 07 48 8B C2 48 C1 E8 3F 48 03 D0 48 69 C2 E8 03 00 00 49 89 86 30 02 00 00 48 8B 45 68 48 8B 48 20 4C 8B C6",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x10BEAA5",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x10BEAA5",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x10DD2AB",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6380,
+   "name": "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
+   "cpp": "cdal::ids::pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
+   "c": "CDAL_ID_pa_uiCommonScript_UIGamePlayControlCommon_StatGauge_RefreshValues_GaugeExplicitAlternate",
+   "kind": "code",
+   "area": "ui_callbacks",
+   "retired": false,
+   "description": "Second movabs r15, 0x20C49BA5E353F7CF instruction inside pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues (5997), at +0x7B8 on 3840 and 3850 and +0x7C4 on 3999. Runs on the alternate branch after call StatusComponent::GetValueByKey (283) using explicit key word ptr [r14+0x258], divides rcx by 1000, stores into [r14+0x230], and is followed by movzx r8d, word ptr [r14+0x258]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside RefreshValues (5997), find_in_func distinguishes the alternate movabs r15, 0x20C49BA5E353F7CF (after call 283 with [r14+0x258]) by the trailing movzx r8d, word ptr [r14+0x258] after storing [r14+0x230].",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 60 48 8B EA 4C 8B F1 48 85 D2 0F 84",
+     "ops": [
+      "find_in_func 49 BF CF F7 53 E3 A5 9B C4 20 49 8B C7 48 F7 E9 48 C1 FA 07 48 8B C2 48 C1 E8 3F 48 03 D0 48 69 C2 E8 03 00 00 49 89 86 30 02 00 00 48 8B 45 68 48 8B 48 20 45 0F B7 86 58 02 00 00",
+      "expect 49 BF CF F7 53 E3 A5 9B C4 20"
+     ]
+    },
+    {
+     "pattern": "49 BF CF F7 53 E3 A5 9B C4 20 49 8B C7 48 F7 E9 48 C1 FA 07 48 8B C2 48 C1 E8 3F 48 03 D0 48 69 C2 E8 03 00 00 49 89 86 30 02 00 00 48 8B 45 68 48 8B 48 20 45 0F B7 86 58 02 00 00",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x10BECD8",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x10BECD8",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x10DD4E4",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6381,
+   "name": "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate",
+   "cpp": "cdal::ids::UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate",
+   "c": "CDAL_ID_UIGamePlayControlRootStatusGauge_UpdateSpiritActionGauge_RefreshGate",
+   "kind": "code",
+   "area": "ui_callbacks",
+   "retired": false,
+   "description": "6-byte jb rel32 conditional jump (0F 82) inside UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge (6343) at +0x65 on all three checked builds. Immediately follows vcomiss xmm0, dword ptr [rax+8] (where rax = [rcx+0x378]) when test byte ptr [rcx+0x374], 4 is zero, gating the spirit action gauge refresh. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge (6343) at +0x65, find_in_func locates the jb rel32 immediately after vcomiss xmm0, dword ptr [rax+8].",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 48 89 6C 24 18 48 89 74 24 20 57 48 83 EC 40 C5 F8 29 74 24 30 C5 F8 28 F3 49 8B F0 48 8B DA 48 8B F9 48 85 D2 0F 84 ?? ?? ?? ?? 48 8B 42 68 4C 8B 48 20 41 80 B9 93 02 00 00 00 0F 85 ?? ?? ?? ?? 33 ED F6 81 74 03 00 00 04",
+     "ops": [
+      "find_in_func C5 FA 10 05 ?? ?? ?? ?? C5 F8 2F 40 08 0F 82",
+      "add 0xD",
+      "expect 0F 82"
+     ]
+    },
+    {
+     "pattern": "48 8B 81 78 03 00 00 C5 FA 10 05 ?? ?? ?? ?? C5 F8 2F 40 08 0F 82 ?? ?? ?? ?? 0F B7 91 40 02 00 00",
+     "ops": [
+      "add 0x14",
+      "expect 0F 82"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x1299C05",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x1299C05",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x12B9E55",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6382,
+   "name": "StatusComponent::ApplySpiritDelta_CostArguments",
+   "cpp": "cdal::ids::StatusComponent::ApplySpiritDelta_CostArguments",
+   "c": "CDAL_ID_StatusComponent_ApplySpiritDelta_CostArguments",
+   "kind": "code",
+   "area": "stats",
+   "retired": false,
+   "description": "mov rcx, rax instruction inside StatusComponent::ApplySpiritDelta (6342) at +0x2B on all three checked builds (6 bytes before StatusComponent::ApplySpiritDelta_Call, ID 16). Copies the StatEntry* returned by call StatusComponent::GetStatEntry (47) into rcx after mov r8, rbx and mov rdx, rsi, immediately before mov rbp, rax and call 16. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside StatusComponent::ApplySpiritDelta (6342) at +0x2B, find_in_func locates mov rcx, rax immediately after call 47, mov r8, rbx, mov rdx, rsi and 6 bytes before StatusComponent::ApplySpiritDelta_Call (16).",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 20 0F B7 FA 4C 89 CB 0F B7 D7 4C 89 C6",
+     "ops": [
+      "find_in_func 49 89 D8 48 89 F2 48 89 C1 48 89 C5 E8",
+      "add 6",
+      "expect 48 89 C1 48 89 C5 E8"
+     ]
+    },
+    {
+     "pattern": "0F B7 D7 4C 89 C6 E8 ?? ?? ?? ?? 49 89 D8 48 89 F2 48 89 C1 48 89 C5 E8 ?? ?? ?? ??",
+     "ops": [
+      "add 0x11",
+      "expect 48 89 C1 48 89 C5 E8"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0xB5142AB",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0xB9E1E2B",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0xB47F9EB",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6383,
+   "name": "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+   "cpp": "cdal::ids::pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+   "c": "CDAL_ID_pa_uiCommonScript_UIGamePlayControlRootStatusGauge_Slot36_MountedActor",
+   "kind": "code",
+   "area": "ui_callbacks",
+   "retired": false,
+   "description": "mov rcx, qword ptr [rsi+0x1E0] instruction inside pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x239 on all three checked builds. Runs directly after mov r13, qword ptr [rsp+0x48] on the mounted-actor branch, loading the mounted gauge child widget in rcx before writing dword ptr [r13+0x60] to [rcx+0xD0]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x239, find_in_func locates mov rcx, qword ptr [rsi+0x1E0] directly after mov r13, [rsp+0x48] and before mov eax, [r13+0x60].",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 78 FE FF FF 48 81 EC 50 02 00 00 C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 C5 78 29 48 88 C5 78 28 C1 48 8B F1",
+     "ops": [
+      "find_in_func 4C 8B 6C 24 48 48 8B 8E E0 01 00 00 41 8B 45 60",
+      "add 5",
+      "expect 48 8B 8E E0 01 00 00"
+     ]
+    },
+    {
+     "pattern": "80 7C 24 50 00 0F 84 ?? ?? ?? ?? 4C 8B 6C 24 48 48 8B 8E E0 01 00 00 41 8B 45 60",
+     "ops": [
+      "add 0x10",
+      "expect 48 8B 8E E0 01 00 00"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x12944A9",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x12944A9",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x12B4A79",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6384,
+   "name": "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+   "cpp": "cdal::ids::pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+   "c": "CDAL_ID_pa_uiCommonScript_UIGamePlayControlRootStatusGauge_Slot36_VehicleInfo",
+   "kind": "code",
+   "area": "ui_callbacks",
+   "retired": false,
+   "description": "mov eax, dword ptr [rcx+0x40] instruction inside pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x2A1 on all three checked builds. Reads the vehicle-info field at [rcx+0x40] right after looking up the entry through VehicleInfoManager::sInstance (4254) (with fallback cmovne rcx, rax), before comparing eax against vehicle category constants. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x2A1, find_in_func locates mov eax, dword ptr [rcx+0x40] immediately after the VehicleInfoManager::sInstance (4254) lookup and cmovne rcx, rax.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 78 FE FF FF 48 81 EC 50 02 00 00 C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 C5 78 29 48 88 C5 78 28 C1 48 8B F1",
+     "ops": [
+      "find_in_func 0F B7 10 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 8B 41 40 39 05 ?? ?? ?? ?? 0F 84",
+      "add 0x1D",
+      "expect 8B 41 40"
+     ]
+    },
+    {
+     "pattern": "0F B7 10 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 8B 41 40 39 05 ?? ?? ?? ?? 0F 84",
+     "ops": [
+      "add 0x1D",
+      "expect 8B 41 40"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x1294511",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x1294511",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x12B4AE1",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6385,
+   "name": "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+   "cpp": "cdal::ids::pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+   "c": "CDAL_ID_pa_uiCommonScript_UIGamePlayControlRootStatusGauge_Slot36_UnriddenActor",
+   "kind": "code",
+   "area": "ui_callbacks",
+   "retired": false,
+   "description": "cmp dword ptr [rsi+0x300], 0 instruction inside pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x53D on all three checked builds. Entry target of the unridden-actor branch right after the cleanup calls to pa::UIBaseScriptObject::Slot5 (2791) and xor r14d, r14d; jmp. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x53D, find_in_func locates cmp dword ptr [rsi+0x300], 0 immediately after the unridden cleanup branch (calling ID 2791).",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 78 FE FF FF 48 81 EC 50 02 00 00 C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 C5 78 29 48 88 C5 78 28 C1 48 8B F1",
+     "ops": [
+      "find_in_func 45 33 F6 E9 ?? ?? ?? ?? 83 BE 00 03 00 00 00 74 47",
+      "add 8",
+      "expect 83 BE 00 03 00 00 00 74"
+     ]
+    },
+    {
+     "pattern": "45 33 F6 E9 ?? ?? ?? ?? 83 BE 00 03 00 00 00 74 47 44 89 B6 00 03 00 00",
+     "ops": [
+      "add 8",
+      "expect 83 BE 00 03 00 00 00 74"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x12947AD",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x12947AD",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x12B4D7D",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6386,
+   "name": "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_GaugeActionCall",
+   "cpp": "cdal::ids::pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_GaugeActionCall",
+   "c": "CDAL_ID_pa_uiCommonScript_UIGamePlayControlRootStatusGauge_Slot36_GaugeActionCall",
+   "kind": "code",
+   "area": "ui_callbacks",
+   "retired": false,
+   "description": "5-byte call rel32 instruction (E8) inside pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x64C on all three checked builds, invoking UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge (6343). Called with rcx=rsi, rdx=r15, r8=r13, and xmm3=xmm8. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x64C, find_in_func locates the call rel32 targeting UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge (6343) with rcx=rsi, rdx=r15, r8=r13, xmm3=xmm8.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 78 FE FF FF 48 81 EC 50 02 00 00 C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 C5 78 29 48 88 C5 78 28 C1 48 8B F1",
+     "ops": [
+      "find_in_func 48 8D 3D ?? ?? ?? ?? C4 C1 78 28 D8 4D 8B C5 49 8B D7 48 8B CE E8",
+      "add 0x15",
+      "expect E8"
+     ]
+    },
+    {
+     "pattern": "48 8D 3D ?? ?? ?? ?? C4 C1 78 28 D8 4D 8B C5 49 8B D7 48 8B CE E8 ?? ?? ?? ?? C4 C1 78 28 D8 4D 8B C5",
+     "ops": [
+      "add 0x15",
+      "expect E8"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x12948BC",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x12948BC",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x12B4E8C",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6387,
+   "name": "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_BreathGaugeSample",
+   "cpp": "cdal::ids::pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_BreathGaugeSample",
+   "c": "CDAL_ID_pa_uiCommonScript_UIGamePlayControlRootStatusGauge_Slot36_BreathGaugeSample",
+   "kind": "code",
+   "area": "ui_callbacks",
+   "retired": false,
+   "description": "mov rax, qword ptr [rsi+0x1B0] instruction inside pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x884 on all three checked builds. Runs on the true branch after call UiStatusGauge::SyncStatValue (6162), test al, al, and je, loading the breath-gauge child widget in rax before converting cached qword fields [rax+0xE8] and [rax+0xF0] to floats. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside UIGamePlayControlRootStatusGauge::Slot36 (5502) at +0x884, find_in_func locates mov rax, qword ptr [rsi+0x1B0] right after call UiStatusGauge::SyncStatValue (6162) and before converting [rax+0xE8] to float.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 58 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 78 FE FF FF 48 81 EC 50 02 00 00 C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 C5 78 29 48 88 C5 78 28 C1 48 8B F1",
+     "ops": [
+      "find_in_func 48 8B 86 B0 01 00 00 C5 F8 57 C0 C4 E1 FA 2A 80 E8 00 00 00",
+      "expect 48 8B 86 B0 01 00 00"
+     ]
+    },
+    {
+     "pattern": "48 8B D3 49 8B C8 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 48 8B 86 B0 01 00 00 C5 F8 57 C0 C4 E1 FA 2A 80 E8 00 00 00",
+     "ops": [
+      "add 0x13",
+      "expect 48 8B 86 B0 01 00 00"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x1294AF4",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x1294AF4",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x12B50C4",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6388,
+   "name": "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
+   "cpp": "cdal::ids::StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
+   "c": "CDAL_ID_StatusComponent_ApplySkillOwnerAndDriverResources_OwnerCall",
+   "kind": "code",
+   "area": "stamina_mapping",
+   "retired": false,
+   "description": "5-byte call rel32 instruction (E8) inside StatusComponent::ApplySkillOwnerAndDriverResources (6346) at +0x7D on all three checked builds, invoking StatusComponent::ApplySkillResources (670) for the skill-owner resource list (r8 = SkillInfo + 0xA0, rcx = rbx StatusComponent*, rdx = rdi skill selector pointer, r9d = zero-extended r14b apply flag). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside StatusComponent::ApplySkillOwnerAndDriverResources (6346) at +0x7D, find_in_func locates add r8, 0xA0 followed by the first call StatusComponent::ApplySkillResources (670).",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 48 89 74 24 18 48 89 7C 24 20 48 89 54 24 10 55 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 45 0F B6 F1 49 8B F8",
+     "ops": [
+      "find_in_func 49 81 C0 A0 00 00 00 45 0F B6 CE 48 8B D7 48 8B CB E8",
+      "add 0x11",
+      "expect E8"
+     ]
+    },
+    {
+     "pattern": "49 81 C0 A0 00 00 00 45 0F B6 CE 48 8B D7 48 8B CB E8 ?? ?? ?? ?? 0F B7 17",
+     "ops": [
+      "add 0x11",
+      "expect E8"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x30515FD",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x305150D",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x306E4CD",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6389,
+   "name": "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall",
+   "cpp": "cdal::ids::StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall",
+   "c": "CDAL_ID_StatusComponent_ApplySkillOwnerAndDriverResources_DriverCall",
+   "kind": "code",
+   "area": "stamina_mapping",
+   "retired": false,
+   "description": "5-byte call rel32 instruction (E8) inside StatusComponent::ApplySkillOwnerAndDriverResources (6346) at +0x16F on all three checked builds, invoking StatusComponent::ApplySkillResources (670) for the driver resource list (r8 = SkillInfo + 0xC0, rcx = rbx StatusComponent*, rdx = rdi skill selector pointer, r9d = zero-extended r14b apply flag). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside StatusComponent::ApplySkillOwnerAndDriverResources (6346) at +0x16F, find_in_func locates add r8, 0xC0 followed by the second call StatusComponent::ApplySkillResources (670).",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 48 89 74 24 18 48 89 7C 24 20 48 89 54 24 10 55 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 45 0F B6 F1 49 8B F8",
+     "ops": [
+      "find_in_func 49 81 C0 C0 00 00 00 45 0F B6 CE 48 8B D7 48 8B CB E8",
+      "add 0x11",
+      "expect E8"
+     ]
+    },
+    {
+     "pattern": "49 81 C0 C0 00 00 00 45 0F B6 CE 48 8B D7 48 8B CB E8 ?? ?? ?? ?? 90 4C 89 65 B8",
+     "ops": [
+      "add 0x11",
+      "expect E8"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0x30516EF",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0x30515FF",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0x306E5BF",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6390,
+   "name": "TrocTrRideOffByServerAck::Receive_RideOffCall",
+   "cpp": "cdal::ids::TrocTrRideOffByServerAck::Receive_RideOffCall",
+   "c": "CDAL_ID_TrocTrRideOffByServerAck_Receive_RideOffCall",
+   "kind": "code",
+   "area": "system_depth",
+   "retired": false,
+   "description": "5-byte call rel32 instruction (E8) inside TrocTrRideOffByServerAck::Receive (6158) at +0x3F7 on all three checked builds (calling 0x254EE80 on 3840, 0x254ED70 on 3850, 0x256ABC0 on 3999), right before lea rbx, [rip+disp32] loading pa::ScopeAttacherBase::vftable (6061) and mov dword ptr [rdi], r15d. Arguments before the call: rcx=[rbp-0x18], rdx=rsi, r8=[rbp-0x78], r9d=0, byte ptr [rsp+0x20]=byte ptr [rbp-0x80]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Player Status Modifier (Updated)"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside TrocTrRideOffByServerAck::Receive (6158) at +0x3F7, find_in_func locates the call rel32 immediately preceding lea rbx, [pa::ScopeAttacherBase::vftable] (6061) and mov dword ptr [rdi], r15d.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 B0 48 81 EC 60 01 00 00 49 8B D8 48 8B FA 48 8B F1 45 33 FF 44 89 7D C0",
+     "ops": [
+      "find_in_func 4C 8D 45 88 48 8B D6 48 8D 4D E8 E8 ?? ?? ?? ?? 48 8D 1D",
+      "add 0xB",
+      "expect E8"
+     ]
+    },
+    {
+     "pattern": "45 33 C9 4C 8D 45 88 48 8B D6 48 8D 4D E8 E8 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ?? 44 89 3F",
+     "ops": [
+      "add 0xE",
+      "expect E8"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0xCF4F67",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0xCF4F67",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0xD14F17",
      "status": "resolved"
     }
    }

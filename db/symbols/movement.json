@@ -258,6 +258,34 @@
         ],
         "agreed_runs": 2
       }
+    },
+    {
+      "id": 6345,
+      "name": "Actor::IsGrounded",
+      "kind": "function",
+      "description": "Win64 leaf function entry (no .pdata entry): tests whether an actor is grounded/supported. RCX is Actor* this; dereferences [[[[[RCX+0x68]+0x40]+0xC8]+0x60]+0xD8] and [parent+0x140], checking movement/grounding state flags (1.0.0.3840/1.0.0.3850: +0x10A0/+0x1080/+0x10A1/+0x470/+0x2FE; 1.0.0.3999: +0x10C8/+0x10A8/+0x10C9/+0x460/+0x2FE) and returning bool AL (1 if grounded, 0 otherwise). Signature avoids func_start/find_in_func because this leaf function has no .pdata entry. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B 41 68 48 8B 48 40 48 8B 81 C8 00 00 00 48 8B 48 60 48 8B 81 D8 00 00 00 80 B8 ?? ?? 00 00 00 74 09 83 B8 ?? ?? 00 00 FF 75 25 80 B8 ?? ?? 00 00 00 75 19 48 8B 81 40 01 00 00 80 B8 ?? ?? 00 00 01 74 0C 80 B8 FE 02 00 00 00 74 03 32 C0 C3 B0 01 C3",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Full 84-byte leaf function (no .pdata entry) walking the actor movement-controller pointer chain and returning AL 1/0 after testing the grounding flags.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

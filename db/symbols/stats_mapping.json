@@ -1075,6 +1075,82 @@
         ],
         "agreed_runs": 2
       }
+    },
+    {
+      "id": 6373,
+      "name": "StatEntry::SetCurrentBody_BoundedWrite",
+      "kind": "code",
+      "description": "cmp qword ptr [rdi+0x30], 0 instruction inside StatEntry::SetCurrentBody (1001) at +0x43 on all three checked builds. Entered right after clamping the new value in rbx against [rdi+0x18]+[rdi+0x20] and [rdi+0x28] (with rsi pointing to [rdi+0x18]), and followed by je into the split .pdata tail chunk holding StatEntry::SetCurrentBody_TailStore (2317). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "66 44 89 4C 24 20 48 89 54 24 10 53 55 56 57 41 56 48 83 EC 40 4C 8D 71 18 48 89 CF 48 8B 49 20",
+          "ops": [
+            "find_in_func 48 89 C3 48 8D 77 18 48 83 7F 30 00 0F 84",
+            "add 7",
+            "expect 48 83 7F 30 00 0F 84"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: cmp qword ptr [rdi+0x30], 0 at +0x43 of StatEntry::SetCurrentBody (1001)"
+        },
+        {
+          "pattern": "48 8B 47 28 48 39 C3 7D 07 48 89 C3 48 8D 77 18 48 83 7F 30 00 0F 84 ?? ?? ?? ?? 80 7F 52 00",
+          "ops": [
+            "add 0x10",
+            "expect 48 83 7F 30 00 0F 84"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for StatEntry::SetCurrentBody_BoundedWrite"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside StatEntry::SetCurrentBody (1001) at +0x43, find_in_func locates cmp qword ptr [rdi+0x30], 0 immediately after the lower-bound clamp and lea rsi, [rdi+0x18].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6374,
+      "name": "StatEntry::SetCurrentBody_BeforeBoundedStore",
+      "kind": "code",
+      "description": "movzx eax, word ptr [rsp+0x88] instruction in the split .pdata tail chunk of StatEntry::SetCurrentBody (1001), at +0x20 in the split chunk (+0xE3 on 3840, +0x11D on 3850, +0x11F on 3999 from primary entry) and +0x11 after StatEntry::SetCurrentBody_TailStore (2317). Loads the 16-bit remainder from the stack right before storing it to word ptr [rdi+0x50] and the clamped value rbx to qword ptr [rdi+8]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "31 C0 48 89 D9 48 2B 0E 48 39 1E 48 0F 4E C1 48 89 47 20",
+          "ops": [
+            "add 0x20",
+            "expect 0F B7 84 24 88 00 00 00 66 89 47 50"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: split .pdata tail chunk entry of StatEntry::SetCurrentBody (1001) +0x20 to movzx eax, word ptr [rsp+0x88]"
+        },
+        {
+          "pattern": "0F B7 84 24 88 00 00 00 66 89 47 50 48 89 5F 08 48 83 C4 40 41 5E 5F 5E 5D 5B C3",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: second local fallback byte pattern starting at movzx eax, word ptr [rsp+0x88] through ret"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "In the split .pdata tail chunk of StatEntry::SetCurrentBody (1001) targeted by 6373, +0x20 from the chunk start (past 2317) lands on movzx eax, word ptr [rsp+0x88] directly before mov word ptr [rdi+0x50], ax and mov [rdi+8], rbx.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

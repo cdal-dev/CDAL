@@ -107,6 +107,669 @@
         }
       ],
       "game_code": {"signature": 1, "how": "Primary pa::gameClientScript::RemoteCatchFunctions slots 1 and 2 both call the same function and test AL, passing the actor in RDX, the state selector in R8B, the descriptor in R9 and a fifth stack argument. The callee acquires a read scope, looks up the indexed state through the actor?s remote-catch component, copies packed positions and compares position differences against shared float thresholds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+    },
+    {
+      "id": 6327,
+      "name": "pa::ClientRemoteCatchActorComponent::vftable",
+      "kind": "vtable",
+      "description": "Primary virtual method table of pa::ClientRemoteCatchActorComponent (55 virtual slots on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; RTTI .?AVClientRemoteCatchActorComponent@pa@@ present on 1.0.0.3840 and 1.0.0.3850, stripped on 1.0.0.3999). Slot 33 (+0x108) is ID 5836, slot 40 (+0x140) is ID 5924, slot 43 (+0x158) is ID 5926, and slot 46 (+0x170) is ClientRemoteCatchActorComponent::CommitAnchor (6333). Stored at [this] in the constructor and destructor. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 AB D8 00 00 00 48 89 AB E0 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 03 48 89 AB 10 01 00 00 48 89 AB 18 01 00 00",
+          "ops": [
+            "add 0xE",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: constructor vptr store (lea rax,[rip+...]; mov [rbx],rax)"
+        },
+        {
+          "pattern": "48 89 CF 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 99 80 0D 00 00",
+          "ops": [
+            "add 3",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: destructor vptr store (lea rax,[rip+...]; mov [rcx],rax)"
+        },
+        {
+          "pattern": "rtti .?AVClientRemoteCatchActorComponent@pa@@",
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850 (RTTI present on earlier builds, stripped on 1.0.0.3999)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Constructor vptr store (lea rax,[rip+...]; mov [rbx],rax at 3850 0x90E2560, 3999 0x8CD0D70) and destructor vptr store (mov [rcx],rax at 3850 0x90E37E7, 3999 0x8CD18D7); verified vtable slots 33 (5836), 40 (5924) and 43 (5926) on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6328,
+      "name": "ClientRemoteCatchActorComponent::NativePathFlag",
+      "kind": "data",
+      "description": "Global boolean byte flag (+0x38 value field of a pa::GlobalVariableBool object registered with hash 0x5DABE7D6) tested right before ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch (5755) inside ClientRemoteCatchActorComponent::UpdateIndexedSlot (5843). When 0, the je at 5755 skips the native path block. Safe write conditions, thread synchronization and broader gameplay effects are not established; no in-game validation. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "44 0F B6 C6 C5 F8 28 CE 48 8B CF E8 ?? ?? ?? ?? 49 BC 00 00 00 00 00 00 00 80 40 FE C6 40 80 FE 02",
+          "ops": [
+            "add 0xB",
+            "expect E8",
+            "call",
+            "find_in_func 80 3D ?? ?? ?? ?? 00 0F 84 ?? ?? ?? ?? 48 8B 46 78 48 85 C0",
+            "rip 2 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: cmp byte ptr [rip+...], 0 inside UpdateIndexedSlot (5843) right before 5755"
+        },
+        {
+          "pattern": "44 0F B6 C6 C5 F8 28 CE 48 8B CF E8 ?? ?? ?? ?? 49 BC 00 00 00 00 00 00 00 80 40 FE C6 40 80 FE 02",
+          "ops": [
+            "add 0xB",
+            "expect E8",
+            "call",
+            "add 0x32F",
+            "expect 80 3D ?? ?? ?? ?? 00 0F 84",
+            "rip 2 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: non-0.8 fallback without find_in_func via UpdateIndexedSlot (5843) +0x32F"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside ClientRemoteCatchActorComponent::UpdateIndexedSlot (5843), the cmp byte ptr [rip+...], 0 instruction immediately preceding ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch (5755); also matches the +0x38 field of the GlobalVariable initialized with hash 0x5DABE7D6.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6329,
+      "name": "pa::GlobalVariableFloat::Instance_8A220E76",
+      "kind": "data",
+      "description": "Address of a static pa::GlobalVariableFloat object (object start +0x0 where the vftable pointer is stored, matching the ID 6006 convention). Registered by a static initializer (3840/3850 0x9AA4E, 3999 0x9B00E) that passes the 32-bit name hash 0x8A220E76 in r8d and sets the default float value 256.0f at +0x38 and +0x3C. Not established: variable name, full reader/writer semantics, thread rules; no in-game validation. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "41 B8 76 0E 22 8A 48 8D 0D ?? ?? ?? ??",
+          "ops": [
+            "rip 9 13"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: static initializer mov r8d, 0x8A220E76; lea rcx, [object]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Static initializer passes unique hash 0x8A220E76 in r8d directly before lea rcx, [object] and initializes +0x38 and +0x3C to 256.0f; rip 9 13 resolves the object start.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6330,
+      "name": "pa::GlobalVariableFloat::Instance_6DCE9B68",
+      "kind": "data",
+      "description": "Address of a static pa::GlobalVariableFloat object (object start +0x0 where the vftable pointer is stored, matching the ID 6006 convention). Registered by a static initializer (3840 0x82C69BE, 3850 0x84163CE, 3999 0x802D7CE) that passes the 32-bit name hash 0x6DCE9B68 in r8d and sets the default float value 20.0f at +0x38 and +0x3C. Not established: variable name, full reader/writer semantics, thread rules; no in-game validation. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "41 B8 68 9B CE 6D 48 8D 0D ?? ?? ?? ??",
+          "ops": [
+            "rip 9 13"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: static initializer mov r8d, 0x6DCE9B68; lea rcx, [object]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Static initializer passes unique hash 0x6DCE9B68 in r8d directly before lea rcx, [object] and initializes +0x38 and +0x3C to 20.0f; rip 9 13 resolves the object start.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6331,
+      "name": "pa::GlobalVariableFloat::Instance_2B0F7180",
+      "kind": "data",
+      "description": "Address of a static pa::GlobalVariableFloat object (object start +0x0 where the vftable pointer is stored, matching the ID 6006 convention). Registered by a static initializer (3840 0x83173DE, 3850 0x846350E, 3999 0x8080D7E) that passes the 32-bit name hash 0x2B0F7180 in r8d and sets the default float value 40.0f at +0x38 and +0x3C. Not established: variable name, full reader/writer semantics, thread rules; no in-game validation. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "41 B8 80 71 0F 2B 48 8D 0D ?? ?? ?? ??",
+          "ops": [
+            "rip 9 13"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: static initializer mov r8d, 0x2B0F7180; lea rcx, [object]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Static initializer passes unique hash 0x2B0F7180 in r8d directly before lea rcx, [object] and initializes +0x38 and +0x3C to 40.0f; rip 9 13 resolves the object start.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6332,
+      "name": "ClientRemoteCatchActorComponent::SurfaceCommit",
+      "kind": "function",
+      "description": "Function start. Called only from IndexedFadeState::AdvanceExternalFade (1293) at +0x198. ABI: void fn(void* component rcx, uint8_t index_or_flag dl, void* descriptor r8). Full body comparison on 1.0.0.3840 (5516 B), 1.0.0.3850 (5516 B) and 1.0.0.3999 (5480 B) confirms the Win64 entry ABI (rcx, dl, r8, void return) is unchanged across all three builds; the -36 B size difference on 1.0.0.3999 is inside the dl==7 branch where an internal flag check simplifies to cmp word ptr [rcx+0x2EC], 0xFFFF alongside shifted subobject offsets (+0x4A8/+0x4B0/+0x2BE). Internally acquires read scopes, reads transform and surface state, calls ClientRemoteCatchActorComponent::CommitAnchor (6333), and invokes slot 42 (+0x1A8) on the component. Threading, descriptor layout and ownership are not fully established; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "4C 8D 45 90 41 0F B6 D7 48 8B CB E8 ?? ?? ?? ?? EB 0C 41 0F B6 D7 48 8B CB E8",
+          "ops": [
+            "add 0xB",
+            "expect E8",
+            "rip 1 5",
+            "expect 48 8B C4 48 89 58 08 48 89 70 18 88 50 10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call site at +0x198 of IndexedFadeState::AdvanceExternalFade (1293)"
+        },
+        {
+          "pattern": "48 8B C4 48 89 58 08 48 89 70 18 88 50 10 57 41 54 41 55 41 56 41 57 48 81 EC 20 04 00 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: unique function prologue"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The unique call at IndexedFadeState::AdvanceExternalFade (1293) +0x198 passes component in rcx, byte flag/index in dl and descriptor in r8; prologue bytes verified identical across 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6333,
+      "name": "ClientRemoteCatchActorComponent::CommitAnchor",
+      "kind": "function",
+      "description": "Function start, slot 46 (+0x170) of pa::ClientRemoteCatchActorComponent::vftable (6327), and called directly from 9 sites including SurfaceCommit (6332). ABI: uint8_t fn(void* component rcx, uint8_t index_or_flag dl, void* out_transform r8). Copies a stack transform descriptor, calls an internal anchor helper (passing rcx, dl and local descriptor), unpacks packed coordinates, writes 0x28 bytes to [r8] and returns the helper's low byte in AL. Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999 (240 B identical body shape); no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 AB D8 00 00 00 48 89 AB E0 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 03 48 89 AB 10 01 00 00 48 89 AB 18 01 00 00",
+          "ops": [
+            "add 0xE",
+            "rip 3 7",
+            "ptr 0x170",
+            "expect 40 53 48 81 EC 90 00 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: slot 46 (+0x170) of pa::ClientRemoteCatchActorComponent::vftable (6327)"
+        },
+        {
+          "pattern": "40 53 48 81 EC 90 00 00 00 C5 FB 10 05 ?? ?? ?? ?? 8B 05 ?? ?? ?? ?? 49 8B D8",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: unique function prologue"
+        },
+        {
+          "pattern": "rtti .?AVClientRemoteCatchActorComponent@pa@@",
+          "ops": [
+            "ptr 0x170",
+            "expect 40 53 48 81 EC 90 00 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850 (RTTI slot 46)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Slot 46 (+0x170) of pa::ClientRemoteCatchActorComponent::vftable (6327), confirmed from constructor vptr store across 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999, with expect on the 9-byte prologue.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6334,
+      "name": "ClientRemoteCatchActorComponent::ResetCatchState",
+      "kind": "function",
+      "description": "Function start. Called from 5 sites including slot 4 (+0x20) of pa::ClientRemoteCatchActorComponent::vftable (6327) with rcx = component. ABI: void fn(void* component rcx). Resets catch-state fields at component+0xF0..+0x15C (sets byte +0xF0 = 3, zeroes dword +0xF4 and xmm +0xF8, sets qword +0x108 = -1, sets default floats/vectors at +0x110..+0x15C and byte +0x140 = 2). Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999 (205 B identical body shape); no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 AB D8 00 00 00 48 89 AB E0 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 03 48 89 AB 10 01 00 00 48 89 AB 18 01 00 00",
+          "ops": [
+            "add 0xE",
+            "rip 3 7",
+            "ptr 0x20",
+            "find_in_func 48 8B CB E8 ?? ?? ?? ?? B9 90 00 00 00 E8",
+            "add 3",
+            "expect E8",
+            "rip 1 5",
+            "expect 48 83 EC 28 C6 81 F0 00 00 00 03"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call from slot 4 (+0x20) of pa::ClientRemoteCatchActorComponent::vftable (6327)"
+        },
+        {
+          "pattern": "48 83 EC 28 C6 81 F0 00 00 00 03 33 D2 89 91 F4 00 00 00 48 C7 81 08 01 00 00 FF FF FF FF",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: unique function prologue (non-0.8 fallback without find_in_func)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Slot 4 (+0x20) of pa::ClientRemoteCatchActorComponent::vftable (6327) passes component in rcx to this function immediately before allocating 0x90 bytes; checked on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6335,
+      "name": "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
+      "kind": "function",
+      "description": "Function start. Called from 2 native remote-catch routines (3840/3850 0x6AAD40+0x15F9 and 0x6ACA10+0x8C6; 3999 0x6C3D90+0x1603 and 0x6C5A70+0x8C6). ABI: void* fn(void* out rcx, const void* weak_ref rdx, const uint64_t* id_ptr r8, const void* src_obj r9, const uint32_t* key_ptr stack28, const float* vec3 stack30, uint64_t unused_stack38, const float* quat4 stack40), returning out in RAX. Writes a 0x4C-byte resolved world-target record (valid byte +0, dword +4, vec +8, qword +0x18, dword +0x20, vec/pos +0x24..+0x38, normalized quat +0x3C). Checked offline on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999 (2152 B identical body shape); no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 08 48 89 70 18 48 89 78 20 48 89 50 10 55 41 54 41 55 41 56 41 57 48 8D A8 18 FF FF FF 48 81 EC C0 01 00 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: unique function prologue"
+        },
+        {
+          "pattern": "4C 8B 4D D0 4C 8D 45 D8 48 8D 55 E0 48 8D 4D 00 E8 ?? ?? ?? ?? 44 0F B6 30",
+          "ops": [
+            "add 0x10",
+            "expect E8",
+            "rip 1 5",
+            "expect 48 8B C4 48 89 58 08 48 89 70 18"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call site in remote-catch caller"
+        }
+      ],
+      "game_code": {
+        "signature": 1,
+        "how": "Called directly at 3850 0x6AD2D6 (3999 0x6C6336) with out-pointer in rcx, weak reference in rdx, qword pointer in r8, source object in r9 and stack arguments; returns out in rax after writing the 0x4C-byte resolved target record.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6364,
+      "name": "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside IndexedFadeState::AdvanceExternalFade (1293) at +0x198 on all three checked builds, invoking ClientRemoteCatchActorComponent::SurfaceCommit (6332). Immediately before the call, rcx receives rbx (component), edx receives zero-extended r15b (index or flag), and r8 receives [rbp-0x70] (descriptor). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 20 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 F8 FE FF FF 48 81 EC D0 01 00 00 C5 F8 29 70 B8",
+          "ops": [
+            "find_in_func 4C 8D 45 90 41 0F B6 D7 48 8B CB E8 ?? ?? ?? ?? EB 0C",
+            "add 0xB",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call to ClientRemoteCatchActorComponent::SurfaceCommit (6332) inside IndexedFadeState::AdvanceExternalFade (1293)"
+        },
+        {
+          "pattern": "4C 8D 45 90 41 0F B6 D7 48 8B CB E8 ?? ?? ?? ?? EB 0C 41 0F B6 D7 48 8B CB E8",
+          "ops": [
+            "add 0xB",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func at +0x198 of IndexedFadeState::AdvanceExternalFade (1293)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside IndexedFadeState::AdvanceExternalFade (1293) at +0x198, find_in_func locates the unique call site targeting ClientRemoteCatchActorComponent::SurfaceCommit (6332) with rcx=rbx, dl=r15b, and r8=[rbp-0x70].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6365,
+      "name": "RemoteCatchFunctions::ClampA_DistanceLimit",
+      "kind": "code",
+      "description": "vminss xmm1, xmm0, dword ptr [rip+disp32] instruction inside a ~3139-byte RemoteCatchFunctions helper (called by RemoteCatchFunctions primary vtable slot 1) at +0x543 on all three checked builds. Reads the 20.0f float field at pa::GlobalVariableFloat::Instance_6DCE9B68 (6330) + 0x38 to clamp the computed distance in xmm0, followed by vmaxss into xmm6 and a secondary [rdi+0x18] clamp block. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 20 C5 FA 11 48 10 48 89 48 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 A8 FC FF FF 48 81 EC 20 04 00 00",
+          "ops": [
+            "find_in_func C5 FA 51 C0 EB 05 E8 ?? ?? ?? ?? C5 FA 5D 0D ?? ?? ?? ?? C5 FA 10 05 ?? ?? ?? ?? C5 FA 5F F1 C5 FA 10 4F 18",
+            "add 0xB",
+            "expect C5 FA 5D 0D ?? ?? ?? ?? C5 FA 10 05"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: vminss loading 6330+0x38 (20.0f) inside the RemoteCatchFunctions ClampA helper"
+        },
+        {
+          "pattern": "C5 E0 57 DB C5 F8 2E D8 77 06 C5 FA 51 C0 EB 05 E8 ?? ?? ?? ?? C5 FA 5D 0D ?? ?? ?? ?? C5 FA 10 05 ?? ?? ?? ?? C5 FA 5F F1 C5 FA 10 4F 18",
+          "ops": [
+            "add 0x15",
+            "expect C5 FA 5D 0D ?? ?? ?? ?? C5 FA 10 05"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for RemoteCatchFunctions::ClampA_DistanceLimit"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the enclosing 3139-byte RemoteCatchFunctions clamp helper called by RemoteCatchFunctions slot 1, find_in_func locates vminss xmm1, xmm0, [rip+disp32] targeting pa::GlobalVariableFloat::Instance_6DCE9B68 (6330) + 0x38 right before the [rdi+0x18] clamp.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6366,
+      "name": "RemoteCatchFunctions::ClampB_DistanceLimit",
+      "kind": "code",
+      "description": "vminss xmm1, xmm0, dword ptr [rip+disp32] instruction in a split .pdata tail chunk (+0x269 in the split chunk, +0x4B3 from primary entry) of a RemoteCatchFunctions helper called by RemoteCatchFunctions slot 1. Reads pa::GlobalVariableFloat::Instance_6DCE9B68 (6330) + 0x38 (20.0f) right after vsqrtss xmm0, xmm3, xmm3 and the negative-domain fallback call, immediately before vmaxss into xmm6 and the [rbx+0x18] clamp block. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "C5 EA 58 D9 C5 F8 57 C0 C5 F8 2E C3 77 06 C5 E2 51 C3 EB 09 C5 F8 28 C3 E8 ?? ?? ?? ?? C5 FA 5D 0D ?? ?? ?? ??",
+          "ops": [
+            "add 0x1D",
+            "expect C5 FA 5D 0D ?? ?? ?? ?? C5 FA 10 05"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local masked sequence inside the split .pdata chunk preceding vminss loading 6330+0x38 (20.0f)"
+        },
+        {
+          "pattern": "C5 FA 5D 0D ?? ?? ?? ?? C5 FA 10 05 ?? ?? ?? ?? C5 FA 5F F1 C5 FA 10 4B 18 C5 F2 5D 15 ?? ?? ?? ?? C5 FA 10 05 ?? ?? ?? ?? C5 CA 59 4C 24 30",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: second local fallback byte pattern starting at vminss through the [rbx+0x18] clamp"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the split .pdata chunk of the RemoteCatchFunctions ClampB helper called by RemoteCatchFunctions slot 1, the local sequence from vaddss/vsqrtss lands at +0x1D on vminss xmm1, xmm0, [rip+disp32] reading pa::GlobalVariableFloat::Instance_6DCE9B68 (6330) + 0x38.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6367,
+      "name": "RemoteCatchFunctions::BuildCatchQuery_RangeLoad",
+      "kind": "code",
+      "description": "vmovss xmm6, dword ptr [rip+disp32] instruction inside a ~3231-byte RemoteCatchFunctions query-building helper (sole caller: RemoteCatchFunctions primary vtable slot 10) at +0x69 on all three checked builds. Loads the 256.0f float at pa::GlobalVariableFloat::Instance_8A220E76 (6329) + 0x38 into xmm6 directly after mov r12, r9; mov r13, r8; mov rdi, rdx and before mov r15, qword ptr [rbp+0x7A0]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 48 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 88 F8 FF FF 48 81 EC 38 08 00 00 C5 F8 29 70 A8",
+          "ops": [
+            "find_in_func 4D 8B E1 4D 8B E8 48 8B FA C5 FA 10 35 ?? ?? ?? ?? 4C 8B BD A0 07 00 00",
+            "add 9",
+            "expect C5 FA 10 35 ?? ?? ?? ?? 4C 8B BD A0 07 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: vmovss xmm6, [rip+disp32] loading 6329+0x38 (256.0f) at +0x69 of the RemoteCatchFunctions slot-10 callee"
+        },
+        {
+          "pattern": "4D 8B E1 4D 8B E8 48 8B FA C5 FA 10 35 ?? ?? ?? ?? 4C 8B BD A0 07 00 00 C4 C1 7B 10 00 C4 C1 7B 11 47 18",
+          "ops": [
+            "add 9",
+            "expect C5 FA 10 35 ?? ?? ?? ?? 4C 8B BD A0 07 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for RemoteCatchFunctions::BuildCatchQuery_RangeLoad"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the sole callee of RemoteCatchFunctions primary vtable slot 10, find_in_func locates vmovss xmm6, [rip+disp32] at +0x69 loading pa::GlobalVariableFloat::Instance_8A220E76 (6329) + 0x38 right before mov r15, [rbp+0x7A0].",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6369,
+      "name": "IndexedFadeState::AdvanceExternalFade_ReelClockStore",
+      "kind": "code",
+      "description": "vmovss dword ptr [r14+rcx+0xB30], xmm0 instruction inside IndexedFadeState::AdvanceExternalFade (1293) at +0x6F on all three checked builds (+0xA after IndexedFadeState::AdvanceExternalFade_FadeAdd, ID 2155). Stores the incremented reel-clock float in xmm0 back to the indexed slot (r14 = sign-extended index * 0x1A0, rcx = component). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 20 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 F8 FE FF FF 48 81 EC D0 01 00 00 C5 F8 29 70 B8",
+          "ops": [
+            "find_in_func C4 C1 72 58 84 0E 30 0B 00 00 C4 C1 7A 11 84 0E 30 0B 00 00",
+            "add 0xA",
+            "expect C4 C1 7A 11 84 0E 30 0B 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: vmovss [r14+rcx+0xB30], xmm0 inside IndexedFadeState::AdvanceExternalFade (1293) right after 2155"
+        },
+        {
+          "pattern": "4C 69 F7 A0 01 00 00 C4 C1 72 58 84 0E 30 0B 00 00 C4 C1 7A 11 84 0E 30 0B 00 00 C4 C1 7A 10 8C 0E 34 0B 00 00",
+          "ops": [
+            "add 0x11",
+            "expect C4 C1 7A 11 84 0E 30 0B 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for IndexedFadeState::AdvanceExternalFade_ReelClockStore"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside IndexedFadeState::AdvanceExternalFade (1293) at +0x6F, find_in_func locates the vaddss/vmovss pair at [r14+rcx+0xB30] immediately following ID 2155.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6370,
+      "name": "IndexedFadeState::AdvanceFade_PropellClockStore",
+      "kind": "code",
+      "description": "vmovss dword ptr [rdi+rcx+0xB30], xmm0 instruction inside the fade-advance helper called solely by ClientRemoteCatchActorComponent::UpdateTimedStates (1113), at +0x35 on all three checked builds (+0x9 after IndexedFadeState::AdvanceFade_FadeAdd, ID 2157). Stores the updated propell-clock float in xmm0 into the indexed slot (rdi = sign-extended index * 0x1A0, rcx = component). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 20 55 48 8D 6C 24 A0 48 81 EC 60 01 00 00 41 0F BE F0",
+          "ops": [
+            "find_in_func C5 F2 58 84 0F 30 0B 00 00 C5 FA 11 84 0F 30 0B 00 00",
+            "add 9",
+            "expect C5 FA 11 84 0F 30 0B 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: vmovss [rdi+rcx+0xB30], xmm0 inside the sole fade callee of UpdateTimedStates (1113) right after 2157"
+        },
+        {
+          "pattern": "48 69 FA A0 01 00 00 C5 F2 58 84 0F 30 0B 00 00 C5 FA 11 84 0F 30 0B 00 00 48 8B 8C 0F D0 09 00 00",
+          "ops": [
+            "add 0x10",
+            "expect C5 FA 11 84 0F 30 0B 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for IndexedFadeState::AdvanceFade_PropellClockStore"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the enclosing function of IndexedFadeState::AdvanceFade_FadeAdd (2157, called solely by ID 1113), find_in_func locates vmovss [rdi+rcx+0xB30], xmm0 at +0x35 immediately after ID 2157.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6371,
+      "name": "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
+      "kind": "code",
+      "description": "vcomiss xmm6, dword ptr [rip+disp32] instruction inside the 1986-byte spatial candidate helper called solely by pa::ClientRemoteCatchActorComponent::Slot33 (5836), at +0x439 on all three checked builds. Compares candidate distance in xmm6 against pa::GlobalVariableFloat::Instance_6DCE9B68 (6330) + 0x38 (20.0f) right after vsqrtss/vmovaps xmm6, xmm0 and before jbe branching past ClientActorScope::Release (305 / 6213). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 70 C5 F8 29 74 24 60 C5 F8 28 F1 48 8B F1 4C 8B 05 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func 48 8B CE E8 ?? ?? ?? ?? C5 F8 28 CE 48 8B CE E8",
+            "add 3",
+            "expect E8",
+            "call",
+            "find_in_func C5 F8 28 F0 C5 F8 2F 35 ?? ?? ?? ?? 76",
+            "add 4",
+            "expect C5 F8 2F 35 ?? ?? ?? ?? 76"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: via pa::ClientRemoteCatchActorComponent::Slot33 (5836) callee, vcomiss xmm6, [6330+0x38]"
+        },
+        {
+          "pattern": "C5 FA 51 F0 EB 09 E8 ?? ?? ?? ?? C5 F8 28 F0 C5 F8 2F 35 ?? ?? ?? ?? 76 14 48 89 7C 24 28 48 8D 4C 24 28",
+          "ops": [
+            "add 0xF",
+            "expect C5 F8 2F 35 ?? ?? ?? ?? 76"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for ClientRemoteCatchActorComponent::CandidateDistance_Compare"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "pa::ClientRemoteCatchActorComponent::Slot33 (5836) calls the enclosing 1986-byte helper, where find_in_func locates vcomiss xmm6, [rip+disp32] comparing against pa::GlobalVariableFloat::Instance_6DCE9B68 (6330) + 0x38 right before jbe and ClientActorScope::Release (305).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6372,
+      "name": "ClientRemoteCatchActorComponent::CatchRange0_Load",
+      "kind": "code",
+      "description": "vmovss xmm8, dword ptr [rip+disp32] instruction inside an 1830-byte ClientRemoteCatchActorComponent helper at +0x23F on all three checked builds. Loads pa::GlobalVariableFloat::Instance_6DCE9B68 (6330) + 0x38 (20.0f) into xmm8 directly after mov edx, 0xA8; test rax, rax; cmove rcx, rdx; mov rax, [rcx]; mov r13, [rax] and immediately before test rbx, rbx. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#13).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 10 48 89 70 18 48 89 78 20 55 41 54 41 55 41 56 41 57 48 8D A8 B8 FE FF FF 48 81 EC 20 02 00 00 C5 F8 29 70 C8 C5 F8 29 78 B8 C5 78 29 40 A8 4C 8B FA 4C 8B E1",
+          "ops": [
+            "find_in_func BA A8 00 00 00 48 85 C0 48 0F 44 CA 48 8B 01 4C 8B 28 C5 7A 10 05 ?? ?? ?? ??",
+            "add 0x12",
+            "expect C5 7A 10 05 ?? ?? ?? ?? 48 85 DB"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: vmovss xmm8, [6330+0x38] at +0x23F of the 1830-byte ClientRemoteCatchActorComponent helper"
+        },
+        {
+          "pattern": "BA A8 00 00 00 48 85 C0 48 0F 44 CA 48 8B 01 4C 8B 28 C5 7A 10 05 ?? ?? ?? ?? 48 85 DB 74 06 48 8D 53 08",
+          "ops": [
+            "add 0x12",
+            "expect C5 7A 10 05 ?? ?? ?? ?? 48 85 DB"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for ClientRemoteCatchActorComponent::CatchRange0_Load"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the 1830-byte ClientRemoteCatchActorComponent helper, find_in_func locates vmovss xmm8, [rip+disp32] at +0x23F reading pa::GlobalVariableFloat::Instance_6DCE9B68 (6330) + 0x38 directly before test rbx, rbx.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

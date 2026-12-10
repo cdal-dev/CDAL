@@ -20756,6 +20756,262 @@
     "6326": {
       "name": "ClientTransformSyncActorComponent::StageRef_Release",
       "kind": "function"
+    },
+    "6327": {
+      "name": "pa::ClientRemoteCatchActorComponent::vftable",
+      "kind": "vtable"
+    },
+    "6328": {
+      "name": "ClientRemoteCatchActorComponent::NativePathFlag",
+      "kind": "data"
+    },
+    "6329": {
+      "name": "pa::GlobalVariableFloat::Instance_8A220E76",
+      "kind": "data"
+    },
+    "6330": {
+      "name": "pa::GlobalVariableFloat::Instance_6DCE9B68",
+      "kind": "data"
+    },
+    "6331": {
+      "name": "pa::GlobalVariableFloat::Instance_2B0F7180",
+      "kind": "data"
+    },
+    "6332": {
+      "name": "ClientRemoteCatchActorComponent::SurfaceCommit",
+      "kind": "function"
+    },
+    "6333": {
+      "name": "ClientRemoteCatchActorComponent::CommitAnchor",
+      "kind": "function"
+    },
+    "6334": {
+      "name": "ClientRemoteCatchActorComponent::ResetCatchState",
+      "kind": "function"
+    },
+    "6335": {
+      "name": "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
+      "kind": "function"
+    },
+    "6336": {
+      "name": "PhysicsQuery::HitRecordArray_Grow",
+      "kind": "function"
+    },
+    "6337": {
+      "name": "AerialManeuver::ComputeWaypointQuaternion",
+      "kind": "function"
+    },
+    "6338": {
+      "name": "AerialManeuver::RadialTetherStep",
+      "kind": "function"
+    },
+    "6339": {
+      "name": "StatDefinitions::SpiritSelector",
+      "kind": "offset"
+    },
+    "6340": {
+      "name": "pa::ServerStatusActorComponent::Slot102",
+      "kind": "function"
+    },
+    "6341": {
+      "name": "ItemInfo::Lookup",
+      "kind": "function"
+    },
+    "6342": {
+      "name": "StatusComponent::ApplySpiritDelta",
+      "kind": "function"
+    },
+    "6343": {
+      "name": "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+      "kind": "function"
+    },
+    "6344": {
+      "name": "CharacterInfo::ReadStaticStatusForActor",
+      "kind": "function"
+    },
+    "6345": {
+      "name": "Actor::IsGrounded",
+      "kind": "function"
+    },
+    "6346": {
+      "name": "StatusComponent::ApplySkillOwnerAndDriverResources",
+      "kind": "function"
+    },
+    "6347": {
+      "name": "DragonSummon::ValidateActorSummon",
+      "kind": "function"
+    },
+    "6348": {
+      "name": "DragonSummon::IndoorRefusalCode",
+      "kind": "data"
+    },
+    "6349": {
+      "name": "DragonSummon::RoofRefusalCode",
+      "kind": "data"
+    },
+    "6350": {
+      "name": "DragonSummon::RegionRefusalCode",
+      "kind": "data"
+    },
+    "6351": {
+      "name": "WorldPickup::ProcessTimerReceipt",
+      "kind": "function"
+    },
+    "6352": {
+      "name": "InventoryReceipt::PrepareCheckedTransaction",
+      "kind": "function"
+    },
+    "6353": {
+      "name": "LootCatch::ProcessCatchReceipt",
+      "kind": "function"
+    },
+    "6354": {
+      "name": "Shop::ProcessReorderReceipt",
+      "kind": "function"
+    },
+    "6355": {
+      "name": "Shop::ProcessBuyReceipt",
+      "kind": "function"
+    },
+    "6356": {
+      "name": "DirectShop::ExecuteReorder",
+      "kind": "function"
+    },
+    "6357": {
+      "name": "DirectShop::DispatchReorder",
+      "kind": "function"
+    },
+    "6358": {
+      "name": "DirectShop::ExecuteBuy",
+      "kind": "function"
+    },
+    "6359": {
+      "name": "DirectShop::DispatchBuy",
+      "kind": "function"
+    },
+    "6360": {
+      "name": "RetailShop::ExecuteBuy",
+      "kind": "function"
+    },
+    "6361": {
+      "name": "RetailShop::SubmitPurchase",
+      "kind": "function"
+    },
+    "6362": {
+      "name": "RetailShop::CommitPurchase",
+      "kind": "function"
+    },
+    "6363": {
+      "name": "RetailShop::UpdateVendorStock",
+      "kind": "function"
+    },
+    "6364": {
+      "name": "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+      "kind": "code"
+    },
+    "6365": {
+      "name": "RemoteCatchFunctions::ClampA_DistanceLimit",
+      "kind": "code"
+    },
+    "6366": {
+      "name": "RemoteCatchFunctions::ClampB_DistanceLimit",
+      "kind": "code"
+    },
+    "6367": {
+      "name": "RemoteCatchFunctions::BuildCatchQuery_RangeLoad",
+      "kind": "code"
+    },
+    "6368": {
+      "name": "AerialManeuver::AngularApply_Call",
+      "kind": "code"
+    },
+    "6369": {
+      "name": "IndexedFadeState::AdvanceExternalFade_ReelClockStore",
+      "kind": "code"
+    },
+    "6370": {
+      "name": "IndexedFadeState::AdvanceFade_PropellClockStore",
+      "kind": "code"
+    },
+    "6371": {
+      "name": "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
+      "kind": "code"
+    },
+    "6372": {
+      "name": "ClientRemoteCatchActorComponent::CatchRange0_Load",
+      "kind": "code"
+    },
+    "6373": {
+      "name": "StatEntry::SetCurrentBody_BoundedWrite",
+      "kind": "code"
+    },
+    "6374": {
+      "name": "StatEntry::SetCurrentBody_BeforeBoundedStore",
+      "kind": "code"
+    },
+    "6375": {
+      "name": "StatusComponent::ApplyHpDelta_Prepared",
+      "kind": "code"
+    },
+    "6376": {
+      "name": "StatusComponent::GetValueByKey_HealthQuery",
+      "kind": "code"
+    },
+    "6377": {
+      "name": "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithFloor",
+      "kind": "code"
+    },
+    "6378": {
+      "name": "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor",
+      "kind": "code"
+    },
+    "6379": {
+      "name": "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
+      "kind": "code"
+    },
+    "6380": {
+      "name": "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
+      "kind": "code"
+    },
+    "6381": {
+      "name": "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate",
+      "kind": "code"
+    },
+    "6382": {
+      "name": "StatusComponent::ApplySpiritDelta_CostArguments",
+      "kind": "code"
+    },
+    "6383": {
+      "name": "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+      "kind": "code"
+    },
+    "6384": {
+      "name": "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+      "kind": "code"
+    },
+    "6385": {
+      "name": "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+      "kind": "code"
+    },
+    "6386": {
+      "name": "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_GaugeActionCall",
+      "kind": "code"
+    },
+    "6387": {
+      "name": "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_BreathGaugeSample",
+      "kind": "code"
+    },
+    "6388": {
+      "name": "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
+      "kind": "code"
+    },
+    "6389": {
+      "name": "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall",
+      "kind": "code"
+    },
+    "6390": {
+      "name": "TrocTrRideOffByServerAck::Receive_RideOffCall",
+      "kind": "code"
     }
   }
 }

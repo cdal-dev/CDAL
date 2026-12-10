@@ -8,7 +8,7 @@
    "pe_timestamp": "0x6AB28F00",
    "ids": {
     "found": 1138,
-    "total": 5143,
+    "total": 5207,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -28,7 +28,7 @@
    "pe_timestamp": "0x6AE2C6A6",
    "ids": {
     "found": 1023,
-    "total": 5143,
+    "total": 5207,
     "gone": 0,
     "held": 0,
     "lost": 168,
@@ -48,7 +48,7 @@
    "pe_timestamp": "0x6AE387F2",
    "ids": {
     "found": 1024,
-    "total": 5143,
+    "total": 5207,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -68,7 +68,7 @@
    "pe_timestamp": "0x6AE46DD0",
    "ids": {
     "found": 1025,
-    "total": 5143,
+    "total": 5207,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -88,7 +88,7 @@
    "pe_timestamp": "0x6AE58024",
    "ids": {
     "found": 1026,
-    "total": 5143,
+    "total": 5207,
     "gone": 0,
     "held": 0,
     "lost": 1,
@@ -108,7 +108,7 @@
    "pe_timestamp": "0x6AE5F627",
    "ids": {
     "found": 1026,
-    "total": 5143,
+    "total": 5207,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -128,7 +128,7 @@
    "pe_timestamp": "0x6AE6E3E8",
    "ids": {
     "found": 2004,
-    "total": 5143,
+    "total": 5207,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -148,7 +148,7 @@
    "pe_timestamp": "0x6AEA07A6",
    "ids": {
     "found": 2003,
-    "total": 5143,
+    "total": 5207,
     "gone": 0,
     "held": 0,
     "lost": 2,
@@ -168,7 +168,7 @@
    "pe_timestamp": "0x6AED2E85",
    "ids": {
     "found": 3856,
-    "total": 5143,
+    "total": 5207,
     "gone": 0,
     "held": 0,
     "lost": 0,
@@ -187,8 +187,8 @@
    "steam_build_id": "26636972",
    "pe_timestamp": "0x6AF5D198",
    "ids": {
-    "found": 4905,
-    "total": 5088,
+    "found": 4907,
+    "total": 5152,
     "gone": 55,
     "held": 0,
     "lost": 56,
@@ -207,8 +207,8 @@
    "steam_build_id": "26776744",
    "pe_timestamp": "0x6AFDC0CF",
    "ids": {
-    "found": 4905,
-    "total": 5087,
+    "found": 4907,
+    "total": 5151,
     "gone": 56,
     "held": 0,
     "lost": 1,
@@ -227,8 +227,8 @@
    "steam_build_id": "26949954",
    "pe_timestamp": "0x6B07E5E9",
    "ids": {
-    "found": 4838,
-    "total": 4960,
+    "found": 4903,
+    "total": 5024,
     "gone": 183,
     "held": 0,
     "lost": 128,
@@ -247,8 +247,8 @@
    "steam_build_id": "27031466",
    "pe_timestamp": "0x6B0D18E9",
    "ids": {
-    "found": 4956,
-    "total": 4960,
+    "found": 5020,
+    "total": 5024,
     "gone": 183,
     "held": 0,
     "lost": 0,
@@ -267,14 +267,14 @@
    "steam_build_id": "27279318",
    "pe_timestamp": "0x6B196C20",
    "ids": {
-    "found": 4470,
-    "total": 4945,
+    "found": 4535,
+    "total": 5009,
     "gone": 197,
     "held": 1,
-    "lost": 491,
+    "lost": 490,
     "lost_why": {
      "held": 1,
-     "quarantined": 475,
+     "quarantined": 474,
      "changed_meaning": 15,
      "removed": 0,
      "not_found": 0
@@ -4414,37 +4414,16 @@
      ]
     },
     "1.0.0.3663": {
-     "status": "partly",
-     "off": [
-      {
-       "feature": "Wild Rock Honey lower receipt trace",
-       "missing": [
-        "Inventory::PlanAndInsertItems"
-       ]
-      }
-     ]
+     "status": "ok",
+     "off": []
     },
     "1.0.0.3732": {
-     "status": "partly",
-     "off": [
-      {
-       "feature": "Wild Rock Honey lower receipt trace",
-       "missing": [
-        "Inventory::PlanAndInsertItems"
-       ]
-      }
-     ]
+     "status": "ok",
+     "off": []
     },
     "1.0.0.3840": {
-     "status": "partly",
-     "off": [
-      {
-       "feature": "Wild Rock Honey lower receipt trace",
-       "missing": [
-        "Inventory::PlanAndInsertItems"
-       ]
-      }
-     ]
+     "status": "ok",
+     "off": []
     },
     "1.0.0.3850": {
      "status": "ok",

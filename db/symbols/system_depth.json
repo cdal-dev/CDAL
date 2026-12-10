@@ -3961,6 +3961,81 @@
           "cdal resolve"
         ]
       }
+    },
+    {
+      "id": 6352,
+      "name": "InventoryReceipt::PrepareCheckedTransaction",
+      "kind": "function",
+      "description": "Win64 function entry: int32_t* fn(void* receipt RCX, int32_t* outResult RDX). Prepares and validates every sub-operation on a transaction receipt before commit, returning outResult in RAX (0 on success, nonzero error code on failure). Calls InventoryTransfer::PrepareInsertRecords (ID 6165) on [RCX+0x30], PushFriendlyBehavior::BuildPushList (ID 6030) on [RCX+0x140], and sub-helpers on [RCX+0x38], [RCX+0x150], [RCX+0x40], [RCX+0xB0], [RCX+0x160], [RCX+0x168], and [RCX+0x170]. Called by RetailShop::SubmitPurchase (ID 6361), LootCatch::ProcessCatchReceipt (ID 6353), Shop::ProcessReorderReceipt (ID 6354), Shop::ProcessBuyReceipt (ID 6355), and 39 other callers. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "66 89 44 24 ?? 48 C7 44 24 ?? 00 00 00 00 E8 ?? ?? ?? ?? 8B 44 24 ?? 85 C0",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        },
+        {
+          "pattern": "48 89 5C 24 18 57 48 83 EC 60 48 8B DA 48 8B F9 48 8B 49 38 48 8D 54 24 70 E8 ?? ?? ?? ??",
+          "ops": [],
+          "source": "CDAL, fallback prologue signature on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Matches the unique optional sub-object ([rdi+0x160]) call sequence after PushFriendlyBehavior::BuildPushList (ID 6030) and resolves to the function entry via func_start on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6390,
+      "name": "TrocTrRideOffByServerAck::Receive_RideOffCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside TrocTrRideOffByServerAck::Receive (6158) at +0x3F7 on all three checked builds (calling 0x254EE80 on 3840, 0x254ED70 on 3850, 0x256ABC0 on 3999), right before lea rbx, [rip+disp32] loading pa::ScopeAttacherBase::vftable (6061) and mov dword ptr [rdi], r15d. Arguments before the call: rcx=[rbp-0x18], rdx=rsi, r8=[rbp-0x78], r9d=0, byte ptr [rsp+0x20]=byte ptr [rbp-0x80]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, and 1.0.0.3999; not yet hook-tested in game. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#12).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 B0 48 81 EC 60 01 00 00 49 8B D8 48 8B FA 48 8B F1 45 33 FF 44 89 7D C0",
+          "ops": [
+            "find_in_func 4C 8D 45 88 48 8B D6 48 8D 4D E8 E8 ?? ?? ?? ?? 48 8D 1D",
+            "add 0xB",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call at +0x3F7 of TrocTrRideOffByServerAck::Receive (6158) before lea rbx, [ScopeAttacherBase::vftable]"
+        },
+        {
+          "pattern": "45 33 C9 4C 8D 45 88 48 8B D6 48 8D 4D E8 E8 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ?? 44 89 3F",
+          "ops": [
+            "add 0xE",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for TrocTrRideOffByServerAck::Receive_RideOffCall"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside TrocTrRideOffByServerAck::Receive (6158) at +0x3F7, find_in_func locates the call rel32 immediately preceding lea rbx, [pa::ScopeAttacherBase::vftable] (6061) and mov dword ptr [rdi], r15d.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }
