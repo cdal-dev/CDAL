@@ -384,17 +384,28 @@ def _id_available(name: str, is_script: bool, has_value, symbols: dict[str, Symb
             return _has("DefinitionTable::RowEntries") and _has("DefinitionEntry::Row")
         if name == "DefinitionRow::InternalName":
             return _has("DefinitionEntry::InternalName")
+        if name == "ClientActor::GetCutsceneHandle":
+            # BSX Lua's host swaps it for the stage-reference path when 334 has no value (bsx/lua/host.cpp,
+            # cutscene_handle.hpp; PF-120).
+            return all(_has(n) for n in _CUTSCENE_OWNER_PATH)
     return False
 
 
-def status(mod: Mod, has_value, symbols: dict[str, Symbol], replaced=None, pairs: dict[str, str] | None = None,
-           adapted=None) -> dict:
+# The IDs BSX Lua reads a cutscene handle through where ClientActor::GetCutsceneHandle has no value; the same list
+# as kOwnerPath in bsx/lua/host.cpp.
+_CUTSCENE_OWNER_PATH = ("ClientSequencerStageManager::GetCutsceneHandle", "ReadLockScope::Acquire",
+                        "Actor::CallTransformSyncSlot40", "ClientTransformSyncActorComponent::StageRef_Release")
+
+
+def status(mod: Mod, has_value, symbols: dict[str, Symbol], replaced=None,
+           pairs: dict[str, tuple[str, ...]] | None = None, adapted=None) -> dict:
     """The mod's status where `has_value(id)` says which IDs have a value. `replaced(name)`, when given, names the ID
     that took over from a missing one (the game changed what its code does; sourcedb.replacement), or None. An off
     feature then lists those as replaced_by {old: new}, and mod_update is True when every missing ID has one: the
     feature comes back only once the mod's author switches to the new IDs, not with a CDAL data update.
-    `pairs` ({old: new}, sourcedb.replaced_pairs): a feature that lists both an old ID and the ID that took over from
-    it uses whichever this build has, as a mod that looks up both does, so the one without a value isn't missing.
+    `pairs` ({old: (new, helpers...)}, sourcedb.replaced_pairs): a feature that lists an old ID and the whole group
+    that took over from it uses whichever this build has, as a mod that looks up both does, so the side without a
+    value isn't missing.
     `adapted(name)`, when given, returns {id, target, kind} for IDs served via a contract adapter."""
     off = []
     core_off = False
@@ -402,13 +413,21 @@ def status(mod: Mod, has_value, symbols: dict[str, Symbol], replaced=None, pairs
     seen_adapted: set[str] = set()
     is_script = mod.script is not None
     pairs = pairs or {}
-    back = {new: old for old, new in pairs.items()}
+    back: dict[str, list[str]] = {}
+    for old, group in pairs.items():
+        for n in group:
+            back.setdefault(n, []).append(old)
     for f in mod.features:
         avail = {n: _id_available(n, is_script, has_value, symbols) for n in f.ids}
         listed = set(f.ids)
+
+        def group_on(old):
+            group = pairs.get(old) or ()
+            return bool(group) and all(n in listed and avail[n] for n in group)
+
         missing = [n for n in f.ids if not avail[n]
-                   and not ((p := pairs.get(n)) in listed and avail[p])
-                   and not ((o := back.get(n)) in listed and avail[o])]
+                   and not group_on(n)
+                   and not any(o in listed and avail[o] for o in back.get(n, []))]
         if adapted:
             for n in f.ids:
                 if n not in seen_adapted and avail[n]:

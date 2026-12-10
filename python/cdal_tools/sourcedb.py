@@ -1046,31 +1046,48 @@ def replacement(b: Build, s: Symbol, by_id: dict[int, Symbol]) -> Symbol | None:
     return out if out is not None and out.id in b.values else None
 
 
-def replaced_pairs(db: "SourceDB") -> dict[str, str]:
-    """{old name: new name} for every ID that changed meaning or was adapted to a replacement ID on some build
-    (that build's quarantine reason "... Use Name (id)", adapter target, or the ID's description: successor).
-    A mod that lists both in one feature uses whichever the running build has (mods.status)."""
+_WITH = re.compile(r"\b[Uu]se [A-Za-z_][\w:]* \((?:ID )?\d+\) with ([^;]*)")
+_NAMED = re.compile(r"([A-Za-z_][\w:]*) \((?:ID )?(\d+)\)")
+
+
+def replaced_pairs(db: "SourceDB") -> dict[str, tuple[str, ...]]:
+    """{old name: (new name, helper names...)} for every ID that changed meaning or was adapted to a replacement ID on
+    some build (that build's quarantine reason "... Use Name (id)", adapter target, or the ID's description: successor).
+    A reason can name IDs the new one is used with: "Use Name (id) with Name (id), Name (id) and Name (id)". A mod
+    that lists the old ID and the whole group in one feature uses whichever the running build has (mods.status)."""
     by_id = db.by_id()
     build_adapters = [adapters_of(b) for b in db.builds]
+
+    def named(text):
+        out = []
+        for name, num in _NAMED.findall(text):
+            t = by_id.get(int(num))
+            if t is not None and t.name == name and not t.retired and t.name not in out:
+                out.append(t.name)
+        return out
+
     out = {}
     for s in db.symbols:
         if s.retired:
             continue
-        new = None
+        new, helpers = None, []
         for b, adps in zip(db.builds, build_adapters):
             if missing_reason(b, s.id) == "changed-meaning":
-                for name, num in _SUCCESSOR.findall(str(b.meta.get("quarantined", {}).get(str(s.id), ""))):
+                reason = str(b.meta.get("quarantined", {}).get(str(s.id), ""))
+                for name, num in _SUCCESSOR.findall(reason):
                     t = by_id.get(int(num))
                     if t is not None and t.name == name and not t.retired and t.id != s.id:
                         new = t
+                        helpers = [n for m in _WITH.findall(reason) for n in named(m) if n != t.name]
             adp = adps.get(s.id)
             if isinstance(adp, dict) and isinstance(adp.get("target"), int):
                 t = by_id.get(adp["target"])
                 if t is not None and not t.retired and t.id != s.id:
                     new = t
+                    helpers = []
         new = new or successor(s, by_id)
         if new is not None:
-            out[s.name] = new.name
+            out[s.name] = (new.name, *[h for h in helpers if h != s.name])
     return out
 
 

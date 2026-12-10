@@ -599,6 +599,8 @@
       "ReadLockScope::Acquire",
       "ClientActor::GetCutsceneHandle",
       "ClientSequencerStageManager::GetCutsceneHandle",
+      "Actor::CallTransformSyncSlot40",
+      "ClientTransformSyncActorComponent::StageRef_Release",
       "pa::ClientActorManager::vftable",
       "pa::ClientChildOnlyInGameActor::vftable",
       "Actor::Components",
@@ -711,6 +713,8 @@
       "CharacterStaticStatus::Table",
       "ClientActor::GetCutsceneHandle",
       "ClientSequencerStageManager::GetCutsceneHandle",
+      "Actor::CallTransformSyncSlot40",
+      "ClientTransformSyncActorComponent::StageRef_Release",
       "ReadLockScope::Acquire",
       "ClientActorManager::ActorRegistry",
       "ClientActorManager::ControlledActor",
@@ -793,6 +797,8 @@
       "CharacterStaticStatus::Table",
       "ClientActor::GetCutsceneHandle",
       "ClientSequencerStageManager::GetCutsceneHandle",
+      "Actor::CallTransformSyncSlot40",
+      "ClientTransformSyncActorComponent::StageRef_Release",
       "ReadLockScope::Acquire",
       "ClientActorManager::ControlledActor",
       "ClientCharacterControlActorComponent::GetEffectiveAnimSpeed",
@@ -3162,19 +3168,8 @@
      "off": []
     },
     "1.0.0.3999": {
-     "status": "broken",
-     "off": [
-      {
-       "feature": "Script",
-       "missing": [
-        "ClientActor::GetCutsceneHandle"
-       ],
-       "replaced_by": {
-        "ClientActor::GetCutsceneHandle": "ClientSequencerStageManager::GetCutsceneHandle"
-       }
-      }
-     ],
-     "mod_update": true
+     "status": "ok",
+     "off": []
     }
    }
   },

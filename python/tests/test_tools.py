@@ -2324,7 +2324,7 @@ def test_a_feature_listing_an_old_id_and_its_replacement_needs_either(tmp_path):
     assert cli.main(["--db", str(root), "enroll", "--name", "Both", "--author", "someone",
                      "--feature", "Main=Test::Second,Test::Missing,Test::Direct", "--core", "Main"]) == 0
     db = sourcedb.load(root)
-    assert sourcedb.replaced_pairs(db) == {"Test::Second": "Test::Missing"}
+    assert sourcedb.replaced_pairs(db) == {"Test::Second": ("Test::Missing",)}
     out = json.loads((tmp_path / "docs" / "reference" / "mods.json").read_text(encoding="utf-8"))
     builds = {m["key"]: m for m in out["mods"]}["both"]["builds"]
     assert builds["1.0"] == {"status": "ok", "off": []}  # 1.0 has Test::Second, not Test::Missing
@@ -2338,6 +2338,49 @@ def test_a_feature_listing_an_old_id_and_its_replacement_needs_either(tmp_path):
     db = sourcedb.load(root)
     st = mods.status(m, db.builds[1].values.__contains__, db.by_name(), pairs=sourcedb.replaced_pairs(db))
     assert st["off"][0]["missing"] == ["Test::Second", "Test::Missing"]
+
+
+def test_a_replacement_group_counts_only_when_all_of_it_is_listed_and_found(tmp_path):
+    """334's replacement is 6324 used with 319, 5714 and 6326 ("Use X (id) with A (id), B (id) and C (id)"): a feature
+    that lists 334 and the whole group works on builds with either side, and a group member missing on an old build
+    is fine while the old ID has a value there."""
+    from cdal_tools import mods
+    root = _enroll_db(tmp_path)
+    b2 = root / "builds" / "2.0.json"
+    doc = json.loads(b2.read_text(encoding="utf-8"))
+    doc["quarantined"] = {"5": "changed meaning on 2.0: Use Test::Missing (6) with Test::Ambiguous (8) and Test::sGlobal (1)"}
+    doc["values"].update({"6": {"value": "0x1000", "status": "resolved"}, "8": {"value": "0x1000", "status": "resolved"}})
+    b2.write_text(json.dumps(doc))
+    db = sourcedb.load(root)
+    pairs = sourcedb.replaced_pairs(db)
+    assert pairs == {"Test::Second": ("Test::Missing", "Test::Ambiguous", "Test::sGlobal")}
+    feat = [mods.Feature("Main", ["Test::Second", "Test::Missing", "Test::Ambiguous", "Test::sGlobal"], core=True)]
+    m = mods.Mod("g", "Group", features=feat)
+    for b in db.builds:  # 1.0 has 5 and 1, not 6 or 8; 2.0 has 6, 8 and 1, not 5
+        assert mods.status(m, b.values.__contains__, db.by_name(), pairs=pairs)["status"] == "ok", b.build
+    # Only part of the group listed: the old ID stays missing on 2.0.
+    part = mods.Mod("p", "Part", features=[mods.Feature("Main", ["Test::Second", "Test::Missing"], core=True)])
+    assert mods.status(part, db.builds[1].values.__contains__, db.by_name(), pairs=pairs)["off"][0]["missing"] == [
+        "Test::Second"]
+    # The new ID's reason-parsing still names only the main replacement.
+    assert sourcedb.replacement(db.builds[1], db.by_id()[5], db.by_id()).name == "Test::Missing"
+
+
+def test_scripts_get_the_cutscene_owner_path_for_334():
+    """BSX Lua swaps a script's ClientActor::GetCutsceneHandle for the stage-reference path (bsx/lua/host.cpp), so the
+    status counts 334 as there when all four IDs of that path are."""
+    from cdal_tools import mods
+    names = ["ClientActor::GetCutsceneHandle", *mods._CUTSCENE_OWNER_PATH]
+    symbols = {n: sourcedb.Symbol(i + 1, n, "function", "f", False) for i, n in enumerate(names)}
+    feats = [mods.Feature("Script", ["ClientActor::GetCutsceneHandle"], core=True)]
+    script = mods.Mod("s", "S", script={"version": "1.0.0", "needs_plugins": [], "packs": []}, features=feats)
+    asi = mods.Mod("a", "A", features=feats)
+    path = {2, 3, 4, 5}
+    assert mods.status(script, path.__contains__, symbols)["status"] == "ok"
+    assert mods.status(asi, path.__contains__, symbols)["status"] == "broken"
+    assert mods.status(script, {2, 3, 4}.__contains__, symbols)["status"] == "broken"
+    host = (Path(__file__).resolve().parents[2] / "bsx" / "lua" / "host.cpp").read_text(encoding="utf-8")
+    assert all(f'"{n}"' in host for n in mods._CUTSCENE_OWNER_PATH)  # the same list as kOwnerPath
 
 
 def test_site_pack_note_says_the_status_counts_only_cdal_ids():

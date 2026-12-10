@@ -438,8 +438,8 @@ def test_replaced_pairs_includes_adapted_targets_for_dual_id_mods(tmp_path: Path
 
     db = sourcedb.load(root)
     pairs = sourcedb.replaced_pairs(db)
-    assert pairs["LoadingManager::QueueRequest"] == "LoadingManager::QueueRequestOut"
-    assert pairs["SaveGame::LoadSlot_QueueCall"] == "SaveGame::LoadSlot_QueueRequestOutCall"
+    assert pairs["LoadingManager::QueueRequest"] == ("LoadingManager::QueueRequestOut",)
+    assert pairs["SaveGame::LoadSlot_QueueCall"] == ("SaveGame::LoadSlot_QueueRequestOutCall",)
 
     per = mods.build_statuses(db, mods.load(db))["fastload"]
     assert per["1.0.0.3850"]["status"] == "ok" and per["1.0.0.3850"]["off"] == []

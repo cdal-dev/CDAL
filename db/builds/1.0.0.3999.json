@@ -20199,7 +20199,7 @@
   "quarantined": {
     "5": "changed meaning on 1.0.0.3999: Mid-hook registers changed (r15 -> r12, rsi -> r14) with zero existing signatures resolving (PF-120, PF-077).",
     "247": "changed meaning on 1.0.0.3999: LoadingManager::Update calls LoadingManager::Finish(rdi, 1) (0x8DAE64) and Finish (0x8DE285) broadcasts CompletionProperty with manager in RBX ([rbx+0x1C8] at 0x8DE297)",
-    "334": "changed meaning on 1.0.0.3999: removed with actor vtable slots 139-142 (later slots shift by 3); the caller now takes the owner's read scope and calls the owner's virtual getter. Use ClientSequencerStageManager::GetCutsceneHandle (6324) (PF-120)",
+    "334": "changed meaning on 1.0.0.3999: removed with actor vtable slots 139-142 (later slots shift by 3); the caller now takes the owner's read scope and calls the owner's virtual getter. Use ClientSequencerStageManager::GetCutsceneHandle (6324) with Actor::CallTransformSyncSlot40 (5714), ReadLockScope::Acquire (319) and ClientTransformSyncActorComponent::StageRef_Release (6326) (PF-120)",
     "711": "changed meaning on 1.0.0.3999: Mid-hook XMM registers shifted (xmm7 -> xmm8, xmm9 -> xmm10) with zero existing signatures resolving (PF-120, PF-077).",
     "712": "changed meaning on 1.0.0.3999: Mid-hook XMM registers shifted (xmm9 -> xmm10, xmm7 -> xmm8) with zero existing signatures resolving (PF-120, PF-077).",
     "1276": "changed meaning on 1.0.0.3999: pre-call lea r9 setup removed in NormalMovementMethod::UpdateWorker (0xC6AE70)",

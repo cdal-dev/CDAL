@@ -16,7 +16,7 @@ The board marks a feature **off** when the build file has no value for one of it
 
 **Needs a mod update** (🔧 after ⚠️ or ❌ in [mods.md](mods.md), a red **Needs a mod update** on the Hub): every ID the mod is missing on that build changed meaning, and CDAL has a new ID with a value for each. A CDAL data update won't bring those features back; the author switches the mod to the new IDs (and their new contract) and enrolls again. [mods.md](mods.md) names the new IDs under **Off on**, and `mods.json` lists them as `replaced_by` ([FORMAT.md](FORMAT.md)). A feature that misses any other ID (one a patch day is still checking, or one with no replacement yet) has no 🔧: it may come back with CDAL's data.
 
-A mod that supports game builds from before and after such a change looks up both IDs and uses the one the build has. List both in the feature (enrolling from source does this when the code names both): the status then needs only one of the pair on each build.
+A mod that supports game builds from before and after such a change looks up both IDs and uses the one the build has. List both in the feature (enrolling from source does this when the code names both): the status then needs only one of the pair on each build. When the new ID needs other IDs with it (the changed-meaning reason says "Use Name (id) with ..."), list all of them: the status then needs either the old ID or the whole group.
 
 The status comes from CDAL's own check of the game's executable, the same one that builds CDAL's data for that build. It counts only CDAL IDs:
 
