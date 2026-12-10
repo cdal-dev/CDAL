@@ -285,7 +285,7 @@
       "id": 136,
       "name": "FieldTime::GetTime",
       "kind": "function",
-      "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live field/common-field object, rdx = writable 32-byte output; returns that output pointer in rax, no other incoming or stack arguments. Calls object vfunc+0x60 to get a uint16 field key; an enabled table override (+0x6A) supplies its snapshot at +0x48. Otherwise copies sServerTime or sClientTime according to TLS+0x1EC on 2976 or +0x1EB later. Unless object+0x17C disables extrapolation, it advances a local copy using GameClock::GetMilliseconds plus the client realm offset, uint16 speed at snapshot+0x16 and uint64 stamp at +0x18, through EncodeProgressMilliseconds/DecodeProgressMilliseconds. Output layout: uint32 day/hour/minute/second/millisecond at +0/+4/+8/+0xC/+0x10, uint8 weekday at +0x14, unknown byte +0x15, speed +0x16, stamp +0x18. Does not store the extrapolated result back to either global. Requires valid object/TLS/table lifetime; no snapshot synchronization or null safety is established. On 1.0.0.3840 the prototype is unchanged (RCX field object, RDX 32-byte output, returns RDX). Four layouts moved: the table override flag is the row byte +0x72 (was +0x6A) and its snapshot is at row +0x50 (was +0x48), read through the table lookup (PF-074); the server/client realm flag is TLS+0x1FB (was +0x1EB), and the object's no-extrapolation byte is +0x154 (was +0x17C). Crimson FastLoad's time of day reads the TLS byte at +0x1EB itself and needs +0x1FB on this build. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live field/common-field object, rdx = writable 32-byte output; returns that output pointer in rax, no other incoming or stack arguments. Calls object vfunc+0x60 to get a uint16 field key; an enabled table override (+0x6A) supplies its snapshot at +0x48. Otherwise copies sServerTime or sClientTime according to TLS+0x1EC on 2976 or +0x1EB later. Unless object+0x17C disables extrapolation, it advances a local copy using GameClock::GetMilliseconds plus the client realm offset, uint16 speed at snapshot+0x16 and uint64 stamp at +0x18, through EncodeProgressMilliseconds/DecodeProgressMilliseconds. Output layout: uint32 day/hour/minute/second/millisecond at +0/+4/+8/+0xC/+0x10, uint8 weekday at +0x14, unknown byte +0x15, speed +0x16, stamp +0x18. Does not store the extrapolated result back to either global. Requires valid object/TLS/table lifetime; no snapshot synchronization or null safety is established. On 1.0.0.3840 the prototype is unchanged (RCX field object, RDX 32-byte output, returns RDX). Four layouts moved: the table override flag is the row byte +0x72 (was +0x6A) and its snapshot is at row +0x50 (was +0x48), read through the table lookup (PF-074); the server/client realm flag is TLS+0x1FB (was +0x1EB), and the object's no-extrapolation byte is +0x154 (was +0x17C). On 1.0.0.3999 the prototype, table offsets (+0x72/+0x50), and TLS offset (+0x1FB) stay the same, and the object's no-extrapolation byte moved from +0x154 to +0x164. Crimson FastLoad's time of day reads the TLS byte at +0x1EB itself and needs +0x1FB on this build. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
       "signatures": [
         {
           "pattern": "48 89 5C 24 10 57 48 83 EC 60 48 8B 01 48 8B FA 48 8D 54 24 70",
@@ -301,6 +301,11 @@
             "expect 48 89 5C 24 ?? 57 48 83 EC ?? 48 8B 01 48 8B FA"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 89 5C 24 10 57 48 83 EC 60 48 8B 01 48 8B FA 48 8D 54 24 70 48 8B D9 FF 50 60 0F B7 54 24 70 81 FA FF FF 00 00 74 ?? 48 8B 0D ?? ?? ?? ?? E8",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: preserves prototype and table/TLS offsets; no-extrapolation byte moved from [rbx+0x154] to [rbx+0x164]"
         }
       ],
       "seen_in": "2.03.02",
@@ -956,6 +961,11 @@
           "pattern": "89 54 24 ?? 53 55 56 41 54 41 56 48 83 EC ?? 48 8B E9 4D 8B E1 48 8D 4C 24 ?? 49 8B F0 8B DA E8",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "4C 89 4C 24 20 53 55 56 57 48 83 EC ?? 48 8B E9 49 8B F8 48 8B 0D ?? ?? ?? ?? 8B DA E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 33 D2 45 8B 48 58 45 85 C9 74 ?? 4D 8B 50 50 44 8B 07 48 8D 34 52 48 C1 E6 06",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: prologue saves R9 at [RSP+0x20] and allocates 0x48 stack bytes; preserves DataTable::Get and entries3840 layout (+0x50/+0x58, stride 0xC0)"
         }
       ],
       "game_code": {

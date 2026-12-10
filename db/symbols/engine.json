@@ -1192,7 +1192,7 @@
       "name": "TaskManager::Initialize",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Initialises the engine's parallel task pool (the job system shader/pipeline initialisation and loading use). Reads TaskManager::WorkerCountOverride (ID 461): when it is 0 the worker count is automatic, 4 if the machine has at most 6 physical cores, otherwise about 60% of (logical processors - 2), clamped to the minimum and maximum globals (defaults 4 and 12); 7 on 8 cores / 16 threads. Then creates the workers (0x15E0C30 on 1.0.0.3460). Runs once, about 0.6 s after process start. Crimson FastLoad sets the override at this function's entry.",
+      "description": "Initialises the engine's parallel task pool (the job system shader/pipeline initialisation and loading use). Before 1.0.0.3999 it reads TaskManager::WorkerCountOverride (ID 461): when 0, the worker count is automatic, 4 if the machine has at most 6 physical cores, otherwise about 60% of (logical processors - 2), clamped to the minimum and maximum globals (defaults 4 and 12); 7 on 8 cores / 16 threads. Then creates the workers (0x15E0C30 on 1.0.0.3460). Runs once, about 0.6 s after process start. Crimson FastLoad sets the override at this function's entry. On 1.0.0.3999 TaskManager::Initialize computes the worker count directly via 0x16D2120 and 0x16C6350 from CPU cores and the min/max globals without reading ID 461.",
       "seen_in": "1.0.0.3424",
       "signatures": [
         {
@@ -1211,6 +1211,11 @@
             "add -0x8D6"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "4C 89 44 24 18 89 54 24 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC ?? 00 00 00 4D 8B E8 4C 89 45 7F 48 8B F9 33 C0 89 45 6F 89 45 ?? BB 0E 02 00 00 38 05",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: prologue with sub rsp, 0x98; computes worker count via 0x16D2120/0x16C6350 without reading TaskManager::WorkerCountOverride (461)"
         }
       ],
       "game_code": {
@@ -1228,7 +1233,7 @@
       "name": "TaskManager::WorkerCountOverride",
       "kind": "data",
       "found_by": "cdal",
-      "description": "int32 current value of the pa::GlobalVariableInt (identifier 0xE45A4B78) that overrides the task pool's worker count; 0 (the default) means automatic. TaskManager::Initialize (ID 460) reads it once when it creates the pool. The game's static initialiser writes the default 0 after ASI plugins load, so set it at TaskManager::Initialize's entry, not earlier. In game on 1.0.0.3460 (8 cores / 16 threads), 12 instead of the automatic 7 brought Continue about 1.8 s earlier; 15 crashed the game after Continue in two of three runs. Values above 12 are not supported. On 1.0.0.3840 TaskManager::Initialize reads it into ESI instead of EDX; the branches are unchanged. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation on 1.0.0.3840.",
+      "description": "int32 current value of the pa::GlobalVariableInt (identifier 0xE45A4B78) that overrides the task pool's worker count; 0 (the default) means automatic. TaskManager::Initialize (ID 460) reads it once when it creates the pool. The game's static initialiser writes the default 0 after ASI plugins load, so set it at TaskManager::Initialize's entry, not earlier. In game on 1.0.0.3460 (8 cores / 16 threads), 12 instead of the automatic 7 brought Continue about 1.8 s earlier; 15 crashed the game after Continue in two of three runs. Values above 12 are not supported. On 1.0.0.3840 TaskManager::Initialize reads it into ESI instead of EDX; the branches are unchanged. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation on 1.0.0.3840. On 1.0.0.3999 the global at 0x700FA48 still receives its static zero-init (0x1AF847) and has 0 reads anywhere in the binary; TaskManager::Initialize ignores it and computes worker count directly from CPU cores and min/max globals, so this ID is changed-meaning (unavailable) on 1.0.0.3999.",
       "seen_in": "1.0.0.3424",
       "signatures": [
         {

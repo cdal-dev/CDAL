@@ -18,10 +18,12 @@
         "RootTitle::vftable",
         "RootTitle::sMode",
         "LoadingManager::QueueRequest",
+        "LoadingManager::QueueRequestOut",
         "SaveGame::LoadLatest",
         "SaveGame::LoadSlot",
         "SaveGame::LoadLatest_LoadSlotCall",
         "SaveGame::LoadSlot_QueueCall",
+        "SaveGame::LoadSlot_QueueRequestOutCall",
         "SaveGame::sUnavailableError",
         "SaveGame::sUnavailableError_Read",
         "Movie::Open",
@@ -44,6 +46,69 @@
         "RenderDevice::SetResolutionScale",
         "RenderScale::sScaleTable",
         "FrameGeneration::Configure_Call"
+      ]
+    },
+    {
+      "name": "Loading finish detection",
+      "ids": [
+        "LoadingManager::Finish"
+      ]
+    },
+    {
+      "name": "Post-load scan",
+      "ids": [
+        "ObjectRefList::FindOrNearby"
+      ]
+    },
+    {
+      "name": "Startup string poll",
+      "ids": [
+        "IngameStringLoadAsync::PollSleepReturn"
+      ]
+    },
+    {
+      "name": "Parallel task pool",
+      "ids": [
+        "TaskManager::Initialize",
+        "TaskManager::WorkerCountOverride"
+      ]
+    },
+    {
+      "name": "Time of day controls",
+      "ids": [
+        "FieldTime::Tick",
+        "FieldTime::RequestDayAndTime",
+        "FieldTime::RequestTimeChange",
+        "FieldTime::GetTime",
+        "GameClock::GetMilliseconds",
+        "FieldTime::ClientClockBias"
+      ]
+    },
+    {
+      "name": "Unlimited sleep",
+      "ids": [
+        "TimeWrap::ConditionCheckReturn"
+      ]
+    },
+    {
+      "name": "Fast rendering during loading",
+      "ids": [
+        "FrameTimer::FixedStepOverrideEnabled"
+      ]
+    },
+    {
+      "name": "Archive choices (sync loader)",
+      "ids": [
+        "ResourceLoader::LoadAndDispatch"
+      ]
+    },
+    {
+      "name": "Archive choices (package stream)",
+      "ids": [
+        "pa::ResourceLoadWorker_Package::ReadSync",
+        "pa::ResourceLoadWorker_Package::Slot12",
+        "pa::ResourceLoadWorker_Package::AsyncDecode",
+        "pa::ResourceLoadWorker_Package::OnReadComplete"
       ]
     }
   ]

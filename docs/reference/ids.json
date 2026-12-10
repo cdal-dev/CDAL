@@ -83,7 +83,7 @@
    "build": "1.0.0.3999",
    "pe_timestamp": "0x6B196C20",
    "size_of_image": "0x13BA7000",
-   "values": 4121
+   "values": 4130
   }
  ],
  "ids": [
@@ -7594,7 +7594,7 @@
    "kind": "code",
    "area": "startup",
    "retired": false,
-   "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0xA99AD0 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3840 the call goes to a small helper (0xC28BA0) instead of straight to QueueRequest: the helper takes the same request in RDX, adds stage information only for selector 5, loads the loading manager from [global]+0x10, restores its stack frame and tail-jumps (jmp) to LoadingManager::QueueRequest. QueueRequest therefore still sees this + 5 as its return address, so the contract above holds, but a check that the call's own target is QueueRequest fails; follow the helper (or compare the return address only). The function holding the call is no longer in the ClientSequencerStageManager vtable (slot 7 on 1.0.0.3732); the stage-branch loading-ack handler (pa::TrocTrStageBranchStateLoadingAck slot 2) calls it directly on the stage manager. The helper has a second caller at 0x713AAF that no Travel ID covers yet. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); Crimson FastLoad 1.1.9 ran in game on 1.0.0.3840 with this value (its own signature), so travel loads were recognised there. On 1.0.0.3999 the call to the stage-info wrapper function is at 0xC485A0 and its rcx comes from [rbp+0x270].",
+   "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0xA99AD0 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3840 the call goes to a small helper (0xC28BA0) instead of straight to QueueRequest: the helper takes the same request in RDX, adds stage information only for selector 5, loads the loading manager from [global]+0x10, restores its stack frame and tail-jumps (jmp) to LoadingManager::QueueRequest. QueueRequest therefore still sees this + 5 as its return address, so the contract above holds, but a check that the call's own target is QueueRequest fails; follow the helper (or compare the return address only). The function holding the call is no longer in the ClientSequencerStageManager vtable (slot 7 on 1.0.0.3732); the stage-branch loading-ack handler (pa::TrocTrStageBranchStateLoadingAck slot 2) calls it directly on the stage manager. The helper has a second caller at 0x713AAF that no Travel ID covers yet. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); Crimson FastLoad 1.1.9 ran in game on 1.0.0.3840 with this value (its own signature), so travel loads were recognised there. On 1.0.0.3999 helper 0xC485A0 no longer tail-jumps because LoadingManager::QueueRequestOut (6322) takes RDX = result_out on the stack; instead 0xC485A0 emits a direct call to 6322 at 0xC488B8 (return address 0xC488BD) before frame teardown, so this ID resolves to 0xC488B8 inside 0xC485A0 (both callers of 0xC485A0, 0x72E10A and 0xC4E6DB, are stage-transfer callers).",
    "credit": {
     "found_by": "cdal"
    },
@@ -7608,9 +7608,10 @@
    },
    "signatures": [
     {
-     "pattern": "48 8B 48 30 48 89 8D ?? ?? 00 00 48 8D 95 ?? ?? 00 00 48 8B 8D ?? ?? 00 00 E8 ?? ?? ?? ?? 90 48 8D 8D ?? ?? 00 00 E8 ?? ?? ?? ?? 90 48 8B 9D ?? ?? 00 00 48 85 DB",
+     "pattern": "C6 44 24 39 00 4C 8B C7 48 8D 54 24 58 48 8B 0D ?? ?? ?? ?? 48 8B 49 10 E8",
      "ops": [
-      "add 0x19"
+      "add 24",
+      "expect E8 ?? ?? ?? ??"
      ]
     },
     {
@@ -7706,7 +7707,7 @@
      "status": "resolved"
     },
     "1.0.0.3999": {
-     "value": "0xC4E6DB",
+     "value": "0xC488B8",
      "status": "resolved"
     }
    }
@@ -14263,7 +14264,7 @@
    "kind": "function",
    "area": "world",
    "retired": false,
-   "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live field/common-field object, rdx = writable 32-byte output; returns that output pointer in rax, no other incoming or stack arguments. Calls object vfunc+0x60 to get a uint16 field key; an enabled table override (+0x6A) supplies its snapshot at +0x48. Otherwise copies sServerTime or sClientTime according to TLS+0x1EC on 2976 or +0x1EB later. Unless object+0x17C disables extrapolation, it advances a local copy using GameClock::GetMilliseconds plus the client realm offset, uint16 speed at snapshot+0x16 and uint64 stamp at +0x18, through EncodeProgressMilliseconds/DecodeProgressMilliseconds. Output layout: uint32 day/hour/minute/second/millisecond at +0/+4/+8/+0xC/+0x10, uint8 weekday at +0x14, unknown byte +0x15, speed +0x16, stamp +0x18. Does not store the extrapolated result back to either global. Requires valid object/TLS/table lifetime; no snapshot synchronization or null safety is established. On 1.0.0.3840 the prototype is unchanged (RCX field object, RDX 32-byte output, returns RDX). Four layouts moved: the table override flag is the row byte +0x72 (was +0x6A) and its snapshot is at row +0x50 (was +0x48), read through the table lookup (PF-074); the server/client realm flag is TLS+0x1FB (was +0x1EB), and the object's no-extrapolation byte is +0x154 (was +0x17C). Crimson FastLoad's time of day reads the TLS byte at +0x1EB itself and needs +0x1FB on this build. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+   "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live field/common-field object, rdx = writable 32-byte output; returns that output pointer in rax, no other incoming or stack arguments. Calls object vfunc+0x60 to get a uint16 field key; an enabled table override (+0x6A) supplies its snapshot at +0x48. Otherwise copies sServerTime or sClientTime according to TLS+0x1EC on 2976 or +0x1EB later. Unless object+0x17C disables extrapolation, it advances a local copy using GameClock::GetMilliseconds plus the client realm offset, uint16 speed at snapshot+0x16 and uint64 stamp at +0x18, through EncodeProgressMilliseconds/DecodeProgressMilliseconds. Output layout: uint32 day/hour/minute/second/millisecond at +0/+4/+8/+0xC/+0x10, uint8 weekday at +0x14, unknown byte +0x15, speed +0x16, stamp +0x18. Does not store the extrapolated result back to either global. Requires valid object/TLS/table lifetime; no snapshot synchronization or null safety is established. On 1.0.0.3840 the prototype is unchanged (RCX field object, RDX 32-byte output, returns RDX). Four layouts moved: the table override flag is the row byte +0x72 (was +0x6A) and its snapshot is at row +0x50 (was +0x48), read through the table lookup (PF-074); the server/client realm flag is TLS+0x1FB (was +0x1EB), and the object's no-extrapolation byte is +0x154 (was +0x17C). On 1.0.0.3999 the prototype, table offsets (+0x72/+0x50), and TLS offset (+0x1FB) stay the same, and the object's no-extrapolation byte moved from +0x154 to +0x164. Crimson FastLoad's time of day reads the TLS byte at +0x1EB itself and needs +0x1FB on this build. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
    "prototype": {
     "calling_convention": "win64",
     "return_type": "ptr",
@@ -14315,6 +14316,10 @@
       "call",
       "expect 48 89 5C 24 ?? 57 48 83 EC ?? 48 8B 01 48 8B FA"
      ]
+    },
+    {
+     "pattern": "48 89 5C 24 10 57 48 83 EC 60 48 8B 01 48 8B FA 48 8D 54 24 70 48 8B D9 FF 50 60 0F B7 54 24 70 81 FA FF FF 00 00 74 ?? 48 8B 0D ?? ?? ?? ?? E8",
+     "ops": []
     }
    ],
    "builds": {
@@ -14370,10 +14375,10 @@
      "value": "0x23EBAA0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x2407D90",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -23618,6 +23623,10 @@
     {
      "pattern": "89 54 24 ?? 53 55 56 41 54 41 56 48 83 EC ?? 48 8B E9 4D 8B E1 48 8D 4C 24 ?? 49 8B F0 8B DA E8",
      "ops": []
+    },
+    {
+     "pattern": "4C 89 4C 24 20 53 55 56 57 48 83 EC ?? 48 8B E9 49 8B F8 48 8B 0D ?? ?? ?? ?? 8B DA E8 ?? ?? ?? ?? 4C 8B 05 ?? ?? ?? ?? 48 85 C0 4C 0F 45 C0 33 D2 45 8B 48 58 45 85 C9 74 ?? 4D 8B 50 50 44 8B 07 48 8D 34 52 48 C1 E6 06",
+     "ops": []
     }
    ],
    "builds": {
@@ -23673,10 +23682,10 @@
      "value": "0x1A18560",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x1A44D70",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -33394,6 +33403,19 @@
       "add 0x1D",
       "expect 48 8D 24 24 E9 ?? ?? ?? ??"
      ]
+    },
+    {
+     "pattern": "48 8B B8 90 11 00 00 48 8D 05 ?? ?? ?? ?? 49 89 07 49 89 4F 08 66 41 C7 47 10 00 00",
+     "ops": [
+      "add 0x4A",
+      "expect 48 8D 05 ?? ?? ?? ?? 49 89 07 49 89 7F 58 49 89 77 60",
+      "rip 3 7",
+      "ptr 0x8",
+      "call",
+      "expect E9 ?? ?? ?? ?? 90 90 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9",
+      "add 25",
+      "expect 48 8D 24 24 E9"
+     ]
     }
    ],
    "builds": {
@@ -33443,10 +33465,10 @@
      "value": "0x9CBF05D",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x9865FA9",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -39439,7 +39461,7 @@
    "kind": "function",
    "area": "engine",
    "retired": false,
-   "description": "Initialises the engine's parallel task pool (the job system shader/pipeline initialisation and loading use). Reads TaskManager::WorkerCountOverride (ID 461): when it is 0 the worker count is automatic, 4 if the machine has at most 6 physical cores, otherwise about 60% of (logical processors - 2), clamped to the minimum and maximum globals (defaults 4 and 12); 7 on 8 cores / 16 threads. Then creates the workers (0x15E0C30 on 1.0.0.3460). Runs once, about 0.6 s after process start. Crimson FastLoad sets the override at this function's entry.",
+   "description": "Initialises the engine's parallel task pool (the job system shader/pipeline initialisation and loading use). Before 1.0.0.3999 it reads TaskManager::WorkerCountOverride (ID 461): when 0, the worker count is automatic, 4 if the machine has at most 6 physical cores, otherwise about 60% of (logical processors - 2), clamped to the minimum and maximum globals (defaults 4 and 12); 7 on 8 cores / 16 threads. Then creates the workers (0x15E0C30 on 1.0.0.3460). Runs once, about 0.6 s after process start. Crimson FastLoad sets the override at this function's entry. On 1.0.0.3999 TaskManager::Initialize computes the worker count directly via 0x16D2120 and 0x16C6350 from CPU cores and the min/max globals without reading ID 461.",
    "credit": {
     "found_by": "cdal"
    },
@@ -39466,6 +39488,10 @@
      "ops": [
       "add -0x8D6"
      ]
+    },
+    {
+     "pattern": "4C 89 44 24 18 89 54 24 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E1 48 81 EC ?? 00 00 00 4D 8B E8 4C 89 45 7F 48 8B F9 33 C0 89 45 6F 89 45 ?? BB 0E 02 00 00 38 05",
+     "ops": []
     }
    ],
    "builds": {
@@ -39521,10 +39547,10 @@
      "value": "0x16ABFB0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x16D6FD0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -39535,7 +39561,7 @@
    "kind": "data",
    "area": "engine",
    "retired": false,
-   "description": "int32 current value of the pa::GlobalVariableInt (identifier 0xE45A4B78) that overrides the task pool's worker count; 0 (the default) means automatic. TaskManager::Initialize (ID 460) reads it once when it creates the pool. The game's static initialiser writes the default 0 after ASI plugins load, so set it at TaskManager::Initialize's entry, not earlier. In game on 1.0.0.3460 (8 cores / 16 threads), 12 instead of the automatic 7 brought Continue about 1.8 s earlier; 15 crashed the game after Continue in two of three runs. Values above 12 are not supported. On 1.0.0.3840 TaskManager::Initialize reads it into ESI instead of EDX; the branches are unchanged. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation on 1.0.0.3840.",
+   "description": "int32 current value of the pa::GlobalVariableInt (identifier 0xE45A4B78) that overrides the task pool's worker count; 0 (the default) means automatic. TaskManager::Initialize (ID 460) reads it once when it creates the pool. The game's static initialiser writes the default 0 after ASI plugins load, so set it at TaskManager::Initialize's entry, not earlier. In game on 1.0.0.3460 (8 cores / 16 threads), 12 instead of the automatic 7 brought Continue about 1.8 s earlier; 15 crashed the game after Continue in two of three runs. Values above 12 are not supported. On 1.0.0.3840 TaskManager::Initialize reads it into ESI instead of EDX; the branches are unchanged. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation on 1.0.0.3840. On 1.0.0.3999 the global at 0x700FA48 still receives its static zero-init (0x1AF847) and has 0 reads anywhere in the binary; TaskManager::Initialize ignores it and computes worker count directly from CPU cores and min/max globals, so this ID is changed-meaning (unavailable) on 1.0.0.3999.",
    "credit": {
     "found_by": "cdal"
    },
@@ -39631,7 +39657,7 @@
     "1.0.0.3999": null
    },
    "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": "changed-meaning"
    }
   },
   {
@@ -44808,6 +44834,10 @@
     {
      "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 66 44 89 4C 24 ?? 55 57 41 55",
      "ops": []
+    },
+    {
+     "pattern": "48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 55 41 54 41 55 41 56 41 57 48 8D 6C 24 C0 48 81 EC 40 01 00 00 41 0F B7 D9 4D 8B E8 4C 8B E2 4C 8B F1",
+     "ops": []
     }
    ],
    "builds": {
@@ -44863,10 +44893,10 @@
      "value": "0xB394B0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xB58270",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -407933,6 +407963,14 @@
     {
      "pattern": "rtti .?AVClientAiActorComponent@pa@@",
      "ops": []
+    },
+    {
+     "pattern": "48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B B9 88 08 00 00 BD 0E 02 00 00",
+     "ops": [
+      "add 3",
+      "expect 48 8D 05",
+      "rip 3 7"
+     ]
     }
    ],
    "builds": {
@@ -407955,10 +407993,10 @@
      "value": "0x5B57D80",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5BA15A0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -408077,6 +408115,16 @@
       "ptr 0x2F0",
       "expect E9 ?? ?? ?? ??"
      ]
+    },
+    {
+     "pattern": "48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B B9 88 08 00 00 BD 0E 02 00 00",
+     "ops": [
+      "add 3",
+      "expect 48 8D 05",
+      "rip 3 7",
+      "ptr 0x2F0",
+      "expect E9 ?? ?? ?? ??"
+     ]
     }
    ],
    "builds": {
@@ -408099,10 +408147,10 @@
      "value": "0xA81370",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xA9DC90",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -408150,6 +408198,24 @@
       "call",
       "expect 48 89 5C 24 08 48 89 6C 24 10"
      ]
+    },
+    {
+     "pattern": "C6 44 24 20 00 45 33 C0 48 8D ?? ?? ?? 00 00 48 8B ?? E8 ?? ?? ?? ?? 44 89",
+     "ops": [
+      "add 18",
+      "call",
+      "expect 48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18"
+     ]
+    },
+    {
+     "pattern": "48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B B9 88 08 00 00 BD 0E 02 00 00",
+     "ops": [
+      "add 3",
+      "expect 48 8D 05",
+      "rip 3 7",
+      "ptr 0x198",
+      "expect 48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18"
+     ]
     }
    ],
    "builds": {
@@ -408172,10 +408238,10 @@
      "value": "0xA7F990",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xA9C2B0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -408309,6 +408375,29 @@
       "expect B9 ?? ?? 00 00 66 89 4D 90",
       "read u32 1"
      ]
+    },
+    {
+     "pattern": "48 89 54 24 20 4C 8D 4D ?? 4C 8D 44 24 ?? 48 8B 4C 24 ?? E8 ?? ?? ?? ?? 49 8B 4E 08 48 8B 01 FF 90 78 01 00 00 84 C0",
+     "ops": [
+      "add 19",
+      "call",
+      "call",
+      "find_in_func FF 90 68 01 00 00 3C FF 74 ?? B9 ?? ?? 00 00 66 89 4D 90 88 45 92",
+      "add 10",
+      "expect B9 ?? ?? 00 00 66 89 4D 90",
+      "read u32 1"
+     ]
+    },
+    {
+     "pattern": "48 89 54 24 20 4C 8D 4D ?? 4C 8D 44 24 ?? 48 8B 4C 24 ?? E8 ?? ?? ?? ?? 49 8B 4E 08 48 8B 01 FF 90 78 01 00 00 84 C0",
+     "ops": [
+      "add 19",
+      "call",
+      "call",
+      "add 0x1C5",
+      "expect B9 ?? ?? 00 00 66 89 4D 90",
+      "read u32 1"
+     ]
     }
    ],
    "builds": {
@@ -408331,10 +408420,10 @@
      "value": "0xA51",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xB3D",
+     "status": "resolved"
+    }
    }
   },
   {

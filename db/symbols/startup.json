@@ -946,15 +946,16 @@
       "name": "Travel::QueueCall6",
       "kind": "code",
       "found_by": "cdal",
-      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0xA99AD0 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3840 the call goes to a small helper (0xC28BA0) instead of straight to QueueRequest: the helper takes the same request in RDX, adds stage information only for selector 5, loads the loading manager from [global]+0x10, restores its stack frame and tail-jumps (jmp) to LoadingManager::QueueRequest. QueueRequest therefore still sees this + 5 as its return address, so the contract above holds, but a check that the call's own target is QueueRequest fails; follow the helper (or compare the return address only). The function holding the call is no longer in the ClientSequencerStageManager vtable (slot 7 on 1.0.0.3732); the stage-branch loading-ack handler (pa::TrocTrStageBranchStateLoadingAck slot 2) calls it directly on the stage manager. The helper has a second caller at 0x713AAF that no Travel ID covers yet. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); Crimson FastLoad 1.1.9 ran in game on 1.0.0.3840 with this value (its own signature), so travel loads were recognised there. On 1.0.0.3999 the call to the stage-info wrapper function is at 0xC485A0 and its rcx comes from [rbp+0x270].",
+      "description": "A call to LoadingManager::QueueRequest (id 39) that starts a stage transfer (loading selector 3 or 4), in the function at 0xA99AD0 on 2.03.02. Its return address (this + 5) identifies a travel or teleport load. Calls 1 to 7 are numbered by their 2.03.02 address order in Crimson FastLoad, not by meaning. On 1.0.0.3840 the call goes to a small helper (0xC28BA0) instead of straight to QueueRequest: the helper takes the same request in RDX, adds stage information only for selector 5, loads the loading manager from [global]+0x10, restores its stack frame and tail-jumps (jmp) to LoadingManager::QueueRequest. QueueRequest therefore still sees this + 5 as its return address, so the contract above holds, but a check that the call's own target is QueueRequest fails; follow the helper (or compare the return address only). The function holding the call is no longer in the ClientSequencerStageManager vtable (slot 7 on 1.0.0.3732); the stage-branch loading-ack handler (pa::TrocTrStageBranchStateLoadingAck slot 2) calls it directly on the stage manager. The helper has a second caller at 0x713AAF that no Travel ID covers yet. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); Crimson FastLoad 1.1.9 ran in game on 1.0.0.3840 with this value (its own signature), so travel loads were recognised there. On 1.0.0.3999 helper 0xC485A0 no longer tail-jumps because LoadingManager::QueueRequestOut (6322) takes RDX = result_out on the stack; instead 0xC485A0 emits a direct call to 6322 at 0xC488B8 (return address 0xC488BD) before frame teardown, so this ID resolves to 0xC488B8 inside 0xC485A0 (both callers of 0xC485A0, 0x72E10A and 0xC4E6DB, are stage-transfer callers).",
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
-          "pattern": "48 8B 48 30 48 89 8D ?? ?? 00 00 48 8D 95 ?? ?? 00 00 48 8B 8D ?? ?? 00 00 E8 ?? ?? ?? ?? 90 48 8D 8D ?? ?? 00 00 E8 ?? ?? ?? ?? 90 48 8B 9D ?? ?? 00 00 48 85 DB",
+          "pattern": "C6 44 24 39 00 4C 8B C7 48 8D 54 24 58 48 8B 0D ?? ?? ?? ?? 48 8B 49 10 E8",
           "ops": [
-            "add 0x19"
+            "add 24",
+            "expect E8 ?? ?? ?? ??"
           ],
-          "source": "call to the StageInfoWrapper-initialising function 0xC485A0 (was 0xC28BA0, identical body) after the [rax+0x30] store; rcx is now [rbp+0x270]"
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: direct call to LoadingManager::QueueRequestOut (6322) at 0xC488B8 inside helper 0xC485A0 (replaces the earlier 0xC4E6DB wrapper-call match)"
         },
         {
           "pattern": "45 33 C0 48 8B 89 08 01 00 00 E8 ?? ?? ?? ?? 48 8D 54 24 70 48 8B CE E8 ?? ?? ?? ?? 48 8B BD 38 02 00 00 44 89 27",
@@ -1636,6 +1637,20 @@
             "expect 48 8D 24 24 E9 ?? ?? ?? ??"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
+        },
+        {
+          "pattern": "48 8B B8 90 11 00 00 48 8D 05 ?? ?? ?? ?? 49 89 07 49 89 4F 08 66 41 C7 47 10 00 00",
+          "ops": [
+            "add 0x4A",
+            "expect 48 8D 05 ?? ?? ?? ?? 49 89 07 49 89 7F 58 49 89 77 60",
+            "rip 3 7",
+            "ptr 0x8",
+            "call",
+            "expect E9 ?? ?? ?? ?? 90 90 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9 ?? ?? ?? ?? 48 8D 24 24 E9",
+            "add 25",
+            "expect 48 8D 24 24 E9"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: anchored via IngameStringLoadAsync constructor without RTTI to vtable slot 1 (+0x8), then +25 into the 7-byte header protector bridge"
         }
       ],
       "game_code": {

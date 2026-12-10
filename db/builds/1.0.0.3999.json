@@ -239,7 +239,7 @@
       "status": "resolved"
     },
     "74": {
-      "value": "0xC4E6DB",
+      "value": "0xC488B8",
       "status": "resolved"
     },
     "75": {
@@ -388,6 +388,10 @@
     },
     "134": {
       "value": "0x3F65B0",
+      "status": "resolved"
+    },
+    "136": {
+      "value": "0x2407D90",
       "status": "resolved"
     },
     "137": {
@@ -636,6 +640,10 @@
     },
     "225": {
       "value": "0x6ED6238",
+      "status": "resolved"
+    },
+    "226": {
+      "value": "0x1A44D70",
       "status": "resolved"
     },
     "245": {
@@ -946,6 +954,10 @@
       "value": "0x2B524E0",
       "status": "resolved"
     },
+    "350": {
+      "value": "0x9865FA9",
+      "status": "resolved"
+    },
     "365": {
       "value": "0x1AE3BD0",
       "status": "resolved"
@@ -1130,6 +1142,10 @@
       "value": "0x24635D0",
       "status": "resolved"
     },
+    "460": {
+      "value": "0x16D6FD0",
+      "status": "resolved"
+    },
     "510": {
       "value": "0x8",
       "status": "resolved"
@@ -1292,6 +1308,10 @@
     },
     "650": {
       "value": "0xBE21E0",
+      "status": "resolved"
+    },
+    "660": {
+      "value": "0xB58270",
       "status": "resolved"
     },
     "665": {
@@ -16354,12 +16374,28 @@
       "value": "0x344B160",
       "status": "resolved"
     },
+    "6285": {
+      "value": "0x5BA15A0",
+      "status": "resolved"
+    },
     "6286": {
       "value": "0x58",
       "status": "resolved"
     },
+    "6287": {
+      "value": "0xA9DC90",
+      "status": "resolved"
+    },
+    "6288": {
+      "value": "0xA9C2B0",
+      "status": "resolved"
+    },
     "6289": {
       "value": "0x1A14FD0",
+      "status": "resolved"
+    },
+    "6290": {
+      "value": "0xB3D",
       "status": "resolved"
     },
     "6291": {
@@ -16508,6 +16544,7 @@
     "290": "changed-meaning",
     "451": "changed-meaning",
     "457": "changed-meaning",
+    "461": "changed-meaning",
     "601": "changed-meaning",
     "681": "changed-meaning",
     "750": "changed-meaning",
@@ -16705,7 +16742,6 @@
     "129": "no signature matches on this build",
     "131": "no signature matches on this build",
     "132": "no signature matches on this build",
-    "136": "auto-repair reverted: the audit after the repair: its layout changed: +0x154 read 1 times by the old function, not by the new one",
     "143": "no signature matches on this build",
     "145": "flagged by the audit: signature count dropped from 2 to 1 unguarded signature",
     "148": "no signature matches on this build",
@@ -16723,7 +16759,6 @@
     "192": "no signature matches on this build",
     "199": "no signature matches on this build",
     "200": "no signature matches on this build",
-    "226": "no signature matches on this build",
     "246": "no signature matches on this build",
     "247": "no signature matches on this build",
     "249": "flagged by the audit: value: 0x288 -> 0x290",
@@ -16735,7 +16770,6 @@
     "344": "no signature matches on this build",
     "345": "no signature matches on this build",
     "348": "no signature matches on this build",
-    "350": "no signature matches on this build",
     "371": "no signature matches on this build",
     "372": "no signature matches on this build",
     "382": "no signature matches on this build",
@@ -16746,8 +16780,6 @@
     "410": "flagged by the audit: signature count dropped from 2 to 1 unguarded signature",
     "414": "flagged by the audit: slots: 0x1C -> 0x60",
     "415": "no signature matches on this build",
-    "460": "no signature matches on this build",
-    "461": "no signature matches on this build",
     "604": "no signature matches on this build",
     "605": "no signature matches on this build",
     "614": "no signature matches on this build",
@@ -16756,7 +16788,6 @@
     "651": "no signature matches on this build",
     "652": "no signature matches on this build",
     "653": "no signature matches on this build",
-    "660": "no signature matches on this build",
     "661": "no signature matches on this build",
     "662": "no signature matches on this build",
     "663": "no signature matches on this build",
@@ -17513,10 +17544,6 @@
     "6147": "no signature matches on this build",
     "6151": "no signature matches on this build",
     "6175": "no signature matches on this build",
-    "6285": "no signature matches on this build",
-    "6287": "no signature matches on this build",
-    "6288": "no signature matches on this build",
-    "6290": "no signature matches on this build",
     "6319": "no signature matches on this build",
     "6320": "no signature matches on this build",
     "6321": "no signature matches on this build"

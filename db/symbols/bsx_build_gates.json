@@ -963,6 +963,31 @@
             "read u32 1"
           ],
           "source": "CDAL game-code fallback (1.0.0.3840)"
+        },
+        {
+          "pattern": "48 89 54 24 20 4C 8D 4D ?? 4C 8D 44 24 ?? 48 8B 4C 24 ?? E8 ?? ?? ?? ?? 49 8B 4E 08 48 8B 01 FF 90 78 01 00 00 84 C0",
+          "ops": [
+            "add 19",
+            "call",
+            "call",
+            "find_in_func FF 90 68 01 00 00 3C FF 74 ?? B9 ?? ?? 00 00 66 89 4D 90 88 45 92",
+            "add 10",
+            "expect B9 ?? ?? 00 00 66 89 4D 90",
+            "read u32 1"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: ClientInteractionActorComponent::RequestPreemption -> BuildInteractionPreemption (0.8+ find_in_func; resolves on 1.0.0.3850 and 1.0.0.3999)"
+        },
+        {
+          "pattern": "48 89 54 24 20 4C 8D 4D ?? 4C 8D 44 24 ?? 48 8B 4C 24 ?? E8 ?? ?? ?? ?? 49 8B 4E 08 48 8B 01 FF 90 78 01 00 00 84 C0",
+          "ops": [
+            "add 19",
+            "call",
+            "call",
+            "add 0x1C5",
+            "expect B9 ?? ?? 00 00 66 89 4D 90",
+            "read u32 1"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: pre-0.8 fixed-offset fallback inside BuildInteractionPreemption"
         }
       ],
       "game_code": {

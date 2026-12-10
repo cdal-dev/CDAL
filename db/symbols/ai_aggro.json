@@ -33,6 +33,15 @@
           "pattern": "rtti .?AVClientAiActorComponent@pa@@",
           "ops": [],
           "source": "CDAL game-code RTTI (1.0.0.3840, 1.0.0.3850)"
+        },
+        {
+          "pattern": "48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B B9 88 08 00 00 BD 0E 02 00 00",
+          "ops": [
+            "add 3",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: constructor vtable store without RTTI"
         }
       ],
       "game_code": {
@@ -62,6 +71,17 @@
             "expect E9 ?? ?? ?? ??"
           ],
           "source": "CDAL game-code RTTI/disasm (1.0.0.3840, 1.0.0.3850)"
+        },
+        {
+          "pattern": "48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B B9 88 08 00 00 BD 0E 02 00 00",
+          "ops": [
+            "add 3",
+            "expect 48 8D 05",
+            "rip 3 7",
+            "ptr 0x2F0",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: slot 94 (+0x2F0) of ClientAiActorComponent vtable via constructor anchor"
         }
       ],
       "game_code": {
@@ -102,6 +122,26 @@
             "expect 48 89 5C 24 08 48 89 6C 24 10"
           ],
           "source": "CDAL game-code caller anchor (1.0.0.3840, 1.0.0.3850)"
+        },
+        {
+          "pattern": "C6 44 24 20 00 45 33 C0 48 8D ?? ?? ?? 00 00 48 8B ?? E8 ?? ?? ?? ?? 44 89",
+          "ops": [
+            "add 18",
+            "call",
+            "expect 48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: ClientFrameEventAIEvent direct call anchor (resolves on 1.0.0.3850 and 1.0.0.3999)"
+        },
+        {
+          "pattern": "48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B B9 88 08 00 00 BD 0E 02 00 00",
+          "ops": [
+            "add 3",
+            "expect 48 8D 05",
+            "rip 3 7",
+            "ptr 0x198",
+            "expect 48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: slot 51 (+0x198) of ClientAiActorComponent vtable via constructor anchor"
         }
       ],
       "game_code": {

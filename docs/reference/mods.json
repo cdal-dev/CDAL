@@ -267,15 +267,15 @@
    "steam_build_id": "27279318",
    "pe_timestamp": "0x6B196C20",
    "ids": {
-    "found": 4121,
-    "total": 4958,
-    "gone": 185,
+    "found": 4130,
+    "total": 4957,
+    "gone": 186,
     "held": 0,
-    "lost": 841,
+    "lost": 832,
     "lost_why": {
      "held": 0,
-     "quarantined": 837,
-     "changed_meaning": 4,
+     "quarantined": 827,
+     "changed_meaning": 5,
      "removed": 0,
      "not_found": 0
     }
@@ -304,10 +304,12 @@
       "RootTitle::vftable",
       "RootTitle::sMode",
       "LoadingManager::QueueRequest",
+      "LoadingManager::QueueRequestOut",
       "SaveGame::LoadLatest",
       "SaveGame::LoadSlot",
       "SaveGame::LoadLatest_LoadSlotCall",
       "SaveGame::LoadSlot_QueueCall",
+      "SaveGame::LoadSlot_QueueRequestOutCall",
       "SaveGame::sUnavailableError",
       "SaveGame::sUnavailableError_Read",
       "Movie::Open",
@@ -331,77 +333,239 @@
       "RenderScale::sScaleTable",
       "FrameGeneration::Configure_Call"
      ]
+    },
+    {
+     "name": "Loading finish detection",
+     "ids": [
+      "LoadingManager::Finish"
+     ]
+    },
+    {
+     "name": "Post-load scan",
+     "ids": [
+      "ObjectRefList::FindOrNearby"
+     ]
+    },
+    {
+     "name": "Startup string poll",
+     "ids": [
+      "IngameStringLoadAsync::PollSleepReturn"
+     ]
+    },
+    {
+     "name": "Parallel task pool",
+     "ids": [
+      "TaskManager::Initialize",
+      "TaskManager::WorkerCountOverride"
+     ]
+    },
+    {
+     "name": "Time of day controls",
+     "ids": [
+      "FieldTime::Tick",
+      "FieldTime::RequestDayAndTime",
+      "FieldTime::RequestTimeChange",
+      "FieldTime::GetTime",
+      "GameClock::GetMilliseconds",
+      "FieldTime::ClientClockBias"
+     ]
+    },
+    {
+     "name": "Unlimited sleep",
+     "ids": [
+      "TimeWrap::ConditionCheckReturn"
+     ]
+    },
+    {
+     "name": "Fast rendering during loading",
+     "ids": [
+      "FrameTimer::FixedStepOverrideEnabled"
+     ]
+    },
+    {
+     "name": "Archive choices (sync loader)",
+     "ids": [
+      "ResourceLoader::LoadAndDispatch"
+     ]
+    },
+    {
+     "name": "Archive choices (package stream)",
+     "ids": [
+      "pa::ResourceLoadWorker_Package::ReadSync",
+      "pa::ResourceLoadWorker_Package::Slot12",
+      "pa::ResourceLoadWorker_Package::AsyncDecode",
+      "pa::ResourceLoadWorker_Package::OnReadComplete"
+     ]
     }
    ],
    "builds": {
     "1.0.0.2976": {
-     "status": "ok",
-     "off": []
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Startup string poll",
+       "missing": [
+        "IngameStringLoadAsync::PollSleepReturn"
+       ]
+      },
+      {
+       "feature": "Archive choices (package stream)",
+       "missing": [
+        "pa::ResourceLoadWorker_Package::ReadSync",
+        "pa::ResourceLoadWorker_Package::Slot12",
+        "pa::ResourceLoadWorker_Package::AsyncDecode",
+        "pa::ResourceLoadWorker_Package::OnReadComplete"
+       ]
+      }
+     ]
     },
     "1.0.0.3392": {
-     "status": "ok",
-     "off": []
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Startup string poll",
+       "missing": [
+        "IngameStringLoadAsync::PollSleepReturn"
+       ]
+      },
+      {
+       "feature": "Archive choices (package stream)",
+       "missing": [
+        "pa::ResourceLoadWorker_Package::Slot12"
+       ]
+      }
+     ]
     },
     "1.0.0.3424": {
-     "status": "ok",
-     "off": []
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Archive choices (package stream)",
+       "missing": [
+        "pa::ResourceLoadWorker_Package::Slot12"
+       ]
+      }
+     ]
     },
     "1.0.0.3446": {
-     "status": "ok",
-     "off": []
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Archive choices (package stream)",
+       "missing": [
+        "pa::ResourceLoadWorker_Package::Slot12"
+       ]
+      }
+     ]
     },
     "1.0.0.3460": {
-     "status": "ok",
-     "off": []
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Archive choices (package stream)",
+       "missing": [
+        "pa::ResourceLoadWorker_Package::Slot12"
+       ]
+      }
+     ]
     },
     "1.0.0.3462": {
-     "status": "ok",
-     "off": []
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Archive choices (package stream)",
+       "missing": [
+        "pa::ResourceLoadWorker_Package::Slot12"
+       ]
+      }
+     ]
     },
     "1.0.0.3479": {
-     "status": "ok",
-     "off": []
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Archive choices (package stream)",
+       "missing": [
+        "pa::ResourceLoadWorker_Package::Slot12"
+       ]
+      }
+     ]
     },
     "1.0.0.3527": {
-     "status": "ok",
-     "off": []
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Archive choices (package stream)",
+       "missing": [
+        "pa::ResourceLoadWorker_Package::Slot12"
+       ]
+      }
+     ]
     },
     "1.0.0.3576": {
-     "status": "ok",
-     "off": []
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Archive choices (package stream)",
+       "missing": [
+        "pa::ResourceLoadWorker_Package::Slot12"
+       ]
+      }
+     ]
     },
     "1.0.0.3663": {
-     "status": "ok",
-     "off": []
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Archive choices (package stream)",
+       "missing": [
+        "pa::ResourceLoadWorker_Package::ReadSync",
+        "pa::ResourceLoadWorker_Package::AsyncDecode",
+        "pa::ResourceLoadWorker_Package::OnReadComplete"
+       ]
+      }
+     ]
     },
     "1.0.0.3732": {
-     "status": "ok",
-     "off": []
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Archive choices (package stream)",
+       "missing": [
+        "pa::ResourceLoadWorker_Package::ReadSync",
+        "pa::ResourceLoadWorker_Package::AsyncDecode",
+        "pa::ResourceLoadWorker_Package::OnReadComplete"
+       ]
+      }
+     ]
     },
     "1.0.0.3840": {
-     "status": "ok",
-     "off": []
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Archive choices (package stream)",
+       "missing": [
+        "pa::ResourceLoadWorker_Package::ReadSync",
+        "pa::ResourceLoadWorker_Package::AsyncDecode",
+        "pa::ResourceLoadWorker_Package::OnReadComplete"
+       ]
+      }
+     ]
     },
     "1.0.0.3850": {
      "status": "ok",
      "off": []
     },
     "1.0.0.3999": {
-     "status": "broken",
+     "status": "partly",
      "off": [
       {
-       "feature": "Fast startup, save and travel loading",
+       "feature": "Parallel task pool",
        "missing": [
-        "LoadingManager::QueueRequest",
-        "SaveGame::LoadSlot_QueueCall"
-       ],
-       "replaced_by": {
-        "LoadingManager::QueueRequest": "LoadingManager::QueueRequestOut",
-        "SaveGame::LoadSlot_QueueCall": "SaveGame::LoadSlot_QueueRequestOutCall"
-       }
+        "TaskManager::WorkerCountOverride"
+       ]
       }
-     ],
-     "mod_update": true
+     ]
     }
    }
   },
