@@ -735,3 +735,45 @@ def test_the_proposed_table_lists_every_proposal():
     assert lines[0] == "### Proposed classifications (not sure enough to apply)"
     assert "| 53 | `ItemInfo::GetByRow` | held |  | PF-006 / by value |" in lines
     assert ar.proposed_table({}) == []
+
+
+def test_adapter_proposals_validate_render_and_never_touch_build_adapters(tmp_path):
+    valid = ar.propose_adapter_entry({
+        "kind": "insert_arg", "target": 6322, "params": {"pos": 1, "old_arity": 2}, "evidence": "add out_ptr"})
+    assert valid == {"kind": "insert_arg", "target": 6322, "params": {"pos": 1, "old_arity": 2},
+                     "evidence": "add out_ptr"}
+    for bad in ({}, {"kind": "magic", "params": {}}, {"kind": "reg_alias", "params": []},
+                {"kind": "reg_alias", "params": {}, "target": True}, {"kind": "reg_alias", "params": {}, "target": 0}):
+        with pytest.raises(ValueError):
+            ar.propose_adapter_entry(bad)
+
+    p = ar.normalize_proposal({
+        "action": "changed-meaning", "reason": "inserted out_ptr", "evidence": "call site",
+        "adapter": {"kind": "insert_arg", "target": 6322, "params": {"pos": 1, "old_arity": 2}, "evidence": "mov r8, rdx"}},
+        NEW)
+    assert p["adapter_proposal"]["kind"] == "insert_arg" and p["adapter_proposal"]["target"] == 6322
+    p2 = ar.normalize_proposal({
+        "action": "propose-classify", "proposed": "changed-meaning", "evidence": "rbx store",
+        "adapter": {"kind": "reg_alias", "target": None, "params": {"aliases": [{"old": "rdi", "new": "rbx"}]}}}, NEW)
+    assert p2["adapter_proposal"]["kind"] == "reg_alias" and p2["adapter_proposal"]["target"] is None
+
+    lines = ar.proposed_adapters_table({39: {**valid, "name": "LoadingManager::QueueRequest"}})
+    assert lines[0] == "### Proposed contract adapters (review before enabling)"
+    assert any("| 39 | `LoadingManager::QueueRequest` | `insert_arg` | 6322 |" in line for line in lines)
+    assert ar.proposed_adapters_table({}) == []
+
+    # Direct edits to `adapters` in db/builds/<build>.json remain forbidden by check_structure.
+    sym = {"id": 7, "name": "A", "kind": "function", "signatures": [{"pattern": "11 22", "ops": []}]}
+    before = ar.Snapshot({7: sym}, {7: "a.json"}, {"values": {}, "quarantined": {"7": "x"}})
+    after = ar.Snapshot({7: sym}, {7: "a.json"}, {
+        "values": {}, "quarantined": {"7": "x"}, "adapters": {"7": {"target": 8}}})
+    assert any("adapters changed" in e for e in ar.check_structure(before, after, {7}, NEW))
+
+    # Adapted IDs count as having a value in eligible().
+    db = mini_db(tmp_path, {}, values={2: 0x200}, prev_values={1: 0x100, 2: 0x190})
+    b_new = next(b for b in db.builds if b.build == NEW)
+    b_new.meta["adapters"] = {"1": {"target": 2, "kind": "insert_arg", "params": {"pos": 0, "old_arity": 1}}}
+    said = []
+    got = ar.eligible([{"id": 1, "tier": 0, "nexus_mods": 0}], db, b_new, 2, said.append)
+    assert got == [] and "1 has a value" in said[0] and "0 classified" in said[0]
+

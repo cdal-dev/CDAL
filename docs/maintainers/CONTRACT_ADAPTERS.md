@@ -1,7 +1,7 @@
 # Contract adapters design (mechanical ABI and register shifts)
 
 > [!NOTE]
-> Design document for review before runtime implementation. Covers the closed set of declarative adapter kinds, source and `.cdal` binary layout, C ABI and shared hook-chain semantics, patch-day carry-forward, historical coverage, and staged rollout.
+> Implemented architecture and maintenance reference for contract adapters. Covers the closed set of 6 declarative adapter kinds, source and `.cdal` binary layout, C ABI 10 and shared hook-chain semantics, Wave 1 carry-forward, Wave 2 review-only AI proposals, and historical coverage.
 
 ## 1. Problem and goal
 
@@ -265,5 +265,5 @@ Each 32-byte `AdapterRecord` is fixed-width and requires zero string allocations
 1. **PR 1 (merged):** Design document (`docs/maintainers/CONTRACT_ADAPTERS.md`), index/agent links, mod-author ID hygiene guidance in [MOD_AUTHORS.md](../guides/MOD_AUTHORS.md#hooking), [PF-122](../pitfalls/README.md#pf-122-mechanical-contract-changes-still-forced-a-separate-mod-update-even-with-cdal), and `CHANGELOG.md`.
 2. **PR 2 (merged):** `"adapters"` validation in `python/cdal_tools/sourcedb.py`, `ADPT` chunk read/write in `python/cdal_tools/binfmt.py` and `include/cdal/cdal.hpp`, `ids.*`/`mods.*`/Hub rendering, and Wave 1 carry-forward in `python/cdal_tools/repair.py` / `cli.py`.
 3. **PR 3 (merged):** Raise `CDAL_API_VERSION` to `10u` (`CDAL_STATUS_ADAPTED`, `CDAL_BUILD_HAS_ADAPTERS`, `cdal_lookup_adapter`), implement `insert_arg` call thunks, `FunctionHook` inbound/outbound wrappers with TLS re-entrancy frames and `UNW_FLAG_UHANDLER` unwind tables, and register-projected `MidHook`, proven with 12 C++ tests mimicking `39 -> 6322`.
-4. **PR 4 (implemented):** Implement `reg_alias` (`5665 -> 6325`) and `return_address_map` (`43 -> 6323`) with Zydis length verification and C++ tests, enable adapters for `39 -> 6322`, `43 -> 6323`, and `5665 -> 6325` in `db/builds/1.0.0.3999.json`, and update `PORTING.md` and `MOD_AUTHORS.md`.
-5. **PR 5 (pending):** Implement `move_arg`, `drop_arg`, and `return_ptr_to_value` in `cdal.dll` plus tests, and add Wave 2 candidate adapter proposals to `patch-analyze` and `tools/auto-repair-ai.py`.
+4. **PR 4 (merged):** Implement `reg_alias` (`5665 -> 6325`) and `return_address_map` (`43 -> 6323`) with Zydis length verification and C++ tests, enable adapters for `39 -> 6322`, `43 -> 6323`, and `5665 -> 6325` in `db/builds/1.0.0.3999.json`, and update `PORTING.md` and `MOD_AUTHORS.md`.
+5. **PR 5 (implemented):** Implement `move_arg`, `drop_arg`, and `return_ptr_to_value` in `cdal.dll` plus C++ tests, add Wave 2 candidate adapter proposals (`proposed-adapters.json` / `"adapter"` field) to `tools/auto-repair-ai.py` and carried/dropped adapter reporting in `python/cdal_tools/repair.py`, and close [PF-122](../pitfalls/README.md#pf-122-mechanical-contract-changes-still-forced-a-separate-mod-update-even-with-cdal).

@@ -809,9 +809,12 @@ def markdown(a: Analysis) -> str:
            f"{len(a.suggestions)} repair suggestions with a signature, {sum(1 for s in a.suggestions if safe(s))} safe",
            f"- {len(a.applied)} auto-repaired and kept, {len(a.reverted)} reverted, {len(a.quarantined)} quarantined"
            + (f", {kept} kept because the second opinion backs them up" if kept else ""),
-           f"- {len(a.carried)} still unavailable as on {a.previous} (changed meaning or removed there, no value here)",
-           f"- repair queue: {tiers[0]} for BSX and enrolled mods (tier 0), {tiers[1]} used by scanned Nexus mods "
-           f"(tier 1), {tiers[2]} research only (tier 2)", ""]
+           f"- {len(a.carried)} still unavailable as on {a.previous} (changed meaning or removed there, no value here)"]
+    if a.adapters or a.dropped_adapters:
+        out.append(f"- {len(a.adapters)} contract adapters carried forward, "
+                   f"{len(a.dropped_adapters)} dropped to quarantined")
+    out += [f"- repair queue: {tiers[0]} for BSX and enrolled mods (tier 0), {tiers[1]} used by scanned Nexus mods "
+            f"(tier 1), {tiers[2]} research only (tier 2)", ""]
     if a.applied:
         out += ["### Auto-repaired", "", "| ID | Name | Value | Why it was safe |", "|---:|---|---|---|"]
         out += [f"| {e.id} | `{e.name}` | `0x{e.value:X}` | {e.why}"
@@ -820,6 +823,9 @@ def markdown(a: Analysis) -> str:
         out.append("")
     if a.reverted:
         out += ["### Reverted and quarantined", ""] + [f"- **{k}**: {v}" for k, v in sorted(a.reverted.items())] + [""]
+    if a.dropped_adapters:
+        out += ["### Dropped contract adapters", ""] + [
+            f"- **{k}**: {v}" for k, v in sorted(a.dropped_adapters.items())] + [""]
     if kept:
         out += ["### Kept, backed up by the second opinion", "",
                 f"{kept} IDs keep their value although one check would have quarantined "

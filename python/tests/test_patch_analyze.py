@@ -385,3 +385,16 @@ def test_patch_analyze_orders_enrolled_targets_first_and_logs_them(tmp_path, mon
     assert any("enrolled-mod IDs broken or flagged (1, prioritized first): 4 T::F4 [core]" in m for m in logs)
     md = repair.markdown(a)
     assert "Tier 0 lists enrolled-mod IDs first (1, core features first), before BSX-only IDs (1)." in md
+
+
+def test_patch_analyze_markdown_lists_contract_adapters():
+    a = repair.Analysis(
+        previous="b0", build="b1", resolved=10,
+        adapters={39: {"target": 6322, "kind": "insert_arg"}},
+        dropped_adapters={43: "adapter target 6323 needs review on b1"},
+    )
+    md = repair.markdown(a)
+    assert "- 1 contract adapters carried forward, 1 dropped to quarantined" in md
+    assert "### Dropped contract adapters" in md
+    assert "- **43**: adapter target 6323 needs review on b1" in md
+

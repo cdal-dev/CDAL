@@ -1297,6 +1297,286 @@ static void test_code_adapters(const std::filesystem::path& fixture) {
 
     ::VirtualFree(base, 0, MEM_RELEASE);
 }
+
+static std::uint64_t adpt_target_move5(int n0, int n1, int n2, int n3, int n4) {
+    return static_cast<std::uint64_t>(n0) * 10000ULL + static_cast<std::uint64_t>(n1) * 1000ULL +
+           static_cast<std::uint64_t>(n2) * 100ULL + static_cast<std::uint64_t>(n3) * 10ULL +
+           static_cast<std::uint64_t>(n4);
+}
+static void* g_adpt_orig_move5 = nullptr;
+static std::uint64_t adpt_detour_move5(int o0, int o1, int o2, int o3, int o4) {
+    using Fn = std::uint64_t (*)(int, int, int, int, int);
+    return opaque(reinterpret_cast<Fn>(g_adpt_orig_move5))(o0 + 1, o1, o2, o3, o4);
+}
+
+static int adpt_target_move3(int n0, int n1, int n2) {
+    return n0 * 100 + n1 * 10 + n2;
+}
+static int g_move3_saw_rcx = 0, g_move3_saw_rdx = 0, g_move3_saw_r8 = 0;
+static void adpt_mid_move3_cb(cdal_context* ctx, void*) {
+    g_move3_saw_rcx = static_cast<int>(ctx->rcx);
+    g_move3_saw_rdx = static_cast<int>(ctx->rdx);
+    g_move3_saw_r8 = static_cast<int>(ctx->r8);
+    ctx->rcx = 7;
+}
+
+static std::uint64_t adpt_target_drop5(std::uint64_t a0, std::uint64_t a1, std::uint64_t a2, std::uint64_t a3,
+                                       std::uint64_t a4) {
+    return a0 + a1 * 10ULL + a2 * 100ULL + a3 * 1000ULL + a4 * 10000ULL;
+}
+static void* g_adpt_orig_drop = nullptr;
+static std::uint64_t g_drop_saw_default = 0;
+static std::uint64_t adpt_detour_drop6(std::uint64_t o0, std::uint64_t o1, std::uint64_t o2, std::uint64_t o3,
+                                       std::uint64_t o4, std::uint64_t o5) {
+    g_drop_saw_default = o2;
+    using Fn = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t,
+                                 std::uint64_t);
+    return opaque(reinterpret_cast<Fn>(g_adpt_orig_drop))(o0 + 1, o1, o2, o3, o4 + 2, o5);
+}
+
+static std::uint32_t* adpt_target_out_ptr4(void*, std::uint32_t* out, std::uint32_t key) {
+    if (out) *out = key * 10u + 3u;
+    return out;
+}
+static void* g_adpt_orig_o2s4 = nullptr;
+static bool g_o2s4_early = false;
+static std::uint32_t adpt_detour_o2s4(void* mgr, std::uint32_t key) {
+    if (g_o2s4_early) return 888u;
+    using Fn = std::uint32_t (*)(void*, std::uint32_t);
+    const std::uint32_t base_v = opaque(reinterpret_cast<Fn>(g_adpt_orig_o2s4))(mgr, key);
+    if (key == 7u) return base_v + opaque(reinterpret_cast<Fn>(g_adpt_orig_o2s4))(mgr, 2u);
+    return base_v + 10u;
+}
+
+static std::uint8_t* adpt_target_out_ptr1(std::uint8_t* out, std::uint32_t key) {
+    if (out) *out = static_cast<std::uint8_t>(key & 0xFFu);
+    return out;
+}
+static void* g_adpt_orig_o2s1 = nullptr;
+static std::uint8_t adpt_detour_o2s1(std::uint32_t key) {
+    using Fn = std::uint8_t (*)(std::uint32_t);
+    return static_cast<std::uint8_t>(opaque(reinterpret_cast<Fn>(g_adpt_orig_o2s1))(key) + 1u);
+}
+
+static std::uint32_t adpt_target_scalar4(void*, std::uint32_t key) {
+    return key * 10u + 7u;
+}
+static void* g_adpt_orig_s2o4 = nullptr;
+static bool g_s2o4_early = false;
+static std::uint32_t* adpt_detour_s2o4(void* mgr, std::uint32_t* out, std::uint32_t key) {
+    if (g_s2o4_early) {
+        *out = 99u;
+        return out;
+    }
+    using Fn = std::uint32_t* (*)(void*, std::uint32_t*, std::uint32_t);
+    opaque(reinterpret_cast<Fn>(g_adpt_orig_s2o4))(mgr, out, key);
+    *out += 5u;
+    return out;
+}
+
+static std::uint64_t adpt_target_scalar8(void*, std::uint64_t key) {
+    return key ^ 0x1122334400000000ULL;
+}
+
+static void test_more_function_adapters(const std::filesystem::path& fixture) {
+    HMODULE exe_mod = ::GetModuleHandleW(nullptr);
+    const auto* mod_bytes = reinterpret_cast<const std::uint8_t*>(exe_mod);
+    std::uint32_t lfanew = 0, ts = 0, soi = 0;
+    std::memcpy(&lfanew, mod_bytes + 0x3C, 4);
+    std::memcpy(&ts, mod_bytes + lfanew + 8, 4);
+    std::memcpy(&soi, mod_bytes + lfanew + 24 + 56, 4);
+
+    const auto base = reinterpret_cast<std::uintptr_t>(mod_bytes);
+    auto push_u16 = [](std::vector<std::uint8_t>& b, std::uint16_t v) {
+        const auto off = b.size(); b.resize(off + 2); std::memcpy(b.data() + off, &v, 2);
+    };
+    auto push_u32 = [](std::vector<std::uint8_t>& b, std::uint32_t v) {
+        const auto off = b.size(); b.resize(off + 4); std::memcpy(b.data() + off, &v, 4);
+    };
+    auto push_u64 = [](std::vector<std::uint8_t>& b, std::uint64_t v) {
+        const auto off = b.size(); b.resize(off + 8); std::memcpy(b.data() + off, &v, 8);
+    };
+    struct EDef { std::uint32_t id; std::uint8_t kind; std::uint8_t st; std::uint64_t val; const char* name; };
+    const EDef defs[] = {
+        {101, 1, 0, 0, "Test::OldMove5"},
+        {102, 1, 0, 0, "Test::OldMove3"},
+        {103, 1, 0, 0, "Test::OldDrop6"},
+        {104, 1, 0, 0, "Test::OldO2S4"},
+        {105, 1, 0, 0, "Test::OldO2S1"},
+        {106, 1, 0, 0, "Test::OldS2O4"},
+        {107, 1, 0, 0, "Test::OldS2O8"},
+        {201, 1, 2, FN(adpt_target_move5) - base, "Test::NewMove5"},
+        {202, 1, 2, FN(adpt_target_move3) - base, "Test::NewMove3"},
+        {203, 1, 2, FN(adpt_target_drop5) - base, "Test::NewDrop5"},
+        {204, 1, 2, FN(adpt_target_out_ptr4) - base, "Test::NewO2S4"},
+        {205, 1, 2, FN(adpt_target_out_ptr1) - base, "Test::NewO2S1"},
+        {206, 1, 2, FN(adpt_target_scalar4) - base, "Test::NewS2O4"},
+        {207, 1, 2, FN(adpt_target_scalar8) - base, "Test::NewS2O8"},
+    };
+    std::vector<std::uint8_t> strings, ebytes, abytes;
+    for (const auto& d : defs) {
+        const auto off = static_cast<std::uint32_t>(strings.size());
+        strings.insert(strings.end(), d.name, d.name + std::strlen(d.name) + 1);
+        push_u32(ebytes, d.id);
+        ebytes.push_back(d.kind);
+        ebytes.push_back(d.st);
+        push_u16(ebytes, 0);
+        push_u32(ebytes, off);
+        push_u32(ebytes, 0);
+        push_u64(ebytes, d.val);
+    }
+    auto emit_ad = [&](std::uint32_t id, std::uint32_t tid, std::uint8_t kind, std::uint8_t flags, std::uint8_t oa,
+                       std::uint8_t pa, std::uint8_t pb, const std::uint8_t (&pay)[16]) {
+        push_u32(abytes, id);
+        push_u32(abytes, tid);
+        abytes.push_back(kind);
+        abytes.push_back(flags);
+        abytes.push_back(oa);
+        abytes.push_back(pa);
+        abytes.push_back(pb);
+        abytes.push_back(0); abytes.push_back(0); abytes.push_back(0);
+        abytes.insert(abytes.end(), pay, pay + 16);
+    };
+    abytes.insert(abytes.end(), {'A', 'D', 'P', 'T'});
+    push_u32(abytes, 1);
+    push_u32(abytes, 7);
+    push_u32(abytes, 0);
+    {
+        const std::uint8_t p101[16]{2, 0, 4, 1, 3};
+        emit_ad(101, 201, 2, 0, 5, 0, 0, p101);  // MoveArg (stack+reg cycle)
+        const std::uint8_t p102[16]{1, 2, 0};
+        emit_ad(102, 202, 2, 0, 3, 0, 0, p102);  // MoveArg (3-reg cycle)
+        std::uint8_t p103[16]{};
+        const std::uint64_t def = 0xCAFEu;
+        std::memcpy(p103, &def, 8);
+        emit_ad(103, 203, 3, 0, 6, 2, 0, p103);  // DropArg (pos=2, old_arity=6)
+        const std::uint8_t zero[16]{};
+        emit_ad(104, 204, 4, 0, 2, 1, 4, zero);  // ReturnPtrToValue out_ptr_to_scalar u32
+        emit_ad(105, 205, 4, 0, 1, 0, 1, zero);  // ReturnPtrToValue out_ptr_to_scalar u8
+        emit_ad(106, 206, 4, 8, 3, 1, 4, zero);  // ReturnPtrToValue scalar_to_out_ptr u32
+        emit_ad(107, 207, 4, 8, 3, 1, 8, zero);  // ReturnPtrToValue scalar_to_out_ptr u64
+    }
+
+    const std::uint32_t eoff = 64, soff = eoff + static_cast<std::uint32_t>(ebytes.size()),
+                        stoff = soff + static_cast<std::uint32_t>(abytes.size());
+    std::vector<std::uint8_t> db_bytes;
+    db_bytes.insert(db_bytes.end(), {'C', 'D', 'A', 'L'});
+    push_u16(db_bytes, 1);
+    push_u16(db_bytes, static_cast<std::uint16_t>(0x01u | 0x10u));
+    push_u32(db_bytes, ts);
+    push_u32(db_bytes, soi);
+    push_u32(db_bytes, 14);
+    push_u32(db_bytes, eoff);
+    push_u32(db_bytes, 0);
+    push_u32(db_bytes, soff);
+    push_u32(db_bytes, stoff);
+    push_u32(db_bytes, static_cast<std::uint32_t>(strings.size()));
+    std::uint8_t bname[24]{};
+    std::memcpy(bname, "1.0.more.test", 13);
+    db_bytes.insert(db_bytes.end(), bname, bname + 24);
+    db_bytes.insert(db_bytes.end(), ebytes.begin(), ebytes.end());
+    db_bytes.insert(db_bytes.end(), abytes.begin(), abytes.end());
+    db_bytes.insert(db_bytes.end(), strings.begin(), strings.end());
+
+    const std::string dir = (fixture / "exact").string();
+    cdal_init_options io{};
+    io.struct_size = sizeof io;
+    io.directory_utf8 = dir.c_str();
+    io.module_base = mod_bytes;
+    io.module_size = soi;
+    io.embedded_data = db_bytes.data();
+    io.embedded_size = db_bytes.size();
+    io.allow_scan = 0;
+    CHECK(cdal_reinit(&io) == CDAL_OK);
+
+    auto o = opts("MoreAdpt", 0);
+    cdal_hook_handle bad_h = 0;
+
+    // 1. MoveArg (5 args across regs+stack, plus 3-reg MidHook projection and stack MidHook refusal).
+    using Move5Fn = std::uint64_t (*)(int, int, int, int, int);
+    const std::uintptr_t t101 = cdal_address(101);
+    CHECK(t101 != 0);
+    CHECK(opaque(reinterpret_cast<Move5Fn>(t101))(1, 2, 3, 4, 5) == 24153ULL);
+    cdal_hook_handle h101 = 0;
+    CHECK(cdal_hook_function_id(101, reinterpret_cast<void*>(&adpt_detour_move5), &g_adpt_orig_move5, &o, &h101) == CDAL_OK);
+    CHECK(opaque(reinterpret_cast<Move5Fn>(t101))(1, 2, 3, 4, 5) == 24253ULL);
+    CHECK(cdal_hook_mid_id(101, adpt_mid_move3_cb, nullptr, &o, &bad_h) == CDAL_E_HOOK_FAILED);
+    CHECK(cdal_unhook(h101) == CDAL_OK);
+
+    cdal_hook_handle h102 = 0;
+    g_move3_saw_rcx = g_move3_saw_rdx = g_move3_saw_r8 = 0;
+    CHECK(cdal_hook_mid_id(102, adpt_mid_move3_cb, nullptr, &o, &h102) == CDAL_OK);
+    // old(4, 5, 6) under perm [1,2,0] arrives at new as (6, 4, 5); callback bumps old rcx -> 7 -> new rdx = 7 -> 675.
+    CHECK(opaque(&adpt_target_move3)(6, 4, 5) == 675);
+    CHECK(g_move3_saw_rcx == 4 && g_move3_saw_rdx == 5 && g_move3_saw_r8 == 6);
+    CHECK(cdal_unhook(h102) == CDAL_OK);
+
+    // 2. DropArg (old_arity=6, pos=2, default_value=0xCAFE).
+    using Drop6Fn = std::uint64_t (*)(std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t, std::uint64_t,
+                                      std::uint64_t);
+    const std::uintptr_t t103 = cdal_address(103);
+    CHECK(t103 != 0);
+    CHECK(opaque(reinterpret_cast<Drop6Fn>(t103))(1, 2, 99, 3, 4, 5) == 54321ULL);
+    cdal_hook_handle h103 = 0;
+    CHECK(cdal_hook_function_id(103, reinterpret_cast<void*>(&adpt_detour_drop6), &g_adpt_orig_drop, &o, &h103) == CDAL_OK);
+    g_drop_saw_default = 0;
+    CHECK(opaque(&adpt_target_drop5)(1, 2, 3, 4, 5) == 56322ULL);
+    CHECK(g_drop_saw_default == 0xCAFEu);
+    CHECK(cdal_hook_mid_id(103, adpt_mid_move3_cb, nullptr, &o, &bad_h) == CDAL_E_HOOK_FAILED);
+    CHECK(cdal_unhook(h103) == CDAL_OK);
+
+    // 3. ReturnPtrToValue out_ptr_to_scalar (u32 and u8).
+    using O2S4Fn = std::uint32_t (*)(void*, std::uint32_t);
+    const std::uintptr_t t104 = cdal_address(104);
+    CHECK(t104 != 0);
+    int mgr = 1;
+    CHECK(opaque(reinterpret_cast<O2S4Fn>(t104))(&mgr, 5u) == 53u);
+    cdal_hook_handle h104 = 0;
+    CHECK(cdal_hook_function_id(104, reinterpret_cast<void*>(&adpt_detour_o2s4), &g_adpt_orig_o2s4, &o, &h104) == CDAL_OK);
+    std::uint32_t out4 = 0;
+    CHECK(opaque(&adpt_target_out_ptr4)(&mgr, &out4, 5u) == &out4 && out4 == 63u);
+    g_o2s4_early = true;
+    CHECK(opaque(&adpt_target_out_ptr4)(&mgr, &out4, 5u) == &out4 && out4 == 888u);
+    g_o2s4_early = false;
+    // key=7 triggers recursive orig call -> (7*10+3) + (2*10+3) = 96.
+    CHECK(opaque(&adpt_target_out_ptr4)(&mgr, &out4, 7u) == &out4 && out4 == 96u);
+    CHECK(opaque(&adpt_target_out_ptr4)(&mgr, &out4, 5u) == &out4 && out4 == 63u);
+    CHECK(cdal_hook_mid_id(104, adpt_mid_move3_cb, nullptr, &o, &bad_h) == CDAL_E_HOOK_FAILED);
+    CHECK(cdal_unhook(h104) == CDAL_OK);
+
+    using O2S1Fn = std::uint8_t (*)(std::uint32_t);
+    const std::uintptr_t t105 = cdal_address(105);
+    CHECK(opaque(reinterpret_cast<O2S1Fn>(t105))(0x1234565Au) == 0x5Au);
+    cdal_hook_handle h105 = 0;
+    CHECK(cdal_hook_function_id(105, reinterpret_cast<void*>(&adpt_detour_o2s1), &g_adpt_orig_o2s1, &o, &h105) == CDAL_OK);
+    struct GuardedByte { std::uint32_t pre; std::uint8_t val; std::uint32_t post; } gb{0xAAAAAAAAu, 0, 0xBBBBBBBBu};
+    CHECK(opaque(&adpt_target_out_ptr1)(&gb.val, 0x41u) == &gb.val);
+    CHECK(gb.pre == 0xAAAAAAAAu && gb.val == 0x42u && gb.post == 0xBBBBBBBBu);
+    CHECK(cdal_unhook(h105) == CDAL_OK);
+
+    // 4. ReturnPtrToValue scalar_to_out_ptr (u32 and u64).
+    using S2O4Fn = std::uint32_t* (*)(void*, std::uint32_t*, std::uint32_t);
+    using S2O8Fn = std::uint64_t* (*)(void*, std::uint64_t*, std::uint64_t);
+    const std::uintptr_t t106 = cdal_address(106);
+    const std::uintptr_t t107 = cdal_address(107);
+    out4 = 0;
+    CHECK(opaque(reinterpret_cast<S2O4Fn>(t106))(&mgr, &out4, 5u) == &out4 && out4 == 57u);
+    std::uint64_t out8 = 0;
+    CHECK(opaque(reinterpret_cast<S2O8Fn>(t107))(&mgr, &out8, 0x55667788ULL) == &out8 &&
+          out8 == 0x1122334455667788ULL);
+    cdal_hook_handle h106 = 0;
+    CHECK(cdal_hook_function_id(106, reinterpret_cast<void*>(&adpt_detour_s2o4), &g_adpt_orig_s2o4, &o, &h106) == CDAL_OK);
+    CHECK(opaque(&adpt_target_scalar4)(&mgr, 5u) == 62u);
+    g_s2o4_early = true;
+    CHECK(opaque(&adpt_target_scalar4)(&mgr, 5u) == 99u);
+    g_s2o4_early = false;
+    CHECK(opaque(&adpt_target_scalar4)(&mgr, 5u) == 62u);
+    CHECK(cdal_hook_mid_id(106, adpt_mid_move3_cb, nullptr, &o, &bad_h) == CDAL_E_HOOK_FAILED);
+    CHECK(cdal_unhook(h106) == CDAL_OK);
+
+    cdal_reinit(&io);
+    CHECK(cdal_hook_count() == 0);
+}
 #endif
 
 static void test_ids_and_listing(const std::filesystem::path& fixture) {
@@ -2745,6 +3025,7 @@ int main(int argc, char** argv) {
     if (argc > 1) {
         test_insert_arg_adapters(argv[1]);
         test_code_adapters(argv[1]);
+        test_more_function_adapters(argv[1]);
     }
 #endif
 #if defined(_WIN32) && defined(_MSC_VER)

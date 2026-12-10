@@ -33,6 +33,33 @@ inline std::uint64_t mask_sized(std::uint64_t v, std::uint8_t sz) noexcept {
     }
 }
 
+inline std::uint64_t read_sized(std::uintptr_t ptr, std::uint8_t sz) noexcept {
+    if (!ptr) return 0;
+    switch (sz) {
+    case 1: {
+        std::uint8_t v = 0;
+        std::memcpy(&v, reinterpret_cast<const void*>(ptr), 1);
+        return v;
+    }
+    case 2: {
+        std::uint16_t v = 0;
+        std::memcpy(&v, reinterpret_cast<const void*>(ptr), 2);
+        return v;
+    }
+    case 4: {
+        std::uint32_t v = 0;
+        std::memcpy(&v, reinterpret_cast<const void*>(ptr), 4);
+        return v;
+    }
+    case 8: {
+        std::uint64_t v = 0;
+        std::memcpy(&v, reinterpret_cast<const void*>(ptr), 8);
+        return v;
+    }
+    default: return 0;
+    }
+}
+
 inline void write_sized(std::uintptr_t ptr, std::uint64_t val, std::uint8_t sz) noexcept {
     if (!ptr) return;
     switch (sz) {
@@ -267,6 +294,128 @@ static std::uintptr_t __cdecl pre_marshal(ThunkCtx* ctx, AdapterCallBuf* buf) no
         return reinterpret_cast<std::uintptr_t>(ctx->next_entry);
     }
 
+    if (ad.kind == AdapterKind::MoveArg) {
+        std::array<std::uint64_t, 12> old_args{};
+        std::array<cdal_xmm, 4> old_xmms{};
+        for (int i = 0; i < static_cast<int>(oa); ++i) {
+            old_args[i] = buf->args[i];
+            if (i < 4) old_xmms[i] = buf->xmms[i];
+        }
+        if (ctx->role == ThunkRole::InboundDetour) {
+            for (int i = 0; i < static_cast<int>(oa); ++i) {
+                const std::uint8_t src = ad.payload[i];
+                buf->args[i] = old_args[src];
+                if (i < 4) {
+                    if (src < 4) {
+                        buf->xmms[i] = old_xmms[src];
+                    } else {
+                        buf->xmms[i] = {};
+                        std::memcpy(&buf->xmms[i], &old_args[src], 8);
+                    }
+                }
+            }
+            return reinterpret_cast<std::uintptr_t>(ctx->mod_detour);
+        }
+        for (int i = 0; i < static_cast<int>(oa); ++i) {
+            const std::uint8_t dst = ad.payload[i];
+            buf->args[dst] = old_args[i];
+            if (dst < 4) {
+                if (i < 4) {
+                    buf->xmms[dst] = old_xmms[i];
+                } else {
+                    buf->xmms[dst] = {};
+                    std::memcpy(&buf->xmms[dst], &old_args[i], 8);
+                }
+            }
+        }
+        return ctx->role == ThunkRole::CallThunk ? ctx->target_addr.load(std::memory_order_acquire)
+                                                 : reinterpret_cast<std::uintptr_t>(ctx->next_entry);
+    }
+
+    if (ad.kind == AdapterKind::DropArg) {
+        if (ctx->role == ThunkRole::InboundDetour) {
+            for (int i = static_cast<int>(oa) - 1; i > static_cast<int>(pos); --i) {
+                buf->args[i] = buf->args[i - 1];
+                if (i < 4) buf->xmms[i] = buf->xmms[i - 1];
+            }
+            buf->args[pos] = ad.imm64();
+            if (pos < 4) {
+                buf->xmms[pos] = {};
+                std::memcpy(&buf->xmms[pos], &buf->args[pos], 8);
+            }
+            return reinterpret_cast<std::uintptr_t>(ctx->mod_detour);
+        }
+        for (int i = static_cast<int>(pos); i + 1 < static_cast<int>(oa); ++i) {
+            buf->args[i] = buf->args[i + 1];
+            if (i < 3) {
+                buf->xmms[i] = buf->xmms[i + 1];
+            } else if (i == 3) {
+                buf->xmms[3] = {};
+                std::memcpy(&buf->xmms[3], &buf->args[4], 8);
+            }
+        }
+        return ctx->role == ThunkRole::CallThunk ? ctx->target_addr.load(std::memory_order_acquire)
+                                                 : reinterpret_cast<std::uintptr_t>(ctx->next_entry);
+    }
+
+    if (ad.kind == AdapterKind::ReturnPtrToValue) {
+        if (!ad.scalar_to_out_ptr()) {
+            // out_ptr_to_scalar: old = scalar fn(old_arity), new = T* fn(..., T* out at pos, ...).
+            if (ctx->role == ThunkRole::InboundDetour) {
+                const std::uintptr_t saved_out = static_cast<std::uintptr_t>(buf->args[pos]);
+                for (int i = static_cast<int>(pos); i < static_cast<int>(oa); ++i) {
+                    buf->args[i] = buf->args[i + 1];
+                    if (i < 3) {
+                        buf->xmms[i] = buf->xmms[i + 1];
+                    } else if (i == 3) {
+                        buf->xmms[3] = {};
+                        std::memcpy(&buf->xmms[3], &buf->args[4], 8);
+                    }
+                }
+                link_tls_frame(buf->tls_frame, ctx->entry_tag, saved_out);
+                return reinterpret_cast<std::uintptr_t>(ctx->mod_detour);
+            }
+            if (ctx->role == ThunkRole::OutboundOriginal) {
+                if (auto* f = find_active_frame(ctx->entry_tag)) f->called_original = 1;
+            }
+            for (int i = static_cast<int>(oa); i > static_cast<int>(pos); --i) {
+                buf->args[i] = buf->args[i - 1];
+                if (i < 4) buf->xmms[i] = buf->xmms[i - 1];
+            }
+            buf->local_tmp = 0;
+            buf->args[pos] = reinterpret_cast<std::uintptr_t>(&buf->local_tmp);
+            return ctx->role == ThunkRole::CallThunk ? ctx->target_addr.load(std::memory_order_acquire)
+                                                     : reinterpret_cast<std::uintptr_t>(ctx->next_entry);
+        }
+
+        // scalar_to_out_ptr: old = T* fn(..., T* out at pos, ...) (oa >= 1), new = scalar fn(oa - 1).
+        if (ctx->role == ThunkRole::InboundDetour) {
+            for (int i = static_cast<int>(oa) - 1; i > static_cast<int>(pos); --i) {
+                buf->args[i] = buf->args[i - 1];
+                if (i < 4) buf->xmms[i] = buf->xmms[i - 1];
+            }
+            buf->local_tmp = 0;
+            buf->args[pos] = reinterpret_cast<std::uintptr_t>(&buf->local_tmp);
+            link_tls_frame(buf->tls_frame, ctx->entry_tag, 0);
+            return reinterpret_cast<std::uintptr_t>(ctx->mod_detour);
+        }
+        if (ctx->role == ThunkRole::OutboundOriginal) {
+            if (auto* f = find_active_frame(ctx->entry_tag)) f->called_original = 1;
+        }
+        buf->local_tmp = buf->args[pos];
+        for (int i = static_cast<int>(pos); i + 1 < static_cast<int>(oa); ++i) {
+            buf->args[i] = buf->args[i + 1];
+            if (i < 3) {
+                buf->xmms[i] = buf->xmms[i + 1];
+            } else if (i == 3) {
+                buf->xmms[3] = {};
+                std::memcpy(&buf->xmms[3], &buf->args[4], 8);
+            }
+        }
+        return ctx->role == ThunkRole::CallThunk ? ctx->target_addr.load(std::memory_order_acquire)
+                                                 : reinterpret_cast<std::uintptr_t>(ctx->next_entry);
+    }
+
     return 0;
 }
 
@@ -287,6 +436,27 @@ static void __cdecl post_marshal(ThunkCtx* ctx, AdapterCallBuf* buf) noexcept {
         } else if (!ad.source_is_const() && ad.returns_out_ptr()) {
             // Direct call thunk and outbound original(): caller follows old void/non-out-ptr return contract.
             buf->ret_rax = 0;
+        }
+    } else if (ad.kind == AdapterKind::ReturnPtrToValue) {
+        const auto sz = ad.param_b;
+        if (!ad.scalar_to_out_ptr()) {
+            if (ctx->role == ThunkRole::InboundDetour) {
+                const std::uintptr_t saved_out = buf->tls_frame.saved_out_ptr;
+                unlink_tls_frame(buf->tls_frame);
+                write_sized(saved_out, mask_sized(buf->ret_rax, sz), sz);
+                buf->ret_rax = saved_out;
+            } else {
+                buf->ret_rax = read_sized(reinterpret_cast<std::uintptr_t>(&buf->local_tmp), sz);
+            }
+        } else {
+            if (ctx->role == ThunkRole::InboundDetour) {
+                unlink_tls_frame(buf->tls_frame);
+                buf->ret_rax = read_sized(reinterpret_cast<std::uintptr_t>(&buf->local_tmp), sz);
+            } else {
+                const std::uintptr_t out_ptr = static_cast<std::uintptr_t>(buf->local_tmp);
+                write_sized(out_ptr, mask_sized(buf->ret_rax, sz), sz);
+                buf->ret_rax = out_ptr;
+            }
         }
     }
 }
@@ -327,17 +497,39 @@ struct Emitter {
 };
 
 std::uint8_t thunk_in_arity(ThunkRole role, const AdapterRecord& ad) noexcept {
-    if (ad.kind == AdapterKind::InsertArg) {
+    switch (ad.kind) {
+    case AdapterKind::InsertArg:
         return role == ThunkRole::InboundDetour ? static_cast<std::uint8_t>(ad.old_arity + 1) : ad.old_arity;
+    case AdapterKind::MoveArg:
+        return ad.old_arity;
+    case AdapterKind::DropArg:
+        return role == ThunkRole::InboundDetour ? static_cast<std::uint8_t>(ad.old_arity - 1) : ad.old_arity;
+    case AdapterKind::ReturnPtrToValue:
+        if (!ad.scalar_to_out_ptr()) {
+            return role == ThunkRole::InboundDetour ? static_cast<std::uint8_t>(ad.old_arity + 1) : ad.old_arity;
+        }
+        return role == ThunkRole::InboundDetour ? static_cast<std::uint8_t>(ad.old_arity - 1) : ad.old_arity;
+    default:
+        return 0;
     }
-    return 0;
 }
 
 std::uint8_t thunk_out_arity(ThunkRole role, const AdapterRecord& ad) noexcept {
-    if (ad.kind == AdapterKind::InsertArg) {
+    switch (ad.kind) {
+    case AdapterKind::InsertArg:
         return role == ThunkRole::InboundDetour ? ad.old_arity : static_cast<std::uint8_t>(ad.old_arity + 1);
+    case AdapterKind::MoveArg:
+        return ad.old_arity;
+    case AdapterKind::DropArg:
+        return role == ThunkRole::InboundDetour ? ad.old_arity : static_cast<std::uint8_t>(ad.old_arity - 1);
+    case AdapterKind::ReturnPtrToValue:
+        if (!ad.scalar_to_out_ptr()) {
+            return role == ThunkRole::InboundDetour ? ad.old_arity : static_cast<std::uint8_t>(ad.old_arity + 1);
+        }
+        return role == ThunkRole::InboundDetour ? ad.old_arity : static_cast<std::uint8_t>(ad.old_arity - 1);
+    default:
+        return 0;
     }
-    return 0;
 }
 
 std::vector<std::uint8_t> encode_thunk(ThunkCtx* ctx, std::uint32_t& marker_ready_out) {
@@ -542,8 +734,9 @@ State& state() {
 
 #endif  // _WIN32
 
-bool is_supported_kind_pr3(AdapterKind k) noexcept {
-    return k == AdapterKind::InsertArg;
+bool is_supported_function_kind(AdapterKind k) noexcept {
+    return k == AdapterKind::InsertArg || k == AdapterKind::MoveArg || k == AdapterKind::DropArg ||
+           k == AdapterKind::ReturnPtrToValue;
 }
 
 std::string format_label(const char* old_name, const char* target_name, AdapterKind kind, const char* owner) {
@@ -587,8 +780,8 @@ void reset_runtime_cache() noexcept {
 
 std::uintptr_t ensure_call_thunk(const AdapterRecord& ad, std::uintptr_t target_addr, const char* old_name,
                                  const char* target_name, std::string& err) {
-    if (!is_supported_kind_pr3(ad.kind)) {
-        err = std::string("adapter kind ") + kind_label(ad.kind) + " is not implemented yet";
+    if (!is_supported_function_kind(ad.kind)) {
+        err = std::string("adapter kind ") + kind_label(ad.kind) + " does not provide a callable function thunk";
         return 0;
     }
 #ifdef _WIN32
@@ -647,8 +840,8 @@ bool lookup_call_thunk(std::uintptr_t addr, ThunkLookup& out) noexcept {
 bool create_hook_wrappers(const AdapterRecord& ad, std::uint64_t entry_tag, void* mod_detour, void* next_entry,
                           const char* old_name, const char* target_name, const char* owner, void*& inbound_out,
                           void*& outbound_out, std::string& err) {
-    if (!is_supported_kind_pr3(ad.kind)) {
-        err = std::string("adapter kind ") + kind_label(ad.kind) + " is not implemented yet";
+    if (!is_supported_function_kind(ad.kind)) {
+        err = std::string("adapter kind ") + kind_label(ad.kind) + " does not provide function hook wrappers";
         return false;
     }
 #ifdef _WIN32
@@ -714,6 +907,19 @@ bool build_mid_projection(const AdapterRecord& ad, RegProjection& out, std::stri
         }
         return true;
     }
+    if (ad.kind == AdapterKind::MoveArg) {
+        if (ad.old_arity > 4) {
+            err = "mid hook on move_arg with stack arguments is not supported";
+            return false;
+        }
+        static constexpr std::uint8_t kWin64ArgGpr[4] = {1, 2, 8, 9};
+        for (std::uint8_t old_i = 0; old_i < ad.old_arity; ++old_i) {
+            out.old_regs[out.count] = kWin64ArgGpr[old_i];
+            out.new_regs[out.count] = kWin64ArgGpr[ad.payload[old_i]];
+            ++out.count;
+        }
+        return true;
+    }
     if (ad.kind == AdapterKind::RegAlias) {
         out.count = ad.param_a;
         for (std::uint8_t i = 0; i < out.count; ++i) {
@@ -730,7 +936,7 @@ bool build_mid_projection(const AdapterRecord& ad, RegProjection& out, std::stri
         }
         return true;
     }
-    err = std::string("mid hook on adapter kind ") + kind_label(ad.kind) + " is not supported yet";
+    err = std::string("mid hook on adapter kind ") + kind_label(ad.kind) + " is not supported";
     return false;
 }
 
@@ -759,45 +965,41 @@ void run_projected_mid_call(cdal_mid_fn fn, void* user, const RegProjection& pro
 }
 
 bool verify_code_adapter(const AdapterRecord& ad, std::uintptr_t target_addr, std::size_t max_bytes, std::string& err) {
-    if (ad.kind == AdapterKind::InsertArg || ad.kind == AdapterKind::RegAlias) return true;
-    if (ad.kind == AdapterKind::ReturnAddressMap) {
-        if (!target_addr || ad.param_a < 1 || ad.param_a > 15 || max_bytes < ad.param_a) {
-            err = "return_address_map target is out of image or too short";
-            return false;
-        }
-        const std::size_t n = std::min<std::size_t>(15, max_bytes);
-        std::uint8_t buf[15]{};
-        std::memcpy(buf, reinterpret_cast<const void*>(target_addr), n);
-        // Restore any original bytes overwritten by CDAL hooks so repeated lookups agree.
-        if (const auto hb = cdal_runtime_hooked_bytes()) {
-            for (const auto& entry : *hb) {
-                const std::uintptr_t h_lo = entry.address;
-                const std::uintptr_t h_hi = h_lo + entry.original.size();
-                const std::uintptr_t r_lo = target_addr;
-                const std::uintptr_t r_hi = target_addr + n;
-                const std::uintptr_t ov_lo = std::max(h_lo, r_lo);
-                const std::uintptr_t ov_hi = std::min(h_hi, r_hi);
-                if (ov_lo < ov_hi) {
-                    std::memcpy(buf + (ov_lo - r_lo), entry.original.data() + (ov_lo - h_lo), ov_hi - ov_lo);
-                }
+    if (ad.kind != AdapterKind::ReturnAddressMap) return true;
+    if (!target_addr || ad.param_a < 1 || ad.param_a > 15 || max_bytes < ad.param_a) {
+        err = "return_address_map target is out of image or too short";
+        return false;
+    }
+    const std::size_t n = std::min<std::size_t>(15, max_bytes);
+    std::uint8_t buf[15]{};
+    std::memcpy(buf, reinterpret_cast<const void*>(target_addr), n);
+    // Restore any original bytes overwritten by CDAL hooks so repeated lookups agree.
+    if (const auto hb = cdal_runtime_hooked_bytes()) {
+        for (const auto& entry : *hb) {
+            const std::uintptr_t h_lo = entry.address;
+            const std::uintptr_t h_hi = h_lo + entry.original.size();
+            const std::uintptr_t r_lo = target_addr;
+            const std::uintptr_t r_hi = target_addr + n;
+            const std::uintptr_t ov_lo = std::max(h_lo, r_lo);
+            const std::uintptr_t ov_hi = std::min(h_hi, r_hi);
+            if (ov_lo < ov_hi) {
+                std::memcpy(buf + (ov_lo - r_lo), entry.original.data() + (ov_lo - h_lo), ov_hi - ov_lo);
             }
         }
-        ZydisDecoder decoder{};
-        ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64);
-        ZydisDecodedInstruction insn{};
-        if (!ZYAN_SUCCESS(ZydisDecoderDecodeInstruction(&decoder, nullptr, buf, n, &insn))) {
-            err = "return_address_map could not decode target instruction";
-            return false;
-        }
-        if (insn.length != ad.param_a) {
-            err = "return_address_map expected instruction length " + std::to_string(ad.param_a) +
-                  ", decoded " + std::to_string(insn.length);
-            return false;
-        }
-        return true;
     }
-    err = std::string("adapter kind ") + kind_label(ad.kind) + " is not implemented yet";
-    return false;
+    ZydisDecoder decoder{};
+    ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64);
+    ZydisDecodedInstruction insn{};
+    if (!ZYAN_SUCCESS(ZydisDecoderDecodeInstruction(&decoder, nullptr, buf, n, &insn))) {
+        err = "return_address_map could not decode target instruction";
+        return false;
+    }
+    if (insn.length != ad.param_a) {
+        err = "return_address_map expected instruction length " + std::to_string(ad.param_a) +
+              ", decoded " + std::to_string(insn.length);
+        return false;
+    }
+    return true;
 }
 
 const char* symbolicate_pc(std::uintptr_t pc) noexcept {
