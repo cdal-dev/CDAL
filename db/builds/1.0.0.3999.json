@@ -530,6 +530,38 @@
       "value": "0x2FD4920",
       "status": "resolved"
     },
+    "148": {
+      "value": "0x60DC970",
+      "status": "resolved"
+    },
+    "149": {
+      "value": "0x60DCA18",
+      "status": "resolved"
+    },
+    "150": {
+      "value": "0x60DC9D0",
+      "status": "resolved"
+    },
+    "151": {
+      "value": "0x60DC9E8",
+      "status": "resolved"
+    },
+    "152": {
+      "value": "0x60DCA00",
+      "status": "resolved"
+    },
+    "153": {
+      "value": "0x60DCDA8",
+      "status": "resolved"
+    },
+    "154": {
+      "value": "0x60DCE08",
+      "status": "resolved"
+    },
+    "155": {
+      "value": "0x60DCDF0",
+      "status": "resolved"
+    },
     "156": {
       "value": "0x9E1070",
       "status": "resolved"
@@ -1616,6 +1648,10 @@
     },
     "682": {
       "value": "0x70ABBC8",
+      "status": "resolved"
+    },
+    "683": {
+      "value": "0x5DAE9B8",
       "status": "resolved"
     },
     "684": {
@@ -8910,6 +8946,10 @@
       "value": "0x26C6C50",
       "status": "resolved"
     },
+    "3518": {
+      "value": "0x25DDAB0",
+      "status": "resolved"
+    },
     "3519": {
       "value": "0x25F0C70",
       "status": "resolved"
@@ -13642,6 +13682,10 @@
       "value": "0x258F3B0",
       "status": "resolved"
     },
+    "4729": {
+      "value": "0x258FAB0",
+      "status": "resolved"
+    },
     "4730": {
       "value": "0x2591DF0",
       "status": "resolved"
@@ -13800,6 +13844,10 @@
     },
     "4769": {
       "value": "0x25BDCC0",
+      "status": "resolved"
+    },
+    "4770": {
+      "value": "0x25BE1A0",
       "status": "resolved"
     },
     "4771": {
@@ -20150,29 +20198,17 @@
   },
   "quarantined": {
     "5": "changed meaning on 1.0.0.3999: Mid-hook registers changed (r15 -> r12, rsi -> r14) with zero existing signatures resolving (PF-120, PF-077).",
-    "148": "no signature matches on this build",
-    "149": "no signature matches on this build",
-    "150": "no signature matches on this build",
-    "151": "no signature matches on this build",
-    "152": "no signature matches on this build",
-    "153": "no signature matches on this build",
-    "154": "no signature matches on this build",
-    "155": "no signature matches on this build",
     "247": "changed meaning on 1.0.0.3999: LoadingManager::Update calls LoadingManager::Finish(rdi, 1) (0x8DAE64) and Finish (0x8DE285) broadcasts CompletionProperty with manager in RBX ([rbx+0x1C8] at 0x8DE297)",
     "334": "changed meaning on 1.0.0.3999: removed with actor vtable slots 139-142 (later slots shift by 3); the caller now takes the owner's read scope and calls the owner's virtual getter. Use ClientSequencerStageManager::GetCutsceneHandle (6324) (PF-120)",
-    "683": "no signature matches on this build",
     "711": "changed meaning on 1.0.0.3999: Mid-hook XMM registers shifted (xmm7 -> xmm8, xmm9 -> xmm10) with zero existing signatures resolving (PF-120, PF-077).",
     "712": "changed meaning on 1.0.0.3999: Mid-hook XMM registers shifted (xmm9 -> xmm10, xmm7 -> xmm8) with zero existing signatures resolving (PF-120, PF-077).",
     "1276": "changed meaning on 1.0.0.3999: pre-call lea r9 setup removed in NormalMovementMethod::UpdateWorker (0xC6AE70)",
     "2854": "changed meaning on 1.0.0.3999: Mid-hook contract shifted (PF-120): no existing signature resolves and base register moved from r14 to rsi.",
     "3069": "changed meaning on 1.0.0.3999: Shifted parameter count and register contract (rcx + [rsp+0x20] -> r9) violate the site contract (PF-120).",
     "3070": "changed meaning on 1.0.0.3999: The lea rcx, [rip + global] instruction immediately before cmp byte ptr [rsp+0x34], 0 in the wall_left function (0x470590) is gone on 1.0.0.3999 (replaced by lea rcx, [rsp+0x68]; call 0x3f8e10 at 0x471B85..0x471B8A before 0x471B8F); 0 existing signatures resolve.",
-    "3518": "no signature matches on this build",
     "3751": "changed meaning on 1.0.0.3999: SaveCatalogue::WriteAutoSlot (0x1AE3720) no longer contains add rax, 0x384 before WriteSlot (uses lea rcx, [rbx+0x258] for 600s cooldown instead of 900s); 0 existing signatures resolve.",
     "3753": "changed meaning on 1.0.0.3999: SaveCatalogue::WriteAutoSlot (0x1AE3720) now stores the deadline via mov [rdi+0x98], rcx (catalogue in rdi, value in rcx, offset 0x98 instead of 0x90, before WriteSlot); 0 existing signatures resolve.",
     "4077": "changed meaning on 1.0.0.3999: parameter contract shifted from (rcx, dl) to (rcx, rdx, r8b) at 0x23504B0",
-    "4729": "no signature matches on this build",
-    "4770": "no signature matches on this build",
     "5011": "changed meaning on 1.0.0.3999: Instruction was split into a branch + cmovne with shifted registers (ecx -> r13d, rdx -> rcx) per PF-120.",
     "5203": "changed meaning on 1.0.0.3999: Conditional jump condition and instruction size changed (6-byte jl skip -> 2-byte jge enter) with swapped targets (PF-120).",
     "5205": "changed meaning on 1.0.0.3999: Conditional jump sense inverted (jl skip -> jge enter) with swapped targets (PF-120).",

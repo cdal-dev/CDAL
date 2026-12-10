@@ -190,6 +190,14 @@ Both fail closed. The errors are "no function in the exception directory holds t
 
 A `cdal.dll` before 0.8 rejects a recipe with either op, so that signature gives nothing there and the ID's other signatures still work. `validate` therefore refuses an ID in `db/symbols` whose every signature uses one of them; keep a byte signature without them as the fallback. Site packs may use them; such a pack needs CDAL 0.8 ([MOD_AUTHORS.md](../guides/MOD_AUTHORS.md#what-to-ship)).
 
+## Pointer-lookup op (`find_ptr`)
+
+- **`find_ptr`** (no operand) searches readable data sections (`for_each_data_section` / `data_ranges()`) for an 8-aligned 64-bit pointer to the cursor, accepting either the loaded module base (`img.base() + cursor`) or `OptionalHeader.ImageBase` (`img.header_base() + cursor`), and moves the cursor to that pointer's RVA.
+
+It fails closed when no matching pointer or more than one is found, with `"find_ptr: no pointer to the cursor in data sections"` and `"find_ptr: pointer to the cursor is not unique in data sections"`. On a match behind another mod's hook jump, `find_ptr` itself is allowed because it scans data sections and reads zero hooked bytes, though `func_start; find_ptr` stays refused (after `func_start` the cursor offset is unknown). C++ and Python implement it the same way.
+
+A `cdal.dll` before 0.9 rejects a recipe with `find_ptr`, so that signature gives nothing there and the ID's other signatures still work. `validate` refuses an ID in `db/symbols` whose every signature relies on `find_ptr` (or `func_start` / `find_in_func`); keep a fallback signature without them. Site packs may use `find_ptr`; such a pack needs CDAL 0.9 ([MOD_AUTHORS.md](../guides/MOD_AUTHORS.md#what-to-ship)).
+
 ## Classes (`cdal_tools rtti`, `find_vtable`, `class_name`)
 
 The game is built with MSVC and keeps run-time type information for most classes. Three tools read it:

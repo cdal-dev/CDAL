@@ -135,6 +135,10 @@ FUNC_SYMBOLS = [
     (21, "Test::FindInFuncTwice", "code", "40 53 48 83 EC 20 8B D9", ["find_in_func 8B 81 ?? 01 00 00"], None, None),
     (22, "Test::StrFuncStart", "function", "str " + STR_TEXT, ["func_start"], None, 0x1300),
     (23, "Test::FuncStartOutside", "function", "wstr " + WSTR_TEXT, ["func_start"], 1, None),
+    (24, "Test::Base_VtableViaFindPtr", "vtable", "55 41 56 E8 ?? ?? ?? ?? 41 5E 5D", ["find_ptr", "add -8"], None, 0x2548),
+    (25, "Test::Base_Slot1ViaFindPtr", "function", "48 8B 05 ?? ?? ?? ?? 48 8B 48 30 C3", ["find_ptr", "ptr 8"], None, 0x1200),
+    (26, "Test::FindPtrMissing", "vtable", "DE AD BE EF 11 22", ["find_ptr"], 0, None),
+    (27, "Test::FindPtrNotUnique", "vtable", "40 53 48 83 EC 20 8B D9", ["find_ptr"], None, None),
 ]
 
 

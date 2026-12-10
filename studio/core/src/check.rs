@@ -80,6 +80,7 @@ struct Res {
     build_supports: Regex,
     pack_sub32: Regex,
     pack_func_ops: Regex,
+    pack_find_ptr: Regex,
     vtable_api: Regex,
     hooks_used: Regex,
     function_hook_id: Regex,
@@ -109,6 +110,7 @@ fn res() -> &'static Res {
         build_supports: Regex::new(r"\bcdal_build_supports\b|\bbuild_supports\s*\(").unwrap(),
         pack_sub32: Regex::new(r"\bread\s+sub32\b").unwrap(),
         pack_func_ops: Regex::new(r#""(?:func_start|find_in_func)\b"#).unwrap(),
+        pack_find_ptr: Regex::new(r#""find_ptr""#).unwrap(),
         vtable_api: Regex::new(r"\bfind_vtable\s*\(|\bclass_name\s*\(|\bcdal_find_vtable\b|\bcdal_class_name\b").unwrap(),
         hooks_used: Regex::new(r"\bFunctionHook\b|\bMidHook\b|\bPatch::create|\bcdal_hook_|\bcdal_patch").unwrap(),
         function_hook_id: Regex::new(r"\.install\s*\(\s*ids::([A-Za-z_]\w*::[A-Za-z_]\w*)").unwrap(),
@@ -674,7 +676,13 @@ pub fn run(cat: &Catalog, root: &Path) -> Result<Report> {
         .iter()
         .filter(|p| p.file_name().is_some_and(|n| n == "pack.json"))
         .any(|p| text::read_lossy(p).map(|t| r.pack_func_ops.is_match(&t)).unwrap_or(false));
-    let (ver, why) = if uses_pack && pack_func_ops {
+    let pack_find_ptr = all
+        .iter()
+        .filter(|p| p.file_name().is_some_and(|n| n == "pack.json"))
+        .any(|p| text::read_lossy(p).map(|t| r.pack_find_ptr.is_match(&t)).unwrap_or(false));
+    let (ver, why) = if uses_pack && pack_find_ptr {
+        ("0.9", tr("its site pack uses a find_ptr recipe", &[]))
+    } else if uses_pack && pack_func_ops {
         ("0.8", tr("its site pack uses a func_start or find_in_func recipe", &[]))
     } else if r.build_supports.is_match(&src) {
         ("0.7", tr("uses build_supports", &[]))
@@ -1926,6 +1934,12 @@ mod tests {
         )
         .unwrap();
         assert_eq!(run(&cat, &dir).unwrap().requires_cdal, "0.8");
+        std::fs::write(
+            dir.join("pack.json"),
+            "{\"sites\": [{\"name\": \"Pack::Site\", \"ops\": [\"find_ptr\", \"add -0x10\"]}]}\n",
+        )
+        .unwrap();
+        assert_eq!(run(&cat, &dir).unwrap().requires_cdal, "0.9");
         std::fs::remove_dir_all(dir).ok();
     }
 

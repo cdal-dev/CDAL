@@ -167,7 +167,7 @@ bool start() {
 
 From C, or any language that can call a DLL: `cdal_pack_open("my-mod", NULL, &pack)`, then `cdal_pack_lookup(pack, id, &info)` (its `info.status` and `info.address`), `cdal_pack_address`, `cdal_pack_require` and `cdal_pack_close`. See `include/cdal/cdal.h`.
 
-A site found through a table or through the function around its code (its signature in `db\symbols\pack.json` has a `ptr` or `expect` step) needs CDAL 0.5 or later to be found by scanning; `read sub32` needs 0.7, `func_start` or `find_in_func` 0.8. Say so on your mod page (step 5).
+A site found through a table or the function around its code (its signature in `db\symbols\pack.json` uses `ptr` or `expect`) needs CDAL 0.5 or later when scanned; `read sub32` needs 0.7, `func_start` or `find_in_func` 0.8, `find_ptr` 0.9. Say so on your mod page (step 5).
 
 Several packs can be open at once, next to CDAL's own database. Opening one costs nothing on a game version the pack has a file for, and one pass over the game's code (about a second) on a version it hasn't.
 

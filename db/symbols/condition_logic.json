@@ -5900,9 +5900,18 @@
       "name": "ConditionData_CheckHaveLoadingTargetStage::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "`CheckHaveLoadingTargetStage()`, the game's description \"[게임 시작시 반드시 실행해야할 스테이지가 있는지]\" (whether there is a stage that must run when the game starts). Slot 21 (+0xA8) of RTTI-identified pa::ConditionData_CheckHaveLoadingTargetStage. RCX is the condition, RDX the evaluation context; the actor is the pointer at RDX+0x828. It returns AL 2 when the actor or its scope is missing. Otherwise it gets the field object through the actor's virtual +0x40 and, under its read lock, returns AL 0 when its byte at +0x186 is 1 and its dword at +0x188 is not 0xFFFFFFFF, else 1. Same on 1.0.0.3576 and 1.0.0.3663. The field object's type and lifetime, and the calling thread, are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "`CheckHaveLoadingTargetStage()`, the game's description \"[게임 시작시 반드시 실행해야할 스테이지가 있는지]\" (whether there is a stage that must run when the game starts). Slot 21 (+0xA8) of RTTI-identified pa::ConditionData_CheckHaveLoadingTargetStage. RCX is the condition, RDX the evaluation context; the actor is the pointer at RDX+0x828. It returns AL 2 when the actor or its scope is missing. Otherwise it gets the field object through the actor's virtual +0x40 and, under its read lock, returns AL 0 when its byte at +0x186 is 1 and its dword at +0x188 is not 0xFFFFFFFF, else 1. Same on 1.0.0.3576 and 1.0.0.3663. The field object's type and lifetime, and the calling thread, are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. 1.0.0.3999: RTTI type name stripped; repaired via slot 20 description leaf string (find_ptr; ptr 8; expect E9) to slot 21 Evaluate.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "wstr [게임 시작시 반드시 실행해야할 스테이지가 있는지] CheckHaveLoadingTargetStage()",
+          "ops": [
+            "find_ptr",
+            "ptr 8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3850 and 1.0.0.3999 (find_ptr from slot 20 description leaf to slot 21 Evaluate)"
+        },
         {
           "pattern": "rtti .?AVConditionData_CheckHaveLoadingTargetStage@pa@@",
           "ops": [
@@ -5914,10 +5923,10 @@
       ],
       "game_code": {
         "signature": 0,
-        "how": "RTTI class .?AVConditionData_CheckHaveLoadingTargetStage@pa@@, slot ptr 0xA8. The slot is a jmp thunk into the protector (code outside the image's plain text), so the body contract (offsets, return values) could not be read; identity rests on the RTTI class name and the Evaluate slot convention that the readable sibling classes confirm (slot 21 reads the actor at RDX+0x828 and returns 0/1/2; AICondition slot 1).",
+        "how": "Slot 20 (GetDescription) is a leaf function returning the unique UTF-16 description string (wstr [게임 시작시 반드시 실행해야할 스테이지가 있는지] CheckHaveLoadingTargetStage()); find_ptr locates slot 20 in the vtable and ptr 8 reads slot 21 Evaluate (jmp thunk).",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3850",
+          "1.0.0.3999"
         ],
         "agreed_runs": 2
       }
@@ -14219,9 +14228,18 @@
       "name": "ConditionData_CheckCurrentEquipType::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. Reads equip-type u32 values at condition +0x18 and +0x1C and puts both in a two-entry vector. Uses the +0x828 actor's equipment component at [actor+0x68]+0x38, or returns AL=2 if missing. Takes an actor read lock and chooses the effective name through the +0x48/+0x50 list and +0xB0/+0xB8 slot lookup as in another condition of this family. AL=0 if the requirements call produces dword status zero, 1 otherwise. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
+      "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. Reads equip-type u32 values at condition +0x18 and +0x1C and puts both in a two-entry vector. Uses the +0x828 actor's equipment component at [actor+0x68]+0x38, or returns AL=2 if missing. Takes an actor read lock and chooses the effective name through the +0x48/+0x50 list and +0xB0/+0xB8 slot lookup as in another condition of this family. AL=0 if the requirements call produces dword status zero, 1 otherwise. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. 1.0.0.3999: RTTI type name stripped; repaired via slot 20 description leaf string (find_ptr; ptr 8; expect E9) to slot 21 Evaluate.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "wstr [EquipType으로 현재 장비 활성화 체크] CheckCurrentEquipType(EquipType0, EquipType1)",
+          "ops": [
+            "find_ptr",
+            "ptr 8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3850 and 1.0.0.3999 (find_ptr from slot 20 description leaf to slot 21 Evaluate)"
+        },
         {
           "pattern": "rtti .?AVConditionData_CheckCurrentEquipType@pa@@",
           "ops": [
@@ -14233,10 +14251,10 @@
       ],
       "game_code": {
         "signature": 0,
-        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckCurrentEquipType vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "how": "Slot 20 (GetDescription) is a leaf function returning the unique UTF-16 description string (wstr [EquipType으로 현재 장비 활성화 체크] CheckCurrentEquipType(EquipType0, EquipType1)); find_ptr locates slot 20 in the vtable and ptr 8 reads slot 21 Evaluate (jmp thunk).",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3850",
+          "1.0.0.3999"
         ],
         "agreed_runs": 2
       }
@@ -15803,9 +15821,18 @@
       "name": "ConditionData_CheckElementalMaterialStateFail::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. Uses condition u16 +0x18 (ElementalStatType) and u8 +0x1A (ElementalMaterialState). Takes a read lock on the +0x828 actor and queries [[actor+0x68]+0x20]+0x20. AL=0 for current state unequal to requested, 1 for equality. No AL=2 branch. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
+      "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. Uses condition u16 +0x18 (ElementalStatType) and u8 +0x1A (ElementalMaterialState). Takes a read lock on the +0x828 actor and queries [[actor+0x68]+0x20]+0x20. AL=0 for current state unequal to requested, 1 for equality. No AL=2 branch. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. 1.0.0.3999: RTTI type name stripped; repaired via slot 20 description leaf string (find_ptr; ptr 8; expect E9) to slot 21 Evaluate.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "wstr [TargetActor의 ElementalMaterialState을 확인. False임을 희망할 때 사용.] CheckElementalMaterialStateFail(ElementalStatType, ElementalMaterialState)",
+          "ops": [
+            "find_ptr",
+            "ptr 8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3850 and 1.0.0.3999 (find_ptr from slot 20 description leaf to slot 21 Evaluate)"
+        },
         {
           "pattern": "rtti .?AVConditionData_CheckElementalMaterialStateFail@pa@@",
           "ops": [
@@ -15817,10 +15844,10 @@
       ],
       "game_code": {
         "signature": 0,
-        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckElementalMaterialStateFail vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "how": "Slot 20 (GetDescription) is a leaf function returning the unique UTF-16 description string (wstr [TargetActor의 ElementalMaterialState을 확인. False임을 희망할 때 사용.] CheckElementalMaterialStateFail(ElementalStatType, ElementalMaterialState)); find_ptr locates slot 20 in the vtable and ptr 8 reads slot 21 Evaluate (jmp thunk).",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3850",
+          "1.0.0.3999"
         ],
         "agreed_runs": 2
       }

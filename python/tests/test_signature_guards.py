@@ -16,7 +16,7 @@ import json
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-MOVES = ("add", "ptr", "rip", "call", "func_start")
+MOVES = ("add", "ptr", "rip", "call", "func_start", "find_ptr")
 PINNED_MOVES = (*MOVES, "find_in_func")
 CHECKS = ("expect", "find_in_func")
 READ_SIZES = {"u8": 1, "i8": 1, "u16": 2, "i16": 2, "u32": 4, "i32": 4}
@@ -68,7 +68,7 @@ def unguarded_reads() -> set[tuple[int, str]]:
                     continue
                 before = ops[:reads[0]]
                 moves = [i for i, o in enumerate(before) if o.split()[0] in MOVES]
-                if not moves or before[moves[-1]].split()[0] in ("rip", "ptr"):
+                if not moves or before[moves[-1]].split()[0] in ("rip", "ptr", "find_ptr"):
                     continue
                 if not any(o.split()[0] in CHECKS for o in before[moves[-1] + 1:]):
                     out.add((s["id"], fingerprint(g)))

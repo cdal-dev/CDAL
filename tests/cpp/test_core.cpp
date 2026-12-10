@@ -89,6 +89,10 @@ static void test_recipe() {
     CHECK(cdal::Recipe::parse(many));
     CHECK(!cdal::Recipe::parse(many + " 90"));
     CHECK(!cdal::Recipe::parse("read u8 0; func_start"));
+    const auto fp = cdal::Recipe::parse("find_ptr; add -0x10");
+    CHECK(fp && fp->ops()[0].type == cdal::Op::Type::FindPtr);
+    CHECK(!cdal::Recipe::parse("find_ptr 1"));
+    CHECK(!cdal::Recipe::parse("read u8 0; find_ptr"));
 }
 
 static void test_bad_images() {
@@ -592,6 +596,28 @@ static void test_func_ops(const fs::path& dir) {
     CHECK(cdal::detail::recipe_reads_hooked(*cdal::Recipe::parse("func_start; add 0x40"), *jimg, 0x1300));
     CHECK(cdal::detail::recipe_reads_hooked(*cdal::Recipe::parse("add 0x40; find_in_func 5B C3"), *jimg, 0x1300));
     CHECK(!cdal::detail::recipe_reads_hooked(*cdal::Recipe::parse("add 0x40"), *jimg, 0x1300));
+
+    // find_ptr: unique pointer lookup in data sections, relocated live pointer, errors, and hooked-start safety.
+    r = resolve(clean, "55 41 56 E8 ?? ?? ?? ?? 41 5E 5D", "find_ptr; add -8");
+    CHECK(r.ok && r.value == 0x2548);
+    r = resolve(clean, "48 8B 05 ?? ?? ?? ?? 48 8B 48 30 C3", "find_ptr; ptr 8");
+    CHECK(r.ok && r.value == 0x1200);
+    {
+        const auto image = cdal::Image::from_mapped(clean.data(), clean.size());
+        r = cdal::resolve(*image, *cdal::Pattern::parse("DE AD BE EF 11 22"), *cdal::Recipe::parse("find_ptr"), 0);
+        CHECK(!r.ok && r.error == "find_ptr: no pointer to the cursor in data sections");
+    }
+    r = resolve(clean, direct, "find_ptr");
+    CHECK(!r.ok && r.error == "find_ptr: pointer to the cursor is not unique in data sections");
+    {
+        Bytes live = clean;
+        const std::uint64_t reloc = reinterpret_cast<std::uintptr_t>(live.data()) + 0x1100;
+        std::memcpy(live.data() + 0x2548, &reloc, sizeof reloc);
+        r = resolve(live, "48 8B 05 ?? ?? ?? ?? 48 8B 48 30 C3", "find_ptr; ptr 8");
+        CHECK(r.ok && r.value == 0x1200);
+    }
+    CHECK(!cdal::detail::recipe_reads_hooked(*cdal::Recipe::parse("find_ptr; ptr 8"), *jimg, 0x1300));
+    CHECK(cdal::detail::recipe_reads_hooked(*cdal::Recipe::parse("func_start; find_ptr"), *jimg, 0x1300));
 }
 
 // Only sections marked executable are scanned; sections that just say they hold code count when none is.

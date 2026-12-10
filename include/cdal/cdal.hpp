@@ -384,10 +384,11 @@ private:
 //                    8 hops). Fails if no entry contains the cursor or the unwind information is unreadable.
 //   find_in_func P   cursor = the one match of pattern P inside the function holding the cursor (its primary
 //                    range and every chained part, 512 KB at most). Fails on no match or more than one.
+//   find_ptr         cursor = the one 8-aligned 64-bit pointer in the data sections pointing to the cursor.
 // Without a read, the result is the cursor as an RVA.
 // ---------------------------------------------------------------------------
 struct Op {
-    enum class Type : std::uint8_t { Add, Rip, Read, Ptr, Expect, ReadXor32, ReadSub32, FuncStart, FindInFunc };
+    enum class Type : std::uint8_t { Add, Rip, Read, Ptr, Expect, ReadXor32, ReadSub32, FuncStart, FindInFunc, FindPtr };
     Type type = Type::Add;
     std::int64_t a = 0;
     std::int64_t b = 0;
@@ -437,6 +438,8 @@ public:
             } else if (w[0] == "find_in_func" && w.size() >= 2 && w.size() <= 256 && parse_expect(w, op)) {
                 op.type = Op::Type::FindInFunc;
                 op.width = static_cast<std::uint8_t>(op.expect.size());
+            } else if (w[0] == "find_ptr" && w.size() == 1) {
+                op.type = Op::Type::FindPtr;
             } else {
                 detail::set_err(err, "bad recipe op '" + std::string(part) + "'");
                 return std::nullopt;
@@ -662,6 +665,7 @@ inline bool recipe_reads_hooked(const Recipe& recipe, const Image& img, std::uin
             continue;
         }
         if (unknown) return true;
+        if (op.type == Op::Type::FindPtr) return false;  // scans data sections, not the hooked bytes at the cursor
         if (op.type == Op::Type::Add) {
             off += op.a;
             continue;
@@ -1002,6 +1006,8 @@ inline void for_each_scan_range(const Image& img, Find&& find, Done&& done) {
     if (img.sections().empty()) region(0, img.size());
 }
 
+inline std::string find_ptr(const Image& img, std::uint64_t cur, std::uint64_t& out);
+
 inline Resolution apply_recipe(const Image& img, const std::vector<std::size_t>& hits, bool hooked,
                                const Recipe& recipe, std::int32_t index, const std::vector<Overlay>* ov = nullptr);
 
@@ -1096,6 +1102,14 @@ inline Resolution apply_recipe(const Image& img, const std::vector<std::size_t>&
         }
         case Op::Type::FindInFunc: {
             auto why = detail::find_in_func(img, ov, Pattern::from_tokens(op.expect), cur, cur);
+            if (!why.empty()) {
+                r.error = std::move(why);
+                return r;
+            }
+            break;
+        }
+        case Op::Type::FindPtr: {
+            auto why = detail::find_ptr(img, cur, cur);
             if (!why.empty()) {
                 r.error = std::move(why);
                 return r;
@@ -1304,6 +1318,32 @@ inline void for_each_word(const Image& img, Fn&& fn) {
                 fn(at, load<T>(img.base() + at));
         });
     });
+}
+
+// find_ptr: the one 8-aligned 64-bit pointer in readable data sections that points to cur
+// (relocated to img.base(), or at img.header_base() for disk/dump images). Mirrors pattern.py.
+inline std::string find_ptr(const Image& img, std::uint64_t cur, std::uint64_t& out) {
+    if (!img.contains(cur, 1)) return "find_ptr: no pointer to the cursor in data sections";
+    const auto loaded = static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(img.base()));
+    const std::uint64_t target_loaded = loaded + cur;
+    const std::uint64_t target_header = img.header_base() + cur;
+    const bool check_header = img.header_base() != 0 && img.header_base() != loaded;
+    std::uint64_t found = 0;
+    std::size_t hits = 0;
+    for_each_word<std::uint64_t>(img, [&](std::size_t at, std::uint64_t w) {
+        if (w == target_loaded || (check_header && w == target_header)) {
+            if (hits == 0) {
+                found = at;
+                hits = 1;
+            } else if (at != found) {
+                ++hits;
+            }
+        }
+    });
+    if (hits == 0) return "find_ptr: no pointer to the cursor in data sections";
+    if (hits > 1) return "find_ptr: pointer to the cursor is not unique in data sections";
+    out = found;
+    return {};
 }
 }  // namespace detail
 

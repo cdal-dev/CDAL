@@ -5,8 +5,8 @@ import struct
 import pytest
 
 from cdal_tools import fixture, pe, sourcedb
-from cdal_tools.pattern import (PatternError, Pattern, _recipe_reads_hooked, find_in_func, func_start, parse_ops,
-                                recipe_text, resolve_signature, uses_func_ops)
+from cdal_tools.pattern import (PatternError, Pattern, _recipe_reads_hooked, find_in_func, find_ptr, func_start,
+                                parse_ops, recipe_text, resolve_signature, uses_find_ptr, uses_func_ops)
 
 
 def _img(data: bytes | bytearray | None = None) -> pe.Image:
@@ -231,4 +231,45 @@ def test_bit0_indirect_pdata_entries_work_and_fail_closed():
     # Unreadable bit-0 indirect target fails closed.
     struct.pack_into("<I", data, 0x2700 + 12 * 4 + 8, 0x7FFFFFF1)
     assert func_start(_img(data), 0x1706)[1] == "func_start: the function's unwind information is unreadable"
+
+
+def test_find_ptr_parse_lookup_fallback_and_hooked(tmp_path, monkeypatch):
+    import sys
+
+    ops = parse_ops(["find_ptr", "add -0x10"])
+    assert recipe_text(ops) == "find_ptr; add -0x10"
+    assert uses_find_ptr(ops) and uses_find_ptr(["find_ptr"]) and not uses_find_ptr(["func_start"])
+    for bad in ("find_ptr 1", "read u8 0; find_ptr"):
+        with pytest.raises(PatternError):
+            parse_ops(bad)
+
+    img = _img()
+    assert find_ptr(img, 0x1100) == (0x2548, "")
+    assert find_ptr(img, 0x1200) == (0x2550, "")
+    assert find_ptr(img, 0x1400)[1] == "find_ptr: no pointer to the cursor in data sections"
+    assert find_ptr(img, 0x999999)[1] == "find_ptr: no pointer to the cursor in data sections"
+    assert find_ptr(img, 0x1300)[1] == "find_ptr: pointer to the cursor is not unique in data sections"
+
+    # Non-numpy _offsets fallback must give identical results.
+    monkeypatch.setitem(sys.modules, "numpy", None)
+    assert find_ptr(img, 0x1100) == (0x2548, "")
+    assert find_ptr(img, 0x1400)[1] == "find_ptr: no pointer to the cursor in data sections"
+    assert find_ptr(img, 0x1300)[1] == "find_ptr: pointer to the cursor is not unique in data sections"
+
+    # Hooked-start checks mirror C++.
+    data = bytearray(fixture.build_image())
+    data[0x1300:0x1305] = b"\xE9\x00\x00\x00\x00"
+    jimg = _img(data)
+    assert not _recipe_reads_hooked(parse_ops(["find_ptr", "ptr 8"]), jimg, 0x1300)
+    assert _recipe_reads_hooked(parse_ops(["func_start", "find_ptr"]), jimg, 0x1300)
+
+    # Validation requires a fallback without find_ptr or func_start/find_in_func.
+    only_fp = [{"pattern": "40 53 48 83 EC 20 8B D9", "ops": ["find_ptr"]}]
+    db = _db(tmp_path / "fp1", only_fp)
+    assert any("cdal.dll before 0.9" in e for e in sourcedb.validate(db))
+    assert not any("cdal.dll before 0.9" in e for e in sourcedb.validate(db, need_fallback=False))
+    db_mixed = _db(tmp_path / "fp2", only_fp + [{"pattern": "str abc", "ops": ["func_start"]}])
+    assert any("cdal.dll before 0.9" in e for e in sourcedb.validate(db_mixed))
+    db_ok = _db(tmp_path / "fp3", only_fp + [{"pattern": "40 53 48 83 EC 20 8B D9", "ops": []}])
+    assert not any("cdal.dll before 0.9" in e for e in sourcedb.validate(db_ok))
 

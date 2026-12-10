@@ -4,6 +4,8 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- Recipe op `find_ptr`: added reverse data-section pointer lookup in `include/cdal/cdal.hpp` and `python/cdal_tools/pattern.py` (scanning 8-aligned 64-bit pointers in readable data sections against both the loaded base and PE `ImageBase`, with `validate` fallback enforcement for `cdal.dll` before 0.9 and CDAL Studio `"0.9"` detection in `studio/core/src/check.rs`, [FORMAT.md](docs/reference/FORMAT.md#pointer-lookup-op-find_ptr)).
+- 1.0.0.3999: repaired the final 12 under-review Tier-2 IDs (`148`-`155` `pa::TrocTr*Req::vftable`, `683` `LevelGimmickSceneObjectInfoManager::Vtable`, `3518`, `4729`, `4770` `ConditionData_*::Evaluate`) using `find_ptr` (`5,000` resolved values plus `3` adapters, `0` IDs left under review).
 - Game build 1.0.0.3999: added `TaskManager::ComputeWorkerCount` (`6391`), the worker-count calculation helper called during `TaskManager::Initialize` (`460`) as the successor of `TaskManager::WorkerCountOverride` (`461`, changed-meaning on `1.0.0.3999`), and updated `db/mods/crimson-fastload.json` (`Parallel task pool`).
 - 1.0.0.3999: repaired 289 Tier-2 IDs and marked 3 changed-meaning IDs (wave 4).
 - 1.0.0.3999: repaired 166 Tier-2 IDs and marked 4 changed-meaning IDs (wave 3).

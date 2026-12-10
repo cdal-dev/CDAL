@@ -201,9 +201,18 @@
       "name": "LevelGimmickSceneObjectInfoManager::Vtable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Primary offset-zero RTTI vtable for pa::LevelGimmickSceneObjectInfoManager. Compare the manager obtained from 682 against this address. The class owns a lazy scene-definition cache, not per-player unlocked fast-travel state. RTTI identity does not grant lifetime, bounded acquisition, safe FRAME calls or a callable slot ABI. See docs/research/TRAVEL.md. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Primary offset-zero RTTI vtable for pa::LevelGimmickSceneObjectInfoManager. Compare the manager obtained from 682 against this address. The class owns a lazy scene-definition cache, not per-player unlocked fast-travel state. RTTI identity does not grant lifetime, bounded acquisition, safe FRAME calls or a callable slot ABI. See docs/research/TRAVEL.md. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. 1.0.0.3999: RTTI type name stripped; repaired via slot 5 (LevelGimmickSceneObjectInfo Misc Binary Append string -> func_start -> find_ptr -> add -0x28).",
       "seen_in": "1.0.0.2976/3392/3424/3446/3460",
       "signatures": [
+        {
+          "pattern": "str LevelGimmickSceneObjectInfo Misc Binary Append 중 실패했습니다.",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "add -0x28"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3850 and 1.0.0.3999 (find_ptr via slot 5 binary append error string)"
+        },
         {
           "pattern": "rtti .?AVLevelGimmickSceneObjectInfoManager@pa@@",
           "ops": [],
@@ -212,10 +221,10 @@
       ],
       "game_code": {
         "signature": 0,
-        "how": "The MSVC complete object locator names pa::LevelGimmickSceneObjectInfoManager with object offset zero and leads to this 14-slot primary vtable. Its slot 2 publishes the pointer used by the scene-ordinal getter.",
+        "how": "Slot 5 is the only function using \"LevelGimmickSceneObjectInfo Misc Binary Append 중 실패했습니다.\" and appears once as an 8-aligned pointer in readable data sections; 0x28 bytes before slot 5 is the primary vtable.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3850",
+          "1.0.0.3999"
         ],
         "agreed_runs": 2
       }

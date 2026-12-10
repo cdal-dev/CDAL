@@ -28,7 +28,7 @@ from pathlib import Path
 
 from . import pe, sourcedb
 from .pattern import (PatternError, is_rtti, is_str, parse_ops, prefetch_strings, resolve_signature, use_rtti_index,
-                      uses_func_ops)
+                      uses_find_ptr, uses_func_ops)
 
 _NEG_ADD = re.compile(r"add -(0x[0-9a-fA-F]+|\d+)$")
 _POS_ADD = re.compile(r"add (0x[0-9a-fA-F]+|\d+)$")
@@ -73,7 +73,7 @@ def _tail(ops: list[str], i: int) -> int | None:
     at = 0
     for o in rest:
         w = o.split()
-        if w[0] in ("ptr", "rip", "call", "func_start", "find_in_func"):
+        if w[0] in ("ptr", "rip", "call", "func_start", "find_in_func", "find_ptr"):
             off = int(w[1], 0) if w[0] in ("ptr", "rip") else 0
             return 0 if 0 <= at + off < width else None
         if w[0] == "add":
@@ -131,7 +131,7 @@ def candidates(db: sourcedb.SourceDB) -> list[Candidate]:
         if s.retired:
             continue
         for i, g in enumerate(s.signatures):
-            if g.index is not None or uses_func_ops(g.ops):
+            if g.index is not None or uses_func_ops(g.ops) or uses_find_ptr(g.ops):
                 continue
             v = _variants(s.kind, g.pattern, list(g.ops))
             if v:
@@ -202,7 +202,7 @@ def is_classic(g) -> bool:
     """A byte-pattern signature that a cdal.dll before 0.8 can run."""
     pattern = g["pattern"] if isinstance(g, dict) else g.pattern
     ops = g.get("ops", []) if isinstance(g, dict) else g.ops
-    return not (is_str(pattern) or is_rtti(pattern)) and not uses_func_ops(ops)
+    return not (is_str(pattern) or is_rtti(pattern)) and not uses_func_ops(ops) and not uses_find_ptr(ops)
 
 
 def fallback_signature(db: sourcedb.SourceDB, sym: sourcedb.Symbol, images: dict[str, Path], cache: dict) -> dict | None:

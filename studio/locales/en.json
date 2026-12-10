@@ -1352,6 +1352,7 @@
   "is inactive": "is inactive",
   "is true": "is true",
   "it uses a site pack": "it uses a site pack",
+  "its site pack uses a find_ptr recipe": "its site pack uses a find_ptr recipe",
   "its site pack uses a func_start or find_in_func recipe": "its site pack uses a func_start or find_in_func recipe",
   "its site pack uses a read sub32 recipe": "its site pack uses a read sub32 recipe",
   "its site pack uses ptr or expect recipes": "its site pack uses ptr or expect recipes",

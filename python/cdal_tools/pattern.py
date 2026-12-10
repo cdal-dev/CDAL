@@ -145,7 +145,7 @@ def _int(s: str) -> int:
 
 @dataclass(frozen=True)
 class Op:
-    kind: str  # add | rip | read | readxor32 | readsub32 | ptr | expect | func_start | find_in_func
+    kind: str  # add | rip | read | readxor32 | readsub32 | ptr | expect | func_start | find_in_func | find_ptr
     a: int = 0
     b: int = 0
     width: int = 0
@@ -169,6 +169,8 @@ class Op:
             return "func_start"
         if self.kind == "find_in_func":
             return f"find_in_func {Pattern(self.tokens)}"
+        if self.kind == "find_ptr":
+            return "find_ptr"
         t = ("i" if self.signed else "u") + str(self.width * 8)
         return f"read {t} {self.a:#x}"
 
@@ -206,6 +208,8 @@ def parse_ops(ops: list[str] | str) -> list[Op]:
             if len(toks) > 255:  # cdal.dll's limit
                 raise PatternError("find_in_func takes at most 255 bytes")
             out.append(Op("find_in_func", width=len(toks), tokens=toks))
+        elif w[0] == "find_ptr" and len(w) == 1:
+            out.append(Op("find_ptr"))
         elif w[0] == "read" and len(w) == 3 and w[1] == "xor32":
             out.append(Op("readxor32", _int(w[2]), width=11))
         elif w[0] == "read" and len(w) == 3 and w[1] == "sub32":
@@ -227,11 +231,17 @@ def produces_value(ops: list[Op]) -> bool:
 
 
 FUNC_OPS = ("func_start", "find_in_func")  # ops a cdal.dll before 0.8 rejects (it skips that signature)
+FIND_PTR_OPS = ("find_ptr",)  # ops a cdal.dll before 0.9 rejects (it skips that signature)
 
 
 def uses_func_ops(ops: list[Op] | list[str]) -> bool:
     """True if a recipe uses func_start or find_in_func."""
     return any((o.kind if isinstance(o, Op) else (o.split() or [""])[0]) in FUNC_OPS for o in ops)
+
+
+def uses_find_ptr(ops: list[Op] | list[str]) -> bool:
+    """True if a recipe uses find_ptr."""
+    return any((o.kind if isinstance(o, Op) else (o.split() or [""])[0]) in FIND_PTR_OPS for o in ops)
 
 
 @dataclass
@@ -258,6 +268,8 @@ def _recipe_reads_hooked(ops: list[Op], img: Image, at: int) -> bool:
             continue
         if unknown:
             return True
+        if op.kind == "find_ptr":
+            return False  # scans data sections, not the hooked bytes at the cursor
         if op.kind == "add":
             off += op.a
             continue
@@ -330,6 +342,11 @@ def run_ops(img: Image, cur: int, ops: list[Op], r: Resolution | None = None) ->
                 return r
         elif op.kind == "find_in_func":
             cur, why = find_in_func(img, Pattern(op.tokens), cur)
+            if why:
+                r.error = why
+                return r
+        elif op.kind == "find_ptr":
+            cur, why = find_ptr(img, cur)
             if why:
                 r.error = why
                 return r
@@ -511,6 +528,38 @@ def find_in_func(img: Image, pat: Pattern, cur: int) -> tuple[int, str]:
             return cur, "find_in_func: the pattern is not unique in the function"
     if not hits:
         return cur, "find_in_func: the pattern is not in the function"
+    return hits[0], ""
+
+
+def find_ptr(img: Image, cur: int) -> tuple[int, str]:
+    """The one 8-aligned 64-bit pointer to `cur` in readable data sections, and "" (or cur and why not)."""
+    if not 0 <= cur < len(img.data):
+        return cur, "find_ptr: no pointer to the cursor in data sections"
+    d = img.data
+    ranges = img.data_ranges()
+    target = header_base(img) + cur
+    if not (0 <= target < (1 << 64)):
+        return cur, "find_ptr: no pointer to the cursor in data sections"
+    hits: list[int] = []
+    try:
+        import numpy as np
+        u64 = np.frombuffer(d, dtype="<u8", count=len(d) // 8)
+        for k in np.flatnonzero(u64 == target).tolist():
+            q = k * 8
+            if any(lo <= q and q + 8 <= hi for lo, hi in ranges):
+                hits.append(q)
+                if len(hits) >= 2:
+                    break
+    except ImportError:
+        for q in _offsets(d, struct.pack("<Q", target), 8, ranges, 8):
+            if q not in hits:
+                hits.append(q)
+                if len(hits) >= 2:
+                    break
+    if not hits:
+        return cur, "find_ptr: no pointer to the cursor in data sections"
+    if len(hits) > 1:
+        return cur, "find_ptr: pointer to the cursor is not unique in data sections"
     return hits[0], ""
 
 
@@ -777,8 +826,8 @@ def signature_guarded(g) -> bool:
     """A signature that checks the bytes of the place it lands, so on its own it still says the place is right:
 
     - a `str`/`wstr` signature (it starts from the one use of that string);
-    - one whose recipe follows an indirection (`ptr`, `rip`, `call`) and then checks the target with an `expect`
-      or a `find_in_func` (the bytes it finds are in that function, once);
+    - one whose recipe follows an indirection (`ptr`, `rip`, `call`, `find_ptr`) and then checks the target with an
+      `expect` or a `find_in_func` (the bytes it finds are in that function, once);
     - a direct byte pattern with at least GUARD_FIXED_BYTES fixed bytes whose recipe follows no indirection and
       either lands inside the matched bytes (no op, or only `add N` within the pattern) or checks with an `expect`.
 
@@ -787,7 +836,7 @@ def signature_guarded(g) -> bool:
     if is_str(g.pattern):
         return True
     ops = [str(o).strip() for o in g.ops]
-    jumps = [i for i, o in enumerate(ops) if o.split()[0] in ("ptr", "rip", "call")]
+    jumps = [i for i, o in enumerate(ops) if o.split()[0] in ("ptr", "rip", "call", "find_ptr")]
     if jumps:
         return any(o.startswith(_GUARD_CHECKS) for o in ops[jumps[-1] + 1:])
     if is_rtti(g.pattern):

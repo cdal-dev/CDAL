@@ -83,7 +83,7 @@
    "build": "1.0.0.3999",
    "pe_timestamp": "0x6B196C20",
    "size_of_image": "0x13BA7000",
-   "values": 4988
+   "values": 5000
   }
  ],
  "ids": [
@@ -15901,7 +15901,7 @@
    "kind": "vtable",
    "area": "items",
    "retired": false,
-   "description": "vtable of pa::TrocTrEquipItemReq, the client's request to equip an item on the played character (request id 0x086D). A pa::Troc with 3 virtual functions. Outfit Loadouts finds the request object by this class to send it.",
+   "description": "vtable of pa::TrocTrEquipItemReq, the client's request to equip an item on the played character (request id 0x086D). A pa::Troc with 3 virtual functions. Outfit Loadouts finds the request object by this class to send it. 1.0.0.3999: RTTI type name stripped; repaired by reverse pointer lookup (find_ptr) from slot 2 Receive.",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -15909,15 +15909,24 @@
     ]
    },
    "game_code": {
-    "signature": 1,
-    "how": "The MSVC RTTI complete-object locator names pa::TrocTrEquipItemReq. Its offset-zero vtable has three executable slots and the RTTI hierarchy identifies pa::Troc as its direct base.",
+    "signature": 0,
+    "how": "The slot 2 Receive function (tail of Receive + jmp thunk) appears once as an 8-aligned pointer in readable data sections on 1.0.0.3850 and 1.0.0.3999; 0x10 bytes before that slot is the primary vtable.",
     "checked_builds": [
-     "1.0.0.3663",
-     "1.0.0.3732"
+     "1.0.0.3850",
+     "1.0.0.3999"
     ],
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "8B 05 ?? ?? ?? ?? 89 03 48 8B C3 48 8B 9C 24 20 01 00 00 48 81 C4 E0 00 00 00 41 5F 41 5E 41 5D 41 5C 5F 5E 5D C3 CC CC CC CC CC CC CC CC CC CC E9",
+     "ops": [
+      "add 0x30",
+      "expect E9",
+      "find_ptr",
+      "add -0x10"
+     ]
+    },
     {
      "pattern": "rtti .?AVTrocTrEquipItemReq@pa@@",
      "ops": []
@@ -15980,10 +15989,10 @@
      "value": "0x60F7DF8",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x60DC970",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -15994,7 +16003,7 @@
    "kind": "vtable",
    "area": "items",
    "retired": false,
-   "description": "vtable of pa::TrocTrUnequipItemReq, the client's request to take an item off the played character (request id 0x0848). A pa::Troc with 3 virtual functions. Outfit Loadouts finds the request object by this class to send it.",
+   "description": "vtable of pa::TrocTrUnequipItemReq, the client's request to take an item off the played character (request id 0x0848). A pa::Troc with 3 virtual functions. Outfit Loadouts finds the request object by this class to send it. 1.0.0.3999: RTTI type name stripped; repaired by reverse pointer lookup (find_ptr) from slot 2 Receive.",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -16002,15 +16011,24 @@
     ]
    },
    "game_code": {
-    "signature": 1,
-    "how": "The MSVC RTTI complete-object locator names pa::TrocTrUnequipItemReq. Its offset-zero vtable has three executable slots and the RTTI hierarchy identifies pa::Troc as its direct base.",
+    "signature": 0,
+    "how": "The slot 2 Receive function (tail of Receive + jmp thunk) appears once as an 8-aligned pointer in readable data sections on 1.0.0.3850 and 1.0.0.3999; 0x10 bytes before that slot is the primary vtable.",
     "checked_builds": [
-     "1.0.0.3663",
-     "1.0.0.3732"
+     "1.0.0.3850",
+     "1.0.0.3999"
     ],
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 8B 9C 24 50 01 00 00 48 81 C4 10 01 00 00 41 5F 41 5E 41 5D 41 5C 5F 5E 5D C3 CC CC CC CC CC CC E9",
+     "ops": [
+      "add 0x21",
+      "expect E9",
+      "find_ptr",
+      "add -0x10"
+     ]
+    },
     {
      "pattern": "rtti .?AVTrocTrUnequipItemReq@pa@@",
      "ops": []
@@ -16073,10 +16091,10 @@
      "value": "0x60F7E98",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x60DCA18",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -16087,7 +16105,7 @@
    "kind": "vtable",
    "area": "items",
    "retired": false,
-   "description": "vtable of pa::TrocTrMercenaryEquipItemReq, the client's request to equip an item on a companion (mercenary) (request id 0x0BB4). A pa::Troc with 3 virtual functions. Outfit Loadouts finds the request object by this class to send it.",
+   "description": "vtable of pa::TrocTrMercenaryEquipItemReq, the client's request to equip an item on a companion (mercenary) (request id 0x0BB4). A pa::Troc with 3 virtual functions. Outfit Loadouts finds the request object by this class to send it. 1.0.0.3999: RTTI type name stripped; repaired by reverse pointer lookup (find_ptr) from slot 2 Receive.",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -16095,15 +16113,23 @@
     ]
    },
    "game_code": {
-    "signature": 1,
-    "how": "The MSVC RTTI complete-object locator names pa::TrocTrMercenaryEquipItemReq. Its offset-zero vtable has three executable slots and the RTTI hierarchy identifies pa::Troc as its direct base.",
+    "signature": 0,
+    "how": "The slot 2 Receive function (.pdata start from a unique instruction window inside its body) appears once as an 8-aligned pointer in readable data sections on 1.0.0.3850 and 1.0.0.3999; 0x10 bytes before that slot is the primary vtable.",
     "checked_builds": [
-     "1.0.0.3663",
-     "1.0.0.3732"
+     "1.0.0.3850",
+     "1.0.0.3999"
     ],
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "33 F6 41 38 77 21 74 07 89 32 E9 ?? ?? ?? ?? 4C 8D 2D ?? ?? ?? ??",
+     "ops": [
+      "func_start",
+      "find_ptr",
+      "add -0x10"
+     ]
+    },
     {
      "pattern": "rtti .?AVTrocTrMercenaryEquipItemReq@pa@@",
      "ops": []
@@ -16166,10 +16192,10 @@
      "value": "0x60F7E78",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x60DC9D0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -16180,7 +16206,7 @@
    "kind": "vtable",
    "area": "items",
    "retired": false,
-   "description": "vtable of pa::TrocTrMercenaryUnequipItemReq, the client's request to take an item off a companion (mercenary) (request id 0x0B20). A pa::Troc with 3 virtual functions. Outfit Loadouts finds the request object by this class to send it.",
+   "description": "vtable of pa::TrocTrMercenaryUnequipItemReq, the client's request to take an item off a companion (mercenary) (request id 0x0B20). A pa::Troc with 3 virtual functions. Outfit Loadouts finds the request object by this class to send it. 1.0.0.3999: RTTI type name stripped; repaired by reverse pointer lookup (find_ptr) from slot 2 Receive.",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -16188,15 +16214,23 @@
     ]
    },
    "game_code": {
-    "signature": 1,
-    "how": "The MSVC RTTI complete-object locator names pa::TrocTrMercenaryUnequipItemReq. Its offset-zero vtable has three executable slots and the RTTI hierarchy identifies pa::Troc as its direct base.",
+    "signature": 0,
+    "how": "The slot 2 Receive function (.pdata start from a unique instruction window inside its body) appears once as an 8-aligned pointer in readable data sections on 1.0.0.3850 and 1.0.0.3999; 0x10 bytes before that slot is the primary vtable.",
     "checked_builds": [
-     "1.0.0.3663",
-     "1.0.0.3732"
+     "1.0.0.3850",
+     "1.0.0.3999"
     ],
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "4C 3B C8 0F 84 ?? ?? ?? ?? 41 B8 02 00 00 00 48 8D 55 77 48 8D 4D F7",
+     "ops": [
+      "func_start",
+      "find_ptr",
+      "add -0x10"
+     ]
+    },
     {
      "pattern": "rtti .?AVTrocTrMercenaryUnequipItemReq@pa@@",
      "ops": []
@@ -16259,10 +16293,10 @@
      "value": "0x60F7E58",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x60DC9E8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -16273,7 +16307,7 @@
    "kind": "vtable",
    "area": "items",
    "retired": false,
-   "description": "vtable of pa::TrocTrReserveToChangeEquipFromQuickSlotReq, the client's request to change the equipped weapon from a quick slot (request id 0x0B37). A pa::Troc with 3 virtual functions. Outfit Loadouts finds the request object by this class to send it.",
+   "description": "vtable of pa::TrocTrReserveToChangeEquipFromQuickSlotReq, the client's request to change the equipped weapon from a quick slot (request id 0x0B37). A pa::Troc with 3 virtual functions. Outfit Loadouts finds the request object by this class to send it. 1.0.0.3999: RTTI type name stripped; repaired by reverse pointer lookup (find_ptr) from slot 2 Receive.",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -16281,15 +16315,23 @@
     ]
    },
    "game_code": {
-    "signature": 1,
-    "how": "The MSVC RTTI complete-object locator names pa::TrocTrReserveToChangeEquipFromQuickSlotReq. Its offset-zero vtable has three executable slots and the RTTI hierarchy identifies pa::Troc as its direct base.",
+    "signature": 0,
+    "how": "The slot 2 Receive function (.pdata start from a unique instruction window inside its body) appears once as an 8-aligned pointer in readable data sections on 1.0.0.3850 and 1.0.0.3999; 0x10 bytes before that slot is the primary vtable.",
     "checked_builds": [
-     "1.0.0.3663",
-     "1.0.0.3732"
+     "1.0.0.3850",
+     "1.0.0.3999"
     ],
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "0F 82 ?? ?? ?? ?? 33 F6 41 38 77 21 74 07 89 32 E9 ?? ?? ?? ?? 89 75 88",
+     "ops": [
+      "func_start",
+      "find_ptr",
+      "add -0x10"
+     ]
+    },
     {
      "pattern": "rtti .?AVTrocTrReserveToChangeEquipFromQuickSlotReq@pa@@",
      "ops": []
@@ -16352,10 +16394,10 @@
      "value": "0x60F7DB8",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x60DCA00",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -16366,7 +16408,7 @@
    "kind": "vtable",
    "area": "items",
    "retired": false,
-   "description": "vtable of pa::TrocTrMoveItemInventoryToOtherInventoryReq, the client's request to move an item from one inventory to another (bag to private storage and back) (request id 0x0A92). A pa::Troc with 3 virtual functions. Outfit Loadouts finds the request object by this class to send it.",
+   "description": "vtable of pa::TrocTrMoveItemInventoryToOtherInventoryReq, the client's request to move an item from one inventory to another (bag to private storage and back) (request id 0x0A92). A pa::Troc with 3 virtual functions. Outfit Loadouts finds the request object by this class to send it. 1.0.0.3999: RTTI type name stripped; repaired by reverse pointer lookup (find_ptr) from slot 2 Receive.",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -16374,15 +16416,23 @@
     ]
    },
    "game_code": {
-    "signature": 1,
-    "how": "The MSVC RTTI complete-object locator names pa::TrocTrMoveItemInventoryToOtherInventoryReq. Its offset-zero vtable has three executable slots and the RTTI hierarchy identifies pa::Troc as its direct base.",
+    "signature": 0,
+    "how": "The slot 2 Receive function (.pdata start from a unique instruction window inside its body) appears once as an 8-aligned pointer in readable data sections on 1.0.0.3850 and 1.0.0.3999; 0x10 bytes before that slot is the primary vtable.",
     "checked_builds": [
-     "1.0.0.3663",
-     "1.0.0.3732"
+     "1.0.0.3850",
+     "1.0.0.3999"
     ],
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "33 F6 41 38 77 21 74 07 89 32 E9 ?? ?? ?? ?? 89 75 B8 89 75 B4",
+     "ops": [
+      "func_start",
+      "find_ptr",
+      "add -0x10"
+     ]
+    },
     {
      "pattern": "rtti .?AVTrocTrMoveItemInventoryToOtherInventoryReq@pa@@",
      "ops": []
@@ -16445,10 +16495,10 @@
      "value": "0x60F7A58",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x60DCDA8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -16459,7 +16509,7 @@
    "kind": "vtable",
    "area": "items",
    "retired": false,
-   "description": "vtable of pa::TrocTrItemExchangeByMultiChangeInfoReq, the client's request to exchange items by a list of changes (upgrades) (request id 0x0A4A). A pa::Troc with 3 virtual functions. Outfit Loadouts finds the request object by this class to send it.",
+   "description": "vtable of pa::TrocTrItemExchangeByMultiChangeInfoReq, the client's request to exchange items by a list of changes (upgrades) (request id 0x0A4A). A pa::Troc with 3 virtual functions. Outfit Loadouts finds the request object by this class to send it. 1.0.0.3999: RTTI type name stripped; repaired by reverse pointer lookup (find_ptr) from slot 2 Receive.",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -16467,15 +16517,23 @@
     ]
    },
    "game_code": {
-    "signature": 1,
-    "how": "The MSVC RTTI complete-object locator names pa::TrocTrItemExchangeByMultiChangeInfoReq. Its offset-zero vtable has three executable slots and the RTTI hierarchy identifies pa::Troc as its direct base.",
+    "signature": 0,
+    "how": "The slot 2 Receive function (.pdata start from a unique prologue window) appears once as an 8-aligned pointer in readable data sections on 1.0.0.3850 and 1.0.0.3999; 0x10 bytes before that slot is the primary vtable.",
     "checked_builds": [
-     "1.0.0.3663",
-     "1.0.0.3732"
+     "1.0.0.3850",
+     "1.0.0.3999"
     ],
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 D0 EE FF FF B8 40 12 00 00",
+     "ops": [
+      "func_start",
+      "find_ptr",
+      "add -0x10"
+     ]
+    },
     {
      "pattern": "rtti .?AVTrocTrItemExchangeByMultiChangeInfoReq@pa@@",
      "ops": []
@@ -16538,10 +16596,10 @@
      "value": "0x60F7AD8",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x60DCE08",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -16552,7 +16610,7 @@
    "kind": "vtable",
    "area": "items",
    "retired": false,
-   "description": "vtable of pa::TrocTrItemExchangeWithSelectedItemListReq, the client's request to exchange items for a list of selected items (request id 0x0B40). A pa::Troc with 3 virtual functions. Outfit Loadouts finds the request object by this class to send it.",
+   "description": "vtable of pa::TrocTrItemExchangeWithSelectedItemListReq, the client's request to exchange items for a list of selected items (request id 0x0B40). A pa::Troc with 3 virtual functions. Outfit Loadouts finds the request object by this class to send it. 1.0.0.3999: RTTI type name stripped; repaired by reverse pointer lookup (find_ptr) from slot 2 Receive.",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -16560,15 +16618,23 @@
     ]
    },
    "game_code": {
-    "signature": 1,
-    "how": "The MSVC RTTI complete-object locator names pa::TrocTrItemExchangeWithSelectedItemListReq. Its offset-zero vtable has three executable slots and the RTTI hierarchy identifies pa::Troc as its direct base.",
+    "signature": 0,
+    "how": "The slot 2 Receive function (.pdata start from a unique prologue) appears once as an 8-aligned pointer in readable data sections on 1.0.0.3850 and 1.0.0.3999; 0x10 bytes before that slot is the primary vtable.",
     "checked_builds": [
-     "1.0.0.3663",
-     "1.0.0.3732"
+     "1.0.0.3850",
+     "1.0.0.3999"
     ],
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 F0 EE FF FF",
+     "ops": [
+      "func_start",
+      "find_ptr",
+      "add -0x10"
+     ]
+    },
     {
      "pattern": "rtti .?AVTrocTrItemExchangeWithSelectedItemListReq@pa@@",
      "ops": []
@@ -16631,10 +16697,10 @@
      "value": "0x60F79F8",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x60DCDF0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -47147,20 +47213,28 @@
    "kind": "vtable",
    "area": "travel_mapping",
    "retired": false,
-   "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Primary offset-zero RTTI vtable for pa::LevelGimmickSceneObjectInfoManager. Compare the manager obtained from 682 against this address. The class owns a lazy scene-definition cache, not per-player unlocked fast-travel state. RTTI identity does not grant lifetime, bounded acquisition, safe FRAME calls or a callable slot ABI. See docs/research/TRAVEL.md. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation.",
+   "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Primary offset-zero RTTI vtable for pa::LevelGimmickSceneObjectInfoManager. Compare the manager obtained from 682 against this address. The class owns a lazy scene-definition cache, not per-player unlocked fast-travel state. RTTI identity does not grant lifetime, bounded acquisition, safe FRAME calls or a callable slot ABI. See docs/research/TRAVEL.md. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. 1.0.0.3999: RTTI type name stripped; repaired via slot 5 (LevelGimmickSceneObjectInfo Misc Binary Append string -> func_start -> find_ptr -> add -0x28).",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
     "signature": 0,
-    "how": "The MSVC complete object locator names pa::LevelGimmickSceneObjectInfoManager with object offset zero and leads to this 14-slot primary vtable. Its slot 2 publishes the pointer used by the scene-ordinal getter.",
+    "how": "Slot 5 is the only function using \"LevelGimmickSceneObjectInfo Misc Binary Append 중 실패했습니다.\" and appears once as an 8-aligned pointer in readable data sections; 0x28 bytes before slot 5 is the primary vtable.",
     "checked_builds": [
-     "1.0.0.3663",
-     "1.0.0.3732"
+     "1.0.0.3850",
+     "1.0.0.3999"
     ],
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "str LevelGimmickSceneObjectInfo Misc Binary Append 중 실패했습니다.",
+     "ops": [
+      "func_start",
+      "find_ptr",
+      "add -0x28"
+     ]
+    },
     {
      "pattern": "rtti .?AVLevelGimmickSceneObjectInfoManager@pa@@",
      "ops": []
@@ -47219,10 +47293,10 @@
      "value": "0x5D74750",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5DAE9B8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -213080,20 +213154,28 @@
    "kind": "function",
    "area": "condition_logic",
    "retired": false,
-   "description": "`CheckHaveLoadingTargetStage()`, the game's description \"[게임 시작시 반드시 실행해야할 스테이지가 있는지]\" (whether there is a stage that must run when the game starts). Slot 21 (+0xA8) of RTTI-identified pa::ConditionData_CheckHaveLoadingTargetStage. RCX is the condition, RDX the evaluation context; the actor is the pointer at RDX+0x828. It returns AL 2 when the actor or its scope is missing. Otherwise it gets the field object through the actor's virtual +0x40 and, under its read lock, returns AL 0 when its byte at +0x186 is 1 and its dword at +0x188 is not 0xFFFFFFFF, else 1. Same on 1.0.0.3576 and 1.0.0.3663. The field object's type and lifetime, and the calling thread, are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+   "description": "`CheckHaveLoadingTargetStage()`, the game's description \"[게임 시작시 반드시 실행해야할 스테이지가 있는지]\" (whether there is a stage that must run when the game starts). Slot 21 (+0xA8) of RTTI-identified pa::ConditionData_CheckHaveLoadingTargetStage. RCX is the condition, RDX the evaluation context; the actor is the pointer at RDX+0x828. It returns AL 2 when the actor or its scope is missing. Otherwise it gets the field object through the actor's virtual +0x40 and, under its read lock, returns AL 0 when its byte at +0x186 is 1 and its dword at +0x188 is not 0xFFFFFFFF, else 1. Same on 1.0.0.3576 and 1.0.0.3663. The field object's type and lifetime, and the calling thread, are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. 1.0.0.3999: RTTI type name stripped; repaired via slot 20 description leaf string (find_ptr; ptr 8; expect E9) to slot 21 Evaluate.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
     "signature": 0,
-    "how": "RTTI class .?AVConditionData_CheckHaveLoadingTargetStage@pa@@, slot ptr 0xA8. The slot is a jmp thunk into the protector (code outside the image's plain text), so the body contract (offsets, return values) could not be read; identity rests on the RTTI class name and the Evaluate slot convention that the readable sibling classes confirm (slot 21 reads the actor at RDX+0x828 and returns 0/1/2; AICondition slot 1).",
+    "how": "Slot 20 (GetDescription) is a leaf function returning the unique UTF-16 description string (wstr [게임 시작시 반드시 실행해야할 스테이지가 있는지] CheckHaveLoadingTargetStage()); find_ptr locates slot 20 in the vtable and ptr 8 reads slot 21 Evaluate (jmp thunk).",
     "checked_builds": [
-     "1.0.0.3663",
-     "1.0.0.3732"
+     "1.0.0.3850",
+     "1.0.0.3999"
     ],
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "wstr [게임 시작시 반드시 실행해야할 스테이지가 있는지] CheckHaveLoadingTargetStage()",
+     "ops": [
+      "find_ptr",
+      "ptr 8",
+      "expect E9"
+     ]
+    },
     {
      "pattern": "rtti .?AVConditionData_CheckHaveLoadingTargetStage@pa@@",
      "ops": [
@@ -213131,10 +213213,10 @@
      "value": "0x25C10E0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x25DDAB0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -302865,20 +302947,28 @@
    "kind": "function",
    "area": "condition_logic",
    "retired": false,
-   "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. Reads equip-type u32 values at condition +0x18 and +0x1C and puts both in a two-entry vector. Uses the +0x828 actor's equipment component at [actor+0x68]+0x38, or returns AL=2 if missing. Takes an actor read lock and chooses the effective name through the +0x48/+0x50 list and +0xB0/+0xB8 slot lookup as in another condition of this family. AL=0 if the requirements call produces dword status zero, 1 otherwise. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
+   "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. Reads equip-type u32 values at condition +0x18 and +0x1C and puts both in a two-entry vector. Uses the +0x828 actor's equipment component at [actor+0x68]+0x38, or returns AL=2 if missing. Takes an actor read lock and chooses the effective name through the +0x48/+0x50 list and +0xB0/+0xB8 slot lookup as in another condition of this family. AL=0 if the requirements call produces dword status zero, 1 otherwise. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. 1.0.0.3999: RTTI type name stripped; repaired via slot 20 description leaf string (find_ptr; ptr 8; expect E9) to slot 21 Evaluate.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
     "signature": 0,
-    "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckCurrentEquipType vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+    "how": "Slot 20 (GetDescription) is a leaf function returning the unique UTF-16 description string (wstr [EquipType으로 현재 장비 활성화 체크] CheckCurrentEquipType(EquipType0, EquipType1)); find_ptr locates slot 20 in the vtable and ptr 8 reads slot 21 Evaluate (jmp thunk).",
     "checked_builds": [
-     "1.0.0.3663",
-     "1.0.0.3732"
+     "1.0.0.3850",
+     "1.0.0.3999"
     ],
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "wstr [EquipType으로 현재 장비 활성화 체크] CheckCurrentEquipType(EquipType0, EquipType1)",
+     "ops": [
+      "find_ptr",
+      "ptr 8",
+      "expect E9"
+     ]
+    },
     {
      "pattern": "rtti .?AVConditionData_CheckCurrentEquipType@pa@@",
      "ops": [
@@ -302916,10 +303006,10 @@
      "value": "0x2573E70",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x258FAB0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -305958,20 +306048,28 @@
    "kind": "function",
    "area": "condition_logic",
    "retired": false,
-   "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. Uses condition u16 +0x18 (ElementalStatType) and u8 +0x1A (ElementalMaterialState). Takes a read lock on the +0x828 actor and queries [[actor+0x68]+0x20]+0x20. AL=0 for current state unequal to requested, 1 for equality. No AL=2 branch. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
+   "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. Uses condition u16 +0x18 (ElementalStatType) and u8 +0x1A (ElementalMaterialState). Takes a read lock on the +0x828 actor and queries [[actor+0x68]+0x20]+0x20. AL=0 for current state unequal to requested, 1 for equality. No AL=2 branch. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. 1.0.0.3999: RTTI type name stripped; repaired via slot 20 description leaf string (find_ptr; ptr 8; expect E9) to slot 21 Evaluate.",
    "credit": {
     "found_by": "cdal"
    },
    "game_code": {
     "signature": 0,
-    "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckElementalMaterialStateFail vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+    "how": "Slot 20 (GetDescription) is a leaf function returning the unique UTF-16 description string (wstr [TargetActor의 ElementalMaterialState을 확인. False임을 희망할 때 사용.] CheckElementalMaterialStateFail(ElementalStatType, ElementalMaterialState)); find_ptr locates slot 20 in the vtable and ptr 8 reads slot 21 Evaluate (jmp thunk).",
     "checked_builds": [
-     "1.0.0.3663",
-     "1.0.0.3732"
+     "1.0.0.3850",
+     "1.0.0.3999"
     ],
     "agreed_runs": 2
    },
    "signatures": [
+    {
+     "pattern": "wstr [TargetActor의 ElementalMaterialState을 확인. False임을 희망할 때 사용.] CheckElementalMaterialStateFail(ElementalStatType, ElementalMaterialState)",
+     "ops": [
+      "find_ptr",
+      "ptr 8",
+      "expect E9"
+     ]
+    },
     {
      "pattern": "rtti .?AVConditionData_CheckElementalMaterialStateFail@pa@@",
      "ops": [
@@ -306009,10 +306107,10 @@
      "value": "0x25A1A10",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x25BE1A0",
+     "status": "resolved"
+    }
    }
   },
   {
