@@ -32,7 +32,7 @@ If you'd rather not do the port yourself, the CDAL maintainer can do it for you.
 4. You get it back as a pull request to your repository or as a zip, with the test results and the CDAL version it needs.
 5. When you release it, update your Nexus page so players know it needs CDAL: [On your Nexus Mods page](#on-your-nexus-mods-page).
 
-You stay the author, and nothing is published without your OK. A mod whose source isn't available can only be ported by its author; its page in [compat](../reference/compat/README.md) says how many of its addresses CDAL already has and which CDAL IDs they are.
+You stay the author, and nothing is published without your OK. A mod whose source isn't available can only be ported by its author; run `cdal-studio inspect <file.asi>` (or `port-scan` on the source) to see how many of its patterns match CDAL IDs.
 
 ## Pick IDs
 

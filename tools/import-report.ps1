@@ -120,7 +120,7 @@ try {
     if ($unverified) { $title += " (unverified: one report)" }
 
     git -C $wt switch --quiet -c $branch
-    # The import also rewrote the generated files that show builds (docs/reference/ids.*, docs/reference/mods.*, docs/reference/compat).
+    # The import also rewrote the generated files that show builds (docs/reference/ids.*, docs/reference/mods.*, docs/reference/credits.md).
     git -C $wt add -A -- db docs
     git -C $wt commit --quiet -m "$title`n`nImported from $($Report.Count) in-game CDAL.Resolver report(s) by tools/import-report.ps1."
     if ($LASTEXITCODE) { throw "git commit failed" }

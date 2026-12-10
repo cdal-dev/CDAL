@@ -9,7 +9,6 @@ Reference for `db/mods/<key>.json`, the file that enrolls a mod. Most authors ne
 - The CDAL Discord server's **mod status board** in #mod-status shows every enrolled mod with ✅, ⚠️ or ❌ for the current game build, or ❔ while CDAL has no result for that build. On patch day it updates when the new build's data is merged into CDAL, the same moment the data is published for players.
 - With your Discord user ID in the file, the bot mentions you when your own mod's status changes. Nobody else is pinged, and nothing else mentions you.
 - The pull request that adds a new game build lists every enrolled mod that loses a feature, so the maintainer knows which broken IDs matter most.
-- With a Nexus Mods page (`nexus`), the mod's row in mods.md links its page in [Mods on Nexus, checked against CDAL](compat/README.md), with the date and build of its last run in the maintainer's in-game lab. If the scan or a run sees your mod use a CDAL ID your enrollment doesn't list, mods.md names it under **IDs an enrollment doesn't list**, so you know to enroll again.
 
 ## How the status is worked out
 

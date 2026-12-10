@@ -356,7 +356,7 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **Root cause:** Two mods detour one function outside a shared hook chain.
 - **Fix or workaround:** Run only one of the two. The real fix is both mods hooking through CDAL, so they share one ordered chain.
 - **Check that catches it now:** none automatic; `CDAL/hooks.log` names a foreign hook when a CDAL hook goes onto an already-hooked function.
-- **Lessons:** Find which mods share a hook site before blaming one; the per-mod pages in [compat](../reference/compat/README.md) list each mod's sites.
+- **Lessons:** Find which mods share a hook site before blaming one; check `CDAL/hooks.log` and the historical records in `db/compat/` to see which mods touch the same sites.
 
 ### PF-017: A hang blamed on FastLoad came from another mod
 

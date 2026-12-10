@@ -148,4 +148,3 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 
 - [ROADMAP.md](ROADMAP.md): what each release brought, and what comes next (BSX, BSX Lua)
 - [CHANGELOG.md](CHANGELOG.md): changes per release
-- [docs/reference/compat/README.md](docs/reference/compat/README.md): the scanned Nexus game mods and Cheat Engine tables, checked against CDAL (generated)

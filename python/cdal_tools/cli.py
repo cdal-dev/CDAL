@@ -54,7 +54,6 @@ def cmd_validate(args) -> int:
     if _fail_on_errors(db) | _fail_on_mod_errors(db) | _fail_on_overlay_i18n_errors(db) | bool(collapsed):
         return 1
     stale = [p for p, text in _generated(db, args).items() if not p.exists() or p.read_text(encoding="utf-8") != text]
-    stale += compat.stale_pages(db, catalog.docs_dir(db))
     if args.check_generated and stale:
         for p in stale:
             print(f"error: {p} is out of date; run `cdal gen`", file=sys.stderr)
@@ -102,9 +101,6 @@ def cmd_gen(args) -> int:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(data)
         print(f"wrote {p}")
-    for p in compat.stale_pages(db, catalog.docs_dir(db)):
-        p.unlink()
-        print(f"removed {p}")
     return 0
 
 
@@ -1059,11 +1055,8 @@ def cmd_nexus_export(args) -> int:
     if errors:
         return 1
     pages = catalog.write(db)
-    relinked = compat.fix_page_links(Path(db.root).parent)
-    for f in relinked:
-        print(f"pointed links in {f} at a renamed mod page")
     print(f"wrote {written} files in {compat.compat_dir(db)} (removed {removed}), and {len(pages)} generated files; "
-          f"commit db/compat and docs/reference/compat" + (" and the relinked files" if relinked else ""))
+          "commit db/compat and docs/reference")
     return 0
 
 
@@ -2125,8 +2118,8 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--wait-min", type=float, default=60,
                    help="when another sync uses this library, wait this many minutes for it to end (default 60)")
     q.set_defaults(fn=cmd_nexus_sync)
-    q = nsub.add_parser("export", help="write what each scanned mod uses into db/compat and docs/reference/compat, for the "
-                                       "repository (addresses and results only, never the mods)")
+    q = nsub.add_parser("export", help="write what each scanned mod uses into db/compat, for the repository "
+                                       "(addresses and results only, never the mods)")
     q.add_argument("library", help="the folder that holds the mods, e.g. D:\\CDAL\\asi-mods")
     q.set_defaults(fn=cmd_nexus_export)
     q = nsub.add_parser("settings", help="show or change the mod watch settings (download, scan, AI review, "

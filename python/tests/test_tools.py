@@ -1772,33 +1772,28 @@ def test_nexus_library(tmp_path, capsys):
     assert doc["cdal_compat"] == 2 and doc["nexus_id"] == 10 and {"name": "Test::Direct", "kind": "function"} in doc["ids"]
     assert not set(compat.PRIVATE_FIELDS) & set(doc) and doc["addresses"]["total"] == len(full["sites"])
     assert "0x" not in json.dumps(doc) and "MyMod.asi" not in json.dumps(doc)
-    page = (tmp_path / "docs" / "reference" / "compat" / "10-My-Mod.md").read_text(encoding="utf-8")
-    assert "By **Someone**" in page and "`Test::Direct`" in page and "| Address |" not in page
-    assert "[My Mod](10-My-Mod.md)" in (tmp_path / "docs" / "reference" / "compat" / "README.md").read_text(encoding="utf-8")
+    assert not (tmp_path / "docs" / "reference" / "compat").exists()
     inc = ["--include", str(tmp_path / "inc")]
     (tmp_path / "inc").mkdir()
     assert cli.main(["--db", str(root), "gen", *inc]) == 0
     assert cli.main(["--db", str(root), "validate", "--check-generated", *inc]) == 0
-    (tmp_path / "docs" / "reference" / "compat" / "99-Gone.md").write_text("old")  # a mod no longer in db/compat
-    assert cli.main(["--db", str(root), "validate", "--check-generated", *inc]) == 1
-    assert cli.main(["--db", str(root), "gen", *inc]) == 0 and not (tmp_path / "docs" / "reference" / "compat" / "99-Gone.md").exists()
-    # An author who asks to be left out: the export drops the mod's file, gen its page, validate catches leftovers.
+    assert not (tmp_path / "docs" / "reference" / "compat").exists()
+    # An author who asks to be left out: the export drops the mod's file, validate catches leftovers.
     kept = (root / "compat" / "10-My-Mod.json").read_text()
     (root / "compat-opt-out.json").write_text(json.dumps(
         {"cdal_compat_opt_out": 1, "mods": [], "authors": [{"name": "someone", "asked": "2026-10-28"}]}))
     assert cli.main(["--db", str(root), "validate", *inc]) == 1  # the file is still there
     assert cli.main(["--db", str(root), "nexus", "export", str(lib.root)]) == 0
-    assert not (root / "compat" / "10-My-Mod.json").exists() and not (tmp_path / "docs" / "reference" / "compat" / "10-My-Mod.md").exists()
+    assert not (root / "compat" / "10-My-Mod.json").exists()
+    assert not (tmp_path / "docs" / "reference" / "compat").exists()
     assert not (lib.root / "compat" / "10-My-Mod.json").exists()
     (root / "compat-opt-out.json").write_text(json.dumps({"cdal_compat_opt_out": 1, "mods": [{"nexus_id": 10}]}))
     assert cli.main(["--db", str(root), "validate", *inc]) == 1  # no 'asked' date
     (root / "compat-opt-out.json").unlink()
     (root / "compat" / "10-My-Mod.json").write_text(kept)
     assert cli.main(["--db", str(root), "gen", *inc]) == 0
-    page = (tmp_path / "docs" / "reference" / "compat" / "10-My-Mod.md").read_text()
-    assert "Leaving a mod out" in page
-    assert "(../../guides/MOD_AUTHORS.md#we-can-port-it-for-you)" in page
-    assert "(../../guides/MOD_AUTHORS.md#on-your-nexus-mods-page)" in page
+    assert cli.main(["--db", str(root), "validate", "--check-generated", *inc]) == 0
+    assert not (tmp_path / "docs" / "reference" / "compat").exists()
     nexus.write_reports(lib, db, run, client)
     assert "[My Mod](https://www.nexusmods.com/crimsondesert/mods/10)" in (lib.root / "INDEX.md").read_text()
     cov = (lib.root / "COVERAGE.md").read_text()
@@ -2304,9 +2299,11 @@ def test_script_uses_definition_table_fallback_on_newer_builds():
     assert mods.status(script, present_new, symbols)["status"] == "ok"
 
 
-def test_enrolled_mods_link_their_compat_pages(tmp_path, capsys):
-    """An enrolled mod with a page in docs/reference/compat: docs/mods.* show its last in-game run and the IDs it was seen
-    using that its enrollment doesn't list, and its page says it is enrolled."""
+def test_enrolled_mods_skip_compat_pages_and_catalog_write_skips_unchanged(tmp_path):
+    """Even when a db/compat record matches an enrolled mod, cdal gen and catalog.write() do not emit
+    docs/reference/compat/ pages or compat links in docs/reference/mods.*, and catalog.write() skips unchanged files."""
+    from cdal_tools import catalog, compat
+
     root = _enroll_db(tmp_path)
     assert cli.main(["--db", str(root), "enroll", "--name", "Two Features", "--author", "someone", "--nexus",
                      "https://www.nexusmods.com/crimsondesert/mods/77",
@@ -2314,7 +2311,6 @@ def test_enrolled_mods_link_their_compat_pages(tmp_path, capsys):
     site = lambda rva, *ids: {"rva": rva, "how": "hook", "function": rva, "inside": None, "proposal": None,
                               "ids": [{"name": n, "kind": "function"} for n in ids]}
     (root / "compat").mkdir()
-    from cdal_tools import compat
     (root / "compat" / "77-Two-Features.json").write_text(json.dumps(compat.public({
         "cdal_compat": 1, "nexus_id": 77, "name": "Two Features", "author": "someone", "downloads": 3,
         "nexus": "https://www.nexusmods.com/crimsondesert/mods/77", "files": [], "sites": [],
@@ -2323,23 +2319,16 @@ def test_enrolled_mods_link_their_compat_pages(tmp_path, capsys):
                      "sites": [site("0x20", "Test::Direct"), site("0x30", "Test::vtable"), site("0x40")]}]})))
     assert cli.main(["--db", str(root), "gen", "--include", str(tmp_path)]) == 0
     docs = tmp_path / "docs" / "reference"
+    assert not (docs / "compat").exists()
     m = json.loads((docs / "mods.json").read_text(encoding="utf-8"))["mods"][0]
-    assert m["page"] == "reference/compat/77-Two-Features.md" and m["unlisted_ids"] == ["Test::vtable"]
-    assert m["tested"]["reached"] == "world" and m["tested"]["groups"] == ["Other Mod"]
+    assert "page" not in m and "tested" not in m and "unlisted_ids" not in m
     md = (docs / "mods.md").read_text(encoding="utf-8")
-    assert "[world, 2.0, 2026-10-28](compat/77-Two-Features.md) |" in md
-    assert "- **Two Features**: `Test::vtable`" in md and "(compat/README.md)" in md
-    over = (docs / "compat" / "README.md").read_text(encoding="utf-8")
-    assert "| [Two Features](77-Two-Features.md) (enrolled ⚠️) | ✅ | ✅ | – | 1 | ✅ | 2 of 3 |" in over
-    assert "(../mods.md)" in over
-    # one row per mod: the run details live on the mod's page, not in a second or third table
-    assert over.count("[Two Features](77-Two-Features.md) (enrolled") == 1
-    assert "## Every mod" not in over and "in detail" not in over and "## Functions several mods hook" not in over
-    page = (docs / "compat" / "77-Two-Features.md").read_text(encoding="utf-8")
-    assert "Built on CDAL and enrolled: ⚠️ partly: some features off on 2.0" in page
-    assert "| `Test::Direct`, `Test::vtable` | 1 |" in page and "cdal.dll abcdef012345." in page
+    assert "compat/" not in md
+    assert "| In game |" not in md and "## IDs an enrollment doesn't list" not in md
+    db = sourcedb.load(root)
+    assert catalog.write(db) == []
+    assert not (docs / "compat").exists()
     assert cli.main(["--db", str(root), "validate", "--check-generated", "--include", str(tmp_path)]) == 0
-    from cdal_tools import compat
     assert compat.reached({"result": "kept running for 3 minutes (main menu, no save loaded)"}) == "menu"
     assert compat.reached({"result": "the run failed"}) == ""
 

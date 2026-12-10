@@ -4,6 +4,9 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- Retired generated third-party per-mod pages under `docs/reference/compat/` and removed stale compat links and unlisted-ID listings from `docs/reference/mods.md` and `docs/reference/mods.json` (while retaining `db/compat/` for `docs/reference/credits.md` and Patch Day Tier 1 priority).
+- Updated `catalog.write()` (`python/cdal_tools/catalog.py`) to skip rewriting unchanged generated files so `cdal resolve`, `cdal enroll`, and `patch-day` only write and log changed outputs.
+
 ## 0.8.3
 
 CDAL 0.8.3 brings **CDAL Studio 0.8.3** (`CDAL-Studio-v0.8.3-setup.exe`), **BSX 0.6.0 / BSX Lua 0.6.0 / BSX Overlay 0.6.0** (`CDAL-BSX-v0.8.3.zip`: 15-language UI/locale support across `BSX.asi`, DX12 Overlay, and Lua `bsx.i18n`, `"BSX.Lua.Bus/1"`, Safe-tier `interaction_request` and `game.camera.pose()`, native `game.photo.*` (`lua_api` 9 `"photo"` bundle), and localized [photo_studio_pose](bsx/lua/cookbook/photo_studio_pose/README.md)), **37 new CDAL IDs** (`6285`-`6321`), Studio bundled `data/catalogs` / `data/presets` packaging, and Havok destruction gathering compatibility (`[PF-116](docs/pitfalls/README.md#pf-116-clearing-id-6007-scaling-tree-fall-timers-6011-and-6012-and-uncapped-addattackimpulsecount-broke-fallen-tree-trunk-wood-chopping)`).

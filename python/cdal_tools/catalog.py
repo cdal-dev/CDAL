@@ -176,7 +176,7 @@ def catalog_md(db: SourceDB) -> str:
 def generated(db: SourceDB) -> dict[Path, str]:
     """The catalog files (and docs/reference/mods.md and mods.json, which list each enrolled mod's status per build) and
     their contents, or nothing when the database has no docs/ folder beside it."""
-    from . import compat, mods  # mods uses this module's names
+    from . import mods  # mods uses this module's names
 
     d = docs_dir(db)
     if not d.parent.is_dir():
@@ -184,17 +184,16 @@ def generated(db: SourceDB) -> dict[Path, str]:
     from . import credits
 
     return {d / "ids.md": catalog_md(db), d / "ids.json": catalog_json(db), **mods.generated(db, d),
-            **compat.generated(db, d), **credits.generated(db, d)}
+            **credits.generated(db, d)}
 
 
 def write(db: SourceDB) -> list[Path]:
-    from . import compat
-
     paths = []
     for p, text in generated(db).items():
+        data = text.encode("utf-8")
+        if p.exists() and p.read_bytes() == data:
+            continue
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text, encoding="utf-8", newline="\n")
+        p.write_bytes(data)
         paths.append(p)
-    for p in compat.stale_pages(db, docs_dir(db)):  # a mod gone from db/compat
-        p.unlink()
     return paths
