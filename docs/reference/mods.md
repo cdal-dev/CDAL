@@ -14,7 +14,7 @@ Mods built on CDAL whose authors listed the IDs each feature needs, and whether 
 | [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) | Ratrider | 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ 🔧 |
 | [Havok Physics - Ragdoll - Destruction and Blood Control](https://www.nexusmods.com/crimsondesert/mods/4799) | Ratrider | 6 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ 🔧 |
 | [KC - Start Menu Changer](https://www.nexusmods.com/crimsondesert/mods/4606) | Naesia | 4 | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Parley - NPC Dialogue Framework 📦 | Mikael0 | 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ 🔧 |
+| [Parley - NPC Dialogue Framework](https://www.nexusmods.com/crimsondesert/mods/4800) 📦 | Mikael0 | 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ 🔧 |
 | [Player Status Modifier (Updated)](https://www.nexusmods.com/crimsondesert/mods/2356) 📦 | sreerajjay | 24 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ |
 | [Super Axiom Force (Updated)](https://www.nexusmods.com/crimsondesert/mods/2852) 📦 | sreerajjay | 7 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
@@ -25,7 +25,7 @@ These entries use the same CDAL-ID status rules as ASI mods. Required plugins an
 | Script | Version | Required plugins | Site packs |
 |---|---|---|---|
 | [Havok Physics - Ragdoll - Destruction and Blood Control](https://www.nexusmods.com/crimsondesert/mods/4799) | `1.0.0` | none | none |
-| Parley - NPC Dialogue Framework | `0.6.0` | none | none |
+| [Parley - NPC Dialogue Framework](https://www.nexusmods.com/crimsondesert/mods/4800) | `0.6.0` | none | none |
 
 ## Coverage
 
@@ -36,7 +36,7 @@ Where each mod's game addresses come from. CDAL IDs are updated by CDAL after ev
 | [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) | 32 | – | – | – | 100% |
 | [Havok Physics - Ragdoll - Destruction and Blood Control](https://www.nexusmods.com/crimsondesert/mods/4799) | 192 | – | – | – | 100% |
 | [KC - Start Menu Changer](https://www.nexusmods.com/crimsondesert/mods/4606) | 10 | – | – | – | 100% |
-| Parley - NPC Dialogue Framework | 34 | 6 | 6 | 0 | 100% |
+| [Parley - NPC Dialogue Framework](https://www.nexusmods.com/crimsondesert/mods/4800) | 34 | 6 | 6 | 0 | 100% |
 | [Player Status Modifier (Updated)](https://www.nexusmods.com/crimsondesert/mods/2356) | 74 | 99 | 99 | 0 | 100% |
 | [Super Axiom Force (Updated)](https://www.nexusmods.com/crimsondesert/mods/2852) | 59 | 23 | 23 | 0 | 100% |
 
