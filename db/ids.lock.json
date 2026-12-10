@@ -21016,6 +21016,18 @@
     "6391": {
       "name": "TaskManager::ComputeWorkerCount",
       "kind": "function"
+    },
+    "6392": {
+      "name": "UiCommandQueue::EnqueueNamedPanel5",
+      "kind": "function"
+    },
+    "6393": {
+      "name": "LightRenderBuffers::PackBeginRbx_Mid",
+      "kind": "code"
+    },
+    "6394": {
+      "name": "LightRenderBuffers::AltPackBeginRdi_Mid",
+      "kind": "code"
     }
   }
 }

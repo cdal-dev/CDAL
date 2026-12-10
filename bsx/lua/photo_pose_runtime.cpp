@@ -2929,6 +2929,26 @@ bool ensure_world_speed_feature(std::string& error) {
     return true;
 }
 
+uint32_t resolve_light_pack_sync_id() noexcept {
+    if (cdal_build_supports(ids::LightRenderBuffers::PackBegin_Mid, 0)) {
+        return ids::LightRenderBuffers::PackBegin_Mid;
+    }
+    if (cdal_build_supports(ids::LightRenderBuffers::PackBeginRbx_Mid, 0)) {
+        return ids::LightRenderBuffers::PackBeginRbx_Mid;
+    }
+    return 0u;
+}
+
+uint32_t resolve_light_pack_alt_id() noexcept {
+    if (cdal_build_supports(ids::LightRenderBuffers::AltPackBegin_Mid, 0)) {
+        return ids::LightRenderBuffers::AltPackBegin_Mid;
+    }
+    if (cdal_build_supports(ids::LightRenderBuffers::AltPackBeginRdi_Mid, 0)) {
+        return ids::LightRenderBuffers::AltPackBeginRdi_Mid;
+    }
+    return 0u;
+}
+
 bool ensure_lights_feature(std::string& error) {
     SrwExclusiveGuard lk(g_rt.init_lock);
     if (g_rt.lights_attempted) {
@@ -2936,18 +2956,23 @@ bool ensure_lights_feature(std::string& error) {
         return g_rt.lights_ready;
     }
     g_rt.lights_attempted = true;
+    const uint32_t sync_id = resolve_light_pack_sync_id();
+    const uint32_t alt_id = resolve_light_pack_alt_id();
     std::string missing;
-    if (!supports_all({
-            ids::LightRenderBuffers::PackBegin_Mid,
-            ids::LightRenderBuffers::AltPackBegin_Mid,
-            ids::LightRenderBuffers::AddLight}, &missing)) {
+    if (sync_id == 0u || alt_id == 0u) {
+        missing = "LightRenderBuffers pack mid-hook ID is unavailable on this game build";
+        g_rt.lights_err = missing;
+        error = missing;
+        return false;
+    }
+    if (!supports_all({sync_id, alt_id, ids::LightRenderBuffers::AddLight}, &missing)) {
         g_rt.lights_err = missing;
         error = missing;
         return false;
     }
     auto fn_add = cdal_addr_as<AddLightFn>(ids::LightRenderBuffers::AddLight);
-    const auto addr_sync = cdal_address(ids::LightRenderBuffers::PackBegin_Mid);
-    const auto addr_alt = cdal_address(ids::LightRenderBuffers::AltPackBegin_Mid);
+    const auto addr_sync = cdal_address(sync_id);
+    const auto addr_alt = cdal_address(alt_id);
     if (!fn_add || !addr_sync || !addr_alt) {
         g_rt.lights_err = !fn_add ? "LightRenderBuffers::AddLight address is null"
                                   : "LightRenderBuffers pack mid-hook address is null";
@@ -2973,7 +2998,7 @@ bool ensure_lights_feature(std::string& error) {
     g_rt.light_sync_reg = sync_reg;
     g_rt.light_alt_reg = alt_reg;
     g_rt.hook_light_pack_sync = cdal::hooks::MidHook::create(
-        ids::LightRenderBuffers::PackBegin_Mid, on_light_pack_begin_sync, kHookOpts, &herr);
+        sync_id, on_light_pack_begin_sync, kHookOpts, &herr);
     if (!g_rt.hook_light_pack_sync) {
         g_rt.light_sync_reg = bsx::lua::LightMgrReg::Unknown;
         g_rt.light_alt_reg = bsx::lua::LightMgrReg::Unknown;
@@ -2983,7 +3008,7 @@ bool ensure_lights_feature(std::string& error) {
         return false;
     }
     g_rt.hook_light_pack_alt = cdal::hooks::MidHook::create(
-        ids::LightRenderBuffers::AltPackBegin_Mid, on_light_pack_begin_alt, kHookOpts, &herr);
+        alt_id, on_light_pack_begin_alt, kHookOpts, &herr);
     if (!g_rt.hook_light_pack_alt) {
         g_rt.hook_light_pack_sync.reset();
         g_rt.light_sync_reg = bsx::lua::LightMgrReg::Unknown;
@@ -3418,10 +3443,8 @@ PhotoAvailability availability() noexcept {
         ids::FrameTimer::Mode,
         ids::FrameTimer::Scale});
 
-    a.lights = supports_only({
-        ids::LightRenderBuffers::PackBegin_Mid,
-        ids::LightRenderBuffers::AltPackBegin_Mid,
-        ids::LightRenderBuffers::AddLight});
+    a.lights = resolve_light_pack_sync_id() != 0u && resolve_light_pack_alt_id() != 0u &&
+               supports_only({ids::LightRenderBuffers::AddLight});
 
     return a;
 }

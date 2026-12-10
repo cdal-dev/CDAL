@@ -8184,6 +8184,16 @@ void __cdecl field_time_tick_detour(void* mgr, float delta) {
 
 bool ensure_camera_pose_observer(std::string& error);
 
+uint32_t resolve_enqueue_named_panel_id() noexcept {
+    if (cdal_build_supports(cdal::ids::UiCommandQueue::EnqueueNamedPanel, 0)) {
+        return cdal::ids::UiCommandQueue::EnqueueNamedPanel;
+    }
+    if (cdal_build_supports(cdal::ids::UiCommandQueue::EnqueueNamedPanel5, 0)) {
+        return cdal::ids::UiCommandQueue::EnqueueNamedPanel5;
+    }
+    return 0u;
+}
+
 bool install_server_queue(void*, std::string& error) {
     if (state.initialized) return true;
     if (!cdal_build_matched()) { error = "server command queue requires exact game build match"; return false; }
@@ -8334,9 +8344,8 @@ bool install_server_queue(void*, std::string& error) {
         }
         return 0;
     };
-    if (cdal_build_supports(cdal::ids::UiCommandQueue::EnqueueNamedPanel, 0)) {
-        state.off_tls_client_heap_flag = extract_tls_heap_flag_offset(
-            cdal_address(cdal::ids::UiCommandQueue::EnqueueNamedPanel), 0x200);
+    if (const uint32_t enq_id = resolve_enqueue_named_panel_id()) {
+        state.off_tls_client_heap_flag = extract_tls_heap_flag_offset(cdal_address(enq_id), 0x200);
     }
     if (cdal_build_supports(cdal::ids::TrocTrEquipItemAck::Receive, 0)) {
         const auto recv_addr = cdal_address(cdal::ids::TrocTrEquipItemAck::Receive);
@@ -11900,13 +11909,13 @@ bool enqueue_named_ui_panel_via_queue(std::string_view panel_name, bool open, st
         error = "panel_name must be fewer than 64 characters";
         return false;
     }
-    if (!cdal_build_supports(cdal::ids::Unclassified::SystemPointerBlock_E8, 0) ||
-        !cdal_build_supports(cdal::ids::UiCommandQueue::EnqueueNamedPanel, 0)) {
+    const uint32_t enq_id = resolve_enqueue_named_panel_id();
+    if (!cdal_build_supports(cdal::ids::Unclassified::SystemPointerBlock_E8, 0) || enq_id == 0u) {
         error = "UiCommandQueue IDs unavailable on this build";
         return false;
     }
     const auto q_global = cdal_address(cdal::ids::Unclassified::SystemPointerBlock_E8);
-    const auto fn_enq = cdal_address(cdal::ids::UiCommandQueue::EnqueueNamedPanel);
+    const auto fn_enq = cdal_address(enq_id);
     if (!q_global || !fn_enq) {
         error = "UiCommandQueue addresses unresolved";
         return false;

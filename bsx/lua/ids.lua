@@ -2253,7 +2253,9 @@
 ---| '"LevelGimmickSceneObjectInfoManager::Vtable"'
 ---| '"LevelGimmickSceneObjectInfoManager::sInstance"'
 ---| '"LightRenderBuffers::AddLight"'
+---| '"LightRenderBuffers::AltPackBeginRdi_Mid"'
 ---| '"LightRenderBuffers::AltPackBegin_Mid"'
+---| '"LightRenderBuffers::PackBeginRbx_Mid"'
 ---| '"LightRenderBuffers::PackBegin_Mid"'
 ---| '"LipSync::BuildPath"'
 ---| '"LoadingManager::ActorManager"'
@@ -3240,6 +3242,7 @@
 ---| '"UISocialActionInfoManager::sInstance"'
 ---| '"UITalkTreeInfoManager::sInstance"'
 ---| '"UiCommandQueue::EnqueueNamedPanel"'
+---| '"UiCommandQueue::EnqueueNamedPanel5"'
 ---| '"UiControl::AppendTextUtf8"'
 ---| '"UiControl::DescriptorLink"'
 ---| '"UiControl::PrepareTextEditModal"'
@@ -7463,7 +7466,9 @@ local ids = {
     ["LevelGimmickSceneObjectInfoManager::Vtable"] = "LevelGimmickSceneObjectInfoManager::Vtable",
     ["LevelGimmickSceneObjectInfoManager::sInstance"] = "LevelGimmickSceneObjectInfoManager::sInstance",
     ["LightRenderBuffers::AddLight"] = "LightRenderBuffers::AddLight",
+    ["LightRenderBuffers::AltPackBeginRdi_Mid"] = "LightRenderBuffers::AltPackBeginRdi_Mid",
     ["LightRenderBuffers::AltPackBegin_Mid"] = "LightRenderBuffers::AltPackBegin_Mid",
+    ["LightRenderBuffers::PackBeginRbx_Mid"] = "LightRenderBuffers::PackBeginRbx_Mid",
     ["LightRenderBuffers::PackBegin_Mid"] = "LightRenderBuffers::PackBegin_Mid",
     ["LipSync::BuildPath"] = "LipSync::BuildPath",
     ["LoadingManager::ActorManager"] = "LoadingManager::ActorManager",
@@ -8450,6 +8455,7 @@ local ids = {
     ["UISocialActionInfoManager::sInstance"] = "UISocialActionInfoManager::sInstance",
     ["UITalkTreeInfoManager::sInstance"] = "UITalkTreeInfoManager::sInstance",
     ["UiCommandQueue::EnqueueNamedPanel"] = "UiCommandQueue::EnqueueNamedPanel",
+    ["UiCommandQueue::EnqueueNamedPanel5"] = "UiCommandQueue::EnqueueNamedPanel5",
     ["UiControl::AppendTextUtf8"] = "UiControl::AppendTextUtf8",
     ["UiControl::DescriptorLink"] = "UiControl::DescriptorLink",
     ["UiControl::PrepareTextEditModal"] = "UiControl::PrepareTextEditModal",

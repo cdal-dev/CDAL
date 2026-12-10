@@ -5,7 +5,7 @@
       "name": "UiCommandQueue::EnqueueNamedPanel",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Win64 function entry enqueuing command 0xD (open or close named UI panel). RCX = *([ID 6068] + 0x98) (double-dereferenced UI command queue pointer, checked offline with [rcx + 0x60] == 0 before calling), RDX = panel name string, R8 = auxiliary string, R9B = open flag (1 = open, 0 = close). Called at ID 1501 (UiPanelManager::OpenNamedPanel) + 0xB5 with R9B = 1 and by panel close paths with RDX = \"\", R8 = \"\", R9B = 0. Checked offline by disassembly on 1.0.0.3840 (2026-11-28). On 1.0.0.3999 EnqueueNamedPanel (0x783620) also reads a 5th stack argument byte ptr [rsp+0x90] (entry_RSP+0x28; nonzero with !open writes command 0x12 instead of 0xD), command nodes grew from 0x20 to 0x28 bytes, and r9b moved to esi, so this ID is changed-meaning (quarantined) on 1.0.0.3999.",
+      "description": "Win64 function entry enqueuing command 0xD (open or close named UI panel). RCX = *([ID 6068] + 0x98) (double-dereferenced UI command queue pointer, checked offline with [rcx + 0x60] == 0 before calling), RDX = panel name string, R8 = auxiliary string, R9B = open flag (1 = open, 0 = close). Called at ID 1501 (UiPanelManager::OpenNamedPanel) + 0xB5 with R9B = 1 and by panel close paths with RDX = \"\", R8 = \"\", R9B = 0. Checked offline by disassembly on 1.0.0.3840 (2026-11-28). On 1.0.0.3999 EnqueueNamedPanel (0x783620) also reads a 5th stack argument byte ptr [rsp+0x90] (entry_RSP+0x28; nonzero with !open writes command 0x12 instead of 0xD), command nodes grew from 0x20 to 0x28 bytes, and r9b moved to esi, so this ID is changed-meaning (quarantined) on 1.0.0.3999. Use UiCommandQueue::EnqueueNamedPanel5 (6392).",
       "seen_in": "1.0.0.3840",
       "signatures": [
         {
@@ -252,11 +252,38 @@
           "1.0.0.3840"
         ],
         "agreed_runs": 2,
-        "tools": [
-          "rea",
-          "cdal disasm"
-        ]
+          "tools": [
+            "rea",
+            "cdal disasm"
+          ]
+        }
+      },
+      {
+        "id": 6392,
+        "name": "UiCommandQueue::EnqueueNamedPanel5",
+        "kind": "function",
+        "found_by": "cdal",
+        "description": "Win64 function entry enqueuing named UI panel commands on 1.0.0.3999+ (0x783620 on 1.0.0.3999). RCX = *([ID 6068] + 0x98) (checked with [rcx + 0x60] == 0 before calling), RDX = panel name string, R8 = auxiliary string, R9B = open flag (1 = open, 0 = close), 5th stack byte [entry_RSP + 0x28] (0 for standard command 0xD; nonzero with !open writes command 0x12). Allocates 0x28-byte command nodes. Successor of UiCommandQueue::EnqueueNamedPanel (6138).",
+        "seen_in": "1.0.0.3999",
+        "signatures": [
+          {
+            "pattern": "48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 48 89 4C 24 08 57 41 54 41 55 41 56 41 57 48 83 EC 40 41 0F B6 F1 4D 8B F8 4C 8B F2 48 8B C1 B3 0D 80 BC 24 90 00 00 00 00",
+            "ops": [],
+            "source": "CDAL, from the game's code alone on 1.0.0.3999 (callee of ID 1501 UiPanelManager::OpenNamedPanel at 0xFD7567 and 0xFD76B9; checks 5th stack arg [rsp+0x90] and allocates 0x28-byte command nodes)."
+          }
+        ],
+        "game_code": {
+          "signature": 0,
+          "how": "Called directly by ID 1501 (UiPanelManager::OpenNamedPanel) at 0xFD7567 and 0xFD76B9 with rcx=[ID 6068]+0x98; reads 5th stack arg [rsp+0x90] and allocates 0x28-byte command nodes.",
+          "checked_builds": [
+            "1.0.0.3999"
+          ],
+          "agreed_runs": 1,
+          "tools": [
+            "cdal disasm",
+            "cdal resolve"
+          ]
+        }
       }
-    }
-  ]
-}
+    ]
+  }

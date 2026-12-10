@@ -20009,6 +20009,18 @@
     "6391": {
       "value": "0x16C6350",
       "status": "resolved"
+    },
+    "6392": {
+      "value": "0x783620",
+      "status": "resolved"
+    },
+    "6393": {
+      "value": "0x3E89E8D",
+      "status": "resolved"
+    },
+    "6394": {
+      "value": "0x3E884DA",
+      "status": "resolved"
     }
   },
   "unavailable": {
@@ -20216,9 +20228,9 @@
     "5813": "changed meaning on 1.0.0.3999: pending bool shifted from dl to dil (rdx holds an object pointer at 0xC19E13)",
     "5872": "changed meaning on 1.0.0.3999: vmovss target register shifted from [r12+0x88] to [r11+0x88] at 0x3464495",
     "6090": "changed meaning on 1.0.0.3999: Contract pins `At the site RSI is about to hold the manager and R9D the batch index`; batch index moved from R9D to R10D (PF-120) and zero existing signatures resolve (PF-077).",
-    "6138": "changed meaning on 1.0.0.3999: UiCommandQueue::EnqueueNamedPanel (0x783620) reads a 5th stack arg [rsp+0x90] (entry_RSP+0x28; nonzero with !open writes cmd 0x12 instead of 0xD), uses 0x28-byte nodes, and moved r9b to esi",
-    "6319": "changed meaning on 1.0.0.3999: LightRenderBuffers::PackBegin_Mid (0x3E89E8D) holds LightRenderBuffers* in RBX instead of RSI and adds a third light count at [rbx+0x60]",
-    "6320": "changed meaning on 1.0.0.3999: LightRenderBuffers::AltPackBegin_Mid (0x3E884DA) holds LightRenderBuffers* in RDI instead of RSI, adds [rdi+0x60], and reads array base [rdi+0xA8]"
+    "6138": "changed meaning on 1.0.0.3999: UiCommandQueue::EnqueueNamedPanel (0x783620) reads a 5th stack arg [rsp+0x90] (entry_RSP+0x28; nonzero with !open writes cmd 0x12 instead of 0xD), uses 0x28-byte nodes, and moved r9b to esi. Use UiCommandQueue::EnqueueNamedPanel5 (6392)",
+    "6319": "changed meaning on 1.0.0.3999: LightRenderBuffers::PackBegin_Mid (0x3E89E8D) holds LightRenderBuffers* in RBX instead of RSI and adds a third light count at [rbx+0x60]. Use LightRenderBuffers::PackBeginRbx_Mid (6393)",
+    "6320": "changed meaning on 1.0.0.3999: LightRenderBuffers::AltPackBegin_Mid (0x3E884DA) holds LightRenderBuffers* in RDI instead of RSI, adds [rdi+0x60], and reads array base [rdi+0xA8]. Use LightRenderBuffers::AltPackBeginRdi_Mid (6394)"
   },
   "checked_ids": [
     34,

@@ -5256,5 +5256,8 @@
 #define CDAL_ID_StatusComponent_ApplySkillOwnerAndDriverResources_DriverCall 6389u /* code */
 #define CDAL_ID_TrocTrRideOffByServerAck_Receive_RideOffCall 6390u /* code */
 #define CDAL_ID_TaskManager_ComputeWorkerCount 6391u /* function */
+#define CDAL_ID_UiCommandQueue_EnqueueNamedPanel5 6392u /* function */
+#define CDAL_ID_LightRenderBuffers_PackBeginRbx_Mid 6393u /* code */
+#define CDAL_ID_LightRenderBuffers_AltPackBeginRdi_Mid 6394u /* code */
 
 #endif /* CDAL_IDS_H */
