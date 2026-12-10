@@ -102,15 +102,27 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {"signature": 11, "how": "The dispatchers at 0x2A4A8E0 (3663) and 0x2A4D060 (3732) pass the record in RDX through a thunk when the enclosing entry byte at +0xA9 is zero, the same case that emits event 0x52 (registered as \"FriendlyChanged\"). In that writer, the 0x78-byte stride loop matches the dword at record +0x60 and leaves RCX at the matching destination, and this instruction loads YMM1 from [RDI+0x20] immediately after the first 32-byte store to [RCX].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 11,
+        "how": "The dispatchers at 0x2A4A8E0 (3663) and 0x2A4D060 (3732) pass the record in RDX through a thunk when the enclosing entry byte at +0xA9 is zero, the same case that emits event 0x52 (registered as \"FriendlyChanged\"). In that writer, the 0x78-byte stride loop matches the dword at record +0x60 and leaves RCX at the matching destination, and this instruction loads YMM1 from [RDI+0x20] immediately after the first 32-byte store to [RCX].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1630,
       "name": "FriendlyRecord::NpcAppendCopy",
       "kind": "code",
-      "description": "Native record copy branch, checked offline on 2976/3392/3424/3446/3460/3462/3479/3527. RDI is the source record. RAX is the destination array base and RCX is the byte index of the new record. The 2976 writer copies a 0x68-byte record and this hook follows its +0x20 copy; later writers copy 0x78 bytes and this hook follows its +0x08-containing copy. A mid hook here changes a destination, not the source; aliasing and in-game results are not established. See bsx/lua/recipes/r7-progress.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 in 0xC42E7A0 between 1629 and 1631; the source register changed from RDI to RBX.",
+      "description": "Native record copy branch, checked offline on 2976/3392/3424/3446/3460/3462/3479/3527. RDI is the source record. RAX is the destination array base and RCX is the byte index of the new record. The 2976 writer copies a 0x68-byte record and this hook follows its +0x20 copy; later writers copy 0x78 bytes and this hook follows its +0x08-containing copy. A mid hook here changes a destination, not the source; aliasing and in-game results are not established. See bsx/lua/recipes/r7-progress.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 in 0xC42E7A0 between 1629 and 1631; the source register changed from RDI to RBX. On 1.0.0.3999 moved to 0xC3FEBC7 (+0x207 in function, was +0x20B); identical vmovups ymm1/ymm0 copy sequence.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527",
       "signatures": [
+        {
+          "pattern": "C5 FC 10 4B 20 C5 FC 11 4C 01 20 C5 FC 10 43 40 C5 FC 11 44 01 40 C5 F8 10 4B 60",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: AVX2 vmovups copy block inside FriendlyRecord::NpcAppendCopy at +0x207"
+        },
         {
           "pattern": "44 89 C2 48 89 D9 E8 ?? ?? ?? ?? 8B 43 08 48 6B C8 78 48 8B 03 C5 FC 10 07 C5 FC 11 04 01",
           "ops": [
@@ -198,7 +210,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {"signature": 10, "how": "The dispatchers at 0x2A4A8E0 (3663) and 0x2A4D060 (3732) pass the record in RDX through a thunk when the enclosing entry byte at +0xA9 is zero, the same case that emits event 0x52 (registered as \"FriendlyChanged\"). This instruction loads YMM1 from [RDI+0x20] immediately after the first 32-byte store to [RAX+RCX], with the array base in RAX and count times 0x78 in RCX, and the writer increments [RBX+0x08] after all 0x78 bytes have been copied.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 11,
+        "how": "The dispatchers at 0x2A4A8E0 (3663) and 0x2A4D060 (3732) pass the record in RDX through a thunk when the enclosing entry byte at +0xA9 is zero, the same case that emits event 0x52 (registered as \"FriendlyChanged\"). This instruction loads YMM1 from [RDI+0x20] immediately after the first 32-byte store to [RAX+RCX], with the array base in RAX and count times 0x78 in RCX, and the writer increments [RBX+0x08] after all 0x78 bytes have been copied.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1631,
@@ -211,9 +231,23 @@
           "pattern": "C5 FC 11 50 20 C5 FC 11 58 40 C5 F8 11 60 60 C5 FB 11 40 70 C5 F8 77 48 83 C4 ?? 41 5F 41 5E",
           "source": "Written from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (2026-11-19); two independent runs agree on the address; unique on both builds"
         },
-        {"pattern": "C5 FC 11 08 C5 FC 11 50 20 C5 FC 11 58 40 C5 F8 11 60 60 C5 FB 11 40 70 C5 F8 77 48 83 C4 ??", "ops": ["add 0x4"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "C5 FC 11 08 C5 FC 11 50 20 C5 FC 11 58 40 C5 F8 11 60 60 C5 FB 11 40 70 C5 F8 77 48 83 C4 ??",
+          "ops": [
+            "add 0x4"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The dispatchers at 0x2A4A8E0 (3663) and 0x2A4D060 (3732) pass the record in RDX through a thunk when the enclosing entry byte at +0xA9 is zero, the same case that emits event 0x52 (registered as \"FriendlyChanged\"). When the first-record branch sees a nonzero count, it loads the array base into RAX and copies from RDI, with this YMM2 store to [RAX+0x20] immediately following the first 32-byte store to [RAX] and the count unchanged.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The dispatchers at 0x2A4A8E0 (3663) and 0x2A4D060 (3732) pass the record in RDX through a thunk when the enclosing entry byte at +0xA9 is zero, the same case that emits event 0x52 (registered as \"FriendlyChanged\"). When the first-record branch sees a nonzero count, it loads the array base into RAX and copies from RDI, with this YMM2 store to [RAX+0x20] immediately following the first 32-byte store to [RAX] and the count unchanged.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1632,
@@ -306,7 +340,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 10, "how": "The dispatchers at 0x2A4A8E0 (3663) and 0x2A4D060 (3732) pass the record in R8 and a 16-bit key in DX when the enclosing entry byte at +0xA9 is nonzero, the same case that emits event 0x53 (registered as \"AffinityChanged\"). In that writer, the 0x78-byte stride loop matches the dword at record +0x60 and leaves RCX at the matching destination, and this instruction loads YMM1 from [RDI+0x20] immediately after the first 32-byte store to [RCX].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 10,
+        "how": "The dispatchers at 0x2A4A8E0 (3663) and 0x2A4D060 (3732) pass the record in R8 and a 16-bit key in DX when the enclosing entry byte at +0xA9 is nonzero, the same case that emits event 0x53 (registered as \"AffinityChanged\"). In that writer, the 0x78-byte stride loop matches the dword at record +0x60 and leaves RCX at the matching destination, and this instruction loads YMM1 from [RDI+0x20] immediately after the first 32-byte store to [RCX].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1633,
@@ -357,7 +399,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 4, "how": "The dispatchers at 0x2A4A8E0 (3663) and 0x2A4D060 (3732) pass the record in R8 and a 16-bit key in DX when the enclosing entry byte at +0xA9 is nonzero, the same case that emits event 0x53 (registered as \"AffinityChanged\"). This instruction loads YMM1 from [RDI+0x20] immediately after the first 32-byte store to [RAX+RCX], with the array base in RAX and count times 0x78 in RCX, and the writer increments [RBX+0x08] after all 0x78 bytes have been copied.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "The dispatchers at 0x2A4A8E0 (3663) and 0x2A4D060 (3732) pass the record in R8 and a 16-bit key in DX when the enclosing entry byte at +0xA9 is nonzero, the same case that emits event 0x53 (registered as \"AffinityChanged\"). This instruction loads YMM1 from [RDI+0x20] immediately after the first 32-byte store to [RAX+RCX], with the array base in RAX and count times 0x78 in RCX, and the writer increments [RBX+0x08] after all 0x78 bytes have been copied.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1634,
@@ -384,7 +434,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The dispatchers at 0x2A4A8E0 (3663) and 0x2A4D060 (3732) pass the record in R8 and a 16-bit key in DX when the enclosing entry byte at +0xA9 is nonzero, the same case that emits event 0x53 (registered as \"AffinityChanged\"). When the first-record branch sees a nonzero count, it loads the array base into RAX and copies from RDI, with this YMM2 store to [RAX+0x20] immediately following the first 32-byte store to [RAX] and the count unchanged.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The dispatchers at 0x2A4A8E0 (3663) and 0x2A4D060 (3732) pass the record in R8 and a 16-bit key in DX when the enclosing entry byte at +0xA9 is nonzero, the same case that emits event 0x53 (registered as \"AffinityChanged\"). When the first-record branch sees a nonzero count, it loads the array base into RAX and copies from RDI, with this YMM2 store to [RAX+0x20] immediately following the first 32-byte store to [RAX] and the count unchanged.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

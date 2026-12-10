@@ -5,9 +5,13 @@
       "name": "GimmickActor::IsRootLocked",
       "kind": "function",
       "found_by": "cdal",
-      "description": "In this description A is the actor [context+0x828] and G the gimmick component [[A+0x68]+0x30]. RCX=valid gimmick actor. Returns Boolean AL. Reads dword G+0x2B4 under a read scope. If zero or equal to the owner actor’s +0x60 key, returns bit 2 of G+0x28E. Otherwise resolves that actor key through the native client/server-selected actor manager and reads the same bit from the resolved actor’s gimmick component. Failed actor resolution returns false. Not established: required execution thread, actor ownership/lifetime and whether external calls are safe. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. Same logic on 1.0.0.3840; the gimmick component dword read moved from +0x2B4 to +0x2C4 (the +0x28E bit offset is unchanged only if the caller code is unchanged; not re-verified).",
+      "description": "In this description A is the actor [context+0x828] and G the gimmick component [[A+0x68]+0x30]. RCX=valid gimmick actor. Returns Boolean AL. Reads dword G+0x2B4 under a read scope. If zero or equal to the owner actor’s +0x60 key, returns bit 2 of G+0x28E. Otherwise resolves that actor key through the native client/server-selected actor manager and reads the same bit from the resolved actor’s gimmick component. Failed actor resolution returns false. Not established: required execution thread, actor ownership/lifetime and whether external calls are safe. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. Same logic on 1.0.0.3840; the gimmick component dword read moved from +0x2B4 to +0x2C4 (the +0x28E bit offset is unchanged only if the caller code is unchanged; not re-verified). On 1.0.0.3999 moved to 0x1A60C10 (was 0x1A34100 on 1.0.0.3850); component actor-key dword offset shifted +0x2C4 -> +0x308 and existing sig[3] also resolves.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B 41 68 48 8B 58 30 48 8B 43 08",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique prologue of GimmickActor::IsRootLocked at 0x1A60C10"
+        },
         {
           "pattern": "rtti .?AVConditionData_IsRootGimmickLocked@pa@@",
           "ops": [
@@ -49,7 +53,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by the evaluate of ConditionData_IsRootGimmickLocked (after the kind==7 check); body reads [[a+0x68]+0x30], dword +0x2B4, compares to [owner+0x60] and resolves other actor through a manager.",
         "checked_builds": [
           "1.0.0.3663",

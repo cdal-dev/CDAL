@@ -5,9 +5,16 @@
       "name": "CharacterInfo::GetPriceList",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Gets a character info row's price list. RCX is the character info row; it returns in RAX the list the pointer at +0x2A8 points to, or a shared empty list when that pointer is null. The list has its entries at +0 and a u32 count at +8 (capacity +0xC); each entry is 0x18 bytes with the currency item row at +0 and the price qword at +8. The returned list belongs to the table. Same on 1.0.0.3576 and 1.0.0.3663. The calling thread is not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "Gets a character info row's price list. RCX is the character info row; it returns in RAX the list the pointer at +0x2A8 points to, or a shared empty list when that pointer is null. The list has its entries at +0 and a u32 count at +8 (capacity +0xC); each entry is 0x18 bytes with the currency item row at +0 and the price qword at +8. The returned list belongs to the table. Same on 1.0.0.3576 and 1.0.0.3663. The calling thread is not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0x22649D0 (was 0x2250110 on 1.0.0.3850); identical prologue and 0x9c table lookup.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B 38 8B 40 08 48 8D 0C 40 48 8D 34 CF 48 3B FE 74 ?? 0F 1F 40 00",
+          "ops": [
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: prologue of CharacterInfo::GetPriceList at 0x22649D0 via rip 1 5"
+        },
         {
           "pattern": "rtti .?AVConditionData_CheckExistPrice@pa@@",
           "ops": [
@@ -27,7 +34,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Returns [rcx+0x2A8], or the address of a static shared empty list when it is null (cmove); the FindCurrencyPrice function walks 0x18-byte entries with the count at +8 of the returned list.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Returns [rcx+0x2A8], or the address of a static shared empty list when it is null (cmove); the FindCurrencyPrice function walks 0x18-byte entries with the count at +8 of the returned list.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3528,
@@ -55,7 +70,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Takes the store row's word at +0x14 (or the default currency when dx==0xFFFF), calls GetPriceList, scans 24-byte entries comparing the currency item id at +8, on a match stores qword entry+8 into *r8 and returns 1, else 0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Takes the store row's word at +0x14 (or the default currency when dx==0xFFFF), calls GetPriceList, scans 24-byte entries comparing the currency item id at +8, on a match stores qword entry+8 into *r8 and returns 1, else 0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3529,
@@ -76,7 +99,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Takes the owner actor read lock ([rcx+8]), loads qword [rcx+0x210], returns 0 when zero; otherwise calls the level surcharge routine on a copy and, when it succeeds, writes the result to *r8 and returns 1.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Takes the owner actor read lock ([rcx+8]), loads qword [rcx+0x210], returns 0 when zero; otherwise calls the level surcharge routine on a copy and, when it succeeds, writes the result to *r8 and returns 1.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3530,
@@ -97,7 +128,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by the wanted-price function with CL = level and RDX = pointer to the price copy; level 0 returns 1 untouched; levels 1..5 take a global rate, scale the price with a checked fixed-point routine and add the result.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by the wanted-price function with CL = level and RDX = pointer to the price copy; level 0 returns 1 untouched; levels 1..5 take a global rate, scale the price with a checked fixed-point routine and add the result.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3531,
@@ -126,7 +165,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the entry: the owner at [RCX+8] and the NPC's region"
         }
       ],
-      "game_code": {"signature": 0, "how": "The store's service check calls this function right after loading [rcx+0xD0]; the function reads the owner at [rcx+8], the NPC region and the store row's price-increase list.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The store's service check calls this function right after loading [rcx+0xD0]; the function reads the owner at [rcx+8], the NPC region and the store row's price-increase list.",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3532,
@@ -154,7 +201,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads one byte into row+0xE immediately before the _fixedPrice failure message.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads one byte into row+0xE immediately before the _fixedPrice failure message.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3533,
@@ -182,7 +237,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads a 4-byte value into row+0x18 immediately before the _resetDay failure message.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads a 4-byte value into row+0x18 immediately before the _resetDay failure message.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3534,
@@ -210,7 +273,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads 4 bytes into row+0x1C immediately before the _resetHour failure message.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads 4 bytes into row+0x1C immediately before the _resetHour failure message.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3535,
@@ -238,7 +309,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads 4 bytes into row+0x20 immediately before the _sellableStockCount failure message.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads 4 bytes into row+0x20 immediately before the _sellableStockCount failure message.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3536,
@@ -266,7 +345,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads 4 bytes into row+0x24 immediately before the _buyableStockCount failure message.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads 4 bytes into row+0x24 immediately before the _buyableStockCount failure message.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3537,
@@ -292,7 +379,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads 8 bytes (staged through a stack slot) into row+0x40 immediately before the _sellPercents failure message.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads 8 bytes (staged through a stack slot) into row+0x40 immediately before the _sellPercents failure message.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3538,
@@ -329,7 +424,16 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Re-anchored on 1.0.0.3840 to signature 1 after the old game-code signature stopped finding it there: on 1.0.0.3840 the list is at +0x40 (the row lost its 8-byte _stringKey, PF-074); the old str signature read without checking the instruction (PF-075) and gave 0x3, and was replaced", "checked_builds": ["1.0.0.3663", "1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Re-anchored on 1.0.0.3840 to signature 1 after the old game-code signature stopped finding it there: on 1.0.0.3840 the list is at +0x40 (the row lost its 8-byte _stringKey, PF-074); the old str signature read without checking the instruction (PF-075) and gave 0x3, and was replaced",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3760,
@@ -354,16 +458,28 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The only mov [rdi],rax followed by mov al,1 in the wanted-price function: rax is the adjusted price after the surcharge routine succeeded, rdi the original r8 output pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The only mov [rdi],rax followed by mov al,1 in the wanted-price function: rax is the adjusted price after the surcharge routine succeeded, rdi the original r8 output pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3761,
       "name": "CharacterPrice::BasePriceRead",
       "kind": "code",
       "found_by": "cdal",
-      "description": "Instruction mov rax,qword ptr [rbx+0x210] in the quote function at 0x2343530 / 0x22D2C30. Before execution, the base scalar is in memory, not yet in RAX. RBX is the input component, RDI the caller’s qword output pointer, and ESI the zero-extended incoming wanted-level byte. The read occurs inside an acquired native read-lock scope. A zero base causes failure without writing the output. Not established: native RTTI class name (CharacterPrice is a descriptive grouping), scalar units, initialization/writer path, calling thread or safe field mutation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. CharacterPrice base price field moved from +0x210 to +0x218 on 1.0.0.3840 (address 0x2416CA7)",
+      "description": "Instruction mov rax,qword ptr [rbx+0x210] in the quote function at 0x2343530 / 0x22D2C30. Before execution, the base scalar is in memory, not yet in RAX. RBX is the input component, RDI the caller’s qword output pointer, and ESI the zero-extended incoming wanted-level byte. The read occurs inside an acquired native read-lock scope. A zero base causes failure without writing the output. Not established: native RTTI class name (CharacterPrice is a descriptive grouping), scalar units, initialization/writer path, calling thread or safe field mutation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. CharacterPrice base price field moved from +0x210 to +0x218 on 1.0.0.3840 (address 0x2416CA7). On 1.0.0.3999 moved to 0x24329F7; base price field shifted from +0x218 to +0x240 with identical registers (RAX, RBX, RDI, ESI).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 8B 83 40 02 00 00 48 85 C0 75",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: mov rax, [rbx+0x240] base price read"
+        },
         {
           "pattern": "48 8B 83 18 02 00 00 48 85 C0 75 ?? 48 8B 4C 24 ?? 48 8B 01 B2 01 FF 50 20",
           "source": "base-price read inside GetWantedAdjustedPrice (0x2416C70): mov rax,[rbx+0x218]; test; jne; same code as old 0x23451E7 with the field moved from +0x210 to +0x218"
@@ -379,7 +495,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): mov rax,[rbx+0x210] right after the owner read lock is taken, followed by test rax,rax / jne, and a failure path returning 0 when the base is zero.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): mov rax,[rbx+0x210] right after the owner read lock is taken, followed by test rax,rax / jne, and a failure path returning 0 when the base is zero.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3762,
@@ -407,7 +531,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): a 1-byte read into row+0xA immediately before the _isBlocked failure message (first byte field after the u16 key at +8).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): a 1-byte read into row+0xA immediately before the _isBlocked failure message (first byte field after the u16 key at +8).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3763,
@@ -444,7 +576,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
         }
       ],
-      "game_code": {"signature": 3, "how": "Scripted blind run from the name alone: the only function that loads StoreInfo's field-read failure messages (\"StoreInfo의 _<field>를 읽어들이는데 실패했다.\" and the like) is the stored address on 1.0.0.3663 and 1.0.0.3732. The signature starts from the one lea that loads one of them.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Scripted blind run from the name alone: the only function that loads StoreInfo's field-read failure messages (\"StoreInfo의 _<field>를 읽어들이는데 실패했다.\" and the like) is the stored address on 1.0.0.3663 and 1.0.0.3732. The signature starts from the one lea that loads one of them.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3764,
@@ -472,7 +612,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): a 1-byte read into row+0x11 immediately before the _reducePriceByLootedDeadBody failure message.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): a 1-byte read into row+0x11 immediately before the _reducePriceByLootedDeadBody failure message.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3765,
@@ -500,7 +648,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): a 1-byte read into row+0x10 immediately before the _storeType failure message.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): a 1-byte read into row+0x10 immediately before the _storeType failure message.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3766,
@@ -527,16 +683,28 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): a caller that loads the manager global before the table lookup"
         }
       ],
-      "game_code": {"signature": 0, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfoManager vtable slot 2 is mov [rip+X],rcx; ret (stores the instance into a global) and slot 3 is mov qword [rip+X],0; ret (clears the same global).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfoManager vtable slot 2 is mov [rip+X],rcx; ret (stores the instance into a global) and slot 3 is mov qword [rip+X],0; ret (clears the same global).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 6147,
       "name": "RoyalSupply::RefreshOrders",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Win64 function entry. Rewrites the royal supply orders in place: one element per post, none added or removed. RCX is the royal supply object, the qword at [[actor+0x68]+0x168] (the object RoyalSupply::CheckCanSupply, ID 3241, also takes; by the registration of ServerContentsMiscActorComponent::HandleGameEvent, ID 6148, it is the server's pa::ServerContentsMiscActorComponent); the actor is at RCX+8; a field attach scope is taken at entry; the actor's lock is held only while the map is swapped out and back, and the elements are changed in the local copy under another lock. The element map at RCX+0x18 is swapped into a local while the function works and swapped back at the end. RDX points to two list pointers at +0 and +8; only one list is searched, the one at +0 when it is non-null, else the one at +8. A list holds u16 post handles at +0 and a u32 count at +8. R8B is a flag: when set, an element whose post is in the list but has neither an active mission entry nor a quest in progress is left unchanged. For each element: a post not in the list with an amount above 0 gets item 0xFFFF, quest -1 and amount 0 (its mission field is kept); a post in the list takes its item (u16 at +6) and amount (+8) from the first of three entries that applies: the first active mission entry in its post record's list at +0x30, which skips the quest search, so the quest field is written as -1 (0xFFFFFFFF) and the mission field as the entry's u16 at +4; else an entry of a quest in progress from the record's list at +0x10, which sets the quest field to that quest (the entry's u32 at +0) and the mission field to 0xFFFF; else a random entry of the record's 16-byte list at +0x50 (u32 count +0x58), with quest -1 and mission 0xFFFF. The changes are queued and, when there is at least one, sent to the client in one message, id 0x0B6E (TrocTrRoyalSupplyDataListAck), by TrocTrRoyalSupplyDataListAck::Send (ID 6175). RAX holds no result. Two direct callers on 1.0.0.3850: ServerContentsMiscActorComponent::HandleGameEvent (ID 6148) with R8B = 1, and the global game event's start in the protected code section with the event's own post list and R8B = 0 (the weekly pick). Its effects were seen in saves from play on 1.0.0.3840 and 1.0.0.3850, with and without data-table changes: the weekly pick opened a post at the computed time, and quest events cleared posts outside the first event's list. Not established: the thread, the exact mission-state checks (state 5 read as done, 2 to 4 as in progress) and whether a mod may call it outside those paths. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the four royal IDs (6147-6150) has been hooked in a running game.",
+      "description": "Win64 function entry. Rewrites the royal supply orders in place: one element per post, none added or removed. RCX is the royal supply object, the qword at [[actor+0x68]+0x168] (the object RoyalSupply::CheckCanSupply, ID 3241, also takes; by the registration of ServerContentsMiscActorComponent::HandleGameEvent, ID 6148, it is the server's pa::ServerContentsMiscActorComponent); the actor is at RCX+8; a field attach scope is taken at entry; the actor's lock is held only while the map is swapped out and back, and the elements are changed in the local copy under another lock. The element map at RCX+0x18 is swapped into a local while the function works and swapped back at the end. RDX points to two list pointers at +0 and +8; only one list is searched, the one at +0 when it is non-null, else the one at +8. A list holds u16 post handles at +0 and a u32 count at +8. R8B is a flag: when set, an element whose post is in the list but has neither an active mission entry nor a quest in progress is left unchanged. For each element: a post not in the list with an amount above 0 gets item 0xFFFF, quest -1 and amount 0 (its mission field is kept); a post in the list takes its item (u16 at +6) and amount (+8) from the first of three entries that applies: the first active mission entry in its post record's list at +0x30, which skips the quest search, so the quest field is written as -1 (0xFFFFFFFF) and the mission field as the entry's u16 at +4; else an entry of a quest in progress from the record's list at +0x10, which sets the quest field to that quest (the entry's u32 at +0) and the mission field to 0xFFFF; else a random entry of the record's 16-byte list at +0x50 (u32 count +0x58), with quest -1 and mission 0xFFFF. The changes are queued and, when there is at least one, sent to the client in one message, id 0x0B6E (TrocTrRoyalSupplyDataListAck), by TrocTrRoyalSupplyDataListAck::Send (ID 6175). RAX holds no result. Two direct callers on 1.0.0.3850: ServerContentsMiscActorComponent::HandleGameEvent (ID 6148) with R8B = 1, and the global game event's start in the protected code section with the event's own post list and R8B = 0 (the weekly pick). Its effects were seen in saves from play on 1.0.0.3840 and 1.0.0.3850, with and without data-table changes: the weekly pick opened a post at the computed time, and quest events cleared posts outside the first event's list. Not established: the thread, the exact mission-state checks (state 5 read as done, 2 to 4 as in progress) and whether a mod may call it outside those paths. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the four royal IDs (6147-6150) has been hooked in a running game. On 1.0.0.3999 moved to 0x2CEF6D0 (was 0x2CD24B0 on 1.0.0.3850); identical prologue.",
       "seen_in": "1.0.0.3840, 1.0.0.3850",
       "signatures": [
+        {
+          "pattern": "44 88 44 24 ?? 48 89 54 24 ?? 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4C 8B F2",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique prologue of RoyalSupply::RefreshOrders at 0x2CEF6D0"
+        },
         {
           "pattern": "rtti .?AVServerContentsMiscActorComponent@pa@@",
           "ops": [
@@ -574,7 +742,19 @@
           "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
         }
       ],
-      "game_code": {"signature": 0, "how": "RTTI pa::ServerContentsMiscActorComponent slot 19 (+0x98) registers the game-event callback ServerContentsMiscActorComponent::HandleGameEvent (ID 6148) through a jump stub (lea r14,[rip+X]; X is a jmp); the callback's only call with R8B = 1 (mov r8b,1; lea rdx,[rsp+..]; mov rcx,r14; call) is this function.", "checked_builds": ["1.0.0.3840", "1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone (contributor's own scripts)", "cdal resolve"]}
+      "game_code": {
+        "signature": 1,
+        "how": "RTTI pa::ServerContentsMiscActorComponent slot 19 (+0x98) registers the game-event callback ServerContentsMiscActorComponent::HandleGameEvent (ID 6148) through a jump stub (lea r14,[rip+X]; X is a jmp); the callback's only call with R8B = 1 (mov r8b,1; lea rdx,[rsp+..]; mov rcx,r14; call) is this function.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone (contributor's own scripts)",
+          "cdal resolve"
+        ]
+      }
     },
     {
       "id": 6148,
@@ -615,7 +795,19 @@
           "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
         }
       ],
-      "game_code": {"signature": 0, "how": "RTTI pa::ServerContentsMiscActorComponent slot 19 (+0x98) loads the callback it registers with lea r14,[rip+X], stored with the component into the delegate; X is a single jmp to this function.", "checked_builds": ["1.0.0.3840", "1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone (contributor's own scripts)", "cdal resolve"]}
+      "game_code": {
+        "signature": 0,
+        "how": "RTTI pa::ServerContentsMiscActorComponent slot 19 (+0x98) loads the callback it registers with lea r14,[rip+X], stored with the component into the delegate; X is a single jmp to this function.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone (contributor's own scripts)",
+          "cdal resolve"
+        ]
+      }
     },
     {
       "id": 6149,
@@ -656,7 +848,19 @@
           "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
         }
       ],
-      "game_code": {"signature": 0, "how": "RTTI pa::ServerSequencerStage_StageChartProcessor slot 79 (+0x278), the stage-chart command that runs set_exchangeTradeItem, calls Inventory::ExchangeTradeItem (ID 6150); that function's only call of this one passes the royal post handle (movzx r8d,r14w), the status (lea rdx,[rsp+..]) and the royal supply object (mov rcx,[rcx+..]), after the payment.", "checked_builds": ["1.0.0.3840", "1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone (contributor's own scripts)", "cdal resolve"]}
+      "game_code": {
+        "signature": 0,
+        "how": "RTTI pa::ServerSequencerStage_StageChartProcessor slot 79 (+0x278), the stage-chart command that runs set_exchangeTradeItem, calls Inventory::ExchangeTradeItem (ID 6150); that function's only call of this one passes the royal post handle (movzx r8d,r14w), the status (lea rdx,[rsp+..]) and the royal supply object (mov rcx,[rcx+..]), after the payment.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "capstone (contributor's own scripts)",
+          "cdal resolve"
+        ]
+      }
     },
     {
       "id": 6150,
@@ -1038,7 +1242,7 @@
       "name": "TrocTrRoyalSupplyDataListAck::Send",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Win64 function entry: the server's sender of royal supply records, message 0x0B6E (the kind of pa::TrocTrRoyalSupplyDataListAck on 1.0.0.3840 and 1.0.0.3850; message numbers change between patches). void fn(actor RCX or null, recipient set RDX, span R8); R9 and the stack are not read; RAX holds no result; no lock is taken. RDX is an object whose vtable slot 1 (+8) fills a thread-local recipient list; when that list is empty, nothing is sent. R8 points to {records +0, u32 count +8}; records are 24 bytes, of which 22 are sent: u16 +0, u32 +4, 8 bytes +8, u32 +0x10, u32 +0x14 (RoyalSupply::Deliver, ID 6149, fills them with the royal supply key, item key, remaining amount after the delivery, quest key and mission key). A test on the recipient set chooses one of two paths. The stream path writes a byte 4, the u32 at actor+0x60 (0 for a null actor) and the records into one stream and commits it. The packet path builds pooled packets of at most 0x7FC1 payload bytes, each with the header u16 0x0B6E, byte 0xFF and u16 length; the first payload byte is the fragment code (1 first, 2 middle, 3 last, 4 single), and the actor id is repeated in every packet. A packet goes through the recipient's vtable +0x48 when there is one recipient and through a shared send when there are more. On that second path a span with count 0 still sends one message without records. Three direct callers on both builds: RoyalSupply::Deliver (ID 6149, one record), RoyalSupply::RefreshOrders (ID 6147, only when a change is queued) and a large function reached from the protected code section. The callers get the recipient set from a game function given the actor; a mod calling this one needs such an object. Not established: the recipient object, what the two paths mean (local or network), the thread, and whether a mod may call it. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the royal IDs 6171-6178 has been hooked or read in a running game.",
+      "description": "Win64 function entry: the server's sender of royal supply records, message 0x0B6E (the kind of pa::TrocTrRoyalSupplyDataListAck on 1.0.0.3840 and 1.0.0.3850; message numbers change between patches). void fn(actor RCX or null, recipient set RDX, span R8); R9 and the stack are not read; RAX holds no result; no lock is taken. RDX is an object whose vtable slot 1 (+8) fills a thread-local recipient list; when that list is empty, nothing is sent. R8 points to {records +0, u32 count +8}; records are 24 bytes, of which 22 are sent: u16 +0, u32 +4, 8 bytes +8, u32 +0x10, u32 +0x14 (RoyalSupply::Deliver, ID 6149, fills them with the royal supply key, item key, remaining amount after the delivery, quest key and mission key). A test on the recipient set chooses one of two paths. The stream path writes a byte 4, the u32 at actor+0x60 (0 for a null actor) and the records into one stream and commits it. The packet path builds pooled packets of at most 0x7FC1 payload bytes, each with the header u16 0x0B6E, byte 0xFF and u16 length; the first payload byte is the fragment code (1 first, 2 middle, 3 last, 4 single), and the actor id is repeated in every packet. A packet goes through the recipient's vtable +0x48 when there is one recipient and through a shared send when there are more. On that second path a span with count 0 still sends one message without records. Three direct callers on both builds: RoyalSupply::Deliver (ID 6149, one record), RoyalSupply::RefreshOrders (ID 6147, only when a change is queued) and a large function reached from the protected code section. The callers get the recipient set from a game function given the actor; a mod calling this one needs such an object. Not established: the recipient object, what the two paths mean (local or network), the thread, and whether a mod may call it. Found from the game's code alone; a second, blind run given only the name and this contract found the same address on both builds. Checked offline on 1.0.0.3840 and 1.0.0.3850, where the function is instruction-identical apart from relocated addresses; not yet confirmed in game: none of the royal IDs 6171-6178 has been hooked or read in a running game. On 1.0.0.3999 moved to 0x2E49040 (was 0x2E2A8A0 on 1.0.0.3850); identical prologue.",
       "seen_in": "1.0.0.3840, 1.0.0.3850",
       "prototype": {
         "calling_convention": "win64",
@@ -1065,6 +1269,13 @@
         ]
       },
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 45 ?? 44 89 27",
+          "ops": [
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique prologue of TrocTrRoyalSupplyDataListAck::Send at 0x2E49040 via rip 1 5"
+        },
         {
           "pattern": "rtti .?AVServerSequencerStage_StageChartProcessor@pa@@",
           "ops": [
@@ -1106,7 +1317,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "RoyalSupply::Deliver (ID 6149), reached as in its game_code (RTTI pa::ServerSequencerStage_StageChartProcessor slot 79, then Inventory::ExchangeTradeItem, ID 6150), sends the delivered element with lea r8,[span]; mov rdx,rax (the recipient set); mov rcx,r14 (the actor); call this function.",
         "checked_builds": [
           "1.0.0.3840",

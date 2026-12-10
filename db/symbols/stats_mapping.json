@@ -125,7 +125,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the StatusInfo keyed hash lookup loads the table global"
         }
       ],
-      "game_code": {"signature": 5, "how": "pa::StatusInfoManager vtable slot 2 stores RCX into this global and slot 3 clears it (1.0.0.3732 and 1.0.0.3840); the keyed hash lookup loads the same global.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 5,
+        "how": "pa::StatusInfoManager vtable slot 2 stores RCX into this global and slot 3 clears it (1.0.0.3732 and 1.0.0.3840); the keyed hash lookup loads the same global.",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 292,
@@ -833,9 +841,13 @@
       "id": 1149,
       "name": "DamageBuffData::Read",
       "kind": "function",
-      "description": "Reader at primary vtable slot +0x50 of RTTI-identified pa::DamageBuffData. RCX is the destination object and RDX the reader. It reads a byte at destination+0x90, invokes BinaryReader::ReadThreeQwordsAndDword (1003) for three records at +0x98, +0xB8 and +0xD8, then reads additional scalar fields through +0x121. The reader virtual slot used for the scalar reads is +0x08 on 2976 and +0x28 on later checked builds. AL is zero after a failed read and one after all succeed; earlier fields may already be written on failure. The semantic roles of the individual fields, ownership and safe calling context are not established. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. 1.0.0.3840: vtable slot +0x50 is 0x223A820; destination fields moved by +8 (byte at +0x98, records at +0xA0, +0xC0, +0xE0); reader virtual slot still +0x28.",
+      "description": "Reader at primary vtable slot +0x50 of RTTI-identified pa::DamageBuffData. RCX is the destination object and RDX the reader. It reads a byte at destination+0x90, invokes BinaryReader::ReadThreeQwordsAndDword (1003) for three records at +0x98, +0xB8 and +0xD8, then reads additional scalar fields through +0x121. The reader virtual slot used for the scalar reads is +0x08 on 2976 and +0x28 on later checked builds. AL is zero after a failed read and one after all succeed; earlier fields may already be written on failure. The semantic roles of the individual fields, ownership and safe calling context are not established. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. 1.0.0.3840: vtable slot +0x50 is 0x223A820; destination fields moved by +8 (byte at +0x98, records at +0xA0, +0xC0, +0xE0); reader virtual slot still +0x28. On 1.0.0.3999 moved to 0x224EB80 (was 0x223A710 on 1.0.0.3850); identical prologue and reader contract.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462 and 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? 48 8B DA 48 8B F9 48 8D 91 98 00 00 00 41 B8 01 00 00 00 48 8B CB 48 8B 03 FF 50 28 84 C0 0F 84 ?? ?? ?? ?? 48 8D 97 A0 00 00 00",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique prologue of DamageBuffData::Read at 0x224EB80"
+        },
         {
           "pattern": "rtti .?AVDamageBuffData@pa@@",
           "ops": [
@@ -869,7 +881,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Slot 10 of pa::DamageBuffData calls the reader virtual slot +0x28 for a byte at destination+0x90, then calls the same three-qword-and-dword reader at +0x98, +0xB8 and +0xD8. It checks each read through the last scalar at +0x121 and returns success or failure in AL.",
         "checked_builds": [
           "1.0.0.3663",

@@ -368,9 +368,13 @@
       "name": "TrocTrUseItemReq::Receive",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation of this mapping. TrocTrUseItemReq primary-vtable slot 2 receiver, not the client UsableItem::Use builder. int32_t* fn(Descriptor* rcx, int32_t* result rdx, ExecutionContext* r8); no stack arguments, returns result. Packet 0xB27 on 2976, 0xBF4 on 3392/3424/3446/3460. Parses ten payload fields with widths 4,8,4,2,2,8,4,1,4,1 after the five-byte request header; includes a full actor key, item instance identity and native inventory selectors. Descriptor route mode 1 requests simulation-queue dispatch. Native item/actor/state validation and resulting inventory/use branches are required; receiver success is not proof the effect applied. Use existing ID 126 only with its full native call contract, not this receiver on the client thread. See docs/research/REQUEST_PIPELINE.md. This is a native research contract, not a callable BSX/Lua helper. On 1.0.0.3840 the prologue is mov [rsp+8],rbx; push rbp...; frame lea rbp,[rsp-0x60], sub rsp,0x170.",
+      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation of this mapping. TrocTrUseItemReq primary-vtable slot 2 receiver, not the client UsableItem::Use builder. int32_t* fn(Descriptor* rcx, int32_t* result rdx, ExecutionContext* r8); no stack arguments, returns result. Packet 0xB27 on 2976, 0xBF4 on 3392/3424/3446/3460. Parses ten payload fields with widths 4,8,4,2,2,8,4,1,4,1 after the five-byte request header; includes a full actor key, item instance identity and native inventory selectors. Descriptor route mode 1 requests simulation-queue dispatch. Native item/actor/state validation and resulting inventory/use branches are required; receiver success is not proof the effect applied. Use existing ID 126 only with its full native call contract, not this receiver on the client thread. See docs/research/REQUEST_PIPELINE.md. This is a native research contract, not a callable BSX/Lua helper. On 1.0.0.3840 the prologue is mov [rsp+8],rbx; push rbp...; frame lea rbp,[rsp-0x60], sub rsp,0x170. On 1.0.0.3999 moved to 0x2E54280 with identical prologue and R8+0x18 payload checks.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4D 8B E0 48 8B F2 4C 8B E9 49 8B 58 18",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: TrocTrUseItemReq::Receive prologue and payload load"
+        },
         {
           "pattern": "rtti .?AVTrocTrUseItemReq@pa@@",
           "ops": [
@@ -397,7 +401,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Primary vtable slot 2 of pa::TrocTrUseItemReq reads the packet via R8+0x18, validates the header length against R8+0x10, and deserializes the use-item payload while preserving the status pointer from RDX.",
         "checked_builds": [
           "1.0.0.3663",

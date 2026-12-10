@@ -854,9 +854,13 @@
       "id": 131,
       "name": "CharacterTransfer::Request",
       "kind": "function",
-      "description": "Requests a switch to another character. fn(void* roster, int* error, const u32* key, u16, const void* transform, bool, bool). Called by ClientFrameEventChangeFocusActor and ClientSequencerStage slot 47 (53 on 1.0.0.3392).",
+      "description": "Requests a switch to another character. fn(void* roster, int* error, const u32* key, u16, const void* transform, bool, bool). Called by ClientFrameEventChangeFocusActor and ClientSequencerStage slot 47 (53 on 1.0.0.3392). On 1.0.0.3999 moved to 0x6261B0 with the same arguments (RCX roster, RDX error pointer, R8 key pointer, R9W selector) and body.",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 4C 89 44 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 41 0F B7 F9",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: prologue matches 0x6261B0 on 1.0.0.3999 and 0x60EE60 on 1.0.0.3850"
+        },
         {
           "pattern": "48 89 5C 24 10 4C 89 44 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 30 FF FF FF 48 81 EC D0 01 00 00 41 0F B7 F9",
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976); the address matches one a mod pins and checks in game on that build"
@@ -917,7 +921,7 @@
         ]
       },
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "ClientFrameEventChangeFocusActor slot 1 and ClientSequencerStage slot 53 call the same entry. The frame event supplies a roster, error pointer, key pointer, R9W selector, and three stack arguments comprising a transform pointer and two booleans.",
         "checked_builds": [
           "1.0.0.3663",
@@ -930,9 +934,13 @@
       "id": 132,
       "name": "CharacterTransfer::Request_Call",
       "kind": "code",
-      "description": "The call at CharacterTransfer::Request+0x608 (+0x5FC on 1.0.0.3392), which sends the request. On 1.0.0.3840 the first argument is held in r13 (mov rcx,r13) and the result pointer in r12; call is at 0x60F4C0.",
+      "description": "The call at CharacterTransfer::Request+0x608 (+0x5FC on 1.0.0.3392), which sends the request. On 1.0.0.3840 the first argument is held in r13 (mov rcx,r13) and the result pointer in r12; call is at 0x60F4C0. On 1.0.0.3999 at 0x626845 (calls 0xD2C750 after QueueRequestOut); result pointer is saved in r15 instead of r12.",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 33 C0 41 89 07 48 8D 4C 24",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: call instruction and post-call store at CharacterTransfer::Request+0x695"
+        },
         {
           "pattern": "4C 8D 8D 38 01 00 00 4D 8B C7 49 8B CD E8 ?? ?? ?? ?? 33 C0 41 89 04 24",
           "ops": [
@@ -953,7 +961,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Anchored from the stored address (bytes): The address is `call` to a 32 KB-frame serializer/sender (0xCB66A0 on 3663, 0xCB70F0 on 3732), made at the end of the request function 0x5DAE70. That function validates the actor, then fills result codes through r13. The callee uses pa::SerializerFixedMemory and message id 0xC4A, and has two callers. Sibling senders at 0xCB6860 and 0xCB69C0 follow the same shape and use the Troc* message family (pa::TrocTrTransferItemReq exists in RTTI). The code does not name 'CharacterTransfer', so the identity is not proven. The signature is the call plus its surround",
         "checked_builds": [
           "1.0.0.3663",

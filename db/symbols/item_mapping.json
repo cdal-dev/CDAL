@@ -769,7 +769,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The operation retrieves the holder from its actor and walks +0x18 data/+0x20 count in steps of 0xE0. It resolves the +0xDA tag through the inventory-info manager, sends +0xD8 slot and +0x10 amount to the removal entry, and returns its caller's status pointer, stopping at the first error.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The operation retrieves the holder from its actor and walks +0x18 data/+0x20 count in steps of 0xE0. It resolves the +0xDA tag through the inventory-info manager, sends +0xD8 slot and +0x10 amount to the removal entry, and returns its caller's status pointer, stopping at the first error.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1031,
@@ -1112,9 +1120,13 @@
       "name": "pa::ServerSequencerStage::Slot49",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Slot 49 (+0x188) of the primary vtable of pa::ServerSequencerStage: a server-side stage action that equips an item into the equip slot of its equip type, or swaps it with the item already there. RCX is the stage, RDX an int* result (0 on success, else a game error code), R9 the player object (Inventory::GetHolder, 45, must find its inventory), and the fifth (stack) argument the request record (the item's source slot word at +0x80). It finds the slot whose allowed list contains the item's equip type; when the item is already there it returns 0, otherwise it moves the item, or swaps it with the equipped one, and finishes the request. Not established: R8 and the record's other fields. Its RTTI signature also finds a function on 1.0.0.3576 that was not compared, so no value is stored there. Values on 1.0.0.3663, 1.0.0.3732. Two independent research runs agreed on the address and contract; no in-game validation. 1.0.0.3840: slot 49 (+0x188) is at 0x2D3F590; same prologue, R9 passed to Inventory::GetHolder first.",
+      "description": "Slot 49 (+0x188) of the primary vtable of pa::ServerSequencerStage: a server-side stage action that equips an item into the equip slot of its equip type, or swaps it with the item already there. RCX is the stage, RDX an int* result (0 on success, else a game error code), R9 the player object (Inventory::GetHolder, 45, must find its inventory), and the fifth (stack) argument the request record (the item's source slot word at +0x80). It finds the slot whose allowed list contains the item's equip type; when the item is already there it returns 0, otherwise it moves the item, or swaps it with the equipped one, and finishes the request. Not established: R8 and the record's other fields. Its RTTI signature also finds a function on 1.0.0.3576 that was not compared, so no value is stored there. Values on 1.0.0.3663, 1.0.0.3732. Two independent research runs agreed on the address and contract; no in-game validation. 1.0.0.3840: slot 49 (+0x188) is at 0x2D3F590; same prologue, R9 passed to Inventory::GetHolder first. On 1.0.0.3999 moved to 0x2D5D4C0 (was 0x2D3F4A0 on 1.0.0.3850); identical prologue, Inventory::GetHolder call, and [rax+0x80] read.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 55 41 54 41 55 41 56 41 57 48 8D AC 24 90 FE FF FF 48 81 EC 70 02 00 00 4D 8B E9 48 8B F2 49 8B C9 E8 ?? ?? ?? ?? 48 85 C0 75 0D 8B 05 ?? ?? ?? ?? 89 06",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: masked prologue and Inventory::GetHolder call of pa::ServerSequencerStage::Slot49"
+        },
         {
           "pattern": "rtti .?AVServerSequencerStage@pa@@",
           "ops": [
@@ -1129,7 +1141,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "RTTI .?AVServerSequencerStage@pa@@, vtable slot 49 (+0x188)",
         "checked_builds": [
           "1.0.0.3663",
@@ -1168,7 +1180,15 @@
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3576, 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
-      "game_code": {"signature": 1, "how": "RTTI .?AVServerProjectileActorComponent@pa@@, vtable slot 54 (+0x1B0); it uses the hash of the string \"spawnbyprojectile\"", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "RTTI .?AVServerProjectileActorComponent@pa@@, vtable slot 54 (+0x1B0); it uses the hash of the string \"spawnbyprojectile\"",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1064,

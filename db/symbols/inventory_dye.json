@@ -344,9 +344,13 @@
       "id": 818,
       "name": "ServerInventoryActorComponent::Slot13",
       "kind": "function",
-      "description": "Slot 13 of pa::ServerInventoryActorComponent's vtable (ID 817), on the server side of the inventory. Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460/3462; no in-game validation. The 2976 function has the same callees. RCX = the component, RDX = a second argument kept for the whole call (an output, as with the other inventory functions; not established). It takes actor read scopes (ID 319), constructs and copies item values (IDs 145, 137, 121, 122), and plans and applies placements with Inventory::InsertIntoHolder (ID 146) and Inventory::ApplyPlannedItem (ID 260); the mods' site at +0x980 on 3462 reads the planned 0xE0-byte record's slot at +0xD8. Which inventory phase it serves (initial fill, migration or another reconciliation) is not established, so it has a slot name. The first signature reads the RTTI vtable slot and the second the DLC-build prologue. See docs/research/INVENTORY_DYE.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19.",
+      "description": "Slot 13 of pa::ServerInventoryActorComponent's vtable (ID 817), on the server side of the inventory. Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460/3462; no in-game validation. The 2976 function has the same callees. RCX = the component, RDX = a second argument kept for the whole call (an output, as with the other inventory functions; not established). It takes actor read scopes (ID 319), constructs and copies item values (IDs 145, 137, 121, 122), and plans and applies placements with Inventory::InsertIntoHolder (ID 146) and Inventory::ApplyPlannedItem (ID 260); the mods' site at +0x980 on 3462 reads the planned 0xE0-byte record's slot at +0xD8. Which inventory phase it serves (initial fill, migration or another reconciliation) is not established, so it has a slot name. The first signature reads the RTTI vtable slot and the second the DLC-build prologue. See docs/research/INVENTORY_DYE.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. On 1.0.0.3999 moved to 0x2FA2DF0 (was 0x2F86240 on 1.0.0.3850); identical prologue and parameter handling.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462",
       "signatures": [
+        {
+          "pattern": "48 89 54 24 ?? 48 89 4C 24 ?? 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4C 8B F2 4C 8B E9 45 33 FF",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique prologue of ServerInventoryActorComponent::Slot13 at 0x2FA2DF0"
+        },
         {
           "pattern": "rtti .?AVServerInventoryActorComponent@pa@@",
           "ops": [
@@ -370,7 +374,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Slot 13 (+0x68) of the primary ServerInventoryActorComponent vtable points to this entry. The entry retains the component and second argument, takes actor read scopes and loops over 0xE0-byte planned records to apply item placements.",
         "checked_builds": [
           "1.0.0.3663",
@@ -592,7 +596,15 @@
           "1.0.0.3479"
         ]
       },
-      "game_code": {"signature": 2, "how": "Slot 2 of TrocTrDyeItemListByEquipSlotAck passes the actor’s component in RCX, a status slot in RDX and the decoded list in R8. The callee iterates the acknowledgement tags, finds each equipped record by its word at +0xC8, applies the dye entries and returns the status pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Slot 2 of TrocTrDyeItemListByEquipSlotAck passes the actor’s component in RCX, a status slot in RDX and the decoded list in R8. The callee iterates the acknowledgement tags, finds each equipped record by its word at +0xC8, applies the dye entries and returns the status pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 822,
@@ -932,7 +944,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The visual equipment setter passes the row in DX and checks returned AX against 0xFFFF. The callee constructs and destroys a temporary item, tries the primary lookup and takes the first u16 from the character-dependent fallback when available.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The visual equipment setter passes the row in DX and checks returned AX against 0xFFFF. The callee constructs and destroys a temporary item, tries the primary lookup and takes the first u16 from the character-dependent fallback when available.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1119,
@@ -1036,7 +1056,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Inside the InventoryInfo reader, this eight-byte movzx loads the successful two-byte virtual read from [RSP+0x88]. The next instruction writes AX to [RDI+0x08], and the failed read branches to the InventoryInfo._key diagnostic.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Inside the InventoryInfo reader, this eight-byte movzx loads the successful two-byte virtual read from [RSP+0x88]. The next instruction writes AX to [RDI+0x08], and the failed read branches to the InventoryInfo._key diagnostic.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1222,
@@ -1114,9 +1142,13 @@
       "id": 1238,
       "name": "ServerInventoryActorComponent::ApplyPlannedItemLoop",
       "kind": "code",
-      "description": "Offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. This 8-byte movzx loads the 16-bit slot at +0xD8 from a planned 0xE0-byte record into R9D before one call to Inventory::ApplyPlannedItem (260). The record is in RDI on 2976 and RBX on the later builds; R14 is the holder and RSI the end of the record range. The following instructions pass the record in R8, a local status output in RDX and the holder in RCX, then advance to the next record. A mid hook here observes one planned placement before its call, not a completed inventory transaction; R9 is overwritten by the instruction. The enclosing server inventory phase, ownership and safe calling thread remain unestablished. See docs/research/INVENTORY_DYE.md. It is inside ServerInventoryActorComponent::Slot13 (ID 818), slot 13 of the primary pa::ServerInventoryActorComponent RTTI vtable. On 1.0.0.3663 the record is in RDI again and the holder in R15 (checked offline). Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840, inside ID 818 (0x2F86330): the record is in RSI, the end in R15, the holder in R13, and the slot goes to R14D.",
+      "description": "Offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. This 8-byte movzx loads the 16-bit slot at +0xD8 from a planned 0xE0-byte record into R9D before one call to Inventory::ApplyPlannedItem (260). The record is in RDI on 2976 and RBX on the later builds; R14 is the holder and RSI the end of the record range. The following instructions pass the record in R8, a local status output in RDX and the holder in RCX, then advance to the next record. A mid hook here observes one planned placement before its call, not a completed inventory transaction; R9 is overwritten by the instruction. The enclosing server inventory phase, ownership and safe calling thread remain unestablished. See docs/research/INVENTORY_DYE.md. It is inside ServerInventoryActorComponent::Slot13 (ID 818), slot 13 of the primary pa::ServerInventoryActorComponent RTTI vtable. On 1.0.0.3663 the record is in RDI again and the holder in R15 (checked offline). Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840, inside ID 818 (0x2F86330): the record is in RSI, the end in R15, the holder in R13, and the slot goes to R14D. On 1.0.0.3999 moved to 0x2FA39E0 (Slot13+0xBF0, was +0xBE0); identical registers (r14d, rsi+0xd8, rsi+8, rbp+0x2f8).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "44 0F B7 B6 D8 00 00 00 45 33 C9 44 0F B7 46 08",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: loop read instruction inside ServerInventoryActorComponent::Slot13+0xBF0"
+        },
         {
           "pattern": "44 0F B7 8F D8 00 00 00 4C 8B C7 48 8D 55 ?? 49 8B CF E8 ?? ?? ?? ?? 48 81 C7 E0 00 00 00",
           "source": "Codex proposal (pass 3), 1.0.0.3663, checked by disassembly (same operation; see the patch-day evidence)"
@@ -1155,7 +1187,7 @@
         }
       ],
       "game_code": {
-        "signature": 4,
+        "signature": 5,
         "how": "In ServerInventoryActorComponent slot 13, this movzx takes the planned slot from [RDI+0xD8] into R9D on both images. The next instructions pass RDI in R8, local status storage in RDX and R15 in RCX to the placement helper, then advance the 0xE0-byte record.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1229,9 +1261,13 @@
       "id": 1264,
       "name": "InventoryInfo::AcceptsItem_FirstCategoryCountCheck",
       "kind": "code",
-      "description": "Four-byte cmp dword [rsi+0x20], 0 in AcceptsItem. RSI is the InventoryInfo definition row and RDI points to the item's u16 row. This tests the first category-list count; if nonzero the following branch enters list processing, while a zero count leads to a separate check of the second list count at +0x30. The earlier inventory-key check and subsequent list tests also affect acceptance, so this one comparison is not a general accept-any-item switch. A mid hook can observe this point; no safe override or calling context is established. Checked offline on 3392/3424/3446/3460/3462/3479; no matching 2976 site was established and no in-game validation was done. On 1.0.0.3840 the zero-count branch compares the second count with an obfuscated constant instead of a plain cmp [rsi+0x30],0.",
+      "description": "Four-byte cmp dword [rsi+0x20], 0 in AcceptsItem. RSI is the InventoryInfo definition row and RDI points to the item's u16 row. This tests the first category-list count; if nonzero the following branch enters list processing, while a zero count leads to a separate check of the second list count at +0x30. The earlier inventory-key check and subsequent list tests also affect acceptance, so this one comparison is not a general accept-any-item switch. A mid hook can observe this point; no safe override or calling context is established. Checked offline on 3392/3424/3446/3460/3462/3479; no matching 2976 site was established and no in-game validation was done. On 1.0.0.3840 the zero-count branch compares the second count with an obfuscated constant instead of a plain cmp [rsi+0x30],0. On 1.0.0.3999 moved to 0xB9BA883 (+0xF3 in function, was +0xE4); identical cmp dword ptr [rsi+0x20], 0 and branch.",
       "seen_in": "1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "83 7E 20 00 75 ?? 83 7E 30 00 0F 84",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: cmp dword ptr [rsi+0x20], 0 guard inside InventoryInfo::AcceptsItem at +0xF3"
+        },
         {
           "pattern": "66 39 06 0F 85 ?? ?? ?? ?? 66 23 2D ?? ?? ?? ?? 83 7E 20 00 75 ?? 8B 2D",
           "ops": [
@@ -1287,7 +1323,7 @@
         }
       ],
       "game_code": {
-        "signature": 5,
+        "signature": 6,
         "how": "After the InventoryInfo key gate, cmp dword ptr [RSI+0x20],0 tests the first count checked by the function. Its zero path explicitly tests the second count at +0x30 before the category-list logic.",
         "checked_builds": [
           "1.0.0.3663",

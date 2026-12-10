@@ -478,9 +478,16 @@
       "name": "GimmickDrop::HasSealDropableItem",
       "kind": "function",
       "found_by": "cdal",
-      "description": "The game's seal-drop test ConditionData_HasSealDropableItem::Evaluate calls. RCX is a gimmick's component (from [actor+0x68]+0x30); it returns AL 1 when one of its drop entries passes, else 0. It goes through the entries with the game's count and index helpers: type 0x12 is skipped, type 9 looks up a gimmick info row, type 0 an item info row and its linked gimmick row (item +0x52; 0xFFFF passes), other types pass. A gimmick row passes when its byte at +0x32F on 1.0.0.3663 (+0x31F on 1.0.0.3576) is 0 and the row it references at +0x2D8 (+0x2C8) has byte +0x1F 0. Read on both builds. The entry types, the locking it needs and the calling thread are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. 1.0.0.3840: moved to 0x2411EC0 (a jmp thunk, as before), reached by the same call in ConditionData_HasSealDropableItem::Evaluate.",
+      "description": "The game's seal-drop test ConditionData_HasSealDropableItem::Evaluate calls. RCX is a gimmick's component (from [actor+0x68]+0x30); it returns AL 1 when one of its drop entries passes, else 0. It goes through the entries with the game's count and index helpers: type 0x12 is skipped, type 9 looks up a gimmick info row, type 0 an item info row and its linked gimmick row (item +0x52; 0xFFFF passes), other types pass. A gimmick row passes when its byte at +0x32F on 1.0.0.3663 (+0x31F on 1.0.0.3576) is 0 and the row it references at +0x2D8 (+0x2C8) has byte +0x1F 0. Read on both builds. The entry types, the locking it needs and the calling thread are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. 1.0.0.3840: moved to 0x2411EC0 (a jmp thunk, as before), reached by the same call in ConditionData_HasSealDropableItem::Evaluate. On 1.0.0.3999 moved to 0x242DC50 (was 0x2411DB0 on 1.0.0.3850); E9 thunk jumps to 0xC93E690.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 44 0F B6 E0 49 8D 55 08 4D 85 ED",
+          "ops": [
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: call site to GimmickDrop::HasSealDropableItem E9 thunk at 0x242DC50"
+        },
         {
           "pattern": "rtti .?AVConditionData_HasSealDropableItem@pa@@",
           "ops": [
@@ -493,7 +500,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0xCE9A4B0 on 1.0.0.3663, 0xC8E3A10 on 1.0.0.3732). The call at +0x25 of slot 21 (+0xA8) of the RTTI-identified ConditionData_HasSealDropableItem vtable, its Evaluate, targets the stored entry, a single jmp to that body (PF-045).",
         "checked_builds": [
           "1.0.0.3663",
@@ -746,9 +753,18 @@
       "name": "CommonGimmickActorComponent::AdditionalCollectDropRate",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "An eight-byte field at component+0x1A0. The named event handler obtains the component through [[R9+0x68]+0x30], acquires its owner’s referenced lock, and copies the handler’s eight-byte configured value at +0x58 into this field. This is a component-relative offset, not an actor-relative offset. Not established: numeric scale, downstream combination rules, synchronization required outside this handler or persistence. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840: the component field is at +0x1A8.",
+      "description": "An eight-byte field at component+0x1A0. The named event handler obtains the component through [[R9+0x68]+0x30], acquires its owner’s referenced lock, and copies the handler’s eight-byte configured value at +0x58 into this field. This is a component-relative offset, not an actor-relative offset. Not established: numeric scale, downstream combination rules, synchronization required outside this handler or persistence. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840: the component field is at +0x1A8. On 1.0.0.3999 moved to offset 0x1C0 (was 0x1A8 on 1.0.0.3850).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "41 B0 01 48 8B 12 48 8D 4C 24 20 E8 ?? ?? ?? ?? 90 48 8B 47 58 48 89 83 ?? ?? 00 00 48 8B 5C 24 20 48 8B 03",
+          "ops": [
+            "add 21",
+            "expect 48 89 83 ?? ?? 00 00",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: lock-guarded store in GimmickEventHandlerData_SetAdditionalCollectDropRate at 0x27736C8"
+        },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_SetAdditionalCollectDropRate@pa@@",
           "ops": [
@@ -771,7 +787,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Event-handler vtable slot 4 (GimmickEventHandlerData_SetAdditionalCollectDropRate) loads component = [[r9+0x68]+0x30] and stores the qword read from handler+0x58 into [component+0x1A0] (mov [rbx+0x1a0],rax); same on both builds.",
         "checked_builds": [
           "1.0.0.3663",

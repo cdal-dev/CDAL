@@ -1182,7 +1182,7 @@
       "name": "ClientEquipment::SwapMessage_Send",
       "kind": "code",
       "found_by": "cdal",
-      "description": "mov ecx,<message id> in the function that sends the equipment swap message (0xB14 on 1.0.0.2976, 0x84D on 1.0.0.3392 and later). About 200 senders look the same apart from this id, so the signature follows ClientEquipment::Swap's call to its sender instead of keeping the id, which the game renumbers. On 1.0.0.3663 the instruction is still `mov ecx,<message id>` (0xC1A), found the same way. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. 1.0.0.3840: mov ecx,0xBF1 in the swap sender at 0xD74A80 (message id was 0xC1A).",
+      "description": "mov ecx,<message id> in the function that sends the equipment swap message (0xB14 on 1.0.0.2976, 0x84D on 1.0.0.3392 and later). About 200 senders look the same apart from this id, so the signature follows ClientEquipment::Swap's call to its sender instead of keeping the id, which the game renumbers. On 1.0.0.3663 the instruction is still `mov ecx,<message id>` (0xC1A), found the same way. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. 1.0.0.3840: mov ecx,0xBF1 in the swap sender at 0xD74A80 (message id was 0xC1A). On 1.0.0.3999 at 0xD951C2 (mov ecx, 0x93f, was 0xBF1); existing signatures 0 and 1 already resolve cleanly with same contract.",
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
@@ -1223,7 +1223,7 @@
       "name": "ClientEquipment::SwapMessage_Id",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "The message id of the equipment swap, 0xB14 on 2.03.02, read from the sender's code (id 104). A global u16 (0x6A7977C on 2.03.02) holds the same value but has no unique signature. On 1.0.0.3663 it is 0xC1A, read from ID 104's `mov ecx` by the same signature and its check of the bytes. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. 1.0.0.3840: swap message id is 0xBF1 (was 0xC1A).",
+      "description": "The message id of the equipment swap, 0xB14 on 2.03.02, read from the sender's code (id 104). A global u16 (0x6A7977C on 2.03.02) holds the same value but has no unique signature. On 1.0.0.3663 it is 0xC1A, read from ID 104's `mov ecx` by the same signature and its check of the bytes. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. 1.0.0.3840: swap message id is 0xBF1 (was 0xC1A). On 1.0.0.3999 equipment swap message ID changed from 0xBF1 to 0x93F; existing signatures 0 and 1 already extract 0x93F.",
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
@@ -1624,9 +1624,13 @@
       "id": 120,
       "name": "UsableItem::Initialize",
       "kind": "function",
-      "description": "Initialization step of quick slot item use.",
+      "description": "Initialization step of quick slot item use. On 1.0.0.3999 moved to 0x23DD3D0 (was 0x23C18B0 on 1.0.0.3850); conditional guard added before writing 0xFFFF to [rcx+0xc8] and existing sig[1] also resolves.",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? B8 FF FF 00 00 48 8B D9 66 39 81 C8 00 00 00",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: direct entry prologue of UsableItem::Initialize at 0x23DD3D0"
+        },
         {
           "pattern": "48 89 5C 24 08 57 48 83 EC 20 48 8B D9 33 FF B8 FF FF 00 00",
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976); the address matches one a mod pins and checks in game on that build"
@@ -1660,7 +1664,7 @@
         ]
       },
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The quick-slot assignment routine calls this initializer on a newly constructed temporary before searching for the destination slot. It marks the temporary’s +0xC8 and +0xCA keys invalid, clears the other reserve-slot fields, and resets the base item.",
         "checked_builds": [
           "1.0.0.3663",

@@ -334,9 +334,13 @@
       "name": "ClientActorManager::PopulateActorComponents",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. ClientActorManager primary RTTI slot 7 is 0x9936A0. Its R8B-dependent branches invoke status/equipment population and other component constructors. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation.",
+      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. ClientActorManager primary RTTI slot 7 is 0x9936A0. Its R8B-dependent branches invoke status/equipment population and other component constructors. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.3999 moved to 0xA1E400 (was 0xA03210 on 1.0.0.3850); identical prologue, R8B==1 branch, and TLS guard.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 30 48 8B F2 41 80 F8 01 0F 85 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B D6 E8 ?? ?? ?? ?? E8 ?? ?? ?? ?? 41 BE 0E 02 00 00 65 48 8B 04 25 58 00 00 00 4C 8B 38 BA 10 00 00 00 B9 20 00 00 00 43 80 3C 3E 00 74 07 E8 ?? ?? ?? ?? EB 05 E8 ?? ?? ?? ?? 48 8B F8 48 85 C0 75 1B E8 ?? ?? ?? ??",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: masked prologue and TLS-guarded setup of ClientActorManager::PopulateActorComponents"
+        },
         {
           "pattern": "rtti .?AVClientActorManager@pa@@",
           "ops": [
@@ -357,7 +361,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "ClientActorManager slot 7 branches on R8B, calls the status and equipment population helpers, and constructs and installs additional components such as CommonChildContainerActorComponent.",
         "checked_builds": [
           "1.0.0.3663",
@@ -755,9 +759,19 @@
       "name": "QuestInfoManager::LoadIndex",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Offline research map from the deeper system review of 1.0.0.3479, updated through 1.0.0.3850. QuestInfoManager RTTI slot 4 (+0x20). Before 1.0.0.3663: allocated +0x58/+0x60 arrays and inserted map entries. On 1.0.0.3663: still slot 4 (+0x20), added u32 count at +0x28 per row with 0x18-byte directory entries at +0x20. On 1.0.0.3840 and 1.0.0.3850 (verified against 0x269A8B0 and helper 0x269B600 on 1.0.0.3850): class has 13 slots (PF-074); LoadIndex at slot 4 reads \"questinfo\" via [rcx+0x10] and calls 0x269B600(manager+0x18, ...) to populate 0x30-byte directory entries at +0x18 (count at +0x20, row ptr entry +0x20). Address-only: no prototype, owner, lifetime, calling thread or safe use is established.",
+      "description": "Offline research map from the deeper system review of 1.0.0.3479, updated through 1.0.0.3850. QuestInfoManager RTTI slot 4 (+0x20). Before 1.0.0.3663: allocated +0x58/+0x60 arrays and inserted map entries. On 1.0.0.3663: still slot 4 (+0x20), added u32 count at +0x28 per row with 0x18-byte directory entries at +0x20. On 1.0.0.3840 and 1.0.0.3850 (verified against 0x269A8B0 and helper 0x269B600 on 1.0.0.3850): class has 13 slots (PF-074); LoadIndex at slot 4 reads \"questinfo\" via [rcx+0x10] and calls 0x269B600(manager+0x18, ...) to populate 0x30-byte directory entries at +0x18 (count at +0x20, row ptr entry +0x20). Address-only: no prototype, owner, lifetime, calling thread or safe use is established. On 1.0.0.3999 moved to 0x26B8990 (slot 4 of vtable 0x5F563F0); still loads \"questinfo\" via [rcx+0x10].",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 31 C0 48 89 83 80 00 00 00 89 83 88 00 00 00 C7 83 8C 00 00 00 FF FF FF FF 48 89 83 90 00 00 00 48 89 83 98 00 00 00 48 89 83 A0 00 00 00 89 83 A8 00 00 00 C7 83 AC 00 00 00 FF FF FF FF 48 89 83 B0 00 00 00 48 89 83 B8 00 00 00 48 89 83 C0 00 00 00 89 83 C8 00 00 00 48 C7 83 CC 00 00 00 FF FF FF FF 48 89 83 D8 00 00 00 48 89 83 E0 00 00 00 89 83 E8 00 00 00 C7 83 EC 00 00 00 FF FF FF FF 48 89 83 F0 00 00 00 48 89 83 F8 00 00 00 48 89 D8 48 83 C4 20 5B C3",
+          "ops": [
+            "add 0x13",
+            "rip 3 7",
+            "ptr 0x20",
+            "expect 48 89 5C 24"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: QuestInfoManager constructor vtable store slot 4 (+0x20)"
+        },
         {
           "pattern": "rtti .?AVQuestInfoManager@pa@@",
           "ops": [
@@ -784,7 +798,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "QuestInfoManager slot 4 references the literal questinfo, reads entries through a deserializer and updates the row count at this+0x28 in the per-row loop.",
         "checked_builds": [
           "1.0.0.3663",

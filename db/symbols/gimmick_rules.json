@@ -40,7 +40,7 @@
       "name": "ClientGimmickActorComponent::HasAttachableGimmick",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX = client gimmick component; returns AL boolean. Under its owner’s read lock, tests byte +0x51 of the subobject at component+0x440 on 3663 / +0x438 on 3576. If clear, copies the component’s 0x18-byte records at +0x218/count +0x220, resolves each actor key at record+0x0C, and tests that actor’s corresponding subobject flag under its read lock. Returns true for the first positive flag, otherwise false. Not established: the subobject’s complete type, flag producer, thread, lifetime or permission to initiate attachment. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 it moved from slot 218 to slot 220 (+0x6E0) of ClientGimmickActorComponent.",
+      "description": "RCX = client gimmick component; returns AL boolean. Under its owner’s read lock, tests byte +0x51 of the subobject at component+0x440 on 3663 / +0x438 on 3576. If clear, copies the component’s 0x18-byte records at +0x218/count +0x220, resolves each actor key at record+0x0C, and tests that actor’s corresponding subobject flag under its read lock. Returns true for the first positive flag, otherwise false. Not established: the subobject’s complete type, flag producer, thread, lifetime or permission to initiate attachment. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 it moved from slot 218 to slot 220 (+0x6E0) of ClientGimmickActorComponent. On 1.0.0.3999 moved to 0xA64D30 (was 0xA49D00 on 1.0.0.3850); subobject pointer shifted from [rbx+0x468] to [rbx+0x4A8] and existing sig[3] also resolves.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -252,9 +252,13 @@
       "name": "GimmickEventHandlerData_ChangeBreakingHeight::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Reads float H+0x58, multiplies it by 19.6f, and for a nonnegative product computes its square root. Passes the resulting float in XMM1 to C’s virtual +0x2B0, then writes zero to O. Negative products take a separate helper path before forwarding its result. The observed conversion is consistent with a height-to-speed threshold, but that physical interpretation is not proven. Not established: physical units, negative-input helper semantics, final threshold storage/consumer, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Reads float H+0x58, multiplies it by 19.6f, and for a nonnegative product computes its square root. Passes the resulting float in XMM1 to C’s virtual +0x2B0, then writes zero to O. Negative products take a separate helper path before forwarding its result. The observed conversion is consistent with a height-to-speed threshold, but that physical interpretation is not proven. Not established: physical units, negative-input helper semantics, final threshold storage/consumer, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0x2768190 (was 0x27490D0 on 1.0.0.3850); target gimmick component virtual slot shifted +0x2B0 -> +0x2C8 while existing sig[2] also resolves.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? 49 8B 41 68 48 8B DA",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: prologue of GimmickEventHandlerData_ChangeBreakingHeight::Execute at 0x2768190"
+        },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_ChangeBreakingHeight@pa@@",
           "ops": [
@@ -278,7 +282,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_ChangeBreakingHeight; C=[[r9+0x68]+0x30]; float [rcx+0x58]*constant, sqrt for nonnegative, xmm1 passed to C virtual +0x2B0, writes 0 to result.",
         "checked_builds": [
           "1.0.0.3663",
@@ -292,9 +296,16 @@
       "name": "GimmickEventHandlerData_ChangeBreakingHeight::ThresholdReady",
       "kind": "code",
       "found_by": "cdal",
-      "description": "Hook site at mov rax,[rdi], after threshold computation and before dispatch. XMM0.low32 contains the computed float; for ordinary nonnegative input it is sqrt(19.6f × handler_float_0x58). RDI=resolved target’s gimmick component; RBX=result storage. The next instructions set RCX=RDI, copy XMM0 to XMM1, and call component virtual +0x2B0. RCX should not be treated as a preserved handler pointer at this point. Not established: physical units, valid range, negative/NaN handling, thread, lifetime, and the complete downstream breaking rule. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "Hook site at mov rax,[rdi], after threshold computation and before dispatch. XMM0.low32 contains the computed float; for ordinary nonnegative input it is sqrt(19.6f × handler_float_0x58). RDI=resolved target’s gimmick component; RBX=result storage. The next instructions set RCX=RDI, copy XMM0 to XMM1, and call component virtual +0x2B0. RCX should not be treated as a preserved handler pointer at this point. Not established: physical units, valid range, negative/NaN handling, thread, lifetime, and the complete downstream breaking rule. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0x27681C7 (was 0x2749107 on 1.0.0.3850); join registers (XMM0, RDI, RBX) are unchanged while target component vslot shifted +0x2B0 -> +0x2C8.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "77 06 C5 FA 51 C0 EB 05 E8 ?? ?? ?? ?? 48 8B 07 48 8B CF C5 F8 28 C8 FF 90 ?? 02 00 00",
+          "ops": [
+            "add 13"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: mov rax, [rdi] join point before virtual dispatch in ChangeBreakingHeight::Execute"
+        },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_ChangeBreakingHeight@pa@@",
           "ops": [
@@ -310,7 +321,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Instruction in ChangeBreakingHeight::Execute (slot 4) at function+0x37: mov rax,[rdi] where the sqrt result and the negative-path helper result join; next sets RCX=RDI, XMM1=XMM0 and calls [rax+0x2B0].",
         "checked_builds": [
           "1.0.0.3663",
@@ -639,7 +650,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_RecoverEquipItemCoolTime; C=[[r9+0x68]+0x30]; C virtual +0x180 interface, its virtual +0x168 with RDX=result, R8=handler.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_RecoverEquipItemCoolTime; C=[[r9+0x68]+0x30]; C virtual +0x180 interface, its virtual +0x168 with RDX=result, R8=handler.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3686,
@@ -741,7 +760,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_SetHousingVisible; C=[[r9+0x68]+0x30]; C virtual +0x2A8 with RDX=event, R8=handler; writes 0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_SetHousingVisible; C=[[r9+0x68]+0x30]; C virtual +0x2A8 with RDX=event, R8=handler; writes 0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3689,

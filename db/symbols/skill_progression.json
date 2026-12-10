@@ -221,7 +221,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Primary RTTI vtable slot 2 (+0x10) dispatches TrocTrResetSkillsIfPossibleReq on both builds. It decodes the one-byte category under a native scope, forwards it by pointer to the actor handler, and performs scope and packet cleanup.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Primary RTTI vtable slot 2 (+0x10) dispatches TrocTrResetSkillsIfPossibleReq on both builds. It decodes the one-byte category under a native scope, forwards it by pointer to the actor handler, and performs scope and packet cleanup.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 746,
@@ -257,7 +265,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Primary RTTI vtable slot 2 (+0x10) dispatches TrocTrLearnSkillReq on both builds. It decodes request fields, forwards their addresses and actor context to the learn-skill handler, and restores the scope and packet state.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Primary RTTI vtable slot 2 (+0x10) dispatches TrocTrLearnSkillReq on both builds. It decodes request fields, forwards their addresses and actor context to the learn-skill handler, and restores the scope and packet state.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 747,
@@ -715,9 +731,13 @@
       "name": "KnowledgeComponent::LearnStyleRead",
       "kind": "code",
       "found_by": "cdal",
-      "description": "Instruction movzx eax,byte ptr [rdx+0x44]. Before execution, RDX points to the current 0x58-byte KnowledgeLearnableData record and R8 points one past the collection. The owning knowledge component is in RBX on 3663 and RDI on 3576. After execution EAX contains the zero-extended style byte; following instructions test original values 1, 2 and 5. Not established: enum names, thread, record lifetime outside the call or safe mutation of the loop state. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "Instruction movzx eax,byte ptr [rdx+0x44]. Before execution, RDX points to the current 0x58-byte KnowledgeLearnableData record and R8 points one past the collection. The owning knowledge component is in RBX on 3663 and RDI on 3576. After execution EAX contains the zero-extended style byte; following instructions test original values 1, 2 and 5. Not established: enum names, thread, record lifetime outside the call or safe mutation of the loop state. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0x24725C0 (+0x60 in 0x2472560, was 0x2455790); identical loop and style checks (1, 2, 5).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "0F B6 42 44 83 E8 01 74 ?? 83 E8 01",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: movzx eax, byte ptr [rdx+0x44] loop head at +0x60 inside KnowledgeComponent helper"
+        },
         {
           "pattern": "rtti .?AVCommonKnowledgeActorComponent@pa@@",
           "ops": [
@@ -739,7 +759,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): movzx eax,byte [rdx+0x44] at the loop head of the first-level function, followed by sub eax,1 / sub eax,1 / cmp eax,3 tests.",
         "checked_builds": [
           "1.0.0.3663",

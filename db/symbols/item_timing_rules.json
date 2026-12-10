@@ -4,7 +4,7 @@
       "id": 1543,
       "name": "ItemInfo::ChargeLimits",
       "kind": "offset",
-      "description": "Byte offset of the first of three consecutive u32 values read from an ItemInfo row by ItemTiming::InitializeFromItem (1046). The indexed load at 1046 uses R10 for the definition row and RAX for the 0..2 selector, reading row+0x330+4*selector on 2976 or row+0x80+4*selector on 3392/3424/3446/3460/3462/3479, then storing the selected dword into timing state+4. The gameplay meaning and units are not established by that load. This is a borrowed definition with no ownership or atomic mutation contract. Offline evidence only; no in-game validation. See bsx/lua/recipes/r3-stacks.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. ItemInfo charge limits stay at row+0x80+4*selector; the function moved to 0x275BC00 (mov eax,[r8+rax*4+0x80]).",
+      "description": "Byte offset of the first of three consecutive u32 values read from an ItemInfo row by ItemTiming::InitializeFromItem (1046). The indexed load at 1046 uses R10 for the definition row and RAX for the 0..2 selector, reading row+0x330+4*selector on 2976 or row+0x80+4*selector on 3392/3424/3446/3460/3462/3479, then storing the selected dword into timing state+4. The gameplay meaning and units are not established by that load. This is a borrowed definition with no ownership or atomic mutation contract. Offline evidence only; no in-game validation. See bsx/lua/recipes/r3-stacks.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. ItemInfo charge limits stay at row+0x80+4*selector; the function moved to 0x275BC00 (mov eax,[r8+rax*4+0x80]). On 1.0.0.3999 moved to offset 0x84 (was 0x80 on 1.0.0.3850); existing signature already resolves.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -56,7 +56,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 5, "how": "On 3663/3732 the initializer at 0x266E760/0x2670C10 bounds the selector to 0..2, loads the dword at [R10+RAX*4+0x80] from the ItemInfo lookup result, and stores it at [RBX+4]. The ItemInfo reader reads three 4-byte entries beginning at row+0x80 and names _maxChargedUseableCount on failure.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 5,
+        "how": "On 3663/3732 the initializer at 0x266E760/0x2670C10 bounds the selector to 0..2, loads the dword at [R10+RAX*4+0x80] from the ItemInfo lookup result, and stores it at [RBX+4]. The ItemInfo reader reads three 4-byte entries beginning at row+0x80 and names _maxChargedUseableCount on failure.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1544,
@@ -117,7 +125,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the _cooltime read before ItemInfo's failure message, on 1.0.0.3732 and 1.0.0.3840"
         }
       ],
-      "game_code": {"signature": 4, "how": "The ItemInfo reader passes the row field to the reader (lea rdx, [reg+N]) just before the failure message that names _cooltime; the signature starts from that message's one use.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "The ItemInfo reader passes the row field to the reader (lea rdx, [reg+N]) just before the failure message that names _cooltime; the signature starts from that message's one use.",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

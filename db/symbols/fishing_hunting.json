@@ -406,9 +406,13 @@
       "name": "TrocTrKillExceededFishInPondRepeatTimer::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Native transaction/timer callback with RDX pointing to writable u32 output status; returns that pointer in RAX. If its global counter is positive, decrements it and returns status zero. Otherwise sets the counter to 10, invokes the worker, copies its status, then resets the counter to zero. The observed constant 10 is not established as a duration. Not established: scheduling interval, exact meaning of the counter, complete removal semantics, execution thread and safe external invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "Native transaction/timer callback with RDX pointing to writable u32 output status; returns that pointer in RAX. If its global counter is positive, decrements it and returns status zero. Otherwise sets the counter to 10, invokes the worker, copies its status, then resets the counter to zero. The observed constant 10 is not established as a duration. Not established: scheduling interval, exact meaning of the counter, complete removal semantics, execution thread and safe external invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0x30AD6C0 with identical counter=10 logic and worker call.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 8B 05 ?? ?? ?? ?? 48 8B DA 85 C0 7E 17 FF C8 C7 02 00 00 00 00 89 05 ?? ?? ?? ?? 48 8B C2 48 83 C4 20 5B C3 48 8D 54 24 48 C7 05 ?? ?? ?? ?? 0A 00 00 00 E8 22 00 00 00 8B 44 24 48 89 03 48 8B C3 C7 05 ?? ?? ?? ?? 00 00 00 00 48 83 C4 20 5B C3 ?? ?? ?? ?? ?? ?? ?? ?? ?? 48 89 5C 24 08 48 89 6C 24 10 4C 89 44 24 18 56 57 41 56 B8 40 00 01 00 E8 ?? ?? ?? ?? 48 2B E0 4C 8B F2 48 8D 44 24 40 48 89 44 24 30 C7 44 24 38 00 00 00 00 C7 44 24 3C 00 08 00 00 48 8D 44 24 30 48 89 44 24 20 48 C7 44 24 28 00 00 00 00 48 8D 54 24 20 48 8B 0D ?? ?? ?? ?? 48 8B 09 E8 ?? ?? ?? ?? 48 8B 7C 24 30 8B 6C 24 38 48 C1 E5 05 48 03 EF 48 3B FD 74 7D",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: full Execute body plus contiguous worker preamble"
+        },
         {
           "pattern": "rtti .?AVTrocTrKillExceededFishInPondRepeatTimer@pa@@",
           "ops": [
@@ -419,7 +423,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrKillExceededFishInPondRepeatTimer vtable: if global counter >0, decrement and write status 0; else set counter 10, call worker, copy status, reset counter to 0; returns rdx.",
         "checked_builds": [
           "1.0.0.3663",

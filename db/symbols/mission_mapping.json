@@ -4,9 +4,13 @@
       "id": 1336,
       "name": "Mission::CollectControlledRows",
       "kind": "function",
-      "description": "Appends 16-bit values used as MissionInfo rows to a native vector supplied in RDX. On 2976 and 3479, it obtains a controlled-actor scope from WorldSystem, takes a native actor scope, copies 32-bit entries from the actor component at [[actor+0x68]+0x168], maps them through a native lookup and appends the resulting words; an absent mapping appends 0xFFFF. The component's source vector is at +0x120/+0x128 on 2976 and +0x158/+0x160 on 3479. Native callers subsequently look up the returned words in MissionInfo. The exact mission-state meaning, complete calling convention, ownership and calling thread are not established; this is not an equipment-effect refresh. Trinity's non-unique refresh pattern also matches this function, and its scanner can select it first. Unique signatures resolve on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. See docs/research/TRINITY_PATTERN_REVIEW.md. Used by XeTrinityz/Trinity (byte pattern; from CDAL's research records, commit 90cd57f1).",
+      "description": "Appends 16-bit values used as MissionInfo rows to a native vector supplied in RDX. On 2976 and 3479, it obtains a controlled-actor scope from WorldSystem, takes a native actor scope, copies 32-bit entries from the actor component at [[actor+0x68]+0x168], maps them through a native lookup and appends the resulting words; an absent mapping appends 0xFFFF. The component's source vector is at +0x120/+0x128 on 2976 and +0x158/+0x160 on 3479. Native callers subsequently look up the returned words in MissionInfo. The exact mission-state meaning, complete calling convention, ownership and calling thread are not established; this is not an equipment-effect refresh. Trinity's non-unique refresh pattern also matches this function, and its scanner can select it first. Unique signatures resolve on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. See docs/research/TRINITY_PATTERN_REVIEW.md. Used by XeTrinityz/Trinity (byte pattern; from CDAL's research records, commit 90cd57f1). On 1.0.0.3999 moved to 0x7A7D40 (was 0x78CF00 on 1.0.0.3850); identical prologue and arguments.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 54 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC ?? 4C 8B FA 45 33 ED",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique prologue of Mission::CollectControlledRows at 0x7A7D40"
+        },
         {
           "pattern": "48 89 5C 24 18 48 89 54 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60 4C 8B F2 45 33 ED 48 8D 55 D8 48 8B 0D ?? ?? ?? ?? 48 8B 49 30",
           "ops": [],
@@ -27,7 +31,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "On both builds the function enters a native actor scope, copies 32-bit entries from the vector at +0x158/+0x160 of [[actor+0x68]+0x168], and appends each mapped 16-bit row or 0xFFFF on a miss to the vector passed in RDX. Slot 136 (+0x440) of pa::uiCommonScript::UIGamePlayControlRootChallengeQuest2 reaches the function through two direct calls, and the intermediate caller passes the output words to a row accessor whose load path names \"MissionInfo\".", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "On both builds the function enters a native actor scope, copies 32-bit entries from the vector at +0x158/+0x160 of [[actor+0x68]+0x168], and appends each mapped 16-bit row or 0xFFFF on a miss to the vector passed in RDX. Slot 136 (+0x440) of pa::uiCommonScript::UIGamePlayControlRootChallengeQuest2 reaches the function through two direct calls, and the intermediate caller passes the output words to a row accessor whose load path names \"MissionInfo\".",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

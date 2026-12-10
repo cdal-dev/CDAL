@@ -153,15 +153,30 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 6, "how": "Slot 2 of pa::FieldLevelNameTableInfoManager stores RCX directly in this RIP-relative qword on both builds. GetByRow dereferences the same slot once, reads the count at manager+0x28 and the entry array at manager+0x20, and sends cache misses to the loader that references \"FieldLevelNameTableInfo\".", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 6,
+        "how": "Slot 2 of pa::FieldLevelNameTableInfoManager stores RCX directly in this RIP-relative qword on both builds. GetByRow dereferences the same slot once, reads the count at manager+0x28 and the entry array at manager+0x20, and sends cache misses to the loader that references \"FieldLevelNameTableInfo\".",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1226,
       "name": "ItemGroupInfo::sInstance",
       "kind": "data",
-      "description": "Address of the global pointer slot for the ItemGroupInfo definition manager; dereference once. Before 1.0.0.3663: bounded ordinal against manager+0x08, row array at +0x58. On 1.0.0.3663: u32 row count at +0x28, 0x18-byte entries at +0x20 (row ptr entry +0x08). On 1.0.0.3840 and 1.0.0.3850 (verified against caller 0x401190 on 1.0.0.3850): manager count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr at entry +0x20), and keyed hash lookup fields are at +0x48/+0x4C/+0x58/+0x60. Cache misses can enter native loading, and the manager is shared across players; initialization, row lifetime, synchronization and safe calling context are not established.",
+      "description": "Address of the global pointer slot for the ItemGroupInfo definition manager; dereference once. Before 1.0.0.3663: bounded ordinal against manager+0x08, row array at +0x58. On 1.0.0.3663: u32 row count at +0x28, 0x18-byte entries at +0x20 (row ptr entry +0x08). On 1.0.0.3840 and 1.0.0.3850 (verified against caller 0x401190 on 1.0.0.3850): manager count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr at entry +0x20), and keyed hash lookup fields are at +0x48/+0x4C/+0x58/+0x60. Cache misses can enter native loading, and the manager is shared across players; initialization, row lifetime, synchronization and safe calling context are not established. On 1.0.0.3999 moved to 0x70A70A8.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 44 8B 42 50 45 85 C0",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: rip-relative global pointer load of ItemGroupInfo::sInstance"
+        },
         {
           "pattern": "rtti .?AVItemGroupInfoManager@pa@@",
           "ops": [
@@ -199,7 +214,7 @@
         }
       ],
       "game_code": {
-        "signature": 3,
+        "signature": 4,
         "how": "Slot 2 of pa::ItemGroupInfoManager stores RCX directly in this RIP-relative qword on both builds. The ordinal lookup called by slot 8 takes a u16 through RCX, loads the same manager pointer once, bounds the ordinal at manager+0x28, reads the row at entry+0x08 from the 0x18-byte entries at manager+0x20, and calls the loader that references \"ItemGroupInfo\" on a cache miss.",
         "checked_builds": [
           "1.0.0.3663",

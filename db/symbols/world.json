@@ -134,7 +134,7 @@
       "id": 5,
       "name": "Map::ApplyWaypoint_Write",
       "kind": "code",
-      "description": "Fast travel applies a waypoint: copies the source waypoint's position into the destination. On 1.01.03: movsd [r14+D8],xmm0 with r14 = destination entity (+0xD8 XY double, +0xE0 Z), r15 = source. On 2.03.02: vmovsd [rdi+E0],xmm0 with rdi = destination, r15 = source, whose +0x1C holds three floats (X, Y, Z). On 1.0.0.3392 and 1.0.0.3424: vmovsd [r14+E0],xmm0 with r14 = destination and rsi = source (same +0x1C). Waypoint copy now uses r15 as destination (vmovsd [r15+0xE0],xmm0, source rsi+0x1C); hook address moved to 0x106E47B on 1.0.0.3840.",
+      "description": "Fast travel applies a waypoint: copies the source waypoint's position into the destination. On 1.01.03: movsd [r14+D8],xmm0 with r14 = destination entity (+0xD8 XY double, +0xE0 Z), r15 = source. On 2.03.02: vmovsd [rdi+E0],xmm0 with rdi = destination, r15 = source, whose +0x1C holds three floats (X, Y, Z). On 1.0.0.3392 and 1.0.0.3424: vmovsd [r14+E0],xmm0 with r14 = destination and rsi = source (same +0x1C). Waypoint copy now uses r15 as destination (vmovsd [r15+0xE0],xmm0, source rsi+0x1C); hook address moved to 0x106E47B on 1.0.0.3840. changed meaning on 1.0.0.3999: at 0x108BBCC the waypoint copy instruction now writes to destination r12 from source r14 (vmovsd qword ptr [r12+0xE0], xmm0), not destination r15 and source rsi",
       "seen_in": "1.01.03, 2.03.02",
       "signatures": [
         {
@@ -451,7 +451,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 2, "how": "WeatherEffectScriptComponent slot 7 calls this scalar getter. It loads climate through [[RCX+0x60]+0x20], selects climate+0x170 and conditionally attenuates the value using weather state+0x31 and +0x100.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "WeatherEffectScriptComponent slot 7 calls this scalar getter. It loads climate through [[RCX+0x60]+0x20], selects climate+0x170 and conditionally attenuates the value using weather state+0x31 and +0x100.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 142,
@@ -500,7 +508,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 2, "how": "WeatherEffectScriptComponent slot 7 calls this scalar getter. It uses the same resource and attenuation flow as rain, with the base intensity at climate+0x16C.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "WeatherEffectScriptComponent slot 7 calls this scalar getter. It uses the same resource and attenuation flow as rain, with the base intensity at climate+0x16C.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 143,
@@ -1052,7 +1068,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {"signature": 3, "how": "The body reads the requested row index through RCX, checks the manager’s +0x28 count and looks up its +0x20 array of 0x18-byte entries. The miss path reaches the LevelGimmickSceneObjectInfo named loader, and callers use the returned row’s +0x58 entries and +0x60 count.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "The body reads the requested row index through RCX, checks the manager’s +0x28 count and looks up its +0x20 array of 0x18-byte entries. The miss path reaches the LevelGimmickSceneObjectInfo named loader, and callers use the returned row’s +0x58 entries and +0x60 count.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1021,

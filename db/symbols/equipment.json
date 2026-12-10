@@ -1131,16 +1131,39 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrRepairItemAllReq; shares the receiver packet-length prologue.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrRepairItemAllReq; shares the receiver packet-length prologue.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3857,
       "name": "TrocTrRepairItemToEquipSlotAck::Receive",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the handler, RDX points to a 32-bit result, and R8 is the execution context; RAX returns the result pointer. The payload contains an actor identifier u32, equipment-slot tag u16, new endurance u16 and sequence value u32. After parsing and resolving the actor, it calls the equipment component’s acknowledgement application function. The receiver writes result 0 independently of whether that private application function changed an item. Not established: server persistence, authoritative completion, actor lifetime or execution thread. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "RCX is the handler, RDX points to a 32-bit result, and R8 is the execution context; RAX returns the result pointer. The payload contains an actor identifier u32, equipment-slot tag u16, new endurance u16 and sequence value u32. After parsing and resolving the actor, it calls the equipment component’s acknowledgement application function. The receiver writes result 0 independently of whether that private application function changed an item. Not established: server persistence, authoritative completion, actor lifetime or execution thread. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0xD96890 with identical prologue, payload parsing, and component+0x38 repair call.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 8B 49 68 8B 45 B8 89 44 24 20 44 0F B7 4D 60 44 0F B7 45 68 48 8D 55 C0 48 8B 49 38 E8 ?? ?? ?? ?? 44 89 3B",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique equip-slot repair call sequence + func_start"
+        },
+        {
+          "pattern": "48 8B 49 68 8B 45 B8 89 44 24 20 44 0F B7 4D 60 44 0F B7 45 68 48 8D 55 C0 48 8B 49 38 E8 ?? ?? ?? ?? 44 89 3B",
+          "ops": [
+            "add -0x21F",
+            "expect 48 89 5C 24 08 55 56 57"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: non-func_start fallback from equip-slot repair call"
+        },
         {
           "pattern": "rtti .?AVTrocTrRepairItemToEquipSlotAck@pa@@",
           "ops": [
@@ -1159,7 +1182,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 3,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrRepairItemToEquipSlotAck; decompiled: reads u16,u16,u32, calls 0xADB830, writes status 0.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1202,7 +1225,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrRepairItemToEquipSlotReq.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrRepairItemToEquipSlotReq.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 5691,
@@ -1272,9 +1303,24 @@
       "name": "TrocTrRepairItemToInventoryAck::Receive",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the handler, RDX points to the 32-bit receiver result, and R8 is the execution context; RAX returns the result pointer. It parses actor identifier u32, inventory key u16, inventory slot u16 and new endurance u16. After actor resolution it calls the repair component’s inventory acknowledgement application function. It then writes receiver result 0 without propagating the private function’s application result. Not established: receipt does not establish application or persistence; execution thread and actor lifetime are unverified. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "RCX is the handler, RDX points to the 32-bit receiver result, and R8 is the execution context; RAX returns the result pointer. It parses actor identifier u32, inventory key u16, inventory slot u16 and new endurance u16. After actor resolution it calls the repair component’s inventory acknowledgement application function. It then writes receiver result 0 without propagating the private function’s application result. Not established: receipt does not establish application or persistence; execution thread and actor lifetime are unverified. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0xD96C50 with identical prologue, payload parsing, and component+0xD8 repair call.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 8B 49 68 0F B7 45 60 66 89 44 24 20 44 0F B7 4D 68 44 0F B7 45 B8 48 8D 55 B8 48 8B 89 D8 00 00 00 E8 ?? ?? ?? ?? 44 89 3B",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique inventory repair call sequence + func_start"
+        },
+        {
+          "pattern": "48 8B 49 68 0F B7 45 60 66 89 44 24 20 44 0F B7 4D 68 44 0F B7 45 B8 48 8D 55 B8 48 8B 89 D8 00 00 00 E8 ?? ?? ?? ?? 44 89 3B",
+          "ops": [
+            "add -0x21F",
+            "expect 48 89 5C 24 08 55 56 57"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: non-func_start fallback from inventory repair call"
+        },
         {
           "pattern": "rtti .?AVTrocTrRepairItemToInventoryAck@pa@@",
           "ops": [
@@ -1293,7 +1339,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 3,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of TrocTrRepairItemToInventoryAck; calls 0xB516C0.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1667,9 +1713,13 @@
       "name": "ServerChangeEquipItemEnduranceBuffProcessor::ApplyChange",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the processor; RDX a 32-bit status pointer; R9 the optional buff record; actor is the sixth argument at entry [RSP+0x30]. R8 and the fifth argument are unused here. Returns the status pointer. For type 0x5A, finds an equipment slot from definition name/occurrence fields, checks item eligibility, calculates target endurance from maximum endurance and field +0x98, then sends target-current to the durability-change path. Zero also covers no-op cases. Not established: displayed rate units, complete eligibility-flag meaning, thread and successful downstream application for every zero result. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "RCX is the processor; RDX a 32-bit status pointer; R9 the optional buff record; actor is the sixth argument at entry [RSP+0x30]. R8 and the fifth argument are unused here. Returns the status pointer. For type 0x5A, finds an equipment slot from definition name/occurrence fields, checks item eligibility, calculates target endurance from maximum endurance and field +0x98, then sends target-current to the durability-change path. Zero also covers no-op cases. Not established: displayed rate units, complete eligibility-flag meaning, thread and successful downstream application for every zero result. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0x2F2C0F0 (was 0x2F0D290 on 1.0.0.3850); identical prologue and 0x5A buff check.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 41 54 41 56 41 57 48 83 EC ?? 48 8B FA 45 33 E4",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique prologue of ServerChangeEquipItemEnduranceBuffProcessor::ApplyChange at 0x2F2C0F0"
+        },
         {
           "pattern": "rtti .?AVServerChangeEquipItemEnduranceBuffProcessor@pa@@",
           "ops": [
@@ -1688,7 +1738,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of ServerChangeEquipItemEnduranceBuffProcessor vtable; checks buff type byte 0x5A, reads actor at [rsp+0xb8] (6th arg), name/occurrence fields +0x90/+0x94 to find equip slot.",
         "checked_builds": [
           "1.0.0.3663",

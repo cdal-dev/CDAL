@@ -87,7 +87,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the _statusGroupInfo read before CharacterInfo's failure message, on 1.0.0.3732 and 1.0.0.3840"
         }
       ],
-      "game_code": {"signature": 3, "how": "The CharacterInfo reader passes the row field to the reader (lea rdx, [reg+N]) just before the failure message that names _statusGroupInfo; the signature starts from that message's one use.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "The CharacterInfo reader passes the row field to the reader (lea rdx, [reg+N]) just before the failure message that names _statusGroupInfo; the signature starts from that message's one use.",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3159,
@@ -260,7 +268,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {"signature": 4, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched StatusComponent::GetStatEntry and followed the call at +44 into StatusGroupInfo::GetByRow (0x725720 / 0x725390), resolving its RIP-relative table load at +8 to 0x7254000 (3732) / 0x724DE20 (3663).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched StatusComponent::GetStatEntry and followed the call at +44 into StatusGroupInfo::GetByRow (0x725720 / 0x725390), resolving its RIP-relative table load at +8 to 0x7254000 (3732) / 0x724DE20 (3663).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3162,
@@ -377,9 +393,13 @@
       "id": 3165,
       "name": "DefinitionKeyResolver::NameCallback",
       "kind": "function",
-      "description": "Body of a native callback registered with the game's string-to-key resolver. RCX registry object, RDX writable u32* result, R8 narrow input string. If *RDX is zero, copies and lowercases a non-empty input, hashes it with Hash::Bytes32 (1020), searches the registry hash map and writes matched dword +0x10 (bucket record's resolved key) to *RDX. Checked by Claude: each signature resolves once on every listed build. No in-game validation. Hash bucket lookup offsets moved down with manager changes: +0x38/+0x3C (+0x48/+0x50 buckets) before 1.0.0.3663, +0x30/+0x34 (+0x40/+0x48) on 1.0.0.3663, and +0x28/+0x2C (count at +0x2C, map base at +0x28 passed to lookup helper 0x413F50) on 1.0.0.3840 and 1.0.0.3850 (0x17BDF10).",
+      "description": "Body of a native callback registered with the game's string-to-key resolver. RCX registry object, RDX writable u32* result, R8 narrow input string. If *RDX is zero, copies and lowercases a non-empty input, hashes it with Hash::Bytes32 (1020), searches the registry hash map and writes matched dword +0x10 (bucket record's resolved key) to *RDX. Checked by Claude: each signature resolves once on every listed build. No in-game validation. Hash bucket lookup offsets moved down with manager changes: +0x38/+0x3C (+0x48/+0x50 buckets) before 1.0.0.3663, +0x30/+0x34 (+0x40/+0x48) on 1.0.0.3663, and +0x28/+0x2C (count at +0x2C, map base at +0x28 passed to lookup helper 0x413F50) on 1.0.0.3840 and 1.0.0.3850 (0x17BDF10). On 1.0.0.3999 moved to 0x17DFEE0 (was 0x17BDF10 on 1.0.0.3850); existing sig[2] also resolves cleanly.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 83 EC ?? 49 8B F8 4C 8B E2 4C 8B E9 83 3A 00 0F 85",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique prologue of DefinitionKeyResolver::NameCallback at 0x17DFEE0"
+        },
         {
           "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 20 49 8B F0 4C 8B E2 4C 8B E9 83 3A 00 0F 85 ?? ?? ?? ??",
           "ops": [],
@@ -396,7 +416,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched the 52-byte prologue of the u32-result name-to-key resolver callback (verified by the `[rdx+8]` dword copy to `[r12]` at +0x1BE..+0x1C0 and registry offsets +0x30/+0x34/+0x40/+0x48). Unique 1-of-1 match on both builds.",
         "checked_builds": [
           "1.0.0.3663",

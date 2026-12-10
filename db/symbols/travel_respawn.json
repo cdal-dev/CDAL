@@ -26,16 +26,28 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Target of the AICondition_CheckCheckPoint vtable slot-1 stub: [RCX] is the controller, R8 the condition (byte +8, ptr +0x10, dword +0x18); reads controller +0x468 count / +0x460 array; last entry only when the byte is set, else all entries; AL 0 when a key is in the allowed array.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Target of the AICondition_CheckCheckPoint vtable slot-1 stub: [RCX] is the controller, R8 the condition (byte +8, ptr +0x10, dword +0x18); reads controller +0x468 count / +0x460 array; last entry only when the byte is set, else all entries; AL 0 when a key is in the allowed array.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3928,
       "name": "Character::IsInstantlyDeadable",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is an actor; AL is a Boolean. Returns false for actor kind byte [[actor+0x88]+1] == 1. Otherwise resolves CharacterInfo using status row +0x30. Returns true exactly when CharacterInfo u16 playerIndex at +0x94 is zero and byte characterTier at +0x56 is 0–3; other values return false. This identifies the decoded body called by the condition. Not established: tier enum labels, actor-kind enum label, lookup loading side effects, thread and safe external invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the body is the same check (actor kind byte [[actor+0x88]+1]==1 returns false) but CharacterInfo is now resolved through a native lookup keyed by the u16 at [[actor+0x68]+0x20]+0x30; playerIndex u16 is at +0x92 and characterTier byte at +0x52 (tiers 0-5 jump table).",
+      "description": "RCX is an actor; AL is a Boolean. Returns false for actor kind byte [[actor+0x88]+1] == 1. Otherwise resolves CharacterInfo using status row +0x30. Returns true exactly when CharacterInfo u16 playerIndex at +0x94 is zero and byte characterTier at +0x56 is 0–3; other values return false. This identifies the decoded body called by the condition. Not established: tier enum labels, actor-kind enum label, lookup loading side effects, thread and safe external invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the body is the same check (actor kind byte [[actor+0x88]+1]==1 returns false) but CharacterInfo is now resolved through a native lookup keyed by the u16 at [[actor+0x68]+0x20]+0x30; playerIndex u16 is at +0x92 and characterTier byte at +0x52 (tiers 0-5 jump table). On 1.0.0.3999 moved to 0xB503510 (was 0xBA85410 on 1.0.0.3850); identical actor kind, playerIndex (+0x92), and tier (+0x52) checks.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 83 EC ?? 48 8B 81 88 00 00 00 80 78 01 01",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique entry prologue of Character::IsInstantlyDeadable at 0xB503510"
+        },
         {
           "pattern": "rtti .?AVConditionData_IsInstantlyDeadable@pa@@",
           "ops": [
@@ -68,7 +80,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Target of ConditionData_IsInstantlyDeadable slot 21 stub: byte [[actor+0x88]+1]==1 gives false; row at +0x30 via [[actor+0x68]+0x20]; u16 +0x94 must be 0 and byte +0x56 goes through a 0..5 jump table.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Target of ConditionData_IsInstantlyDeadable slot 21 stub: byte [[actor+0x88]+1]==1 gives false; row at +0x30 via [[actor+0x68]+0x20]; u16 +0x94 must be 0 and byte +0x56 goes through a 0..5 jump table.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3929,
@@ -104,7 +124,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): vtable slot 2 of FieldReviveInfoManager is mov [rip+x],rcx; ret (publishes RCX into this global); slot 3 clears it.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): vtable slot 2 of FieldReviveInfoManager is mov [rip+x],rcx; ret (publishes RCX into this global); slot 3 clears it.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

@@ -855,9 +855,13 @@
       "name": "ClientChangeWeatherBuffProcessor::ApplyTransition",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Applies or removes the change-weather buff on the client (pa::ClientChangeWeatherBuffProcessor). RDX points to a 4-byte result, R8 and R9 to the old and new buff records (either may be null); RCX is not used. Each record is resolved (BuffRecord::ResolveDataEntry, ID 1150) and its data's kind byte at +8 must be 0x3B, else it writes the error 0x81CF297B. Removing calls a world system interface ([WorldSystem]+0xE0, virtual +0x168, then the returned interface's virtual +8) with the float 0; adding calls it with the float at data+0x90. It returns RDX in RAX and writes 0 on success. Same on 1.0.0.3576 and 1.0.0.3663. What the float means (it is not shown to be a weather type), the interface's type and the calling thread are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "Applies or removes the change-weather buff on the client (pa::ClientChangeWeatherBuffProcessor). RDX points to a 4-byte result, R8 and R9 to the old and new buff records (either may be null); RCX is not used. Each record is resolved (BuffRecord::ResolveDataEntry, ID 1150) and its data's kind byte at +8 must be 0x3B, else it writes the error 0x81CF297B. Removing calls a world system interface ([WorldSystem]+0xE0, virtual +0x168, then the returned interface's virtual +8) with the float 0; adding calls it with the float at data+0x90. It returns RDX in RAX and writes 0 on success. Same on 1.0.0.3576 and 1.0.0.3663. What the float means (it is not shown to be a weather type), the interface's type and the calling thread are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0xAAC370 (was 0xA90650 on 1.0.0.3850); existing sig[2] also resolves cleanly.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 49 8B F9 49 8B F0 48 8B DA 4D 85 C0",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: prologue of ClientChangeWeatherBuffProcessor::ApplyTransition at 0xAAC370"
+        },
         {
           "pattern": "rtti .?AVClientChangeWeatherBuffProcessor@pa@@",
           "ops": [
@@ -881,7 +885,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ClientChangeWeatherBuffProcessor vtable slot 2: checks both buff records data kind byte +8 == 0x3B, else writes an error dword; remove calls [WorldSystem+0xE0] virtual +0x168 then the result virtual +8 with 0.0, add passes the float at data+0x90; writes 0 on success.",
         "checked_builds": [
           "1.0.0.3663",
@@ -956,7 +960,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 1 of CommonChangeWeatherBuffProcessor: mov rax,[rdx+0x10]; mov rcx,[rax+0x88]; cmp byte [rcx+1],1; sete al; ret.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 1 of CommonChangeWeatherBuffProcessor: mov rax,[rdx+0x10]; mov rcx,[rax+0x88]; cmp byte [rcx+1],1; sete al; ret.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3742,
@@ -1128,9 +1140,17 @@
       "name": "FieldWeather::StormCloudThreshold",
       "kind": "data",
       "found_by": "cdal",
-      "description": "Inline float32, approximately 0.730000019 on both builds. After the rain comparison succeeds, the classifier requires sample +0xC to meet this threshold before ORing Storm bit 0x40. It is separate from the 0.4 Cloudy threshold. Not established: formal input-field name, other consumers, safe range, synchronization and visible-weather consequences. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "Inline float32, approximately 0.730000019 on both builds. After the rain comparison succeeds, the classifier requires sample +0xC to meet this threshold before ORing Storm bit 0x40. It is separate from the 0.4 Cloudy threshold. Not established: formal input-field name, other consumers, safe range, synchronization and visible-weather consequences. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0x7029658 (was 0x7374F98 on 1.0.0.3850); existing sig[1] also resolves cleanly.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "41 B8 C2 21 CB 16 48 8D 0D",
+          "ops": [
+            "add 0x2b",
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: FieldWeather::StormCloudThreshold float32 initializer xref via add 0x2b; rip 2 6"
+        },
         {
           "pattern": "rtti .?AVTrocTrSyncWeatherStateReq@pa@@",
           "ops": [
@@ -1153,7 +1173,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Field weather classifier (stores mask to [rcx+0x178], reads six floats from rdx): second Storm comparison of [rdx+0xC] before or eax,0x40; bytes 48 E1 3A 3F = 0.73.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1167,9 +1187,17 @@
       "name": "FieldWeather::StormRainThreshold",
       "kind": "data",
       "found_by": "cdal",
-      "description": "Inline float32, approximately 0.889999986 on both builds. This is the first of two required comparisons for Storm: rain sample +0 must meet this threshold, and sample +0xC must meet StormCloudThreshold, before bit 0x40 is ORed. Not established: other consumers or writers, safe range, thread synchronization and effect on actual storm visuals or hazards. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "Inline float32, approximately 0.889999986 on both builds. This is the first of two required comparisons for Storm: rain sample +0 must meet this threshold, and sample +0xC must meet StormCloudThreshold, before bit 0x40 is ORed. Not established: other consumers or writers, safe range, thread synchronization and effect on actual storm visuals or hazards. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0x7029608 (was 0x7374F48 on 1.0.0.3850); existing sig[1] also resolves cleanly.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "41 B8 B5 37 86 97 48 8D 0D",
+          "ops": [
+            "add 0x2b",
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: FieldWeather::StormRainThreshold float32 initializer xref via add 0x2b; rip 2 6"
+        },
         {
           "pattern": "rtti .?AVTrocTrSyncWeatherStateReq@pa@@",
           "ops": [
@@ -1192,7 +1220,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Field weather classifier (stores mask to [rcx+0x178], reads six floats from rdx): first Storm comparison of [rdx+0] (rain); bytes 0A D7 63 3F = 0.89.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1206,9 +1234,17 @@
       "name": "FieldWeather::WindyDustThreshold",
       "kind": "data",
       "found_by": "cdal",
-      "description": "Inline float32 equal to 4.5 on both builds. Sample +0x14 at least this threshold causes the classifier to OR Windy bit 4. The inspected producer fills this sample field with Weather::GetDustIntensity; this is not established as a wind-speed threshold. Not established: other consumers, safe range, synchronization and any direct relationship to visual wind speed. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840: threshold global at 0x7374F28 (4.5f); the store offset in the classifier changed to +0x150.",
+      "description": "Inline float32 equal to 4.5 on both builds. Sample +0x14 at least this threshold causes the classifier to OR Windy bit 4. The inspected producer fills this sample field with Weather::GetDustIntensity; this is not established as a wind-speed threshold. Not established: other consumers, safe range, synchronization and any direct relationship to visual wind speed. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840: threshold global at 0x7374F28 (4.5f); the store offset in the classifier changed to +0x150. On 1.0.0.3999 moved to 0x7029568 (was 0x7374EA8 on 1.0.0.3850); existing sig[0] also resolves cleanly.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "41 B8 C3 FF B3 B6 48 8D 0D",
+          "ops": [
+            "add 0x2b",
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: FieldWeather::WindyDustThreshold float32 initializer xref via add 0x2b; rip 2 6"
+        },
         {
           "pattern": "C5 F8 2F 05 ?? ?? ?? ?? 72 09 83 C8 04 89 81 ?? ?? 00 00",
           "ops": [
@@ -1238,7 +1274,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Field weather classifier (stores mask to [rcx+0x178], reads six floats from rdx): vcomiss of [rdx+0x14] against this float, then or eax,4; bytes 00 00 90 40 = 4.5.",
         "checked_builds": [
           "1.0.0.3663",

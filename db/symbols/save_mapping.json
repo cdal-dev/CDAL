@@ -259,9 +259,13 @@
       "name": "SaveCatalogue::DeleteSlot",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. u32* fn(catalogue RCX, u32* result RDX, u32 slot R8D, bool refresh R9B); no stack arguments. Checks slot ranges 0..3,100..108,200..207, takes the native catalogue busy protocol, formats slotN and dispatches store deletion. Returns result with native status, zero on its successful path. Lower deletion can succeed after rename while recursive cleanup fails. Preserve native guard/ownership; observe rather than directly invoking from a script or worker. Slot class names and external/cloud deletion are not established by this path. On 1.0.0.3840 the published address is a 5-byte jmp thunk to the real function at 0xB7E0880 (same slot checks 2, 100..108, 200..207); existing RTTI-chain signature resolves to the thunk.",
+      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation. u32* fn(catalogue RCX, u32* result RDX, u32 slot R8D, bool refresh R9B); no stack arguments. Checks slot ranges 0..3,100..108,200..207, takes the native catalogue busy protocol, formats slotN and dispatches store deletion. Returns result with native status, zero on its successful path. Lower deletion can succeed after rename while recursive cleanup fails. Preserve native guard/ownership; observe rather than directly invoking from a script or worker. Slot class names and external/cloud deletion are not established by this path. On 1.0.0.3840 the published address is a 5-byte jmp thunk to the real function at 0xB7E0880 (same slot checks 2, 100..108, 200..207); existing RTTI-chain signature resolves to the thunk. On 1.0.0.3999 moved to 0x1AE6970 (was entry jmp thunk 0x1AB8190 on 1.0.0.3850); body is unobfuscated with identical slot checks (0..3, 100..108, 200..207).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 44 89 44 24 ?? 55 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 45 0F B6 E9",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: prologue of de-virtualized SaveCatalogue::DeleteSlot body at 0x1AE6970"
+        },
         {
           "pattern": "48 89 5C 24 08 48 89 74 24 10 44 89 44 24 18 55 57 41 54 41 56 41 57 48 8D AC 24 30 FF FF FF 48 81 EC D0 01 00 00 45 0F B6 E1",
           "ops": [],
@@ -288,7 +292,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The \"End Load SaveSlot%#\" caller passes the same catalogue, a result pointer, the slot in R8D and refresh in R9B. The callee checks 0..3, 100..108 and 200..207, takes the +0x60 busy guard, formats slotN and calls store deletion before returning the status pointer.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1182,9 +1186,13 @@
       "name": "SaveCatalogue::WriteAutoSlot",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Writes an autosave to the slot the game picks. RCX is the save catalogue, RDX a pointer to a u32 status, R8 the actor, R9 a pointer to the options; the fifth argument is the autosave kind byte and the sixth a pointer to an output record (u16 at +0, slot u32 at +4, a byte at +8 set when a write was tried). It returns the status pointer. It checks the field's save rules (FieldInfo byte +0x6B among them), skips minor autosaves when they are turned off and when the catalogue is busy, picks a slot with SaveCatalogue::ChooseAutoSlot (ID 3510) and calls SaveCatalogue::WriteSlot (ID 365). The output byte is set before the write, so it is not a success flag, and some skipped paths also return status 0. Same on 1.0.0.3576 and 1.0.0.3663. The option and kind values, and whether status 0 means the save is on disk, are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the published address is the jmp thunk to the real function at 0xB7D9B70, as before (thunk on 3732 too).",
+      "description": "Writes an autosave to the slot the game picks. RCX is the save catalogue, RDX a pointer to a u32 status, R8 the actor, R9 a pointer to the options; the fifth argument is the autosave kind byte and the sixth a pointer to an output record (u16 at +0, slot u32 at +4, a byte at +8 set when a write was tried). It returns the status pointer. It checks the field's save rules (FieldInfo byte +0x6B among them), skips minor autosaves when they are turned off and when the catalogue is busy, picks a slot with SaveCatalogue::ChooseAutoSlot (ID 3510) and calls SaveCatalogue::WriteSlot (ID 365). The output byte is set before the write, so it is not a success flag, and some skipped paths also return status 0. Same on 1.0.0.3576 and 1.0.0.3663. The option and kind values, and whether status 0 means the save is on disk, are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the published address is the jmp thunk to the real function at 0xB7D9B70, as before (thunk on 3732 too). On 1.0.0.3999 moved to 0x1AE3720 (was entry E9 thunk 0x1AB51A0 on 1.0.0.3850); body is unobfuscated and existing sig[1] also resolves.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 54 41 55 41 56 41 57 48 83 EC ?? 4D 8B E1 4D 8B E8 4C 8B F2 48 8B F9 4C 8B BC 24",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: prologue of de-virtualized SaveCatalogue::WriteAutoSlot body at 0x1AE3720"
+        },
         {
           "pattern": "rtti .?AVTrocTrSaveGameDataAutoTimer@pa@@",
           "ops": [
@@ -1208,7 +1216,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from AutoSave::Process with RCX=catalogue, RDX=status, R8=actor, R9=options, kind byte and output record on the stack.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1523,9 +1531,13 @@
       "name": "LoadingScreen::AdvanceTip",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Shows the next loading-screen tip. RCX is the loading screen UI object. It resets the controls at +0x170 and +0x178; when the u32 count at +0x198 is nonzero it takes the index at +0x1A0 (a random index when that is out of range), picks the u16 entry of the array at +0x190, writes it to +0x112 of the child control at [screen+0x178] (with +0x110 set to 0xFFFF and the byte +0x138 to 1), asks that control to update and stores the next index modulo the count. No return value is used. Same on 1.0.0.3576 and 1.0.0.3663. That the entries are tips (rows of a tip table) is by the code's shape only; the UI thread rules are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "Shows the next loading-screen tip. RCX is the loading screen UI object. It resets the controls at +0x170 and +0x178; when the u32 count at +0x198 is nonzero it takes the index at +0x1A0 (a random index when that is out of range), picks the u16 entry of the array at +0x190, writes it to +0x112 of the child control at [screen+0x178] (with +0x110 set to 0xFFFF and the byte +0x138 to 1), asks that control to update and stores the next index modulo the count. No return value is used. Same on 1.0.0.3576 and 1.0.0.3663. That the entries are tips (rows of a tip table) is by the code's shape only; the UI thread rules are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999 at 0x10FEB90 (existing RTTI signature resolves); restores second signature.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B D9 48 8B 89 70 01 00 00",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: LoadingScreen::AdvanceTip prologue"
+        },
         {
           "pattern": "rtti .?AVUIGamePlayControlRootLoading@uiCommonScript@pa@@",
           "ops": [
@@ -1545,7 +1557,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Method of the loading-root class (same class as the advice list at +0x180..0x1A4): resets [this+0x170] and [this+0x178], if u32 [+0x198] nonzero takes index [+0x1A0] (random call if out of range), writes u16 [[+0x190]+idx*2] to [child+0x112], sets +0x110=0xFFFF and +0x138=1, calls update, stores (idx+1)%count.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1559,9 +1571,18 @@
       "name": "FieldInfo::IsSaveEnabled",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Offset 0x6B of the one-byte save-enabled value (`_isSaveEnabled`) in a FieldInfo row (a field definition, not an actor). When it is 0 the field's saves are refused (SaveCatalogue::WriteAutoSlot, ID 3509) and the periodic save sweep (ID 3513) skips the field. It is one of several save rules, so setting it does not make a save valid by itself. 0x6B on 1.0.0.3576 and 1.0.0.3663. Whether changing it is safe, and whether it survives a table reload, are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. FieldInfo _isSaveEnabled moved from +0x6B to +0x73 on 1.0.0.3840 (WriteAutoSlot and QueueEligibleActors both read it).",
+      "description": "Offset 0x6B of the one-byte save-enabled value (`_isSaveEnabled`) in a FieldInfo row (a field definition, not an actor). When it is 0 the field's saves are refused (SaveCatalogue::WriteAutoSlot, ID 3509) and the periodic save sweep (ID 3513) skips the field. It is one of several save rules, so setting it does not make a save valid by itself. 0x6B on 1.0.0.3576 and 1.0.0.3663. Whether changing it is safe, and whether it survives a table reload, are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. FieldInfo _isSaveEnabled moved from +0x6B to +0x73 on 1.0.0.3840 (WriteAutoSlot and QueueEligibleActors both read it). On 1.0.0.3999 remains 0x73 (unchanged from 1.0.0.3850); existing signatures missed due to mov r9/r8 encoding swap (4D 89 E1 -> 4D 8B CC) and stack offset shift.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 85 C0 48 0F 45 C8 80 79 ?? 00 0F 84 ?? ?? ?? ?? 4D ?? ?? 4D ?? ?? 48 8D 94 24 ?? 00 00 00 E8 ?? ?? ?? ?? 8B 00",
+          "ops": [
+            "add 7",
+            "expect 80 79 ?? 00",
+            "read u8 2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: FieldInfo::_isSaveEnabled byte test inside WriteAutoSlot 0x1AE3720"
+        },
         {
           "pattern": "48 0F 45 C8 80 79 ?? 00 0F 84 ?? ?? ?? ?? 4D 89 E1 4D 89 E8 48 8D 94 24 80 00 00 00 E8",
           "ops": [
@@ -1585,7 +1606,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In the autosave write function the actor's field row is looked up and byte [row+0x6B] is tested; zero skips the save. A string in the code logs failure to read FieldInfo._isSaveEnabled.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1771,9 +1792,13 @@
       "name": "TrocTrSaveAutoReq::Dispatch",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the request-handler object, RDX points to a writable uint32 status, and R8 is the incoming context. Returns the status pointer in RAX. Context +0x18 points to packet bytes; uint16 context +0x10 supplies total length; packet uint16 +3 supplies payload length. The handler validates framing, reads one uint32 payload value, and requires full consumption. Handler byte +0x21 permits an early zero-status return. For the actor from [context], the branch where [actor+0xA0]+0xD0 contains that actor calls an event builder with R8B=7 and a pointer to the decoded uint32. The other branch invokes a transport helper. Not established: meaning of the decoded uint32, full transport semantics, thread, and safe invocation. Zero handler status does not prove that the event produced a save. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "RCX is the request-handler object, RDX points to a writable uint32 status, and R8 is the incoming context. Returns the status pointer in RAX. Context +0x18 points to packet bytes; uint16 context +0x10 supplies total length; packet uint16 +3 supplies payload length. The handler validates framing, reads one uint32 payload value, and requires full consumption. Handler byte +0x21 permits an early zero-status return. For the actor from [context], the branch where [actor+0xA0]+0xD0 contains that actor calls an event builder with R8B=7 and a pointer to the decoded uint32. The other branch invokes a transport helper. Not established: meaning of the decoded uint32, full transport semantics, thread, and safe invocation. Zero handler status does not prove that the event produced a save. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0x2E73590 (was 0x2E54A50 on 1.0.0.3850); identical framing, 0x7fc1 bound, and [rbx+0x21] check.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 74 24 10 55 57 41 54 41 56 41 57 48 8D 6C 24 C9 48 81 EC F0 00 00 00 49 8B F0 48 8B FA 48 8B D9 4D 8B 70 18 41 0F B7 4E 03 41 0F B7 40 10 48 83 E8 05 48 3B C1 0F 85 ?? ?? ?? ?? 41 80 78 38 00 75 0E B8 C1 7F 00 00 66 3B C1 0F 82 ?? ?? ?? ?? 80 7B 21 00 74 09 33 DB 89 1A E9 ?? ?? ?? ?? 4C 8D 3D ?? ?? ?? ?? 4C 89 7D 07 C6 45 0F 00 33 DB 48 89 5D 17 48 89 5D 1F 4C 8D 25 ?? ?? ?? ?? 4C 89 65 07 49 8D 46 05 48 89 45 27 89 4D 2F 89 5D 33 89 5D 77 48 8B 45 07 4C 8B 48 28 48 8D 05 ?? ?? ?? ??",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: masked prologue and framing check of TrocTrSaveAutoReq::Dispatch"
+        },
         {
           "pattern": "rtti .?AVTrocTrSaveAutoReq@pa@@",
           "ops": [
@@ -1792,7 +1817,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of the TrocTrSaveAutoReq vtable: RCX handler, RDX status, R8 context; checks u16 ctx+0x10 - 5 == u16 packet+3, handler byte +0x21 early return 0, compares [[actor+0xA0]+0xD0] with the actor and calls an event builder with r8b=7.",
         "checked_builds": [
           "1.0.0.3663",

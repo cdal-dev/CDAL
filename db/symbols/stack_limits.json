@@ -5,7 +5,7 @@
       "name": "ItemInfo::GetEffectiveMaxStackCount",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 1.0.0.2976/3392/3424/3446/3460; no in-game validation. int64 fn(const ItemInfo* row RCX, uint8 holderMode DL), result RAX, no stack arguments. The published address is the native entry jump; its checked destination reads signed MaxStackCount (267). If the base exceeds one or holderMode is zero, it returns the base. Otherwise a TLS-selected definition-root comparison against row+0x428 on 2976 or +0x240 later, together with a 0xFFFF member at +0x42/+0x4A, can select a sign-extended native int32 limit. Preserve this special native policy and all caller-live registers; do not force normally unstackable definitions to stack. This is NOT a universal stack-limit getter: insertion planning, internal-move chunking and cross-storage transfer also read 267 directly. Callers use the result for signed division and occupied-slot accounting as well as vendor capacity. Hooking only this function gives inconsistent limits; no controlled-player context, safe FRAME call, reset or persistence contract is established. Observe only through a native invocation; docs/research/STACK_LIMITS.md records the five-build consumers and unavailable Lua multiplier design. On 1.0.0.3840 the entry jmp thunk is 0x2766550, jumping to 0xD6F3800 (same body: row+0x10 compare, row+0x248 word, TLS check).",
+      "description": "Checked offline on 1.0.0.2976/3392/3424/3446/3460; no in-game validation. int64 fn(const ItemInfo* row RCX, uint8 holderMode DL), result RAX, no stack arguments. The published address is the native entry jump; its checked destination reads signed MaxStackCount (267). If the base exceeds one or holderMode is zero, it returns the base. Otherwise a TLS-selected definition-root comparison against row+0x428 on 2976 or +0x240 later, together with a 0xFFFF member at +0x42/+0x4A, can select a sign-extended native int32 limit. Preserve this special native policy and all caller-live registers; do not force normally unstackable definitions to stack. This is NOT a universal stack-limit getter: insertion planning, internal-move chunking and cross-storage transfer also read 267 directly. Callers use the result for signed division and occupied-slot accounting as well as vendor capacity. Hooking only this function gives inconsistent limits; no controlled-player context, safe FRAME call, reset or persistence contract is established. Observe only through a native invocation; docs/research/STACK_LIMITS.md records the five-build consumers and unavailable Lua multiplier design. On 1.0.0.3840 the entry jmp thunk is 0x2766550, jumping to 0xD6F3800 (same body: row+0x10 compare, row+0x248 word, TLS check). On 1.0.0.3999 moved to 0x2786830 (was 0x2766440 on 1.0.0.3850); E9 entry thunk jumps to 0xD65F9C0.",
       "seen_in": "1.0.0.2976/3392/3424/3446/3460",
       "prototype": {
         "calling_convention": "win64",
@@ -31,6 +31,13 @@
         ]
       },
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 49 8B 8F 30 04 00 00",
+          "ops": [
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: call site to ItemInfo::GetEffectiveMaxStackCount E9 thunk at 0x2786830"
+        },
         {
           "pattern": "41 0F B6 D6 48 0F 45 C8 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 8B D5 48 8B F8",
           "ops": [
@@ -77,7 +84,7 @@
         }
       ],
       "game_code": {
-        "signature": 4,
+        "signature": 5,
         "how": "The matched caller at 0x266F406 on 3732 and 0x266CF56 on 3663 passes the ItemInfo row in RCX and the holder byte in DL, then uses the return in signed division. The native entry JMP leads to a body that returns the qword at row+0x10 in RAX when it exceeds one or DL is zero, and otherwise can select a sign-extended int32 limit after comparing row+0x248 with the TLS-selected definition key and checking row+0x4A for 0xFFFF.",
         "checked_builds": [
           "1.0.0.3663",
@@ -141,9 +148,18 @@
       "name": "ItemInfoManager::LoadTable",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 1.0.0.2976/3392/3424/3446/3460 and re-verified on 1.0.0.3840/1.0.0.3850: primary pa::ItemInfoManager vtable (93), slot 4 at +0x20. Native iteminfo table/index loading routine, with manager in RCX. Reads \"iteminfo\" via [rcx+0x10] (changed from [rcx+8] on 2.06) and calls entry-array reallocator 0x2771010(manager+0x18, ...) to populate 0x30-byte entries at +0x18 (count at +0x20, row pointer at entry +0x20; previously +0x28 count and 0x18-byte entries at +0x20 on 1.0.0.3663, or manager+0x58 on pre-2.05). It is not the lazy per-row reader (641) and does not guarantee every row is materialized. No prototype or callback-thread permission is supplied; never retain cached row pointers across LoadTable. docs/research/STACK_LIMITS.md explains why the Lua multiplier remains unavailable.",
+      "description": "Checked offline on 1.0.0.2976/3392/3424/3446/3460 and re-verified on 1.0.0.3840/1.0.0.3850: primary pa::ItemInfoManager vtable (93), slot 4 at +0x20. Native iteminfo table/index loading routine, with manager in RCX. Reads \"iteminfo\" via [rcx+0x10] (changed from [rcx+8] on 2.06) and calls entry-array reallocator 0x2771010(manager+0x18, ...) to populate 0x30-byte entries at +0x18 (count at +0x20, row pointer at entry +0x20; previously +0x28 count and 0x18-byte entries at +0x20 on 1.0.0.3663, or manager+0x58 on pre-2.05). It is not the lazy per-row reader (641) and does not guarantee every row is materialized. No prototype or callback-thread permission is supplied; never retain cached row pointers across LoadTable. docs/research/STACK_LIMITS.md explains why the Lua multiplier remains unavailable. On 1.0.0.3999 moved to 0x2790790 (slot 4 of vtable 0x5F8E828); still loads \"iteminfo\" via [rcx+0x10].",
       "seen_in": "1.0.0.2976/3392/3424/3446/3460",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 10 01 00 00 E8 ?? ?? ?? ?? 90 48 8D 8B F0 00 00 00 E8",
+          "ops": [
+            "rip 3 7",
+            "ptr 0x20",
+            "expect 48 89 5C 24"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: ItemInfoManager constructor vtable store slot 4 (+0x20)"
+        },
         {
           "pattern": "rtti .?AVItemInfoManager@pa@@",
           "ops": [
@@ -164,7 +180,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Slot 4 (+0x20) of the RTTI-confirmed primary pa::ItemInfoManager vtable passes the literal \"iteminfo\" to the native table opener. It reserves or grows the array at manager+0x20, populates 0x18-byte index entries and increments the u32 count at manager+0x28 after each insertion.",
         "checked_builds": [
           "1.0.0.3663",
@@ -553,7 +569,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Function with RCX holder, DX key: read-lock, scans buckets, for items with +0x10 count>0 walks entries at item+0xB8 (count from info +0x60) with cmp byte [rsi],0x12 / cmp word [rsi+2],di.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Function with RCX holder, DX key: read-lock, scans buckets, for items with +0x10 count>0 walks entries at item+0xB8 (count from info +0x60) with cmp byte [rsi],0x12 / cmp word [rsi+2],di.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3605,
@@ -992,9 +1016,24 @@
       "name": "TrocTrVaryExpandedNoSaveInventorySlotAck::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Primary vtable slot 2, with RCX=descriptor, RDX=i32 result pointer and R8=execution context; returns the result pointer. Parses actor key, inventory key and a two-byte expansion count. After resolving the holder and normalizing the inventory key, acquires a native scope and passes a nonzero count to existing ID 169’s absolute expansion setter. Zero is skipped, so this handler is not an unconditional “set count, including zero” operation. Its zero result also does not certify that a mutation occurred. Not established: thread, lifetime and save-system consequences. “NoSave” is the native class name; persistence behavior was not traced end to end. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "Primary vtable slot 2, with RCX=descriptor, RDX=i32 result pointer and R8=execution context; returns the result pointer. Parses actor key, inventory key and a two-byte expansion count. After resolving the holder and normalizing the inventory key, acquires a native scope and passes a nonzero count to existing ID 169’s absolute expansion setter. Zero is skipped, so this handler is not an unconditional “set count, including zero” operation. Its zero result also does not certify that a mutation occurred. Not established: thread, lifetime and save-system consequences. “NoSave” is the native class name; persistence behavior was not traced end to end. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0xD97490 with identical prologue, payload decode, and nonzero expansion call.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "66 45 85 F6 74 15 45 0F B7 CE 44 0F B7 C3 48 8D 55 68 48 8B CE E8 ?? ?? ?? ?? 90 48 8B 5D B8 48 8B 03",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique inventory expansion call sequence + func_start"
+        },
+        {
+          "pattern": "66 45 85 F6 74 15 45 0F B7 CE 44 0F B7 C3 48 8D 55 68 48 8B CE E8 ?? ?? ?? ?? 90 48 8B 5D B8 48 8B 03",
+          "ops": [
+            "add -0x242",
+            "expect 48 89 5C 24 08 55 56 57"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: non-func_start fallback from unique inventory expansion call"
+        },
         {
           "pattern": "rtti .?AVTrocTrVaryExpandedNoSaveInventorySlotAck@pa@@",
           "ops": [
@@ -1013,7 +1052,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 3,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of .?AVTrocTrVaryExpandedNoSaveInventorySlotAck: reads 4,2,2 bytes (actor, inventory key, count); skips zero count.",
         "checked_builds": [
           "1.0.0.3663",

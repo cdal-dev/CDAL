@@ -141,9 +141,13 @@
       "name": "ServerJournalActorComponent::PushJournal",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the server journal component; RDX is u32 result storage; R8 points to a journal record containing seven qwords at +0..+0x30 and a category byte at +0x38. Constructs and executes the native push operation. On its accepted path, copies the record into a one-entry list and invokes the native journal acknowledgement sender. Returns the result pointer in RAX. Not established: individual qword meanings, persistence atomicity, safe calling context and exactly-once delivery. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "RCX is the server journal component; RDX is u32 result storage; R8 points to a journal record containing seven qwords at +0..+0x30 and a category byte at +0x38. Constructs and executes the native push operation. On its accepted path, copies the record into a one-entry list and invokes the native journal acknowledgement sender. Returns the result pointer in RAX. Not established: individual qword meanings, persistence atomicity, safe calling context and exactly-once delivery. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0x2C7F430 with identical RCX/RDX/R8 entry contract and [rcx+8]->+0x68->+0x20->+0x90 walk.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 55 57 41 54 41 56 41 57 48 8B EC 48 83 EC ?? 4D 8B F0 48 8B F2 33 DB",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: ServerJournalActorComponent::PushJournal prologue"
+        },
         {
           "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 55 57 41 54 41 56 41 57 48 8B EC 48 83 EC ?? 49 8B F0 48 8B FA",
           "ops": [],
@@ -158,7 +162,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Loads the profiling string 'pa::ServerJournalActorComponent::pushJournal' and copies the record qwords and category byte +0x38 into a message.",
         "checked_builds": [
           "1.0.0.3663",

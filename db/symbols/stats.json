@@ -1029,9 +1029,13 @@
       "id": 1345,
       "name": "ProgressRecord::ApplyDelta_CurrentStore",
       "kind": "code",
-      "description": "The signed current-value store in a shared experience/progress delta path reached from ServerFrameEventVaryFriendly on 1.0.0.3479. On 2976 the instruction is mov [rbx+0x50],rax: RBX is the queued parent record, its previous value is at +0x50 and RAX is the computed value; the queued delta is at +0x20. On 3392 through 3479 the instruction is mov [rbx+0x08],rcx inside a separate protected native helper: RBX is the embedded progress record and RCX is the computed value; the helper receives the signed delta in R9 at entry. The preceding instruction clears a 32-bit field and mode-dependent flag stores follow. On 2976 this store is inline in the queued-event loop; on 3392 and later it is in a separately called helper that other paths also reach, so a hook here covers different callers on the two layouts. The ProgressRecord name and the experience, affinity and faction readings are inferred from the code; the exact event types and complete coverage are unverified. The reset/value/mode behavior is a current affinity-path lead for retired ID 23, but the old containing function has not been compared on its original build, so identity is not proven and the register contracts are not interchangeable. The path is shared with status and faction operations; the site does not identify the controlled player, prove an NPC-only gain or a completed change, or establish safe mutation. Checked by offline disassembly and unique signature resolution on 2976, 3392, 3424, 3446, 3460, 3462 and 3479; no in-game validation. Used by Orcax-1399/CrimsonDesert-player-status-modifier (byte pattern; from CDAL's research records, commit 90cd57f1).",
+      "description": "The signed current-value store in a shared experience/progress delta path reached from ServerFrameEventVaryFriendly on 1.0.0.3479. On 2976 the instruction is mov [rbx+0x50],rax: RBX is the queued parent record, its previous value is at +0x50 and RAX is the computed value; the queued delta is at +0x20. On 3392 through 3479 the instruction is mov [rbx+0x08],rcx inside a separate protected native helper: RBX is the embedded progress record and RCX is the computed value; the helper receives the signed delta in R9 at entry. The preceding instruction clears a 32-bit field and mode-dependent flag stores follow. On 2976 this store is inline in the queued-event loop; on 3392 and later it is in a separately called helper that other paths also reach, so a hook here covers different callers on the two layouts. The ProgressRecord name and the experience, affinity and faction readings are inferred from the code; the exact event types and complete coverage are unverified. The reset/value/mode behavior is a current affinity-path lead for retired ID 23, but the old containing function has not been compared on its original build, so identity is not proven and the register contracts are not interchangeable. The path is shared with status and faction operations; the site does not identify the controlled player, prove an NPC-only gain or a completed change, or establish safe mutation. Checked by offline disassembly and unique signature resolution on 2976, 3392, 3424, 3446, 3460, 3462 and 3479; no in-game validation. Used by Orcax-1399/CrimsonDesert-player-status-modifier (byte pattern; from CDAL's research records, commit 90cd57f1). On 1.0.0.3999 moved to 0xC4128A7 (+0x137 in function, was +0x130); target mov qword ptr [rbx+8], rcx and [rbp+0x77] match.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "48 89 4B 08 0F B6 4D ?? 81 C1 07 00 00 00",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: mov qword ptr [rbx+8], rcx store inside ProgressRecord::ApplyDelta at +0x137"
+        },
         {
           "pattern": "44 89 43 48 48 89 43 50 EB B4 C6 43 36 01",
           "ops": [
@@ -1055,7 +1059,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "The direct call chain from ServerFrameEventVaryFriendly slot 1 reaches this protected helper through an E9 thunk, with the queued delta in R9 and the embedded record in RCX. The helper clamps the signed result, clears the dword at [RBX], stores RCX at [RBX+0x08], and branches on mode to update bytes at +0x66 and +0x67.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1069,9 +1073,13 @@
       "name": "StatusComponent::GetBaseMaximumByKey",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Gets a stat's base maximum. RCX is the stat container, RDX a pointer to an i64 output, R8W the stat; it returns RDX in RAX. For a regenerating stat that StatusComponent::CanChangeStat (ID 292) accepts, it gets the entry (StatusComponent::GetStatEntry, ID 47) and writes its +0x18 (StatEntry::Max, ID 15), without the overcap at +0x20 (ID 691). For other stats it writes the +0x10 of the stat's 0x20-byte record, and a fallback value when the stat is not mapped (no separate error). It takes no lock; the game's callers hold the actor's read scope. Same on 1.0.0.3576 and 1.0.0.3663. That this is the maximum the HUD shows, and the calling thread, are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. Function moved to 0x19E0960 on 1.0.0.3840.",
+      "description": "Gets a stat's base maximum. RCX is the stat container, RDX a pointer to an i64 output, R8W the stat; it returns RDX in RAX. For a regenerating stat that StatusComponent::CanChangeStat (ID 292) accepts, it gets the entry (StatusComponent::GetStatEntry, ID 47) and writes its +0x18 (StatEntry::Max, ID 15), without the overcap at +0x20 (ID 691). For other stats it writes the +0x10 of the stat's 0x20-byte record, and a fallback value when the stat is not mapped (no separate error). It takes no lock; the game's callers hold the actor's read scope. Same on 1.0.0.3576 and 1.0.0.3663. That this is the maximum the HUD shows, and the calling thread, are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. Function moved to 0x19E0960 on 1.0.0.3840. On 1.0.0.3999 moved to 0x1A0C860 (was 0x19E0850 on 1.0.0.3850); identical prologue and stat lookup body.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 41 56 48 83 EC ?? 41 0F B7 D8 48 8B F2 0F B7 D3 4C 8B F1 E8 ?? ?? ?? ?? 0F B7 D3 49 8B CE 84 C0 74 ?? E8 ?? ?? ?? ?? 48 8B 48 18",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: prologue of StatusComponent::GetBaseMaximumByKey at 0x1A0C860"
+        },
         {
           "pattern": "rtti .?AVConditionData_GetDataDefinedRegenerateStatPercent@pa@@",
           "ops": [
@@ -1089,7 +1097,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched StatusComponent::GetBaseMaximumByKey prologue through its StatEntry lookup and output pointer read on both builds. Unique 1-of-1 byte match on both 1.0.0.3732 and 1.0.0.3663.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1517,9 +1525,13 @@
       "name": "TrocTrUpdateDataDefinedRegenerateOnceTimer::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the request object, unused locally; RDX is a writable i32 result; R8 is the native envelope. Envelope+0 supplies the actor and envelope+0x18 the payload. Reads an unaligned u32 external stat key at payload+3, resolves it through the StatusInfo key table to a compact u16 ordinal, obtains native time, and calls MaterializeRegeneration. Then invokes two status-component follow-up routines. Returns the result pointer. Missing actor/status produces zero without work; a zero external key produces an error. An unresolved nonzero key becomes ordinal 0xFFFF and still reaches the downstream calls. Not established: timer interval, envelope construction/length guarantees, thread, and complete follow-up effects. Zero result does not prove a stat changed. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "RCX is the request object, unused locally; RDX is a writable i32 result; R8 is the native envelope. Envelope+0 supplies the actor and envelope+0x18 the payload. Reads an unaligned u32 external stat key at payload+3, resolves it through the StatusInfo key table to a compact u16 ordinal, obtains native time, and calls MaterializeRegeneration. Then invokes two status-component follow-up routines. Returns the result pointer. Missing actor/status produces zero without work; a zero external key produces an error. An unresolved nonzero key becomes ordinal 0xFFFF and still reaches the downstream calls. Not established: timer interval, envelope construction/length guarantees, thread, and complete follow-up effects. Zero result does not prove a stat changed. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0x30A9A40 with identical RCX/RDX/R8 contract and [r8]->[+0x68]->[+0x20] walk.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "40 55 57 41 56 48 83 EC ?? 49 8B 00",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: TrocTrUpdateDataDefinedRegenerateOnceTimer::Execute prologue"
+        },
         {
           "pattern": "rtti .?AVTrocTrUpdateDataDefinedRegenerateOnceTimer@pa@@",
           "ops": [
@@ -1543,7 +1555,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2: reads the actor from [r8]->[+0x68]->[+0x20] and the u32 key at [payload(r8+0x18)+3] (zero gives an error value), maps it through the status key table to a u16 ordinal (0xFFFF when unresolved), reads native time, calls the materialise function then two follow-up routines, writes 0 to [rdx], returns rdx.",
         "checked_builds": [
           "1.0.0.3663",

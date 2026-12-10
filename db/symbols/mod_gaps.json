@@ -807,9 +807,13 @@
       "id": 2127,
       "name": "ClientGimmickActorComponent::UpdateStateFromInput_StateWrite",
       "kind": "code",
-      "description": "The state field writes (+0x588, +0x58C) in ClientGimmickActorComponent::UpdateStateFromInput. Inside ID 1065 ClientGimmickActorComponent::UpdateStateFromInput at +0x38F on 1.0.0.3576. Used by Unrestricted Ring of Lightning (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3663 the fields are +0x590 and +0x594 (checked offline). On 1.0.0.3840 the fields are +0x5D8 and +0x5DC (were +0x590/+0x594); inside UpdateStateFromInput at 0xA64E40.",
+      "description": "The state field writes (+0x588, +0x58C) in ClientGimmickActorComponent::UpdateStateFromInput. Inside ID 1065 ClientGimmickActorComponent::UpdateStateFromInput at +0x38F on 1.0.0.3576. Used by Unrestricted Ring of Lightning (byte pattern). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3663 the fields are +0x590 and +0x594 (checked offline). On 1.0.0.3840 the fields are +0x5D8 and +0x5DC (were +0x590/+0x594); inside UpdateStateFromInput at 0xA64E40. On 1.0.0.3999 moved to 0xA8123F (was 0xA651CF on 1.0.0.3850); target mov eax, [rbx+0xc] preserved while ClientGimmickActorComponent state fields shifted (+0x5d8 -> +0x628, +0x5dc -> +0x62c).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "8B 43 0C 89 87 28 06 00 00 44 89 A7 2C 06 00 00",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: mov eax, [rbx+0xc] state write inside UpdateStateFromInput at +0x38F"
+        },
         {
           "pattern": "8B 43 0C 89 87 D8 05 00 00 44 89 A7 DC 05 00 00",
           "source": "same state write, fields now +0x5D8/+0x5DC"
@@ -832,7 +836,7 @@
         }
       ],
       "game_code": {
-        "signature": 3,
+        "signature": 4,
         "how": "ClientGimmickActorComponent slot 251 loads the input state value from RBX+0x0C at this site, then stores it and R12D at component offsets +0x590 and +0x594.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1854,9 +1858,13 @@
       "id": 2162,
       "name": "Inventory::GetHolder_ActorInfoRead",
       "kind": "code",
-      "description": "The read of the actor info and its +0x20 character row in Inventory::GetHolder. Inside ID 45 Inventory::GetHolder. Loads the character row from actor info at RAX plus 0x20 into RCX. The next instruction takes the 16-bit key at row offset 0x30. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by three independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation. On 1.0.0.3840 the instruction is mov rdx,[rax+0x20] (RDX, not RCX), followed by movzx edx,word [rdx+0x30].",
+      "description": "The read of the actor info and its +0x20 character row in Inventory::GetHolder. Inside ID 45 Inventory::GetHolder. Loads the character row from actor info at RAX plus 0x20 into RCX. The next instruction takes the 16-bit key at row offset 0x30. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by three independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation. On 1.0.0.3840 the instruction is mov rdx,[rax+0x20] (RDX, not RCX), followed by movzx edx,word [rdx+0x30]. On 1.0.0.3999 moved to 0x2454694 (+0x14 in GetHolder, was 0x2437884); identical mov rdx, [rax+0x20]; movzx edx, word ptr [rdx+0x30]; call.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 8B 50 20 0F B7 52 30 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B7 91 A6 00 00 00 81 FA FF FF 00 00",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: mov rdx, [rax+0x20] sequence inside Inventory::GetHolder at +0x14"
+        },
         {
           "pattern": "48 8B 50 20 0F B7 52 30 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B7 91 A4 00 00 00 81 FA FF FF 00 00 75 04 B0 03 EB",
           "source": "the +0x20 character row read in Inventory::GetHolder (0x2437980)"
@@ -1874,7 +1882,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "The holder selector loads actor info from [RCX+0x68], then this instruction loads the character row from [RAX+0x20] into RCX. The next instruction reads the word key at row+0x30 and the resulting lookup selects the holder path for the actor.",
         "checked_builds": [
           "1.0.0.3663",
@@ -2416,9 +2424,13 @@
       "id": 2181,
       "name": "ItemTiming::InitializeFromItem_TimingTableRead",
       "kind": "code",
-      "description": "The timing table read at +0x80 in ItemTiming::InitializeFromItem. Inside ID 1046 ItemTiming::InitializeFromItem. Loads a timing dword from R10 plus RAX times four plus 0x80 into EAX. The value is stored at RBX plus 4. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by four independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation. On 1.0.0.3840 the table base register is R8 (was R10).",
+      "description": "The timing table read at +0x80 in ItemTiming::InitializeFromItem. Inside ID 1046 ItemTiming::InitializeFromItem. Loads a timing dword from R10 plus RAX times four plus 0x80 into EAX. The value is stored at RBX plus 4. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by four independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation. On 1.0.0.3840 the table base register is R8 (was R10). On 1.0.0.3999 moved to 0x277B81C (+0x6C, was 0x275BB5C); ItemInfo::ChargeLimits offset inside instruction shifted +0x80 -> +0x84 with same registers (eax, r8, rax).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "41 8B 84 80 84 00 00 00 48 8B 0D",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: mov eax, [r8+rax*4+0x84] read inside ItemTiming::InitializeFromItem at +0x6C"
+        },
         {
           "pattern": "41 8B 84 ?? 80 00 00 00 48 8B 0D ?? ?? ?? ?? 8B D7 89 43 04",
           "source": "game code on 1.0.0.3840: mov eax,[r8+rax*4+0x80] followed by mov [rbx+4],eax, after the index bound (cmp al,3) in the matched InitializeFromItem 0x275BC00; unique; not found on 3732"
@@ -2436,7 +2448,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "After bounding the item timing index, the routine loads the timing dword from [R10+RAX*4+0x80] into EAX and stores it at [RBX+4].",
         "checked_builds": [
           "1.0.0.3663",
@@ -6646,9 +6658,13 @@
       "id": 2304,
       "name": "Renderer::BuildLightTree_SubmitCall",
       "kind": "code",
-      "description": "The call after the virtual call at +0x338 in Renderer::BuildLightTree. Used by CrimsonDesertTelemetry (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation. the Renderer vtable slots after +0x338 moved by +8 (0x338->0x340, 0x218->0x220); same call sequence, site is the mov rbx,[rsp+0x50] after the +0x340 virtual call",
+      "description": "The call after the virtual call at +0x338 in Renderer::BuildLightTree. Used by CrimsonDesertTelemetry (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation. the Renderer vtable slots after +0x338 moved by +8 (0x338->0x340, 0x218->0x220); same call sequence, site is the mov rbx,[rsp+0x50] after the +0x340 virtual call. On 1.0.0.3999 moved to 0x42D4485; Renderer vtable slot after it shifted +0x220 -> +0x228.",
       "seen_in": "1.0.0.2976, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "48 8B 5C 24 ?? 48 8B CB E8 ?? ?? ?? ?? 48 8B 03 48 8B CB FF 90 28 02 00 00 B8 00 80 00 00",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: mov rbx, [rsp+0x50] after Renderer vtable call"
+        },
         {
           "pattern": "BA 00 02 00 00 41 B9 01 00 00 00 45 8B C1 FF 90 40 03 00 00 48 8B 5C 24 50 48 8B CB E8",
           "ops": [
@@ -6669,7 +6685,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Anchored from the stored address (bytes): Inside the function at 0x4127220 that contains the strings 'buildLightTree' and 'BuildLightTree' (and CalculateManyLightsBounds). The one virtual call [rax+0x338] with edx=0x200,r8d=r9d=1 is followed by 'mov rbx,[rsp+0x50]; mov rcx,rbx; call 0x3C171F0'; stored = return address of that vcall (the instruction before the next call). Anchor: unique byte pattern of the vcall site, add 20.",
         "checked_builds": [
           "1.0.0.3663",
@@ -6682,9 +6698,16 @@
       "id": 2305,
       "name": "Renderer::PrecomputeAmbient_SubmitCall",
       "kind": "code",
-      "description": "The virtual call at +0x338 and the following call at +0x1287 in the PrecomputeAmbient render pass. Used by CrimsonDesertTelemetry (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation. vtable slots moved by +8 (0x338->0x340, 0x218->0x220); site is the mov rcx,rbx after the +0x340 virtual call",
+      "description": "The virtual call at +0x338 and the following call at +0x1287 in the PrecomputeAmbient render pass. Used by CrimsonDesertTelemetry (in-game hook seen by the lab collector on 1.0.0.2976, followed to 1.0.0.3576). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527 and 1.0.0.3576 from the signatures, and on 1.0.0.2976 the address where the lab saw the mod hook (kept so the compat pages count the lab runs); no other build is looked at. No in-game validation. vtable slots moved by +8 (0x338->0x340, 0x218->0x220); site is the mov rcx,rbx after the +0x340 virtual call. On 1.0.0.3999 at 0x3E1BD47; Renderer vtable slots shifted (+0x340 -> +0x350, +0x220 -> +0x228, +0xD8 -> +0xE0).",
       "seen_in": "1.0.0.2976, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "44 8B C2 48 8B CB FF 90 50 03 00 00 48 8B CB E8 ?? ?? ?? ?? 48 8B 03 48 8B CB FF 90 28 02 00 00 48 8B CB E8 ?? ?? ?? ?? 48 8B 03 48 8B CB FF 90 E0 00 00 00 4C 8D 5C 24 ?? 49 8B 5B 30",
+          "ops": [
+            "add 0xc"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: mov rcx, rbx after Renderer vtable slot +0x350 (was +0x340)"
+        },
         {
           "pattern": "FF 90 40 03 00 00 48 8B CB E8 ?? ?? ?? ?? 48 8B 03 48 8B CB FF 90 20 02 00 00 48 8B CB E8 ?? ?? ?? ?? 48 8B 03 48 8B CB FF 90 D8 00 00 00 4C 8D 5C 24 50",
           "ops": [
@@ -6709,7 +6732,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Function containing the string 'PrecomputeAmbient' (lea at +0x186); address is +0x1287, the 'mov rcx,rbx' right after the virtual call [rax+0x338] (with edx=r8d=r9d=1) and before the call to 0x3c1b740; same offset from function start on 3663.",
         "checked_builds": [
           "1.0.0.3663",
@@ -8203,9 +8226,13 @@
       "id": 2357,
       "name": "pa::Attacher::Slot1",
       "kind": "function",
-      "description": "Slot 1 shared by Attacher, ActorBundle, AttachPoolValue, ClientField, ClientParty, ClientRoom and other classes. Reads thread-local state, conditionally calls through an associated object's vtable at plus 0x10, and returns a byte result. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by four independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation.",
+      "description": "Slot 1 shared by Attacher, ActorBundle, AttachPoolValue, ClientField, ClientParty, ClientRoom and other classes. Reads thread-local state, conditionally calls through an associated object's vtable at plus 0x10, and returns a byte result. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by four independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation. On 1.0.0.3999 moved to 0x170EE20 (was 0x16E3700 on 1.0.0.3850); identical prologue and gs:[0x58] check.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 74 24 18 57 48 83 EC 20 48 8B F9 65 48 8B 04 25 58 00 00 00 48 8B 18 BE 98 00 00 00 80 3C 1E 00 75 05 E8 ?? ?? ?? ?? B8 E0 01 00 00 80 3C 18 00 75 71 80 3C 1E 00 75 05 E8 ?? ?? ?? ??",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: masked prologue and gs:[0x58] lookup of pa::Attacher::Slot1"
+        },
         {
           "pattern": "48 8B 18 BE 98 00 00 00 80 3C 1E 00 75 05 E8 ?? ?? ?? ?? B8 D0 01 00 00 80 3C 18 00 75 71",
           "ops": [
@@ -8223,7 +8250,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Attacher, ActorBundle, AttachPoolValue, ClientField, ClientParty and ClientRoom all point slot 1 at this entry. It reads GS:[0x58], conditionally calls vtable +0x10 on the subobject at this+0x18, and returns the byte result in AL.",
         "checked_builds": [
           "1.0.0.3663",
@@ -9589,9 +9616,17 @@
       "id": 2401,
       "name": "CharacterInfo::ReadBinary_Read4",
       "kind": "code",
-      "description": "The `lea rdx,[rsi+0x258]` at +0x17B4 in CharacterInfo::ReadBinary that passes the _characterWeaponType field to the read call right after it. It is the jne target that begins that field's read, and its failure message names _characterWeaponType. Used by Spouse Overhaul (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. recompiled (rsi->rdi, rdi->rbx); the _characterWeaponType read is lea rdx,[rdi+0x258], same offset",
+      "description": "The `lea rdx,[rsi+0x258]` at +0x17B4 in CharacterInfo::ReadBinary that passes the _characterWeaponType field to the read call right after it. It is the jne target that begins that field's read, and its failure message names _characterWeaponType. Used by Spouse Overhaul (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. recompiled (rsi->rdi, rdi->rbx); the _characterWeaponType read is lea rdx,[rdi+0x258], same offset. On 1.0.0.3999 moved to 0x17FF05D (was 0x17DC7A3 on 1.0.0.3850); lea rdx, [rdi+0x260] (was +0x258) passes _characterWeaponType before the read call, while 0x17FF033 (+0x250) is _characterRegionInfoList.",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "str CharacterInfo의 _characterWeaponType를 읽어들이는데 실패했다.",
+          "ops": [
+            "add -0x1E",
+            "expect 48 8D 97 ?? 02 00 00 48 8B CB E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: failure string for _characterWeaponType at 0x17FF07B - 0x1E points to lea rdx, [rdi+0x260]"
+        },
         {
           "pattern": "str CharacterInfo의 _characterWeaponType를 읽어들이는데 실패했다.",
           "ops": [
@@ -9614,7 +9649,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Settled by a review of a doubt about this ID (str anchor): Both builds: the stored address is ReadBinary+0x17B4 (0x1764E94 / 0x1766A14), `lea rdx,[rsi+0x258]` (48 8D 96 58 02 00 00). It is the target of the preceding `jne` and is followed by `mov rcx,rdi; call 0x1797B60/0x1799840` (+0x17BE), whose failure path at +0x17D2 loads 'CharacterInfo의 _characterWeaponType를 읽어들이는데 실패했다.'. +0x17BF is call+1 (the rel32), the same 0xB miscount as 2400. The mod's pattern begins with the lea and matches uniquely.",
         "checked_builds": [
           "1.0.0.3663",
@@ -9741,9 +9776,13 @@
       "id": 2405,
       "name": "CharacterTransfer::CheckCandidate_Callee_Read3",
       "kind": "code",
-      "description": "The read at +0x6A0 in a function (called from CharacterTransfer::CheckCandidate (3 callers in all)). Used by Character lock Bypass (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.",
+      "description": "The read at +0x6A0 in a function (called from CharacterTransfer::CheckCandidate (3 callers in all)). Used by Character lock Bypass (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999 moved to 0x1A55D5C (was 0x1A2946C on 1.0.0.3850); inner word offset shifted +0xAC -> +0xD2 with same registers (rcx, rax, ecx, rsi).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "48 8B 81 B0 01 00 00 0F B7 88 D2 00 00 00 66 89 0E EB",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: mov rax, [rcx+0x1b0]; movzx ecx, word ptr [rax+0xd2] inside CheckCandidate callee"
+        },
         {
           "pattern": "48 8B 02 48 8B 48 08 48 8B 81 B0 01 00 00 0F B7 88 AC 00 00 00",
           "ops": [
@@ -9767,7 +9806,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Anchored from the stored address (bytes): Same function 0x1991330; target `mov rax,[rcx+0x1b0]` follows a global-pointer chain (cmovne rdx,[rip+g]) and feeds `movzx ecx,word [rax+0xac]`. Pattern 29 bytes from the cmovne, add 15.",
         "checked_builds": [
           "1.0.0.3663",
@@ -10071,9 +10110,16 @@
       "id": 2415,
       "name": "ClientEquipment::Unequip_Branch",
       "kind": "code",
-      "description": "The branch at +0x19F in ClientEquipment::Unequip. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3840 the code after the branch changed (movzx edx,ax; mov rcx,[rip+..]; call) so the old tail patterns no longer match; the site is now at +0x1EF of Unequip (0xB0EA50).",
+      "description": "The branch at +0x19F in ClientEquipment::Unequip. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3840 the code after the branch changed (movzx edx,ax; mov rcx,[rip+..]; call) so the old tail patterns no longer match; the site is now at +0x1EF of Unequip (0xB0EA50). On 1.0.0.3999 moved to 0xB2D42F (+0x1EF in Unequip, was 0xB0EC3F); identical branch and movzx eax, word ptr [rbx+8].",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "66 44 89 44 24 ?? 48 89 54 24 ?? 48 89 4C 24 ?? 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC ?? 41 0F B7 D8 4C 8B FA",
+          "ops": [
+            "add 0x1ef"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: jne branch inside ClientEquipment::Unequip at +0x1EF"
+        },
         {
           "pattern": "41 8B 47 10 85 C0 0F 84 ?? ?? ?? ?? 49 8B 5F 08 4C 69 F0 C8 00 00 00 4C 03 F3 49 3B DE 0F 84 ?? ?? ?? ?? 0F 1F 40 00 66 0F 1F 84 00 00 00 00 00 0F B7 83 90 00 00 00 B9 FF FF 00 00 66 3B C1 75 04",
           "ops": [
@@ -10096,7 +10142,7 @@
         }
       ],
       "game_code": {
-        "signature": 3,
+        "signature": 4,
         "how": "Anchored from the stored address (bytes): `jne` after `cmp ax,0xffff` on word [rbx+0x90] (a slot index that falls back to [rbx+8]) inside the loop over 0xC8-byte entries in the function at 0xAC73A0 (Unequip; +0x1AF here, not +0x19F). Same function calls Equip (0xAC39C0) and the unequip callee 0x22F9240. Anchor: 23-byte pattern at the site.",
         "checked_builds": [
           "1.0.0.3663",
@@ -12703,9 +12749,13 @@
       "id": 2496,
       "name": "TrocTrNak::Slot2_Read",
       "kind": "code",
-      "description": "The read at +0xA in TrocTrNak::Slot2. Used by Character lock Bypass (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.",
+      "description": "The read at +0xA in TrocTrNak::Slot2. Used by Character lock Bypass (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999 moved to 0xEA029A (+0xA in Slot2, was 0xE8028A); identical mov rdi, qword ptr [r8+0x18] packet pointer load (immediately followed by opcode constant mov ecx, 0x9ac).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "49 8B 78 18 B9 AC 09 00 00 48 8B DA",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: mov rdi, [r8+0x18] entry read in TrocTrNak::Slot2 at +0xA"
+        },
         {
           "pattern": "49 8B 78 18 48 8B DA 0F B7 4F 07 81 E9 09 0C 00 00",
           "source": "Codex proposal, 1.0.0.3663, checked by disassembly (same operation on the same fields; see the patch-day evidence)"
@@ -12724,7 +12774,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "TrocTrNak derives from Troc, and its packet-handler vtable entry is slot 2 in both builds. The +0xA instruction loads the packet pointer from [R8+0x18] into RDI before the code reads the 16-bit discriminator at [RDI+7].",
         "checked_builds": [
           "1.0.0.3663",
@@ -13882,9 +13932,16 @@
       "id": 2530,
       "name": "Unclassified::CallsAcquireFromOutfitManager_Call8",
       "kind": "code",
-      "description": "The call at +0x3BB in a function (a function that calls ReadLockScope::Acquire). Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.",
+      "description": "The call at +0x3BB in a function (a function that calls ReadLockScope::Acquire). Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999 moved to 0xF53BEC (was 0xF3279B on 1.0.0.3850); call site and post-call lea rcx, [rbp+0xc8] preserved (frame offset +0xB8 -> +0xC8).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "4C 89 78 28 48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? E9",
+          "ops": [
+            "add 0xb"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: call site at +0x6EC inside Unclassified::CallsAcquireFromOutfitManager"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 90 48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? 41 BF 01 00 00 00",
           "source": "Codex proposal, 1.0.0.3663, checked by disassembly: same site instruction, surrounding code 0.88 alike"
@@ -13902,7 +13959,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Anchored from the stored address (bytes): call (E8) instruction at +0x3d4 of function 0xed00d0 (3663) which calls the lock-scope acquire 0x3E5370 (spin on lock cmpxchg [obj+8]); the call target is 0xecbe90. Stored value is the E8 call opcode on both builds. Function has no unique string/RTTI reference chain to anchor; anchor is a unique 15-32 byte window around the call with rel32, rip and stack disps wildcarded, then add to the call and expect E8. The function also references 'SymbolStringManager Initialize Fail'. Note: the +offset in the ID name differs slightly from the exact offset on these ",
         "checked_builds": [
           "1.0.0.3663",
@@ -14395,9 +14452,13 @@
       "id": 2546,
       "name": "Unclassified::CallsAcquireMode0FromSpouseOverhaul_Store",
       "kind": "code",
-      "description": "The store at +0x78D in a function (a function that calls ReferencedLockScope::AcquireMode0). Used by Spouse Overhaul (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.",
+      "description": "The store at +0x78D in a function (a function that calls ReferencedLockScope::AcquireMode0). Used by Spouse Overhaul (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999 moved to 0x2B6953D (was 0x2B4E92D on 1.0.0.3850); target mov byte ptr [rdx+rcx], 3 preserved (following mask register r14d -> r12d).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "C6 04 0A 03 41 83 E4 FE 44 89 64 24",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: mov byte ptr [rdx+rcx], 3 store inside mode-0 site at +0x82D"
+        },
         {
           "pattern": "C6 04 0A 03 41 83 E6 FE 44 89 74 24 ?? 48 8D 4D ?? E8 ?? ?? ?? ?? 48 83 C7 10",
           "source": "Codex proposal, 1.0.0.3663, checked by disassembly: same site instruction, surrounding code 0.88 alike (also resolves to the 1.0.0.3576 value)"
@@ -14413,7 +14474,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Anchored from the stored address (bytes): Unique 32-byte byte pattern at the target (rel32/RIP displacements wildcarded). Instruction kind matches the description (store/call/read/compare) at the stored address. Not proven: that the callee named in the description (AcquireMode0/Allocate/AddAndRefresh) is the one called; those callees have no strings to anchor on, and the +0x offsets in the descriptions did not line up with the function starts I measured.",
         "checked_builds": [
           "1.0.0.3663",
@@ -14426,9 +14487,13 @@
       "id": 2547,
       "name": "Unclassified::CallsAcquireMode0FromSpouseOverhaul_Store2",
       "kind": "code",
-      "description": "The store at +0x2DB in a function (a function that calls ReferencedLockScope::AcquireMode0). Used by Spouse Overhaul (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.",
+      "description": "The store at +0x2DB in a function (a function that calls ReferencedLockScope::AcquireMode0). Used by Spouse Overhaul (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999 moved to 0x2D06281 (was 0x2CE893F on 1.0.0.3850); target mov byte ptr [rbx+0x2c], 3 and following [rdi+0x30] read preserved.",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "C6 43 2C 03 48 8B 7C 24 ?? 8B 4F 30",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: mov byte ptr [rbx+0x2c], 3 store at +0x321"
+        },
         {
           "pattern": "C6 43 2C 03 48 8B 7C 24 ?? 8B 4F 30 4C 8B 1D ?? ?? ?? ?? 41 83 7B 54 00",
           "source": "Codex proposal (pass 3), 1.0.0.3663, checked by disassembly (same operation; see the patch-day evidence)"
@@ -14444,7 +14509,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Anchored from the stored address (bytes): Unique 32-byte byte pattern at the target (rel32/RIP displacements wildcarded). Instruction kind matches the description (store/call/read/compare) at the stored address. Not proven: that the callee named in the description (AcquireMode0/Allocate/AddAndRefresh) is the one called; those callees have no strings to anchor on, and the +0x offsets in the descriptions did not line up with the function starts I measured.",
         "checked_builds": [
           "1.0.0.3663",
@@ -15386,9 +15451,13 @@
       "id": 2578,
       "name": "Unclassified::CallsReleaseFromPackLeader_Site",
       "kind": "code",
-      "description": "The instruction at +0x1C9 in a function (a function that calls ClientActorScope::Release). Used by Pack Leader, Pets and Mounts Looks Live (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. The address is inside an instruction on purpose, not at its start: On 3663 0x3C20F9 is the second byte (opcode 8D) of `lea rbx,[rip+0x6E09C61]` (48 8D 1D 61 9C E0 06, starts 0x3C20F8, default scope object 0x71CBD60) right after `call 0x2380D80` in func 0x3C1F30 (+0x1C9); followed by test rax,rax; cmovne rbx,rax; lea rcx,[rbx+0x24]; call 0x3DB330; cmp word [rax+0xA6],si. On 3732 the lea is at 0x3C2508 (48 8D 1D 91 F9 E0 06), stored 0x3C2509, after call 0x23827B0. On 1.0.0.3840 the lookup before the lea became a keyed global lookup (call 0x3EA690) and the compared field moved from +0xA6 to +0xA4; the lea of the fallback object is unchanged.",
+      "description": "The instruction at +0x1C9 in a function (a function that calls ClientActorScope::Release). Used by Pack Leader, Pets and Mounts Looks Live (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. The address is inside an instruction on purpose, not at its start: On 3663 0x3C20F9 is the second byte (opcode 8D) of `lea rbx,[rip+0x6E09C61]` (48 8D 1D 61 9C E0 06, starts 0x3C20F8, default scope object 0x71CBD60) right after `call 0x2380D80` in func 0x3C1F30 (+0x1C9); followed by test rax,rax; cmovne rbx,rax; lea rcx,[rbx+0x24]; call 0x3DB330; cmp word [rax+0xA6],si. On 3732 the lea is at 0x3C2508 (48 8D 1D 91 F9 E0 06), stored 0x3C2509, after call 0x23827B0. On 1.0.0.3840 the lookup before the lea became a keyed global lookup (call 0x3EA690) and the compared field moved from +0xA6 to +0xA4; the lea of the fallback object is unchanged. On 1.0.0.3999 moved to 0x3D3EB9 (lea+1 in fn 0x3D3CF0, was 0x3CD829); compared field shifted back to [rcx+0xA6] (was +0xA4 on 1.0.0.3850).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "8D 1D ?? ?? ?? ?? 48 85 C0 48 0F 45 D8 0F B7 53 24 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 66 39 B1 ?? 00 00 00 0F 84",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: masked lea+1 fallback scope byte at 0x3D3EB9"
+        },
         {
           "pattern": "8D 1D ?? ?? ?? ?? 48 85 C0 48 0F 45 D8 0F B7 53 24 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 66 39 B1 A4 00 00 00 0F 84",
           "source": "Function 0x3C2340 is now 0x3CD660 and the site is at the same offset +0x1C9: lea rbx,[rip+default]; test rax,rax; cmovne rbx,rax, then the field compare (word [obj+0xa6] -> [rcx+0xa4]) against si and je to the same join. The lookup before it was refactored to a keyed global lookup (movzx edx,[rbx+0x24]; call 0x3EA690), but the lea itself is the same instruction. Unique on 1.0.0.3840; fails cleanly on 1.0.0.3732."
@@ -15411,7 +15480,7 @@
         }
       ],
       "game_code": {
-        "signature": 3,
+        "signature": 4,
         "how": "Settled by a review of a doubt about this ID (bytes anchor): On 3663 0x3C20F9 is the second byte (opcode 8D) of `lea rbx,[rip+0x6E09C61]` (48 8D 1D 61 9C E0 06, starts 0x3C20F8, default scope object 0x71CBD60) right after `call 0x2380D80` in func 0x3C1F30 (+0x1C9); followed by test rax,rax; cmovne rbx,rax; lea rcx,[rbx+0x24]; call 0x3DB330; cmp word [rax+0xA6],si. On 3732 the lea is at 0x3C2508 (48 8D 1D 91 F9 E0 06), stored 0x3C2509, after call 0x23827B0. On 3576 the same lea is at func 0x3BE730+0x1C8, so the description's +0x1C9 has always been lea+1.",
         "checked_builds": [
           "1.0.0.3663",
@@ -15942,13 +16011,23 @@
       "id": 2596,
       "name": "Unclassified::HeroineOfPywelSite_Call6",
       "kind": "code",
-      "description": "The call at +0x19EA in a function with no named caller, slot or string. Used by Heroine of Pywel (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.",
+      "description": "The call at +0x19EA in a function with no named caller, slot or string. Used by Heroine of Pywel (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999 moved to 0x4EE62A (was 0x4D332A on 1.0.0.3850); legacy sig[0] false-matches 0xAEC1CA on 1.0.0.3999 while sig[1] and this signature resolve to 0x4EE62A.",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
+          "pattern": "48 8D 0C CF E8 ?? ?? ?? ?? FF C3 48 8B 7D ?? 3B 5D ?? 72 ?? 48 85 FF 74 ?? E8 ?? ?? ?? ?? 45 8B C6",
+          "ops": [
+            "add 0x4"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: call site at +0x1BAA inside Unclassified::HeroineOfPywelSite"
+        },
+        {
           "pattern": "90 8B C3 48 8D 0C 40 48 8D 0C CF E8 ?? ?? ?? ?? FF C3 48 8B 7D ?? 3B 5D ?? 72 ?? 48 85 FF 74 ??",
           "ops": [
-            "add 0xb"
+            "add 0xb",
+            "add 0x1a",
+            "expect 41 B8 FE 01 00 00",
+            "add -0x1a"
           ],
           "source": "Codex proposal, 1.0.0.3663, checked by disassembly: same site instruction, surrounding code 0.80 alike"
         },
@@ -15965,7 +16044,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Anchored from the stored address (bytes): Direct call (E8) at the stored RVA on both builds, same surrounding code on 3663 and 3732 (only rel32 targets move). Anchor: unique masked byte pattern around the call, 'add' to reach it. No string/RTTI anchor exists. Call is inside a big switch function (cmp edx,2; ja) in a loop over 24-byte elements calling a destructor-like helper 0x40DEB0 (3663); offset from the exception-table start is not +0x19EA, so the description's offset does not match this build's function start.",
         "checked_builds": [
           "1.0.0.3663",
@@ -15978,9 +16057,16 @@
       "id": 2597,
       "name": "Unclassified::HeroineOfPywelSite_Call7",
       "kind": "code",
-      "description": "The call at +0x198A in a function with no named caller, slot or string. Used by Heroine of Pywel (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3840 the per-element call is at +0x197A of the function now at 0x418C00 and calls 0x417EE0; the loop's stack slots moved.",
+      "description": "The call at +0x198A in a function with no named caller, slot or string. Used by Heroine of Pywel (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3840 the per-element call is at +0x197A of the function now at 0x418C00 and calls 0x417EE0; the loop's stack slots moved. On 1.0.0.3999 moved to 0x42A86A (was 0x41A51A on 1.0.0.3850); existing sig[1] also resolves cleanly.",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "48 8D 0C 40 48 8D 0C CF E8 ?? ?? ?? ?? FF C3 48 8B 7D ?? 3B 5D ?? 72 ?? 48 85 FF 74 ?? E8 ?? ?? ?? ?? 45 8B C7",
+          "ops": [
+            "add 0x8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: call site at +0x191A inside Unclassified::HeroineOfPywelSite"
+        },
         {
           "pattern": "8B C3 48 8D 0C 40 48 8D 0C CF E8 ?? ?? ?? ?? FF C3 48 8B 7D ?? 3B 5D ?? 72 E6 48 85 FF 74 2A E8",
           "ops": [
@@ -16008,7 +16094,7 @@
         }
       ],
       "game_code": {
-        "signature": 3,
+        "signature": 4,
         "how": "Anchored from the stored address (bytes): Direct call (E8) at the stored RVA on both builds, same surrounding code on 3663 and 3732 (only rel32 targets move). Anchor: unique masked byte pattern around the call, 'add' to reach it. No string/RTTI anchor exists. Call inside a big switch function (cmp edx,2; ja) in a loop over 24-byte elements calling the same helper as Call6 (0x40DEB0), followed by a TLS-flag-guarded free; offset from function start is not +0x198A on this build.",
         "checked_builds": [
           "1.0.0.3663",
@@ -18001,9 +18087,16 @@
       "id": 2664,
       "name": "Unclassified::UsesClearHistogram_Site",
       "kind": "code",
-      "description": "The instruction at +0x2658 in a function (a function that uses the string \"ClearHistogram\"). Used by CrimsonDesertTelemetry (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.",
+      "description": "The instruction at +0x2658 in a function (a function that uses the string \"ClearHistogram\"). Used by CrimsonDesertTelemetry (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999 moved to 0x3B01D68; following Renderer vcall uses rdi (was rbx) and slot +0x350 (was +0x340).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "BA 02 00 00 00 41 B9 01 00 00 00 45 8B C1 48 8B CF",
+          "ops": [
+            "add 0x5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: mov r9d, 1 before ClearHistogram Renderer vtable call"
+        },
         {
           "pattern": "4D 8B C6 48 8B D0 48 8B CB 41 FF D2 48 8B 03 BA 02 00 00 00 41 B9 01 00 00 00",
           "ops": [
@@ -18025,7 +18118,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Two functions pass \"ClearHistogram\" in RDX. Only the one with that reference at +0x30F reaches +0x2658, where MOV R9D,1 feeds R9D and then R8D for the virtual call through [RAX+0x338], with RCX=RBX and EDX=2.",
         "checked_builds": [
           "1.0.0.3663",
@@ -24583,7 +24676,7 @@
       "id": 2854,
       "name": "pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot::Slot168_Read3",
       "kind": "code",
-      "description": "The read at +0x996 in a function (slot 168 of the pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot vtable). Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.",
+      "description": "The read at +0x996 in a function (slot 168 of the pa::uiCommonScript::UIGamePlayControlEquipmentItemQuickSlot vtable). Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999 zero existing signatures resolve and the mid-hook site at 0x1182B36 changed base register from r14 to rsi (mov r9, qword ptr [rsi + 0x28] vs [r14 + 0x28]).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
@@ -25773,9 +25866,17 @@
       "id": 2890,
       "name": "pa::uiCommonScript::UIGamePlayControlItemDetailModal::Slot115_Callee_Call",
       "kind": "code",
-      "description": "The call at +0x21D in a function (called from pa::uiCommonScript::UIGamePlayControlItemDetailModal::Slot115 (3 callers in all)). Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.",
+      "description": "The call at +0x21D in a function (called from pa::uiCommonScript::UIGamePlayControlItemDetailModal::Slot115 (3 callers in all)). Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999 moved to 0x10A72B9 (fn 0x10A6FB0 +0x309, was 0x10892B6); modal pointer shifted rdi+0x168 -> rbx+0x170 before the call, and legacy sig[2] false-matches 0x1364669 on 1.0.0.3999.",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "41 8B 16 48 8B 8B 70 01 00 00 E8 ?? ?? ?? ?? 80 BB 01 04 00 00 00 0F 85 ?? ?? ?? ?? 41 8B 16 3B D6",
+          "ops": [
+            "add 10",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique context around call at 0x10A72B9 in Slot115 callee 0x10A6FB0"
+        },
         {
           "pattern": "45 33 C0 41 8B ?? 48 8B ?? 68 01 00 00 E8 ?? ?? ?? ?? ?? ?? ?? 03 00 00",
           "ops": [
@@ -25791,14 +25892,17 @@
           "pattern": "45 33 C0 41 8B ?? 48 8B ?? 68 01 00 00 E8 ?? ?? ?? ??",
           "ops": [
             "add 0xD",
-            "expect E8"
+            "expect E8",
+            "add 0x5",
+            "expect 80 BF F9 03 00 00 00",
+            "add -0x5"
           ],
           "index": 0,
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Anchored from the stored address (bytes): Call `[reg+0x168]` ->callee with xor r8d,r8d / edx loaded, inside the function that Slot115 of ItemDetailModal jumps/calls (xrefs: jmp from slot115 +0x89/+0xB4 and a call); body layout changed on 3732 (+0x21D vs +0x306) so no function-relative offset works. Byte pattern (wildcarded regs/rel32), 2 matches per build, index 0 = the wanted one (the other is at 0x12C.. in an unrelated function). Weak anchor.",
         "checked_builds": [
           "1.0.0.3663",
@@ -30515,9 +30619,13 @@
       "id": 3025,
       "name": "pa::ClientSpecialModeActorComponent::Slot31",
       "kind": "function",
-      "description": "Slot 31 of the pa::ClientSpecialModeActorComponent vtable. ClientSpecialModeActorComponent virtual routine that sets up local state and calls the trail-record filtering helper identified as 2312. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by four independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation.",
+      "description": "Slot 31 of the pa::ClientSpecialModeActorComponent vtable. ClientSpecialModeActorComponent virtual routine that sets up local state and calls the trail-record filtering helper identified as 2312. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by four independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation. On 1.0.0.3999 moved to 0x759760 with identical prologue and global+0x30 call.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 08 48 89 70 10 48 89 78 18 55 41 54 41 55 41 56 41 57 48 8D A8 38 F2 FF FF",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: ClientSpecialModeActorComponent::Slot31 prologue"
+        },
         {
           "pattern": "rtti .?AVClientSpecialModeActorComponent@pa@@",
           "ops": [
@@ -30533,7 +30641,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Slot 31 (0xF8) of the ClientSpecialModeActorComponent vtable, read through RTTI. The function is large (frame about 0xEB0 bytes, loads a global manager at [rip+..]+0x30), consistent with a setup routine. I did not identify the trail-record filter helper.",
         "checked_builds": [
           "1.0.0.3663",
@@ -30710,9 +30818,13 @@
       "id": 3031,
       "name": "pa::ServerField::Slot2",
       "kind": "function",
-      "description": "A function (slot 2 of the pa::ServerField vtable). Calls through the object at field offset 0x80, iterates records using bounds at field offsets 0x278 and 0x280, and tail-calls another field routine. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by four independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation. On 1.0.0.3840 slot 2 of the pa::ServerField vtable is at 0x2F39AC0 (the rtti ptr 0x10 signature resolves it); the body was reworked (calls other helpers) but the slot is the same.",
+      "description": "A function (slot 2 of the pa::ServerField vtable). Calls through the object at field offset 0x80, iterates records using bounds at field offsets 0x278 and 0x280, and tail-calls another field routine. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by four independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation. On 1.0.0.3840 slot 2 of the pa::ServerField vtable is at 0x2F39AC0 (the rtti ptr 0x10 signature resolves it); the body was reworked (calls other helpers) but the slot is the same. On 1.0.0.3999 moved to 0x2F58830; internal member offsets at +0x200/+0x208 shifted to +0x210/+0x218.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 55 56 57 41 56 41 57 48 83 EC ?? 48 8B F1 E8 ?? ?? ?? ?? 48 8D 8E C0 00 00 00",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: ServerField::Slot2 prologue and member calls"
+        },
         {
           "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 56 57 41 54 41 56 41 57 48 83 EC 30 48 8B F1 48 8B 89 80 00 00 00",
           "source": "Written from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (2026-11-19); four independent runs agree on the address; unique on both builds"
@@ -30727,7 +30839,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Slot 2 of the ServerField vtable. The code calls [[rcx+0x80]+8] and loops with bounds [rsi+0x278] and [rsi+0x280]; I did not follow the tail call to the end.",
         "checked_builds": [
           "1.0.0.3663",
@@ -30803,9 +30915,13 @@
       "id": 3034,
       "name": "pa::ServerField::Slot9",
       "kind": "function",
-      "description": "A function (slot 9 of the pa::ServerField vtable). Used by Camp Happens Enhanced (their byte patterns or in-game hooks, matched by the mod scan and the lab). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.",
+      "description": "A function (slot 9 of the pa::ServerField vtable). Used by Camp Happens Enhanced (their byte patterns or in-game hooks, matched by the mod scan and the lab). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999 moved to 0x2F639B0 (table entry 212 at 0x60E2880, was 0x2F44750 slot 9 of ServerField); field+0x158 shifted to +0x168 while component offset [rax+0xA8] remains distinct from Slot8 (+0x138).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 40 44 8B 81 ?? 01 00 00 48 8D 54 24 20 48 8B 0D ?? ?? ?? ?? 48 8B 09 E8 ?? ?? ?? ?? 90 80 7C 24 30 00 75 04 33 DB EB 1B 48 8B 44 24 28 48 8B 88 D0 00 00 00 48 8B 41 68 48 8B 88 A8 00 00 00",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique ServerField::Slot9 body reading [rcx+0x168] and [rax+0xA8]"
+        },
         {
           "pattern": "rtti .?AVServerField@pa@@",
           "ops": [
@@ -30816,7 +30932,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Slot 9 of the ServerField vtable, read through RTTI. The description gives only the slot number.",
         "checked_builds": [
           "1.0.0.3663",
@@ -31245,9 +31361,16 @@
       "id": 3049,
       "name": "Unclassified::SpouseOverhaulSiteA",
       "kind": "code",
-      "description": "An instruction. Used by Spouse Overhaul (byte pattern; name generated from the surrounding code, not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3576 only. No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): moved on 1.0.0.3840.",
+      "description": "An instruction. Used by Spouse Overhaul (byte pattern; name generated from the surrounding code, not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3576 only. No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): moved on 1.0.0.3840. On 1.0.0.3999 moved to 0x3ED4B0 (was 0x3E6A70 on 1.0.0.3850); E9 thunk jumps to 0x8820D40 with 386 callers.",
       "seen_in": "1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 4C 8B 43 08 48 8D 95",
+          "ops": [
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: caller call site targeting E9 thunk 0x3ED4B0"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 4C 8B 45 ?? 48 8D 95 ?? ?? ?? ?? 48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 89 45 ??",
           "ops": [
@@ -31277,7 +31400,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Anchored from the stored address (bytes): Stored address is an E9 jmp thunk to 0x8A9CF70 (an id-keyed hash lookup returning a u16 via [rdi], with 386 callers). No string or class anchor exists; name 'SpouseOverhaul' has no meaning in game code. Signature = bytes of one unique caller call site (call + following lea/call) with rip 1 5 to the thunk; resolves to the stored thunk on both builds.",
         "checked_builds": [
           "1.0.0.3663",
@@ -32223,9 +32346,13 @@
       "id": 3078,
       "name": "Unclassified::OutfitManagerSiteL",
       "kind": "code",
-      "description": "An instruction at +0x2FB in a function with no CDAL ID. Used by Outfit Manager (byte pattern; name generated from the surrounding code, not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.",
+      "description": "An instruction at +0x2FB in a function with no CDAL ID. Used by Outfit Manager (byte pattern; name generated from the surrounding code, not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999 moved to 0x5A0E3C (was 0x58A6D0 on 1.0.0.3850); call site and post-call store preserved (rsp+0x40/rsi/r13 -> rsp+0x30/r12/r15).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 90 4C 89 64 24 ?? 4C 89 7C 24 ?? 4C 89 74 24 ?? 48 89 74 24",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: call site at +0x3CC in _suctionRatio function 0x5A0A70"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 90 48 89 74 24 ?? 4C 89 6C 24 ?? 4C 89 64 24 ?? 45 84 F6 0F 85 ?? ?? ?? ??",
           "source": "Codex proposal, 1.0.0.3663, checked by disassembly (same operation on the same fields; see the patch-day evidence)"
@@ -32244,7 +32371,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Anchored from the stored address (str): Site is in a reflect-property registration function that loads the string \"_suctionRatio\" (a field name); the target is at a fixed distance from that lea and checked with expect. Code is not outfit-related; name is a generated label.",
         "checked_builds": [
           "1.0.0.3663",
@@ -36391,9 +36518,13 @@
       "id": 4876,
       "name": "SceneResolveQueues::CopyBlocksCall",
       "kind": "code",
-      "description": "The 5-byte direct call instruction to ID 1906 (Unclassified::Copy64ByteBlocks) inside the scene-queue flush loop (+0x301 in 0x324F500 on 1.0.0.3850, +0x301 in 0x324F5D0 on 1.0.0.3840, +0x3E1 on 1.0.0.3663; same containing function as ID 5869). At this instruction RCX = manager (RDI on 1.0.0.3840 and 1.0.0.3850; RSI on 1.0.0.3663), RDX = [RBX] (owner entry whose [RDX+0x18]->+8 is non-null and byte [+0x15] == 0), and the loop advances RBX by 8 until the end pointer (RSI on 1.0.0.3840 and 1.0.0.3850; RDI on 1.0.0.3663). Thread and standalone invocation contracts are not established; hook on native invocation only. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850; no in-game validation. Used by Two Reasons - Ultimate Full-body Physics (in-game hook seen by the lab collector on 1.0.0.3663).",
+      "description": "The 5-byte direct call instruction to ID 1906 (Unclassified::Copy64ByteBlocks) inside the scene-queue flush loop (+0x301 in 0x324F500 on 1.0.0.3850, +0x301 in 0x324F5D0 on 1.0.0.3840, +0x3E1 on 1.0.0.3663; same containing function as ID 5869). At this instruction RCX = manager (RDI on 1.0.0.3840 and 1.0.0.3850; RSI on 1.0.0.3663), RDX = [RBX] (owner entry whose [RDX+0x18]->+8 is non-null and byte [+0x15] == 0), and the loop advances RBX by 8 until the end pointer (RSI on 1.0.0.3840 and 1.0.0.3850; RDI on 1.0.0.3663). Thread and standalone invocation contracts are not established; hook on native invocation only. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850; no in-game validation. Used by Two Reasons - Ultimate Full-body Physics (in-game hook seen by the lab collector on 1.0.0.3663). On 1.0.0.3999 moved to 0x326DC41 (+0x2F1 in 0x326D950, was 0x324F801 / +0x301); loop registers (rcx=rdi, rdx=[rbx], end=rsi) unchanged while following queue field shifted +0x418 -> +0x428.",
       "seen_in": "1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 83 C3 08 48 3B DE 75 ?? 48 8B 87 28 04 00 00",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: Copy64ByteBlocks call site in SceneResolveQueues flush loop at +0x2F1"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 48 83 C3 08 48 3B ?? 75 D1 48 8B ?? 18 04 00 00",
           "source": "the game's code: call rel32 at the end of a loop (add rbx,8; cmp rbx,rsi; jne) followed by mov rax,[rdi+0x418]; same site in the function at 0x324F5D0 (old 0x30FD970); registers renamed (rdi/rsi swapped), so the cmp and mov register bytes are wildcarded; test-sig: old 0x30FDD51, new 0x324F8D1, one match each"
@@ -36410,7 +36541,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Anchored from the stored address (bytes): call rel32 in a loop (add rbx,8; cmp rbx,rdi; jne) followed by mov rax,[rsi+0x418]; no string near; bytes anchor at the call.",
         "checked_builds": [
           "1.0.0.3663",
@@ -58159,7 +58290,7 @@
       "id": 5517,
       "name": "Unclassified::WeaponsPotSiteI",
       "kind": "code",
-      "description": "An instruction at +0x494 in a function with no CDAL ID: call 0x2678350. Used by Weapon's Pot (Storage) (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. on 1.0.0.3840 the call is at 0xF9307F; its loop compares word [rdx+0x14] with r14w instead of bx",
+      "description": "An instruction at +0x494 in a function with no CDAL ID: call 0x2678350. Used by Weapon's Pot (Storage) (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. on 1.0.0.3840 the call is at 0xF9307F; its loop compares word [rdx+0x14] with r14w instead of bx. On 1.0.0.3999 the call at 0xFAED7F (+0x4FF in 0xFAE880) calls 0x2785FD0 with the same [rdx+0x14]==r14w scan loop as 1.0.0.3850 0xF9307F; legacy signature 3 was guarded with mov rcx, rax (48 8B C8) at -3 so it still resolves 1.0.0.3479 through 1.0.0.3732 and rejects false match 0x2FA9AD4 on 1.0.0.3999.",
       "seen_in": "1.0.0.3663",
       "signatures": [
         {
@@ -58185,7 +58316,10 @@
         {
           "pattern": "E8 ?? ?? ?? ?? 48 8B 10 8B 40 08 48 8D 0C 40 48 8D 04 CA 48 3B D0 74 ?? 0F 1F 40 00",
           "ops": [
-            "add 0"
+            "add 0",
+            "add -3",
+            "expect 48 8B C8",
+            "add 3"
           ],
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732, starting from the stored 1.0.0.3732 address (anchor run 2026-11-23)"
         }
@@ -67666,9 +67800,13 @@
       "id": 5832,
       "name": "pa::VHousingManager::Constructor",
       "kind": "function",
-      "description": "RCX=this, RDX=owner pointer kept at +8. Stores vtable pa::IHousingManager (0x5986AB0), then pa::VHousingManager (0x5986890), then initialises about 0xAC0 bytes of members (float constants 0.005, 0.12, 0.38; -1 sentinels; sub-objects at +0x3A0, +0x618, +0x680, +0x790) and allocates a zeroed 16-byte object kept at +0x928. Returns this. Only caller: 0xAA07F0 (+0x2DC). Not established: member meanings, threading. Used by  (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 the constructor is at 0x48A630 with a new prologue (r14/r15 saved instead of rbx first).",
+      "description": "RCX=this, RDX=owner pointer kept at +8. Stores vtable pa::IHousingManager (0x5986AB0), then pa::VHousingManager (0x5986890), then initialises about 0xAC0 bytes of members (float constants 0.005, 0.12, 0.38; -1 sentinels; sub-objects at +0x3A0, +0x618, +0x680, +0x790) and allocates a zeroed 16-byte object kept at +0x928. Returns this. Only caller: 0xAA07F0 (+0x2DC). Not established: member meanings, threading. Used by  (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 the constructor is at 0x48A630 with a new prologue (r14/r15 saved instead of rbx first). On 1.0.0.3999 moved to 0x49FA00; member layout shifted by +0x10 after +0x08 (0.005f moved from +0x14 to +0x24).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 4C 24 ?? 55 56 57 41 56 41 57 48 83 EC ?? 48 8B F9 48 89 51 08",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::VHousingManager::Constructor prologue and +8 owner store"
+        },
         {
           "pattern": "48 89 5C 24 20 48 89 4C 24 08 55 56 57 41 56 41 57 48 83 EC 20 48 8B F9 48 89 51 08 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 01 C6 41 10 00 C7 41 14 0A D7 A3 3B",
           "source": "VHousingManager constructor on 1.0.0.3840: stores owner at +8, two vtables (0x5B14168, 0x5B14000), byte +0x10=0, float 0.005 (0x3BA3D70A) at +0x14; prologue register saves changed"
@@ -67679,7 +67817,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The function that stores both housing vtables back to back; found by its 37-byte pattern (a constructor is not in a vtable).",
         "checked_builds": [
           "1.0.0.3663",
@@ -69871,16 +70009,20 @@
       "id": 5890,
       "name": "Weather::GetWindPack_CallSite",
       "kind": "code",
-      "description": "The one call to Weather::GetWindPack (ID 144) in the game, inside the function starting at 0x4141200 (3663: 0x413CD10) at +0x19F. Before it four 16-byte zero stores to [rbp+0x120..0x168] clear the output. After it the code reads [rbx+0x108]+0x5E8 and tests byte flags +0x1A/+0x27/+0x26 to choose 1.0 or 0 for a float at [rbp+0x230]. It is not ID 144 plus an offset (a different function). Not established: argument types, the caller's name. Used by Pywel Weather (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "The one call to Weather::GetWindPack (ID 144) in the game, inside the function starting at 0x4141200 (3663: 0x413CD10) at +0x19F. Before it four 16-byte zero stores to [rbp+0x120..0x168] clear the output. After it the code reads [rbx+0x108]+0x5E8 and tests byte flags +0x1A/+0x27/+0x26 to choose 1.0 or 0 for a float at [rbp+0x230]. It is not ID 144 plus an offset (a different function). Not established: argument types, the caller's name. Used by Pywel Weather (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999 moved to 0x42E9D1F (was 0x42AF80F on 1.0.0.3850); call site preserved and post-call field offsets shifted (+0x108 -> +0xE0, +0x5e8 -> +0x5f0).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B 83 E0 00 00 00 C5 7A 10 15",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: GetWindPack call site inside Weather helper at +0x19F"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 48 8B 83 08 01 00 00 C5 7A 10 15 ?? ?? ?? ?? 48 8B 88 E8 05 00 00 44 38 71 1A 74 ?? 44 38 71 27",
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The unique call to ID 144 followed by mov rax,[rbx+0x108]; vmovss xmm10,[rip]; mov rcx,[rax+0x5E8]; cmp byte [rcx+0x1A].",
         "checked_builds": [
           "1.0.0.3663",
@@ -69897,9 +70039,13 @@
       "id": 5891,
       "name": "Weather::GetTemperature",
       "kind": "function",
-      "description": "float fn(WeatherState* RCX) -> XMM0. RCX = [[Engine::sInstance vslot +0x60 result]+0xF70] (RenderManager::WeatherState, 332), the same argument as ID 141 GetRainIntensity, 142 GetSnowIntensity and 143 GetDustIntensity; it is the getter right after GetDustIntensity (0x4147310 + 0x90). It calls vslot 0x100 of [RCX+0x100], reads values through the climate resource at [RCX+0x60] (+0x20 -> +0x138/+0x13C/+0x1A4/+0x1A8, each with the engine's null-fallback offsets), and when the byte at 0x7245918 is nonzero subtracts a term built from [[RCX+0x100]+0x260] (capped at 10000.0) and clamps the result to at least -56.5f; the other path returns the blend unclamped. Established by code: the game compares its result with a min/max pair: function 0xEA4880 calls it with [[Engine+0x60]+0xF70] and returns (this+0x20 <= value && value <= this+0x24); the reflection reader 0xEA44D0 loads the string '_activeTemperatureMinMax' for the same family. WeatherEffectScriptComponent::Update (ID 1021) calls it twice and compares with 40.0f and 2.0f near the '_heatHazeEffect' member. Not established: the unit (Celsius is only suggested by the -56.5 floor and the thresholds), thread, the exact formula. Used by Pywel Weather (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 GetTemperature is at 0x42B5830.",
+      "description": "float fn(WeatherState* RCX) -> XMM0. RCX = [[Engine::sInstance vslot +0x60 result]+0xF70] (RenderManager::WeatherState, 332), the same argument as ID 141 GetRainIntensity, 142 GetSnowIntensity and 143 GetDustIntensity; it is the getter right after GetDustIntensity (0x4147310 + 0x90). It calls vslot 0x100 of [RCX+0x100], reads values through the climate resource at [RCX+0x60] (+0x20 -> +0x138/+0x13C/+0x1A4/+0x1A8, each with the engine's null-fallback offsets), and when the byte at 0x7245918 is nonzero subtracts a term built from [[RCX+0x100]+0x260] (capped at 10000.0) and clamps the result to at least -56.5f; the other path returns the blend unclamped. Established by code: the game compares its result with a min/max pair: function 0xEA4880 calls it with [[Engine+0x60]+0xF70] and returns (this+0x20 <= value && value <= this+0x24); the reflection reader 0xEA44D0 loads the string '_activeTemperatureMinMax' for the same family. WeatherEffectScriptComponent::Update (ID 1021) calls it twice and compares with 40.0f and 2.0f near the '_heatHazeEffect' member. Not established: the unit (Celsius is only suggested by the -56.5 floor and the thresholds), thread, the exact formula. Used by Pywel Weather (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 GetTemperature is at 0x42B5830. On 1.0.0.3999 moved to 0x42EFB80 (was 0x42B5740 on 1.0.0.3850); RenderManager::WeatherState offsets shifted ([rcx+0x100]->+0xD8, [rbx+0x60]->+0x38).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC ?? 48 8B D9 48 8B 89 D8 00 00 00 C5 F8 29 74 24",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: prologue of Weather::GetTemperature at 0x42EFB80"
+        },
         {
           "pattern": "40 53 48 83 EC 30 48 8B D9 48 8B 89 00 01 00 00 C5 F8 29 74 24 20 48 8B 01 FF 90 00 01 00 00 4C 8B 43 60 B9 48 00 00 00 C5 FA 10 05 ?? ?? ?? ?? 4D 85 C0 41 B9 64 01 00 00 49 8D 40 20 48 0F 44 C1 B9 D0 01 00 00",
           "source": "GetTemperature body, byte-identical on both builds apart from rip-relative operands (vcall 0x100, [rbx+0x60], offsets 0x1a4/0x1a8/0x13c, clamp path)"
@@ -69915,7 +70061,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The function whose result 0xEA4880 compares with [this+0x20]/[this+0x24] after loading [[Engine+0x60]+0xF70]; the signature is that call site (E8 at +7). A prologue pattern also is unique on both builds: 40 53 48 83 EC 30 48 8B D9 48 8B 89 00 01 00 00 C5 F8 29 74 24 20 48 8B 01 FF 90 00 01 00 00 4C 8B 43 60.",
         "checked_builds": [
           "1.0.0.3663",
@@ -70746,16 +70892,20 @@
       "id": 5918,
       "name": "Weather::BuildAtmosphereParams_CallSite",
       "kind": "code",
-      "description": "The call to 0x41406A0 inside the weather update function 0x4141200 (3663: 0x413CD10), 0x40 bytes before the ID 5890 call to GetWindPack. At the call: RCX = this (param_1), RDX = ctx+0x48 slot, R8 = output param block on the stack, R9 = this+0x13C, stack args: pointer to a stack float block, a byte from [[this+0x108]+0x5E8]+0x1D3, two floats read from the weather data (+0xBC, +0xC0). The callee (single caller) fills the block with clamped floats from the weather-state object (+0x134..+0x1A8) and flags. Not established: field names, thread. Used by Pywel Weather (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "The call to 0x41406A0 inside the weather update function 0x4141200 (3663: 0x413CD10), 0x40 bytes before the ID 5890 call to GetWindPack. At the call: RCX = this (param_1), RDX = ctx+0x48 slot, R8 = output param block on the stack, R9 = this+0x13C, stack args: pointer to a stack float block, a byte from [[this+0x108]+0x5E8]+0x1D3, two floats read from the weather data (+0xBC, +0xC0). The callee (single caller) fills the block with clamped floats from the weather-state object (+0x134..+0x1A8) and flags. Not established: field names, thread. Used by Pywel Weather (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999 moved to 0x42E9CDF (was 0x42AF7CF on 1.0.0.3850); call site preserved and post-call Weather offset shifted (+0x60 -> +0x38).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B 43 38 48 8D 55",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: BuildAtmosphereParams call site inside Weather helper at +0x15F"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 48 8B 43 60 48 8D 55 50 C5 F8 57 C0 C5 F0 57 C9 48 85 C0 48 8D 48 28 48 0F 44 CF",
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The unique call to 0x41406A0, followed by mov rax,[rbx+0x60]; lea rdx,[rbp+0x50]; two vxorps; test rax; lea rcx,[rax+0x28]; cmove rcx,rdi.",
         "checked_builds": [
           "1.0.0.3663",
@@ -75707,9 +75857,13 @@
       "id": 6074,
       "name": "EffectInfoManager::InitDisplayParams",
       "kind": "function",
-      "description": "Win64: rcx=this (the 0xC010B0 structure), rdx=object ([rdx+0x68]+0x38 read on one path), r8=pointer to uint32 effect key, r9b=flag (non-zero: also copy a row field into this+0x88 via 0x140593F90). Looks the key up in the EffectInfoManager (ID 4665 sInstance, hash table +0x50/+0x54/+0x60/+0x68), finds the 0x180-byte row, copies fields into this (+0x88, +0xB0, +0xB8, +0x20/+0x24/+0x28, +0x1A0, +0x1A8, +0x1C0..0x1CC, +0x1DC, +0x168=1). Returns 1 on success, 0 if the key is not found. Not established: names of the row fields. Used by Action Skill Combat Collection (ASCC) (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 InitDisplayParams is at 0xC4C9C0 (r9b flag in ebp).",
+      "description": "Win64: rcx=this (the 0xC010B0 structure), rdx=object ([rdx+0x68]+0x38 read on one path), r8=pointer to uint32 effect key, r9b=flag (non-zero: also copy a row field into this+0x88 via 0x140593F90). Looks the key up in the EffectInfoManager (ID 4665 sInstance, hash table +0x50/+0x54/+0x60/+0x68), finds the 0x180-byte row, copies fields into this (+0x88, +0xB0, +0xB8, +0x20/+0x24/+0x28, +0x1A0, +0x1A8, +0x1C0..0x1CC, +0x1DC, +0x168=1). Returns 1 on success, 0 if the key is not found. Not established: names of the row fields. Used by Action Skill Combat Collection (ASCC) (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 InitDisplayParams is at 0xC4C9C0 (r9b flag in ebp). On 1.0.0.3999 moved to 0xC6C480 (was 0xC4C9C0 on 1.0.0.3850); minor register swap (r9b->r12d, rdx->rsi) and EffectInfoManager hash bucket offsets shifted (+0x4C/+0x48 -> +0x5C/+0x58).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 54 41 55 41 56 41 57 48 83 EC ?? 45 0F B6 E1 4D 8B E8 48 8B F2",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: prologue of EffectInfoManager::InitDisplayParams at 0xC6C480"
+        },
         {
           "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 20 57 41 54 41 55 41 56 41 57 48 83 EC 30 41 0F B6 E9 4D 8B E0 48 8B FA 4C 8B F9 45 8B 10 4C 8B 1D",
           "source": "same body as before, register allocation changed (r9b now in ebp instead of r12d)"
@@ -75720,7 +75874,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Unique byte prologue (register saves, movzx r12d,r9b ... mov r11,[rip+EffectInfoManager::sInstance]); no string or RTTI anchor.",
         "checked_builds": [
           "1.0.0.3663",
@@ -75737,9 +75891,20 @@
       "id": 6075,
       "name": "pa::AIFunction_SetEventAction::Slot7_Call",
       "kind": "code",
-      "description": "The only call (E8, to 0x18BF390 on 3732, 0x18BD500 on 3663) in slot 7 (+0x38) of pa::AIFunction_SetEventAction (stub 0x254AFD0 jmp to 0xCFEF3C0; the function is push rbx; mov rcx,[r8+0x70]; mov rbx,rdx; mov r8,r9; call; mov rax,rbx; ret). At the call: rcx = [r8+0x70], rdx = out/result pointer (returned in rax), r8 = original r9. Meaning of the slot not established. Used by Witch companions with magic (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "The only call (E8, to 0x18BF390 on 3732, 0x18BD500 on 3663) in slot 7 (+0x38) of pa::AIFunction_SetEventAction (stub 0x254AFD0 jmp to 0xCFEF3C0; the function is push rbx; mov rcx,[r8+0x70]; mov rbx,rdx; mov r8,r9; call; mov rax,rbx; ret). At the call: rcx = [r8+0x70], rdx = out/result pointer (returned in rax), r8 = original r9. Meaning of the slot not established. Used by Witch companions with magic (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999 moved to 0xD06CEA0 (in 0xD06CE90 via stub 0x264A2D0 at vtable 0x5F46990 slot 7) with identical arguments.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "str AIFunction_SetEventAction",
+          "ops": [
+            "add 0x10",
+            "expect E9",
+            "rip 1 5",
+            "add 0x10",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: slot 7 (+0x38) E9 stub is at +0x10 after AIFunction_SetEventAction::GetName"
+        },
         {
           "pattern": "rtti .?AVAIFunction_SetEventAction@pa@@",
           "ops": [
@@ -75753,7 +75918,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "RTTI slot 7 of AIFunction_SetEventAction, follow stub, +0x10 call.",
         "checked_builds": [
           "1.0.0.3663",
@@ -76319,9 +76484,13 @@
       "id": 6093,
       "name": "pa::ClientAttackActorComponent::Slot40_Case0",
       "kind": "function",
-      "description": "Function start of a body that the protected stub of slot 40 (+0x140) of pa::ClientAttackActorComponent calls. The vtable entry (3732 0x5217C0) is `jmp 0x8A30340` into the protector section; that stub (push rbx; sub rsp,40h; mov rbx,rdx; mov r10,rcx; mov rdx,[rsp+70h]) switches on the byte [stack arg+8] (0 -> `call 0x17ECA30` at +0x34, 1 -> another case, ...) and passes on its arguments plus two stack values ([stack arg+0x360], [rsp+0x78]). In this function: param_1=this (its vfunc +0x158 is called at the end), param_2=int* result (0 on success, else an error code), param_3=a 0x60-byte block (first word of its [+8] pointer is a short type 0..3; the block is copied to out+0x198..), param_4=optional block copied into out+8..+0x28, param_6 stored at out+0x50, param_7=out record (>= 0x1F8 bytes). It sets out+0x111/+0x112 from globals, looks an id up with 0x1420BFEB0, reads a position through 0x1405D8880, calls 0x1417ECE70 and 0x1417EB390, and when that returns 0 calls this->vfunc+0x158(this, out). Not established: what the request is (an attack-target request is inferred only from the class name), the meaning of the type switch. Used by Action Skill Combat Collection (ASCC) (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 the body is at 0x1866C80 (called at +0x34 of the stub 0x8BBBA00, reached from vtable slot 40 0x5518A0). The existing signature resolves there once.",
+      "description": "Function start of a body that the protected stub of slot 40 (+0x140) of pa::ClientAttackActorComponent calls. The vtable entry (3732 0x5217C0) is `jmp 0x8A30340` into the protector section; that stub (push rbx; sub rsp,40h; mov rbx,rdx; mov r10,rcx; mov rdx,[rsp+70h]) switches on the byte [stack arg+8] (0 -> `call 0x17ECA30` at +0x34, 1 -> another case, ...) and passes on its arguments plus two stack values ([stack arg+0x360], [rsp+0x78]). In this function: param_1=this (its vfunc +0x158 is called at the end), param_2=int* result (0 on success, else an error code), param_3=a 0x60-byte block (first word of its [+8] pointer is a short type 0..3; the block is copied to out+0x198..), param_4=optional block copied into out+8..+0x28, param_6 stored at out+0x50, param_7=out record (>= 0x1F8 bytes). It sets out+0x111/+0x112 from globals, looks an id up with 0x1420BFEB0, reads a position through 0x1405D8880, calls 0x1417ECE70 and 0x1417EB390, and when that returns 0 calls this->vfunc+0x158(this, out). Not established: what the request is (an attack-target request is inferred only from the class name), the meaning of the type switch. Used by Action Skill Combat Collection (ASCC) (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 the body is at 0x1866C80 (called at +0x34 of the stub 0x8BBBA00, reached from vtable slot 40 0x5518A0). The existing signature resolves there once. On 1.0.0.3999 moved to 0x188A180 (was 0x1866B70 on 1.0.0.3850); identical mov rax, rsp frame prologue.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 08 48 89 70 10 48 89 78 18 4C 89 60 20 55 41 56 41 57 48 8D 68 98 48 81 EC ?? ?? ?? ?? C5 F8 29 70 D8 C5 F8 29 78 C8 C5 78 29 40 B8 C5 78 29 48 A8",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique prologue of pa::ClientAttackActorComponent::Slot40_Case0 at 0x188A180"
+        },
         {
           "pattern": "rtti .?AVClientAttackActorComponent@pa@@",
           "ops": [
@@ -76335,7 +76504,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "RTTI ClientAttackActorComponent slot 40 (+0x140), rip 1 5 through the jmp stub, add 0x34, expect E8, rip 1 5; verified to land on the value on both builds. The function's own 56-byte prologue is also unique on both builds.",
         "checked_builds": [
           "1.0.0.3663",
@@ -76486,9 +76655,17 @@
       "id": 6099,
       "name": "Unclassified::CharacterActionComponentTryStart_Stub",
       "kind": "function",
-      "description": "A `jmp rel32` stub (E9) at 0x2584E00 into protected code (0xD10B400; Ghidra thunk_FUN_14d10b400). Called as call(rcx=component, rdx=&local record) returning al (0 = failed). Caller 0x2D72010 stores a data pointer at [[component+0x88]+0xF8], [[component+0x90]+0xF8] and [component+0xB8], then calls it; on failure returns DAT_1471D5DB8, on success calls the sibling stub 0x2584FB0 and then 0x142D77FD0. Class and exact meaning NOT established (protected body). The ID covers the stub; the protected body is reached through it. Used by Action Skill Combat Collection (ASCC) (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. on 1.0.0.3840 the call in slot 13 is at +0x12D (was +0x10F); stub 0x2666E70 jmp 0xD247CD0",
+      "description": "A `jmp rel32` stub (E9) at 0x2584E00 into protected code (0xD10B400; Ghidra thunk_FUN_14d10b400). Called as call(rcx=component, rdx=&local record) returning al (0 = failed). Caller 0x2D72010 stores a data pointer at [[component+0x88]+0xF8], [[component+0x90]+0xF8] and [component+0xB8], then calls it; on failure returns DAT_1471D5DB8, on success calls the sibling stub 0x2584FB0 and then 0x142D77FD0. Class and exact meaning NOT established (protected body). The ID covers the stub; the protected body is reached through it. Used by Action Skill Combat Collection (ASCC) (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. on 1.0.0.3840 the call in slot 13 is at +0x12D (was +0x10F); stub 0x2666E70 jmp 0xD247CD0. On 1.0.0.3999 moved to 0x2684E10 (was 0x2666D60 on 1.0.0.3850); E9 stub jumps to 0xD1795C0 and is called from 0x9D168D and 0x2ECE21D (+0x12D in ServerCharacterControlActorComponent slot 13).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 8D 54 24 ?? 49 8B CD E8 ?? ?? ?? ?? 84 C0 0F 85",
+          "ops": [
+            "add 0x8",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: call site to CharacterActionComponentTryStart E9 stub at 0x2684E10"
+        },
         {
           "pattern": "rtti .?AVServerCharacterControlActorComponent@pa@@",
           "ops": [
@@ -76511,7 +76688,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The call in function 0x2D72010 followed by test al,al; jnz; mov eax,[rip]; mov [rdi],eax; resolved with the call op.",
         "checked_builds": [
           "1.0.0.3663",
@@ -76528,9 +76705,18 @@
       "id": 6100,
       "name": "Unclassified::CharacterActionComponentAfterStart_Stub",
       "kind": "function",
-      "description": "A `jmp rel32` stub (E9) at 0x2584FB0 into protected code (0xD10BBC0; Ghidra thunk_FUN_14d10bbc0). Called as call(rcx=component) after the TryStart stub 0x2584E00 reported success; the caller ignores the return (nop follows). Caller 0x2D72010 then runs 0x142D77FD0 and writes *out=0. Meaning NOT established (protected body). Used by Action Skill Combat Collection (ASCC) (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. on 1.0.0.3840 the call in slot 13 is at +0x190 (was +0x172); stub 0x2667060 jmp 0xD24A510",
+      "description": "A `jmp rel32` stub (E9) at 0x2584FB0 into protected code (0xD10BBC0; Ghidra thunk_FUN_14d10bbc0). Called as call(rcx=component) after the TryStart stub 0x2584E00 reported success; the caller ignores the return (nop follows). Caller 0x2D72010 then runs 0x142D77FD0 and writes *out=0. Meaning NOT established (protected body). Used by Action Skill Combat Collection (ASCC) (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. on 1.0.0.3840 the call in slot 13 is at +0x190 (was +0x172); stub 0x2667060 jmp 0xD24A510. On 1.0.0.3999 moved to 0x2685000 (was 0x2666F50 on 1.0.0.3850); E9 stub jumps to 0xD17B1F0 and is called at 0x9D179B and 0x2ECE280 (+0x190 in slot 13).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "F0 FF 4B 0C EB 71 48 8B CE E8 ?? ?? ?? ?? 90 48 8B 5C 24 20 48 8B 03 33 D2 48 8B CB FF 50 20",
+          "ops": [
+            "add 9",
+            "expect E8",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: call in ServerCharacterControlActorComponent slot 13 (+0x190) targeting CharacterActionComponentAfterStart stub 0x2685000"
+        },
         {
           "pattern": "rtti .?AVServerCharacterControlActorComponent@pa@@",
           "ops": [
@@ -76553,7 +76739,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The call in 0x2D72010: jmp short; mov rcx,rsi; call stub; nop; mov rbx,[rsp+0x20], via the call op.",
         "checked_builds": [
           "1.0.0.3663",
@@ -77385,9 +77571,13 @@
       "id": 6127,
       "name": "Unclassified::ActionRequestResolveToResultCode",
       "kind": "function",
-      "description": "Function start, Win64. rcx = object (its +8 is an owner pointer), rdx = int* result out (0 on success, else a failing sub-call's code; also returned in rax), r8 = request descriptor (the word at [[r8+8]] selects the kind: 0x19, 1, 7, 0xB, 0x27, else 0), r9 = a second descriptor, further arguments on the stack including a 0xE8-byte block copied to [arg9+0x80..0xE8]. Not established: what the request kind is (looks like an action/skill target placement) and the class. Used by Action Skill Combat Collection (ASCC) (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. on 1.0.0.3840 the function prologue stores rcx at [rax+8] and the frame is lea rbp,[rax-0x6f8]; sub rsp,0x7c0",
+      "description": "Function start, Win64. rcx = object (its +8 is an owner pointer), rdx = int* result out (0 on success, else a failing sub-call's code; also returned in rax), r8 = request descriptor (the word at [[r8+8]] selects the kind: 0x19, 1, 7, 0xB, 0x27, else 0), r9 = a second descriptor, further arguments on the stack including a 0xE8-byte block copied to [arg9+0x80..0xE8]. Not established: what the request kind is (looks like an action/skill target placement) and the class. Used by Action Skill Combat Collection (ASCC) (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. on 1.0.0.3840 the function prologue stores rcx at [rax+8] and the frame is lea rbp,[rax-0x6f8]; sub rsp,0x7c0. On 1.0.0.3999 moved to 0x8F8400 (was 0x8DC1D0 on 1.0.0.3850); frame size shifted (0x640 vs 0x7C0) with identical parameter contract and request-kind switch.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 10 4C 89 48 20 4C 89 40 18 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 88 FA FF FF",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: prologue of Unclassified::ActionRequestResolveToResultCode at 0x8F8400"
+        },
         {
           "pattern": "48 8B C4 48 89 58 10 4C 89 40 18 48 89 48 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 08 F9 FF FF 48 81 EC C0 07 00 00",
           "source": "same function: switch on word [[r8+8]] cmp 0x19, sub 1, sub 6, sub 4, cmp 0x1c, reads [..+0x128]/[..+0x12C]; prologue gained mov [rax+8],rcx, frame 0x7c0; unique on 3840, fails cleanly on 3732"
@@ -77398,7 +77588,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "No string or class. Its own 50-byte prologue is unique on both builds.",
         "checked_builds": [
           "1.0.0.3663",
@@ -77415,9 +77605,13 @@
       "id": 6128,
       "name": "Unclassified::ReleaseOwnedBuffers_Body",
       "kind": "function",
-      "description": "Win64: rcx = this (an object with owned heap buffers). Frees, in order, the heap pointer at +0x1B0 (zeroing +0x1B0 and +0x1B8), then calls 0x3DBA10 on this+0x198, 0x4E6620 on this+0x88, 0x3DBA10 on this+0x80, frees the pointers at +0x68 (zeroing +0x68,+0x70), +0x10 (zeroing +0x10,+0x18) and +0x00 (zeroing +0x00,+0x08). Each free picks Memory::FreeClientHeap (ID 5978) or Memory::Free (ID 5991) by a byte in the thread-local block (+0x1FE) after Memory::GetAllocatorInstance (ID 5889). Returns nothing. It is the body behind the 5-byte jmp thunk of ID 3051 (0x5567B0 on 3732, 226 callers); direct callers of the body: 16 sites. Which class it destroys is not established. Used by Action Skill Combat Collection (ASCC) (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "Win64: rcx = this (an object with owned heap buffers). Frees, in order, the heap pointer at +0x1B0 (zeroing +0x1B0 and +0x1B8), then calls 0x3DBA10 on this+0x198, 0x4E6620 on this+0x88, 0x3DBA10 on this+0x80, frees the pointers at +0x68 (zeroing +0x68,+0x70), +0x10 (zeroing +0x10,+0x18) and +0x00 (zeroing +0x00,+0x08). Each free picks Memory::FreeClientHeap (ID 5978) or Memory::Free (ID 5991) by a byte in the thread-local block (+0x1FE) after Memory::GetAllocatorInstance (ID 5889). Returns nothing. It is the body behind the 5-byte jmp thunk of ID 3051 (0x5567B0 on 3732, 226 callers); direct callers of the body: 16 sites. Which class it destroys is not established. Used by Action Skill Combat Collection (ASCC) (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999 moved to 0x89E7E80 (was 0x8DAC3C0 on 1.0.0.3850); identical prologue.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 48 89 4C 24 ?? 57 48 83 EC ?? 48 89 CB 48 8B B9 B8 01 00 00",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique prologue of Unclassified::ReleaseOwnedBuffers_Body at 0x89E7E80"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 90 48 8D 85 00 03 00 00 48 8B 9D F0 02 00 00 48 3B D8 74 32",
           "ops": [
@@ -77428,7 +77622,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "ID 3051's game-code caller-site signature gives the jmp thunk; its jmp rel32 is the body.",
         "checked_builds": [
           "1.0.0.3663",
@@ -77516,9 +77710,16 @@
       "id": 6131,
       "name": "Unclassified::FrameInfoFill_TimeStep",
       "kind": "function",
-      "description": "Function start (large, 0x588-byte frame, AVX). Win64: rcx=this (object with component pointers at +0x50/+0x60/+0x68 and a float scale at +0x720), a float in xmm1 (by its use a time step; the decompiler also shows an unused rdx), r8=output record. It writes the xmm1 float to [r8+0x70] and [r8+0x6C], multiplying the +0x6C copy by [this+0x720] when 0x1409A5B90(this) returns 1; allocates and copies small heap blocks into [r8+8], [r8+0x10], [r8+0x18]; sets bytes [r8+0] and [r8+0x68]; copies transform-like blocks from [[[this+0x68]+0x68]+0x1A0] (+0x98..0x108, +0xFC..) into [r8+0x78..0x148]; and more. Not established: the record's type name, that xmm1 is a time step for certain, the meaning of the caller. Caller 0x9A5E30 (+0x325, +0x3E0, +0x423, +0x574) is the function that holds ID 5244 BulletTimeOrSlowMotionModSiteJ (+0x194); 0x7AF070 +0xC9 also calls it. Used by Action Skill Combat Collection (ASCC) (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 the function has no rbp frame (sub rsp,0x630), stores the float to [r14+0x6C]/[r14+0x68] and scales by [this+0x778].",
+      "description": "Function start (large, 0x588-byte frame, AVX). Win64: rcx=this (object with component pointers at +0x50/+0x60/+0x68 and a float scale at +0x720), a float in xmm1 (by its use a time step; the decompiler also shows an unused rdx), r8=output record. It writes the xmm1 float to [r8+0x70] and [r8+0x6C], multiplying the +0x6C copy by [this+0x720] when 0x1409A5B90(this) returns 1; allocates and copies small heap blocks into [r8+8], [r8+0x10], [r8+0x18]; sets bytes [r8+0] and [r8+0x68]; copies transform-like blocks from [[[this+0x68]+0x68]+0x1A0] (+0x98..0x108, +0xFC..) into [r8+0x78..0x148]; and more. Not established: the record's type name, that xmm1 is a time step for certain, the meaning of the caller. Caller 0x9A5E30 (+0x325, +0x3E0, +0x423, +0x574) is the function that holds ID 5244 BulletTimeOrSlowMotionModSiteJ (+0x194); 0x7AF070 +0xC9 also calls it. Used by Action Skill Combat Collection (ASCC) (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 the function has no rbp frame (sub rsp,0x630), stores the float to [r14+0x6C]/[r14+0x68] and scales by [this+0x778]. On 1.0.0.3999 moved to 0xA00AD0 with identical Win64 arguments (RCX, XMM1, R8, R9) and 0x640-byte frame (was 0x630).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? C5 FA 6F 05 ?? ?? ?? ?? C5 F8 11 44 24 ?? 48 8D 4D ?? E8 ?? ?? ?? ?? C5 F8 28 F0",
+          "ops": [
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: Unclassified::FrameInfoFill_TimeStep unique callee/float pattern"
+        },
         {
           "pattern": "48 8B C4 C5 FA 11 48 10 53 56 57 41 54 41 55 41 56 41 57 48 81 EC 30 06 00 00 C5 F8 29 70 B8 C5 F8 29 78 A8 C5 78 29 40 98 C5 78 29 48 88",
           "source": "written from the game's code alone on 1.0.0.3840: the same site found by following the function (slot/caller) and the surrounding instructions; checked with test-sig on both builds (unique on 1.0.0.3840, not found on 1.0.0.3732)"
@@ -77529,7 +77730,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The function's own prologue bytes (no string or RTTI): mov rax,rsp; vmovss [rax+10h],xmm1; push rbp,rbx,rsi,rdi,r12-r15; lea rbp,[rax-4C8h]; sub rsp,588h. Unique on both builds; the caller offsets match.",
         "checked_builds": [
           "1.0.0.3663",

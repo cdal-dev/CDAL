@@ -24,7 +24,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "ConditionData_IsCrimeTarget slot 21 is one of nine direct callers on each build. It loads the wanted component into RCX through the actor’s +0x68 and +0x120 fields and passes selector 7 as argument five, and the callee forwards R9 and the byte from entry RSP+0x28 to its prerequisite before checking actor category, ownership, status and relationships through native scopes and returning a boolean in AL.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "ConditionData_IsCrimeTarget slot 21 is one of nine direct callers on each build. It loads the wanted component into RCX through the actor’s +0x68 and +0x120 fields and passes selector 7 as argument five, and the callee forwards R9 and the byte from entry RSP+0x28 to its prerequisite before checking actor category, ownership, status and relationships through native scopes and returning a boolean in AL.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 721,
@@ -53,7 +61,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "CommonDetectActorComponent slot 41 calls a candidate-list wrapper that passes the observing component in RCX and a candidate actor in R8 to this function. The function reads the observer owner at +8, consumes EDX, R9 and stack inputs, checks candidate eligibility and status, and calls the wanted record evaluator and a relationship predicate under native scopes.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "CommonDetectActorComponent slot 41 calls a candidate-list wrapper that passes the observing component in RCX and a candidate actor in R8 to this function. The function reads the observer owner at +8, consumes EDX, R9 and stack inputs, checks candidate eligibility and status, and calls the wanted record evaluator and a relationship predicate under native scopes.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 722,
@@ -99,7 +115,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "The detection path reaches the wanted evaluator at 0x2864AE0 / 0x2867240. It loads the first record pointer with MOV RAX,[RCX+0x40] and walks the array in 0x38-byte steps.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The detection path reaches the wanted evaluator at 0x2864AE0 / 0x2867240. It loads the first record pointer with MOV RAX,[RCX+0x40] and walks the array in 0x38-byte steps.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 723,
@@ -145,7 +169,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "The wanted evaluator at 0x2864AE0 / 0x2867240 loads a dword with MOV ECX,[RCX+0x48]. It multiplies that count by 0x38 and adds the result to the pointer loaded from +0x40 to form the end of the record array.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The wanted evaluator at 0x2864AE0 / 0x2867240 loads a dword with MOV ECX,[RCX+0x48]. It multiplies that count by 0x38 and adds the result to the pointer loaded from +0x40 to form the end of the record array.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 724,
@@ -193,7 +225,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "After summing qwords at +0x20 in active type-1 records, the wanted evaluator sign-extends this RIP-relative dword with MOVSXD. Its signed JLE skips promotion at or below the threshold, and the greater-than path promotes the result to at least type 1, treating 7 as the sentinel.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "After summing qwords at +0x20 in active type-1 records, the wanted evaluator sign-extends this RIP-relative dword with MOVSXD. Its signed JLE skips promotion at or below the threshold, and the greater-than path promotes the result to at least type 1, treating 7 as the sentinel.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1033,
@@ -207,9 +247,24 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 2, worker 2)"
         },
-        {"pattern": "rtti .?AVConditionData_WantedCrime@pa@@", "ops": ["ptr 0xA8", "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B F1 48 8B 9A 28 08 00 00"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVConditionData_WantedCrime@pa@@",
+          "ops": [
+            "ptr 0xA8",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B F1 48 8B 9A 28 08 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Primary RTTI slot 21 of pa::ConditionData_WantedCrime reads the actor from RDX+0x828 and obtains the actor-related u16 under a native scope. It calls a helper and compares AL with the condition byte at RCX-entry+0x18, returning 0 or 1 on comparison and 2 on the early failure paths.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Primary RTTI slot 21 of pa::ConditionData_WantedCrime reads the actor from RDX+0x828 and obtains the actor-related u16 under a native scope. It calls a helper and compares AL with the condition byte at RCX-entry+0x18, returning 0 or 1 on comparison and 2 on the early failure paths.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1067,
@@ -286,7 +341,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The list wrapper reached from CommonDetectActorComponent slot 41 calls this body with R9B as a selector and four stack arguments. It subtracts the R8 record floats at +0x0C/+0x10/+0x14 from the last stack record’s +0x28/+0x2C/+0x30, stores the horizontal square-root distance, and on acceptance copies the record byte at +4 and writes 1 through the two output pointers.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The list wrapper reached from CommonDetectActorComponent slot 41 calls this body with R9B as a selector and four stack arguments. It subtracts the R8 record floats at +0x0C/+0x10/+0x14 from the last stack record’s +0x28/+0x2C/+0x30, stores the horizontal square-root distance, and on acceptance copies the record byte at +4 and writes 1 through the two output pointers.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1068,
@@ -311,7 +374,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "CommonDetectActorComponent slot 42, ClientDetectActorComponent slot 42 and FindDetectTargetTask slot 3 call this body. It copies the two-qword descriptors from R8, R9 and entry RSP+0x28, invokes the component virtual at +0x148 with the DL selector and TLS-adjusted clock time, then passes three rebuilt pointer/count pairs to another helper.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "CommonDetectActorComponent slot 42, ClientDetectActorComponent slot 42 and FindDetectTargetTask slot 3 call this body. It copies the two-qword descriptors from R8, R9 and entry RSP+0x28, invokes the component virtual at +0x148 with the DL selector and TLS-adjusted clock time, then passes three rebuilt pointer/count pairs to another helper.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1069,
@@ -336,7 +407,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "CommonTargetActorComponent slot 40 passes the component in RCX, a pointer/count descriptor in RDX and byte selectors in R8B/R9B. The callee takes native read scopes, passes a descriptor copy to a helper, and when R9B differs from 9 it can resolve actor scopes while walking 0x14-byte records and forwarding derived records.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "CommonTargetActorComponent slot 40 passes the component in RCX, a pointer/count descriptor in RDX and byte selectors in R8B/R9B. The callee takes native read scopes, passes a descriptor copy to a helper, and when R9B differs from 9 it can resolve actor scopes while walking 0x14-byte records and forwarding derived records.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3451,
@@ -369,7 +448,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from ConditionData_CheckWantedPrice slot 21 (Evaluate) with the actor and a 16-bit selector; takes [[actor+0x68]+0x120], walks records (stride 0x40, count at +0x38) matching dword +0x28, returns qword +0x30 else 0. A sibling at 0x19a8e60 has the same prologue but a different loop tail, so the signature runs through the loop head.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from ConditionData_CheckWantedPrice slot 21 (Evaluate) with the actor and a 16-bit selector; takes [[actor+0x68]+0x120], walks records (stride 0x40, count at +0x38) matching dword +0x28, returns qword +0x30 else 0. A sibling at 0x19a8e60 has the same prologue but a different loop tail, so the signature runs through the loop head.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3455,
@@ -392,7 +479,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from the protected body behind ConditionData_IsInWantedBoundary slot 21 (jump stub at 0x24ABAD0 to 0xccd3070, call at 0xccd318c): state byte +0x18, byte +0x60 in 1..3, u32 +0x88, centre +0x1c/+0x24, squared-distance compare, seta al.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called from the protected body behind ConditionData_IsInWantedBoundary slot 21 (jump stub at 0x24ABAD0 to 0xccd3070, call at 0xccd318c): state byte +0x18, byte +0x60 in 1..3, u32 +0x88, centre +0x1c/+0x24, squared-distance compare, seta al.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3456,
@@ -420,7 +515,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): First vmovss rip-load in IsPositionInsideBoundary, used when state==1 and byte +0x60 is 1..3.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): First vmovss rip-load in IsPositionInsideBoundary, used when state==1 and byte +0x60 is 1..3.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3457,
@@ -448,7 +551,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Second vmovss rip-load: the default base radius in every other active case.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Second vmovss rip-load: the default base radius in every other active case.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3458,
@@ -476,7 +587,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): vmulss rip operand multiplying the u32 at +0x88 (converted to float) before it is added to the base radius when state==1.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): vmulss rip operand multiplying the u32 at +0x88 (converted to float) before it is added to the base radius when state==1.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3459,
@@ -503,7 +622,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The vcomiss xmm1,xmm4 (C5 F8 2F CC) followed by seta al; ret in IsPositionInsideBoundary.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The vcomiss xmm1,xmm4 (C5 F8 2F CC) followed by seta al; ret in IsPositionInsideBoundary.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3465,
@@ -532,7 +659,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ConditionData_CheckSeriousCrime slot 21 calls the serious-crime-value function and compares it signed (setl) with movsxd of this global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): ConditionData_CheckSeriousCrime slot 21 calls the serious-crime-value function and compares it signed (setl) with movsxd of this global.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3647,
@@ -568,7 +703,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): vtable slot 2 of DetectInfoManager is mov [rip+x],rcx; ret (publishes RCX into this global); slot 3 clears it.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): vtable slot 2 of DetectInfoManager is mov [rip+x],rcx; ret (publishes RCX into this global); slot 3 clears it.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3648,
@@ -604,7 +747,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): vtable slot 2 of DetectReactionInfoManager is mov [rip+x],rcx; ret (publishes RCX into this global); slot 3 clears it.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): vtable slot 2 of DetectReactionInfoManager is mov [rip+x],rcx; ret (publishes RCX into this global); slot 3 clears it.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3649,
@@ -631,16 +782,28 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): First instruction of IsPositionInsideBoundary reads byte [rcx+0x18] of the wanted component and tests 0 / 1.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): First instruction of IsPositionInsideBoundary reads byte [rcx+0x18] of the wanted component and tests 0 / 1.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3650,
       "name": "Wanted::SelectPriceInfoRow",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the wanted-record owner; RDX points to a writable 16-bit output; R8D is the record key; R9B is the crime-type selector. Searches the array at owner+0x30, count u32 at +0x38, stride 0x40, matching record+0x28 against R8D. Converts the matched qword amount at record+0x30 into a level using signed comparisons against five sign-extended global i32 thresholds. Looks up the (crime type, level) pair in WantedInfoManager. Writes the selected u16 row handle and returns the output pointer in RAX. Missing selection, invalid handle or an amount below the first threshold triggers a level-1 fallback; failure leaves 0xFFFF. It does not return a WantedInfo row pointer. Not established: calling thread, record-key domain, amount units, safe replacement handles, and synchronization for independent calls. The selector itself acquires no lock. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "RCX is the wanted-record owner; RDX points to a writable 16-bit output; R8D is the record key; R9B is the crime-type selector. Searches the array at owner+0x30, count u32 at +0x38, stride 0x40, matching record+0x28 against R8D. Converts the matched qword amount at record+0x30 into a level using signed comparisons against five sign-extended global i32 thresholds. Looks up the (crime type, level) pair in WantedInfoManager. Writes the selected u16 row handle and returns the output pointer in RAX. Missing selection, invalid handle or an amount below the first threshold triggers a level-1 fallback; failure leaves 0xFFFF. It does not return a WantedInfo row pointer. Not established: calling thread, record-key domain, amount units, safe replacement handles, and synchronization for independent calls. The selector itself acquires no lock. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0x29AA880 with identical RCX/RDX/R8D/R9B contract and 0x40-byte stride search.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "40 55 57 48 83 EC ?? 48 8B 41 30 48 8B FA",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: Wanted::SelectPriceInfoRow prologue and array walk"
+        },
         {
           "pattern": "48 89 74 24 ?? 57 48 83 EC ?? 48 8B 41 30 48 8B FA 44 8B 51 38 33 D2 49 C1 E2 06 41 0F B6 F1",
           "ops": [],
@@ -654,7 +817,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Array at rcx+0x30 (count +0x38, stride 0x40) matched on dword +0x28 against R8D; the qword +0x30 is compared with five global i32 thresholds (movsxd) giving a level 1..5, then (R9B crime type, level) is looked up in the WantedInfoManager map (global +0x50) and the u16 is written through RDX; fallback to level 1 and 0xFFFF on failure; returns RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Array at rcx+0x30 (count +0x38, stride 0x40) matched on dword +0x28 against R8D; the qword +0x30 is compared with five global i32 thresholds (movsxd) giving a level 1..5, then (R9B crime type, level) is looked up in the WantedInfoManager map (global +0x50) and the u16 is written through RDX; fallback to level 1 and 0xFFFF on failure; returns RDX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3651,
@@ -690,7 +861,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): vtable slot 2 of WantedInfoManager publishes RCX into this global, slot 3 clears it; SelectPriceInfoRow loads it and uses +0x50 as the lookup map.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): vtable slot 2 of WantedInfoManager publishes RCX into this global, slot 3 clears it; SelectPriceInfoRow loads it and uses +0x50 as the lookup map.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

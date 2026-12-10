@@ -338,7 +338,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 3, "how": "The Continue caller and the previous load routine both call this five-byte JMP thunk. Its body reads the key through R8, stores it at self+0xC90, writes the effective R9D argument at self+0xCA4, and returns the result pointer supplied in RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "The Continue caller and the previous load routine both call this five-byte JMP thunk. Its body reads the key through R8, stores it at self+0xC90, writes the effective R9D argument at self+0xCA4, and returns the result pointer supplied in RDX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 42,
@@ -742,7 +750,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Anchored from the stored address (rtti): Call to the load-request filler 0x8812F0 (which copies a load-request struct) in ClientGimmickActorComponent vtable slot 68 (+0x220), at +0xE7. Anchored by RTTI slot + add; expect E8. Which of the 21 callers of the filler are 'travel' is by the stored choice; I did not independently prove travel semantics.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Anchored from the stored address (rtti): Call to the load-request filler 0x8812F0 (which copies a load-request struct) in ClientGimmickActorComponent vtable slot 68 (+0x220), at +0xE7. Anchored by RTTI slot + add; expect E8. Which of the 21 callers of the filler are 'travel' is by the stored choice; I did not independently prove travel semantics.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 70,
@@ -783,7 +799,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Anchored from the stored address (rtti): Same filler call in ClientGimmickActorComponent slot 69 (+0x228) at +0x6A2. RTTI slot + add.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Anchored from the stored address (rtti): Same filler call in ClientGimmickActorComponent slot 69 (+0x228) at +0x6A2. RTTI slot + add.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 71,
@@ -830,7 +854,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Anchored from the stored address (rtti): Filler call in 0xAA25E0, reached from UIGamePlayControlRootWorldMap slot 18 (+0x90) -> call at +0x72 (AA0BF0) -> call at +0x4FB (AA25E0) -> +0x272. World-map UI supports the travel meaning. RTTI + call chain with rip.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Anchored from the stored address (rtti): Filler call in 0xAA25E0, reached from UIGamePlayControlRootWorldMap slot 18 (+0x90) -> call at +0x72 (AA0BF0) -> call at +0x4FB (AA25E0) -> +0x272. World-map UI supports the travel meaning. RTTI + call chain with rip.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 72,
@@ -880,7 +912,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Anchored from the stored address (rtti): Filler call in 0x71E690 (+0xFF1), reached from ClientSequencerStage_StageChartProcessor slot 68 -> call +0x3CE (71DBB0) -> +0x7B (71E2E0) -> +0x2A6 (71E690). RTTI + call chain.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Anchored from the stored address (rtti): Filler call in 0x71E690 (+0xFF1), reached from ClientSequencerStage_StageChartProcessor slot 68 -> call +0x3CE (71DBB0) -> +0x7B (71E2E0) -> +0x2A6 (71E690). RTTI + call chain.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 73,
@@ -939,7 +979,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the request built on the stack, the loading manager from the world global, then the call"
         }
       ],
-      "game_code": {"signature": 4, "how": "In slot 68 (+0x220) of pa::ClientSequencerStage_StageChartProcessor, the call to LoadingManager::QueueRequest (39) with the manager loaded from [global]+0x10 and the request on the stack (+0xA55 on 1.0.0.3732, +0x109E on 1.0.0.3840).", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "In slot 68 (+0x220) of pa::ClientSequencerStage_StageChartProcessor, the call to LoadingManager::QueueRequest (39) with the manager loaded from [global]+0x10 and the request on the stack (+0xA55 on 1.0.0.3732, +0x109E on 1.0.0.3840).",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 74,
@@ -1001,7 +1049,14 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the request filled on the frame, then the helper call with the manager in R13; matches once on 1.0.0.3840 and not on 1.0.0.3663 or 1.0.0.3732"
         }
       ],
-      "game_code": {"signature": 4, "how": "On 1.0.0.3840, slot 2 (+0x10) of pa::TrocTrStageBranchStateLoadingAck gets the stage manager from a virtual call and calls its transfer function (0xC2E7A0); in that function the call at +0x497 passes the request (RDX = frame+0xB0) to the helper 0xC28BA0, which ends in mov rcx,[global]; mov rcx,[rcx+0x10]; restore frame; jmp LoadingManager::QueueRequest (39). The same handler reaches the same call on 1.0.0.3732: TrocTrStageBranchStateLoadingAck slot 2 (0xD72330) calls 0xBE36C0, which calls ClientSequencerStageManager slot 7 (0xBDD6F0), which calls QueueRequest directly at the stored 0xBDDE18; on 1.0.0.3840 one level of that chain is inlined and the slot left the vtable. On 1.0.0.3663 and 1.0.0.3732, signature 2 re-finds it.", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "On 1.0.0.3840, slot 2 (+0x10) of pa::TrocTrStageBranchStateLoadingAck gets the stage manager from a virtual call and calls its transfer function (0xC2E7A0); in that function the call at +0x497 passes the request (RDX = frame+0xB0) to the helper 0xC28BA0, which ends in mov rcx,[global]; mov rcx,[rcx+0x10]; restore frame; jmp LoadingManager::QueueRequest (39). The same handler reaches the same call on 1.0.0.3732: TrocTrStageBranchStateLoadingAck slot 2 (0xD72330) calls 0xBE36C0, which calls ClientSequencerStageManager slot 7 (0xBDD6F0), which calls QueueRequest directly at the stored 0xBDDE18; on 1.0.0.3840 one level of that chain is inlined and the slot left the vtable. On 1.0.0.3663 and 1.0.0.3732, signature 2 re-finds it.",
+        "checked_builds": [
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 75,
@@ -1048,7 +1103,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Anchored from the stored address (rtti): Filler call in 0xBDDAE0 (+0x1C8), reached from UIGamePlayControlRootWorldMap slot 118 (+0x3B0) -> call +0x106 (74E470) -> call +0x1CC (BDDAE0). RTTI + call chain.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Anchored from the stored address (rtti): Filler call in 0xBDDAE0 (+0x1C8), reached from UIGamePlayControlRootWorldMap slot 118 (+0x3B0) -> call +0x106 (74E470) -> call +0x1CC (BDDAE0). RTTI + call chain.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 180,
@@ -1740,9 +1803,13 @@
       "id": 1214,
       "name": "RootTitle::InitializeControls",
       "kind": "function",
-      "description": "Initializes controls for the title-screen UI root. Primary RTTI vtable slot 1 of pa::uiCommonScript::UIGamePlayControlRootTitle (RootTitle::vftable, ID 36) reaches this function on all seven checked builds. It uses pa::HashMap::LookupCommon (ID 811), references EULA text and writes a status through the second argument on the 3462 path. Control ownership, complete calling shape and thread are not established; it is an initialization callback, not an API for opening storage. Offline checks only; no in-game validation.",
+      "description": "Initializes controls for the title-screen UI root. Primary RTTI vtable slot 1 of pa::uiCommonScript::UIGamePlayControlRootTitle (RootTitle::vftable, ID 36) reaches this function on all seven checked builds. It uses pa::HashMap::LookupCommon (ID 811), references EULA text and writes a status through the second argument on the 3462 path. Control ownership, complete calling shape and thread are not established; it is an initialization callback, not an API for opening storage. Offline checks only; no in-game validation. On 1.0.0.3999 moved to 0x12AB130 with identical RCX/RDX contract and +0x158 child lookup.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "48 89 54 24 ?? 48 89 4C 24 ?? 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 48 8B FA 48 8B F1",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: RootTitle::InitializeControls prologue"
+        },
         {
           "pattern": "rtti .?AVUIGamePlayControlRootTitle@uiCommonScript@pa@@",
           "ops": [
@@ -1766,7 +1833,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "RootTitle primary vtable slot 1 resolves controls and references EULA and EULA_Script_ENG on both builds. It takes the status output in RDX and writes the lookup result through it.",
         "checked_builds": [
           "1.0.0.3663",

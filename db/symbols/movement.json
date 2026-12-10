@@ -187,9 +187,17 @@
       "name": "SprintState::EnableThreshold",
       "kind": "data",
       "found_by": "cdal",
-      "description": "Direct four-byte global read with movsxd; its sign-extended value supplies the threshold for the condition’s unsigned qword comparison. Both supplied dumps contain decimal 5000. It is not a pointer slot. Not established: units, initialization/configuration source, other consumers or consequences of changing it. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "Direct four-byte global read with movsxd; its sign-extended value supplies the threshold for the condition’s unsigned qword comparison. Both supplied dumps contain decimal 5000. It is not a pointer slot. Not established: units, initialization/configuration source, other consumers or consequences of changing it. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0x7027838 (was 0x73731C8 on 1.0.0.3850); existing sig[1] also resolves cleanly.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "41 B8 54 B5 06 B7 48 8D 0D",
+          "ops": [
+            "add 0x21",
+            "rip 2 10"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: SprintState::EnableThreshold dword read at 0x262D67C"
+        },
         {
           "pattern": "rtti .?AVAICondition_CheckEnableSprint@pa@@",
           "ops": [
@@ -210,7 +218,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Global read by movsxd in slot 1 of AICondition_CheckEnableSprint and compared (setae) with qword [obj+0x498], the field ResetSprint clears. Value 5000 on both builds.",
         "checked_builds": [
           "1.0.0.3663",

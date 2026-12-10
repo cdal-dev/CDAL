@@ -12,9 +12,24 @@
           "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 83 EC 40 48 8B F9 49 8B D9 48 8B 0D ?? ?? ?? ?? 49 8B E8 8B F2 48 85 C9 74 1F 4D 8B C8 48 89 5C 24 20 44 8B C2 48 8B D7 E8 ?? ?? ?? ??",
           "source": "CDAL d5 input mapping: unique signature and disassembly checked on 2976/3392/3424/3446/3460; offline only. See docs/research/INPUT_SYSTEM.md."
         },
-        {"pattern": "48 8D 05 ?? ?? ?? ?? 48 89 45 ?? 48 8B 46 78 48 89 45 ?? 48 89 7D ?? BA 00 7F 00 00 31 C9 FF 15 ?? ?? ?? ??", "ops": ["rip 3 7", "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 45 ?? 48 8B 46 78 48 89 45 ?? 48 89 7D ?? BA 00 7F 00 00 31 C9 FF 15 ?? ?? ?? ??",
+          "ops": [
+            "rip 3 7",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "RegisterClassExW installs this four-argument callback for \"WindowsLauncherClassName\" in both builds. It loads the owner for the five-argument dispatch, sign-extends handled results and falls back to DefWindowProcW on -1 or a null owner, with a separate owner reload in the WM_NCHITTEST fallback.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "RegisterClassExW installs this four-argument callback for \"WindowsLauncherClassName\" in both builds. It loads the owner for the five-argument dispatch, sign-extends handled results and falls back to DefWindowProcW on -1 or a null owner, with a separate owner reload in the WM_NCHITTEST fallback.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 401,
@@ -42,7 +57,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The callback loads one qword from this slot and passes that pointer directly as the dispatcher RCX. pa::WinAppLauncher vtable slot +0x0 clears the same slot during destruction, and window setup stores the CreateWindowExW result at owner+0x80.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The callback loads one qword from this slot and passes that pointer directly as the dispatcher RCX. pa::WinAppLauncher vtable slot +0x0 clears the same slot during destruction, and window setup stores the CreateWindowExW result at owner+0x80.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 402,
@@ -60,9 +83,24 @@
           ],
           "source": "CDAL d5 input mapping: unique signature and disassembly checked on 2976/3392/3424/3446/3460; offline only. See docs/research/INPUT_SYSTEM.md."
         },
-        {"pattern": "4D 8B C8 48 89 5C 24 ?? 44 8B C2 48 8B D7 E8 ?? ?? ?? ?? 83 F8 FF 74 ?? 48 98", "ops": ["add 0xE", "call"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "4D 8B C8 48 89 5C 24 ?? 44 8B C2 48 8B D7 E8 ?? ?? ?? ?? 83 F8 FF 74 ?? 48 98",
+          "ops": [
+            "add 0xE",
+            "call"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The registered WNDPROC passes owner, HWND, message, wParam and a fifth stack argument carrying lParam. This callee switches on R8D, constructs and dispatches stack events including WM_INPUT with the original lParam, and has an EAX=-1 return path.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The registered WNDPROC passes owner, HWND, message, wParam and a fifth stack argument carrying lParam. This callee switches on R8D, constructs and dispatches stack events including WM_INPUT with the original lParam, and has an EAX=-1 return path.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 403,
@@ -76,9 +114,23 @@
           "pattern": "48 85 D2 0F 84 BE 01 00 00 4C 8B DC 49 89 5B 08 49 89 73 20 57 48 81 EC B0 00 00 00 48 8B DA 48 8B F1",
           "source": "CDAL d5 input mapping: unique signature and disassembly checked on 2976/3392/3424/3446/3460; offline only. See docs/research/INPUT_SYSTEM.md."
         },
-        {"pattern": "48 8D 7A 30 C7 44 24 ?? 18 00 00 00 4D 8D 4B ?? 4D 8D 43 ?? BA 03 00 00 10 48 8B 0F C5 F8 77 FF 15 ?? ?? ?? ??", "ops": ["add -0x46"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8D 7A 30 C7 44 24 ?? 18 00 00 00 4D 8D 4B ?? 4D 8D 43 ?? BA 03 00 00 10 48 8B 0F C5 F8 77 FF 15 ?? ?? ?? ??",
+          "ops": [
+            "add -0x46"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "After checking RDX for null, the routine uses event+0x30 with GetRawInputData, RID_INPUT and header size 0x18. It accepts raw type 0, handles relative and absolute movement using the mouse+0xD0/+0xD4 cache, and emits a device event.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "After checking RDX for null, the routine uses event+0x30 with GetRawInputData, RID_INPUT and header size 0x18. It accepts raw type 0, handles relative and absolute movement using the mouse+0xD0/+0xD4 cache, and emits a device event.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 404,
@@ -92,9 +144,23 @@
           "pattern": "48 89 5C 24 10 48 89 74 24 18 57 48 83 EC 40 48 8B D9 48 8D 54 24 20 0F B6 89 ?? ?? ?? ?? 49 8B F9 C5 F9 EF C0 C5 F8 29 74 24 30",
           "source": "CDAL d5 input mapping: unique signature and disassembly checked on 2976/3392/3424/3446/3460; offline only. See docs/research/INPUT_SYSTEM.md."
         },
-        {"pattern": "48 8B D9 48 8D 54 24 ?? 0F B6 89 E0 08 00 00 49 8B F9 C5 F9 EF C0 C5 F8 29 74 24 ??", "ops": ["add -0xF"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B D9 48 8D 54 24 ?? 0F B6 89 E0 08 00 00 49 8B F9 C5 F9 EF C0 C5 F8 29 74 24 ??",
+          "ops": [
+            "add -0xF"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The function passes the byte at device+0x8E0 to XINPUT1_4.dll ordinal 2 and reads the enable byte at R9+0x1F1+slot. It uses XMM1 for elapsed time and R8D for the sample tag, combines buttons into the caller output and writes axes and triggers there.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The function passes the byte at device+0x8E0 to XINPUT1_4.dll ordinal 2 and reads the enable byte at R9+0x1F1+slot. It uses XMM1 for elapsed time and R8D for the sample tag, combines buttons into the caller output and writes axes and triggers there.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 405,
@@ -108,9 +174,23 @@
           "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 89 51 08 C6 41 10 00 48 8D 05 ?? ?? ?? ?? 48 89 01 33 C0 88 41 18 4C 89 41 20 B9 11 00 00 00",
           "source": "CDAL d5 input mapping: unique signature and disassembly checked on 2976/3392/3424/3446/3460; offline only. See docs/research/INPUT_SYSTEM.md."
         },
-        {"pattern": "48 89 01 33 C0 88 41 18 4C 89 41 20 B9 11 00 00 00 FF 15 ?? ?? ?? ?? 0F B6 4B 18 66 85 C0", "ops": ["add -0x26"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 89 01 33 C0 88 41 18 4C 89 41 20 B9 11 00 00 00 FF 15 ?? ?? ?? ?? 0F B6 4B 18 66 85 C0",
+          "ops": [
+            "add -0x26"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The constructor writes the vptr, RDX metadata, consumed byte and R8 payload at +0x0/+0x8/+0x10/+0x20, then returns the original RCX. It tests the full AX result of GetAsyncKeyState for Ctrl, three mouse buttons, Alt and Shift and sets or clears bits 0/1/2/3/6/7 at out+0x18.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The constructor writes the vptr, RDX metadata, consumed byte and R8 payload at +0x0/+0x8/+0x10/+0x20, then returns the original RCX. It tests the full AX result of GetAsyncKeyState for Ctrl, three mouse buttons, Alt and Shift and sets or clears bits 0/1/2/3/6/7 at out+0x18.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 406,
@@ -124,9 +204,23 @@
           "pattern": "48 89 5C 24 08 57 48 83 EC 20 48 8B 42 08 45 33 C0 48 8B FA 48 8B D9 48 8B 40 08 44 8B 48 4C 45 85 C9 0F 84 ?? ?? ?? ?? 48 83 C0 2C 0F 1F 40 00 81 38 9D CA E9 C1",
           "source": "CDAL d5 input mapping: unique signature and disassembly checked on 2976/3392/3424/3446/3460; offline only. See docs/research/INPUT_SYSTEM.md."
         },
-        {"pattern": "0F B6 52 28 81 FA FF 00 00 00 73 ?? 81 FA E5 00 00 00 75 ?? 0F B7 47 32 B9 00 01 00 00", "ops": ["add -0x4F"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "0F B6 52 28 81 FA FF 00 00 00 73 ?? 81 FA E5 00 00 00 75 ?? 0F B7 47 32 B9 00 01 00 00",
+          "ops": [
+            "add -0x4F"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The listener checks the event type, reads VK at RDX+0x28, rejects 0xFF and remaps 0xE5 with MapVirtualKeyW using the scan code at +0x32. It checks 0x18-byte records through keyboard+0x30 and selects the down or up helper by event metadata.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The listener checks the event type, reads VK at RDX+0x28, rejects 0xFF and remaps 0xE5 with MapVirtualKeyW using the scan code at +0x32. It checks 0x18-byte records through keyboard+0x30 and selects the down or up helper by event metadata.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 407,
@@ -144,9 +238,24 @@
           ],
           "source": "CDAL d5 input mapping: unique signature and disassembly checked on 2976/3392/3424/3446/3460; offline only. See docs/research/INPUT_SYSTEM.md."
         },
-        {"pattern": "49 8B 4F 28 48 8B 09 E8 ?? ?? ?? ?? 44 8B C8 83 7B 04 00 0F 84 ?? ?? ?? ?? 8B 0B 85 C9", "ops": ["add 7", "call"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "49 8B 4F 28 48 8B 09 E8 ?? ?? ?? ?? 44 8B C8 83 7B 04 00 0F 84 ?? ?? ?? ?? 8B 0B 85 C9",
+          "ops": [
+            "add 7",
+            "call"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The input binding caller passes its action-name pointer in RCX and uses EAX as the binding-table key. The callee copies the NUL-terminated name, calls _strlwr, hashes the resulting byte span and frees any heap-backed temporary through a TLS-selected path.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The input binding caller passes its action-name pointer in RCX and uses EAX as the binding-table key. The callee copies the NUL-terminated name, calls _strlwr, hashes the resulting byte span and frees any heap-backed temporary through a TLS-selected path.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 408,
@@ -160,9 +269,25 @@
           "pattern": "40 53 83 79 74 00 44 8B C2 4C 8B D1 74 ?? 8B 49 70 85 C9 74 ?? 33 D2 41 8B C0 F7 F1 44 8B DA 33 D2 49 C1 E3 08 4D 03 9A 80 00 00 00 41 8B 1B 85 DB 74 ?? 45 39 44 D3 08 75 ?? 41 8B 4C D3 0C 49 8B 82 88 00 00 00 4C 8B 0C C8 45 39 41 04 74 ?? FF C2 3B D3 72 ?? 48 8D 05 ?? ?? ?? ?? 5B C3 49 8D 49 08 48 85 C9 74 ?? 48 8B 09 48 8B 01 5B 48 FF 60 10",
           "source": "CDAL d5 input mapping: unique signature and disassembly checked on 2976/3392/3424/3446/3460; offline only. See docs/research/INPUT_SYSTEM.md."
         },
-        {"pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 48 01 00 00 E8 ?? ?? ?? ?? 90 48 8D 8F 20 01 00 00", "ops": ["rip 3 7", "ptr 0x48", "expect 40 53 83 79 74 00 44 8B C2 4C 8B D1"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 48 01 00 00 E8 ?? ?? ?? ?? 90 48 8D 8F 20 01 00 00",
+          "ops": [
+            "rip 3 7",
+            "ptr 0x48",
+            "expect 40 53 83 79 74 00 44 8B C2 4C 8B D1"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Slot +0x48 of the context table performs the EDX hash lookup, tail-dispatches through action vtable +0x10 on a hit and returns the shared zero vector on a miss. The actor movement update calls this slot and copies the two floats from RAX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Slot +0x48 of the context table performs the EDX hash lookup, tail-dispatches through action vtable +0x10 on a hit and returns the shared zero vector on a miss. The actor movement update calls this slot and copies the two floats from RAX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 409,
@@ -176,25 +301,59 @@
           "pattern": "48 89 5C 24 08 83 79 74 00 44 8B C2 4C 8B D1 74 ?? 8B 49 70 85 C9 74 ?? 33 D2 41 8B C0 F7 F1 44 8B DA 33 D2 49 C1 E3 08 4D 03 9A 80 00 00 00 41 8B 1B 85 DB 74 ?? 45 39 44 D3 08 75 ?? 41 8B 4C D3 0C 49 8B 82 88 00 00 00 4C 8B 0C C8 45 39 41 04 74 ?? FF C2 3B D3 72 ?? 32 C0 48 8B 5C 24 08 C3 49 83 C1 08 74 ?? 49 8B 01 80 78 1D 00 75 ?? 80 78 1C 00 74 ?? 48 8B 5C 24 08 B0 01 C3",
           "source": "CDAL d5 input mapping: unique signature and disassembly checked on 2976/3392/3424/3446/3460; offline only. See docs/research/INPUT_SYSTEM.md."
         },
-        {"pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 48 01 00 00 E8 ?? ?? ?? ?? 90 48 8D 8F 20 01 00 00", "ops": ["rip 3 7", "ptr 0x40", "expect 48 89 5C 24 ?? 83 79 74 00 44 8B C2 4C 8B D1"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 48 01 00 00 E8 ?? ?? ?? ?? 90 48 8D 8F 20 01 00 00",
+          "ops": [
+            "rip 3 7",
+            "ptr 0x40",
+            "expect 48 89 5C 24 ?? 83 79 74 00 44 8B C2 4C 8B D1"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Slot +0x40 of the same context table looks up EDX in the same action buckets as slot +0x48. It returns true only for an action with +0x1D equal to zero and +0x1C nonzero, and returns false on a miss.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Slot +0x40 of the same context table looks up EDX in the same action buckets as slot +0x48. It returns true only for an action with +0x1D equal to zero and +0x1C nonzero, and returns false on a miss.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 410,
       "name": "InputContext::ApplyDeviceEvent",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Native device-to-binding application: void(InputContext RCX, InputDeviceEvent* RDX), two arguments, no stack arguments. Requires AcceptEvents nonzero, event+0x10 unconsumed, and event+0x28 matching context+0x13C. Looks up the reverse binding table using (uint8(event+0x45)<<16)|uint32(event+0x2C), updates action state and may mark the event consumed and invoke synchronous listeners. Borrowed event/context, native event thread, no lock acquired here. Candidate gameplay capture layer, but ignoring events alone can leave held actions cached and miss releases; no safe standalone toggle/injection API is established. See docs/research/INPUT_SYSTEM.md.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Native device-to-binding application: void(InputContext RCX, InputDeviceEvent* RDX), two arguments, no stack arguments. Requires AcceptEvents nonzero, event+0x10 unconsumed, and event+0x28 matching context+0x13C. Looks up the reverse binding table using (uint8(event+0x45)<<16)|uint32(event+0x2C), updates action state and may mark the event consumed and invoke synchronous listeners. Borrowed event/context, native event thread, no lock acquired here. Candidate gameplay capture layer, but ignoring events alone can leave held actions cached and miss releases; no safe standalone toggle/injection API is established. See docs/research/INPUT_SYSTEM.md. On 1.0.0.3999 moved to 0x328FC30 (was 0x3271790 on 1.0.0.3850); stack frame shifted (-0x58/0x158 vs -0x48/0x148) while existing sig[1] also resolves.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 50 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? C5 F8 29 70 A8 C5 F8 29 78 98 C5 78 29 40 88 C5 78 29 88 78 FF FF FF 48 8B F2",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: prologue of InputContext::ApplyDeviceEvent at 0x328FC30"
+        },
         {
           "pattern": "48 8B C4 48 89 50 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 B8 48 81 EC 48 01 00 00 C5 F8 29 70 A8 C5 F8 29 78 98 C5 78 29 40 88 C5 78 29 88 78 FF FF FF 48 8B F2 48 8B F9 80 B9 ?? 01 00 00 00 0F 84 ?? ?? ?? ?? 80 7A 10 00 0F 85 ?? ?? ?? ??",
           "source": "CDAL d5 input mapping: unique signature and disassembly checked on 2976/3392/3424/3446/3460; offline only. See docs/research/INPUT_SYSTEM.md."
         },
-        {"pattern": "80 B9 ?? ?? ?? ?? 00 0F 84 ?? ?? ?? ?? 80 7A 10 00 0F 85 ?? ?? ?? ?? 8B 81 3C 01 00 00 39 42 28", "ops": ["add -0x3C"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "80 B9 ?? ?? ?? ?? 00 0F 84 ?? ?? ?? ?? 80 7A 10 00 0F 85 ?? ?? ?? ?? 8B 81 3C 01 00 00 39 42 28",
+          "ops": [
+            "add -0x3C"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The callee first gates on context+0x141, the event consumed byte at +0x10 and the event+0x28/context+0x13C match. It builds the reverse binding key from event+0x45 shifted left 16 and ORed with event+0x2C, updates the associated action state and can set event+0x10.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The callee first gates on context+0x141, the event consumed byte at +0x10 and the event+0x28/context+0x13C match. It builds the reverse binding key from event+0x45 shifted left 16 and ORed with event+0x2C, updates the associated action state and can set event+0x10.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 411,
@@ -211,9 +370,23 @@
           ],
           "source": "CDAL d5 input mapping: unique signature and disassembly checked on 2976/3392/3424/3446/3460; offline only. See docs/research/INPUT_SYSTEM.md."
         },
-        {"pattern": "80 B9 ?? ?? ?? ?? 00 0F 84 ?? ?? ?? ?? 80 7A 10 00 0F 85 ?? ?? ?? ?? 8B 81 3C 01 00 00 39 42 28", "ops": ["read u32 2"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "80 B9 ?? ?? ?? ?? 00 0F 84 ?? ?? ?? ?? 80 7A 10 00 0F 85 ?? ?? ?? ?? 8B 81 3C 01 00 00 39 42 28",
+          "ops": [
+            "read u32 2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "ApplyDeviceEvent returns early when its first byte test at context+0x141 is zero. The focus listener writes 1 or 0 to the same byte for each context after invoking its reset path in both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "ApplyDeviceEvent returns early when its first byte test at context+0x141 is zero. The focus listener writes 1 or 0 to the same byte for each context after invoking its reset path in both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 412,
@@ -227,9 +400,26 @@
           "pattern": "48 89 5C 24 10 57 48 83 EC 40 48 8B F9 66 C7 81 ?? 01 00 00 00 00 4C 8B 41 08 48 8B 05 ?? ?? ?? ?? 48 8B 48 30 49 8B 80 A0 00 00 00 48 39 41 58 0F 85 ?? ?? ?? ??",
           "source": "CDAL d5 input mapping: unique signature and disassembly checked on 2976/3392/3424/3446/3460; offline only. See docs/research/INPUT_SYSTEM.md."
         },
-        {"pattern": "rtti .?AVClientInputActorComponent@pa@@", "ops": ["ptr 0x108", "add 0xCB", "expect E8 ?? ?? ?? ?? 48 8B 47 48", "call"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVClientInputActorComponent@pa@@",
+          "ops": [
+            "ptr 0x108",
+            "add 0xCB",
+            "expect E8 ?? ?? ?? ?? 48 8B 47 48",
+            "call"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The update at pa::ClientInputActorComponent vtable +0x108 calls this routine with the component in RCX immediately before the movement gate. It clears +0x178/+0x179, acquires and releases actor scopes, and sets both bytes for reason type 0, only +0x179 for type 1, and neither for type 2.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The update at pa::ClientInputActorComponent vtable +0x108 calls this routine with the component in RCX immediately before the movement gate. It clears +0x178/+0x179, acquires and releases actor scopes, and sets both bytes for reason type 0, only +0x179 for type 1, and neither for type 2.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 413,
@@ -256,7 +446,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "After RefreshBlockFlags, the actor update at vtable +0x108 tests component+0x178 and writes the shared zero vector to component+0x48 if the byte is nonzero. The zero-byte path reaches the separate controller-mode check or reads movement directly when there is no controller.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "After RefreshBlockFlags, the actor update at vtable +0x108 tests component+0x178 and writes the shared zero vector to component+0x48 if the byte is nonzero. The zero-byte path reaches the separate controller-mode check or reads movement directly when there is no controller.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 414,
@@ -282,7 +480,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 1, "how": "The destructor loads this table address with RIP-relative LEA and writes it to the object vptr before destroying its members. Table slots +0x40 and +0x48 point to the verified action-active and action-vector readers in both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The destructor loads this table address with RIP-relative LEA and writes it to the object vptr before destroying its members. Table slots +0x40 and +0x48 point to the verified action-active and action-vector readers in both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1190,
@@ -306,7 +512,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "RTTI identifies pa::uiCommonScript::UIGamePlayControlRootKeyGuide and the method occupies primary vtable +0x490 in both builds. The method reads the first byte of R9, selects cases 5 through 8, filters type-4 records with a 0x18 stride and searches or updates the root collection at +0x208/+0x210.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "RTTI identifies pa::uiCommonScript::UIGamePlayControlRootKeyGuide and the method occupies primary vtable +0x490 in both builds. The method reads the first byte of R9, selects cases 5 through 8, filters type-4 records with a 0x18 stride and searches or updates the root collection at +0x208/+0x210.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

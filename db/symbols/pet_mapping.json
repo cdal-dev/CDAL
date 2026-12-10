@@ -365,7 +365,7 @@
       "id": 739,
       "name": "OwnedMercenaryRecord::SummonTag",
       "kind": "offset",
-      "description": "Checked by offline disassembly on 1.0.0.2976/3392/3424/3446/3460; no in-game validation. Offset of the u16 record member compared to 0xFFFF by PetUi::HandleSummon: 0x148 on 2976, 0x158 on 3392/3424/3446/3460. The same branch separately checks actor key +0x50 against zero; this field alone does not prove a live actor, ownership, pet kind or a complete main-pet predicate. SummonTag is an analysis label for the native comparison, not a proven stable slot enum. Pack Leader calls the comparison its main-pet test and changes the branch, but that does not authorize a policy to force the result. Read only under the native owned-record lifetime/lock contract and invalidate across summon/dismiss, save/load, travel and possession changes. See docs/research/PETS_MOUNTS.md. This is a research/observation contract, not permission to call from Lua or FRAME.",
+      "description": "Checked by offline disassembly on 1.0.0.2976/3392/3424/3446/3460; no in-game validation. Offset of the u16 record member compared to 0xFFFF by PetUi::HandleSummon: 0x148 on 2976, 0x158 on 3392/3424/3446/3460. The same branch separately checks actor key +0x50 against zero; this field alone does not prove a live actor, ownership, pet kind or a complete main-pet predicate. SummonTag is an analysis label for the native comparison, not a proven stable slot enum. Pack Leader calls the comparison its main-pet test and changes the branch, but that does not authorize a policy to force the result. Read only under the native owned-record lifetime/lock contract and invalidate across summon/dismiss, save/load, travel and possession changes. See docs/research/PETS_MOUNTS.md. This is a research/observation contract, not permission to call from Lua or FRAME. On 1.0.0.3999 moved to offset 0xF2 (was 0x158 on 1.0.0.3850); existing signatures already resolve.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
@@ -810,9 +810,13 @@
       "name": "AIOperatorValue_CurrentSeatedRiderCount::EvaluateValue",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Descriptive method name for slot 6. RDX is a native component/context whose +8 member is the owner actor; R9 is output storage. RCX and R8 are unused in the inspected body. For an enabled vehicle component, enumerates seats up to signed VehicleInfo+0x14. Counts valid rider scopes of actor kinds 1, 3–6 and 8–9 only when the inspected action record has neither +0xA mask 0x20/0x40 nor +0xB mask 0x02 set. Writes the qword count and tag byte +8=2, returning AL=1. Missing/disabled vehicle component returns 0. Not established: gameplay names of the excluded action flags, full output schema, actor lifetime and safe calling phase. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. on 1.0.0.3840 the function is at 0x2640C10 (found from the game code).",
+      "description": "Descriptive method name for slot 6. RDX is a native component/context whose +8 member is the owner actor; R9 is output storage. RCX and R8 are unused in the inspected body. For an enabled vehicle component, enumerates seats up to signed VehicleInfo+0x14. Counts valid rider scopes of actor kinds 1, 3–6 and 8–9 only when the inspected action record has neither +0xA mask 0x20/0x40 nor +0xB mask 0x02 set. Writes the qword count and tag byte +8=2, returning AL=1. Missing/disabled vehicle component returns 0. Not established: gameplay names of the excluded action flags, full output schema, actor lifetime and safe calling phase. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. on 1.0.0.3840 the function is at 0x2640C10 (found from the game code). On 1.0.0.3999 moved to 0x265E940 (was 0x2640B00 on 1.0.0.3850); identical prologue and rider-count loop.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 41 54 41 56 41 57 48 83 EC ?? 4D 8B F1 48 8B EA",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique prologue of AIOperatorValue_CurrentSeatedRiderCount::EvaluateValue at 0x265E940"
+        },
         {
           "pattern": "rtti .?AVAIOperatorValue_CurrentSeatedRiderCount@pa@@",
           "ops": [
@@ -839,7 +843,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI slot 6 of AIOperatorValue_CurrentSeatedRiderCount: checks components+0x48 and its +0xEB byte, enumerates seats up to VehicleInfo byte +0x14, tests +0xA mask 0x20/0x40 and +0xB mask 2, kinds 1,3-6,8-9.",
         "checked_builds": [
           "1.0.0.3663",
@@ -929,9 +933,16 @@
       "name": "Actor::GetRiderCount",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Descriptive name. RCX is an actor. Follows actor+0x68 to components, then +0x48 to the vehicle component. Returns AL=0xFF when that component is absent. Otherwise takes its owner’s native read lock and returns the byte at component+0xC8. Native consumers interpret this byte as signed. This helper does not test component+0xEB. Not established: count maintenance timing, overflow domain, lifetime and safe calling phase. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "Descriptive name. RCX is an actor. Follows actor+0x68 to components, then +0x48 to the vehicle component. Returns AL=0xFF when that component is absent. Otherwise takes its owner’s native read lock and returns the byte at component+0xC8. Native consumers interpret this byte as signed. This helper does not test component+0xEB. Not established: count maintenance timing, overflow domain, lifetime and safe calling phase. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 moved to 0x1A66800 (was 0x1A39E00 on 1.0.0.3850); E9 thunk jumps to 0xB536550.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 84 C0 0F 8E ?? ?? ?? ?? 48 8B CF",
+          "ops": [
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: call site in EvaluateValue targeting Actor::GetRiderCount E9 thunk at 0x1A66800"
+        },
         {
           "pattern": "rtti .?AVAIOperatorValue_RiderCount@pa@@",
           "ops": [
@@ -953,7 +964,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Thunk target body (0xB4A2440 on 3732): [actor+0x68]+0x48 component, returns 0xFF if null, else takes the owner's read lock and returns byte +0xC8; called by AIOperatorValue_RiderCount slot 6.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1001,9 +1012,16 @@
       "name": "MercenaryClan::ComputeHireLimit",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Win64: RCX = clan component, DX = u16 MercenaryKey; returns u32 in EAX. Key 0xFFFF returns 0. MercenaryInfo+0x50 is _defaultLimitHireCount; if it is 0xFFFFFFFF, returns that sentinel immediately. Otherwise finds the matching u16 key in clan’s 0x10-byte records at +0xF8, count +0x100. The qword at record+8 supplies the expansion contribution, or zero when absent. Returns min_unsigned32(default + low32(contribution), maximum), where maximum is MercenaryInfo+0x54. The addition is 32-bit arithmetic. Not established: thread, synchronization, external-call safety and effects of changing limits during existing operations. The reported address is the stable entry thunk, not the relocated protected body. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. on 1.0.0.3840 the function is at 0x24656E0 (found from the game code).",
+      "description": "Win64: RCX = clan component, DX = u16 MercenaryKey; returns u32 in EAX. Key 0xFFFF returns 0. MercenaryInfo+0x50 is _defaultLimitHireCount; if it is 0xFFFFFFFF, returns that sentinel immediately. Otherwise finds the matching u16 key in clan’s 0x10-byte records at +0xF8, count +0x100. The qword at record+8 supplies the expansion contribution, or zero when absent. Returns min_unsigned32(default + low32(contribution), maximum), where maximum is MercenaryInfo+0x54. The addition is 32-bit arithmetic. Not established: thread, synchronization, external-call safety and effects of changing limits during existing operations. The reported address is the stable entry thunk, not the relocated protected body. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. on 1.0.0.3840 the function is at 0x24656E0 (found from the game code). On 1.0.0.3999 moved to 0x2482550 (was 0x24655D0 on 1.0.0.3850); E9 thunk jumps to 0xCA46A00 and existing sig[1] also resolves.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 44 8B F0 48 8D 05 ?? ?? ?? ?? 48 89 44 24",
+          "ops": [
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: call site targeting MercenaryClan::ComputeHireLimit E9 thunk at 0x2482550"
+        },
         {
           "pattern": "rtti .?AVConditionData_IsMercenaryHiredCountExceeded@pa@@",
           "ops": [
@@ -1040,7 +1058,7 @@
         }
       ],
       "game_code": {
-        "signature": 3,
+        "signature": 4,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by IsHiredCountExceeded (3638) as the limit it compares the count against (edx=key, cmp edi,eax; seta).",
         "checked_builds": [
           "1.0.0.3663",

@@ -112,9 +112,13 @@
       "id": 3366,
       "name": "VHousingPlaceContext::ConstructPlacementData",
       "kind": "function",
-      "description": "void* fn(void* RCX) returns RCX: constructs the housing placement data object (at least 0x190 bytes) that VHousingPlaceContext keeps at +0xF8: zeroes it, sets +0x10 to -1, allocates and initialises a 0xB8-byte block at +0x18 and sets the float at +0x10C to -1.0. The class name is a cautious one from its use. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which these signatures match). Found on 1.0.0.3663 from the game's code alone by two independent runs that agree.",
+      "description": "void* fn(void* RCX) returns RCX: constructs the housing placement data object (at least 0x190 bytes) that VHousingPlaceContext keeps at +0xF8: zeroes it, sets +0x10 to -1, allocates and initialises a 0xB8-byte block at +0x18 and sets the float at +0x10C to -1.0. The class name is a cautious one from its use. Used by KC - Live Character Editor (Chromatic Edition) (byte pattern; its 1.0.0.3576 address, which these signatures match). Found on 1.0.0.3663 from the game's code alone by two independent runs that agree. On 1.0.0.3999 moved to 0x51EC30; allocated placement block size grew from 0xB8 to 0xC8.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 4C 24 ?? 55 56 57 48 83 EC ?? 48 8B D9 33 ED 89 29",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: VHousingPlaceContext::ConstructPlacementData prologue"
+        },
         {
           "pattern": "48 89 5C 24 18 48 89 4C 24 08 55 56 57 48 83 EC 20 48 8B D9 33 ED",
           "source": "CDAL, from the game's code on 1.0.0.3576 and 1.0.0.3663 (two independent runs agree), checked on both builds"
@@ -126,7 +130,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched the 54-byte prologue of VHousingPlaceContext::ConstructPlacementData initializing +0/+8 and setting +0x10 to -1. Unique 1-of-1 match on both builds.",
         "checked_builds": [
           "1.0.0.3663",

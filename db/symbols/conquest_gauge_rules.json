@@ -56,7 +56,14 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the ratio fragment, 0x34 bytes after the entry on 1.0.0.3840"
         }
       ],
-      "game_code": {"signature": 4, "how": "The entry copies RCX to RDI and RDX to RBX; the ratio fragment converts [RDI+0x4A] and [RDI+0x48] to floats and divides them.", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "The entry copies RCX to RDI and RDX to RBX; the ratio fragment converts [RDI+0x4A] and [RDI+0x48] to floats and divides them.",
+        "checked_builds": [
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1546,
@@ -96,7 +103,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "The ratio path at ReadRatio entry +0x1E executes movzx eax, word ptr [rdi+0x4A] and converts EAX into XMM1 on both builds. The vdivss instruction uses XMM1 as its numerator.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The ratio path at ReadRatio entry +0x1E executes movzx eax, word ptr [rdi+0x4A] and converts EAX into XMM1 on both builds. The vdivss instruction uses XMM1 as its numerator.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1547,
@@ -136,15 +151,30 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "The ratio path at ReadRatio entry +0x2A executes movzx eax, word ptr [rdi+0x48] and converts EAX into XMM0 on both builds. The vdivss instruction divides XMM1 by XMM0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The ratio path at ReadRatio entry +0x2A executes movzx eax, word ptr [rdi+0x48] and converts EAX into XMM0 on both builds. The vdivss instruction divides XMM1 by XMM0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1548,
       "name": "ProgressGauge::ObservedPredicate",
       "kind": "function",
-      "description": "Entry of a general predicate. On the checked builds its entry uses RCX and the low 16 bits of RDX; one return path compares a resolved entry byte with 5 and returns the equality in AL. Many other callers also reach this function, so its name identifies this investigation, not a proven gauge-specific class or global override. Full prototype and complete gameplay meaning are not established. The unique terminal compare is 111 bytes after the entry on 2976 and 108 bytes after on the later six builds. Offline evidence only; see bsx/lua/recipes/r3-stacks.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. Entry now zero-extends DX and resolves the row through the inlined getter with a cmovne fallback; the terminal compare cmp byte ptr [r8+0x2c],5 is 126 bytes after the entry (was 108).",
+      "description": "Entry of a general predicate. On the checked builds its entry uses RCX and the low 16 bits of RDX; one return path compares a resolved entry byte with 5 and returns the equality in AL. Many other callers also reach this function, so its name identifies this investigation, not a proven gauge-specific class or global override. Full prototype and complete gameplay meaning are not established. The unique terminal compare is 111 bytes after the entry on 2976 and 108 bytes after on the later six builds. Offline evidence only; see bsx/lua/recipes/r3-stacks.md. Re-checked from the game's code alone on 1.0.0.3663 and 1.0.0.3732 on 2026-11-19. Entry now zero-extends DX and resolves the row through the inlined getter with a cmovne fallback; the terminal compare cmp byte ptr [r8+0x2c],5 is 126 bytes after the entry (was 108). On 1.0.0.3999 moved to 0x1D4F2F0 (was 0x1D43970 on 1.0.0.3850); identical hash lookup and terminal cmp byte ptr [r8+0x2c], 5.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 84 C0 0F 85 ?? ?? ?? ?? 8B D3 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 0D",
+          "ops": [
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: push rbx; sub rsp, 0x20 body resolved via rip 1 5"
+        },
         {
           "pattern": "49 83 C0 08 74 ?? 41 80 78 2C 05 0F 94 C0 48 83 C4 20 5B C3",
           "ops": [
@@ -198,7 +228,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 5, "how": "ConditionData_CompleteMissionTime slot 21 passes its u16 field at +0x18 in EDX and a context pointer in RCX, then tests AL at the call site. The callee saves DX, uses the RCX object to resolve and verify the entry, and at entry +0x76 on both images compares byte ptr [r8+0x2C] with 5 and returns equality via sete al.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 6,
+        "how": "ConditionData_CompleteMissionTime slot 21 passes its u16 field at +0x18 in EDX and a context pointer in RCX, then tests AL at the call site. The callee saves DX, uses the RCX object to resolve and verify the entry, and at entry +0x76 on both images compares byte ptr [r8+0x2C] with 5 and returns equality via sete al.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1549,

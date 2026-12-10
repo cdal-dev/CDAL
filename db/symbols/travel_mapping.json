@@ -5,9 +5,13 @@
       "name": "Map::TravelDialogResult",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. World-map confirmation callback, primary pa::uiCommonScript::UIGamePlayControlRootWorldMap slot 116 on 2976 and 118 later. RCX is the map object; RDX is compared with its outstanding dialog token (+0x958/+0x970); nonzero R8B cancels. Later bodies also consume R9, so no common callable prototype is published. Scene/node selection is +0x960/+0x964 on 2976 and +0x978/+0x97C later; a separate actor-key selection is +0x968/+0x980. Only the matching native dialog can clear/consume selection and call existing Travel::ToGimmickNode (173). The earlier click path performs additional availability checks and owns confirmation/UI teardown. Do not fabricate a token, event, selection or success result, invoke from FRAME, or suppress native cleanup. Thread affinity, selected-icon unlock state, current controlled ownership and reentrancy remain unproven. Observation anchor only; docs/research/TRAVEL.md.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. World-map confirmation callback, primary pa::uiCommonScript::UIGamePlayControlRootWorldMap slot 116 on 2976 and 118 later. RCX is the map object; RDX is compared with its outstanding dialog token (+0x958/+0x970); nonzero R8B cancels. Later bodies also consume R9, so no common callable prototype is published. Scene/node selection is +0x960/+0x964 on 2976 and +0x978/+0x97C later; a separate actor-key selection is +0x968/+0x980. Only the matching native dialog can clear/consume selection and call existing Travel::ToGimmickNode (173). The earlier click path performs additional availability checks and owns confirmation/UI teardown. Do not fabricate a token, event, selection or success result, invoke from FRAME, or suppress native cleanup. Thread affinity, selected-icon unlock state, current controlled ownership and reentrancy remain unproven. Observation anchor only; docs/research/TRAVEL.md. On 1.0.0.3999 moved to 0x101ED20; still compares RDX with [rcx+0x970] and checks +0x978/+0x97C/+0x980.",
       "seen_in": "1.0.0.2976/3392/3424/3446/3460",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 49 8B ?? 48 8B F1",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: Map::TravelDialogResult prologue"
+        },
         {
           "pattern": "rtti .?AVUIGamePlayControlRootWorldMap@uiCommonScript@pa@@",
           "ops": [
@@ -40,7 +44,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "World-map slot 115 stores the CommonModalMessage result at this+0x970, and primary slot 118 compares RDX with that token before clearing it. Nonzero R8B clears the pending selection, while the accepted path forwards the scene/node from +0x978/+0x97C or the alternate key from +0x980 to the native travel routine.",
         "checked_builds": [
           "1.0.0.3663",
@@ -73,9 +77,13 @@
       "id": 5632,
       "name": "Travel::CheckSceneNodeAvailabilityEx",
       "kind": "function",
-      "description": "bool fn(unused RCX, u32 scene ordinal in EDX, u32 node index in R8D, u32 stage argument in R9D), result in AL: the map's pre-confirmation check before fast travel. It builds two native actor scopes from WorldSystem+0x30, bounds the node against the scene row's +0x60 count itself, reads the node at a 0xC0 stride and calls the position eligibility check with a native u16 message output, so a refusal can show native UI text. With EDX and R8D set to 0xFFFFFFFF the map passes a nonzero R9D for a stage path instead of a node. The result is eligibility at the moment of the check, not an unlock, a request or completed travel. Scope lifetime and the correct thread are required. Replaces Travel::CheckSceneNodeAvailability (681) from 1.0.0.3663 on. Values on 1.0.0.3663, 1.0.0.3732. Two independent research runs agreed on the address; no in-game validation. On 1.0.0.3840 CheckSceneNodeAvailabilityEx is at 0x7872D0; prologue changed; manager lookup now inline (mov rcx,[0x73F6430]; call 0x5B1FF0).",
+      "description": "bool fn(unused RCX, u32 scene ordinal in EDX, u32 node index in R8D, u32 stage argument in R9D), result in AL: the map's pre-confirmation check before fast travel. It builds two native actor scopes from WorldSystem+0x30, bounds the node against the scene row's +0x60 count itself, reads the node at a 0xC0 stride and calls the position eligibility check with a native u16 message output, so a refusal can show native UI text. With EDX and R8D set to 0xFFFFFFFF the map passes a nonzero R9D for a stage path instead of a node. The result is eligibility at the moment of the check, not an unlock, a request or completed travel. Scope lifetime and the correct thread are required. Replaces Travel::CheckSceneNodeAvailability (681) from 1.0.0.3663 on. Values on 1.0.0.3663, 1.0.0.3732. Two independent research runs agreed on the address; no in-game validation. On 1.0.0.3840 CheckSceneNodeAvailabilityEx is at 0x7872D0; prologue changed; manager lookup now inline (mov rcx,[0x73F6430]; call 0x5B1FF0). On 1.0.0.3999 moved to 0x7A22B0 (was 0x7872D0 on 1.0.0.3850); identical prologue and arguments.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 48 89 4C 24 ?? 55 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 41 8B D9 41 8B F0",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique prologue of Travel::CheckSceneNodeAvailabilityEx at 0x7A22B0"
+        },
         {
           "pattern": "48 0F 45 C8 39 71 ?? 0F 86 ?? ?? ?? ?? 8B D7 48 8B 0D ?? ?? ?? ?? E8",
           "ops": [
@@ -113,7 +121,7 @@
         }
       ],
       "game_code": {
-        "signature": 3,
+        "signature": 4,
         "how": "World-map slot 115 tests this routine’s AL before storing the pending selection and opening CommonModalMessage, and passes the alternate stage argument in R9D. The callee takes the scene and node from EDX/R8D, constructs two scopes from WorldSystem+0x30, checks row+0x60, reads the node at stride 0xC0, and passes a u16 message output to the position predicate.",
         "checked_builds": [
           "1.0.0.3663",
@@ -127,9 +135,17 @@
       "name": "LevelGimmickSceneObjectInfoManager::sInstance",
       "kind": "data",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Address of the global scene-definition manager pointer, dereference once. Before 1.0.0.3663: ordinal bounded against u32 manager+8, cached row pointers at +0x58, node stride 0xD8 on 2976 or 0xD0 through 1.0.0.3732. Validate the manager with Vtable (683); Nodes/NodeCount (687/688) describe one scene row. Never load a row or retain row/array pointers across native scope exit, reload or teardown. See docs/research/TRAVEL.md. On 1.0.0.3663: u32 row count at +0x28, 0x18-byte entries at +0x20 (row ptr entry +0x08), hash fields at +0x50/+0x54/+0x60. On 1.0.0.3840 and 1.0.0.3850 (verified against 0x5B1FF0, 0x59E2C0, and 0x1A18560 on 1.0.0.3850): sInstance is resolved by RTTI vtable slot 2; count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr entry +0x20), keyed hash fields at +0x48/+0x4C/+0x58/+0x60; each scene row keeps node array at +0x50 and count at +0x58, with node stride 0xC0 (down from 0xD0).",
+      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Address of the global scene-definition manager pointer, dereference once. Before 1.0.0.3663: ordinal bounded against u32 manager+8, cached row pointers at +0x58, node stride 0xD8 on 2976 or 0xD0 through 1.0.0.3732. Validate the manager with Vtable (683); Nodes/NodeCount (687/688) describe one scene row. Never load a row or retain row/array pointers across native scope exit, reload or teardown. See docs/research/TRAVEL.md. On 1.0.0.3663: u32 row count at +0x28, 0x18-byte entries at +0x20 (row ptr entry +0x08), hash fields at +0x50/+0x54/+0x60. On 1.0.0.3840 and 1.0.0.3850 (verified against 0x5B1FF0, 0x59E2C0, and 0x1A18560 on 1.0.0.3850): sInstance is resolved by RTTI vtable slot 2; count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr entry +0x20), keyed hash fields at +0x48/+0x4C/+0x58/+0x60; each scene row keeps node array at +0x50 and count at +0x58, with node stride 0xC0 (down from 0xD0). On 1.0.0.3999 moved to 0x70ABBC8 with the same 328 code xrefs.",
       "seen_in": "1.0.0.2976/3392/3424/3446/3460",
       "signatures": [
+        {
+          "pattern": "45 8B 0C 24 4C 8B 1D ?? ?? ?? ?? 41 83 7B 5C 00 0F 84",
+          "ops": [
+            "add 0x5",
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: rip-relative global pointer load of LevelGimmickSceneObjectInfoManager::sInstance"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 33 D2 44 8B 40 60 45 85 C0 74 ?? 4C 8B 50 58 44 8B 0E",
           "ops": [
@@ -171,7 +187,7 @@
         }
       ],
       "game_code": {
-        "signature": 3,
+        "signature": 4,
         "how": "The manager primary vtable slot 2 stores RCX into this global and slot 3 clears it. The scene-ordinal getter dereferences it once, checks the count at +0x28, and reads the +0x08 row pointer from a 0x18-byte entry in the array at +0x20, materializing empty entries via the LevelGimmickSceneObjectInfo loader.",
         "checked_builds": [
           "1.0.0.3663",
@@ -345,9 +361,13 @@
       "name": "TrocTrReloadStageStartReq::Receive",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Primary pa::TrocTrReloadStageStartReq vtable slot 2. Native server receiver for the request built by 685. RCX descriptor, RDX result output, R8 execution context; validates framed payload length/parser consumption and acquires native server/session context before dispatching stage work. Descriptor packet 0x8EB on 2976 or 0xC02 later is mode 1; the shared dispatcher still has its immediate-execution allocation-failure fallback. Receiver parsing/dispatch success is not world readiness or travel success. No plugin calling phase, arbitrary-coordinate permission, server-thread scheduler or complete native stage-lifecycle contract is established. Never invoke from Lua/FRAME or forge context. See docs/research/TRAVEL.md and docs/research/REQUEST_PIPELINE.md.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Primary pa::TrocTrReloadStageStartReq vtable slot 2. Native server receiver for the request built by 685. RCX descriptor, RDX result output, R8 execution context; validates framed payload length/parser consumption and acquires native server/session context before dispatching stage work. Descriptor packet 0x8EB on 2976 or 0xC02 later is mode 1; the shared dispatcher still has its immediate-execution allocation-failure fallback. Receiver parsing/dispatch success is not world readiness or travel success. No plugin calling phase, arbitrary-coordinate permission, server-thread scheduler or complete native stage-lifecycle contract is established. Never invoke from Lua/FRAME or forge context. See docs/research/TRAVEL.md and docs/research/REQUEST_PIPELINE.md. On 1.0.0.3999 moved to 0x2EB5C90 (was 0x2E97050 on 1.0.0.3850); identical prologue and framing check.",
       "seen_in": "1.0.0.2976/3392/3424/3446/3460",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 B0 48 81 EC 60 01 00 00 49 8B D8 48 8B FA 4C 8B F1 45 33 FF 49 8B 70 18",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique prologue of TrocTrReloadStageStartReq::Receive at 0x2EB5C90"
+        },
         {
           "pattern": "rtti .?AVTrocTrReloadStageStartReq@pa@@",
           "ops": [
@@ -368,7 +388,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The game initializer installs the pa::TrocTrReloadStageStartReq primary vtable on the mode-1 descriptor for wire ID 0xBCA on both builds. Slot 2 preserves RCX as that descriptor and RDX as the result output, checks the R8 frame length and parser consumption, and acquires the actor scope from the execution context before dispatching the parsed stage request.",
         "checked_builds": [
           "1.0.0.3663",
@@ -454,9 +474,18 @@
       "name": "LevelGimmickSceneObjectInfo::NodeCount",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Unsigned 32-bit node count in a scene-definition row: +0x28 on 2976, +0x60 later; read directly without dereference. Travel::ToGimmickNode compares the requested u32 node index against this bound before using Nodes (687). The manager cache ordinal and this node index form a native selection pair, not a stable cross-build/save public destination ID. Bounded count arithmetic alone does not prove unlock, ownership or snapshot consistency. See docs/research/TRAVEL.md. On 1.0.0.3840 LevelGimmickSceneObjectInfo::NodeCount is at +0x58 (was +0x60).",
+      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Unsigned 32-bit node count in a scene-definition row: +0x28 on 2976, +0x60 later; read directly without dereference. Travel::ToGimmickNode compares the requested u32 node index against this bound before using Nodes (687). The manager cache ordinal and this node index form a native selection pair, not a stable cross-build/save public destination ID. Bounded count arithmetic alone does not prove unlock, ownership or snapshot consistency. See docs/research/TRAVEL.md. On 1.0.0.3840 LevelGimmickSceneObjectInfo::NodeCount is at +0x58 (was +0x60). On 1.0.0.3999 remains 0x58 (unchanged from 1.0.0.3850).",
       "seen_in": "1.0.0.2976/3392/3424/3446/3460",
       "signatures": [
+        {
+          "pattern": "48 0F 45 C8 39 71 ?? 0F 86 ?? ?? ?? ?? 8B D7 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 48 8D 0C 76",
+          "ops": [
+            "add 4",
+            "expect 39 71 ??",
+            "read u8 2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: cmp dword ptr [rcx+0x58], esi inside CheckSceneNodeAvailabilityEx"
+        },
         {
           "pattern": "48 0F 45 C8 39 71 ?? 0F 86 ?? ?? ?? ?? 8B D7 48 8B 0D ?? ?? ?? ?? E8",
           "ops": [
@@ -506,7 +535,7 @@
         }
       ],
       "game_code": {
-        "signature": 4,
+        "signature": 5,
         "how": "Immediately after getting the scene row, the precheck compares the dword at [RAX+0x60] against ESI, the node index from R8D. The unsigned JA gates entry to node-array indexing, so the extracted displacement is the 32-bit count field.",
         "checked_builds": [
           "1.0.0.3663",
@@ -519,9 +548,13 @@
       "id": 1030,
       "name": "UIGamePlayControlCommon_MapIcon::Reset",
       "kind": "function",
-      "description": "Resets state on a map-icon UI object in RCX and returns zero in EAX on the checked paths. Offline on 2976/3392/3424/3446/3460/3462/3479, the function sets the +0xC8 and +0xD8 fields to all ones, resets other fields and calls a helper on a subobject; the precise UI lifecycle and field meanings are not established. The RTTI-identified pa::uiCommonScript::UIGamePlayControlCommon_MapIcon primary vtable points here at slot 163 on 2976 and 167 on the later builds. No in-game validation.",
+      "description": "Resets state on a map-icon UI object in RCX and returns zero in EAX on the checked paths. Offline on 2976/3392/3424/3446/3460/3462/3479, the function sets the +0xC8 and +0xD8 fields to all ones, resets other fields and calls a helper on a subobject; the precise UI lifecycle and field meanings are not established. The RTTI-identified pa::uiCommonScript::UIGamePlayControlCommon_MapIcon primary vtable points here at slot 163 on 2976 and 167 on the later builds. No in-game validation. On 1.0.0.3999 moved to 0x1058800 with identical +0xC8/-1, +0xD0/0x16, +0xD8/-1, +0xE0/+0xE8/+0x100/+0x110/+0x1B0 resets.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? 48 C7 81 C8 00 00 00 FF FF FF FF",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: UIGamePlayControlCommon_MapIcon::Reset prologue"
+        },
         {
           "pattern": "48 89 5C 24 08 57 48 83 EC 20 48 C7 81 C8 00 00 00 FF FF FF FF 33 FF C6 81 D0 00 00 00 ?? 48 8B D9 48 C7 81 D8 00 00 00 FF FF FF FF C5 FB 10 05",
           "ops": [],
@@ -538,7 +571,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Primary map-icon vtable slot 167 sets the qwords at RCX+0xC8 and +0xD8 to all ones and resets other fields. It calls a helper with the inline subobject at +0x1E0 and clears EAX before returning.",
         "checked_builds": [
           "1.0.0.3663",
