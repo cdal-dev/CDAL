@@ -1026,6 +1026,277 @@ static void test_insert_arg_adapters(const std::filesystem::path& fixture) {
     CHECK(opaque(&adpt_target_const_6arg)(1, 2, 3, 0x111, 4, 5) == (1 + 2 + 3 + 0x777 + 14 + 5));
     CHECK(cdal_unhook(h40) == CDAL_OK);
 }
+
+static std::uintptr_t g_ra_observed = 0;
+static std::uintptr_t g_ra_arg1 = 0;
+static std::uintptr_t g_ra_arg2 = 0;
+
+extern "C" NOINLINE void adpt_ra_callee(void* mgr, std::uint32_t* out, void* req) {
+    g_ra_observed = reinterpret_cast<std::uintptr_t>(_ReturnAddress());
+    g_ra_arg1 = reinterpret_cast<std::uintptr_t>(mgr);
+    g_ra_arg2 = reinterpret_cast<std::uintptr_t>(req);
+    if (out) *out = 0x55u;
+    g_adpt_sink = g_ra_observed;
+}
+
+static std::uintptr_t g_reg_saw_rdi = 0;
+static std::uintptr_t g_reg_saw_rcx = 0;
+static std::uintptr_t g_reg_saw_rdx = 0;
+static std::uint64_t g_reg_saw_xmm0 = 0;
+static std::uintptr_t g_reg_post_rbx = 0;
+static std::uintptr_t g_reg_post_rcx = 0;
+static std::uintptr_t g_reg_post_rdx = 0;
+
+static void adpt_reg_alias_cb(cdal_context* ctx, void*) {
+    g_reg_saw_rdi = ctx->rdi;
+    g_reg_saw_rcx = ctx->rcx;
+    g_reg_saw_rdx = ctx->rdx;
+    std::memcpy(&g_reg_saw_xmm0, &ctx->xmm0, 8);
+    // Modify aliased old registers: writeback must update new_regs (rbx, rdx, rcx) cleanly without cycle clobbering.
+    ctx->rdi = 0x5678u;
+    ctx->rcx = 0x1111u;
+    ctx->rdx = 0x2222u;
+}
+
+static void adpt_reg_post_cb(cdal_context* ctx, void*) {
+    g_reg_post_rbx = ctx->rbx;
+    g_reg_post_rcx = ctx->rcx;
+    g_reg_post_rdx = ctx->rdx;
+}
+
+static void adpt_ra_mid_cb(cdal_context* ctx, void*) {
+    g_mid_saw_mgr = ctx->rcx;
+    g_mid_saw_req = ctx->rdx;
+    if (g_mid_override_req) ctx->rdx = reinterpret_cast<std::uintptr_t>(g_mid_override_req);
+}
+
+static void test_code_adapters(const std::filesystem::path& fixture) {
+    // Minimal executable 2-page PE image with:
+    //  +0x1000: sub rsp, 0x28; call +0x1100 (at +0x1004, 5 bytes E8); add rsp, 0x28; ret
+    //  +0x1100: mov rax, adpt_ra_callee; jmp rax
+    //  +0x1200: padded NOP/INT3 target site for reg_alias mid hook tests
+    auto* base = static_cast<std::uint8_t*>(::VirtualAlloc(nullptr, 0x2000, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+    CHECK(base != nullptr);
+    if (!base) return;
+    std::memset(base, 0x90, 0x2000);
+    std::memset(base, 0, 0x1000);
+    base[0] = 'M';
+    base[1] = 'Z';
+    const std::uint32_t lfanew = 0x40;
+    std::memcpy(base + 0x3C, &lfanew, 4);
+    std::uint8_t* pe = base + lfanew;
+    std::memcpy(pe, "PE\0\0", 4);
+    const std::uint32_t pe_ts = 0x55667788u;
+    std::memcpy(pe + 8, &pe_ts, 4);
+    const std::uint16_t nsec = 1, opt_size = 0xF0, magic = 0x20Bu;
+    std::memcpy(pe + 6, &nsec, 2);
+    std::memcpy(pe + 20, &opt_size, 2);
+    std::memcpy(pe + 24, &magic, 2);
+    const std::uint32_t image_size = 0x2000u;
+    std::memcpy(pe + 24 + 56, &image_size, 4);
+    std::uint8_t* sec = pe + 24 + opt_size;
+    std::memcpy(sec, ".text", 5);
+    const std::uint32_t vsize = 0x1000u, rva = 0x1000u, chars = 0x60000020u;
+    std::memcpy(sec + 8, &vsize, 4);
+    std::memcpy(sec + 12, &rva, 4);
+    std::memcpy(sec + 36, &chars, 4);
+
+    // +0x1000: 48 83 EC 28 | E8 <+0xF7> | 48 83 C4 28 | C3
+    base[0x1000] = 0x48; base[0x1001] = 0x83; base[0x1002] = 0xEC; base[0x1003] = 0x28;
+    base[0x1004] = 0xE8;
+    const std::int32_t rel_call = 0x1100 - 0x1009;
+    std::memcpy(base + 0x1005, &rel_call, 4);
+    base[0x1009] = 0x48; base[0x100A] = 0x83; base[0x100B] = 0xC4; base[0x100C] = 0x28;
+    base[0x100D] = 0xC3;
+    // +0x1100: 48 B8 <addr> FF E0
+    base[0x1100] = 0x48; base[0x1101] = 0xB8;
+    const std::uint64_t callee_addr = FN(adpt_ra_callee);
+    std::memcpy(base + 0x1102, &callee_addr, 8);
+    base[0x110A] = 0xFF; base[0x110B] = 0xE0;
+    // +0x1200: simple ret site (16 NOPs followed by C3, large enough for SafetyHook MidHook).
+    base[0x1210] = 0xC3;
+    // +0x1280: small stub that loads rbx=0x1234, rcx=0xAA, rdx=0xBB, xmm1=3.5, calls +0x1200, preserving stack.
+    // Even simpler: use a custom machine-code caller at +0x1280:
+    //   push rbx; mov rbx, 0x1234; mov ecx, 0xAA; mov edx, 0xBB; mov rax, 0x400C000000000000; movq xmm1, rax; call +0x1200; pop rbx; ret
+    {
+        std::size_t k = 0x1280;
+        base[k++] = 0x53;                                            // push rbx
+        base[k++] = 0x48; base[k++] = 0xC7; base[k++] = 0xC3;        // mov rbx, 0x1234
+        const std::uint32_t vrbx = 0x1234;
+        std::memcpy(base + k, &vrbx, 4); k += 4;
+        base[k++] = 0xB9; const std::uint32_t vrcx = 0xAA; std::memcpy(base + k, &vrcx, 4); k += 4;
+        base[k++] = 0xBA; const std::uint32_t vrdx = 0xBB; std::memcpy(base + k, &vrdx, 4); k += 4;
+        base[k++] = 0x48; base[k++] = 0xB8;
+        const std::uint64_t f35 = 0x400C000000000000ULL;
+        std::memcpy(base + k, &f35, 8); k += 8;
+        base[k++] = 0x66; base[k++] = 0x48; base[k++] = 0x0F; base[k++] = 0x6E; base[k++] = 0xC8;  // movq xmm1, rax
+        base[k++] = 0xE8;
+        const std::int32_t rc = static_cast<std::int32_t>(0x1200 - (k + 4));
+        std::memcpy(base + k, &rc, 4); k += 4;
+        base[k++] = 0x5B;                                            // pop rbx
+        base[k++] = 0xC3;                                            // ret
+    }
+    ::FlushInstructionCache(::GetCurrentProcess(), base, 0x2000);
+
+    // Build .cdal for this synthetic PE image:
+    //  43 -> 6323 (return_address_map, insn_len=5, reg_aliases=[{rdx(2), r8(8)}])
+    //  45 -> 6323 (return_address_map, wrong insn_len=6 -> must fail closed)
+    //  5665 -> 6325 (reg_alias: rdi(7)<-rbx(3), rcx(1)<-rdx(2), rdx(2)<-rcx(1), xmm0(16)<-xmm1(17))
+    auto push_u16 = [](std::vector<std::uint8_t>& b, std::uint16_t v) {
+        const auto off = b.size(); b.resize(off + 2); std::memcpy(b.data() + off, &v, 2);
+    };
+    auto push_u32 = [](std::vector<std::uint8_t>& b, std::uint32_t v) {
+        const auto off = b.size(); b.resize(off + 4); std::memcpy(b.data() + off, &v, 4);
+    };
+    auto push_u64 = [](std::vector<std::uint8_t>& b, std::uint64_t v) {
+        const auto off = b.size(); b.resize(off + 8); std::memcpy(b.data() + off, &v, 8);
+    };
+    struct EDef { std::uint32_t id; std::uint8_t st; std::uint64_t val; const char* name; };
+    const EDef defs[] = {
+        {43, 0, 0, "SaveGame::LoadSlot_QueueCall"},
+        {45, 0, 0, "Test::BadLenRetAddr"},
+        {5665, 0, 0, "LoadingManager::Finish_StateWrite_Store"},
+        {6323, 2, 0x1004, "SaveGame::LoadSlot_QueueRequestOutCall"},
+        {6325, 2, 0x1200, "LoadingManager::Finish_StateWrite_StoreRbx"},
+    };
+    std::vector<std::uint8_t> strings, ebytes, abytes;
+    for (const auto& d : defs) {
+        const auto off = static_cast<std::uint32_t>(strings.size());
+        strings.insert(strings.end(), d.name, d.name + std::strlen(d.name) + 1);
+        push_u32(ebytes, d.id);
+        ebytes.push_back(5);  // Code
+        ebytes.push_back(d.st);
+        push_u16(ebytes, 0);
+        push_u32(ebytes, off);
+        push_u32(ebytes, 0);
+        push_u64(ebytes, d.val);
+    }
+    auto emit_ad = [&](std::uint32_t id, std::uint32_t tid, std::uint8_t kind, std::uint8_t pa, std::uint8_t pb,
+                       const std::uint8_t* pay) {
+        push_u32(abytes, id);
+        push_u32(abytes, tid);
+        abytes.push_back(kind);
+        abytes.push_back(0);
+        abytes.push_back(0);
+        abytes.push_back(pa);
+        abytes.push_back(pb);
+        abytes.push_back(0); abytes.push_back(0); abytes.push_back(0);
+        abytes.insert(abytes.end(), pay, pay + 16);
+    };
+    abytes.insert(abytes.end(), {'A', 'D', 'P', 'T'});
+    push_u32(abytes, 1);
+    push_u32(abytes, 3);
+    push_u32(abytes, 0);
+    {
+        std::uint8_t p43[16]{2, 8};
+        emit_ad(43, 6323, 6, 5, 1, p43);
+        std::uint8_t p45[16]{};
+        emit_ad(45, 6323, 6, 6, 0, p45);
+        std::uint8_t p5665[16]{7, 3, 1, 2, 2, 1, 16, 17};
+        emit_ad(5665, 6325, 5, 4, 0, p5665);
+    }
+    const std::uint32_t eoff = 64, soff = eoff + static_cast<std::uint32_t>(ebytes.size()),
+                        stoff = soff + static_cast<std::uint32_t>(abytes.size());
+    std::vector<std::uint8_t> db_bytes;
+    db_bytes.insert(db_bytes.end(), {'C', 'D', 'A', 'L'});
+    push_u16(db_bytes, 1);
+    push_u16(db_bytes, static_cast<std::uint16_t>(0x01u | 0x10u));
+    push_u32(db_bytes, pe_ts);
+    push_u32(db_bytes, image_size);
+    push_u32(db_bytes, 5);
+    push_u32(db_bytes, eoff);
+    push_u32(db_bytes, 0);
+    push_u32(db_bytes, soff);
+    push_u32(db_bytes, stoff);
+    push_u32(db_bytes, static_cast<std::uint32_t>(strings.size()));
+    std::uint8_t bname[24]{};
+    std::memcpy(bname, "1.0.code.test", 13);
+    db_bytes.insert(db_bytes.end(), bname, bname + 24);
+    db_bytes.insert(db_bytes.end(), ebytes.begin(), ebytes.end());
+    db_bytes.insert(db_bytes.end(), abytes.begin(), abytes.end());
+    db_bytes.insert(db_bytes.end(), strings.begin(), strings.end());
+
+    const std::string dir = (fixture / "exact").string();
+    cdal_init_options io{};
+    io.struct_size = sizeof io;
+    io.directory_utf8 = dir.c_str();
+    io.module_base = base;
+    io.module_size = image_size;
+    io.embedded_data = db_bytes.data();
+    io.embedded_size = db_bytes.size();
+    io.allow_scan = 0;
+    CHECK(cdal_reinit(&io) == CDAL_OK);
+
+    // 1. reg_alias checks (5665 -> 6325).
+    const std::uint32_t ok_ids[2] = {43, 5665};
+    char msg[256]{};
+    CHECK(cdal_require(ok_ids, 2, msg, sizeof msg) == CDAL_OK);
+    cdal_entry_info ei{};
+    ei.struct_size = sizeof ei;
+    CHECK(cdal_lookup(5665, &ei) == CDAL_OK);
+    CHECK(ei.ok == 1 && ei.status == CDAL_STATUS_ADAPTED && ei.kind == CDAL_KIND_CODE);
+    CHECK(ei.value == 0 && ei.address == 0);
+    CHECK(cdal_address(5665) == 0);
+    CHECK(std::string(cdal_last_error()).find("reg_alias") != std::string::npos);
+    cdal_adapter_info ai{};
+    ai.struct_size = sizeof ai;
+    CHECK(cdal_lookup_adapter(5665, &ai) == CDAL_OK && ai.kind == CDAL_ADAPTER_REG_ALIAS && ai.target_id == 6325);
+    void* dummy_orig = nullptr;
+    cdal_hook_handle bad_h = 0;
+    auto o = opts("CodeTest", 0);
+    CHECK(cdal_hook_function_id(5665, reinterpret_cast<void*>(&adpt_detour_39), &dummy_orig, &o, &bad_h) == CDAL_E_WRONG_KIND);
+    const std::uint8_t nop = 0x90;
+    CHECK(cdal_patch_id(5665, &nop, 1, &o, &bad_h) == CDAL_E_HOOK_FAILED);
+
+    // 2. MidHook with reg_alias: read/write rdi<->rbx, swap rcx<->rdx, and xmm0<->xmm1.
+    cdal_hook_handle hm_alias = 0, hm_post = 0;
+    auto o_post = opts("PostCheck", -10);
+    CHECK(cdal_hook_mid_id(5665, adpt_reg_alias_cb, nullptr, &o, &hm_alias) == CDAL_OK);
+    CHECK(cdal_hook_mid_id(6325, adpt_reg_post_cb, nullptr, &o_post, &hm_post) == CDAL_OK);
+    reinterpret_cast<void (*)()>(base + 0x1280)();
+    CHECK(g_reg_saw_rdi == 0x1234u && g_reg_saw_rcx == 0xBBu && g_reg_saw_rdx == 0xAAu);
+    CHECK(g_reg_saw_xmm0 == 0x400C000000000000ULL);
+    CHECK(g_reg_post_rbx == 0x5678u && g_reg_post_rdx == 0x1111u && g_reg_post_rcx == 0x2222u);
+    CHECK(cdal_unhook(hm_post) == CDAL_OK && cdal_unhook(hm_alias) == CDAL_OK);
+
+    // 3. return_address_map (43 -> 6323): address + 5 equals real caller return address, MidHook works,
+    //    repeated lookups keep succeeding after hooking 6323, and patch fails closed.
+    CHECK(cdal_lookup(43, &ei) == CDAL_OK);
+    CHECK(ei.ok == 1 && ei.status == CDAL_STATUS_ADAPTED && ei.kind == CDAL_KIND_CODE);
+    CHECK(ei.value == 0x1004u && ei.address == reinterpret_cast<std::uintptr_t>(base + 0x1004));
+    const std::uintptr_t a43 = cdal_address(43);
+    CHECK(a43 == reinterpret_cast<std::uintptr_t>(base + 0x1004));
+    CHECK(cdal_patch_id(43, &nop, 1, &o, &bad_h) == CDAL_E_HOOK_FAILED);
+
+    int mgr = 1, r1 = 2;
+    AdapterTestReq alt{3, 0};
+    std::uint32_t out_u = 0;
+    // Before hooking 43 itself (typical caller: a FunctionHook on 39 checking _ReturnAddress()):
+    g_ra_observed = 0;
+    reinterpret_cast<void (*)(void*, std::uint32_t*, void*)>(base + 0x1000)(&mgr, &out_u, &r1);
+    CHECK(g_ra_observed == a43 + 5 && out_u == 0x55u);
+
+    cdal_hook_handle hm43 = 0;
+    CHECK(cdal_hook_mid_id(43, adpt_ra_mid_cb, nullptr, &o, &hm43) == CDAL_OK);
+    // Repeated lookup after SafetyHook overwrote base+0x1004 must still pass Zydis length check via hooked-bytes table!
+    CHECK(cdal_lookup(43, &ei) == CDAL_OK && cdal_address(43) == a43);
+
+    out_u = 0;
+    g_mid_override_req = &alt;
+    g_ra_observed = g_ra_arg1 = g_ra_arg2 = 0;
+    reinterpret_cast<void (*)(void*, std::uint32_t*, void*)>(base + 0x1000)(&mgr, &out_u, &r1);
+    g_mid_override_req = nullptr;
+    CHECK(g_mid_saw_mgr == reinterpret_cast<std::uintptr_t>(&mgr) && g_mid_saw_req == reinterpret_cast<std::uintptr_t>(&r1));
+    CHECK(g_ra_arg2 == reinterpret_cast<std::uintptr_t>(&alt) && out_u == 0x55u);
+    CHECK(cdal_unhook(hm43) == CDAL_OK);
+
+    // 4. return_address_map with mismatched insn_len (45 expects 6 on a 5-byte call) fails closed.
+    CHECK(cdal_lookup(45, &ei) == CDAL_E_UNRESOLVED && ei.ok == 0);
+    CHECK(cdal_address(45) == 0);
+    CHECK(cdal_hook_mid_id(45, adpt_ra_mid_cb, nullptr, &o, &bad_h) == CDAL_E_UNRESOLVED);
+
+    ::VirtualFree(base, 0, MEM_RELEASE);
+}
 #endif
 
 static void test_ids_and_listing(const std::filesystem::path& fixture) {
@@ -2471,7 +2742,10 @@ int main(int argc, char** argv) {
     if (argc > 1) test_scan_sees_through_hooks(argv[1]);
     if (argc > 1) test_reinit_during_lookups(argv[1]);
 #ifdef _WIN32
-    if (argc > 1) test_insert_arg_adapters(argv[1]);
+    if (argc > 1) {
+        test_insert_arg_adapters(argv[1]);
+        test_code_adapters(argv[1]);
+    }
 #endif
 #if defined(_WIN32) && defined(_MSC_VER)
     test_system_function_hooks();

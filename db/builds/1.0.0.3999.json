@@ -17213,8 +17213,6 @@
   },
   "quarantined": {
     "5": "no signature matches on this build",
-    "39": "changed meaning on 1.0.0.3999: now u32* fn(manager RCX, u32* result_out RDX, request R8) returning result_out; the request moved from RDX to R8, so a two-argument caller passes the request as result_out. Use LoadingManager::QueueRequestOut (6322) (PF-120)",
-    "43": "changed meaning on 1.0.0.3999: the call now passes result_out in RDX and the request in R8 (was RDX = request). Use SaveGame::LoadSlot_QueueRequestOutCall (6323) (PF-120)",
     "53": "no signature matches on this build",
     "63": "no signature matches on this build",
     "65": "no signature matches on this build",
@@ -17831,7 +17829,6 @@
     "5634": "no signature matches on this build",
     "5636": "no signature matches on this build",
     "5651": "no signature matches on this build",
-    "5665": "changed meaning on 1.0.0.3999: the store now uses RBX as the manager (mov byte [rbx+0x254],0x19 at Finish +0x27), not RDI. Use LoadingManager::Finish_StateWrite_StoreRbx (6325) (PF-120)",
     "5689": "no signature matches on this build",
     "5690": "no signature matches on this build",
     "5693": "no signature matches on this build",
@@ -17928,5 +17925,50 @@
     126,
     319,
     387
-  ]
+  ],
+  "adapters": {
+    "39": {
+      "target": 6322,
+      "kind": "insert_arg",
+      "params": {
+        "pos": 1,
+        "source": "out_ptr",
+        "out_size": 4,
+        "default_out": 0,
+        "returns_out_ptr": true,
+        "old_arity": 2
+      },
+      "checked": false,
+      "reason": "QueueRequest gained u32* result_out in RDX, shifting request to R8 (PF-120)"
+    },
+    "43": {
+      "target": 6323,
+      "kind": "return_address_map",
+      "params": {
+        "insn_len": 5,
+        "reg_aliases": [
+          {
+            "old": "rdx",
+            "new": "r8"
+          }
+        ]
+      },
+      "checked": false,
+      "reason": "LoadSlot call site now passes result_out in RDX and request in R8 (PF-120)"
+    },
+    "5665": {
+      "target": 6325,
+      "kind": "reg_alias",
+      "params": {
+        "aliases": [
+          {
+            "old": "rdi",
+            "new": "rbx"
+          }
+        ]
+      },
+      "checked": false,
+      "reason": "Finish terminal progress store moved manager register from RDI to RBX (PF-120)"
+    }
+  }
 }

@@ -659,6 +659,7 @@ cdal_result check_options(const cdal_hook_options* o, cdal_hook_handle* out) {
 cdal_result resolve_id(std::uint32_t id, bool (*kind_ok)(cdal::Kind), const char* what, Request& r) {
     cdal::Record rec;
     std::uintptr_t base = 0;
+    std::size_t img_size = 0;
     bool lib_ok = false;
     bool is_adapted = false;
     cdal::AdapterRecord ad{};
@@ -674,6 +675,7 @@ cdal_result resolve_id(std::uint32_t id, bool (*kind_ok)(cdal::Kind), const char
         if (lib) {
             lib_ok = true;
             base = reinterpret_cast<std::uintptr_t>(lib->image().base());
+            img_size = lib->image().size();
             if (lib->exact_match()) {
                 if (const auto* db = lib->database()) {
                     if (const auto* found_ad = db->find_adapter(id)) {
@@ -710,8 +712,9 @@ cdal_result resolve_id(std::uint32_t id, bool (*kind_ok)(cdal::Kind), const char
                         old_name_s + " is a " + cdal::to_string(old_kind) + ", not a " + what + " target");
         }
         const std::uintptr_t tgt_addr = base + static_cast<std::uintptr_t>(tgt_value);
+        const std::size_t max_bytes = tgt_value < img_size ? img_size - static_cast<std::size_t>(tgt_value) : 0;
         std::string err;
-        if (!cdal::adapters::verify_code_adapter(ad, tgt_addr, err))
+        if (!cdal::adapters::verify_code_adapter(ad, tgt_addr, max_bytes, err))
             return fail(CDAL_E_UNRESOLVED, (old_name_s.empty() ? std::string() : old_name_s + ": ") + err);
         r.target = tgt_addr;
         r.id = id;

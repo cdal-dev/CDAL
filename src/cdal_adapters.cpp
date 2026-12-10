@@ -1,4 +1,7 @@
 #include "adapters.hpp"
+#include "runtime.hpp"
+
+#include <Zydis/Zydis.h>
 
 #include <algorithm>
 #include <array>
@@ -711,6 +714,22 @@ bool build_mid_projection(const AdapterRecord& ad, RegProjection& out, std::stri
         }
         return true;
     }
+    if (ad.kind == AdapterKind::RegAlias) {
+        out.count = ad.param_a;
+        for (std::uint8_t i = 0; i < out.count; ++i) {
+            out.old_regs[i] = ad.payload[2 * i];
+            out.new_regs[i] = ad.payload[2 * i + 1];
+        }
+        return true;
+    }
+    if (ad.kind == AdapterKind::ReturnAddressMap) {
+        out.count = ad.param_b;
+        for (std::uint8_t i = 0; i < out.count; ++i) {
+            out.old_regs[i] = ad.payload[2 * i];
+            out.new_regs[i] = ad.payload[2 * i + 1];
+        }
+        return true;
+    }
     err = std::string("mid hook on adapter kind ") + kind_label(ad.kind) + " is not supported yet";
     return false;
 }
@@ -739,9 +758,44 @@ void run_projected_mid_call(cdal_mid_fn fn, void* user, const RegProjection& pro
     }
 }
 
-bool verify_code_adapter(const AdapterRecord& ad, std::uintptr_t target_addr, std::string& err) {
-    (void)target_addr;
-    if (ad.kind == AdapterKind::InsertArg) return true;
+bool verify_code_adapter(const AdapterRecord& ad, std::uintptr_t target_addr, std::size_t max_bytes, std::string& err) {
+    if (ad.kind == AdapterKind::InsertArg || ad.kind == AdapterKind::RegAlias) return true;
+    if (ad.kind == AdapterKind::ReturnAddressMap) {
+        if (!target_addr || ad.param_a < 1 || ad.param_a > 15 || max_bytes < ad.param_a) {
+            err = "return_address_map target is out of image or too short";
+            return false;
+        }
+        const std::size_t n = std::min<std::size_t>(15, max_bytes);
+        std::uint8_t buf[15]{};
+        std::memcpy(buf, reinterpret_cast<const void*>(target_addr), n);
+        // Restore any original bytes overwritten by CDAL hooks so repeated lookups agree.
+        if (const auto hb = cdal_runtime_hooked_bytes()) {
+            for (const auto& entry : *hb) {
+                const std::uintptr_t h_lo = entry.address;
+                const std::uintptr_t h_hi = h_lo + entry.original.size();
+                const std::uintptr_t r_lo = target_addr;
+                const std::uintptr_t r_hi = target_addr + n;
+                const std::uintptr_t ov_lo = std::max(h_lo, r_lo);
+                const std::uintptr_t ov_hi = std::min(h_hi, r_hi);
+                if (ov_lo < ov_hi) {
+                    std::memcpy(buf + (ov_lo - r_lo), entry.original.data() + (ov_lo - h_lo), ov_hi - ov_lo);
+                }
+            }
+        }
+        ZydisDecoder decoder{};
+        ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64);
+        ZydisDecodedInstruction insn{};
+        if (!ZYAN_SUCCESS(ZydisDecoderDecodeInstruction(&decoder, nullptr, buf, n, &insn))) {
+            err = "return_address_map could not decode target instruction";
+            return false;
+        }
+        if (insn.length != ad.param_a) {
+            err = "return_address_map expected instruction length " + std::to_string(ad.param_a) +
+                  ", decoded " + std::to_string(insn.length);
+            return false;
+        }
+        return true;
+    }
     err = std::string("adapter kind ") + kind_label(ad.kind) + " is not implemented yet";
     return false;
 }

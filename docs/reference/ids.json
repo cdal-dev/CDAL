@@ -3758,10 +3758,16 @@
      "value": "0x8BCE30",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "changed-meaning"
+    "1.0.0.3999": {
+     "value": "0x0",
+     "status": "adapted",
+     "adapter": {
+      "target_id": 6322,
+      "target_name": "LoadingManager::QueueRequestOut",
+      "kind": "insert_arg",
+      "checked": false
+     }
+    }
    }
   },
   {
@@ -4207,10 +4213,16 @@
      "value": "0x98EC6D0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "changed-meaning"
+    "1.0.0.3999": {
+     "value": "0x0",
+     "status": "adapted",
+     "adapter": {
+      "target_id": 6323,
+      "target_name": "SaveGame::LoadSlot_QueueRequestOutCall",
+      "kind": "return_address_map",
+      "checked": false
+     }
+    }
    }
   },
   {
@@ -366264,10 +366276,16 @@
      "value": "0x8C20D4",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "changed-meaning"
+    "1.0.0.3999": {
+     "value": "0x0",
+     "status": "adapted",
+     "adapter": {
+      "target_id": 6325,
+      "target_name": "LoadingManager::Finish_StateWrite_StoreRbx",
+      "kind": "reg_alias",
+      "checked": false
+     }
+    }
    }
   },
   {

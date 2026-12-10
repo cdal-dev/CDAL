@@ -267,18 +267,19 @@
    "steam_build_id": "27279318",
    "pe_timestamp": "0x6B196C20",
    "ids": {
-    "found": 4254,
-    "total": 4957,
-    "gone": 186,
+    "found": 4257,
+    "total": 4960,
+    "gone": 183,
     "held": 0,
-    "lost": 708,
+    "lost": 705,
     "lost_why": {
      "held": 0,
      "quarantined": 703,
-     "changed_meaning": 5,
+     "changed_meaning": 2,
      "removed": 0,
      "not_found": 0
-    }
+    },
+    "adapted": 3
    }
   }
  ],
@@ -400,8 +401,15 @@
    ],
    "builds": {
     "1.0.0.2976": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Fast startup, save and travel loading",
+       "missing": [
+        "LoadingManager::QueueRequestOut",
+        "SaveGame::LoadSlot_QueueRequestOutCall"
+       ]
+      },
       {
        "feature": "Startup string poll",
        "missing": [
@@ -420,8 +428,15 @@
      ]
     },
     "1.0.0.3392": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Fast startup, save and travel loading",
+       "missing": [
+        "LoadingManager::QueueRequestOut",
+        "SaveGame::LoadSlot_QueueRequestOutCall"
+       ]
+      },
       {
        "feature": "Startup string poll",
        "missing": [
@@ -437,8 +452,15 @@
      ]
     },
     "1.0.0.3424": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Fast startup, save and travel loading",
+       "missing": [
+        "LoadingManager::QueueRequestOut",
+        "SaveGame::LoadSlot_QueueRequestOutCall"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -448,8 +470,15 @@
      ]
     },
     "1.0.0.3446": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Fast startup, save and travel loading",
+       "missing": [
+        "LoadingManager::QueueRequestOut",
+        "SaveGame::LoadSlot_QueueRequestOutCall"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -459,8 +488,15 @@
      ]
     },
     "1.0.0.3460": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Fast startup, save and travel loading",
+       "missing": [
+        "LoadingManager::QueueRequestOut",
+        "SaveGame::LoadSlot_QueueRequestOutCall"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -470,8 +506,15 @@
      ]
     },
     "1.0.0.3462": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Fast startup, save and travel loading",
+       "missing": [
+        "LoadingManager::QueueRequestOut",
+        "SaveGame::LoadSlot_QueueRequestOutCall"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -481,8 +524,15 @@
      ]
     },
     "1.0.0.3479": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Fast startup, save and travel loading",
+       "missing": [
+        "LoadingManager::QueueRequestOut",
+        "SaveGame::LoadSlot_QueueRequestOutCall"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -492,8 +542,15 @@
      ]
     },
     "1.0.0.3527": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Fast startup, save and travel loading",
+       "missing": [
+        "LoadingManager::QueueRequestOut",
+        "SaveGame::LoadSlot_QueueRequestOutCall"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -503,8 +560,15 @@
      ]
     },
     "1.0.0.3576": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Fast startup, save and travel loading",
+       "missing": [
+        "LoadingManager::QueueRequestOut",
+        "SaveGame::LoadSlot_QueueRequestOutCall"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -514,8 +578,15 @@
      ]
     },
     "1.0.0.3663": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Fast startup, save and travel loading",
+       "missing": [
+        "LoadingManager::QueueRequestOut",
+        "SaveGame::LoadSlot_QueueRequestOutCall"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -527,8 +598,15 @@
      ]
     },
     "1.0.0.3732": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Fast startup, save and travel loading",
+       "missing": [
+        "LoadingManager::QueueRequestOut",
+        "SaveGame::LoadSlot_QueueRequestOutCall"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -540,8 +618,15 @@
      ]
     },
     "1.0.0.3840": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "Fast startup, save and travel loading",
+       "missing": [
+        "LoadingManager::QueueRequestOut",
+        "SaveGame::LoadSlot_QueueRequestOutCall"
+       ]
+      },
       {
        "feature": "Archive choices (package stream)",
        "missing": [
@@ -553,8 +638,16 @@
      ]
     },
     "1.0.0.3850": {
-     "status": "ok",
-     "off": []
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Fast startup, save and travel loading",
+       "missing": [
+        "LoadingManager::QueueRequestOut",
+        "SaveGame::LoadSlot_QueueRequestOutCall"
+       ]
+      }
+     ]
     },
     "1.0.0.3999": {
      "status": "partly",
@@ -564,6 +657,18 @@
        "missing": [
         "TaskManager::WorkerCountOverride"
        ]
+      }
+     ],
+     "adapted": [
+      {
+       "id": "LoadingManager::QueueRequest",
+       "target": "LoadingManager::QueueRequestOut",
+       "kind": "insert_arg"
+      },
+      {
+       "id": "SaveGame::LoadSlot_QueueCall",
+       "target": "SaveGame::LoadSlot_QueueRequestOutCall",
+       "kind": "return_address_map"
       }
      ]
     }

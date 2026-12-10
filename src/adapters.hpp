@@ -47,7 +47,7 @@ bool build_mid_projection(const AdapterRecord& ad, RegProjection& out, std::stri
 void run_projected_mid_call(cdal_mid_fn fn, void* user, const RegProjection& proj, cdal_context* ctx);
 
 // Validate code adapter invariants against the resolved target address (always succeeds for non-code adapters).
-bool verify_code_adapter(const AdapterRecord& ad, std::uintptr_t target_addr, std::string& err);
+bool verify_code_adapter(const AdapterRecord& ad, std::uintptr_t target_addr, std::size_t max_bytes, std::string& err);
 
 // Lock-free symbolication of an instruction pointer inside any generated adapter call thunk or wrapper.
 const char* symbolicate_pc(std::uintptr_t pc) noexcept;

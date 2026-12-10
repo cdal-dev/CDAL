@@ -232,7 +232,7 @@ if (!g_apply.install(ids::StatusComponent::ApplyStatDelta, &Hooked, {"Half Damag
 - SafetyHook inline: `g_hook.call<R>(args...)` or `g_hook.original<Fn>()(args...)` becomes `g_apply.original()(args...)`.
 - Detours: `DetourTransactionBegin/Attach/Commit` becomes the one `install()` call; the "real" pointer becomes `original()`.
 - **Multi-hook rollback:** When one feature installs multiple hooks and a later `install()` fails, call `.reset()` on the hooks already installed for that feature and mark it off with `feature.off(err)`.
-- **Gradual migration and prologue checks:** `install_at(target, ...)` joins the same shared chain as `install(id, ...)` when moving hooks over one by one (final ports still remove private scanners in step 7). Use `cdal::hooks::read_original(target, n, &changed, &err)` (CDAL 0.6) to inspect original bytes at a target another CDAL mod may have hooked.
+- **Gradual migration and prologue checks:** `install_at(target, ...)` joins the same shared chain as `install(id, ...)` when moving hooks over one by one (final ports still remove private scanners in step 7). Use `cdal::hooks::read_original(target, n, &changed, &err)` (CDAL 0.6) to inspect original bytes at a target another CDAL mod may have hooked. Never compute `module_base + info.value` or read/patch bytes inside an adapted ID: always call through `cdal::address(id)` (or `cdal_lookup.address`) and hook via `install(id, ...)` or `install_at(cdal::address(id), ...)`.
 
 ## Recipe 2. Mid-function hook (SafetyHook mid, or a hand-written jump stub)
 
@@ -262,6 +262,7 @@ if (!g_wear) log("no wear off: %s", err.c_str());
 - A `code` ID points at the exact instruction its description names. If the mod hooked a few bytes earlier or later, the registers may differ. Check the description's register list against what the callback reads.
 - A hand-written stub (allocate near memory, write `jmp`, save registers, call C++) becomes the same `MidHook::create` call with the C++ part as the callback.
 - Mid hooks are callbacks: there is no `original()` to call.
+- **Adapted `code` IDs:** A `reg_alias` adapted ID returns `0` from `cdal::address` and works only through `MidHook::create` (which projects moved registers in `cdal_context`). A `return_address_map` adapted ID returns its target instruction address from `cdal::address` so return-address checks (`cdal::address(id) + insn_len`) and `MidHook::create` both keep working.
 
 ## Recipe 3. Byte patch (`VirtualProtect` + `memcpy`, or `WriteProcessMemory`)
 
@@ -290,6 +291,8 @@ g_jmp = cdal::hooks::Patch::create(ids::DragonSummon::VillageRestrict_Branch, /*
                                    {"Dragon Anywhere", 0}, &err);
 if (!g_jmp) log("dragon anywhere off: %s", err.c_str());
 ```
+
+- Note: `Patch::create` and `read_original` fail closed on any adapted ID or adapter call thunk (`CDAL_E_HOOK_FAILED`).
 
 - The offset is counted from the ID's address. If the ID already points at the instruction the mod patched, it is 0; otherwise it is the difference, which you get from the ID's description and the scan report's recipe. Prefer an ID that points at the patched instruction itself: then `hooks.log` names the ID.
 - **Check the bytes before you patch.** When the patch depends on the instruction's encoding (a short `74 xx` jz versus a near `0F 84 xx xx xx xx` one, which can differ between game builds), read the bytes at the patch address first and only patch the form you expect; otherwise switch the feature off with a log line. Reading the game's bytes at an ID's address is fine. Searching for them is not (rule 4).

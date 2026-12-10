@@ -164,9 +164,11 @@ bool resolve_adapted_in(cdal::Library& lib, const cdal::AdapterRecord& ad, cdal_
     }
     const std::uintptr_t tgt_addr =
         reinterpret_cast<std::uintptr_t>(lib.image().base()) + static_cast<std::uintptr_t>(tgt_rec.value);
+    const std::size_t max_bytes =
+        tgt_rec.value < lib.image().size() ? lib.image().size() - static_cast<std::size_t>(tgt_rec.value) : 0;
 #ifdef CDAL_HAS_HOOKS
     if (ad.kind == cdal::AdapterKind::RegAlias || ad.kind == cdal::AdapterKind::ReturnAddressMap) {
-        if (!cdal::adapters::verify_code_adapter(ad, tgt_addr, err)) {
+        if (!cdal::adapters::verify_code_adapter(ad, tgt_addr, max_bytes, err)) {
             std::memcpy(out, &info, size < sizeof info ? size : sizeof info);
             return false;
         }
@@ -246,7 +248,7 @@ uintptr_t address_in(cdal::Library& lib, uint32_t id) {
                     return 0;
                 }
                 if (!info.address) {
-                    set_error(CDAL_E_UNRESOLVED, "adapter requires cdal_hook_mid_id (no callable address)");
+                    set_error(CDAL_E_UNRESOLVED, "reg_alias requires cdal_hook_mid_id (no callable address)");
                     return 0;
                 }
                 return info.address;

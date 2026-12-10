@@ -105,11 +105,11 @@ def test_sub32_extracts_checked_instruction_operands(value, imm):
 def test_bsx_missing_inventory_covers_new_and_previously_missing_ids():
     db = sourcedb.load(REPO / "db")
     latest = max(db.builds, key=lambda b: b.pe_timestamp)
-    # Only IDs accounted for on purpose may be missing: the maintainer's bsx_held list, or IDs a patch day
-    # quarantined (Wave 1 stores a build with them quarantined; BSX keeps their events off).
+    # Only IDs accounted for on purpose may be missing: the maintainer's bsx_held list, IDs a patch day
+    # quarantined (Wave 1 stores a build with them quarantined; BSX keeps their events off), or contract adapters.
     held = bsx_events.held_names(db, latest)
     assert set(held) <= bsx_events.required_names()
-    accounted = set(latest.meta.get("bsx_held", [])) | _quarantined(latest)
+    accounted = set(latest.meta.get("bsx_held", [])) | _quarantined(latest) | set(sourcedb.adapters_of(latest))
     assert bsx_events.missing_required(db, set(latest.values) | accounted) == []
     values = dict(db.builds[-1].values)
     for sid in accounted:
