@@ -1646,11 +1646,13 @@ LONG WINAPI crash_filter(EXCEPTION_POINTERS* ep) {
 }
 
 // An exception that escaped a mid hook callback: do what Windows would have done had it
-// been able to walk the stack, which is to call the unhandled-exception handler. A
-// debugger sees it as unhandled as before.
+// been able to walk the stack, which is to call the unhandled-exception handler, then end
+// the process with the original exception code instead of letting RtlDispatchException
+// unwind into SafetyHook's stub without unwind data. A debugger sees it as unhandled.
 LONG mid_crash_filter(EXCEPTION_POINTERS* ep) {
     if (!g_notes_on.load() || ::IsDebuggerPresent()) return EXCEPTION_CONTINUE_SEARCH;
-    return crash_filter(ep);
+    const LONG r = crash_filter(ep);
+    return r == EXCEPTION_CONTINUE_EXECUTION ? EXCEPTION_CONTINUE_EXECUTION : EXCEPTION_EXECUTE_HANDLER;
 }
 
 // "CrimsonDesert.exe" or "crashpad_handler.dll" for a handler address, for hooks.log.

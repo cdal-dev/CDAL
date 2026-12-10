@@ -2761,6 +2761,9 @@ static void test_crash_note(const std::filesystem::path& fixture, bool mid) {
     for (const auto& p : notes()) std::filesystem::remove(p);
 
     const DWORD code = run_child(mid ? L"--crash-child-mid" : L"--crash-child", fixture);
+    if (code != static_cast<DWORD>(EXCEPTION_ACCESS_VIOLATION))
+        std::fprintf(stderr, "crash_child(%s) exited with 0x%08lX (expected 0x%08lX)\n",
+                     mid ? "mid" : "fn", code, static_cast<DWORD>(EXCEPTION_ACCESS_VIOLATION));
     CHECK(code == static_cast<DWORD>(EXCEPTION_ACCESS_VIOLATION));
 
     const auto found = notes();
