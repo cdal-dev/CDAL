@@ -309,6 +309,13 @@
           "pattern": "rtti .?AVGamePlaySaveDataFileHandler_Steam@pa@@",
           "ops": [],
           "source": "CDAL d5-map-cosave offline disassembly, 2026-10-31; docs/research/SAVES.md#save-writing-and-slot-identity-ids-365-379"
+        },
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 38 01 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: constructor vtable store without RTTI (slot 5 is SaveDataFileHandler::WriteSlot 368; resolves on 1.0.0.3850 and 1.0.0.3999)"
         }
       ],
       "game_code": {

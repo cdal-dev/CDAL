@@ -811,7 +811,7 @@
       "name": "LightRenderBuffers::PackBegin_Mid",
       "kind": "code",
       "found_by": "cdal",
-      "description": "MidHook site inside LightRenderBuffers synchronous light-packing path before light counts are summed (`mov ebx, dword ptr [rsi+0x30]; mov r13d, dword ptr [rsi+0x40]`). RSI holds LightRenderBuffers*. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850.",
+      "description": "MidHook site inside LightRenderBuffers synchronous light-packing path before light counts are summed (`mov ebx, dword ptr [rsi+0x30]; mov r13d, dword ptr [rsi+0x40]`). RSI holds LightRenderBuffers*. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850. On 1.0.0.3999 at 0x3E89E8D LightRenderBuffers* is in RBX (not RSI) and a third light count at [rbx+0x60] is added to [rbx+0x30] + [rbx+0x40], so this ID is changed-meaning (quarantined) on 1.0.0.3999.",
       "seen_in": "1.0.0.3840, 1.0.0.3850",
       "signatures": [
         {
@@ -840,7 +840,7 @@
       "name": "LightRenderBuffers::AltPackBegin_Mid",
       "kind": "code",
       "found_by": "cdal",
-      "description": "MidHook site inside LightRenderBuffers alternate light-packing path before light counts are summed (`mov ecx, dword ptr [rsi+0x30]; mov edx, dword ptr [rsi+0x40]`). RSI holds LightRenderBuffers*. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850.",
+      "description": "MidHook site inside LightRenderBuffers alternate light-packing path before light counts are summed (`mov ecx, dword ptr [rsi+0x30]; mov edx, dword ptr [rsi+0x40]`). RSI holds LightRenderBuffers*. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850. On 1.0.0.3999 at 0x3E884DA LightRenderBuffers* is in RDI (not RSI), [rdi+0x60] is added to [rdi+0x30] + [rdi+0x40], and the array base is [rdi+0xA8] (was +0xB0), so this ID is changed-meaning (quarantined) on 1.0.0.3999.",
       "seen_in": "1.0.0.3840, 1.0.0.3850",
       "signatures": [
         {
@@ -876,6 +876,11 @@
           "pattern": "40 56 57 48 83 EC ?? 80 7A 63 00 48 8B FA",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3840 and 1.0.0.3850: LightRenderBuffers::AddLight prologue testing [rdx+0x63]"
+        },
+        {
+          "pattern": "40 53 57 48 83 EC ?? 80 7A 63 00 48 8B DA 48 8B F9 0F 84",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: LightRenderBuffers::AddLight entry"
         }
       ],
       "game_code": {

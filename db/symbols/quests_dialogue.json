@@ -149,7 +149,7 @@
       "name": "CommonQuestManager::HasStartedQuest",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the quest manager; EDX is a u32 QuestInfo ordinal. Resolves the definition, uses its dword +8 as the state-map key, and returns AL=true when the matching state payload byte +0x48 is 2 or 5. Missing map entries return false. This includes completed quests. Not established: exact enum spelling for state 2, caller lock suitability, lifetime, or arbitrary-thread safety; definition lookup may load data. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the quest definition comes from the table lookup on QuestInfoManager::PublishedPointerSlot (1926), and the key it uses for the state map is the definition's dword +0 (was +8, PF-074); the state map and the payload byte +0x48 are unchanged. EDX is still the ordinal by value. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "RCX is the quest manager; EDX is a u32 QuestInfo ordinal. Resolves the definition, uses its dword +8 as the state-map key, and returns AL=true when the matching state payload byte +0x48 is 2 or 5. Missing map entries return false. This includes completed quests. Not established: exact enum spelling for state 2, caller lock suitability, lifetime, or arbitrary-thread safety; definition lookup may load data. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the quest definition comes from the table lookup on QuestInfoManager::PublishedPointerSlot (1926), and the key it uses for the state map is the definition's dword +0 (was +8, PF-074); the state map and the payload byte +0x48 are unchanged. EDX is still the ordinal by value. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 the manager hash fields shifted -0x08 to +0x20/+0x24/+0x30/+0x38 (was +0x28/+0x2C/+0x38/+0x40), while payload byte +0x48 stays unchanged.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -171,6 +171,11 @@
           "pattern": "40 53 48 83 EC 20 48 8B D9 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 0D ?? ?? ?? ?? 48 85 C0 4C 0F 45 C8 83 7B 2C 00 74 48 8B 4B 28 85 C9 74 41 45 8B 09 33 D2 41 8B C1 F7 F1 44 8B D2 33 D2 49 C1 E2 08 4C 03 53 38 45 8B 1A 45 85 DB 74 22 90 45 39 4C D2 08 75 13 41 8B 4C D2 0C 48 8B 43 40 4C 8B 04 C8 45 39 48 04 74 0F FF C2 41 3B D3 72 DF 32 C0 48 83 C4 20 5B C3 49 83 C0 08 74 F2 41 0F B6 40 48 3C 02 74 04 3C 05 75",
           "ops": [],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the whole 1.0.0.3840 body, the quest table global and calls left open"
+        },
+        {
+          "pattern": "40 53 48 83 EC 20 48 8B D9 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 0D ?? ?? ?? ?? 48 85 C0 4C 0F 45 C8 83 7B 24 00 74 48 8B 4B 20 85 C9 74 41 45 8B 09 33 D2 41 8B C1 F7 F1 44 8B D2 33 D2 49 C1 E2 08 4C 03 53 30 45 8B 1A 45 85 DB 74 22 90 45 39 4C D2 08 75 13 41 8B 4C D2 0C 48 8B 43 38 4C 8B 04 C8 45 39 48 04 74 0F FF C2 41 3B D3 72 DF 32 C0 48 83 C4 20 5B C3 49 83 C0 08 74 F2 41 0F B6 40 48 3C 02 74 04 3C 05 75",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: CommonQuestManager::HasStartedQuest with hash fields at +0x20/+0x24/+0x30/+0x38"
         }
       ],
       "game_code": {
@@ -188,7 +193,7 @@
       "name": "CommonQuestManager::IsQuestComplete",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX = quest manager; EDX = u32 quest-definition ordinal; AL = Boolean. Looks up the definition, uses its u32 +8 as a key in the manager’s quest-state map, and returns whether the matching payload’s state byte +0x48 equals 5. No matching payload returns false. Does not acquire the manager lock itself. Not established: safe caller/thread, lifetime and definition-lookup failure semantics; lookup can enter a missing-row path. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the quest definition comes from the table lookup on QuestInfoManager::PublishedPointerSlot (1926), and the key it uses for the state map is the definition's dword +0 (was +8, PF-074); the state map and the payload byte +0x48 are unchanged. EDX is still the ordinal by value. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "RCX = quest manager; EDX = u32 quest-definition ordinal; AL = Boolean. Looks up the definition, uses its u32 +8 as a key in the manager’s quest-state map, and returns whether the matching payload’s state byte +0x48 equals 5. No matching payload returns false. Does not acquire the manager lock itself. Not established: safe caller/thread, lifetime and definition-lookup failure semantics; lookup can enter a missing-row path. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the quest definition comes from the table lookup on QuestInfoManager::PublishedPointerSlot (1926), and the key it uses for the state map is the definition's dword +0 (was +8, PF-074); the state map and the payload byte +0x48 are unchanged. EDX is still the ordinal by value. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 the manager hash fields shifted -0x08 to +0x20/+0x24/+0x30/+0x38 (was +0x28/+0x2C/+0x38/+0x40), while payload byte +0x48 stays unchanged.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -210,6 +215,11 @@
           "pattern": "40 53 48 83 EC 20 48 8B D9 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 0D ?? ?? ?? ?? 48 85 C0 4C 0F 45 C8 83 7B 2C 00 74 48 8B 4B 28 85 C9 74 41 45 8B 09 33 D2 41 8B C1 F7 F1 44 8B D2 33 D2 49 C1 E2 08 4C 03 53 38 45 8B 1A 45 85 DB 74 22 90 45 39 4C D2 08 75 13 41 8B 4C D2 0C 48 8B 43 40 4C 8B 04 C8 45 39 48 04 74 0F FF C2 41 3B D3 72 DF 32 C0 48 83 C4 20 5B C3 49 83 C0 08 74 F2 41 80 78 48 05 0F 94 C0 48 83",
           "ops": [],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the whole 1.0.0.3840 body, the quest table global and calls left open"
+        },
+        {
+          "pattern": "40 53 48 83 EC 20 48 8B D9 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 0D ?? ?? ?? ?? 48 85 C0 4C 0F 45 C8 83 7B 24 00 74 48 8B 4B 20 85 C9 74 41 45 8B 09 33 D2 41 8B C1 F7 F1 44 8B D2 33 D2 49 C1 E2 08 4C 03 53 30 45 8B 1A 45 85 DB 74 22 90 45 39 4C D2 08 75 13 41 8B 4C D2 0C 48 8B 43 38 4C 8B 04 C8 45 39 48 04 74 0F FF C2 41 3B D3 72 DF 32 C0 48 83 C4 20 5B C3 49 83 C0 08 74 F2 41 80 78 48 05 0F 94 C0 48 83",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: CommonQuestManager::IsQuestComplete with hash fields at +0x20/+0x24/+0x30/+0x38"
         }
       ],
       "game_code": {

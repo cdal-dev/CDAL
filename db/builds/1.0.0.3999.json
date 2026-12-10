@@ -206,6 +206,10 @@
       "value": "0x5BA7A08",
       "status": "resolved"
     },
+    "65": {
+      "value": "0x5ECCEE8",
+      "status": "resolved"
+    },
     "66": {
       "value": "0x7027298",
       "status": "resolved"
@@ -266,16 +270,36 @@
       "value": "0x107A7B0",
       "status": "resolved"
     },
+    "81": {
+      "value": "0x5B9E7E0",
+      "status": "resolved"
+    },
     "82": {
       "value": "0x5B9F1F8",
+      "status": "resolved"
+    },
+    "83": {
+      "value": "0x60DECC8",
       "status": "resolved"
     },
     "85": {
       "value": "0x5CB0EE0",
       "status": "resolved"
     },
+    "89": {
+      "value": "0x605BFB8",
+      "status": "resolved"
+    },
+    "91": {
+      "value": "0x5BA66E8",
+      "status": "resolved"
+    },
     "92": {
       "value": "0x70A70B0",
+      "status": "resolved"
+    },
+    "93": {
+      "value": "0x5F8E828",
       "status": "resolved"
     },
     "94": {
@@ -320,6 +344,10 @@
     },
     "110": {
       "value": "0x70A7090",
+      "status": "resolved"
+    },
+    "111": {
+      "value": "0x70A7088",
       "status": "resolved"
     },
     "112": {
@@ -418,8 +446,16 @@
       "value": "0x42EFA40",
       "status": "resolved"
     },
+    "143": {
+      "value": "0x42EFAF0",
+      "status": "resolved"
+    },
     "144": {
       "value": "0x42E9310",
+      "status": "resolved"
+    },
+    "145": {
+      "value": "0x277B960",
       "status": "resolved"
     },
     "146": {
@@ -506,6 +542,14 @@
       "value": "0xB1ECA0",
       "status": "resolved"
     },
+    "180": {
+      "value": "0x8DA470",
+      "status": "resolved"
+    },
+    "181": {
+      "value": "0x94A13E0",
+      "status": "resolved"
+    },
     "182": {
       "value": "0x9794BE0",
       "status": "resolved"
@@ -522,6 +566,14 @@
       "value": "0xC0EB2C",
       "status": "resolved"
     },
+    "186": {
+      "value": "0xE0C8A9",
+      "status": "resolved"
+    },
+    "187": {
+      "value": "0xC86FA60",
+      "status": "resolved"
+    },
     "188": {
       "value": "0x9695440",
       "status": "resolved"
@@ -536,6 +588,10 @@
     },
     "191": {
       "value": "0xD8",
+      "status": "resolved"
+    },
+    "192": {
+      "value": "0xA0",
       "status": "resolved"
     },
     "193": {
@@ -559,6 +615,14 @@
       "status": "resolved"
     },
     "198": {
+      "value": "0x18",
+      "status": "resolved"
+    },
+    "199": {
+      "value": "0x18",
+      "status": "resolved"
+    },
+    "200": {
       "value": "0x18",
       "status": "resolved"
     },
@@ -650,8 +714,16 @@
       "value": "0x8DE220",
       "status": "resolved"
     },
+    "246": {
+      "value": "0x7022F40",
+      "status": "resolved"
+    },
     "248": {
       "value": "0x254",
+      "status": "resolved"
+    },
+    "249": {
+      "value": "0x290",
       "status": "resolved"
     },
     "250": {
@@ -672,6 +744,10 @@
     },
     "263": {
       "value": "0x117FBE0",
+      "status": "resolved"
+    },
+    "264": {
+      "value": "0x8",
       "status": "resolved"
     },
     "265": {
@@ -950,6 +1026,10 @@
       "value": "0x2E03750",
       "status": "resolved"
     },
+    "348": {
+      "value": "0x2DA82C0",
+      "status": "resolved"
+    },
     "349": {
       "value": "0x2B524E0",
       "status": "resolved"
@@ -980,6 +1060,10 @@
     },
     "370": {
       "value": "0x26C2B30",
+      "status": "resolved"
+    },
+    "372": {
+      "value": "0x5F57030",
       "status": "resolved"
     },
     "373": {
@@ -1106,6 +1190,10 @@
       "value": "0x178",
       "status": "resolved"
     },
+    "415": {
+      "value": "0xD11BD0",
+      "status": "resolved"
+    },
     "440": {
       "value": "0x26C3AB0",
       "status": "resolved"
@@ -1214,6 +1302,10 @@
       "value": "0x88",
       "status": "resolved"
     },
+    "604": {
+      "value": "0x40",
+      "status": "resolved"
+    },
     "606": {
       "value": "0x3118ED0",
       "status": "resolved"
@@ -1316,6 +1408,10 @@
     },
     "665": {
       "value": "0x30A6A80",
+      "status": "resolved"
+    },
+    "666": {
+      "value": "0x30A56F0",
       "status": "resolved"
     },
     "667": {
@@ -1458,6 +1554,10 @@
       "value": "0xD7D1D0",
       "status": "resolved"
     },
+    "737": {
+      "value": "0xD26550",
+      "status": "resolved"
+    },
     "738": {
       "value": "0x110",
       "status": "resolved"
@@ -1490,6 +1590,10 @@
       "value": "0x2EBBA80",
       "status": "resolved"
     },
+    "748": {
+      "value": "0x5BAC8A0",
+      "status": "resolved"
+    },
     "752": {
       "value": "0xC3FE9C0",
       "status": "resolved"
@@ -1518,12 +1622,32 @@
       "value": "0x8",
       "status": "resolved"
     },
+    "765": {
+      "value": "0x88D",
+      "status": "resolved"
+    },
+    "766": {
+      "value": "0xC30",
+      "status": "resolved"
+    },
+    "767": {
+      "value": "0xAFB",
+      "status": "resolved"
+    },
+    "768": {
+      "value": "0xACC",
+      "status": "resolved"
+    },
     "769": {
       "value": "0x6EDB3A0",
       "status": "resolved"
     },
     "770": {
       "value": "0x6EE2B70",
+      "status": "resolved"
+    },
+    "771": {
+      "value": "0xB55",
       "status": "resolved"
     },
     "772": {
@@ -1536,6 +1660,14 @@
     },
     "774": {
       "value": "0x2E187F3",
+      "status": "resolved"
+    },
+    "775": {
+      "value": "0x19",
+      "status": "resolved"
+    },
+    "776": {
+      "value": "0x1B0",
       "status": "resolved"
     },
     "777": {
@@ -2478,6 +2610,10 @@
       "value": "0x181E576",
       "status": "resolved"
     },
+    "1277": {
+      "value": "0xB35560",
+      "status": "resolved"
+    },
     "1278": {
       "value": "0x181F40B",
       "status": "resolved"
@@ -2488,6 +2624,10 @@
     },
     "1287": {
       "value": "0x26AED80",
+      "status": "resolved"
+    },
+    "1288": {
+      "value": "0x816090",
       "status": "resolved"
     },
     "1289": {
@@ -2578,6 +2718,10 @@
       "value": "0x565FEA",
       "status": "resolved"
     },
+    "1501": {
+      "value": "0xFD73C0",
+      "status": "resolved"
+    },
     "1502": {
       "value": "0xC8A824",
       "status": "resolved"
@@ -2596,6 +2740,10 @@
     },
     "1521": {
       "value": "0x2599440",
+      "status": "resolved"
+    },
+    "1522": {
+      "value": "0x5F8DAB8",
       "status": "resolved"
     },
     "1540": {
@@ -2674,12 +2822,20 @@
       "value": "0xD",
       "status": "resolved"
     },
+    "1572": {
+      "value": "0x70A7108",
+      "status": "resolved"
+    },
     "1580": {
       "value": "0x146ADDE",
       "status": "resolved"
     },
     "1581": {
       "value": "0xB822FB",
+      "status": "resolved"
+    },
+    "1582": {
+      "value": "0xB8242E",
       "status": "resolved"
     },
     "1583": {
@@ -2784,6 +2940,10 @@
     },
     "1663": {
       "value": "0x23C86A8",
+      "status": "resolved"
+    },
+    "1664": {
+      "value": "0xBA2370",
       "status": "resolved"
     },
     "1680": {
@@ -3840,6 +4000,10 @@
     },
     "2244": {
       "value": "0x21CCE40",
+      "status": "resolved"
+    },
+    "2245": {
+      "value": "0x42EC370",
       "status": "resolved"
     },
     "2246": {
@@ -7318,6 +7482,10 @@
       "value": "0x21CDEC0",
       "status": "resolved"
     },
+    "3225": {
+      "value": "0x1A5BFF0",
+      "status": "resolved"
+    },
     "3226": {
       "value": "0x25968E0",
       "status": "resolved"
@@ -8034,6 +8202,10 @@
       "value": "0x40",
       "status": "resolved"
     },
+    "3545": {
+      "value": "0x1A62E90",
+      "status": "resolved"
+    },
     "3548": {
       "value": "0xE84F90",
       "status": "resolved"
@@ -8052,6 +8224,10 @@
     },
     "3556": {
       "value": "0x2773680",
+      "status": "resolved"
+    },
+    "3557": {
+      "value": "0x27736C8",
       "status": "resolved"
     },
     "3558": {
@@ -8344,6 +8520,10 @@
     },
     "3672": {
       "value": "0x276C7A0",
+      "status": "resolved"
+    },
+    "3673": {
+      "value": "0x276D460",
       "status": "resolved"
     },
     "3674": {
@@ -8698,6 +8878,14 @@
       "value": "0x1D4F1E0",
       "status": "resolved"
     },
+    "3802": {
+      "value": "0x1D4EF90",
+      "status": "resolved"
+    },
+    "3803": {
+      "value": "0x1D4F030",
+      "status": "resolved"
+    },
     "3804": {
       "value": "0x1D51240",
       "status": "resolved"
@@ -8906,6 +9094,10 @@
       "value": "0x9",
       "status": "resolved"
     },
+    "3871": {
+      "value": "0xA",
+      "status": "resolved"
+    },
     "3872": {
       "value": "0xC",
       "status": "resolved"
@@ -8956,6 +9148,10 @@
     },
     "3884": {
       "value": "0x28",
+      "status": "resolved"
+    },
+    "3885": {
+      "value": "0x22",
       "status": "resolved"
     },
     "3886": {
@@ -11602,6 +11798,10 @@
       "value": "0x70AD0B8",
       "status": "resolved"
     },
+    "4673": {
+      "value": "0x70AFD68",
+      "status": "resolved"
+    },
     "4674": {
       "value": "0x70AFD60",
       "status": "resolved"
@@ -11680,6 +11880,10 @@
     },
     "4695": {
       "value": "0x70C3300",
+      "status": "resolved"
+    },
+    "4699": {
+      "value": "0x70C4BD0",
       "status": "resolved"
     },
     "4700": {
@@ -14870,6 +15074,14 @@
       "value": "0x5BD0B0",
       "status": "resolved"
     },
+    "5689": {
+      "value": "0x18",
+      "status": "resolved"
+    },
+    "5690": {
+      "value": "0x20",
+      "status": "resolved"
+    },
     "5691": {
       "value": "0x3058160",
       "status": "resolved"
@@ -15626,6 +15838,10 @@
       "value": "0x9731A9",
       "status": "resolved"
     },
+    "5931": {
+      "value": "0x979BBF",
+      "status": "resolved"
+    },
     "5933": {
       "value": "0xA559017",
       "status": "resolved"
@@ -16058,12 +16274,20 @@
       "value": "0x442F8B0",
       "status": "resolved"
     },
+    "6056": {
+      "value": "0x5B5FC08",
+      "status": "resolved"
+    },
     "6058": {
       "value": "0x5C4AF70",
       "status": "resolved"
     },
     "6059": {
       "value": "0x5C4B4B0",
+      "status": "resolved"
+    },
+    "6061": {
+      "value": "0x5D16500",
       "status": "resolved"
     },
     "6063": {
@@ -16144,6 +16368,10 @@
     },
     "6084": {
       "value": "0x5CDC148",
+      "status": "resolved"
+    },
+    "6088": {
+      "value": "0x60E5F58",
       "status": "resolved"
     },
     "6089": {
@@ -16302,12 +16530,20 @@
       "value": "0x7003DD4",
       "status": "resolved"
     },
+    "6137": {
+      "value": "0x8",
+      "status": "resolved"
+    },
     "6139": {
       "value": "0xB2B7E0",
       "status": "resolved"
     },
     "6140": {
       "value": "0xBE1DAF",
+      "status": "resolved"
+    },
+    "6141": {
+      "value": "0x101EDCA",
       "status": "resolved"
     },
     "6142": {
@@ -17006,6 +17242,10 @@
       "value": "0x3311BD0",
       "status": "resolved"
     },
+    "6321": {
+      "value": "0x3E86C10",
+      "status": "resolved"
+    },
     "6322": {
       "value": "0x8D8FB0",
       "status": "resolved"
@@ -17215,29 +17455,20 @@
     "5": "no signature matches on this build",
     "53": "no signature matches on this build",
     "63": "no signature matches on this build",
-    "65": "no signature matches on this build",
-    "81": "no signature matches on this build",
-    "83": "no signature matches on this build",
     "84": "no signature matches on this build",
     "86": "no signature matches on this build",
     "87": "no signature matches on this build",
     "88": "no signature matches on this build",
-    "89": "no signature matches on this build",
     "90": "no signature matches on this build",
-    "91": "no signature matches on this build",
-    "93": "no signature matches on this build",
     "104": "flagged by the audit: the instruction here changed",
     "105": "flagged by the audit: value: 0xBF1 -> 0x93F",
     "107": "auto-repair reverted: the audit after the repair: its layout changed: +0x48 after 1 of 194 loads, now 0 of 191, +0x4C after 1 of 194 loads, now 0 of 191",
     "108": "no signature matches on this build",
-    "111": "flagged by the audit: signature count dropped from 2 to 1 unguarded signature; its layout changed: +0x48 after 3 of 690 loads, now 0 of 693, +0x4C after 3 of 690 loads, now 0 of 693",
     "114": "no signature matches on this build",
     "120": "flagged by the audit: signature count dropped from 2 to 1 unguarded signature",
     "129": "no signature matches on this build",
     "131": "no signature matches on this build",
     "132": "no signature matches on this build",
-    "143": "no signature matches on this build",
-    "145": "flagged by the audit: signature count dropped from 2 to 1 unguarded signature",
     "148": "no signature matches on this build",
     "149": "no signature matches on this build",
     "150": "no signature matches on this build",
@@ -17246,26 +17477,14 @@
     "153": "no signature matches on this build",
     "154": "no signature matches on this build",
     "155": "no signature matches on this build",
-    "180": "flagged by the audit: its layout changed: +0xB8 read 1 times by the old function, not by the new one, +0x1A8 read 2 times by the old function, not by the new one, +0x24C read 26 times by the old function, not by the new one",
-    "181": "no signature matches on this build",
-    "186": "no signature matches on this build",
-    "187": "no signature matches on this build",
-    "192": "no signature matches on this build",
-    "199": "no signature matches on this build",
-    "200": "no signature matches on this build",
-    "246": "no signature matches on this build",
-    "247": "no signature matches on this build",
-    "249": "flagged by the audit: value: 0x288 -> 0x290",
+    "247": "changed meaning on 1.0.0.3999: LoadingManager::Update calls LoadingManager::Finish(rdi, 1) (0x8DAE64) and Finish (0x8DE285) broadcasts CompletionProperty with manager in RBX ([rbx+0x1C8] at 0x8DE297)",
     "251": "no signature matches on this build",
-    "264": "no signature matches on this build",
     "334": "changed meaning on 1.0.0.3999: removed with actor vtable slots 139-142 (later slots shift by 3); the caller now takes the owner's read scope and calls the owner's virtual getter. Use ClientSequencerStageManager::GetCutsceneHandle (6324) (PF-120)",
     "342": "no signature matches on this build",
     "343": "no signature matches on this build",
     "344": "no signature matches on this build",
     "345": "no signature matches on this build",
-    "348": "no signature matches on this build",
     "371": "no signature matches on this build",
-    "372": "no signature matches on this build",
     "382": "no signature matches on this build",
     "384": "no signature matches on this build",
     "389": "no signature matches on this build",
@@ -17273,8 +17492,6 @@
     "393": "no signature matches on this build",
     "410": "flagged by the audit: signature count dropped from 2 to 1 unguarded signature",
     "414": "flagged by the audit: slots: 0x1C -> 0x60",
-    "415": "no signature matches on this build",
-    "604": "no signature matches on this build",
     "605": "no signature matches on this build",
     "614": "no signature matches on this build",
     "640": "no signature matches on this build",
@@ -17286,7 +17503,6 @@
     "662": "no signature matches on this build",
     "663": "no signature matches on this build",
     "664": "no signature matches on this build",
-    "666": "no signature matches on this build",
     "680": "no signature matches on this build",
     "682": "auto-repair reverted: the audit after the repair: its layout changed: +0x48 after 2 of 326 loads, now 0 of 326, +0x4C after 2 of 326 loads, now 0 of 326",
     "683": "no signature matches on this build",
@@ -17295,18 +17511,9 @@
     "710": "no signature matches on this build",
     "711": "no signature matches on this build",
     "712": "no signature matches on this build",
-    "737": "no signature matches on this build",
     "739": "flagged by the audit: value: 0x158 -> 0xF2",
     "747": "no signature matches on this build",
-    "748": "no signature matches on this build",
     "749": "no signature matches on this build",
-    "765": "flagged by the audit: value: 0xAF2 -> 0x88D",
-    "766": "flagged by the audit: value: 0xBC3 -> 0xC30",
-    "767": "flagged by the audit: value: 0xB82 -> 0xAFB",
-    "768": "flagged by the audit: value: 0xB9B -> 0xACC",
-    "771": "flagged by the audit: value: 0xBEF -> 0xB55",
-    "775": "no signature matches on this build",
-    "776": "flagged by the audit: value: 0x1A8 -> 0x1B0",
     "807": "flagged by the audit: slots: 0x93 -> 0x95",
     "808": "flagged by the audit: slots: 0x4 -> 0x8",
     "809": "no signature matches on this build",
@@ -17330,25 +17537,18 @@
     "1238": "no signature matches on this build",
     "1264": "no signature matches on this build",
     "1276": "no signature matches on this build",
-    "1277": "no signature matches on this build",
-    "1288": "no signature matches on this build",
     "1336": "no signature matches on this build",
     "1338": "no signature matches on this build",
     "1345": "no signature matches on this build",
     "1354": "no signature matches on this build",
-    "1501": "no signature matches on this build",
-    "1522": "no signature matches on this build",
     "1543": "flagged by the audit: value: 0x80 -> 0x84",
     "1548": "no signature matches on this build",
     "1551": "no signature matches on this build",
     "1552": "no signature matches on this build",
     "1563": "no signature matches on this build",
-    "1572": "auto-repair reverted: the audit after the repair: its layout changed: +0x48 after 7 of 627 loads, now 0 of 629, +0x4C after 7 of 627 loads, now 0 of 629",
-    "1582": "no signature matches on this build",
     "1630": "no signature matches on this build",
     "1640": "no signature matches on this build",
     "1641": "no signature matches on this build",
-    "1664": "no signature matches on this build",
     "1665": "flagged by the audit: signature count dropped from 2 to 1 unguarded signature",
     "1906": "no signature matches on this build",
     "1911": "no signature matches on this build",
@@ -17376,7 +17576,6 @@
     "2162": "no signature matches on this build",
     "2166": "no signature matches on this build",
     "2181": "no signature matches on this build",
-    "2245": "no signature matches on this build",
     "2304": "auto-repair reverted: the audit after the repair: its layout changed: +0x340 read 9 times by the old function, not by the new one",
     "2305": "auto-repair reverted: the audit after the repair: its layout changed: +0x340 read 1 times by the old function, not by the new one",
     "2330": "no signature matches on this build",
@@ -17425,7 +17624,6 @@
     "3219": "no signature matches on this build",
     "3221": "no signature matches on this build",
     "3223": "no signature matches on this build",
-    "3225": "no signature matches on this build",
     "3231": "no signature matches on this build",
     "3239": "no signature matches on this build",
     "3241": "no signature matches on this build",
@@ -17477,14 +17675,12 @@
     "3542": "no signature matches on this build",
     "3543": "no signature matches on this build",
     "3544": "no signature matches on this build",
-    "3545": "flagged by the audit: its layout changed: +0x150 read 1 times by the old function, not by the new one",
     "3546": "flagged by the audit: its layout changed: +0x150 read 6 times by the old function, not by the new one",
     "3547": "flagged by the audit: value: 0x150 -> 0x160",
     "3550": "flagged by the audit: its layout changed: +0x168 read 2 times by the old function, not by the new one",
     "3551": "no signature matches on this build",
     "3552": "no signature matches on this build",
     "3555": "no signature matches on this build",
-    "3557": "auto-repair reverted: the audit after the repair: the instruction here changed",
     "3563": "no signature matches on this build",
     "3566": "no signature matches on this build",
     "3571": "no signature matches on this build",
@@ -17524,7 +17720,6 @@
     "3667": "no signature matches on this build",
     "3668": "no signature matches on this build",
     "3670": "flagged by the audit: its layout changed: +0x220 read 1 times by the old function, not by the new one",
-    "3673": "no signature matches on this build",
     "3675": "flagged by the audit: its layout changed: +0x2B0 read 1 times by the old function, not by the new one",
     "3676": "no signature matches on this build",
     "3679": "no signature matches on this build",
@@ -17562,8 +17757,6 @@
     "3791": "no signature matches on this build",
     "3795": "no signature matches on this build",
     "3796": "no signature matches on this build",
-    "3802": "no signature matches on this build",
-    "3803": "no signature matches on this build",
     "3806": "no signature matches on this build",
     "3809": "no signature matches on this build",
     "3819": "flagged by the audit: its layout changed: +0x2E0 read 1 times by the old function, not by the new one",
@@ -17579,8 +17772,6 @@
     "3866": "no signature matches on this build",
     "3868": "no signature matches on this build",
     "3869": "no signature matches on this build",
-    "3871": "no signature matches on this build",
-    "3885": "no signature matches on this build",
     "3895": "no signature matches on this build",
     "3901": "no signature matches on this build",
     "3905": "no signature matches on this build",
@@ -17699,12 +17890,10 @@
     "4659": "no signature matches on this build",
     "4660": "no signature matches on this build",
     "4664": "no signature matches on this build",
-    "4673": "no signature matches on this build",
     "4682": "no signature matches on this build",
     "4696": "no signature matches on this build",
     "4697": "no signature matches on this build",
     "4698": "no signature matches on this build",
-    "4699": "no signature matches on this build",
     "4702": "no signature matches on this build",
     "4704": "no signature matches on this build",
     "4706": "no signature matches on this build",
@@ -17829,8 +18018,6 @@
     "5634": "no signature matches on this build",
     "5636": "no signature matches on this build",
     "5651": "no signature matches on this build",
-    "5689": "no signature matches on this build",
-    "5690": "no signature matches on this build",
     "5693": "no signature matches on this build",
     "5715": "flagged by the audit: its layout changed: +0x1C8 read 1 times by the old function, not by the new one",
     "5717": "no signature matches on this build",
@@ -17875,7 +18062,6 @@
     "5909": "no signature matches on this build",
     "5918": "no signature matches on this build",
     "5920": "no signature matches on this build",
-    "5931": "auto-repair reverted: the audit after the repair: its layout changed: +0x220 read 1 times by the old function, not by the new one",
     "5932": "no signature matches on this build",
     "5945": "no signature matches on this build",
     "5965": "flagged by the audit: its layout changed: +0x72 read 1 times by the old function, not by the new one",
@@ -17888,17 +18074,14 @@
     "6045": "no signature matches on this build",
     "6046": "no signature matches on this build",
     "6050": "no signature matches on this build",
-    "6056": "no signature matches on this build",
     "6057": "no signature matches on this build",
     "6060": "no signature matches on this build",
-    "6061": "no signature matches on this build",
     "6062": "no signature matches on this build",
     "6074": "no signature matches on this build",
     "6075": "no signature matches on this build",
     "6085": "no signature matches on this build",
     "6086": "no signature matches on this build",
     "6087": "no signature matches on this build",
-    "6088": "no signature matches on this build",
     "6090": "no signature matches on this build",
     "6093": "no signature matches on this build",
     "6098": "no signature matches on this build",
@@ -17907,24 +18090,24 @@
     "6127": "no signature matches on this build",
     "6128": "no signature matches on this build",
     "6131": "no signature matches on this build",
-    "6137": "no signature matches on this build",
-    "6138": "no signature matches on this build",
-    "6141": "no signature matches on this build",
+    "6138": "changed meaning on 1.0.0.3999: UiCommandQueue::EnqueueNamedPanel (0x783620) reads a 5th stack arg [rsp+0x90] (entry_RSP+0x28; nonzero with !open writes cmd 0x12 instead of 0xD), uses 0x28-byte nodes, and moved r9b to esi",
     "6147": "no signature matches on this build",
     "6151": "no signature matches on this build",
     "6175": "no signature matches on this build",
-    "6319": "no signature matches on this build",
-    "6320": "no signature matches on this build",
-    "6321": "no signature matches on this build"
+    "6319": "changed meaning on 1.0.0.3999: LightRenderBuffers::PackBegin_Mid (0x3E89E8D) holds LightRenderBuffers* in RBX instead of RSI and adds a third light count at [rbx+0x60]",
+    "6320": "changed meaning on 1.0.0.3999: LightRenderBuffers::AltPackBegin_Mid (0x3E884DA) holds LightRenderBuffers* in RDI instead of RSI, adds [rdi+0x60], and reads array base [rdi+0xA8]"
   },
   "checked_ids": [
     34,
+    35,
     58,
     80,
     101,
     126,
     319,
-    387
+    381,
+    387,
+    391
   ],
   "adapters": {
     "39": {

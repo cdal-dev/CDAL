@@ -15,7 +15,15 @@
           ],
           "source": "g9-travel: primary RTTI slot and entry jump checked on all seven images; see bsx/lua/recipes/r9-travel.md"
         },
-        {"pattern": "rtti .?AVClientTransformSyncActorComponent@pa@@", "ops": ["ptr 0x1E8", "expect E9"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {"pattern": "rtti .?AVClientTransformSyncActorComponent@pa@@", "ops": ["ptr 0x1E8", "expect E9"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"},
+        {
+          "pattern": "E8 ?? ?? ?? ?? 80 BE D0 05 00 00 10 72 ?? 48 8B 46 08",
+          "ops": [
+            "rip 1 5",
+            "expect E9"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: caller anchor to ClientTransformSyncActorComponent::RequestPackedPosition E9 thunk (resolves on 1.0.0.3850 and 1.0.0.3999)"
+        }
       ],
       "game_code": {"signature": 1, "how": "On both builds, primary pa::ClientTransformSyncActorComponent vtable slot +0x1E8 points to the reported E9 entry, whose target brackets the helper call with scope setup and cleanup, passes the component in RCX and the original packed-position pointer in RDX, and forwards R8B, R9B and the byte at entry RSP+0x28. The helper (0xB39E40 on 3663, 0xB3A780 on 3732) reads float32 X/Y/Z at +0/+4/+8 and sign-extends the int16 cells at +0xC/+0xE, multiplying each by the image's 1000.0f constant and adding it to X/Z respectively.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     }

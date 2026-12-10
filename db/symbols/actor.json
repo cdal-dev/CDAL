@@ -539,6 +539,14 @@
         {
           "pattern": "rtti .?AVCharacterInfoManager@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
+        },
+        {
+          "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 31 C9 48 89 8B 80 00 00 00 89 8B 88 00 00 00 C7 83 8C 00 00 00 FF FF FF FF 48 89 8B 90 00 00 00 48 89 8B 98 00 00 00 48 89 8B A0 00 00 00 89 8B A8 00 00 00 C7 83 AC 00 00 00 FF FF FF FF",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: constructor vtable store without RTTI (slot 2 writes CharacterInfoManager::sInstance 52)"
         }
       ],
       "game_code": {
@@ -596,6 +604,13 @@
         {
           "pattern": "rtti .?AVClientCharacterControlActorComponent@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
+        },
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 07 33 C9 48 89 8F B8 00 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: constructor vtable store without RTTI (resolves on 1.0.0.3850 and 1.0.0.3999)"
         }
       ],
       "game_code": {
@@ -639,6 +654,13 @@
         {
           "pattern": "rtti .?AVServerUserActor@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
+        },
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 07 33 DB 48 89 9F F8 01 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: constructor vtable store without RTTI (resolves on 1.0.0.3850 and 1.0.0.3999)"
         }
       ],
       "game_code": {

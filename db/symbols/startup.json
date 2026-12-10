@@ -1055,7 +1055,7 @@
       "name": "LoadingManager::Update",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Loading-state update. void fn(LoadingManager* manager in RCX, float delta in XMM1). Observe after return: the terminal-state byte LoadingManager::Progress (248) equals LoadingManager::TerminalState (775) and the loading-block count LoadingManager::BlockingActorCount (249) is 0, which includes the cleanup after the terminal-state write. Local actor is [[manager+LoadingManager::ActorManager (776)]+0x50]. Those offsets move between builds: up to 1.0.0.3576 they are +0x15C, 0x18, +0x230 and +0xB8; on 1.0.0.3663 and 1.0.0.3732 +0x24C, 0x19, +0x288 and +0x1A8 (read the IDs, not these numbers). Checked by disassembly on 2976, 3392 and 3424; playable-world semantics require separate save-origin, field, UI, input and camera witnesses and an in-game trace. On 1.0.0.3732 at 0x882CD0 (two independent offline runs, 2026-11-20): same body as 1.0.0.3663's 0x8825B0, a 0x1A0-byte frame and the manager in R13.",
+      "description": "Loading-state update. void fn(LoadingManager* manager in RCX, float delta in XMM1). Observe after return: the terminal-state byte LoadingManager::Progress (248) equals LoadingManager::TerminalState (775) and the loading-block count LoadingManager::BlockingActorCount (249) is 0, which includes the cleanup after the terminal-state write. Local actor is [[manager+LoadingManager::ActorManager (776)]+0x50]. Those offsets move between builds: up to 1.0.0.3576 they are +0x15C, 0x18, +0x230 and +0xB8; on 1.0.0.3663 and 1.0.0.3732 +0x24C, 0x19, +0x288 and +0x1A8 (read the IDs, not these numbers). Checked by disassembly on 2976, 3392 and 3424; playable-world semantics require separate save-origin, field, UI, input and camera witnesses and an in-game trace. On 1.0.0.3732 at 0x882CD0 (two independent offline runs, 2026-11-20): same body as 1.0.0.3663's 0x8825B0, a 0x1A0-byte frame and the manager in R13. On 1.0.0.3999 the progress/terminal/blocking/actor offsets are +0x254, 0x19, +0x290, and +0x1B0, and Update calls LoadingManager::Finish(rdi, 1) (0x8DAE64) instead of broadcasting CompletionProperty itself.",
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
@@ -1116,7 +1116,7 @@
       "name": "SaveGame::LoadSlot_AfterQueueCall",
       "kind": "code",
       "found_by": "cdal",
-      "description": "Instruction immediately after the save-specific LoadingManager::QueueRequest call returns. RCX is about to be restored from RBX (SaveGame); [RBX+0x58] is the loading manager, RSP+0x50 is the queued Request. Save key u64 is [RBX+0xC90], effective argument u32 [RBX+0xCA4]. Correlate with that exact queue invocation; this is not load success. Checked on 2976, 3392 and 3424.",
+      "description": "Instruction immediately after the save-specific LoadingManager::QueueRequest call returns. RCX is about to be restored from RBX (SaveGame); [RBX+0x58] is the loading manager, RSP+0x50 is the queued Request. Save key u64 is [RBX+0xC90], effective argument u32 [RBX+0xCA4]. Correlate with that exact queue invocation; this is not load success. Checked on 2976, 3392 and 3424. On 1.0.0.3999 SaveGame::LoadSlot calls QueueRequestOut (6323) and this site is mov rcx, rbx on the *result_out == 0 branch with [RBX+0x58], RSP+0x50, [RBX+0xC90], and [RBX+0xCA4] intact (6323 + 5 at 0x94A1358 is mov eax, [rbp+0x100]).",
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
@@ -1132,6 +1132,11 @@
             "add 9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 89 D9 80 7C 24 ?? 00 74 ?? B2 01 E8 ?? ?? ?? ?? EB ?? E8 ?? ?? ?? ?? 89 37 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 90 48 8D 05",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: mov rcx, rbx on the *result_out == 0 branch after QueueRequestOut (6323) with [RBX+0x58], RSP+0x50, [RBX+0xC90], and [RBX+0xCA4] intact"
         }
       ],
       "game_code": {
@@ -1277,7 +1282,7 @@
       "name": "LoadingRequest::Stage",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Byte member of the request passed in RDX to LoadingManager::QueueRequest. Read the byte directly from request+offset, with no pointer dereference. QueueRequest saves the request in R13 and reads [R13+offset] at RVAs 0x778B72 / 0x852862 / 0x853092 on 2976 / 3392 / 3424 (checked). Value 0x18 on all three. This is the requested stage selector; a before-call observer must not substitute the manager's previous selector.",
+      "description": "Byte member of the request passed in RDX to LoadingManager::QueueRequest. Read the byte directly from request+offset, with no pointer dereference. QueueRequest saves the request in R13 and reads [R13+offset] at RVAs 0x778B72 / 0x852862 / 0x853092 on 2976 / 3392 / 3424 (checked). Value 0x18 on all three. This is the requested stage selector; a before-call observer must not substitute the manager's previous selector. On 1.0.0.3999 LoadingManager::QueueRequestOut (6322) takes the request in R8 (saved in R13) and reads [r13+0x18].",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424",
       "signatures": [
         {
@@ -1304,6 +1309,15 @@
             "read u8 8"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "49 8B 45 20 49 89 44 24 20 41 0F B6 45 ?? 41 88 44 24 ?? 41 0F B6 45 19 41 88 44 24 19",
+          "ops": [
+            "add 9",
+            "expect 41 0F B6 45 ??",
+            "read u8 4"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: inside LoadingManager::QueueRequestOut (6322) reading [r13+0x18]"
         }
       ],
       "game_code": {
@@ -1321,7 +1335,7 @@
       "name": "LoadingManager::Stage",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Byte member of LoadingManager holding the stage selector, not the loading-progress state byte used by LoadingManager::Update. Read directly from manager+offset, with no pointer dereference. LoadingManager::QueueRequest copies LoadingRequest::Stage into [R14+offset] at RVAs 0x778B77 / 0x852867 / 0x853097 on 2976 / 3392 / 3424 (checked). Value 0x1DD on all three. QueueRequest can change selector 3 to 4 later; the selector alone does not establish a playable world. On 1.0.0.3663 the value is 0x18: QueueRequest stores request +0x18 at [R15+0x18] and rewrites 3 to 4 there (checked offline).",
+      "description": "Byte member of LoadingManager holding the stage selector, not the loading-progress state byte used by LoadingManager::Update. Read directly from manager+offset, with no pointer dereference. LoadingManager::QueueRequest copies LoadingRequest::Stage into [R14+offset] at RVAs 0x778B77 / 0x852867 / 0x853097 on 2976 / 3392 / 3424 (checked). Value 0x1DD on all three. QueueRequest can change selector 3 to 4 later; the selector alone does not establish a playable world. On 1.0.0.3663 the value is 0x18: QueueRequest stores request +0x18 at [R15+0x18] and rewrites 3 to 4 there (checked offline). On 1.0.0.3999 LoadingManager::QueueRequestOut (6322) saves the manager in R12 and stores the stage at [r12+0x18].",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424",
       "signatures": [
         {
@@ -1348,6 +1362,15 @@
             "read u8 12"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "49 8B 45 20 49 89 44 24 20 41 0F B6 45 18 41 88 44 24 ?? 41 0F B6 45 19 41 88 44 24 19",
+          "ops": [
+            "add 14",
+            "expect 41 88 44 24 ??",
+            "read u8 4"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: inside LoadingManager::QueueRequestOut (6322) storing to [r12+0x18]"
         }
       ],
       "game_code": {
@@ -1460,6 +1483,15 @@
             "rip 3 7"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): signature 1 with the manager in RDI (1.0.0.3840) instead of R13"
+        },
+        {
+          "pattern": "C6 44 24 ?? 01 48 8D 54 24 ?? 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 45 33 F6 BE FF FF FF FF 40 84 ED",
+          "ops": [
+            "add 10",
+            "expect 48 8D 0D",
+            "rip 3 7"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: inside LoadingManager::Finish (245) passing CompletionProperty in RCX"
         }
       ],
       "game_code": {
@@ -1476,7 +1508,7 @@
       "name": "LoadingManager::AfterCompletionBroadcast",
       "kind": "code",
       "found_by": "cdal",
-      "description": "Instruction after Update sets CompletionProperty true, following progress=0x18 and the manager+0x70 callback drain. Manager is RDI on 2976, R13 on 3392/3424/3446/3460. Native cleanup and blocking-actor removal still follow. Observe only: neither this site nor the property establishes WORLD_READY or ordering after BSX SAVE_LOADED. Checked on all five builds. On 1.0.0.3663 and 1.0.0.3732 the instruction after the broadcast is mov rax,[r13+0x1C0] (was +0xD0), still 0xB0B bytes into LoadingManager::Update (two independent offline runs, 2026-11-20); the callback drain moved from +0x70 to +0x130. On 1.0.0.3840 the broadcast is at +0xA44 of LoadingManager::Update (was +0xB0B) and the manager is in RDI, not R13: lea rcx, [CompletionProperty]; call setter; mov rax, [rdi+0x1C0]; cmp byte [rax+0x30], 4, as before. A mid hook here must read the manager from RDI on 1.0.0.3840. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "Instruction after Update sets CompletionProperty true, following progress=0x18 and the manager+0x70 callback drain. Manager is RDI on 2976, R13 on 3392/3424/3446/3460. Native cleanup and blocking-actor removal still follow. Observe only: neither this site nor the property establishes WORLD_READY or ordering after BSX SAVE_LOADED. Checked on all five builds. On 1.0.0.3663 and 1.0.0.3732 the instruction after the broadcast is mov rax,[r13+0x1C0] (was +0xD0), still 0xB0B bytes into LoadingManager::Update (two independent offline runs, 2026-11-20); the callback drain moved from +0x70 to +0x130. On 1.0.0.3840 the broadcast is at +0xA44 of LoadingManager::Update (was +0xB0B) and the manager is in RDI, not R13: lea rcx, [CompletionProperty]; call setter; mov rax, [rdi+0x1C0]; cmp byte [rax+0x30], 4, as before. A mid hook here must read the manager from RDI on 1.0.0.3840. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 LoadingManager::Update no longer broadcasts CompletionProperty; LoadingManager::Finish (245, 6 callers) calls the setter at 0x8DE285 with the manager in RBX and reads [rbx+0x1C8] at 0x8DE297, so this ID is changed-meaning (unavailable) on 1.0.0.3999.",
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
@@ -1569,7 +1601,7 @@
       "name": "LoadingManager::BlockingActorCount",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "u32 count of the actor-id list at manager+0x228, read directly at manager+offset. Update exit work clears this count after removing gameplay-block reason 0x0B from the listed actors when its loading predicate is false. A zero count alone is not readiness. Checked on 2976/3392/3424/3446/3460. On 1.0.0.3663 the actor-id list is at manager+0x280 and its count at +0x288 (0x58 later than on 1.0.0.3576); the clearing loop is the same. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation.",
+      "description": "u32 count of the actor-id list at manager+0x228, read directly at manager+offset. Update exit work clears this count after removing gameplay-block reason 0x0B from the listed actors when its loading predicate is false. A zero count alone is not readiness. Checked on 2976/3392/3424/3446/3460. On 1.0.0.3663 the actor-id list is at manager+0x280 and its count at +0x288 (0x58 later than on 1.0.0.3576); the clearing loop is the same. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3999 the actor-id list is at manager+0x288 and its count is at +0x290 (+8 from 1.0.0.3850).",
       "seen_in": "1.0.0.2976",
       "signatures": [
         {

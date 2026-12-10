@@ -83,7 +83,7 @@
    "build": "1.0.0.3999",
    "pe_timestamp": "0x6B196C20",
    "size_of_image": "0x13BA7000",
-   "values": 4254
+   "values": 4314
   }
  ],
  "ids": [
@@ -6662,6 +6662,13 @@
     {
      "pattern": "rtti .?AVCharacterInfoManager@pa@@",
      "ops": []
+    },
+    {
+     "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 31 C9 48 89 8B 80 00 00 00 89 8B 88 00 00 00 C7 83 8C 00 00 00 FF FF FF FF 48 89 8B 90 00 00 00 48 89 8B 98 00 00 00 48 89 8B A0 00 00 00 89 8B A8 00 00 00 C7 83 AC 00 00 00 FF FF FF FF",
+     "ops": [
+      "add 19",
+      "rip 3 7"
+     ]
     }
    ],
    "builds": {
@@ -6717,10 +6724,10 @@
      "value": "0x5EC4FA0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5ECCEE8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -8454,6 +8461,12 @@
     {
      "pattern": "rtti .?AVClientCharacterControlActorComponent@pa@@",
      "ops": []
+    },
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 07 33 C9 48 89 8F B8 00 00 00",
+     "ops": [
+      "rip 2 6"
+     ]
     }
    ],
    "builds": {
@@ -8509,10 +8522,10 @@
      "value": "0x5B54D90",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5B9E7E0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -8638,6 +8651,12 @@
     {
      "pattern": "rtti .?AVServerUserActor@pa@@",
      "ops": []
+    },
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 07 33 DB 48 89 9F F8 01 00 00",
+     "ops": [
+      "rip 2 6"
+     ]
     }
    ],
    "builds": {
@@ -8693,10 +8712,10 @@
      "value": "0x60FA698",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x60DECC8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -9172,6 +9191,13 @@
     {
      "pattern": "rtti .?AVSkillInfoManager@pa@@",
      "ops": []
+    },
+    {
+     "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 31 C0 48 89 83 80 00 00 00 89 83 88 00 00 00 48 C7 83 8C 00 00 00 FF FF FF FF 48 89 83 98 00 00 00 48 C7 83 A0 00 00 00 FF FF FF FF",
+     "ops": [
+      "add 19",
+      "rip 3 7"
+     ]
     }
    ],
    "builds": {
@@ -9227,10 +9253,10 @@
      "value": "0x6065FF8",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x605BFB8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -9347,6 +9373,12 @@
     {
      "pattern": "rtti .?AVClientInventoryActorComponent@pa@@",
      "ops": []
+    },
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 BF FF FF 00 00",
+     "ops": [
+      "rip 2 6"
+     ]
     }
    ],
    "builds": {
@@ -9402,10 +9434,10 @@
      "value": "0x5B5DC88",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5BA66E8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -9557,6 +9589,13 @@
     {
      "pattern": "rtti .?AVItemInfoManager@pa@@",
      "ops": []
+    },
+    {
+     "pattern": "48 89 5C 24 10 48 89 6C 24 18 48 89 4C 24 08 56 57 41 56 48 83 EC 20 8B F2 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 10 01 00 00 E8 ?? ?? ?? ?? 90 48 8D 8B F0 00 00 00",
+     "ops": [
+      "add 28",
+      "rip 3 7"
+     ]
     }
    ],
    "builds": {
@@ -9612,10 +9651,10 @@
      "value": "0x5F90360",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5F8E828",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -11562,7 +11601,7 @@
    "kind": "data",
    "area": "engine",
    "retired": false,
-   "description": "Address of the global pointer to the string definition table, a pa::StringInfoManager (id 88). This signature is the game's inlined StaticInfoManager hash lookup. Before 1.0.0.3663 (1.0.0.3576 and earlier): count at +0x08, row-pointer array at +0x58, keyed hash at +0x68/+0x6C, and element names at [[row+0x18]]. On 1.0.0.3663: count at +0x28, 0x18-byte entries at +0x20 (row ptr +0x08), hash at +0x50/+0x54/+0x60. On 1.0.0.3840 and 1.0.0.3850 (verified via StringInfo::ReadBinary 4363 on 1.0.0.3850): vtable has 13 slots instead of 14 (PF-074), count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr at entry +0x20), keyed hash fields at +0x48/+0x4C/+0x58/+0x60; each 0x18-byte row stores its key at +0x00, row index at +0x04, and StringStorage pointer at +0x10 (element name at [[row+0x10]]).",
+   "description": "Address of the global pointer to the string definition table, a pa::StringInfoManager (id 88). This signature is the game's inlined StaticInfoManager hash lookup. Before 1.0.0.3663 (1.0.0.3576 and earlier): count at +0x08, row-pointer array at +0x58, keyed hash at +0x68/+0x6C, and element names at [[row+0x18]]. On 1.0.0.3663: count at +0x28, 0x18-byte entries at +0x20 (row ptr +0x08), hash at +0x50/+0x54/+0x60. On 1.0.0.3840 and 1.0.0.3850 (verified via StringInfo::ReadBinary 4363 on 1.0.0.3850): vtable has 13 slots instead of 14 (PF-074), count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr at entry +0x20), keyed hash fields at +0x48/+0x4C/+0x58/+0x60; each 0x18-byte row stores its key at +0x00, row index at +0x04, and StringStorage pointer at +0x10 (element name at [[row+0x10]]). On 1.0.0.3999 count (+0x20), 0x30-byte entry array (+0x18), and row ptr (entry +0x20) stay unchanged while keyed hash fields shifted +0x10 to +0x58/+0x5C/+0x68/+0x70.",
    "credit": {
     "found_by": "mod",
     "unnamed": true
@@ -11660,10 +11699,10 @@
      "value": "0x73F2130",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x70A7088",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -15066,7 +15105,7 @@
    "kind": "function",
    "area": "world",
    "retired": false,
-   "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live weather state, returns float in xmm0; no other or stack arguments. Reads climate through [[state+0x60]+0x18] on 2976 or +0x20 later. Base dust is max(0,min(60, climate+0x138 plus climate+0x1A4 on 2976 or +0x1AC later)), using float fields. When state+0x31 is zero, returns the maximum of that and climate+0x158 times state+0x4001E8 on 2976, or climate+0x15C times state+0x100218 later. The final result is therefore not universally clamped to 60. Null branches select low addresses and still dereference them: not null-safe. This getter does not request weather changes. Used by Crimson Weather, XeTrinityz/Trinity (byte pattern; from CDAL's research records, commit 05b82969).",
+   "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live weather state, returns float in xmm0; no other or stack arguments. Reads climate through [[state+0x60]+0x18] on 2976 or +0x20 later. Base dust is max(0,min(60, climate+0x138 plus climate+0x1A4 on 2976 or +0x1AC later)), using float fields. When state+0x31 is zero, returns the maximum of that and climate+0x158 times state+0x4001E8 on 2976, or climate+0x15C times state+0x100218 later. The final result is therefore not universally clamped to 60. Null branches select low addresses and still dereference them: not null-safe. This getter does not request weather changes. Used by Crimson Weather, XeTrinityz/Trinity (byte pattern; from CDAL's research records, commit 05b82969). On 1.0.0.3999 state+0x60 moved to state+0x38, state+0x31 moved to [state+0x30]+0x29, and state+0x100218 moved to state+0x1001F0 (climate offsets +0x20, +0x138, +0x1AC, +0x15C and clamp [0, 60.0f] unchanged).",
    "prototype": {
     "calling_convention": "win64",
     "return_type": "f32",
@@ -15116,6 +15155,10 @@
       "call",
       "expect 48 8B 41 60"
      ]
+    },
+    {
+     "pattern": "48 8B 41 38 41 B8 48 00 00 00 48 85 C0 41 B9 60 01 00 00 48 8D 50 20 B8 D4 01 00 00 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 AC 01 00 00 48 0F 44 D0 49 8D 80 38 01 00 00",
+     "ops": []
     }
    ],
    "builds": {
@@ -15171,10 +15214,10 @@
      "value": "0x42B56B0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x42EFAF0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -15428,10 +15471,10 @@
      "value": "0x275BCA0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x277B960",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -19220,7 +19263,7 @@
    "kind": "function",
    "area": "startup",
    "retired": false,
-   "description": "Loading-state update. void fn(LoadingManager* manager in RCX, float delta in XMM1). Observe after return: the terminal-state byte LoadingManager::Progress (248) equals LoadingManager::TerminalState (775) and the loading-block count LoadingManager::BlockingActorCount (249) is 0, which includes the cleanup after the terminal-state write. Local actor is [[manager+LoadingManager::ActorManager (776)]+0x50]. Those offsets move between builds: up to 1.0.0.3576 they are +0x15C, 0x18, +0x230 and +0xB8; on 1.0.0.3663 and 1.0.0.3732 +0x24C, 0x19, +0x288 and +0x1A8 (read the IDs, not these numbers). Checked by disassembly on 2976, 3392 and 3424; playable-world semantics require separate save-origin, field, UI, input and camera witnesses and an in-game trace. On 1.0.0.3732 at 0x882CD0 (two independent offline runs, 2026-11-20): same body as 1.0.0.3663's 0x8825B0, a 0x1A0-byte frame and the manager in R13.",
+   "description": "Loading-state update. void fn(LoadingManager* manager in RCX, float delta in XMM1). Observe after return: the terminal-state byte LoadingManager::Progress (248) equals LoadingManager::TerminalState (775) and the loading-block count LoadingManager::BlockingActorCount (249) is 0, which includes the cleanup after the terminal-state write. Local actor is [[manager+LoadingManager::ActorManager (776)]+0x50]. Those offsets move between builds: up to 1.0.0.3576 they are +0x15C, 0x18, +0x230 and +0xB8; on 1.0.0.3663 and 1.0.0.3732 +0x24C, 0x19, +0x288 and +0x1A8 (read the IDs, not these numbers). Checked by disassembly on 2976, 3392 and 3424; playable-world semantics require separate save-origin, field, UI, input and camera witnesses and an in-game trace. On 1.0.0.3732 at 0x882CD0 (two independent offline runs, 2026-11-20): same body as 1.0.0.3663's 0x8825B0, a 0x1A0-byte frame and the manager in R13. On 1.0.0.3999 the progress/terminal/blocking/actor offsets are +0x254, 0x19, +0x290, and +0x1B0, and Update calls LoadingManager::Finish(rdi, 1) (0x8DAE64) instead of broadcasting CompletionProperty itself.",
    "prototype": {
     "calling_convention": "win64",
     "return_type": "void",
@@ -19327,10 +19370,10 @@
      "value": "0x8BE180",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x8DA470",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -19341,7 +19384,7 @@
    "kind": "code",
    "area": "startup",
    "retired": false,
-   "description": "Instruction immediately after the save-specific LoadingManager::QueueRequest call returns. RCX is about to be restored from RBX (SaveGame); [RBX+0x58] is the loading manager, RSP+0x50 is the queued Request. Save key u64 is [RBX+0xC90], effective argument u32 [RBX+0xCA4]. Correlate with that exact queue invocation; this is not load success. Checked on 2976, 3392 and 3424.",
+   "description": "Instruction immediately after the save-specific LoadingManager::QueueRequest call returns. RCX is about to be restored from RBX (SaveGame); [RBX+0x58] is the loading manager, RSP+0x50 is the queued Request. Save key u64 is [RBX+0xC90], effective argument u32 [RBX+0xCA4]. Correlate with that exact queue invocation; this is not load success. Checked on 2976, 3392 and 3424. On 1.0.0.3999 SaveGame::LoadSlot calls QueueRequestOut (6323) and this site is mov rcx, rbx on the *result_out == 0 branch with [RBX+0x58], RSP+0x50, [RBX+0xC90], and [RBX+0xCA4] intact (6323 + 5 at 0x94A1358 is mov eax, [rbp+0x100]).",
    "credit": {
     "found_by": "cdal"
    },
@@ -19366,6 +19409,10 @@
      "ops": [
       "add 9"
      ]
+    },
+    {
+     "pattern": "48 89 D9 80 7C 24 ?? 00 74 ?? B2 01 E8 ?? ?? ?? ?? EB ?? E8 ?? ?? ?? ?? 89 37 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 90 48 8D 05",
+     "ops": []
     }
    ],
    "builds": {
@@ -19421,10 +19468,10 @@
      "value": "0x98EC6D5",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x94A13E0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -19827,7 +19874,7 @@
    "kind": "code",
    "area": "render",
    "retired": false,
-   "description": "NOP immediately after the active camera output-application call. RDI is PlayerCameraComponent; script pointer at RDI + PlayerCameraComponent::Script (ID 777: 0x340 up to 1.0.0.3576, 0x370 on 1.0.0.3663). Target actor/reference-valid byte are [RBP-8]/[RBP] on 2976, [RSP+0x58]/[RSP+0x60] on 3392/3424. Require validity, actor guards +0xC2 and +0xCF nonzero, and controlled-actor identity. Checked on all three builds. An output update is not proof of a displayed frame.",
+   "description": "NOP immediately after the active camera output-application call. RDI is PlayerCameraComponent; script pointer at RDI + PlayerCameraComponent::Script (ID 777: 0x340 up to 1.0.0.3576, 0x370 on 1.0.0.3663). Target actor/reference-valid byte are [RBP-8]/[RBP] on 2976, [RSP+0x58]/[RSP+0x60] on 3392/3424. Require validity, actor guards +0xC2 and +0xCF nonzero, and controlled-actor identity. Checked on all three builds. An output update is not proof of a displayed frame. On 1.0.0.3999 the post-call instruction at 0xE0C8AA stores r13 (4C 89 6C 24 50) instead of r14 (4C 89 74 24 50), while rdi+0x370, [rsp+0x58]/[rsp+0x60], and +0xC2/+0xCF stay intact.",
    "credit": {
     "found_by": "cdal"
    },
@@ -19855,6 +19902,12 @@
     },
     {
      "pattern": "C4 C1 78 28 CC 48 8B CF E8 ?? ?? ?? ?? 90 4C 89 74 24 ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ??",
+     "ops": [
+      "add 0xD"
+     ]
+    },
+    {
+     "pattern": "C4 C1 78 28 CC 48 8B CF E8 ?? ?? ?? ?? 90 4C 89 ?? 24 ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 4C 8D 9C 24",
      "ops": [
       "add 0xD"
      ]
@@ -19913,10 +19966,10 @@
      "value": "0xDEC2B1",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xE0C8A9",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -19952,6 +20005,16 @@
     {
      "pattern": "rtti .?AVClientEquipSlotActorComponent@pa@@",
      "ops": [
+      "ptr 0x140",
+      "expect E9",
+      "rip 1 5",
+      "expect 40 53 48 83 EC 20 48 8B 89 A0 00 00 00 48 89 D3 48 8D 54 24 ??"
+     ]
+    },
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 07 48 89 9F F8 01 00 00 48 89 9F 00 02 00 00",
+     "ops": [
+      "rip 2 6",
       "ptr 0x140",
       "expect E9",
       "rip 1 5",
@@ -20012,10 +20075,10 @@
      "value": "0xCF8E5B0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xC86FA60",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -20468,6 +20531,18 @@
       "expect 48 8B 89 ?? ?? ?? ??",
       "read u32 3"
      ]
+    },
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 07 48 89 9F F8 01 00 00 48 89 9F 00 02 00 00",
+     "ops": [
+      "rip 2 6",
+      "ptr 0x140",
+      "expect E9",
+      "rip 1 5",
+      "add 0x6",
+      "expect 48 8B 89 ?? ?? ?? ??",
+      "read u32 3"
+     ]
     }
    ],
    "builds": {
@@ -20523,10 +20598,10 @@
      "value": "0xA0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xA0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -21131,7 +21206,7 @@
    "kind": "offset",
    "area": "startup",
    "retired": false,
-   "description": "Byte member of the request passed in RDX to LoadingManager::QueueRequest. Read the byte directly from request+offset, with no pointer dereference. QueueRequest saves the request in R13 and reads [R13+offset] at RVAs 0x778B72 / 0x852862 / 0x853092 on 2976 / 3392 / 3424 (checked). Value 0x18 on all three. This is the requested stage selector; a before-call observer must not substitute the manager's previous selector.",
+   "description": "Byte member of the request passed in RDX to LoadingManager::QueueRequest. Read the byte directly from request+offset, with no pointer dereference. QueueRequest saves the request in R13 and reads [R13+offset] at RVAs 0x778B72 / 0x852862 / 0x853092 on 2976 / 3392 / 3424 (checked). Value 0x18 on all three. This is the requested stage selector; a before-call observer must not substitute the manager's previous selector. On 1.0.0.3999 LoadingManager::QueueRequestOut (6322) takes the request in R8 (saved in R13) and reads [r13+0x18].",
    "credit": {
     "found_by": "cdal"
    },
@@ -21166,6 +21241,14 @@
      "ops": [
       "read u8 8"
      ]
+    },
+    {
+     "pattern": "49 8B 45 20 49 89 44 24 20 41 0F B6 45 ?? 41 88 44 24 ?? 41 0F B6 45 19 41 88 44 24 19",
+     "ops": [
+      "add 9",
+      "expect 41 0F B6 45 ??",
+      "read u8 4"
+     ]
     }
    ],
    "builds": {
@@ -21221,10 +21304,10 @@
      "value": "0x18",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x18",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -21235,7 +21318,7 @@
    "kind": "offset",
    "area": "startup",
    "retired": false,
-   "description": "Byte member of LoadingManager holding the stage selector, not the loading-progress state byte used by LoadingManager::Update. Read directly from manager+offset, with no pointer dereference. LoadingManager::QueueRequest copies LoadingRequest::Stage into [R14+offset] at RVAs 0x778B77 / 0x852867 / 0x853097 on 2976 / 3392 / 3424 (checked). Value 0x1DD on all three. QueueRequest can change selector 3 to 4 later; the selector alone does not establish a playable world. On 1.0.0.3663 the value is 0x18: QueueRequest stores request +0x18 at [R15+0x18] and rewrites 3 to 4 there (checked offline).",
+   "description": "Byte member of LoadingManager holding the stage selector, not the loading-progress state byte used by LoadingManager::Update. Read directly from manager+offset, with no pointer dereference. LoadingManager::QueueRequest copies LoadingRequest::Stage into [R14+offset] at RVAs 0x778B77 / 0x852867 / 0x853097 on 2976 / 3392 / 3424 (checked). Value 0x1DD on all three. QueueRequest can change selector 3 to 4 later; the selector alone does not establish a playable world. On 1.0.0.3663 the value is 0x18: QueueRequest stores request +0x18 at [R15+0x18] and rewrites 3 to 4 there (checked offline). On 1.0.0.3999 LoadingManager::QueueRequestOut (6322) saves the manager in R12 and stores the stage at [r12+0x18].",
    "credit": {
     "found_by": "cdal"
    },
@@ -21270,6 +21353,14 @@
      "ops": [
       "read u8 12"
      ]
+    },
+    {
+     "pattern": "49 8B 45 20 49 89 44 24 20 41 0F B6 45 18 41 88 44 24 ?? 41 0F B6 45 19 41 88 44 24 19",
+     "ops": [
+      "add 14",
+      "expect 41 88 44 24 ??",
+      "read u8 4"
+     ]
     }
    ],
    "builds": {
@@ -21325,10 +21416,10 @@
      "value": "0x18",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x18",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -23938,6 +24029,14 @@
      "ops": [
       "rip 3 7"
      ]
+    },
+    {
+     "pattern": "C6 44 24 ?? 01 48 8D 54 24 ?? 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 45 33 F6 BE FF FF FF FF 40 84 ED",
+     "ops": [
+      "add 10",
+      "expect 48 8D 0D",
+      "rip 3 7"
+     ]
     }
    ],
    "builds": {
@@ -23993,10 +24092,10 @@
      "value": "0x736E9C0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x7022F40",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -24007,7 +24106,7 @@
    "kind": "code",
    "area": "startup",
    "retired": false,
-   "description": "Instruction after Update sets CompletionProperty true, following progress=0x18 and the manager+0x70 callback drain. Manager is RDI on 2976, R13 on 3392/3424/3446/3460. Native cleanup and blocking-actor removal still follow. Observe only: neither this site nor the property establishes WORLD_READY or ordering after BSX SAVE_LOADED. Checked on all five builds. On 1.0.0.3663 and 1.0.0.3732 the instruction after the broadcast is mov rax,[r13+0x1C0] (was +0xD0), still 0xB0B bytes into LoadingManager::Update (two independent offline runs, 2026-11-20); the callback drain moved from +0x70 to +0x130. On 1.0.0.3840 the broadcast is at +0xA44 of LoadingManager::Update (was +0xB0B) and the manager is in RDI, not R13: lea rcx, [CompletionProperty]; call setter; mov rax, [rdi+0x1C0]; cmp byte [rax+0x30], 4, as before. A mid hook here must read the manager from RDI on 1.0.0.3840. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+   "description": "Instruction after Update sets CompletionProperty true, following progress=0x18 and the manager+0x70 callback drain. Manager is RDI on 2976, R13 on 3392/3424/3446/3460. Native cleanup and blocking-actor removal still follow. Observe only: neither this site nor the property establishes WORLD_READY or ordering after BSX SAVE_LOADED. Checked on all five builds. On 1.0.0.3663 and 1.0.0.3732 the instruction after the broadcast is mov rax,[r13+0x1C0] (was +0xD0), still 0xB0B bytes into LoadingManager::Update (two independent offline runs, 2026-11-20); the callback drain moved from +0x70 to +0x130. On 1.0.0.3840 the broadcast is at +0xA44 of LoadingManager::Update (was +0xB0B) and the manager is in RDI, not R13: lea rcx, [CompletionProperty]; call setter; mov rax, [rdi+0x1C0]; cmp byte [rax+0x30], 4, as before. A mid hook here must read the manager from RDI on 1.0.0.3840. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 LoadingManager::Update no longer broadcasts CompletionProperty; LoadingManager::Finish (245, 6 callers) calls the setter at 0x8DE285 with the manager in RBX and reads [rbx+0x1C8] at 0x8DE297, so this ID is changed-meaning (unavailable) on 1.0.0.3999.",
    "credit": {
     "found_by": "cdal"
    },
@@ -24102,7 +24201,7 @@
     "1.0.0.3999": null
    },
    "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": "changed-meaning"
    }
   },
   {
@@ -24218,7 +24317,7 @@
    "kind": "offset",
    "area": "startup",
    "retired": false,
-   "description": "u32 count of the actor-id list at manager+0x228, read directly at manager+offset. Update exit work clears this count after removing gameplay-block reason 0x0B from the listed actors when its loading predicate is false. A zero count alone is not readiness. Checked on 2976/3392/3424/3446/3460. On 1.0.0.3663 the actor-id list is at manager+0x280 and its count at +0x288 (0x58 later than on 1.0.0.3576); the clearing loop is the same. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation.",
+   "description": "u32 count of the actor-id list at manager+0x228, read directly at manager+offset. Update exit work clears this count after removing gameplay-block reason 0x0B from the listed actors when its loading predicate is false. A zero count alone is not readiness. Checked on 2976/3392/3424/3446/3460. On 1.0.0.3663 the actor-id list is at manager+0x280 and its count at +0x288 (0x58 later than on 1.0.0.3576); the clearing loop is the same. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3999 the actor-id list is at manager+0x288 and its count is at +0x290 (+8 from 1.0.0.3850).",
    "credit": {
     "found_by": "cdal"
    },
@@ -24299,10 +24398,10 @@
      "value": "0x288",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x290",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -25140,6 +25239,14 @@
       "expect 41 0F B7 58 ??",
       "read u8 4"
      ]
+    },
+    {
+     "pattern": "48 89 5C 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 4C 8B ?? 4C 8B ?? 48 C7 01 FF FF FF FF 0F B7 02 66 89 41 ??",
+     "ops": [
+      "add 47",
+      "expect 66 89 41 ??",
+      "read u8 3"
+     ]
     }
    ],
    "builds": {
@@ -25195,10 +25302,10 @@
      "value": "0x8",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -33211,6 +33318,10 @@
     {
      "pattern": "48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC ?? ?? ?? ?? 4C 8B FA 48 8B D9 49 8B 78 18 0F B7 4F 03 41 0F B7 40 10 48 83 E8",
      "ops": []
+    },
+    {
+     "pattern": "48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC ?? ?? ?? ?? 4C 8B E2 48 8B D9 49 8B 78 18 0F B7 4F 03 41 0F B7 40 10",
+     "ops": []
     }
    ],
    "builds": {
@@ -33266,10 +33377,10 @@
      "value": "0x2D8A3E0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x2DA82C0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -34224,6 +34335,12 @@
     {
      "pattern": "rtti .?AVGamePlaySaveDataFileHandler_Steam@pa@@",
      "ops": []
+    },
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 38 01 00 00",
+     "ops": [
+      "rip 2 6"
+     ]
     }
    ],
    "builds": {
@@ -34279,10 +34396,10 @@
      "value": "0x5F54B10",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5F57030",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -38131,6 +38248,14 @@
       "rip 1 5",
       "expect E9"
      ]
+    },
+    {
+     "pattern": "48 8B 47 20 8B 48 60 89 8D ?? ?? ?? ?? 48 8D 85 ?? ?? ?? ?? 48 89 44 24 20 4C 8D 4D ?? 4C 8D 85 ?? ?? ?? ?? 48 8B CB E8 ?? ?? ?? ?? B8 01 00 00 00 83 E0 FE",
+     "ops": [
+      "add 39",
+      "expect E8 ?? ?? ?? ??",
+      "call"
+     ]
     }
    ],
    "builds": {
@@ -38186,10 +38311,10 @@
      "value": "0xCF1C20",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xD11BD0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -41601,6 +41726,14 @@
      "ops": [
       "read u8 11"
      ]
+    },
+    {
+     "pattern": "48 8B 47 08 48 8B 48 68 48 8B 41 ?? 48 8B B8 E8 00 00 00 66 C7 45 ?? 00 00 C6 45 ?? 00 48 C7 45",
+     "ops": [
+      "add 8",
+      "expect 48 8B 41 ??",
+      "read u8 3"
+     ]
     }
    ],
    "builds": {
@@ -41656,10 +41789,10 @@
      "value": "0x40",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x40",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -45451,6 +45584,10 @@
     {
      "pattern": "48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4C 8B EA 49 8B 78 18",
      "ops": []
+    },
+    {
+     "pattern": "48 89 5C 24 08 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 49 8B 78 18 48 89 7D ?? 8B 4F 03",
+     "ops": []
     }
    ],
    "builds": {
@@ -45506,10 +45643,10 @@
      "value": "0x3089780",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x30A56F0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -50114,6 +50251,10 @@
       "expect 48 8B 46 68 48 8B 88 A0 01 00 00 48 8B 01 33 D2 FF 90 50 01 00 00",
       "add -0x1A6"
      ]
+    },
+    {
+     "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 90 48 81 EC 80 01 00 00 49 8B F8 48 8B DA 48 8B F1 45 33 FF 4D 8B 70 18 41 0F B7 4E 03 41 0F B7 40 10 48 83 E8 05 48 3B C1 0F 85 ?? ?? ?? ?? 45 38 78 38 75 ?? B8 C1 7F 00 00 66 3B C1 0F 82 ?? ?? ?? ?? 44 38 7E 21 74 08 44 89 3A E9 ?? ?? ?? ?? 44 89 BD C0 00 00 00 48 8D 4D 00 E8",
+     "ops": []
     }
    ],
    "builds": {
@@ -50169,10 +50310,10 @@
      "value": "0xD06540",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xD26550",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -51190,6 +51331,13 @@
     {
      "pattern": "rtti .?AVClientSubLevelActorComponent@pa@@",
      "ops": []
+    },
+    {
+     "pattern": "48 C7 47 40 00 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 07 EB",
+     "ops": [
+      "add 0x9",
+      "rip 2 6"
+     ]
     }
    ],
    "builds": {
@@ -51245,10 +51393,10 @@
      "value": "0x5B64190",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5BAC8A0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -52368,10 +52516,10 @@
      "value": "0xAF2",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x88D",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -52509,10 +52657,10 @@
      "value": "0xBC3",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xC30",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -52674,10 +52822,10 @@
      "value": "0xB82",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xAFB",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -52863,10 +53011,10 @@
      "value": "0xB9B",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xACC",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -53242,10 +53390,10 @@
      "value": "0xBEF",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xB55",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -53575,6 +53723,14 @@
      "ops": [
       "read u8 6"
      ]
+    },
+    {
+     "pattern": "48 89 5C 24 18 48 89 6C 24 20 88 54 24 10 56 57 41 56 48 83 EC 50 0F B6 EA 48 8B D9 48 8D 4C 24 70 FF 15 ?? ?? ?? ?? C6 83 ?? ?? ?? ?? ??",
+     "ops": [
+      "add 39",
+      "expect C6 83 ?? ?? ?? ?? ??",
+      "read u8 6"
+     ]
     }
    ],
    "builds": {
@@ -53630,10 +53786,10 @@
      "value": "0x19",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x19",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -53644,7 +53800,7 @@
    "kind": "offset",
    "area": "bsx_build_gates",
    "retired": false,
-   "description": "Byte offset of the loading actor-manager pointer in LoadingManager. Update loads it into RAX from RCX and reads the local actor at that object's +0x50: [[manager+offset]+0x50]. 0xB8 on builds up to 1.0.0.3576, 0x1A8 on 1.0.0.3663 (3576 RVA 0x855C8E, 3663 RVA 0x8825EE). BSX completion compares the field-entry actor with this local actor. Values for builds before 3663 are the constant BSX used before this ID existed, covered by the fixed-contract comparisons in docs/research/BUILD_EVIDENCE.md. Offline evidence only. On 1.0.0.3840 the offset is still 0x1A8: Update loads [rcx+0x1A8] into RAX and the local actor from [rax+0x50], now into R12 (was RSI). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+   "description": "Byte offset of the loading actor-manager pointer in LoadingManager. Update loads it into RAX from RCX and reads the local actor at that object's +0x50: [[manager+offset]+0x50]. 0xB8 on builds up to 1.0.0.3576, 0x1A8 on 1.0.0.3663 (3576 RVA 0x855C8E, 3663 RVA 0x8825EE). BSX completion compares the field-entry actor with this local actor. Values for builds before 3663 are the constant BSX used before this ID existed, covered by the fixed-contract comparisons in docs/research/BUILD_EVIDENCE.md. Offline evidence only. On 1.0.0.3840 the offset is still 0x1A8: Update loads [rcx+0x1A8] into RAX and the local actor from [rax+0x50], now into R12 (was RSI). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 the loading actor-manager offset is 0x1B0 (+8 from 1.0.0.3850).",
    "credit": {
     "found_by": "cdal"
    },
@@ -53729,10 +53885,10 @@
      "value": "0x1A8",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x1B0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -81607,7 +81763,7 @@
    "kind": "code",
    "area": "inventory_dye",
    "retired": false,
-   "description": "Start of the existing visual-equipment slot search in Appearance::SetVisualEquipItem (ID 822), checked offline on 2976/3392/3424/3446/3460/3462/3479. The 7-byte lea rsi,[r13+0x1F8] on 2976 and lea rsi,[r13+0x208] on later builds takes the address of the component's list. R13 is the appearance component and R15W is the selected 16-bit slot-like key. The next instructions read the list count from [RSI+8], the data pointer from [RSI], and search 0x18-byte records by the word at each record's start. A mid hook here sees the component and key before the lea executes; patching it changes which list the native search uses. The exact meaning of the slot-like key, component ownership and calling context are not established; no in-game validation.",
+   "description": "Start of the existing visual-equipment slot search in Appearance::SetVisualEquipItem (ID 822), checked offline on 2976/3392/3424/3446/3460/3462/3479. The 7-byte lea rsi,[r13+0x1F8] on 2976 and lea rsi,[r13+0x208] on later builds takes the address of the component's list. R13 is the appearance component and R15W is the selected 16-bit slot-like key. The next instructions read the list count from [RSI+8], the data pointer from [RSI], and search 0x18-byte records by the word at each record's start. A mid hook here sees the component and key before the lea executes; patching it changes which list the native search uses. The exact meaning of the slot-like key, component ownership and calling context are not established; no in-game validation. On 1.0.0.3999 the instruction is lea r14, [r13+0x208] (RSI -> R14; next reads [r14+8] and [r14]).",
    "credit": {
     "found_by": "mod",
     "mod_scan": [
@@ -81639,6 +81795,10 @@
       "rip 1 5",
       "find_in_func 49 8D B5 08 02 00 00 44 8B 46 08"
      ]
+    },
+    {
+     "pattern": "4D 8D B5 08 02 00 00 45 8B 46 08 8B D7 45 85 C0 74 ?? 4D 8B 0E",
+     "ops": []
     }
    ],
    "builds": {
@@ -81694,10 +81854,10 @@
      "value": "0xB16A73",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xB35560",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -82049,6 +82209,10 @@
       "ptr 0x8",
       "expect 48 8B C4 48 89 58 08 4C 89 40 18 48"
      ]
+    },
+    {
+     "pattern": "48 8B C4 48 89 58 08 48 89 70 18 48 89 78 20 48 89 50 10 55 41 54 41 55 41 56 41 57 48 8D 68 A9",
+     "ops": []
     }
    ],
    "builds": {
@@ -82104,10 +82268,10 @@
      "value": "0x7FB060",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x816090",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -84833,7 +84997,7 @@
    "kind": "function",
    "area": "menu_shortcuts",
    "retired": false,
-   "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation of this mapping. This named-panel function receives RCX as the UI manager, RDX as a panel-name pointer and R8 as an additional pointer on the checked ChallengeMenuPanel2 call path. Its entry starts with mov [rsp+8],rbx. A 2976 collector recorded Quick Menu Hotkeys 1.11.0 hooking this exact entry; its installer and shortcut action use the same dynamically selected target. Corresponding later entries are identified by matching function structure and multiple native panel-name callers, not by a live mod run on those builds. The full result, extra arguments, receiver lifetime, panel-close behavior and calling thread are not established, so no callable prototype is published. Do not infer permission to open storage, fabricate events or bypass native eligibility. See bsx/lua/recipes/r1-interact.md. Used by Quick Menu Hotkeys (byte pattern; from CDAL's research records, commit 7c6bdc01).",
+   "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation of this mapping. This named-panel function receives RCX as the UI manager, RDX as a panel-name pointer and R8 as an additional pointer on the checked ChallengeMenuPanel2 call path. Its entry starts with mov [rsp+8],rbx. A 2976 collector recorded Quick Menu Hotkeys 1.11.0 hooking this exact entry; its installer and shortcut action use the same dynamically selected target. Corresponding later entries are identified by matching function structure and multiple native panel-name callers, not by a live mod run on those builds. The full result, extra arguments, receiver lifetime, panel-close behavior and calling thread are not established, so no callable prototype is published. Do not infer permission to open storage, fabricate events or bypass native eligibility. See bsx/lua/recipes/r1-interact.md. Used by Quick Menu Hotkeys (byte pattern; from CDAL's research records, commit 7c6bdc01). On 1.0.0.3999 UiPanelManager::OpenNamedPanel calls UiCommandQueue::EnqueueNamedPanel (6138) at +0x1A7 and +0x2F9 (was +0xB5).",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -84866,6 +85030,10 @@
       "rip 1 5",
       "expect 48 89 5C 24 08 48 89 54 24 10 55 56 57"
      ]
+    },
+    {
+     "pattern": "48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 83 EC ?? 4D 8B E0 4C 8B FA",
+     "ops": []
     }
    ],
    "builds": {
@@ -84921,10 +85089,10 @@
      "value": "0xFBB6C0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xFD73C0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -85485,6 +85653,19 @@
     {
      "pattern": "rtti .?AVInteractionInfoManager@pa@@",
      "ops": []
+    },
+    {
+     "pattern": "48 8B 13 48 8B CF E8 ?? ?? ?? ?? EB 03 49 8B C7 4C 89 7D ?? 48 85 C0 74 04 48 89 45 ?? 48 8B 7B 08 48 8B 8F 88 00 00 00",
+     "ops": [
+      "add 6",
+      "expect E8 ?? ?? ?? ??",
+      "call",
+      "expect E9 ?? ?? ?? ??",
+      "call",
+      "add 19",
+      "expect 48 8D 05",
+      "rip 3 7"
+     ]
     }
    ],
    "builds": {
@@ -85540,10 +85721,10 @@
      "value": "0x5F8F620",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5F8DAB8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -88169,7 +88350,7 @@
    "kind": "data",
    "area": "skill_resource_classification",
    "retired": false,
-   "description": "Address of the qword pointer to the SkillInfo definition table, reached by a unique call to the lookup from StatusComponent::ApplySkillResources. Dereference once. Before 1.0.0.3663: u32 capacity at table+0x08, cached row array at +0x58; 2976 lookup takes a pointer to a u16 selector, later pre-2.06 builds take EDX by value. See bsx/lua/recipes/r4-stamina.md. On 1.0.0.3663: u32 row count at +0x28, 0x18-byte entries at +0x20 (row ptr entry +0x08), hash fields at +0x50/+0x54. On 1.0.0.3840 and 1.0.0.3850 (verified against lookup 0x3EAE70 and callers 0x58C370 / 0x2244A60 on 1.0.0.3850): SkillInfoManager vtable has 13 slots instead of 14 (PF-074); count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr entry +0x20), keyed hash fields at +0x48/+0x4C/+0x58/+0x60, and the lookup 0x3EAE70 takes (manager*, u16 key in EDX) by value.",
+   "description": "Address of the qword pointer to the SkillInfo definition table, reached by a unique call to the lookup from StatusComponent::ApplySkillResources. Dereference once. Before 1.0.0.3663: u32 capacity at table+0x08, cached row array at +0x58; 2976 lookup takes a pointer to a u16 selector, later pre-2.06 builds take EDX by value. See bsx/lua/recipes/r4-stamina.md. On 1.0.0.3663: u32 row count at +0x28, 0x18-byte entries at +0x20 (row ptr entry +0x08), hash fields at +0x50/+0x54. On 1.0.0.3840 and 1.0.0.3850 (verified against lookup 0x3EAE70 and callers 0x58C370 / 0x2244A60 on 1.0.0.3850): SkillInfoManager vtable has 13 slots instead of 14 (PF-074); count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr entry +0x20), keyed hash fields at +0x48/+0x4C/+0x58/+0x60, and the lookup 0x3EAE70 takes (manager*, u16 key in EDX) by value. On 1.0.0.3999 count (+0x20), 0x30-byte entry array (+0x18), and row ptr (entry +0x20) stay unchanged while keyed hash fields shifted +0x10 to +0x58/+0x5C/+0x68/+0x70.",
    "game_code": {
     "signature": 3,
     "how": "On both builds, pa::SkillInfoManager vtable slot 2 (+0x10) stores RCX directly in this qword, and the driver-resource call sites at 0xEC757F8 (3663) and 0xE511D86 (3732) pass the lookup result's named _useDriverResourceStatList field at row+0xC8 to the resource-list routine. The lookup loads the qword once, bounds the u16 selector at [RCX] against table+0x28, and reads the row pointer at +0x08 of the indexed 0x18-byte entry in the array at table+0x20, reaching the SkillInfo parser through the loader on a cache miss.",
@@ -88274,10 +88455,10 @@
      "value": "0x73F21B0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x70A7108",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -88517,6 +88698,13 @@
       "add 0x1E",
       "expect 74 ?? 89 06"
      ]
+    },
+    {
+     "pattern": "41 B1 01 45 0F B6 C1 48 8D 95 ?? ?? ?? ?? 48 8B 89 C0 01 00 00 E8 ?? ?? ?? ?? 8B 85 ?? ?? ?? ?? 85 C0 74 ?? 89 06",
+     "ops": [
+      "add 34",
+      "expect 74 ?? 89 06"
+     ]
     }
    ],
    "builds": {
@@ -88572,10 +88760,10 @@
      "value": "0xB6327A",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xB8242E",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -91785,6 +91973,13 @@
       "ptr 0x1E8",
       "expect E9"
      ]
+    },
+    {
+     "pattern": "E8 ?? ?? ?? ?? 80 BE D0 05 00 00 10 72 ?? 48 8B 46 08",
+     "ops": [
+      "rip 1 5",
+      "expect E9"
+     ]
     }
    ],
    "builds": {
@@ -91840,10 +92035,10 @@
      "value": "0xB82DD0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xBA2370",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -117872,7 +118067,7 @@
    "kind": "function",
    "area": "mod_gaps",
    "retired": false,
-   "description": "The weather compositor called from the weather update function that contains ID 2258 Weather::Update_AfterPrologue. RCX is the weather manager; when its manual-weather byte at +0x31 is clear, it forms a world position from the context at +0x100, gathers the applicable weather layers and blends them with per-entry float weights into a temporary reflected state, then applies the result through virtual slot 44 (+0x160) of the result object at +0x60. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by two independent runs that agree (2026-11-19). Address-only: no prototype, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3663 and 1.0.0.3732. No in-game validation.",
+   "description": "The weather compositor called from the weather update function that contains ID 2258 Weather::Update_AfterPrologue. RCX is the weather manager; when its manual-weather byte at +0x31 is clear, it forms a world position from the context at +0x100, gathers the applicable weather layers and blends them with per-entry float weights into a temporary reflected state, then applies the result through virtual slot 44 (+0x160) of the result object at +0x60. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by two independent runs that agree (2026-11-19). Address-only: no prototype, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3663 and 1.0.0.3732. No in-game validation. On 1.0.0.3999 manual-weather moved to [state+0x30]+0x29 (was +0x31), world-position context moved to +0xD8 (was +0x100), and result offsets moved to +0x58/+0x60 (was +0x80/+0x88).",
    "game_code": {
     "signature": 2,
     "how": "The sole direct update caller passes its weather manager. The target tests manager+0x31, reconstructs position from its +0x100 context, blends layer values by per-layer float weights and calls vtable slot 44 to apply the result.",
@@ -117902,6 +118097,10 @@
      "ops": [
       "add -0x40"
      ]
+    },
+    {
+     "pattern": "48 8B C4 C5 FA 11 48 10 48 89 48 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 38 FF FF FF",
+     "ops": []
     }
    ],
    "builds": {
@@ -117939,10 +118138,10 @@
      "value": "0x42B1E20",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x42EC370",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -195226,6 +195425,10 @@
     {
      "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B DA 48 8B 41 68 48 8B 48 40",
      "ops": []
+    },
+    {
+     "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B DA 48 8B 41 68 48 8B 48 40 48 8B B9 B0 00 00 00 48 8B 07 48 8B 70 08 48 8D 56 08",
+     "ops": []
     }
    ],
    "builds": {
@@ -195257,10 +195460,10 @@
      "value": "0x1A2F550",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x1A5BFF0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -213570,7 +213773,7 @@
    "kind": "function",
    "area": "world_state",
    "retired": false,
-   "description": "Reads the weather mask where an actor is. RCX is the actor, RDX a pointer to a u32 mask, R8 a pointer to a byte. It sets the mask to 0, takes the actor's field scope and, when it is valid, copies the field object's u32 at +0x178 (FieldWeather::StateMask, ID 3547) under its read lock. When a global override is on and the component's virtual +0x180 succeeds with a float of at most 15.0, it replaces the mask with 0x20 (sunny) and writes 1 to the byte; the byte is not written on the other paths. No useful return value. Same on 1.0.0.3576 and 1.0.0.3663. What the virtual's float and the override switch are, and the calling thread, are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the field object's weather mask is at +0x150 (was +0x178); the rest of the body is the same. FieldWeather::StateMask (3547) names that field. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+   "description": "Reads the weather mask where an actor is. RCX is the actor, RDX a pointer to a u32 mask, R8 a pointer to a byte. It sets the mask to 0, takes the actor's field scope and, when it is valid, copies the field object's u32 at +0x178 (FieldWeather::StateMask, ID 3547) under its read lock. When a global override is on and the component's virtual +0x180 succeeds with a float of at most 15.0, it replaces the mask with 0x20 (sunny) and writes 1 to the byte; the byte is not written on the other paths. No useful return value. Same on 1.0.0.3576 and 1.0.0.3663. What the virtual's float and the override switch are, and the calling thread, are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the field object's weather mask is at +0x150 (was +0x178); the rest of the body is the same. FieldWeather::StateMask (3547) names that field. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 FieldWeather::StateMask moved to [rax+0x160] (was +0x150).",
    "credit": {
     "found_by": "cdal"
    },
@@ -213629,10 +213832,10 @@
      "value": "0x1A36380",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x1A62E90",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -214452,7 +214655,7 @@
    "kind": "code",
    "area": "looting",
    "retired": false,
-   "description": "The `mov qword ptr [rbx+0x1A0], rax` (48 89 83 A0 01 00 00) inside GimmickEventHandlerData_SetAdditionalCollectDropRate::Execute (ID 3556) that stores the new rate. RBX is the gimmick component, RAX the rate just loaded from handler+0x58, RDI the handler; the lock is held. Same bytes on 1.0.0.3576 and 1.0.0.3663. The rate's units and range, other writers and the calling thread are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the store is mov [rbx+0x1A8], rax (was +0x1A0). BSX's hook checks these bytes before it installs and finds 48 89 83 A0 01 00 00 there, so its collect drop rate stays off on this build until BSX learns the new offset. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+   "description": "The `mov qword ptr [rbx+0x1A0], rax` (48 89 83 A0 01 00 00) inside GimmickEventHandlerData_SetAdditionalCollectDropRate::Execute (ID 3556) that stores the new rate. RBX is the gimmick component, RAX the rate just loaded from handler+0x58, RDI the handler; the lock is held. Same bytes on 1.0.0.3576 and 1.0.0.3663. The rate's units and range, other writers and the calling thread are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the store is mov [rbx+0x1A8], rax (was +0x1A0). BSX's hook checks these bytes before it installs and finds 48 89 83 A0 01 00 00 there, so its collect drop rate stays off on this build until BSX learns the new offset. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 the store is mov qword ptr [rbx+0x1C0], rax (was +0x1A8).",
    "credit": {
     "found_by": "cdal"
    },
@@ -214478,6 +214681,10 @@
     },
     {
      "pattern": "48 89 83 A8 01 00 00 48 8B 5C 24 ?? 48 8B 03 33 D2",
+     "ops": []
+    },
+    {
+     "pattern": "48 89 83 C0 01 00 00 48 8B 5C 24 ?? 48 8B 03 33 D2",
      "ops": []
     }
    ],
@@ -214510,10 +214717,10 @@
      "value": "0x2753AF8",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x27736C8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -222700,7 +222907,7 @@
    "kind": "function",
    "area": "gimmick_rules",
    "retired": false,
-   "description": "Uses the Execute ABI above. Obtains the target’s gimmick component through [[R9+0x68]+0x30], then calls its virtual +0x578 with RCX=component, RDX=result, R8=event record, R9=handler. The server implementation resolves two configured participants using handler selectors at +0x78 and +0x58, together with event dwords +0x14 and +0x24. Qualification: entry exposes the resolved dispatch target, not both final pickup participants; those are resolved downstream. Not established: thread, participant lifetime, safe external invocation, complete selector semantics, or proof that zero status means an item transferred. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3840 the gimmick component's virtual is at +0x588 (was +0x578; the vtable grew); the component is still [[R9+0x68]+0x30] and the arguments are the same. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+   "description": "Uses the Execute ABI above. Obtains the target’s gimmick component through [[R9+0x68]+0x30], then calls its virtual +0x578 with RCX=component, RDX=result, R8=event record, R9=handler. The server implementation resolves two configured participants using handler selectors at +0x78 and +0x58, together with event dwords +0x14 and +0x24. Qualification: entry exposes the resolved dispatch target, not both final pickup participants; those are resolved downstream. Not established: thread, participant lifetime, safe external invocation, complete selector semantics, or proof that zero status means an item transferred. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3840 the gimmick component's virtual is at +0x588 (was +0x578; the vtable grew); the component is still [[R9+0x68]+0x30] and the arguments are the same. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 the gimmick component's virtual call moved to +0x5A8 (was +0x588).",
    "credit": {
     "found_by": "cdal"
    },
@@ -222727,6 +222934,10 @@
       "ptr 0x20",
       "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B"
      ]
+    },
+    {
+     "pattern": "40 53 48 83 EC 20 49 8B 41 68 48 8B DA 4C 8B 44 24 50 4C 8B C9 4C 8B 50 30 49 8B CA 49 8B 02 FF 90 A8 05 00 00",
+     "ops": []
     }
    ],
    "builds": {
@@ -222758,10 +222969,10 @@
      "value": "0x274E130",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x276D460",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -232114,7 +232325,7 @@
    "kind": "function",
    "area": "quests_dialogue",
    "retired": false,
-   "description": "RCX is the quest manager; EDX is a u32 QuestInfo ordinal. Resolves the definition, uses its dword +8 as the state-map key, and returns AL=true when the matching state payload byte +0x48 is 2 or 5. Missing map entries return false. This includes completed quests. Not established: exact enum spelling for state 2, caller lock suitability, lifetime, or arbitrary-thread safety; definition lookup may load data. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the quest definition comes from the table lookup on QuestInfoManager::PublishedPointerSlot (1926), and the key it uses for the state map is the definition's dword +0 (was +8, PF-074); the state map and the payload byte +0x48 are unchanged. EDX is still the ordinal by value. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+   "description": "RCX is the quest manager; EDX is a u32 QuestInfo ordinal. Resolves the definition, uses its dword +8 as the state-map key, and returns AL=true when the matching state payload byte +0x48 is 2 or 5. Missing map entries return false. This includes completed quests. Not established: exact enum spelling for state 2, caller lock suitability, lifetime, or arbitrary-thread safety; definition lookup may load data. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the quest definition comes from the table lookup on QuestInfoManager::PublishedPointerSlot (1926), and the key it uses for the state map is the definition's dword +0 (was +8, PF-074); the state map and the payload byte +0x48 are unchanged. EDX is still the ordinal by value. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 the manager hash fields shifted -0x08 to +0x20/+0x24/+0x30/+0x38 (was +0x28/+0x2C/+0x38/+0x40), while payload byte +0x48 stays unchanged.",
    "credit": {
     "found_by": "cdal"
    },
@@ -232143,6 +232354,10 @@
     },
     {
      "pattern": "40 53 48 83 EC 20 48 8B D9 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 0D ?? ?? ?? ?? 48 85 C0 4C 0F 45 C8 83 7B 2C 00 74 48 8B 4B 28 85 C9 74 41 45 8B 09 33 D2 41 8B C1 F7 F1 44 8B D2 33 D2 49 C1 E2 08 4C 03 53 38 45 8B 1A 45 85 DB 74 22 90 45 39 4C D2 08 75 13 41 8B 4C D2 0C 48 8B 43 40 4C 8B 04 C8 45 39 48 04 74 0F FF C2 41 3B D3 72 DF 32 C0 48 83 C4 20 5B C3 49 83 C0 08 74 F2 41 0F B6 40 48 3C 02 74 04 3C 05 75",
+     "ops": []
+    },
+    {
+     "pattern": "40 53 48 83 EC 20 48 8B D9 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 0D ?? ?? ?? ?? 48 85 C0 4C 0F 45 C8 83 7B 24 00 74 48 8B 4B 20 85 C9 74 41 45 8B 09 33 D2 41 8B C1 F7 F1 44 8B D2 33 D2 49 C1 E2 08 4C 03 53 30 45 8B 1A 45 85 DB 74 22 90 45 39 4C D2 08 75 13 41 8B 4C D2 0C 48 8B 43 38 4C 8B 04 C8 45 39 48 04 74 0F FF C2 41 3B D3 72 DF 32 C0 48 83 C4 20 5B C3 49 83 C0 08 74 F2 41 0F B6 40 48 3C 02 74 04 3C 05 75",
      "ops": []
     }
    ],
@@ -232175,10 +232390,10 @@
      "value": "0x1D43600",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x1D4EF90",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -232189,7 +232404,7 @@
    "kind": "function",
    "area": "quests_dialogue",
    "retired": false,
-   "description": "RCX = quest manager; EDX = u32 quest-definition ordinal; AL = Boolean. Looks up the definition, uses its u32 +8 as a key in the manager’s quest-state map, and returns whether the matching payload’s state byte +0x48 equals 5. No matching payload returns false. Does not acquire the manager lock itself. Not established: safe caller/thread, lifetime and definition-lookup failure semantics; lookup can enter a missing-row path. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the quest definition comes from the table lookup on QuestInfoManager::PublishedPointerSlot (1926), and the key it uses for the state map is the definition's dword +0 (was +8, PF-074); the state map and the payload byte +0x48 are unchanged. EDX is still the ordinal by value. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+   "description": "RCX = quest manager; EDX = u32 quest-definition ordinal; AL = Boolean. Looks up the definition, uses its u32 +8 as a key in the manager’s quest-state map, and returns whether the matching payload’s state byte +0x48 equals 5. No matching payload returns false. Does not acquire the manager lock itself. Not established: safe caller/thread, lifetime and definition-lookup failure semantics; lookup can enter a missing-row path. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the quest definition comes from the table lookup on QuestInfoManager::PublishedPointerSlot (1926), and the key it uses for the state map is the definition's dword +0 (was +8, PF-074); the state map and the payload byte +0x48 are unchanged. EDX is still the ordinal by value. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 the manager hash fields shifted -0x08 to +0x20/+0x24/+0x30/+0x38 (was +0x28/+0x2C/+0x38/+0x40), while payload byte +0x48 stays unchanged.",
    "credit": {
     "found_by": "cdal"
    },
@@ -232218,6 +232433,10 @@
     },
     {
      "pattern": "40 53 48 83 EC 20 48 8B D9 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 0D ?? ?? ?? ?? 48 85 C0 4C 0F 45 C8 83 7B 2C 00 74 48 8B 4B 28 85 C9 74 41 45 8B 09 33 D2 41 8B C1 F7 F1 44 8B D2 33 D2 49 C1 E2 08 4C 03 53 38 45 8B 1A 45 85 DB 74 22 90 45 39 4C D2 08 75 13 41 8B 4C D2 0C 48 8B 43 40 4C 8B 04 C8 45 39 48 04 74 0F FF C2 41 3B D3 72 DF 32 C0 48 83 C4 20 5B C3 49 83 C0 08 74 F2 41 80 78 48 05 0F 94 C0 48 83",
+     "ops": []
+    },
+    {
+     "pattern": "40 53 48 83 EC 20 48 8B D9 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 0D ?? ?? ?? ?? 48 85 C0 4C 0F 45 C8 83 7B 24 00 74 48 8B 4B 20 85 C9 74 41 45 8B 09 33 D2 41 8B C1 F7 F1 44 8B D2 33 D2 49 C1 E2 08 4C 03 53 30 45 8B 1A 45 85 DB 74 22 90 45 39 4C D2 08 75 13 41 8B 4C D2 0C 48 8B 43 38 4C 8B 04 C8 45 39 48 04 74 0F FF C2 41 3B D3 72 DF 32 C0 48 83 C4 20 5B C3 49 83 C0 08 74 F2 41 80 78 48 05 0F 94 C0 48 83",
      "ops": []
     }
    ],
@@ -232250,10 +232469,10 @@
      "value": "0x1D436A0",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x1D4F030",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -237060,6 +237279,14 @@
       "expect 66 89 4F",
       "read u8 3"
      ]
+    },
+    {
+     "pattern": "str CraftToolInfo의 _craftToolGroupInfo를 읽어들이는데 실패했다.",
+     "ops": [
+      "add -0x72",
+      "expect 66 89 4F ??",
+      "read u8 3"
+     ]
     }
    ],
    "builds": {
@@ -237091,10 +237318,10 @@
      "value": "0xA",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0xA",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -238084,6 +238311,14 @@
       "expect 66 89 4F",
       "read u8 3"
      ]
+    },
+    {
+     "pattern": "str MultiChangeInfo의 _needKnowledgeInfo를 읽어들이는데 실패했다.",
+     "ops": [
+      "add 0x37",
+      "expect 66 89 4F ??",
+      "read u8 3"
+     ]
     }
    ],
    "builds": {
@@ -238115,10 +238350,10 @@
      "value": "0x22",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x22",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -295191,7 +295426,7 @@
    "kind": "data",
    "area": "manager_instances",
    "retired": false,
-   "description": "Dereference the qword cell once for the borrowed pa::PartPrefabDyeTexturePalleteInfoManager*. The publisher receives the instance in RCX. The next slot clears the same cell. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3840 the manager's vtable has 13 slots instead of 14 (the last one is gone, PF-074); slot 2 still stores RCX into this global and slot 3 clears it, and a second signature from a caller that loads the global for the table lookup gives the same address. The definition-table layout changed with it: the u32 row count is at +0x20, the entry array at +0x18, and each entry is 0x30 bytes with the row pointer at entry +0x20. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+   "description": "Dereference the qword cell once for the borrowed pa::PartPrefabDyeTexturePalleteInfoManager*. The publisher receives the instance in RCX. The next slot clears the same cell. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3840 the manager's vtable has 13 slots instead of 14 (the last one is gone, PF-074); slot 2 still stores RCX into this global and slot 3 clears it, and a second signature from a caller that loads the global for the table lookup gives the same address. The definition-table layout changed with it: the u32 row count is at +0x20, the entry array at +0x18, and each entry is 0x30 bytes with the row pointer at entry +0x20. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 count (+0x20), 0x30-byte entry array (+0x18), and row ptr (entry +0x20) stay unchanged while keyed hash fields shifted +0x10 to +0x58/+0x5C/+0x68/+0x70.",
    "credit": {
     "found_by": "cdal"
    },
@@ -295226,6 +295461,12 @@
      "ops": [
       "rip 2 6"
      ]
+    },
+    {
+     "pattern": "8B 0D ?? ?? ?? ?? 48 83 C1 58 48 8D 50 18",
+     "ops": [
+      "rip 2 6"
+     ]
     }
    ],
    "builds": {
@@ -295257,10 +295498,10 @@
      "value": "0x73FA550",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x70AFD68",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -297234,7 +297475,7 @@
    "kind": "data",
    "area": "manager_instances",
    "retired": false,
-   "description": "data, address of a writable 8-byte pointer cell. One dereference yields pa::CategoryInfoManager* or null. Primary slot 2 stores RCX (this) and slot 3 clears the cell. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3840 the manager's vtable has 13 slots instead of 14 (the last one is gone, PF-074); slot 2 still stores RCX into this global and slot 3 clears it, and a second signature from a caller that loads the global for the table lookup gives the same address. The definition-table layout changed with it: the u32 row count is at +0x20, the entry array at +0x18, and each entry is 0x30 bytes with the row pointer at entry +0x20. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+   "description": "data, address of a writable 8-byte pointer cell. One dereference yields pa::CategoryInfoManager* or null. Primary slot 2 stores RCX (this) and slot 3 clears the cell. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3840 the manager's vtable has 13 slots instead of 14 (the last one is gone, PF-074); slot 2 still stores RCX into this global and slot 3 clears it, and a second signature from a caller that loads the global for the table lookup gives the same address. The definition-table layout changed with it: the u32 row count is at +0x20, the entry array at +0x18, and each entry is 0x30 bytes with the row pointer at entry +0x20. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 count (+0x20), 0x30-byte entry array (+0x18), and row ptr (entry +0x20) stay unchanged while keyed hash fields shifted +0x10 to +0x58/+0x5C/+0x68/+0x70.",
    "credit": {
     "found_by": "cdal"
    },
@@ -297271,6 +297512,12 @@
      "ops": [
       "rip 2 6"
      ]
+    },
+    {
+     "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 66 3B 79 0E 75 ?? 66 3B 79 0C 0F 84",
+     "ops": [
+      "rip 2 6"
+     ]
     }
    ],
    "builds": {
@@ -297302,10 +297549,10 @@
      "value": "0x740F340",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x70C4BD0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -367706,6 +367953,16 @@
       "find_in_func 48 8D 0C 7F 48 03 C9 48 8B 46 ?? 48 8D 14 C8 48 83 7A ?? 00",
       "read u8 10"
      ]
+    },
+    {
+     "pattern": "48 89 5C 24 10 48 89 6C 24 18 48 89 4C 24 08 56 57 41 56 48 83 EC 20 8B F2 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 10 01 00 00 E8 ?? ?? ?? ?? 90 48 8D 8B F0 00 00 00",
+     "ops": [
+      "add 28",
+      "rip 3 7",
+      "ptr 0x50",
+      "find_in_func 48 8D 0C 7F 48 03 C9 48 8B 46 ?? 4C 8D 0C C8 49 83 79 ?? 00",
+      "read u8 10"
+     ]
     }
    ],
    "builds": {
@@ -367734,10 +367991,10 @@
      "value": "0x18",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x18",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -367777,6 +368034,16 @@
       "find_in_func 48 8D 0C 7F 48 03 C9 48 8B 46 ?? 48 8D 14 C8 48 83 7A ?? 00",
       "read u8 18"
      ]
+    },
+    {
+     "pattern": "48 89 5C 24 10 48 89 6C 24 18 48 89 4C 24 08 56 57 41 56 48 83 EC 20 8B F2 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 10 01 00 00 E8 ?? ?? ?? ?? 90 48 8D 8B F0 00 00 00",
+     "ops": [
+      "add 28",
+      "rip 3 7",
+      "ptr 0x50",
+      "find_in_func 48 8D 0C 7F 48 03 C9 48 8B 46 ?? 4C 8D 0C C8 49 83 79 ?? 00",
+      "read u8 18"
+     ]
     }
    ],
    "builds": {
@@ -367805,10 +368072,10 @@
      "value": "0x20",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x20",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -384924,7 +385191,7 @@
    "kind": "code",
    "area": "mod_gaps",
    "retired": false,
-   "description": "Start of a block in pa::ClientProjectile_Shot slot 2 (+0x10, function 0x923810; this=rdi/param_1, position vec3 at this+0x1E0, y at this+0x1E4). mov rax,[global 0x724B398]; rcx=[rax+0x30]; call vfunc +0x220 (returns a query object); then call 0x3876360(rcx=query, rdx=&this[+0x1E0], r8=&float local [rbp+0x110]) -> al = found; if found and local >= this.y(+0x1E4) the update continues, otherwise (not found, or this.y <= local) it calls 0x93BAF0 (end/impact handling). Reads as a ground-height test of the projectile position. Not established: exact meaning of the float, the global's name, thread. Used by Phase Mod (Local Teleportation) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+   "description": "Start of a block in pa::ClientProjectile_Shot slot 2 (+0x10, function 0x923810; this=rdi/param_1, position vec3 at this+0x1E0, y at this+0x1E4). mov rax,[global 0x724B398]; rcx=[rax+0x30]; call vfunc +0x220 (returns a query object); then call 0x3876360(rcx=query, rdx=&this[+0x1E0], r8=&float local [rbp+0x110]) -> al = found; if found and local >= this.y(+0x1E4) the update continues, otherwise (not found, or this.y <= local) it calls 0x93BAF0 (end/impact handling). Reads as a ground-height test of the projectile position. Not established: exact meaning of the float, the global's name, thread. Used by Phase Mod (Local Teleportation) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999 the query object virtual call moved to +0x230 (was +0x220).",
    "credit": {
     "found_by": "mod",
     "unnamed": true
@@ -384950,6 +385217,10 @@
       "add 0xA15",
       "expect 48 8B 05"
      ]
+    },
+    {
+     "pattern": "48 8B 05 ?? ?? ?? ?? 48 8B 48 30 48 8B 01 FF 90 30 02 00 00 4C 8D 85",
+     "ops": []
     }
    ],
    "builds": {
@@ -384978,10 +385249,10 @@
      "value": "0x961055",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x979BBF",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -393455,6 +393726,12 @@
     {
      "pattern": "rtti .?AV?$DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX@$0A@@pa@@",
      "ops": []
+    },
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 45 ?? 40 88 7D ?? 8B C7",
+     "ops": [
+      "rip 2 6"
+     ]
     }
    ],
    "builds": {
@@ -393483,10 +393760,10 @@
      "value": "0x5B0E780",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5B5FC08",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -393775,6 +394052,12 @@
     {
      "pattern": "rtti .?AVScopeAttacherBase@pa@@",
      "ops": []
+    },
+    {
+     "pattern": "8D 35 ?? ?? ?? ?? 4C 89 75 ?? 48 89 7D ?? 66 89 7D ?? 48 89 7D ?? 48 8D 05 ?? ?? ?? ?? 48 89 45 ?? 40 88 7D",
+     "ops": [
+      "rip 2 6"
+     ]
     }
    ],
    "builds": {
@@ -393803,10 +394086,10 @@
      "value": "0x5CD4A00",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x5D16500",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -395590,6 +395873,12 @@
     {
      "pattern": "rtti .?AVServerSkillActorComponent@pa@@",
      "ops": []
+    },
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 48 C7 83 38 02 00 00 01 00 00 00",
+     "ops": [
+      "rip 2 6"
+     ]
     }
    ],
    "builds": {
@@ -395618,10 +395907,10 @@
      "value": "0x6102B20",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x60E5F58",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -398965,6 +399254,20 @@
       "expect 48 8D 1C 76 48 C1 E3 04 48 03 1F 48 89 5C 24 30 48 8D 4B ?? E8 ?? ?? ?? ?? 90 48 8D 4B ??",
       "read u8 29"
      ]
+    },
+    {
+     "pattern": "48 89 5C 24 10 48 89 6C 24 18 48 89 4C 24 08 56 57 41 56 48 83 EC 20 8B F2 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 10 01 00 00 E8 ?? ?? ?? ?? 90 48 8D 8B F0 00 00 00",
+     "ops": [
+      "add 0x11D",
+      "expect E8 ?? ?? ?? ??",
+      "call",
+      "add 0x1AC",
+      "expect E8 ?? ?? ?? ??",
+      "call",
+      "add 0x20",
+      "expect 48 8D 1C 76 48 C1 E3 04 48 03 1F 48 89 5C 24 30 48 8D 4B ?? E8 ?? ?? ?? ?? 90 48 8D 4B ??",
+      "read u8 29"
+     ]
     }
    ],
    "builds": {
@@ -398987,10 +399290,10 @@
      "value": "0x8",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x8",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -399001,7 +399304,7 @@
    "kind": "function",
    "area": "lua_combat_api8",
    "retired": false,
-   "description": "Win64 function entry enqueuing command 0xD (open or close named UI panel). RCX = *([ID 6068] + 0x98) (double-dereferenced UI command queue pointer, checked offline with [rcx + 0x60] == 0 before calling), RDX = panel name string, R8 = auxiliary string, R9B = open flag (1 = open, 0 = close). Called at ID 1501 (UiPanelManager::OpenNamedPanel) + 0xB5 with R9B = 1 and by panel close paths with RDX = \"\", R8 = \"\", R9B = 0. Checked offline by disassembly on 1.0.0.3840 (2026-11-28).",
+   "description": "Win64 function entry enqueuing command 0xD (open or close named UI panel). RCX = *([ID 6068] + 0x98) (double-dereferenced UI command queue pointer, checked offline with [rcx + 0x60] == 0 before calling), RDX = panel name string, R8 = auxiliary string, R9B = open flag (1 = open, 0 = close). Called at ID 1501 (UiPanelManager::OpenNamedPanel) + 0xB5 with R9B = 1 and by panel close paths with RDX = \"\", R8 = \"\", R9B = 0. Checked offline by disassembly on 1.0.0.3840 (2026-11-28). On 1.0.0.3999 EnqueueNamedPanel (0x783620) also reads a 5th stack argument byte ptr [rsp+0x90] (entry_RSP+0x28; nonzero with !open writes command 0x12 instead of 0xD), command nodes grew from 0x20 to 0x28 bytes, and r9b moved to esi, so this ID is changed-meaning (quarantined) on 1.0.0.3999.",
    "credit": {
     "found_by": "cdal"
    },
@@ -399046,7 +399349,7 @@
     "1.0.0.3999": null
    },
    "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": "changed-meaning"
    }
   },
   {
@@ -399195,6 +399498,13 @@
       "add 0x13",
       "expect 84 C0"
      ]
+    },
+    {
+     "pattern": "48 8B 88 90 00 00 00 48 8B 89 38 12 00 00 E8 ?? ?? ?? ?? 84 C0 74 ?? 48 8B 8E 88 06 00 00",
+     "ops": [
+      "add 0x13",
+      "expect 84 C0 74 ?? 48 8B 8E"
+     ]
     }
    ],
    "builds": {
@@ -399217,10 +399527,10 @@
      "value": "0x1002789",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x101EDCA",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -410620,7 +410930,7 @@
    "kind": "code",
    "area": "photo_studio_api9",
    "retired": false,
-   "description": "MidHook site inside LightRenderBuffers synchronous light-packing path before light counts are summed (`mov ebx, dword ptr [rsi+0x30]; mov r13d, dword ptr [rsi+0x40]`). RSI holds LightRenderBuffers*. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850.",
+   "description": "MidHook site inside LightRenderBuffers synchronous light-packing path before light counts are summed (`mov ebx, dword ptr [rsi+0x30]; mov r13d, dword ptr [rsi+0x40]`). RSI holds LightRenderBuffers*. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850. On 1.0.0.3999 at 0x3E89E8D LightRenderBuffers* is in RBX (not RSI) and a third light count at [rbx+0x60] is added to [rbx+0x30] + [rbx+0x40], so this ID is changed-meaning (quarantined) on 1.0.0.3999.",
    "credit": {
     "found_by": "cdal"
    },
@@ -410667,7 +410977,7 @@
     "1.0.0.3999": null
    },
    "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": "changed-meaning"
    }
   },
   {
@@ -410678,7 +410988,7 @@
    "kind": "code",
    "area": "photo_studio_api9",
    "retired": false,
-   "description": "MidHook site inside LightRenderBuffers alternate light-packing path before light counts are summed (`mov ecx, dword ptr [rsi+0x30]; mov edx, dword ptr [rsi+0x40]`). RSI holds LightRenderBuffers*. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850.",
+   "description": "MidHook site inside LightRenderBuffers alternate light-packing path before light counts are summed (`mov ecx, dword ptr [rsi+0x30]; mov edx, dword ptr [rsi+0x40]`). RSI holds LightRenderBuffers*. Checked offline by disassembly on 1.0.0.3840 and 1.0.0.3850. On 1.0.0.3999 at 0x3E884DA LightRenderBuffers* is in RDI (not RSI), [rdi+0x60] is added to [rdi+0x30] + [rdi+0x40], and the array base is [rdi+0xA8] (was +0xB0), so this ID is changed-meaning (quarantined) on 1.0.0.3999.",
    "credit": {
     "found_by": "cdal"
    },
@@ -410725,7 +411035,7 @@
     "1.0.0.3999": null
    },
    "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": "changed-meaning"
    }
   },
   {
@@ -410758,6 +411068,10 @@
     {
      "pattern": "40 56 57 48 83 EC ?? 80 7A 63 00 48 8B FA",
      "ops": []
+    },
+    {
+     "pattern": "40 53 57 48 83 EC ?? 80 7A 63 00 48 8B DA 48 8B F9 0F 84",
+     "ops": []
     }
    ],
    "builds": {
@@ -410780,10 +411094,10 @@
      "value": "0x3E585A0",
      "status": "verified"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "quarantined"
+    "1.0.0.3999": {
+     "value": "0x3E86C10",
+     "status": "resolved"
+    }
    }
   },
   {

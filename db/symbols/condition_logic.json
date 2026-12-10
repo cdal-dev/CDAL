@@ -2079,6 +2079,11 @@
           "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B DA 48 8B 41 68 48 8B 48 40",
           "ops": [],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the entry: EDX kept in EBX, D read from [[RCX+0x68]+0x40]"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B DA 48 8B 41 68 48 8B 48 40 48 8B B9 B0 00 00 00 48 8B 07 48 8B 70 08 48 8D 56 08",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: Actor::IsInCCState entry reading [[[rcx+0x68]+0x40]+0xB0] (resolves on 1.0.0.3850 and 1.0.0.3999)"
         }
       ],
       "game_code": {

@@ -191,6 +191,15 @@
             "read u8 11"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 8B 47 08 48 8B 48 68 48 8B 41 ?? 48 8B B8 E8 00 00 00 66 C7 45 ?? 00 00 C6 45 ?? 00 48 C7 45",
+          "ops": [
+            "add 8",
+            "expect 48 8B 41 ??",
+            "read u8 3"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: loads CharacterControl component from [ActorComponents+0x40] (resolves on 1.0.0.3850 and 1.0.0.3999)"
         }
       ],
       "game_code": {
@@ -626,6 +635,11 @@
             "expect 48 8B C4 48 89 58 08 4C 89 40 18 48"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 8B C4 48 89 58 08 48 89 70 18 48 89 78 20 48 89 50 10 55 41 54 41 55 41 56 41 57 48 8D 68 A9",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: ClientFrameEventModelAttachmentSocket::Process entry"
         }
       ],
       "game_code": {

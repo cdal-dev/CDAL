@@ -265,6 +265,15 @@
             "read u8 3"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): 1.0.0.3840 reads the group key as a u16, converts it and stores the row at +0xA, 0x59 bytes before the failure message"
+        },
+        {
+          "pattern": "str CraftToolInfo의 _craftToolGroupInfo를 읽어들이는데 실패했다.",
+          "ops": [
+            "add -0x72",
+            "expect 66 89 4F ??",
+            "read u8 3"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: Korean error string anchor inside CraftToolInfo::ReadBinary"
         }
       ],
       "game_code": {"signature": 2, "how": "The CraftToolInfo reader stores the converted _craftToolGroupInfo row (mov [rdi+N], cx) before that field's failure message: at +0xC through helper 0x179DA80 on 1.0.0.3732, at +0xA through a u16 read and a lookup on 1.0.0.3840.", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
@@ -663,6 +672,15 @@
             "read u8 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "str MultiChangeInfo의 _needKnowledgeInfo를 읽어들이는데 실패했다.",
+          "ops": [
+            "add 0x37",
+            "expect 66 89 4F ??",
+            "read u8 3"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: Korean error string anchor inside MultiChangeInfo::ReadBinary"
         }
       ],
       "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The word read for _craftToolInfo is stored with mov [rdi+0x26],cx.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

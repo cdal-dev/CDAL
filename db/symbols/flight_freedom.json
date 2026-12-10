@@ -32,7 +32,15 @@
           ],
           "source": "CDAL r5-flight: unique game-image instruction sequence checked offline on seven builds"
         },
-        {"pattern": "41 B0 01 48 8D 95 ?? ?? ?? ?? 48 8B 89 C0 01 00 00 E8 ?? ?? ?? ?? 8B 85 ?? ?? ?? ?? 85 C0", "ops": ["add 0x1E", "expect 74 ?? 89 06"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {"pattern": "41 B0 01 48 8D 95 ?? ?? ?? ?? 48 8B 89 C0 01 00 00 E8 ?? ?? ?? ?? 8B 85 ?? ?? ?? ?? 85 C0", "ops": ["add 0x1E", "expect 74 ?? 89 06"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"},
+        {
+          "pattern": "41 B1 01 45 0F B6 C1 48 8D 95 ?? ?? ?? ?? 48 8B 89 C0 01 00 00 E8 ?? ?? ?? ?? 8B 85 ?? ?? ?? ?? 85 C0 74 ?? 89 06",
+          "ops": [
+            "add 34",
+            "expect 74 ?? 89 06"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: FlightFreedom::BlockedSummonBranch je after [rcx+0x1C0] check"
+        }
       ],
       "game_code": {"signature": 1, "how": "The same summon validator passes its [rbp+0x278] local by address in RDX to the position check, which writes zero or the code registered as eErrNoInvalidPositionForAction. The validator reloads the local into EAX and the short JE immediately after test eax, eax continues on zero, while fall-through copies the error to the validator's output.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     }

@@ -5,7 +5,7 @@
       "name": "UiCommandQueue::EnqueueNamedPanel",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Win64 function entry enqueuing command 0xD (open or close named UI panel). RCX = *([ID 6068] + 0x98) (double-dereferenced UI command queue pointer, checked offline with [rcx + 0x60] == 0 before calling), RDX = panel name string, R8 = auxiliary string, R9B = open flag (1 = open, 0 = close). Called at ID 1501 (UiPanelManager::OpenNamedPanel) + 0xB5 with R9B = 1 and by panel close paths with RDX = \"\", R8 = \"\", R9B = 0. Checked offline by disassembly on 1.0.0.3840 (2026-11-28).",
+      "description": "Win64 function entry enqueuing command 0xD (open or close named UI panel). RCX = *([ID 6068] + 0x98) (double-dereferenced UI command queue pointer, checked offline with [rcx + 0x60] == 0 before calling), RDX = panel name string, R8 = auxiliary string, R9B = open flag (1 = open, 0 = close). Called at ID 1501 (UiPanelManager::OpenNamedPanel) + 0xB5 with R9B = 1 and by panel close paths with RDX = \"\", R8 = \"\", R9B = 0. Checked offline by disassembly on 1.0.0.3840 (2026-11-28). On 1.0.0.3999 EnqueueNamedPanel (0x783620) also reads a 5th stack argument byte ptr [rsp+0x90] (entry_RSP+0x28; nonzero with !open writes command 0x12 instead of 0xD), command nodes grew from 0x20 to 0x28 bytes, and r9b moved to esi, so this ID is changed-meaning (quarantined) on 1.0.0.3999.",
       "seen_in": "1.0.0.3840",
       "signatures": [
         {
@@ -97,6 +97,14 @@
             "expect 84 C0"
           ],
           "source": "Found from the game's code alone in the WorldMap fast-travel handler (caller of ID 3450 Travel::StartMapTravel) on 1.0.0.3840."
+        },
+        {
+          "pattern": "48 8B 88 90 00 00 00 48 8B 89 38 12 00 00 E8 ?? ?? ?? ?? 84 C0 74 ?? 48 8B 8E 88 06 00 00",
+          "ops": [
+            "add 0x13",
+            "expect 84 C0 74 ?? 48 8B 8E"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: je after Travel::StartMapTravel before [rsi+0x688]"
         }
       ],
       "game_code": {

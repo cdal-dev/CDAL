@@ -227,6 +227,15 @@
             "read u8 4"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 4C 8B ?? 4C 8B ?? 48 C7 01 FF FF FF FF 0F B7 02 66 89 41 ??",
+          "ops": [
+            "add 47",
+            "expect 66 89 41 ??",
+            "read u8 3"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: inside TrItemValue::Construct (145) with sub rsp, 0x80"
         }
       ],
       "game_code": {

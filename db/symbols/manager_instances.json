@@ -2293,7 +2293,7 @@
       "name": "PartPrefabDyeTexturePalleteInfoManager::sInstance",
       "kind": "data",
       "found_by": "cdal",
-      "description": "Dereference the qword cell once for the borrowed pa::PartPrefabDyeTexturePalleteInfoManager*. The publisher receives the instance in RCX. The next slot clears the same cell. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3840 the manager's vtable has 13 slots instead of 14 (the last one is gone, PF-074); slot 2 still stores RCX into this global and slot 3 clears it, and a second signature from a caller that loads the global for the table lookup gives the same address. The definition-table layout changed with it: the u32 row count is at +0x20, the entry array at +0x18, and each entry is 0x30 bytes with the row pointer at entry +0x20. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "Dereference the qword cell once for the borrowed pa::PartPrefabDyeTexturePalleteInfoManager*. The publisher receives the instance in RCX. The next slot clears the same cell. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3840 the manager's vtable has 13 slots instead of 14 (the last one is gone, PF-074); slot 2 still stores RCX into this global and slot 3 clears it, and a second signature from a caller that loads the global for the table lookup gives the same address. The definition-table layout changed with it: the u32 row count is at +0x20, the entry array at +0x18, and each entry is 0x30 bytes with the row pointer at entry +0x20. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 count (+0x20), 0x30-byte entry array (+0x18), and row ptr (entry +0x20) stay unchanged while keyed hash fields shifted +0x10 to +0x58/+0x5C/+0x68/+0x70.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -2320,6 +2320,13 @@
             "rip 2 6"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): a caller that loads the manager global before the table lookup"
+        },
+        {
+          "pattern": "8B 0D ?? ?? ?? ?? 48 83 C1 58 48 8D 50 18",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: PartPrefabDyeTexturePalleteInfoManager lookup load with +0x58/+0x5C/+0x68/+0x70 hash fields"
         }
       ],
       "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of pa::PartPrefabDyeTexturePalleteInfoManager is 'mov [rip+disp], rcx; ret' storing this into the global; slot 3 writes 0 to the same cell, on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -3191,7 +3198,7 @@
       "name": "CategoryInfoManager::sInstance",
       "kind": "data",
       "found_by": "cdal",
-      "description": "data, address of a writable 8-byte pointer cell. One dereference yields pa::CategoryInfoManager* or null. Primary slot 2 stores RCX (this) and slot 3 clears the cell. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3840 the manager's vtable has 13 slots instead of 14 (the last one is gone, PF-074); slot 2 still stores RCX into this global and slot 3 clears it, and a second signature from a caller that loads the global for the table lookup gives the same address. The definition-table layout changed with it: the u32 row count is at +0x20, the entry array at +0x18, and each entry is 0x30 bytes with the row pointer at entry +0x20. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "data, address of a writable 8-byte pointer cell. One dereference yields pa::CategoryInfoManager* or null. Primary slot 2 stores RCX (this) and slot 3 clears the cell. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3840 the manager's vtable has 13 slots instead of 14 (the last one is gone, PF-074); slot 2 still stores RCX into this global and slot 3 clears it, and a second signature from a caller that loads the global for the table lookup gives the same address. The definition-table layout changed with it: the u32 row count is at +0x20, the entry array at +0x18, and each entry is 0x30 bytes with the row pointer at entry +0x20. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 count (+0x20), 0x30-byte entry array (+0x18), and row ptr (entry +0x20) stay unchanged while keyed hash fields shifted +0x10 to +0x58/+0x5C/+0x68/+0x70.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -3220,6 +3227,13 @@
             "rip 2 6"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): a caller that loads the manager global before the table lookup"
+        },
+        {
+          "pattern": "8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 66 3B 79 0E 75 ?? 66 3B 79 0C 0F 84",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: CategoryInfoManager lookup load"
         }
       ],
       "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 2 of CategoryInfoManager is `mov [rip+d], rcx` (stores this into a global) and slot 3 is `mov qword [same rip target], 0`; the global is the sInstance cell.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

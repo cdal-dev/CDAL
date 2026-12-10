@@ -164,7 +164,7 @@
       "name": "GimmickEventHandlerData_AutoPickUpItemToTarget::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Uses the Execute ABI above. Obtains the target’s gimmick component through [[R9+0x68]+0x30], then calls its virtual +0x578 with RCX=component, RDX=result, R8=event record, R9=handler. The server implementation resolves two configured participants using handler selectors at +0x78 and +0x58, together with event dwords +0x14 and +0x24. Qualification: entry exposes the resolved dispatch target, not both final pickup participants; those are resolved downstream. Not established: thread, participant lifetime, safe external invocation, complete selector semantics, or proof that zero status means an item transferred. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3840 the gimmick component's virtual is at +0x588 (was +0x578; the vtable grew); the component is still [[R9+0x68]+0x30] and the arguments are the same. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "Uses the Execute ABI above. Obtains the target’s gimmick component through [[R9+0x68]+0x30], then calls its virtual +0x578 with RCX=component, RDX=result, R8=event record, R9=handler. The server implementation resolves two configured participants using handler selectors at +0x78 and +0x58, together with event dwords +0x14 and +0x24. Qualification: entry exposes the resolved dispatch target, not both final pickup participants; those are resolved downstream. Not established: thread, participant lifetime, safe external invocation, complete selector semantics, or proof that zero status means an item transferred. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3840 the gimmick component's virtual is at +0x588 (was +0x578; the vtable grew); the component is still [[R9+0x68]+0x30] and the arguments are the same. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 the gimmick component's virtual call moved to +0x5A8 (was +0x588).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -182,6 +182,11 @@
             "expect 40 53 48 83 EC ?? 49 8B 41 68 48 8B"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "40 53 48 83 EC 20 49 8B 41 68 48 8B DA 4C 8B 44 24 50 4C 8B C9 4C 8B 50 30 49 8B CA 49 8B 02 FF 90 A8 05 00 00",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: GimmickEventHandlerData_AutoPickUpItemToTarget::Execute entry calling vfunc +0x5A8"
         }
       ],
       "game_code": {

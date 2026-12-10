@@ -506,7 +506,7 @@
       "id": 143,
       "name": "Weather::GetDustIntensity",
       "kind": "function",
-      "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live weather state, returns float in xmm0; no other or stack arguments. Reads climate through [[state+0x60]+0x18] on 2976 or +0x20 later. Base dust is max(0,min(60, climate+0x138 plus climate+0x1A4 on 2976 or +0x1AC later)), using float fields. When state+0x31 is zero, returns the maximum of that and climate+0x158 times state+0x4001E8 on 2976, or climate+0x15C times state+0x100218 later. The final result is therefore not universally clamped to 60. Null branches select low addresses and still dereference them: not null-safe. This getter does not request weather changes. Used by Crimson Weather, XeTrinityz/Trinity (byte pattern; from CDAL's research records, commit 05b82969).",
+      "description": "Checked by offline disassembly on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game verification. rcx = live weather state, returns float in xmm0; no other or stack arguments. Reads climate through [[state+0x60]+0x18] on 2976 or +0x20 later. Base dust is max(0,min(60, climate+0x138 plus climate+0x1A4 on 2976 or +0x1AC later)), using float fields. When state+0x31 is zero, returns the maximum of that and climate+0x158 times state+0x4001E8 on 2976, or climate+0x15C times state+0x100218 later. The final result is therefore not universally clamped to 60. Null branches select low addresses and still dereference them: not null-safe. This getter does not request weather changes. Used by Crimson Weather, XeTrinityz/Trinity (byte pattern; from CDAL's research records, commit 05b82969). On 1.0.0.3999 state+0x60 moved to state+0x38, state+0x31 moved to [state+0x30]+0x29, and state+0x100218 moved to state+0x1001F0 (climate offsets +0x20, +0x138, +0x1AC, +0x15C and clamp [0, 60.0f] unchanged).",
       "seen_in": "2.03.02",
       "signatures": [
         {
@@ -524,6 +524,11 @@
             "expect 48 8B 41 60"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 8B 41 38 41 B8 48 00 00 00 48 85 C0 41 B9 60 01 00 00 48 8D 50 20 B8 D4 01 00 00 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 AC 01 00 00 48 0F 44 D0 49 8D 80 38 01 00 00",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: Weather::GetDustIntensity entry with climate pointer at [state+0x38]"
         }
       ],
       "prototype": {

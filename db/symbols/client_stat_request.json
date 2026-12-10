@@ -32,6 +32,15 @@
             "expect E9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 8B 47 20 8B 48 60 89 8D ?? ?? ?? ?? 48 8D 85 ?? ?? ?? ?? 48 89 44 24 20 4C 8D 4D ?? 4C 8D 85 ?? ?? ?? ?? 48 8B CB E8 ?? ?? ?? ?? B8 01 00 00 00 83 E0 FE",
+          "ops": [
+            "add 39",
+            "expect E8 ?? ?? ?? ??",
+            "call"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: caller in NormalMovementMethod slot 1 -> SendVaryStatByAccInput thunk (resolves on 1.0.0.3850 and 1.0.0.3999)"
         }
       ],
       "game_code": {"signature": 1, "how": "On both builds, pa::NormalMovementMethod slot 1 calls a helper that multiplies a 64-bit input by 1000 and passes its address as the fifth argument, with the actor in RCX and the actor and external stat key pointers in R8 and R9. Its call lands at the reported entry thunk, whose builder homes EDX without using it as input, serializes the fields in 4/4/8-byte order for opcode 0x8EC registered to pa::TrocTrVaryStatByAccInputReq, and skips sending for routing byte 0xFF or a zero byte at framework+0x112.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

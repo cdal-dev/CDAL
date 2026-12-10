@@ -294,6 +294,14 @@
           "pattern": "rtti .?AVClientSubLevelActorComponent@pa@@",
           "ops": [],
           "source": "d11-skillmap: unique recipe and native disassembly checked on five authorized images; docs/research/SKILL_PROGRESSION.md. Offline mapping only."
+        },
+        {
+          "pattern": "48 C7 47 40 00 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 07 EB",
+          "ops": [
+            "add 0x9",
+            "rip 2 6"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: constructor vtable store without RTTI (resolves on 1.0.0.3850 and 1.0.0.3999)"
         }
       ],
       "game_code": {

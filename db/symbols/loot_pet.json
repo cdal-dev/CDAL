@@ -51,6 +51,20 @@
         {
           "pattern": "rtti .?AVInteractionInfoManager@pa@@",
           "source": "g2-loot: unique primary RTTI type and vtable checked in each of the seven game images; bsx/lua/recipes/r2-loot.md."
+        },
+        {
+          "pattern": "48 8B 13 48 8B CF E8 ?? ?? ?? ?? EB 03 49 8B C7 4C 89 7D ?? 48 85 C0 74 04 48 89 45 ?? 48 8B 7B 08 48 8B 8F 88 00 00 00",
+          "ops": [
+            "add 6",
+            "expect E8 ?? ?? ?? ??",
+            "call",
+            "expect E9 ?? ?? ?? ??",
+            "call",
+            "add 19",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: InteractionInfoManager constructor vtable store without RTTI (resolves on 1.0.0.3850 and 1.0.0.3999)"
         }
       ],
       "game_code": {"signature": 0, "how": "On both builds, the pointer immediately before the first virtual entry names a signature-1 MSVC Complete Object Locator with subobject offset zero and the type descriptor .?AVInteractionInfoManager@pa@@. The primary table starts at slot 0 and has 14 consecutive entries pointing into executable sections on each build.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

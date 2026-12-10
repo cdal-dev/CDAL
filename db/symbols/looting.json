@@ -257,6 +257,11 @@
           "pattern": "48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 4C 8B EA 49 8B 78 18",
           "ops": [],
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
+        },
+        {
+          "pattern": "48 89 5C 24 08 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 49 8B 78 18 48 89 7D ?? 8B 4F 03",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: TrocTrInteractionRewardOnceTimer::Execute entry (resolves on 1.0.0.3850 and 1.0.0.3999)"
         }
       ],
       "game_code": {
@@ -526,7 +531,7 @@
       "name": "GimmickEventHandlerData_SetAdditionalCollectDropRate::StoreRate",
       "kind": "code",
       "found_by": "cdal",
-      "description": "The `mov qword ptr [rbx+0x1A0], rax` (48 89 83 A0 01 00 00) inside GimmickEventHandlerData_SetAdditionalCollectDropRate::Execute (ID 3556) that stores the new rate. RBX is the gimmick component, RAX the rate just loaded from handler+0x58, RDI the handler; the lock is held. Same bytes on 1.0.0.3576 and 1.0.0.3663. The rate's units and range, other writers and the calling thread are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the store is mov [rbx+0x1A8], rax (was +0x1A0). BSX's hook checks these bytes before it installs and finds 48 89 83 A0 01 00 00 there, so its collect drop rate stays off on this build until BSX learns the new offset. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "The `mov qword ptr [rbx+0x1A0], rax` (48 89 83 A0 01 00 00) inside GimmickEventHandlerData_SetAdditionalCollectDropRate::Execute (ID 3556) that stores the new rate. RBX is the gimmick component, RAX the rate just loaded from handler+0x58, RDI the handler; the lock is held. Same bytes on 1.0.0.3576 and 1.0.0.3663. The rate's units and range, other writers and the calling thread are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3840 the store is mov [rbx+0x1A8], rax (was +0x1A0). BSX's hook checks these bytes before it installs and finds 48 89 83 A0 01 00 00 there, so its collect drop rate stays off on this build until BSX learns the new offset. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 the store is mov qword ptr [rbx+0x1C0], rax (was +0x1A8).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -546,6 +551,11 @@
           "pattern": "48 89 83 A8 01 00 00 48 8B 5C 24 ?? 48 8B 03 33 D2",
           "ops": [],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the store of the configured rate into the component"
+        },
+        {
+          "pattern": "48 89 83 C0 01 00 00 48 8B 5C 24 ?? 48 8B 03 33 D2",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: mov [rbx+0x1C0], rax inside GimmickEventHandlerData_SetAdditionalCollectDropRate::Execute"
         }
       ],
       "game_code": {

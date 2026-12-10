@@ -563,6 +563,13 @@
         {
           "pattern": "rtti .?AVClientInventoryActorComponent@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
+        },
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 BF FF FF 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: constructor vtable store without RTTI (resolves on 1.0.0.3850 and 1.0.0.3999)"
         }
       ],
       "game_code": {
@@ -650,6 +657,14 @@
         {
           "pattern": "rtti .?AVItemInfoManager@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
+        },
+        {
+          "pattern": "48 89 5C 24 10 48 89 6C 24 18 48 89 4C 24 08 56 57 41 56 48 83 EC 20 8B F2 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 10 01 00 00 E8 ?? ?? ?? ?? 90 48 8D 8B F0 00 00 00",
+          "ops": [
+            "add 28",
+            "rip 3 7"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: destructor vtable store without RTTI (slot 2 writes ItemInfoManager::sInstance 92)"
         }
       ],
       "game_code": {
@@ -2991,6 +3006,17 @@
             "expect 40 53 48 83 EC 20 48 8B 89 A0 00 00 00 48 89 D3 48 8D 54 24 ??"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 07 48 89 9F F8 01 00 00 48 89 9F 00 02 00 00",
+          "ops": [
+            "rip 2 6",
+            "ptr 0x140",
+            "expect E9",
+            "rip 1 5",
+            "expect 40 53 48 83 EC 20 48 8B 89 A0 00 00 00 48 89 D3 48 8D 54 24 ??"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: constructor vtable store -> slot 40 (+0x140) E9 thunk without RTTI (resolves on 1.0.0.3850 and 1.0.0.3999)"
         }
       ],
       "game_code": {
@@ -3116,6 +3142,19 @@
             "read u32 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 07 48 89 9F F8 01 00 00 48 89 9F 00 02 00 00",
+          "ops": [
+            "rip 2 6",
+            "ptr 0x140",
+            "expect E9",
+            "rip 1 5",
+            "add 0x6",
+            "expect 48 8B 89 ?? ?? ?? ??",
+            "read u32 3"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: InsertSlot (187) storage offset without RTTI (resolves 0xA0 on 1.0.0.3850 and 1.0.0.3999)"
         }
       ],
       "game_code": {

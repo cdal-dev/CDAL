@@ -4717,7 +4717,7 @@
       "id": 2245,
       "name": "Weather::Compose",
       "kind": "function",
-      "description": "The weather compositor called from the weather update function that contains ID 2258 Weather::Update_AfterPrologue. RCX is the weather manager; when its manual-weather byte at +0x31 is clear, it forms a world position from the context at +0x100, gathers the applicable weather layers and blends them with per-entry float weights into a temporary reflected state, then applies the result through virtual slot 44 (+0x160) of the result object at +0x60. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by two independent runs that agree (2026-11-19). Address-only: no prototype, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3663 and 1.0.0.3732. No in-game validation.",
+      "description": "The weather compositor called from the weather update function that contains ID 2258 Weather::Update_AfterPrologue. RCX is the weather manager; when its manual-weather byte at +0x31 is clear, it forms a world position from the context at +0x100, gathers the applicable weather layers and blends them with per-entry float weights into a temporary reflected state, then applies the result through virtual slot 44 (+0x160) of the result object at +0x60. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by two independent runs that agree (2026-11-19). Address-only: no prototype, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576, 1.0.0.3663 and 1.0.0.3732. No in-game validation. On 1.0.0.3999 manual-weather moved to [state+0x30]+0x29 (was +0x31), world-position context moved to +0xD8 (was +0x100), and result offsets moved to +0x58/+0x60 (was +0x80/+0x88).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
@@ -4742,6 +4742,11 @@
             "add -0x40"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 8B C4 C5 FA 11 48 10 48 89 48 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 38 FF FF FF",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: Weather::Compose entry (resolves on 1.0.0.3850 and 1.0.0.3999)"
         }
       ],
       "game_code": {
@@ -70283,7 +70288,7 @@
       "id": 5931,
       "name": "pa::ClientProjectile_Shot::Slot2_GroundHeightQuery",
       "kind": "code",
-      "description": "Start of a block in pa::ClientProjectile_Shot slot 2 (+0x10, function 0x923810; this=rdi/param_1, position vec3 at this+0x1E0, y at this+0x1E4). mov rax,[global 0x724B398]; rcx=[rax+0x30]; call vfunc +0x220 (returns a query object); then call 0x3876360(rcx=query, rdx=&this[+0x1E0], r8=&float local [rbp+0x110]) -> al = found; if found and local >= this.y(+0x1E4) the update continues, otherwise (not found, or this.y <= local) it calls 0x93BAF0 (end/impact handling). Reads as a ground-height test of the projectile position. Not established: exact meaning of the float, the global's name, thread. Used by Phase Mod (Local Teleportation) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "Start of a block in pa::ClientProjectile_Shot slot 2 (+0x10, function 0x923810; this=rdi/param_1, position vec3 at this+0x1E0, y at this+0x1E4). mov rax,[global 0x724B398]; rcx=[rax+0x30]; call vfunc +0x220 (returns a query object); then call 0x3876360(rcx=query, rdx=&this[+0x1E0], r8=&float local [rbp+0x110]) -> al = found; if found and local >= this.y(+0x1E4) the update continues, otherwise (not found, or this.y <= local) it calls 0x93BAF0 (end/impact handling). Reads as a ground-height test of the projectile position. Not established: exact meaning of the float, the global's name, thread. Used by Phase Mod (Local Teleportation) (the mod finds it with a byte pattern in its files, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999 the query object virtual call moved to +0x230 (was +0x220).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
@@ -70294,6 +70299,11 @@
             "expect 48 8B 05"
           ],
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
+        },
+        {
+          "pattern": "48 8B 05 ?? ?? ?? ?? 48 8B 48 30 48 8B 01 FF 90 30 02 00 00 4C 8D 85",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: ClientProjectile_Shot slot 2 ground-height query with vfunc +0x230"
         }
       ],
       "game_code": {
@@ -74213,6 +74223,13 @@
         {
           "pattern": "rtti .?AV?$DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX@$0A@@pa@@",
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
+        },
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 45 ?? 40 88 7D ?? 8B C7",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: vtable store without RTTI (resolves on 1.0.0.3850 and 1.0.0.3999)"
         }
       ],
       "game_code": {
@@ -74343,6 +74360,13 @@
         {
           "pattern": "rtti .?AVScopeAttacherBase@pa@@",
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
+        },
+        {
+          "pattern": "8D 35 ?? ?? ?? ?? 4C 89 75 ?? 48 89 7D ?? 66 89 7D ?? 48 89 7D ?? 48 8D 05 ?? ?? ?? ?? 48 89 45 ?? 40 88 7D",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: vtable store without RTTI (resolves on 1.0.0.3850 and 1.0.0.3999)"
         }
       ],
       "game_code": {
@@ -75198,6 +75222,13 @@
         {
           "pattern": "rtti .?AVServerSkillActorComponent@pa@@",
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
+        },
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 48 C7 83 38 02 00 00 01 00 00 00",
+          "ops": [
+            "rip 2 6"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: constructor vtable store without RTTI (resolves on 1.0.0.3850 and 1.0.0.3999)"
         }
       ],
       "game_code": {

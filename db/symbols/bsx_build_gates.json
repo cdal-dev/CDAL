@@ -856,7 +856,16 @@
           ],
           "source": "Codex report-only research checked by maintainer review, 2026-11-13: unique once in 1.0.0.3576 and 1.0.0.3663 (LoadingManager::Finish prologue; the progress store mov byte [rdi+disp32],imm8 at +0x24: 3576 RVA 0x859754, 3663 RVA 0x8865E4)."
         },
-        {"pattern": "C6 87 4C 02 00 00 ?? 83 BF 38 01 00 00 00 76 ?? 48 8D 54 24 ?? 48 8D 8F 30 01 00 00", "ops": ["read u8 6"], "source": "CDAL, from the game's code alone on 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {"pattern": "C6 87 4C 02 00 00 ?? 83 BF 38 01 00 00 00 76 ?? 48 8D 54 24 ?? 48 8D 8F 30 01 00 00", "ops": ["read u8 6"], "source": "CDAL, from the game's code alone on 1.0.0.3732 (game-code proof 2026-11-20)"},
+        {
+          "pattern": "48 89 5C 24 18 48 89 6C 24 20 88 54 24 10 56 57 41 56 48 83 EC 50 0F B6 EA 48 8B D9 48 8D 4C 24 70 FF 15 ?? ?? ?? ?? C6 83 ?? ?? ?? ?? ??",
+          "ops": [
+            "add 39",
+            "expect C6 83 ?? ?? ?? ?? ??",
+            "read u8 6"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: terminal progress store inside LoadingManager::Finish (245)"
+        }
       ],
       "game_code": {"signature": 1, "how": "Finish stores 0x19 into the progress byte [RDI+0x24C] at 0x8865E4/0x886D04. The update state machine writes the same final value to [R13+0x24C] at 0x883070/0x883790 before dispatching completion.", "checked_builds": ["1.0.0.3732"], "agreed_runs": 2}
     },
@@ -865,7 +874,7 @@
       "name": "LoadingManager::ActorManager",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Byte offset of the loading actor-manager pointer in LoadingManager. Update loads it into RAX from RCX and reads the local actor at that object's +0x50: [[manager+offset]+0x50]. 0xB8 on builds up to 1.0.0.3576, 0x1A8 on 1.0.0.3663 (3576 RVA 0x855C8E, 3663 RVA 0x8825EE). BSX completion compares the field-entry actor with this local actor. Values for builds before 3663 are the constant BSX used before this ID existed, covered by the fixed-contract comparisons in docs/research/BUILD_EVIDENCE.md. Offline evidence only. On 1.0.0.3840 the offset is still 0x1A8: Update loads [rcx+0x1A8] into RAX and the local actor from [rax+0x50], now into R12 (was RSI). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "Byte offset of the loading actor-manager pointer in LoadingManager. Update loads it into RAX from RCX and reads the local actor at that object's +0x50: [[manager+offset]+0x50]. 0xB8 on builds up to 1.0.0.3576, 0x1A8 on 1.0.0.3663 (3576 RVA 0x855C8E, 3663 RVA 0x8825EE). BSX completion compares the field-entry actor with this local actor. Values for builds before 3663 are the constant BSX used before this ID existed, covered by the fixed-contract comparisons in docs/research/BUILD_EVIDENCE.md. Offline evidence only. On 1.0.0.3840 the offset is still 0x1A8: Update loads [rcx+0x1A8] into RAX and the local actor from [rax+0x50], now into R12 (was RSI). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 the loading actor-manager offset is 0x1B0 (+8 from 1.0.0.3850).",
       "seen_in": [
         "BSX"
       ],

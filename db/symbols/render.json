@@ -164,7 +164,7 @@
       "name": "PlayerCameraComponent::AfterApply",
       "kind": "code",
       "found_by": "cdal",
-      "description": "NOP immediately after the active camera output-application call. RDI is PlayerCameraComponent; script pointer at RDI + PlayerCameraComponent::Script (ID 777: 0x340 up to 1.0.0.3576, 0x370 on 1.0.0.3663). Target actor/reference-valid byte are [RBP-8]/[RBP] on 2976, [RSP+0x58]/[RSP+0x60] on 3392/3424. Require validity, actor guards +0xC2 and +0xCF nonzero, and controlled-actor identity. Checked on all three builds. An output update is not proof of a displayed frame.",
+      "description": "NOP immediately after the active camera output-application call. RDI is PlayerCameraComponent; script pointer at RDI + PlayerCameraComponent::Script (ID 777: 0x340 up to 1.0.0.3576, 0x370 on 1.0.0.3663). Target actor/reference-valid byte are [RBP-8]/[RBP] on 2976, [RSP+0x58]/[RSP+0x60] on 3392/3424. Require validity, actor guards +0xC2 and +0xCF nonzero, and controlled-actor identity. Checked on all three builds. An output update is not proof of a displayed frame. On 1.0.0.3999 the post-call instruction at 0xE0C8AA stores r13 (4C 89 6C 24 50) instead of r14 (4C 89 74 24 50), while rdi+0x370, [rsp+0x58]/[rsp+0x60], and +0xC2/+0xCF stay intact.",
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
@@ -181,7 +181,14 @@
           ],
           "source": "CDAL BSX completion research: checked on the 2976 and 3392 exes and installed 3424 exe; offline disassembly, not in-game validation"
         },
-        {"pattern": "C4 C1 78 28 CC 48 8B CF E8 ?? ?? ?? ?? 90 4C 89 74 24 ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ??", "ops": ["add 0xD"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {"pattern": "C4 C1 78 28 CC 48 8B CF E8 ?? ?? ?? ?? 90 4C 89 74 24 ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ??", "ops": ["add 0xD"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"},
+        {
+          "pattern": "C4 C1 78 28 CC 48 8B CF E8 ?? ?? ?? ?? 90 4C 89 ?? 24 ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 4C 8D 9C 24",
+          "ops": [
+            "add 0xD"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: post-call instruction inside PlayerCameraComponent::Update (0xE0C8AA stores r13 4C 89 6C 24 50 instead of r14)"
+        }
       ],
       "game_code": {"signature": 2, "how": "The createPlayerCameraComponentScript path stores its script at RDI+0x370 and uses the actor reference at [RSP+0x58] after checking [RSP+0x60] and the actor’s +0xC2 and +0xCF bytes. The single-byte NOP follows the final camera-output call with the component still in RDI and the target reference still live, and consumers must check controlled-actor identity separately.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     },

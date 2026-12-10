@@ -414,6 +414,17 @@
             "read u8 10"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3840 (PF-074 fix, 2026-11-28): ItemInfoManager slot 10 (+0x50) entry-array load in the 2.06 0x30-byte entry sweep; moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
+        },
+        {
+          "pattern": "48 89 5C 24 10 48 89 6C 24 18 48 89 4C 24 08 56 57 41 56 48 83 EC 20 8B F2 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 10 01 00 00 E8 ?? ?? ?? ?? 90 48 8D 8B F0 00 00 00",
+          "ops": [
+            "add 28",
+            "rip 3 7",
+            "ptr 0x50",
+            "find_in_func 48 8D 0C 7F 48 03 C9 48 8B 46 ?? 4C 8D 0C C8 49 83 79 ?? 00",
+            "read u8 10"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: ItemInfoManager (93) slot 10 (+0x50) entry-array load without RTTI (0.8+ find_in_func)"
         }
       ],
       "game_code": {"signature": 0, "how": "ItemInfo::GetByRow (95), reached from its caller that builds the item text (95's first signature): on 2.05 it bounds the u16 ordinal by the u32 at manager+0x28, loads the entry array from manager+0x20, scales the ordinal by 3 and 8 (0x18-byte entries) and tests the row pointer at entry+0x08. The same inlined shape reads the other 120 definition tables on 1.0.0.3732, StatusInfo (291) included.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -443,6 +454,17 @@
             "read u8 18"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3840 (PF-074 fix, 2026-11-28): ItemInfoManager slot 10 (+0x50) row-pointer test in the 2.06 0x30-byte entry sweep; moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
+        },
+        {
+          "pattern": "48 89 5C 24 10 48 89 6C 24 18 48 89 4C 24 08 56 57 41 56 48 83 EC 20 8B F2 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 10 01 00 00 E8 ?? ?? ?? ?? 90 48 8D 8B F0 00 00 00",
+          "ops": [
+            "add 28",
+            "rip 3 7",
+            "ptr 0x50",
+            "find_in_func 48 8D 0C 7F 48 03 C9 48 8B 46 ?? 4C 8D 0C C8 49 83 79 ?? 00",
+            "read u8 18"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: ItemInfoManager (93) slot 10 (+0x50) row-pointer test without RTTI (0.8+ find_in_func)"
         }
       ],
       "game_code": {"signature": 0, "how": "ItemInfo::GetByRow (95), reached from its caller that builds the item text (95's first signature): on 2.05 it bounds the u16 ordinal by the u32 at manager+0x28, loads the entry array from manager+0x20, scales the ordinal by 3 and 8 (0x18-byte entries) and tests the row pointer at entry+0x08. The same inlined shape reads the other 120 definition tables on 1.0.0.3732, StatusInfo (291) included.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -469,6 +491,21 @@
             "read u8 29"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3840 (PF-074 fix, 2026-11-28): ItemInfoManager slot 0 -> ~DefinitionTable -> Vector<DefinitionEntry>::Destroy loop freeing entry+0x08 StringStorage in 0x30-byte entries"
+        },
+        {
+          "pattern": "48 89 5C 24 10 48 89 6C 24 18 48 89 4C 24 08 56 57 41 56 48 83 EC 20 8B F2 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 10 01 00 00 E8 ?? ?? ?? ?? 90 48 8D 8B F0 00 00 00",
+          "ops": [
+            "add 0x11D",
+            "expect E8 ?? ?? ?? ??",
+            "call",
+            "add 0x1AC",
+            "expect E8 ?? ?? ?? ??",
+            "call",
+            "add 0x20",
+            "expect 48 8D 1C 76 48 C1 E3 04 48 03 1F 48 89 5C 24 30 48 8D 4B ?? E8 ?? ?? ?? ?? 90 48 8D 4B ??",
+            "read u8 29"
+          ],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: ItemInfoManager (93) dtor -> ~DefinitionTable -> Vector<DefinitionEntry>::Destroy without RTTI"
         }
       ],
       "game_code": {

@@ -299,6 +299,11 @@
             "add -0x1A6"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 90 48 81 EC 80 01 00 00 49 8B F8 48 8B DA 48 8B F1 45 33 FF 4D 8B 70 18 41 0F B7 4E 03 41 0F B7 40 10 48 83 E8 05 48 3B C1 0F 85 ?? ?? ?? ?? 45 38 78 38 75 ?? B8 C1 7F 00 00 66 3B C1 0F 82 ?? ?? ?? ?? 44 38 7E 21 74 08 44 89 3A E9 ?? ?? ?? ?? 44 89 BD C0 00 00 00 48 8D 4D 00 E8",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: TrocTrCallVehicleMercenaryAck::Receive entry (resolves on 1.0.0.3850 and 1.0.0.3999)"
         }
       ],
       "game_code": {

@@ -1300,7 +1300,7 @@
       "id": 1277,
       "name": "Appearance::VisualEquipSlotSearch",
       "kind": "code",
-      "description": "Start of the existing visual-equipment slot search in Appearance::SetVisualEquipItem (ID 822), checked offline on 2976/3392/3424/3446/3460/3462/3479. The 7-byte lea rsi,[r13+0x1F8] on 2976 and lea rsi,[r13+0x208] on later builds takes the address of the component's list. R13 is the appearance component and R15W is the selected 16-bit slot-like key. The next instructions read the list count from [RSI+8], the data pointer from [RSI], and search 0x18-byte records by the word at each record's start. A mid hook here sees the component and key before the lea executes; patching it changes which list the native search uses. The exact meaning of the slot-like key, component ownership and calling context are not established; no in-game validation.",
+      "description": "Start of the existing visual-equipment slot search in Appearance::SetVisualEquipItem (ID 822), checked offline on 2976/3392/3424/3446/3460/3462/3479. The 7-byte lea rsi,[r13+0x1F8] on 2976 and lea rsi,[r13+0x208] on later builds takes the address of the component's list. R13 is the appearance component and R15W is the selected 16-bit slot-like key. The next instructions read the list count from [RSI+8], the data pointer from [RSI], and search 0x18-byte records by the word at each record's start. A mid hook here sees the component and key before the lea executes; patching it changes which list the native search uses. The exact meaning of the slot-like key, component ownership and calling context are not established; no in-game validation. On 1.0.0.3999 the instruction is lea r14, [r13+0x208] (RSI -> R14; next reads [r14+8] and [r14]).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -1319,6 +1319,11 @@
             "find_in_func 49 8D B5 08 02 00 00 44 8B 46 08"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "4D 8D B5 08 02 00 00 45 8B 46 08 8B D7 45 85 C0 74 ?? 4D 8B 0E",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: lea r14, [r13+0x208] inside Appearance::SetVisualEquipItem (RSI -> R14)"
         }
       ],
       "game_code": {

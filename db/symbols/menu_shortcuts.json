@@ -4,7 +4,7 @@
       "id": 1501,
       "name": "UiPanelManager::OpenNamedPanel",
       "kind": "function",
-      "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation of this mapping. This named-panel function receives RCX as the UI manager, RDX as a panel-name pointer and R8 as an additional pointer on the checked ChallengeMenuPanel2 call path. Its entry starts with mov [rsp+8],rbx. A 2976 collector recorded Quick Menu Hotkeys 1.11.0 hooking this exact entry; its installer and shortcut action use the same dynamically selected target. Corresponding later entries are identified by matching function structure and multiple native panel-name callers, not by a live mod run on those builds. The full result, extra arguments, receiver lifetime, panel-close behavior and calling thread are not established, so no callable prototype is published. Do not infer permission to open storage, fabricate events or bypass native eligibility. See bsx/lua/recipes/r1-interact.md. Used by Quick Menu Hotkeys (byte pattern; from CDAL's research records, commit 7c6bdc01).",
+      "description": "Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation of this mapping. This named-panel function receives RCX as the UI manager, RDX as a panel-name pointer and R8 as an additional pointer on the checked ChallengeMenuPanel2 call path. Its entry starts with mov [rsp+8],rbx. A 2976 collector recorded Quick Menu Hotkeys 1.11.0 hooking this exact entry; its installer and shortcut action use the same dynamically selected target. Corresponding later entries are identified by matching function structure and multiple native panel-name callers, not by a live mod run on those builds. The full result, extra arguments, receiver lifetime, panel-close behavior and calling thread are not established, so no callable prototype is published. Do not infer permission to open storage, fabricate events or bypass native eligibility. See bsx/lua/recipes/r1-interact.md. Used by Quick Menu Hotkeys (byte pattern; from CDAL's research records, commit 7c6bdc01). On 1.0.0.3999 UiPanelManager::OpenNamedPanel calls UiCommandQueue::EnqueueNamedPanel (6138) at +0x1A7 and +0x2F9 (was +0xB5).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -12,7 +12,12 @@
           "ops": [],
           "source": "CDAL g1 interaction investigation: unique executable-section match, named-panel caller and entry disassembly on 2976/3392 memory images and 3424/3446/3460/3462/3479 executables; bsx/lua/recipes/r1-interact.md."
         },
-        {"pattern": "rtti .?AVUIGamePlayControlRootHud@uiCommonScript@pa@@", "ops": ["ptr 0x398", "add 0x1CA7", "expect 48 8D 3D ?? ?? ?? ?? EB 56", "add 0x5F", "expect 48 8D 1D ?? ?? ?? ?? 4C 8B C3 48 8B D7 48 8B C8 E8", "add 0x10", "rip 1 5", "expect 48 89 5C 24 08 48 89 54 24 10 55 56 57"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {"pattern": "rtti .?AVUIGamePlayControlRootHud@uiCommonScript@pa@@", "ops": ["ptr 0x398", "add 0x1CA7", "expect 48 8D 3D ?? ?? ?? ?? EB 56", "add 0x5F", "expect 48 8D 1D ?? ?? ?? ?? 4C 8B C3 48 8B D7 48 8B C8 E8", "add 0x10", "rip 1 5", "expect 48 89 5C 24 08 48 89 54 24 10 55 56 57"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"},
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 83 EC ?? 4D 8B E0 4C 8B FA",
+          "ops": [],
+          "source": "CDAL repair for 1.0.0.3999, from the game's code alone: UiPanelManager::OpenNamedPanel entry"
+        }
       ],
       "game_code": {"signature": 1, "how": "On both builds, the ChallengeMenuPanel2 branch in pa::uiCommonScript::UIGamePlayControlRootHud slot 115 calls the target at 0x1275A76 (3663) or 0x12775F6 (3732), passing the manager returned by virtual slot 35 in RCX, the panel-name literal in RDX, and a RIP-relative data pointer in R8. Both calls land at the exception-table function start (mov [rsp+8],rbx), whose body uses the receiver to look up MainMenuView2 and reads the supplied panel name as a byte string.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     }
