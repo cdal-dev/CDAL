@@ -108,7 +108,7 @@ if(CDAL_BUILD_RUNTIME)
                           -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/safetyhook-system-pages.cmake
             EXCLUDE_FROM_ALL)
         FetchContent_MakeAvailable(safetyhook)
-        target_sources(cdal_runtime PRIVATE src/cdal_hooks.cpp)
+        target_sources(cdal_runtime PRIVATE src/cdal_hooks.cpp src/cdal_adapters.cpp)
         target_link_libraries(cdal_runtime PRIVATE safetyhook::safetyhook)
         target_compile_features(cdal_runtime PRIVATE cxx_std_23)
         target_compile_definitions(cdal_runtime PUBLIC CDAL_HAS_HOOKS=1)

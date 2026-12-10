@@ -204,6 +204,15 @@ int main(int argc, char** argv) {
     }
 
     CHECK(cdal_api_version() == CDAL_API_VERSION);
+    CHECK(CDAL_API_VERSION == 10u);
+    {
+        cdal_adapter_info ainfo;
+        memset(&ainfo, 0, sizeof ainfo);
+        CHECK(cdal_lookup_adapter(4, NULL) == CDAL_E_ARGS);
+        CHECK(cdal_lookup_adapter(4, &ainfo) == CDAL_E_ARGS);
+        ainfo.struct_size = sizeof ainfo;
+        CHECK(cdal_lookup_adapter(4, &ainfo) == CDAL_E_UNRESOLVED);
+    }
     cdal_set_crash_context("c-api-test");
     cdal_set_crash_context(NULL);
 

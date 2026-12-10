@@ -12,6 +12,7 @@
 #include <fstream>
 #include <iterator>
 #include <new>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
@@ -688,6 +689,344 @@ static void test_original_published_first() {
 #endif
     g_probe.page = nullptr;
 }
+
+#ifdef _WIN32
+struct AdapterTestReq {
+    std::uint32_t kind;
+    std::uint32_t extra;
+};
+
+static volatile std::uint64_t g_adpt_sink = 0;
+static DWORD g_detour_saw_gle = 0;
+static DWORD g_target_saw_gle = 0;
+static bool g_throw_in_target = false;
+static bool g_throw_in_detour = false;
+static std::uintptr_t g_mid_saw_mgr = 0;
+static std::uintptr_t g_mid_saw_req = 0;
+static std::uintptr_t g_mid_saw_ret = 0;
+static const AdapterTestReq* g_mid_override_req = nullptr;
+static void* g_adpt_orig_39 = nullptr;
+static void* g_adpt_orig_39_hi = nullptr;
+static void* g_adpt_orig_6322 = nullptr;
+static void* g_adpt_orig_const = nullptr;
+
+NOINLINE std::uint32_t* adpt_target_queue_out(void* mgr, std::uint32_t* result_out, const AdapterTestReq* req) {
+    volatile std::uint64_t x = reinterpret_cast<std::uintptr_t>(mgr) + (req ? req->kind : 0);
+    x = x * 3;
+    x = x / 3;
+    g_adpt_sink = x;
+    g_target_saw_gle = ::GetLastError();
+    if (g_throw_in_target) throw std::runtime_error("target_unwind");
+    if (result_out) *result_out = req ? (0x40u + req->kind) : 0x40u;
+    g_trace += "T;";
+    return result_out;
+}
+
+extern "C" NOINLINE int adpt_target_const_6arg(int a, int b, int c, int const_ins, int d, int e) {
+    volatile int x = a + b + c + const_ins + d + e;
+    x = x * 3;
+    x = x / 3;
+    g_sink = x;
+    return x;
+}
+
+using OldQueueFn = void (*)(void*, const AdapterTestReq*);
+using NewQueueFn = std::uint32_t* (*)(void*, std::uint32_t*, const AdapterTestReq*);
+using OldConst5Fn = int (*)(int, int, int, int, int);
+
+static bool g_skip_orig_39 = false;
+static bool g_call_twice_39 = false;
+static bool g_recurse_39 = false;
+
+static void adpt_detour_39(void* mgr, const AdapterTestReq* req) {
+    g_detour_saw_gle = ::GetLastError();
+    g_trace += "D39;";
+    if (g_throw_in_detour) throw std::runtime_error("detour_unwind");
+    if (g_recurse_39) {
+        g_recurse_39 = false;
+        std::uint32_t nested_out = 0x9999u;
+        AdapterTestReq nested_req{2, 0};
+        opaque(&adpt_target_queue_out)(mgr, &nested_out, &nested_req);
+        CHECK(nested_out == 0x42u);
+    }
+    if (g_skip_orig_39) return;
+    ::SetLastError(0x1357u);
+    opaque(reinterpret_cast<OldQueueFn>(g_adpt_orig_39))(mgr, req);
+    CHECK(::GetLastError() == 0x1357u);
+    if (g_call_twice_39) {
+        AdapterTestReq r2{5, 0};
+        opaque(reinterpret_cast<OldQueueFn>(g_adpt_orig_39))(mgr, &r2);
+    }
+}
+
+static void adpt_detour_39_hi(void* mgr, const AdapterTestReq* req) {
+    g_trace += "H39;";
+    opaque(reinterpret_cast<OldQueueFn>(g_adpt_orig_39_hi))(mgr, req);
+}
+
+static std::uint32_t* adpt_detour_6322(void* mgr, std::uint32_t* out, const AdapterTestReq* req) {
+    g_trace += "N6322;";
+    return opaque(reinterpret_cast<NewQueueFn>(g_adpt_orig_6322))(mgr, out, req);
+}
+
+static int adpt_detour_const(int a, int b, int c, int d, int e) {
+    return opaque(reinterpret_cast<OldConst5Fn>(g_adpt_orig_const))(a, b, c, d + 10, e);
+}
+
+static void adpt_mid_cb(cdal_context* ctx, void*) {
+    g_mid_saw_mgr = ctx->rcx;
+    g_mid_saw_req = ctx->rdx;
+    g_mid_saw_ret = ctx->rsp ? *reinterpret_cast<const std::uintptr_t*>(ctx->rsp) : 0;
+    if (g_mid_override_req) ctx->rdx = reinterpret_cast<std::uintptr_t>(g_mid_override_req);
+}
+
+static std::vector<std::uint8_t> build_live_adapter_db(const void* base_ptr, std::uint32_t ts, std::uint32_t soi,
+                                                       bool checked_flag) {
+    const auto base = reinterpret_cast<std::uintptr_t>(base_ptr);
+    const std::uint64_t rva_6322 = FN(adpt_target_queue_out) - base;
+    const std::uint64_t rva_const = FN(adpt_target_const_6arg) - base;
+    auto push_u16 = [](std::vector<std::uint8_t>& b, std::uint16_t v) {
+        const auto off = b.size(); b.resize(off + 2); std::memcpy(b.data() + off, &v, 2);
+    };
+    auto push_u32 = [](std::vector<std::uint8_t>& b, std::uint32_t v) {
+        const auto off = b.size(); b.resize(off + 4); std::memcpy(b.data() + off, &v, 4);
+    };
+    auto push_u64 = [](std::vector<std::uint8_t>& b, std::uint64_t v) {
+        const auto off = b.size(); b.resize(off + 8); std::memcpy(b.data() + off, &v, 8);
+    };
+    struct EDef { std::uint32_t id; std::uint8_t kind; std::uint8_t st; std::uint64_t val; const char* name; };
+    const EDef defs[] = {
+        {39, 1, 0, 0, "LoadingManager::QueueRequest"},
+        {40, 1, 0, 0, "Test::ConstOld5"},
+        {41, 1, 0, 0, "Test::ConstChecked"},
+        {6322, 1, 2, rva_6322, "LoadingManager::QueueRequestOut"},
+        {6329, 1, 2, rva_const, "Test::ConstNew6"},
+    };
+    std::vector<std::uint8_t> strings, ebytes, abytes, chkd;
+    for (const auto& d : defs) {
+        const auto off = static_cast<std::uint32_t>(strings.size());
+        strings.insert(strings.end(), d.name, d.name + std::strlen(d.name) + 1);
+        push_u32(ebytes, d.id);
+        ebytes.push_back(d.kind);
+        ebytes.push_back(d.st);
+        push_u16(ebytes, 0);
+        push_u32(ebytes, off);
+        push_u32(ebytes, 0);
+        push_u64(ebytes, d.val);
+    }
+    auto emit_ad = [&](std::uint32_t id, std::uint32_t tid, std::uint8_t flags, std::uint8_t oa, std::uint8_t pa,
+                       std::uint8_t pb, std::uint64_t imm) {
+        push_u32(abytes, id);
+        push_u32(abytes, tid);
+        abytes.push_back(1);  // InsertArg
+        abytes.push_back(flags);
+        abytes.push_back(oa);
+        abytes.push_back(pa);
+        abytes.push_back(pb);
+        abytes.push_back(0); abytes.push_back(0); abytes.push_back(0);
+        push_u64(abytes, imm);
+        push_u64(abytes, 0);
+    };
+    abytes.insert(abytes.end(), {'A', 'D', 'P', 'T'});
+    push_u32(abytes, 1);
+    push_u32(abytes, 3);
+    push_u32(abytes, 0);
+    emit_ad(39, 6322, static_cast<std::uint8_t>(2u | (checked_flag ? 1u : 0u)), 2, 1, 4, 0);
+    emit_ad(40, 6329, 4u, 5, 3, 4, 0x777u);          // const insert at pos=3, old_arity=5 (unchecked)
+    emit_ad(41, 6329, static_cast<std::uint8_t>(4u | 1u), 5, 3, 4, 0x777u);  // checked const insert
+    chkd.insert(chkd.end(), {'C', 'H', 'K', 'D'});
+    push_u32(chkd, 1);
+    push_u32(chkd, 2);
+    push_u32(chkd, 6322);
+    push_u32(chkd, 6329);
+
+    const std::uint32_t eoff = 64, soff = eoff + static_cast<std::uint32_t>(ebytes.size()),
+                        stoff = soff + static_cast<std::uint32_t>(abytes.size());
+    std::vector<std::uint8_t> out;
+    out.insert(out.end(), {'C', 'D', 'A', 'L'});
+    push_u16(out, 1);
+    push_u16(out, static_cast<std::uint16_t>(0x01u | 0x04u | 0x10u));
+    push_u32(out, ts);
+    push_u32(out, soi);
+    push_u32(out, 5);
+    push_u32(out, eoff);
+    push_u32(out, 0);
+    push_u32(out, soff);
+    push_u32(out, stoff);
+    push_u32(out, static_cast<std::uint32_t>(strings.size()));
+    std::uint8_t bname[24]{};
+    std::memcpy(bname, "1.0.adapter.test", 16);
+    out.insert(out.end(), bname, bname + 24);
+    out.insert(out.end(), ebytes.begin(), ebytes.end());
+    out.insert(out.end(), abytes.begin(), abytes.end());
+    out.insert(out.end(), strings.begin(), strings.end());
+    out.insert(out.end(), chkd.begin(), chkd.end());
+    return out;
+}
+
+static void test_insert_arg_adapters(const std::filesystem::path& fixture) {
+    HMODULE mod = ::GetModuleHandleW(nullptr);
+    const auto* mod_bytes = reinterpret_cast<const std::uint8_t*>(mod);
+    std::uint32_t lfanew = 0, ts = 0, soi = 0;
+    std::memcpy(&lfanew, mod_bytes + 0x3C, 4);
+    std::memcpy(&ts, mod_bytes + lfanew + 8, 4);
+    std::memcpy(&soi, mod_bytes + lfanew + 24 + 56, 4);
+    const auto db_bytes = build_live_adapter_db(mod, ts, soi, false);
+    const std::string dir = (fixture / "exact").string();
+    cdal_init_options io{};
+    io.struct_size = sizeof io;
+    io.directory_utf8 = dir.c_str();
+    io.module_base = mod_bytes;
+    io.module_size = soi;
+    io.embedded_data = db_bytes.data();
+    io.embedded_size = db_bytes.size();
+    io.allow_scan = 0;
+    CHECK(cdal_reinit(&io) == CDAL_OK);
+
+    // 1. Lookup, build_flags, build_supports, and cdal_lookup_adapter.
+    CHECK((cdal_build_flags() & CDAL_BUILD_HAS_ADAPTERS) != 0);
+    CHECK(cdal_build_supports(39, 0) == 1 && cdal_build_supports(39, 1) == 0);
+    CHECK(cdal_build_supports(41, 0) == 1 && cdal_build_supports(41, 1) == 1);
+    const std::uint32_t req_ids[2] = {39, 40};
+    char req_msg[256]{};
+    CHECK(cdal_require(req_ids, 2, req_msg, sizeof req_msg) == CDAL_OK);
+
+    cdal_entry_info ei{};
+    ei.struct_size = sizeof ei;
+    CHECK(cdal_lookup(39, &ei) == CDAL_OK);
+    CHECK(ei.ok == 1 && ei.status == CDAL_STATUS_ADAPTED && ei.kind == CDAL_KIND_FUNCTION);
+    CHECK(ei.value == 0 && ei.address != 0);
+    cdal_adapter_info ai{};
+    ai.struct_size = sizeof ai;
+    CHECK(cdal_lookup_adapter(39, &ai) == CDAL_OK);
+    CHECK(ai.id == 39 && ai.target_id == 6322 && ai.kind == CDAL_ADAPTER_INSERT_ARG && ai.checked == 0);
+    CHECK(cdal_lookup_adapter(41, &ai) == CDAL_OK && ai.checked == 1);
+    CHECK(cdal_lookup_adapter(6322, &ai) == CDAL_E_UNRESOLVED);
+
+    // 2. Direct call via cdal_address(39).
+    const std::uintptr_t thunk39 = cdal_address(39);
+    CHECK(thunk39 == ei.address && thunk39 != 0);
+    int fake_mgr = 100;
+    AdapterTestReq r1{7, 11};
+    g_trace.clear();
+    reinterpret_cast<OldQueueFn>(thunk39)(&fake_mgr, &r1);
+    CHECK(g_trace == "T;");
+
+    // 3. Patch and read_original fail closed on adapted ID and its call thunk.
+    const std::uint8_t nop = 0x90;
+    std::uint8_t orig_buf[4]{};
+    cdal_hook_handle bad_h = 0;
+    auto po = opts("BadPatch", 0);
+    CHECK(cdal_patch_id(39, &nop, 1, &po, &bad_h) == CDAL_E_HOOK_FAILED);
+    CHECK(cdal_patch(thunk39, &nop, 1, &po, &bad_h) == CDAL_E_HOOK_FAILED);
+    CHECK(cdal_read_original(thunk39, orig_buf, sizeof orig_buf, nullptr) == CDAL_E_HOOK_FAILED);
+
+    // 4. FunctionHook via cdal_hook_function_id(39) + direct call to 6322 + LastError preservation.
+    cdal_hook_handle h39 = 0;
+    auto o39 = opts("FastLoad", 0);
+    CHECK(cdal_hook_function_id(39, reinterpret_cast<void*>(&adpt_detour_39), &g_adpt_orig_39, &o39, &h39) == CDAL_OK);
+    std::uint32_t out_val = 0;
+    g_trace.clear();
+    ::SetLastError(0x2468u);
+    auto* ret_ptr = opaque(&adpt_target_queue_out)(&fake_mgr, &out_val, &r1);
+    CHECK(ret_ptr == &out_val && out_val == 0x47u && g_trace == "D39;T;");
+    CHECK(g_detour_saw_gle == 0x2468u && g_target_saw_gle == 0x1357u);
+
+    // 5. FunctionHook via cdal_hook_function(cdal_address(39)) + native hook on 6322: single ordered chain.
+    cdal_hook_handle h6322 = 0, h39_hi = 0;
+    auto o6322 = opts("NativeMod", 5);
+    auto o39_hi = opts("EarlyOld", 10);
+    CHECK(cdal_hook_function_id(6322, reinterpret_cast<void*>(&adpt_detour_6322), &g_adpt_orig_6322, &o6322, &h6322) == CDAL_OK);
+    CHECK(cdal_hook_function(thunk39, reinterpret_cast<void*>(&adpt_detour_39_hi), &g_adpt_orig_39_hi, &o39_hi, &h39_hi) == CDAL_OK);
+    out_val = 0;
+    g_trace.clear();
+    opaque(&adpt_target_queue_out)(&fake_mgr, &out_val, &r1);
+    CHECK(g_trace == "H39;N6322;D39;T;" && out_val == 0x47u);
+    {
+        uint32_t on_target = 0;
+        const uint32_t total = cdal_hook_count();
+        for (uint32_t hi = 0; hi < total; ++hi) {
+            cdal_hook_info hinfo{};
+            hinfo.struct_size = sizeof hinfo;
+            if (cdal_hook_at(hi, &hinfo) == CDAL_OK && hinfo.target == FN(adpt_target_queue_out)) ++on_target;
+        }
+        CHECK(on_target == 3);
+    }
+    CHECK(cdal_unhook(h39_hi) == CDAL_OK && cdal_unhook(h6322) == CDAL_OK);
+
+    // 6. Calling direct cdal_address(39) also flows through Site(6322)'s hook chain.
+    g_trace.clear();
+    reinterpret_cast<OldQueueFn>(thunk39)(&fake_mgr, &r1);
+    CHECK(g_trace == "D39;T;");
+
+    // 7. Early return (detour skips original): *out gets default_out (0), ret == &out.
+    out_val = 0xDEADBEEFu;
+    g_skip_orig_39 = true;
+    g_trace.clear();
+    ret_ptr = opaque(&adpt_target_queue_out)(&fake_mgr, &out_val, &r1);
+    g_skip_orig_39 = false;
+    CHECK(ret_ptr == &out_val && out_val == 0u && g_trace == "D39;");
+
+    // 8. Calling original() twice: first uses caller's out_val, second uses stack temp without losing 0x47.
+    out_val = 0;
+    g_call_twice_39 = true;
+    g_trace.clear();
+    ret_ptr = opaque(&adpt_target_queue_out)(&fake_mgr, &out_val, &r1);
+    g_call_twice_39 = false;
+    CHECK(ret_ptr == &out_val && out_val == 0x47u && g_trace == "D39;T;T;");
+
+    // 9. Recursive / re-entrant call isolates nested TLS frames cleanly.
+    out_val = 0;
+    g_recurse_39 = true;
+    g_trace.clear();
+    ret_ptr = opaque(&adpt_target_queue_out)(&fake_mgr, &out_val, &r1);
+    CHECK(ret_ptr == &out_val && out_val == 0x47u && g_trace == "D39;D39;T;T;");
+
+    // 10. C++ exceptions in target and detour unwind TLS frames via UNW_FLAG_UHANDLER cleanly.
+    g_throw_in_target = true;
+    bool caught = false;
+    try { opaque(&adpt_target_queue_out)(&fake_mgr, &out_val, &r1); } catch (const std::runtime_error&) { caught = true; }
+    g_throw_in_target = false;
+    CHECK(caught);
+    g_throw_in_detour = true;
+    caught = false;
+    try { opaque(&adpt_target_queue_out)(&fake_mgr, &out_val, &r1); } catch (const std::runtime_error&) { caught = true; }
+    g_throw_in_detour = false;
+    CHECK(caught);
+    // Verify subsequent normal + early-return calls on the same thread work with clean TLS state.
+    out_val = 0;
+    g_trace.clear();
+    ret_ptr = opaque(&adpt_target_queue_out)(&fake_mgr, &out_val, &r1);
+    CHECK(ret_ptr == &out_val && out_val == 0x47u && g_trace == "D39;T;");
+    CHECK(cdal_unhook(h39) == CDAL_OK);
+
+    // 11. MidHook on 39 projects R8 -> RDX with real [RSP] return address and R8 writeback; 5-arg MidHook refused.
+    cdal_hook_handle hm39 = 0, hm_bad = 0;
+    auto om = opts("MidOld", 0);
+    CHECK(cdal_hook_mid_id(40, adpt_mid_cb, nullptr, &om, &hm_bad) == CDAL_E_HOOK_FAILED);
+    CHECK(cdal_hook_mid_id(39, adpt_mid_cb, nullptr, &om, &hm39) == CDAL_OK);
+    AdapterTestReq alt_req{9, 0};
+    g_mid_override_req = &alt_req;
+    g_mid_saw_mgr = g_mid_saw_req = g_mid_saw_ret = 0;
+    out_val = 0;
+    opaque(&adpt_target_queue_out)(&fake_mgr, &out_val, &r1);
+    g_mid_override_req = nullptr;
+    CHECK(g_mid_saw_mgr == reinterpret_cast<std::uintptr_t>(&fake_mgr));
+    CHECK(g_mid_saw_req == reinterpret_cast<std::uintptr_t>(&r1));
+    CHECK(g_mid_saw_ret != 0 && out_val == 0x49u);
+    CHECK(cdal_unhook(hm39) == CDAL_OK);
+
+    // 12. insert_arg source="const" with stack arguments (old_arity=5 -> 6 args) in direct call and FunctionHook.
+    const std::uintptr_t thunk40 = cdal_address(40);
+    CHECK(thunk40 != 0);
+    CHECK(reinterpret_cast<OldConst5Fn>(thunk40)(1, 2, 3, 4, 5) == (1 + 2 + 3 + 0x777 + 4 + 5));
+    cdal_hook_handle h40 = 0;
+    auto oc = opts("ConstMod", 0);
+    CHECK(cdal_hook_function_id(40, reinterpret_cast<void*>(&adpt_detour_const), &g_adpt_orig_const, &oc, &h40) == CDAL_OK);
+    CHECK(opaque(&adpt_target_const_6arg)(1, 2, 3, 0x111, 4, 5) == (1 + 2 + 3 + 0x777 + 14 + 5));
+    CHECK(cdal_unhook(h40) == CDAL_OK);
+}
+#endif
 
 static void test_ids_and_listing(const std::filesystem::path& fixture) {
     // Hook by CDAL id against the synthetic image (its code is never executed).
@@ -2131,6 +2470,9 @@ int main(int argc, char** argv) {
     if (argc > 1) test_ids_and_listing(argv[1]);
     if (argc > 1) test_scan_sees_through_hooks(argv[1]);
     if (argc > 1) test_reinit_during_lookups(argv[1]);
+#ifdef _WIN32
+    if (argc > 1) test_insert_arg_adapters(argv[1]);
+#endif
 #if defined(_WIN32) && defined(_MSC_VER)
     test_system_function_hooks();
     if (argc > 1) test_session(argv[1]);

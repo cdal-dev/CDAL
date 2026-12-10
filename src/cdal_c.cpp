@@ -4,6 +4,10 @@
 #include "cdal/cdal.h"
 #include "cdal/cdal.hpp"
 #include "runtime.hpp"
+#ifdef CDAL_HAS_HOOKS
+#include "adapters.hpp"
+#include "cdal/hooks.h"
+#endif
 
 #include <algorithm>
 #include <atomic>
@@ -98,6 +102,9 @@ cdal_result do_init(const cdal_init_options* o, std::filesystem::path* fail_dir 
     }
     r.build = r.builds.insert(r.lib.build()).first->c_str();
     r.result = CDAL_OK;
+#ifdef CDAL_HAS_HOOKS
+    cdal::adapters::reset_runtime_cache();
+#endif
     return CDAL_OK;
 }
 
@@ -131,6 +138,67 @@ cdal_result ready(std::shared_lock<std::shared_mutex>& lock, bool start_session 
     return CDAL_OK;
 }
 
+bool resolve_adapted_in(cdal::Library& lib, const cdal::AdapterRecord& ad, cdal_entry_info* out, std::string& err) {
+    const uint32_t size = out->struct_size;
+    cdal_entry_info info{};
+    info.struct_size = size;
+    info.id = ad.id;
+    const auto* db = lib.database();
+    const auto* old_e = db ? db->find(ad.id) : nullptr;
+    const auto* tgt_e = db ? db->find(ad.target_id) : nullptr;
+    if (old_e) {
+        info.name = old_e->name.data();
+        info.kind = static_cast<cdal_kind>(old_e->kind);
+    }
+    if (!lib.exact_match() || !db || !old_e || !tgt_e) {
+        err = "adapter requires an exact build database";
+        std::memcpy(out, &info, size < sizeof info ? size : sizeof info);
+        return false;
+    }
+    const auto tgt_rec = lib.lookup(ad.target_id);
+    if (!tgt_rec.ok ||
+        (tgt_rec.status != cdal::Status::Resolved && tgt_rec.status != cdal::Status::Verified)) {
+        err = "adapter target " + std::to_string(ad.target_id) + " is not resolved";
+        std::memcpy(out, &info, size < sizeof info ? size : sizeof info);
+        return false;
+    }
+    const std::uintptr_t tgt_addr =
+        reinterpret_cast<std::uintptr_t>(lib.image().base()) + static_cast<std::uintptr_t>(tgt_rec.value);
+#ifdef CDAL_HAS_HOOKS
+    if (ad.kind == cdal::AdapterKind::RegAlias || ad.kind == cdal::AdapterKind::ReturnAddressMap) {
+        if (!cdal::adapters::verify_code_adapter(ad, tgt_addr, err)) {
+            std::memcpy(out, &info, size < sizeof info ? size : sizeof info);
+            return false;
+        }
+        info.kind = CDAL_KIND_CODE;
+        info.status = CDAL_STATUS_ADAPTED;
+        info.ok = 1;
+        info.value = ad.kind == cdal::AdapterKind::ReturnAddressMap ? tgt_rec.value : 0;
+        info.address = ad.kind == cdal::AdapterKind::ReturnAddressMap ? tgt_addr : 0;
+        std::memcpy(out, &info, size < sizeof info ? size : sizeof info);
+        return true;
+    }
+    const std::uintptr_t thunk =
+        cdal::adapters::ensure_call_thunk(ad, tgt_addr, old_e->name.data(), tgt_e->name.data(), err);
+    if (!thunk) {
+        std::memcpy(out, &info, size < sizeof info ? size : sizeof info);
+        return false;
+    }
+    info.kind = CDAL_KIND_FUNCTION;
+    info.status = CDAL_STATUS_ADAPTED;
+    info.ok = 1;
+    info.value = 0;
+    info.address = thunk;
+    std::memcpy(out, &info, size < sizeof info ? size : sizeof info);
+    return true;
+#else
+    (void)tgt_addr;
+    err = "contract adapters require cdal.dll hook support";
+    std::memcpy(out, &info, size < sizeof info ? size : sizeof info);
+    return false;
+#endif
+}
+
 void fill(cdal::Library& lib, const cdal::Record& rec, cdal_entry_info* out) {
     const uint32_t size = out->struct_size;
     cdal_entry_info info{};
@@ -150,6 +218,16 @@ void fill(cdal::Library& lib, const cdal::Record& rec, cdal_entry_info* out) {
 
 // The bodies shared by the global functions and the cdal_pack_* ones.
 cdal_result lookup_in(cdal::Library& lib, uint32_t id, cdal_entry_info* out) {
+    if (lib.exact_match()) {
+        if (const auto* db = lib.database()) {
+            if (const auto* ad = db->find_adapter(id)) {
+                std::string err;
+                if (resolve_adapted_in(lib, *ad, out, err)) return CDAL_OK;
+                const auto* e = db->find(id);
+                return set_error(CDAL_E_UNRESOLVED, (e ? std::string(e->name) + ": " : std::string()) + err);
+            }
+        }
+    }
     const auto rec = lib.lookup(id);
     if (rec.name.empty() && !rec.ok) return set_error(CDAL_E_UNKNOWN_ID, rec.error);
     fill(lib, rec, out);
@@ -157,6 +235,24 @@ cdal_result lookup_in(cdal::Library& lib, uint32_t id, cdal_entry_info* out) {
 }
 
 uintptr_t address_in(cdal::Library& lib, uint32_t id) {
+    if (lib.exact_match()) {
+        if (const auto* db = lib.database()) {
+            if (const auto* ad = db->find_adapter(id)) {
+                cdal_entry_info info{};
+                info.struct_size = sizeof info;
+                std::string err;
+                if (!resolve_adapted_in(lib, *ad, &info, err)) {
+                    set_error(CDAL_E_UNRESOLVED, err);
+                    return 0;
+                }
+                if (!info.address) {
+                    set_error(CDAL_E_UNRESOLVED, "adapter requires cdal_hook_mid_id (no callable address)");
+                    return 0;
+                }
+                return info.address;
+            }
+        }
+    }
     const auto rec = lib.lookup(id);
     if (!rec.ok) {
         set_error(rec.name.empty() ? CDAL_E_UNKNOWN_ID : CDAL_E_UNRESOLVED, rec.error);
@@ -178,7 +274,21 @@ uint32_t id_in(cdal::Library& lib, const char* name) {
 cdal_result require_in(cdal::Library& lib, const uint32_t* ids, uint32_t count, char* msg, size_t msg_size,
                        std::string* missing_out = nullptr) {
     std::string missing;
-    const bool ok = lib.require(ids, ids + count, &missing);
+    bool ok = true;
+    const auto* db = lib.database();
+    if (lib.exact_match() && db && !db->adapters().empty()) {
+        for (uint32_t i = 0; i < count; ++i) {
+            cdal_entry_info info{};
+            info.struct_size = sizeof info;
+            if (lookup_in(lib, ids[i], &info) != CDAL_OK) {
+                ok = false;
+                if (!missing.empty()) missing += "; ";
+                missing += t_error;
+            }
+        }
+    } else {
+        ok = lib.require(ids, ids + count, &missing);
+    }
     if (missing_out) *missing_out = missing;
     if (msg && msg_size) {
         const size_t n = missing.size() < msg_size - 1 ? missing.size() : msg_size - 1;
@@ -191,7 +301,15 @@ cdal_result require_in(cdal::Library& lib, const uint32_t* ids, uint32_t count, 
 cdal_result entry_at_in(cdal::Library& lib, uint32_t index, cdal_entry_info* out) {
     const auto* db = lib.database();
     if (index >= db->size()) return set_error(CDAL_E_ARGS, "index out of range");
-    fill(lib, lib.lookup(db->at(index).id), out);
+    const uint32_t id = db->at(index).id;
+    if (lib.exact_match()) {
+        if (const auto* ad = db->find_adapter(id)) {
+            std::string err;
+            resolve_adapted_in(lib, *ad, out, err);
+            return CDAL_OK;
+        }
+    }
+    fill(lib, lib.lookup(id), out);
     return CDAL_OK;
 }
 
@@ -416,7 +534,39 @@ CDAL_API int cdal_build_matched(void) {
 }
 CDAL_API int cdal_build_supports(uint32_t id, int require_checked) {
     std::shared_lock<std::shared_mutex> lock(rt().mutex);
-    return rt().result == CDAL_OK && rt().lib.build_supports(id, require_checked != 0) ? 1 : 0;
+    if (rt().result != CDAL_OK) return 0;
+    if (rt().lib.build_supports(id, require_checked != 0)) return 1;
+    if (!rt().lib.exact_match()) return 0;
+    const auto* db = rt().lib.database();
+    const auto* ad = db ? db->find_adapter(id) : nullptr;
+    if (!ad) return 0;
+    if (require_checked && (!ad->checked() || !db->checked(ad->target_id))) return 0;
+    cdal_entry_info info{};
+    info.struct_size = sizeof info;
+    std::string err;
+    return resolve_adapted_in(rt().lib, *ad, &info, err) ? 1 : 0;
+}
+
+CDAL_API cdal_result cdal_lookup_adapter(uint32_t id, cdal_adapter_info* out) {
+    if (!out || out->struct_size < sizeof(cdal_adapter_info))
+        return set_error(CDAL_E_ARGS, "out.struct_size not set");
+    std::shared_lock<std::shared_mutex> lock;
+    if (auto e = ready(lock)) return e;
+    const auto* db = rt().lib.database();
+    const auto* ad = rt().lib.exact_match() && db ? db->find_adapter(id) : nullptr;
+    if (!ad) return set_error(CDAL_E_UNRESOLVED, "ID is not adapted on this build");
+    cdal_entry_info ei{};
+    ei.struct_size = sizeof ei;
+    std::string err;
+    if (!resolve_adapted_in(rt().lib, *ad, &ei, err)) return set_error(CDAL_E_UNRESOLVED, err);
+    cdal_adapter_info res{};
+    res.struct_size = out->struct_size;
+    res.id = ad->id;
+    res.target_id = ad->target_id;
+    res.kind = static_cast<cdal_adapter_kind>(ad->kind);
+    res.checked = ad->checked() ? 1 : 0;
+    std::memcpy(out, &res, out->struct_size < sizeof res ? out->struct_size : sizeof res);
+    return CDAL_OK;
 }
 CDAL_API uint32_t cdal_build_flags(void) {
     std::shared_lock<std::shared_mutex> lock(rt().mutex);

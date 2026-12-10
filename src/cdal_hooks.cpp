@@ -3,6 +3,7 @@
 #define CDAL_BUILDING_DLL
 #include "cdal/hooks.h"
 
+#include "adapters.hpp"
 #include "runtime.hpp"
 
 #include <safetyhook.hpp>
@@ -102,6 +103,9 @@ struct Entry {
     std::uint32_t id = 0;
     const char* name = "";
     const char* foreign = "";
+    bool adapted = false;
+    cdal::AdapterKind adapter_kind = cdal::AdapterKind::None;
+    const char* target_name = "";
     // function hooks
     void* detour = nullptr;
     Stub next;
@@ -109,6 +113,7 @@ struct Entry {
     cdal_mid_fn fn = nullptr;
     void* user = nullptr;
     std::atomic<bool>* live = nullptr;  // cleared by unhook; never freed (old call lists still point at it)
+    cdal::adapters::RegProjection mid_proj{};
     std::uintptr_t caller = 0;  // code that asked for the hook: names a mod whose detour is outside any module
     // patches
     std::vector<std::uint8_t> original;
@@ -125,6 +130,7 @@ struct MidCall {
     const std::atomic<bool>* live;  // false once unhooked: a list a thread already holds skips it
     const char* owner;              // interned, for "thread T is inside <owner>'s callback" in hang notes
     std::uintptr_t site;
+    cdal::adapters::RegProjection proj;
 };
 
 // Which thread is inside which mid hook callback right now, for hang notes: a few stores around each
@@ -285,7 +291,8 @@ void run_mid_calls(const std::vector<MidCall>& calls, cdal_context* ctx) {
         for (std::size_t i = 0; i < n; ++i) {
             if (!c[i].live->load(std::memory_order_acquire)) continue;
             write_callback_slot(slot, c[i].owner, c[i].site);
-            c[i].fn(ctx, c[i].user);
+            if (c[i].proj.count) cdal::adapters::run_projected_mid_call(c[i].fn, c[i].user, c[i].proj, ctx);
+            else c[i].fn(ctx, c[i].user);
         }
     } __except (mid_crash_filter(GetExceptionInformation())) {
         ::TerminateProcess(::GetCurrentProcess(), GetExceptionCode());
@@ -303,7 +310,8 @@ void run_mid_calls(const std::vector<MidCall>& calls, cdal_context* ctx) {
     for (const auto& c : calls) {
         if (!c.live->load(std::memory_order_acquire)) continue;
         write_callback_slot(slot, c.owner, c.site);
-        c.fn(ctx, c.user);
+        if (c.proj.count) cdal::adapters::run_projected_mid_call(c.fn, c.user, c.proj, ctx);
+        else c.fn(ctx, c.user);
     }
     release_callback_slot(slot, prev_tid, prev_owner, prev_site);
 }
@@ -519,7 +527,11 @@ const char* kind_name(cdal_hook_kind k) {
 
 std::string describe(const Entry& e) {
     std::string s = std::string(kind_name(e.kind)) + " " + where(e.target);
-    if (*e.name) s += " (" + std::string(e.name) + ")";
+    if (e.adapted && *e.name && *e.target_name) {
+        s += " (" + std::string(e.name) + " -> " + e.target_name + ", " + cdal::adapters::kind_label(e.adapter_kind) + ")";
+    } else if (*e.name) {
+        s += " (" + std::string(e.name) + ")";
+    }
     return s + " owner=" + e.owner + " priority=" + std::to_string(e.priority);
 }
 
@@ -620,7 +632,7 @@ void relink(Site& s) {
 void republish_calls(Site& s) {
     std::vector<MidCall> calls;
     for (const auto* e : s.chain)
-        if (e->kind == CDAL_HOOK_MID) calls.push_back({e->fn, e->user, e->live, e->owner, s.target});
+        if (e->kind == CDAL_HOOK_MID) calls.push_back({e->fn, e->user, e->live, e->owner, s.target, e->mid_proj});
     s.call_lists.push_back(std::move(calls));
     s.calls.store(&s.call_lists.back(), std::memory_order_release);
 }
@@ -630,6 +642,9 @@ struct Request {
     std::uint32_t id = 0;
     const char* name = "";
     std::uintptr_t caller = 0;  // return address into whoever called the C API
+    bool adapted = false;
+    cdal::AdapterRecord adapter{};
+    const char* target_name = "";
 };
 
 cdal_result check_options(const cdal_hook_options* o, cdal_hook_handle* out) {
@@ -645,18 +660,67 @@ cdal_result resolve_id(std::uint32_t id, bool (*kind_ok)(cdal::Kind), const char
     cdal::Record rec;
     std::uintptr_t base = 0;
     bool lib_ok = false;
+    bool is_adapted = false;
+    cdal::AdapterRecord ad{};
+    cdal::Kind old_kind = cdal::Kind::Unknown;
+    cdal::Status tgt_status = cdal::Status::Missing;
+    std::uint64_t tgt_value = 0;
+    bool tgt_ok = false;
+    std::string old_name_s;
+    std::string tgt_name_s;
     {
         // Let go of the database before fail() or the hook mutex: see RuntimeLibrary.
         const auto lib = cdal_runtime_library();
         if (lib) {
             lib_ok = true;
-            rec = lib->lookup(id);
             base = reinterpret_cast<std::uintptr_t>(lib->image().base());
+            if (lib->exact_match()) {
+                if (const auto* db = lib->database()) {
+                    if (const auto* found_ad = db->find_adapter(id)) {
+                        is_adapted = true;
+                        ad = *found_ad;
+                        if (const auto* oe = db->find(id)) {
+                            old_name_s.assign(oe->name);
+                            old_kind = oe->kind;
+                        }
+                        if (const auto* te = db->find(ad.target_id)) tgt_name_s.assign(te->name);
+                        const auto tr = lib->lookup(ad.target_id);
+                        tgt_ok = tr.ok;
+                        tgt_status = tr.status;
+                        tgt_value = tr.value;
+                    }
+                }
+            }
+            if (!is_adapted) rec = lib->lookup(id);
         }
     }
     if (!lib_ok || !base) {
         const char* why = cdal_last_error();
         return fail(CDAL_E_NO_DATABASE, std::string("CDAL database unavailable: ") + (why && *why ? why : "not initialized"));
+    }
+    if (is_adapted) {
+        if (!tgt_ok || (tgt_status != cdal::Status::Resolved && tgt_status != cdal::Status::Verified)) {
+            return fail(CDAL_E_UNRESOLVED, (old_name_s.empty() ? std::string() : old_name_s + ": ") +
+                                           "adapter target " + std::to_string(ad.target_id) + " is not resolved");
+        }
+        if (std::strcmp(what, "patch") == 0)
+            return fail(CDAL_E_HOOK_FAILED, (old_name_s.empty() ? std::to_string(id) : old_name_s) + ": cannot patch an adapted ID");
+        if (!kind_ok(old_kind)) {
+            return fail(CDAL_E_WRONG_KIND,
+                        old_name_s + " is a " + cdal::to_string(old_kind) + ", not a " + what + " target");
+        }
+        const std::uintptr_t tgt_addr = base + static_cast<std::uintptr_t>(tgt_value);
+        std::string err;
+        if (!cdal::adapters::verify_code_adapter(ad, tgt_addr, err))
+            return fail(CDAL_E_UNRESOLVED, (old_name_s.empty() ? std::string() : old_name_s + ": ") + err);
+        r.target = tgt_addr;
+        r.id = id;
+        r.adapted = true;
+        r.adapter = ad;
+        std::lock_guard<std::mutex> lock(state().mutex);
+        r.name = intern(old_name_s);
+        r.target_name = intern(tgt_name_s);
+        return CDAL_OK;
     }
     if (rec.name.empty() && !rec.ok) return fail(CDAL_E_UNKNOWN_ID, rec.error);
     if (!rec.ok) return fail(CDAL_E_UNRESOLVED, rec.name + ": " + rec.error);
@@ -667,6 +731,26 @@ cdal_result resolve_id(std::uint32_t id, bool (*kind_ok)(cdal::Kind), const char
     std::lock_guard<std::mutex> lock(state().mutex);
     r.name = intern(rec.name);
     return CDAL_OK;
+}
+
+void enrich_from_thunk(std::uintptr_t target, Request& r) {
+    cdal::adapters::ThunkLookup tl;
+    if (!cdal::adapters::lookup_call_thunk(target, tl)) return;
+    r.target = tl.target_addr;
+    r.id = tl.old_id;
+    r.adapted = true;
+    r.adapter = tl.record;
+    std::string old_s, tgt_s;
+    {
+        const auto lib = cdal_runtime_library();
+        if (lib && lib->database()) {
+            if (const auto* oe = lib->database()->find(tl.old_id)) old_s.assign(oe->name);
+            if (const auto* te = lib->database()->find(tl.target_id)) tgt_s.assign(te->name);
+        }
+    }
+    std::lock_guard<std::mutex> lock(state().mutex);
+    if (!old_s.empty()) r.name = intern(old_s);
+    if (!tgt_s.empty()) r.target_name = intern(tgt_s);
 }
 
 Entry* new_entry(cdal_hook_kind kind, const Request& r, const cdal_hook_options* o) {
@@ -923,15 +1007,29 @@ cdal_result hook_function(const Request& r, void* detour, void** original, const
         if (!internal) cdal_session_hook_refused(mod_module(detour, r.caller).c_str(), o->owner);
         return fail(CDAL_E_HOOK_FAILED, err);
     }
+    void* effective_detour = detour;
+    void* exposed_original = next.entry();
+    const std::uint64_t next_handle = state().next_handle;
+    if (r.adapted) {
+        if (!cdal::adapters::create_hook_wrappers(r.adapter, next_handle, detour, next.entry(), r.name,
+                                                  r.target_name, o->owner, effective_detour, exposed_original, err)) {
+            log(std::string("refused function hook at ") + where(r.target) + " for " + o->owner + ": " + err);
+            if (!internal) cdal_session_hook_refused(mod_module(detour, r.caller).c_str(), o->owner);
+            return fail(CDAL_E_HOOK_FAILED, err);
+        }
+    }
     Entry* e = new_entry(CDAL_HOOK_FUNCTION, r, o);
-    e->detour = detour;
+    e->detour = effective_detour;
     e->next = next;
+    e->adapted = r.adapted;
+    e->adapter_kind = r.adapter.kind;
+    e->target_name = r.target_name;
     e->foreign = site->foreign;
     auto pos = std::upper_bound(site->chain.begin(), site->chain.end(), e, runs_before);
     site->chain.insert(pos, e);
     // Publish *original before relinking: from then on another thread can be running the
     // detour, and the detour calls through *original.
-    *original = next.entry();
+    *original = exposed_original;
     relink(*site);
     *out = e->handle;
     log("hook " + describe(*e) + "; chain: " + chain_text(*site));
@@ -943,6 +1041,16 @@ cdal_result hook_mid(const Request& r, cdal_mid_fn fn, void* user, const cdal_ho
                      bool internal = false) {
     if (auto e = check_options(o, out)) return e;
     if (!fn) return fail(CDAL_E_ARGS, "fn is required");
+    cdal::adapters::RegProjection proj{};
+    if (r.adapted) {
+        std::string err;
+        if (!cdal::adapters::build_mid_projection(r.adapter, proj, err)) {
+            std::lock_guard<std::mutex> lock(state().mutex);
+            log(std::string("refused mid hook at ") + where(r.target) + " for " + o->owner + ": " + err);
+            if (!internal) cdal_session_hook_refused(mod_module(reinterpret_cast<const void*>(fn), r.caller).c_str(), o->owner);
+            return fail(CDAL_E_HOOK_FAILED, err);
+        }
+    }
     std::lock_guard<std::mutex> lock(state().mutex);
     Site* site = nullptr;
     const cdal_result got = get_site(CDAL_HOOK_MID, r, o->owner, site);
@@ -957,6 +1065,10 @@ cdal_result hook_mid(const Request& r, cdal_mid_fn fn, void* user, const cdal_ho
     e->fn = fn;
     e->user = user;
     e->live = &state().live_flags.emplace_back(true);
+    e->adapted = r.adapted;
+    e->adapter_kind = r.adapter.kind;
+    e->target_name = r.target_name;
+    e->mid_proj = proj;
     e->foreign = site->foreign;
     auto pos = std::upper_bound(site->chain.begin(), site->chain.end(), e, runs_before);
     site->chain.insert(pos, e);
@@ -1325,9 +1437,12 @@ void write_note(EXCEPTION_POINTERS* ep) {
         f.line("  %s address 0x%llX", op == 0 ? "reading" : op == 1 ? "writing" : "executing",
                static_cast<unsigned long long>(er.ExceptionInformation[1]));
     }
-    f.line("  in: %s", !crash_mod.mod ? "memory outside every module (often a hook trampoline or JIT code)"
+    const char* ad_sym = (!crash_mod.mod) ? cdal::adapters::symbolicate_pc(rip) : nullptr;
+    f.line("  in: %s%s", ad_sym ? "CDAL contract adapter: "
+                       : !crash_mod.mod ? "memory outside every module (often a hook trampoline or JIT code)"
                        : reinterpret_cast<std::uintptr_t>(crash_mod.mod) == g_image_base ? "the game"
-                       : crash_mod.name);
+                       : crash_mod.name,
+           ad_sym ? ad_sym : "");
     f.line("  thread %lu, rsp 0x%llX", ::GetCurrentThreadId(), static_cast<unsigned long long>(ctx.Rsp));
     if (const char* ctx_str = cdal_runtime_crash_context(); ctx_str && *ctx_str) {
         f.line("  active crash context: %s", ctx_str);
@@ -1756,7 +1871,9 @@ CDAL_API cdal_result cdal_hook_function(uintptr_t target, void* detour, void** o
                                         const cdal_hook_options* options, cdal_hook_handle* out) {
     cdal_runtime_begin();
     if (!target) return fail(CDAL_E_ARGS, "target is 0");
-    return hook_function(Request{target, 0, "", CDAL_CALLER()}, detour, original, options, out);
+    Request r{target, 0, "", CDAL_CALLER()};
+    enrich_from_thunk(target, r);
+    return hook_function(r, detour, original, options, out);
 }
 
 CDAL_API cdal_result cdal_hook_function_id(uint32_t id, void* detour, void** original,
@@ -1773,7 +1890,9 @@ CDAL_API cdal_result cdal_hook_mid(uintptr_t target, cdal_mid_fn fn, void* user,
                                    cdal_hook_handle* out) {
     cdal_runtime_begin();
     if (!target) return fail(CDAL_E_ARGS, "target is 0");
-    return hook_mid(Request{target, 0, "", CDAL_CALLER()}, fn, user, options, out);
+    Request r{target, 0, "", CDAL_CALLER()};
+    enrich_from_thunk(target, r);
+    return hook_mid(r, fn, user, options, out);
 }
 
 CDAL_API cdal_result cdal_hook_mid_id(uint32_t id, cdal_mid_fn fn, void* user, const cdal_hook_options* options,
@@ -1790,6 +1909,9 @@ CDAL_API cdal_result cdal_patch(uintptr_t target, const void* bytes, size_t size
                                 cdal_hook_handle* out) {
     cdal_runtime_begin();
     if (!target) return fail(CDAL_E_ARGS, "target is 0");
+    cdal::adapters::ThunkLookup tl;
+    if (cdal::adapters::lookup_call_thunk(target, tl))
+        return fail(CDAL_E_HOOK_FAILED, "cannot patch an adapted ID");
     return patch(Request{target, 0, "", CDAL_CALLER()}, bytes, size, options, out);
 }
 
@@ -1844,6 +1966,9 @@ CDAL_API cdal_result cdal_unhook(cdal_hook_handle handle) {
 CDAL_API cdal_result cdal_read_original(uintptr_t target, void* out, size_t size, uint32_t* changed) {
     if (changed) *changed = 0;
     if (!out || !size) return fail(CDAL_E_ARGS, "out and size are required");
+    cdal::adapters::ThunkLookup tl;
+    if (cdal::adapters::lookup_call_thunk(target, tl))
+        return fail(CDAL_E_HOOK_FAILED, "cannot read original bytes of an adapted ID");
     if (target + size < target || !readable(target, size))
         return fail(CDAL_E_ARGS, where(target) + " is not readable for " + std::to_string(size) + " bytes");
     std::lock_guard<std::mutex> lock(state().mutex);

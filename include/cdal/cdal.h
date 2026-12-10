@@ -41,8 +41,10 @@ extern "C" {
  *   6: CDAL 0.7.6, adds cdal_report_feature, cdal_feature_count and cdal_feature_at
  *   7: adds cdal_build_flags
  *   8: adds cdal_set_crash_context
- *   9: adds CDAL_E_FULL, cdal_feature_error, and error_code on cdal_feature_report / cdal_feature_info */
-#define CDAL_API_VERSION 9u
+ *   9: adds CDAL_E_FULL, cdal_feature_error, and error_code on cdal_feature_report / cdal_feature_info
+ *  10: adds CDAL_STATUS_ADAPTED, CDAL_BUILD_HAS_ADAPTERS, cdal_adapter_kind,
+ *      cdal_adapter_info, and cdal_lookup_adapter */
+#define CDAL_API_VERSION 10u
 
 typedef enum cdal_result {
     CDAL_OK = 0,
@@ -71,7 +73,8 @@ typedef enum cdal_status {
     CDAL_STATUS_MISSING = 0,
     CDAL_STATUS_RESOLVED = 1,
     CDAL_STATUS_VERIFIED = 2,
-    CDAL_STATUS_SCANNED = 3
+    CDAL_STATUS_SCANNED = 3,
+    CDAL_STATUS_ADAPTED = 4
 } cdal_status;
 
 typedef struct cdal_init_options {
@@ -179,6 +182,7 @@ CDAL_API int cdal_build_supports(uint32_t id, int require_checked);
 #define CDAL_BUILD_RUNTIME 0x2u
 #define CDAL_BUILD_CHECKED_IDS 0x4u
 #define CDAL_BUILD_BSX_CHECKED 0x8u
+#define CDAL_BUILD_HAS_ADAPTERS 0x10u
 CDAL_API uint32_t cdal_build_flags(void);
 
 /* Feature states (API version 6). A mod says which of its features are on or off and why;
@@ -236,6 +240,28 @@ CDAL_API cdal_result cdal_feature_at(uint32_t index, cdal_feature_info* out);
  * Up to 191 UTF-8 bytes are copied; NULL or empty clears it. CDAL's crash note
  * writer reads this lock-free on an unhandled exception without touching the heap. */
 CDAL_API void cdal_set_crash_context(const char* context);
+
+typedef enum cdal_adapter_kind {
+    CDAL_ADAPTER_NONE = 0,
+    CDAL_ADAPTER_INSERT_ARG = 1,
+    CDAL_ADAPTER_MOVE_ARG = 2,
+    CDAL_ADAPTER_DROP_ARG = 3,
+    CDAL_ADAPTER_RETURN_PTR_TO_VALUE = 4,
+    CDAL_ADAPTER_REG_ALIAS = 5,
+    CDAL_ADAPTER_RETURN_ADDRESS_MAP = 6
+} cdal_adapter_kind;
+
+typedef struct cdal_adapter_info {
+    uint32_t struct_size;
+    uint32_t id;
+    uint32_t target_id;
+    cdal_adapter_kind kind;
+    int checked;
+} cdal_adapter_info;
+
+/* Inspect an adapted ID on an exact-matched database (API version 10).
+ * Returns CDAL_E_UNRESOLVED when not adapted or target is unresolved. */
+CDAL_API cdal_result cdal_lookup_adapter(uint32_t id, cdal_adapter_info* out);
 #ifdef __cplusplus
 }
 #endif
