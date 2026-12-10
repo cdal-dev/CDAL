@@ -6,15 +6,17 @@ Mods built on CDAL whose authors listed the IDs each feature needs, and whether 
 - ✅ every feature keeps working.
 - ⚠️ some features are off: CDAL has no stored value for an ID they need on that build. CDAL still tries the ID's signatures at run time; a feature switches off, and the mod says so in its log, when its `require()` fails.
 - ❌ a core feature is off, or more than half of them are.
+- 🔧 after the mark: needs a mod update. The game changed what the code behind every ID it misses does, and CDAL has new IDs for them. Those features come back only when the author switches the mod to the new IDs; a CDAL update alone doesn't fix it.
+- 📦 after the name: the mod also uses addresses from its own site pack. This status counts only CDAL IDs; the author checks the pack's addresses after a game update.
 
 | Mod | Author | Features | `1.0.0.2976` | `1.0.0.3392` | `1.0.0.3424` | `1.0.0.3446` | `1.0.0.3460` | `1.0.0.3462` | `1.0.0.3479` | `1.0.0.3527` | `1.0.0.3576` | `1.0.0.3663` | `1.0.0.3732` | `1.0.0.3840` | `1.0.0.3850` | `1.0.0.3999` |
 |---|---|---:|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) | Ratrider | 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
-| [Havok Physics - Ragdoll - Destruction and Blood Control](https://www.nexusmods.com/crimsondesert/mods/4799) | Ratrider | 6 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
+| [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) | Ratrider | 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ 🔧 |
+| [Havok Physics - Ragdoll - Destruction and Blood Control](https://www.nexusmods.com/crimsondesert/mods/4799) | Ratrider | 6 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ 🔧 |
 | [KC - Start Menu Changer](https://www.nexusmods.com/crimsondesert/mods/4606) | Naesia | 4 | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Parley - NPC Dialogue Framework | Mikael0 | 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
-| [Player Status Modifier (Updated)](https://www.nexusmods.com/crimsondesert/mods/2356) | sreerajjay | 24 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ |
-| [Super Axiom Force (Updated)](https://www.nexusmods.com/crimsondesert/mods/2852) | sreerajjay | 7 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Parley - NPC Dialogue Framework 📦 | Mikael0 | 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ 🔧 |
+| [Player Status Modifier (Updated)](https://www.nexusmods.com/crimsondesert/mods/2356) 📦 | sreerajjay | 24 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ |
+| [Super Axiom Force (Updated)](https://www.nexusmods.com/crimsondesert/mods/2852) 📦 | sreerajjay | 7 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 ## BSX Lua scripts
 
@@ -119,6 +121,6 @@ A `?` means the author hasn't given the pack's numbers yet: `cdal enroll --pack 
 
 ## Off on `1.0.0.3999`
 
-- ❌ **Crimson FastLoad**: Fast startup, save and travel loading (no value for `LoadingManager::QueueRequest`, `SaveGame::LoadSlot_QueueCall`)
-- ❌ **Havok Physics - Ragdoll - Destruction and Blood Control**: Player snapshots, positions and overlay (no value for `ClientActor::GetCutsceneHandle`); Ragdoll motors, collisions and Havok powers (no value for `ClientActor::GetCutsceneHandle`); Combat, deaths and animation control (no value for `ClientActor::GetCutsceneHandle`)
-- ❌ **Parley - NPC Dialogue Framework**: Script (no value for `ClientActor::GetCutsceneHandle`)
+- ❌ **Crimson FastLoad**: Fast startup, save and travel loading (no value for `LoadingManager::QueueRequest` (changed meaning: the mod must use `LoadingManager::QueueRequestOut`), `SaveGame::LoadSlot_QueueCall` (changed meaning: the mod must use `SaveGame::LoadSlot_QueueRequestOutCall`)). **Needs a mod update**: a CDAL update alone doesn't bring these features back.
+- ❌ **Havok Physics - Ragdoll - Destruction and Blood Control**: Player snapshots, positions and overlay (no value for `ClientActor::GetCutsceneHandle` (changed meaning: the mod must use `ClientSequencerStageManager::GetCutsceneHandle`)); Ragdoll motors, collisions and Havok powers (no value for `ClientActor::GetCutsceneHandle` (changed meaning: the mod must use `ClientSequencerStageManager::GetCutsceneHandle`)); Combat, deaths and animation control (no value for `ClientActor::GetCutsceneHandle` (changed meaning: the mod must use `ClientSequencerStageManager::GetCutsceneHandle`)). **Needs a mod update**: a CDAL update alone doesn't bring these features back.
+- ❌ **Parley - NPC Dialogue Framework**: Script (no value for `ClientActor::GetCutsceneHandle` (changed meaning: the mod must use `ClientSequencerStageManager::GetCutsceneHandle`)). **Needs a mod update**: a CDAL update alone doesn't bring these features back.

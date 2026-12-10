@@ -596,12 +596,24 @@ def build_data(db: SourceDB, *, latest_game_version: str | None = None,
                                   "features": {"available": len(features) - len(st.get("off", [])),
                                                "total": len(features)},
                                   "ids": {k: coverage[k] for k in ("found", "total")}}
+            replaced = {old: new for o in st.get("off", []) for old, new in (o.get("replaced_by") or {}).items()}
+            if replaced:
+                # How many IDs the game changed the meaning of, which the mod must swap for new ones (mods.status).
+                # Only the count: the public files never name the IDs or features a mod uses.
+                per_build[b.build]["replaced"] = len(replaced)
+            if st.get("mod_update"):
+                per_build[b.build]["mod_update"] = True
         lab_now = in_game_summary(lab_runs((scan or {}).get("in_game"), companions,
                                            [m["name"], (scan or {}).get("name", "")], identity(m)["nexus_id"]),
                                   published, identity(m)["nexus_id"])
         features_now = per_build.get(published, {}).get("features") or {"available": 0, "total": 0}
+        pack = m.get("pack") if isinstance(m.get("pack"), dict) else None
         rows.append({"key": m["key"], "group": "enrolled", "name": m["name"], "author": m.get("author", ""),
                      "nexus": _nexus(m.get("nexus", "")), "builds": per_build, "lab": lab_now,
+                     # Its own site pack: addresses the status above doesn't count (ENROLL.md); sites is None
+                     # when the author hasn't given the pack's numbers.
+                     "site_pack": ({"sites": pack.get("sites"), "signed": pack.get("signed")} if pack
+                                   else {"sites": None, "signed": None} if m.get("site_pack") else None),
                      "coverage": coverage_summary(None, None, features_now),
                      "supported": supported_summary(lab_now, (scan or {}).get("addresses"),
                                                     per_build.get(published, {}).get("ids"), features_now),

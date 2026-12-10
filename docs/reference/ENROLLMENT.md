@@ -14,9 +14,11 @@ Reference for `db/mods/<key>.json`, the file that enrolls a mod. Most authors ne
 
 The board marks a feature **off** when the build file has no value for one of its IDs. At run time CDAL may still find that ID by scanning, so the board can be more conservative than the running mod. The mod switches the feature off and logs the reason when its actual `cdal::require()` call fails. The statuses are in [ENROLL.md](../guides/ENROLL.md#what-the-status-means).
 
+**Needs a mod update** (🔧 after ⚠️ or ❌ in [mods.md](mods.md), a red **Needs a mod update** on the Hub): every ID the mod is missing on that build changed meaning, and CDAL has a new ID with a value for each. A CDAL data update won't bring those features back; the author switches the mod to the new IDs (and their new contract) and enrolls again. [mods.md](mods.md) names the new IDs under **Off on**, and `mods.json` lists them as `replaced_by` ([FORMAT.md](FORMAT.md)). A feature that misses any other ID (one a patch day is still checking, or one with no replacement yet) has no 🔧: it may come back with CDAL's data.
+
 The status comes from CDAL's own check of the game's executable, the same one that builds CDAL's data for that build. It counts only CDAL IDs:
 
-- A mod that also uses its own [site pack](../guides/PACKS.md) has its pack addresses checked by its author, not here (`"site_pack": true` puts a note next to it). After a patch, follow [PACKS.md, step 6](../guides/PACKS.md#6-after-every-game-update).
+- A mod that also uses its own [site pack](../guides/PACKS.md) has its pack addresses checked by its author, not here (`"site_pack": true` puts 📦 next to it in mods.md, and the Hub says "Also uses N addresses from its own site pack"). After a patch, follow [PACKS.md, step 6](../guides/PACKS.md#6-after-every-game-update).
 - A mod that embeds its own copy of CDAL's database (see [What to ship](../guides/MOD_AUTHORS.md#what-to-ship)) uses the newer `CDAL/` folder when the player has one, so the status is right for players who install the data update.
 - Things that aren't addresses, such as a changed game data file or a struct whose layout changed, can still break a mod that shows ✅.
 

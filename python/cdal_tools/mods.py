@@ -387,15 +387,22 @@ def _id_available(name: str, is_script: bool, has_value, symbols: dict[str, Symb
     return False
 
 
-def status(mod: Mod, has_value, symbols: dict[str, Symbol]) -> dict:
-    """The mod's status where `has_value(id)` says which IDs have a value."""
+def status(mod: Mod, has_value, symbols: dict[str, Symbol], replaced=None) -> dict:
+    """The mod's status where `has_value(id)` says which IDs have a value. `replaced(name)`, when given, names the ID
+    that took over from a missing one (the game changed what its code does; sourcedb.replacement), or None. An off
+    feature then lists those as replaced_by {old: new}, and mod_update is True when every missing ID has one: the
+    feature comes back only once the mod's author switches to the new IDs, not with a CDAL data update."""
     off = []
     core_off = False
     is_script = mod.script is not None
     for f in mod.features:
         missing = [n for n in f.ids if not _id_available(n, is_script, has_value, symbols)]
         if missing:
-            off.append({"feature": f.name, "missing": missing})
+            entry = {"feature": f.name, "missing": missing}
+            new = {n: r for n in missing if replaced and (r := replaced(n))}
+            if new:
+                entry["replaced_by"] = new
+            off.append(entry)
             core_off |= f.core
     if not off:
         word = "ok"
@@ -403,13 +410,32 @@ def status(mod: Mod, has_value, symbols: dict[str, Symbol]) -> dict:
         word = "broken"
     else:
         word = "partly"
-    return {"status": word, "off": off}
+    out = {"status": word, "off": off}
+    if off and all(set(o["missing"]) <= set(o.get("replaced_by", {})) for o in off):
+        out["mod_update"] = True
+    return out
+
+
+def replaced_on(db: SourceDB, b, symbols: dict[str, Symbol] | None = None):
+    """The `replaced` callback of status() for build `b`: the name of the ID that took over from `name` and has a
+    value on `b`, or None (sourcedb.replacement)."""
+    from .sourcedb import replacement
+
+    symbols = symbols if symbols is not None else db.by_name()
+    by_id = db.by_id()
+
+    def replaced(name: str) -> str | None:
+        s = symbols.get(name)
+        r = replacement(b, s, by_id) if s is not None and not s.retired else None
+        return r.name if r is not None else None
+    return replaced
 
 
 def build_statuses(db: SourceDB, mods: list[Mod]) -> dict[str, dict[str, dict]]:
     """{mod key: {build: status}} for every known build."""
     symbols = db.by_name()
-    return {m.key: {b.build: status(m, b.values.__contains__, symbols) for b in _builds(db)} for m in mods}
+    return {m.key: {b.build: status(m, b.values.__contains__, symbols, replaced_on(db, b, symbols))
+                    for b in _builds(db)} for m in mods}
 
 
 def counts(statuses) -> dict[str, int]:
@@ -450,7 +476,10 @@ def mods_json(db: SourceDB, mods: list[Mod]) -> str:
     doc = {
         "comment": BANNER + " One entry per enrolled mod (docs/guides/ENROLL.md). builds: oldest first. Per build, "
                    "status is ok (every feature on), partly (some features off) or broken (a core feature or "
-                   "more than half of them off); off lists each feature that is off and the IDs it misses. Each build "
+                   "more than half of them off); off lists each feature that is off and the IDs it misses, with replaced_by "
+                   "naming the new ID for each missing one the game changed the meaning of (the mod must switch to "
+                   "it). mod_update is true when every missing ID has one: those features come back only once the "
+                   "author updates the mod, not with a CDAL data update. Each build "
                    "has ids: found (live CDAL IDs with a value on it), total (the IDs that exist on it: the live ones without gone, "
                    "which a game update changed or removed, and held, kept off for BSX) and lost (IDs the build before "
                    "had a value for and this one doesn't), "
@@ -481,15 +510,22 @@ def mods_md(db: SourceDB, mods: list[Mod]) -> str:
            "- ⚠️ some features are off: CDAL has no stored value for an ID they need on that build. CDAL still "
            "tries the ID's signatures at run time; a feature switches off, and the mod says so in its log, when "
            "its `require()` fails.",
-           "- ❌ a core feature is off, or more than half of them are.", ""]
+           "- ❌ a core feature is off, or more than half of them are.",
+           "- 🔧 after the mark: needs a mod update. The game changed what the code behind every ID it misses "
+           "does, and CDAL has new IDs for them. Those features come back only when the author switches the mod to "
+           "the new IDs; a CDAL update alone doesn't fix it.",
+           "- 📦 after the name: the mod also uses addresses from its own site pack. This status counts only CDAL "
+           "IDs; the author checks the pack's addresses after a game update.", ""]
     if not mods:
         out += ["No mods are enrolled yet.", ""]
         return "\n".join(out)
     out += ["| Mod | Author | Features | " + " | ".join(f"`{b.build}`" for b in builds) + " |",
             "|---|---|---:|" + "---|" * len(builds)]
     for m in mods:
-        cells = [STATUS_EMOJI[per[m.key][b.build]["status"]] for b in builds]
-        out.append(f"| {_link(m)} | {m.author} | {len(m.features)} | " + " | ".join(cells) + " |")
+        cells = [STATUS_EMOJI[per[m.key][b.build]["status"]] + (" 🔧" if per[m.key][b.build].get("mod_update") else "")
+                 for b in builds]
+        pack = " 📦" if m.site_pack else ""
+        out.append(f"| {_link(m)}{pack} | {m.author} | {len(m.features)} | " + " | ".join(cells) + " |")
     out.append("")
     scripts = [m for m in mods if m.script is not None]
     if scripts:
@@ -510,11 +546,23 @@ def mods_md(db: SourceDB, mods: list[Mod]) -> str:
             continue
         out += [f"## Off on `{b.build}`", ""]
         for m, st in off:
-            out.append(f"- {STATUS_EMOJI[st['status']]} **{m.name}**: "
-                       + "; ".join(f"{o['feature']} (no value for {', '.join(f'`{n}`' for n in o['missing'])})"
-                                   for o in st["off"]))
+            out.append(f"- {STATUS_EMOJI[st['status']]} **{m.name}**: " + off_text(st))
         out.append("")
     return "\n".join(out)
+
+
+def off_text(st: dict) -> str:
+    """One line for the features a status turns off: each feature with the IDs it misses, and for an ID the game
+    changed the meaning of, the new ID the mod must switch to. Ends with "Needs a mod update" when that alone brings
+    every feature back (status mod_update)."""
+    def missing(o):
+        new = o.get("replaced_by", {})
+        return ", ".join(f"`{n}` (changed meaning: the mod must use `{new[n]}`)" if n in new else f"`{n}`"
+                         for n in o["missing"])
+    text = "; ".join(f"{o['feature']} (no value for {missing(o)})" for o in st["off"])
+    if st.get("mod_update"):
+        text += ". **Needs a mod update**: a CDAL update alone doesn't bring these features back."
+    return text
 
 
 def coverage_md(mods: list[Mod]) -> list[str]:
@@ -559,9 +607,7 @@ def report_lines(db: SourceDB, build: str, values) -> list[str]:
            "The Discord bot posts this on its mod status board (docs/guides/ENROLL.md).", ""]
     for m, st in sts:
         if st["off"]:
-            out.append(f"- {STATUS_EMOJI[st['status']]} {m.name}: "
-                       + "; ".join(f"{o['feature']} (no value for {', '.join(f'`{n}`' for n in o['missing'])})"
-                                   for o in st["off"]))
+            out.append(f"- {STATUS_EMOJI[st['status']]} {m.name}: " + off_text(st))
     if any(st["off"] for _, st in sts):
         out.append("")
     return out

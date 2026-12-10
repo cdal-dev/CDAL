@@ -243,7 +243,7 @@ def test_enroll_script_writes_existing_board_contract(enroll_db, script_folder, 
     assert board["builds"] == {"1.0": {"status": "ok", "off": []}, "2.0": {
         "status": "broken", "off": [{"feature": "Script", "missing": ["Test::Second"]}]}}
     md = (docs / "mods.md").read_text(encoding="utf-8")
-    assert "| Hello | Ratty123 | 1 | ✅ | ❌ |" in md
+    assert "| Hello 📦 | Ratty123 | 1 | ✅ | ❌ |" in md
     assert "| Hello | `1.0.0` | `Example.Plugin` | `hello-pack` |" in md
     assert "| Hello | 2 | yes | ? | ? | ? |" in md
     assert "are not checked here" in md

@@ -649,7 +649,8 @@ def test_public_files_contain_only_basic_status_fields(site_db, tmp_path):
     site.write(site_db, folder)
     data = json.loads((folder / "status.json").read_text())
     row_fields = {"key", "group", "name", "author", "nexus", "builds", "supported",
-                  "nexus_updated", "newest_main_file_upload", "newest_code_upload", "nexus_checked", "coverage", "lab"}
+                  "nexus_updated", "newest_main_file_upload", "newest_code_upload", "nexus_checked", "coverage", "lab",
+                  "site_pack"}
     assert [r["name"] for r in data["mods"]] == ["Enrolled"]
     for row in data["mods"]:
         assert row["group"] == "enrolled"
@@ -658,7 +659,9 @@ def test_public_files_contain_only_basic_status_fields(site_db, tmp_path):
         assert row["lab"] == {"verdict": "untested"}
         assert set(row["coverage"]) <= {"level", "use", "have", "total", "missing", "features"}
         for build in row["builds"].values():
-            assert set(build) == {"status", "ids", "features"}
+            # mod_update and replaced (a count, never ID names) only where the game changed an ID's meaning.
+            assert {"status", "ids", "features"} <= set(build) <= {"status", "ids", "features", "mod_update", "replaced"}
+            assert isinstance(build.get("replaced", 0), int)
             assert set(build["ids"]) == {"found", "total"}
             assert set(build["features"]) == {"available", "total"}
     for name in ("index.html", "mods.html", "status.json"):
@@ -2404,3 +2407,28 @@ def test_game_builds_tracker_and_opt_in_public_mods(site_db, tmp_path):
         assert expected in gb_html
     assert "\u2014" not in gb_html and ("&" "mdash;") not in gb_html
 
+
+
+def test_enrolled_mod_that_needs_a_mod_update_says_so(site_db, tmp_path):
+    """Test::Second changed meaning on 2.0 and Test::Direct_ViaCall took over: the Hub says the mod needs its
+    author's update, not a CDAL update, without naming the IDs; a mod with a site pack says the status skips it."""
+    b2 = site_db.root / "builds" / "2.0.json"
+    doc = json.loads(b2.read_text(encoding="utf-8"))
+    doc["quarantined"] = {"5": "changed meaning on 2.0: Use Test::Direct_ViaCall (3)"}
+    b2.write_text(json.dumps(doc))
+    record = json.loads((site_db.root / "mods" / "enrolled.json").read_text(encoding="utf-8"))
+    record.update(site_pack=True, pack={"sites": 6, "signed": 6})
+    save(site_db.root / "mods" / "enrolled.json", record)
+    db = sourcedb.load(site_db.root)
+    (db.root.parent / "docs" / "reference" / "mods.json").write_text(mods.mods_json(db, mods.load(db)), encoding="utf-8")
+    row = rows(db)["Enrolled"]
+    assert row["builds"]["2.0"]["mod_update"] is True and row["builds"]["2.0"]["replaced"] == 1
+    assert "mod_update" not in row["builds"]["1.0"]
+    assert row["site_pack"] == {"sites": 6, "signed": 6}
+    folder = tmp_path / "site"
+    site.write(db, folder)
+    for name in ("index.html", "mods.html"):
+        page = (folder / name).read_text(encoding="utf-8")
+        assert "Needs a mod update" in page and "A CDAL update alone does not fix it" in page
+        assert "Also uses 6 addresses from its own site pack" in page
+        assert "Test::Second" not in page and "Test::Direct_ViaCall" not in page and "\u2014" not in page

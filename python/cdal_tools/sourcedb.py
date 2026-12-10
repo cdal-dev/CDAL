@@ -757,6 +757,22 @@ def successor(s: Symbol, by_id: dict[int, Symbol]) -> Symbol | None:
     return out
 
 
+def replacement(b: Build, s: Symbol, by_id: dict[int, Symbol]) -> Symbol | None:
+    """The ID a mod switches to on build `b` because the game changed what the code of `s` does there, or None. The
+    build's own quarantine reason names it first ("changed meaning on <build>: ... Use Name (id)"), then the ID's
+    description (successor). None when `s` has a value on `b`, or no value for another reason, or when the named
+    ID has no value on `b` either: then a mod update alone can't bring the feature back."""
+    if missing_reason(b, s.id) != "changed-meaning":
+        return None
+    out = None
+    for name, num in _SUCCESSOR.findall(str(b.meta.get("quarantined", {}).get(str(s.id), ""))):
+        t = by_id.get(int(num))
+        if t is not None and t.name == name and not t.retired and t.id != s.id:
+            out = t
+    out = out or successor(s, by_id)
+    return out if out is not None and out.id in b.values else None
+
+
 def write_lock(db: SourceDB) -> dict:
     """Adds new ids to ids.lock.json and takes renames. Refuses a changed kind: ids never change meaning."""
     lock = dict(db.lock)

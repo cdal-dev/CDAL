@@ -970,6 +970,31 @@ def _pending_notice(latest_game: dict | None, patch: dict | None = None) -> str:
     return f'\n  <div class="{cls}" id="pending-update"><div>{msg}</div>{badge}</div>'
 
 
+def _mod_build_label(bstat: dict, st: str) -> tuple[str, str, str]:
+    """(tone, label, hover) of an enrolled mod's status badge on one build. A mod whose missing IDs all have new IDs
+    (mod_update) says it needs a mod update and names them, so nobody takes a CDAL update as its fix."""
+    if bstat.get("mod_update"):
+        n = bstat.get("replaced")
+        ids = f"{n} CDAL ID{'s' if n != 1 else ''}" if isinstance(n, int) and n > 0 else "CDAL IDs"
+        return ("fail", "Needs a mod update",
+                f"The game changed what the code behind {ids} this mod needs does. CDAL has new IDs for them, "
+                "and the mod's author has to switch to them. A CDAL update alone does not fix it.")
+    tone = "ok" if st == "ok" else ("warn" if st == "partly" else "fail")
+    label = "Requirements met" if st == "ok" else ("Some requirements off" if st == "partly" else st)
+    return tone, label, ""
+
+
+def _site_pack_note(m: dict) -> str:
+    """A line for an enrolled mod that also uses its own site pack: the status counts only CDAL IDs."""
+    pack = m.get("site_pack")
+    if not isinstance(pack, dict):
+        return ""
+    n = pack.get("sites")
+    what = f"{int(n)} addresses from its own site pack" if isinstance(n, int) else "addresses from its own site pack"
+    return (f'<div class="kpi-sub">Also uses {what}. The status counts only CDAL IDs; '
+            f'the author checks the pack after a game update.</div>')
+
+
 def _build_overview(
     stats: dict,
     enrolled: list[dict],
@@ -987,10 +1012,10 @@ def _build_overview(
     for m in enrolled[:6]:
         bstat = (m.get("builds") or {}).get(newest_id, {})
         st = bstat.get("status", "unknown")
-        tone = "ok" if st == "ok" else ("warn" if st == "partly" else "fail")
-        label = "Requirements met" if st == "ok" else ("Some requirements off" if st == "partly" else st)
+        tone, label, hover = _mod_build_label(bstat, st)
         feat_cnt, id_cnt = _mod_counts(m, newest_id)
         build_tag = f'{escape(label)} on {escape(newest_id)}' if newest_id else escape(label)
+        title = f' title="{escape(hover, quote=True)}"' if hover else ""
         nexus = m.get("nexus") or ""
         name_html = (
             f'<a href="{escape(nexus)}" target="_blank" rel="noopener"><strong>{escape(m.get("name", m["key"]))}</strong></a>'
@@ -1001,9 +1026,9 @@ def _build_overview(
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
             {name_html}
-            <span class="badge {tone}">{build_tag}</span>
+            <span class="badge {tone}"{title}>{build_tag}</span>
           </div>
-          <div class="kpi-sub">By {escape(m.get("author", ""))} &middot; {feat_cnt} features &middot; {id_cnt} CDAL IDs &middot; Opt-in enrolled</div>
+          <div class="kpi-sub">By {escape(m.get("author", ""))} &middot; {feat_cnt} features &middot; {id_cnt} CDAL IDs &middot; Opt-in enrolled</div>{_site_pack_note(m)}
         </div>""")
     if not mod_cards:
         mod_cards.append(
@@ -3483,10 +3508,13 @@ def _build_mods(
     newest_id = newest["build"] if newest else ""
     prev_id = prev["build"] if prev else ""
 
-    def fmt_st(st: str) -> str:
-        cls = "ok" if st == "ok" else ("warn" if st == "partly" else "fail")
-        lbl = "Requirements met" if st == "ok" else ("Some features off" if st == "partly" else st)
-        return f'<span class="badge {cls}">{escape(lbl)}</span>'
+    def fmt_st(bstat: dict) -> str:
+        st = bstat.get("status", "unchecked")
+        cls, lbl, hover = _mod_build_label(bstat, st)
+        if st == "partly" and not bstat.get("mod_update"):
+            lbl = "Some features off"
+        title = f' title="{escape(hover, quote=True)}"' if hover else ""
+        return f'<span class="badge {cls}"{title}>{escape(lbl)}</span>'
 
     rows = []
     for idx, m in enumerate(enrolled):
@@ -3495,12 +3523,12 @@ def _build_mods(
         nexus = m.get("nexus") or ""
         mod_link = f'<a href="{escape(nexus)}" target="_blank" rel="noopener">{escape(mod_name)}</a>' if nexus else escape(mod_name)
         feat_cnt, id_cnt = _mod_counts(m, newest_id)
-        b1 = (m.get("builds") or {}).get(newest_id, {}).get("status", "unchecked") if newest_id else "unchecked"
-        b0 = (m.get("builds") or {}).get(prev_id, {}).get("status", "unchecked") if prev_id else "unchecked"
+        b1 = (m.get("builds") or {}).get(newest_id, {}) if newest_id else {}
+        b0 = (m.get("builds") or {}).get(prev_id, {}) if prev_id else {}
         search_q = f"{mod_name} {author}".lower()
         hidden_cls = ' class="mods-row-hidden"' if idx >= 10 else ""
         rows.append(f"""<tr{hidden_cls} data-q="{escape(search_q, quote=True)}">
-          <td><strong>{mod_link}</strong></td>
+          <td><strong>{mod_link}</strong>{_site_pack_note(m)}</td>
           <td>{escape(author)}</td>
           <td class="num">{feat_cnt} features</td>
           <td class="num">{id_cnt} IDs</td>

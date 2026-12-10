@@ -2275,6 +2275,50 @@ def test_enrolled_mod_status(tmp_path, capsys):
     assert "On 2.0: 0 keep working, 1 partly (some features off), 1 broken." in lines[2]
 
 
+def test_enrolled_mod_needs_a_mod_update_when_its_ids_changed_meaning(tmp_path):
+    """A feature off only because the game changed what its IDs' code does, with new IDs that have values, comes back
+    only with a mod update; mods.json, mods.md and the site say so and name the new IDs."""
+    from cdal_tools import mods, site_hub
+    root = _enroll_db(tmp_path)
+    b2 = root / "builds" / "2.0.json"
+    doc = json.loads(b2.read_text(encoding="utf-8"))
+    doc["quarantined"] = {"5": "changed meaning on 2.0: now takes three arguments. Use Test::Direct_ViaCall (3)"}
+    b2.write_text(json.dumps(doc))
+    assert cli.main(["--db", str(root), "enroll", "--name", "Needs Second", "--author", "someone",
+                     "--feature", "Main=Test::Second", "--feature", "Other=Test::Direct", "--core", "Main"]) == 0
+    db = sourcedb.load(root)
+    by_id = db.by_id()
+    new = sourcedb.replacement(db.builds[1], by_id[5], by_id)
+    assert new is not None and new.id == 3
+    assert sourcedb.replacement(db.builds[0], by_id[5], by_id) is None  # it has a value there
+    out = json.loads((tmp_path / "docs" / "reference" / "mods.json").read_text(encoding="utf-8"))
+    st = {m["key"]: m for m in out["mods"]}["needs-second"]["builds"]["2.0"]
+    assert st == {"status": "broken", "mod_update": True,
+                  "off": [{"feature": "Main", "missing": ["Test::Second"],
+                           "replaced_by": {"Test::Second": "Test::Direct_ViaCall"}}]}
+    md = (tmp_path / "docs" / "reference" / "mods.md").read_text(encoding="utf-8")
+    assert "| Needs Second | someone | 2 | ✅ | ❌ 🔧 |" in md
+    assert "the mod must use `Test::Direct_ViaCall`" in md and "**Needs a mod update**" in md
+    tone, label, hover = site_hub._mod_build_label({**st, "replaced": 1}, st["status"])
+    assert (tone, label) == ("fail", "Needs a mod update")
+    assert "behind 1 CDAL ID this mod needs" in hover and chr(0x2014) not in hover
+    # Without a value for the new ID, a mod update alone can't help: no mark.
+    del doc["values"]["3"]
+    b2.write_text(json.dumps(doc))
+    db = sourcedb.load(root)
+    m = mods.load(db)[0]
+    st = mods.status(m, db.builds[1].values.__contains__, db.by_name(), mods.replaced_on(db, db.builds[1]))
+    assert "mod_update" not in st and "replaced_by" not in st["off"][0]
+
+
+def test_site_pack_note_says_the_status_counts_only_cdal_ids():
+    from cdal_tools import site_hub
+    assert site_hub._site_pack_note({"site_pack": None}) == ""
+    note = site_hub._site_pack_note({"site_pack": {"sites": 6, "signed": 6}})
+    assert "Also uses 6 addresses from its own site pack" in note and "counts only CDAL IDs" in note
+    assert "addresses from its own site pack" in site_hub._site_pack_note({"site_pack": {"sites": None}})
+
+
 def test_script_uses_definition_table_fallback_on_newer_builds():
     from cdal_tools import mods
     symbols = {
