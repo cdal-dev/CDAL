@@ -4,6 +4,7 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- 1.0.0.3999: repaired 289 Tier-2 IDs and marked 3 changed-meaning IDs (wave 4).
 - 1.0.0.3999: repaired 166 Tier-2 IDs and marked 4 changed-meaning IDs (wave 3).
 - Enrolled mods (`cdal-dev/CDAL#14`, `cdal-dev/CDAL#15`): updated **Player Status Modifier (Updated)** (`db/mods/player-status-modifier-updated.json`, 30 features, 133 public IDs, private site pack removed) and **Super Axiom Force (Updated)** (`db/mods/super-axiom-force-cdal.json`, 7 features, 80 public IDs, private site pack removed), and backfilled 9 existing resolved public IDs (`6158`, `6162`, `6163`, `6165`, `6166`, `6205`, `6206`, `6207`, `6271`) in `db/builds/1.0.0.3840.json` so both mods show green across all three shipped builds (`docs/reference/mods.md`, `docs/reference/mods.json`).
 - BSX Lua (for game build 1.0.0.3999, keeping compatibility with earlier builds): updated `seh_enqueue_named_ui_panel` (`bsx/lua/cdal_adapter.cpp`) to pass the 5th `uint8_t` argument `0u` to `UiCommandQueue::EnqueueNamedPanel` (`6138`), and updated `bsx/lua/photo_pose_runtime.cpp` (`bsx/lua/adapter_decode.hpp`) to decode `LightRenderBuffers::PackBegin_Mid` (`6319`: `RSI` vs `RBX`) and `AltPackBegin_Mid` (`6320`: `RSI` vs `RDI`) from original bytes with fail-closed validation (`bsx/STATUS.md`).

@@ -384,9 +384,17 @@
       "id": 809,
       "name": "pa::AppearanceTableData::vftable",
       "kind": "vtable",
-      "description": "Primary vtable of pa::AppearanceTableData, the character appearance table's data object (RTTI .?AVAppearanceTableData@pa@@, complete object locator offset 0). Found by RTTI on 2976/3392/3424/3446/3460/3462 (checked offline; no in-game validation). Its only code reference on 3462 is in the protector region, and the lea pattern around it is not unique, so this entry has the RTTI signature only. Character Creator 9.1.21 uses it to recognize the table object. See docs/research/CHARACTER_APPEARANCE.md.",
+      "description": "Primary vtable of pa::AppearanceTableData, the character appearance table's data object (RTTI .?AVAppearanceTableData@pa@@, complete object locator offset 0). Found by RTTI on 2976/3392/3424/3446/3460/3462 (checked offline; no in-game validation). Its only code reference on 3462 is in the protector region, and the lea pattern around it is not unique, so this entry has the RTTI signature only. Character Creator 9.1.21 uses it to recognize the table object. See docs/research/CHARACTER_APPEARANCE.md. On 1.0.0.3999 at 0x5F92418 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 41 18 48 89 44 24 ?? 48 8D 0D ?? ?? ?? ?? 48 89 08 C7 40 08 FF FF FF FF 40 88 7B 28",
+          "ops": [
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::AppearanceTableData::vftable store in matched constructor"
+        },
         {
           "pattern": "rtti .?AVAppearanceTableData@pa@@",
           "source": "CDAL dlc-ids (RTTI); Khione95's Character Creator 9.1.21 (Nexus 837) named the class"
@@ -398,7 +406,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "MSVC RTTI for .?AVAppearanceTableData@pa@@ leads to one Complete Object Locator with offset zero and one vtable reference to that locator. The first vtable slot follows the locator pointer.",
         "checked_builds": [
           "1.0.0.3663",

@@ -51,9 +51,18 @@
       "name": "ClientInteractionActorComponent::RequestDoStep",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Native interaction step method, primary vtable slot +0x188. RCX is the interaction component and RDX a writable status. Under the owner actor read lock it checks the component phase byte +0x2A, row ordinal +0x28 and current interaction key +0x20; it reads the additional step value +0x2C. It resolves the interaction definition, obtains a controlled-actor reference, and invokes the native DoStep packet builder through sender 335. It can write status zero even when no controlled reference caused a send. This requires existing native preemption/interaction state, not just a nearby actor key. Never force the state or call this as a standalone collection primitive. Full callable ABI/phase/thread acceptance remains unestablished; no prototype is published. See docs/research/LOOTING.md.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. Native interaction step method, primary vtable slot +0x188. RCX is the interaction component and RDX a writable status. Under the owner actor read lock it checks the component phase byte +0x2A, row ordinal +0x28 and current interaction key +0x20; it reads the additional step value +0x2C. It resolves the interaction definition, obtains a controlled-actor reference, and invokes the native DoStep packet builder through sender 335. It can write status zero even when no controlled reference caused a send. This requires existing native preemption/interaction state, not just a nearby actor key. Never force the state or call this as a standalone collection primitive. Full callable ABI/phase/thread acceptance remains unestablished; no prototype is published. See docs/research/LOOTING.md. On 1.0.0.3999, ClientInteractionActorComponent::RequestDoStep resolved to 0xB57A60.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 C7 87 38 01 00 00 00 00 00 00 48 C7 87 3C 01 00 00 00 00 00 00",
+          "ops": [
+            "rip 3 7",
+            "ptr 0x188",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: vtable 0x5BA64F0 slot 49 (+0x188) stored in ClientInteractionActorComponent constructor 0xA1C300"
+        },
         {
           "pattern": "rtti .?AVClientInteractionActorComponent@pa@@",
           "ops": [
@@ -72,7 +81,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Primary slot +0x188 enters through a jump on both builds. Its body saves RDX as the status pointer and, under the owner read scope, reads phase +0x2A, row +0x28, interaction key +0x20, and step data +0x2C before calling the four-dword request builder with a controlled-actor reference.",
         "checked_builds": [
           "1.0.0.3663",
@@ -86,9 +95,13 @@
       "name": "TrocTrInteractionPreemptionStepReq::Receive",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. RTTI primary vtable slot +0x10; native receiver RCX descriptor, RDX writable i32 result, R8 borrowed execution context, returning the result pointer. Context+0x18 supplies the packet and +0x10 its length. Descriptor packet ID is 0xA6F on 2976 and 0xBC0 later, route mode 1. Parses typed actor/target/interaction inputs, checks length/parser consumption, resolves a server actor reference and invokes the server interaction component. The builder serializes six u32-width fields and one u8 field (25 payload bytes); meanings of all selectors are not fully established. Queue acceptance, parse success and gameplay completion are distinct. Never fabricate the execution context or call the receiver from FRAME. Preserve native scope and event cleanup. See docs/research/LOOTING.md.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. RTTI primary vtable slot +0x10; native receiver RCX descriptor, RDX writable i32 result, R8 borrowed execution context, returning the result pointer. Context+0x18 supplies the packet and +0x10 its length. Descriptor packet ID is 0xA6F on 2976 and 0xBC0 later, route mode 1. Parses typed actor/target/interaction inputs, checks length/parser consumption, resolves a server actor reference and invokes the server interaction component. The builder serializes six u32-width fields and one u8 field (25 payload bytes); meanings of all selectors are not fully established. Queue acceptance, parse success and gameplay completion are distinct. Never fabricate the execution context or call the receiver from FRAME. Preserve native scope and event cleanup. See docs/research/LOOTING.md. On 1.0.0.3999, TrocTrInteractionPreemptionStepReq::Receive resolved to 0x2E37690.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 D0 48 81 EC 40 01 00 00 49 8B D8 48 8B FA 4C 8B F1 4D 8B 78 18 41 0F B7 4F 03 41 0F B7 40 10 48 83 E8 05",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0x2E37690"
+        },
         {
           "pattern": "rtti .?AVTrocTrInteractionPreemptionStepReq@pa@@",
           "ops": [
@@ -109,7 +122,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The registered TrocTrInteractionPreemptionStepReq vtable's slot +0x10 gets the packet from R8+0x18 and its length from R8+0x10, parses six dwords and one byte, and checks consumption. It resolves a server actor scope, calls the server interaction path, and returns the status pointer supplied in RDX.",
         "checked_builds": [
           "1.0.0.3663",

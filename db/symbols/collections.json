@@ -256,9 +256,17 @@
       "name": "pa::ClientSelfJournalActorComponent::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Primary, offset-zero vtable of the client self-journal component, containing 40 executable slots on both builds. It identifies a component object, not a singleton or journal-entry array. RTTI names CommonJournalActorComponent as its direct base. Not established: object acquisition, ownership, lifetime and synchronization. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "Primary, offset-zero vtable of the client self-journal component, containing 40 executable slots on both builds. It identifies a component object, not a singleton or journal-entry array. RTTI names CommonJournalActorComponent as its direct base. Not established: object acquisition, ownership, lifetime and synchronization. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999 at 0x5B8C438 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 48 C7 47 38 00 00 00 00 89 5F 40",
+          "ops": [
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ClientSelfJournalActorComponent::vftable store in matched constructor"
+        },
         {
           "pattern": "rtti .?AVClientSelfJournalActorComponent@pa@@",
           "ops": [],
@@ -266,7 +274,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVClientSelfJournalActorComponent@pa@@.",
         "checked_builds": [
           "1.0.0.3663",
@@ -280,9 +288,23 @@
       "name": "pa::PlatformAchievementInfoManager::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Primary vtable of the achievement definition manager. RTTI identifies its direct StaticInfoManager2 specialization with PlatformAchievementKey, PlatformAchievementInfo and unsigned-int index type. 14 slots on 3663; 15 on 3576. Slots 0–8 retain their positions; later slot numbers must not be assumed interchangeable. Not established: complete virtual ABI, manager lifetime and row-access synchronization. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "Primary vtable of the achievement definition manager. RTTI identifies its direct StaticInfoManager2 specialization with PlatformAchievementKey, PlatformAchievementInfo and unsigned-int index type. 14 slots on 3663; 15 on 3576. Slots 0–8 retain their positions; later slot numbers must not be assumed interchangeable. Not established: complete virtual ABI, manager lifetime and row-access synchronization. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999 at 0x5DC09F8 (factory slot 0x66 in 0x291EE30 -> 0x293D6F0 calling 0x1A88A00 -> 0x1AB6250; verified via slot 2 -> sInstance 4672 at 0x73F78A8 / 0x70AD0B8; RTTI stripped).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "BA 66 00 00 00 48 8B CB E8 ?? ?? ?? ?? 48 8B C8 49 8B D1 E8 ?? ?? ?? ?? 90 48 8D 8D ?? 02 00 00 E8 ?? ?? ?? ?? B9 ?? 00 00 00 E8 ?? ?? ?? ?? 48 89 44 24 60 48 85 C0 74 0D ?? 8B 16 48 8B C8 E8 ?? ?? ?? ?? EB 03 49 8B ?? 48 8B D0 48 8D 8D ?? ?? 00 00 E8 ?? ?? ?? ?? 4C 8B C8 BA 67 00 00 00",
+          "ops": [
+            "add 0x3F",
+            "expect E8",
+            "rip 1 5",
+            "expect E9",
+            "rip 1 5",
+            "add 0x13",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::PlatformAchievementInfoManager::vftable via factory site 0x2942602 (slot 0x66) through thunk 0x1AB6250 to constructor 0xB6C9870 +0x13 (slot 2 sets PlatformAchievementInfoManager::sInstance 0x70AD0B8)"
+        },
         {
           "pattern": "rtti .?AVPlatformAchievementInfoManager@pa@@",
           "ops": [],
@@ -290,7 +312,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVPlatformAchievementInfoManager@pa@@.",
         "checked_builds": [
           "1.0.0.3663",
@@ -304,9 +326,18 @@
       "name": "pa::ServerJournalActorComponent::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Primary, offset-zero vtable of the server journal component, with 40 executable slots on both builds. CommonJournalActorComponent is its direct base. Slot 9 is the native journal-loading operation. Not established: safe object acquisition, owner equivalence to the controlled actor, lifetime and thread. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "Primary, offset-zero vtable of the server journal component, with 40 executable slots on both builds. CommonJournalActorComponent is its direct base. Slot 9 is the native journal-loading operation. Not established: safe object acquisition, owner equivalence to the controlled actor, lifetime and thread. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999 at 0x60D3428 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 C7 47 30 00 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 07 EB",
+          "ops": [
+            "add 0x8",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ServerJournalActorComponent::vftable store in matched constructor"
+        },
         {
           "pattern": "rtti .?AVServerJournalActorComponent@pa@@",
           "ops": [],
@@ -314,7 +345,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVServerJournalActorComponent@pa@@.",
         "checked_builds": [
           "1.0.0.3663",

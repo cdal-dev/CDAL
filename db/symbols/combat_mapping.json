@@ -171,9 +171,13 @@
       "name": "TrocTrPostProcessAttackResult_AttackerAck::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. int32* fn(request rcx, int32* result rdx, envelope r8); no stack arguments; writes/returns result. RTTI Execute slot +0x10. Validates/deserializes envelope+0x18 and dispatches attacker-side feedback. This is separate from both target acknowledgements; scalar payload meanings and exactly-once relation are unresolved. Client realm inferred. Not an independent confirmed hit or kill event. See docs/research/COMBAT_MAPPING.md for per-build witnesses, scope/thread requirements and live probes. Observation anchor only; do not call from Lua.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. int32* fn(request rcx, int32* result rdx, envelope r8); no stack arguments; writes/returns result. RTTI Execute slot +0x10. Validates/deserializes envelope+0x18 and dispatches attacker-side feedback. This is separate from both target acknowledgements; scalar payload meanings and exactly-once relation are unresolved. Client realm inferred. Not an independent confirmed hit or kill event. See docs/research/COMBAT_MAPPING.md for per-build witnesses, scope/thread requirements and live probes. Observation anchor only; do not call from Lua. On 1.0.0.3999, TrocTrPostProcessAttackResult_AttackerAck::Execute resolved to 0xD13D50.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 20 FF FF FF 48 81 EC F0 01 00 00 49 8B F8 48 8B DA 48 8B F1",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0xD13D50"
+        },
         {
           "pattern": "rtti .?AVTrocTrPostProcessAttackResult_AttackerAck@pa@@",
           "ops": [
@@ -194,7 +198,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "TrocTrPostProcessAttackResult_AttackerAck RTTI slot +0x10 validates and decodes the payload at R8+0x18, then passes an actor scope in RDX and the decoded record in R8 to the attacker-side reaction helper at +0x2EE. The helper gates on the actor and uses its components+0x80 for feedback.",
         "checked_builds": [
           "1.0.0.3663",
@@ -612,9 +616,13 @@
       "name": "TrocTrNotifyHandleReviveAck::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. int32* fn(request rcx, int32* result rdx, envelope r8); no stack arguments; writes/returns result. RTTI Execute slot +0x10. Validates/deserializes envelope+0x18, resolves affected actor, and reaches ClientStatusActorComponent::Revive through one wrapper on every checked build. Separate from TrocTrReviveAck request acknowledgement. Client realm inferred. Observe notification ordering; do not equate it with full player respawn or WORLD_READY. See docs/research/COMBAT_MAPPING.md for per-build witnesses, scope/thread requirements and live probes. Observation anchor only; do not call from Lua.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. int32* fn(request rcx, int32* result rdx, envelope r8); no stack arguments; writes/returns result. RTTI Execute slot +0x10. Validates/deserializes envelope+0x18, resolves affected actor, and reaches ClientStatusActorComponent::Revive through one wrapper on every checked build. Separate from TrocTrReviveAck request acknowledgement. Client realm inferred. Observe notification ordering; do not equate it with full player respawn or WORLD_READY. See docs/research/COMBAT_MAPPING.md for per-build witnesses, scope/thread requirements and live probes. Observation anchor only; do not call from Lua. On 1.0.0.3999, TrocTrNotifyHandleReviveAck::Execute resolved to 0xD380E0.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 F0 48 81 EC 20 01 00 00 49 8B F8 48 8B DA 48 8B F1 45 33 FF 4D 8B 70 18 41 0F B7 4E 03 41 0F B7 40 10 48 83 E8 05 48 3B C1 0F 85 ?? ?? ?? ?? 45 38 78 38 75 ?? B8 C1 7F 00 00 66 3B C1 0F 82 ?? ?? ?? ?? 44 38 7E 21 74 ?? 44 89 3A E9 ?? ?? ?? ?? 44 89 7D 60 41 0F B7 4E 03 4C 8D 25 ?? ?? ?? ?? 4C 89 65 80 44 88 7D 88 4C 89 7D 90 4C 89 7D 98 4C 8D 2D ?? ?? ?? ?? 4C 89 6D 80 49 8D 46 05 48 89 45 A0 89 4D A8 44 89 7D AC 48 8B 05 ?? ?? ?? ?? 48 8B 70 38 48 8B 45 80 4C 8B 48 28 48 8D 05 ?? ?? ?? ?? 41 B8 04 00 00 00 48 8D 55 60 48 8D 4D 80 4C 3B C8 75 ?? E8 ?? ?? ?? ?? EB ?? 41 FF D1 84 C0 75 ?? 8B 05 ?? ?? ?? ?? 89 03 4C 89 6D 80 4C 89 65 80 E9 ?? ?? ?? ?? 8B 55 60 85 D2 74 ?? 8B C2 25 00 00 00 30 3D 00 00 00 10 74 ?? 48 8B CE E8 ?? ?? ?? ?? 84 C0 74 ?? 8B 05 ?? ?? ?? ?? 89 03 4C 89 6D 80 4C 89 65 80 E9 ?? ?? ?? ?? 48 8B 45 80 4C 8B 48 28 48 8D 05 ?? ?? ?? ?? 4C 3B C8 0F 84 ?? ?? ?? ?? 41 B8 08 00 00 00 48 8D 55 B8",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0xD380E0"
+        },
         {
           "pattern": "rtti .?AVTrocTrNotifyHandleReviveAck@pa@@",
           "ops": [
@@ -635,7 +643,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "TrocTrNotifyHandleReviveAck RTTI slot +0x10 validates and decodes R8+0x18, resolves the affected actor and dispatches at +0x1EE. The wrapper reached through that call's jump stub selects components+0x20 and calls ClientStatusActorComponent::Revive with the decoded time in R8.",
         "checked_builds": [
           "1.0.0.3663",

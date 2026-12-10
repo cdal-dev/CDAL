@@ -40,9 +40,18 @@
       "name": "ICamera::GetComposedAxisX",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the camera; RDX points to writable float3 output. Gets ID 3416’s composed transform, rotates (1,0,0) by its rotation record, normalizes through the native helper, and returns output in RAX. Not established: visual left/right convention across modes, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "RCX is the camera; RDX points to writable float3 output. Gets ID 3416’s composed transform, rotates (1,0,0) by its rotation record, normalizes through the native helper, and returns output in RAX. Not established: visual left/right convention across modes, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, ICamera::GetComposedAxisX resolved to 0x3D9F6F0.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 28 C6 41 40 01",
+          "ops": [
+            "rip 3 7",
+            "ptr 0x310",
+            "expect 40 53 48 83 EC 70"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: ICamera vtable slot (+0x310) stored at 0x3D9F4C1"
+        },
         {
           "pattern": "rtti .?AVPhotoCamera@pa@@",
           "ops": [
@@ -61,7 +70,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 98 (+0x310), confirmed by its constant (1,0,0) axis load and FreeCamCamera sharing the same ICamera base slot. Unique 1-of-1 match on both builds.",
         "checked_builds": [
           "1.0.0.3663",
@@ -75,9 +84,18 @@
       "name": "ICamera::GetComposedAxisY",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the camera; RDX points to writable float3 output. Gets ID 3416’s composed transform, rotates (0,1,0) by its rotation record, normalizes through the native helper, and returns output in RAX. Not established: visual up convention across modes, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "RCX is the camera; RDX points to writable float3 output. Gets ID 3416’s composed transform, rotates (0,1,0) by its rotation record, normalizes through the native helper, and returns output in RAX. Not established: visual up convention across modes, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, ICamera::GetComposedAxisY resolved to 0x3D9F750.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 28 C6 41 40 01",
+          "ops": [
+            "rip 3 7",
+            "ptr 0x318",
+            "expect 40 53 48 83 EC 70"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: ICamera vtable slot (+0x318) stored at 0x3D9F4C1"
+        },
         {
           "pattern": "rtti .?AVPhotoCamera@pa@@",
           "ops": [
@@ -96,7 +114,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 99 (+0x318), confirmed by its constant (0,1,0) axis load and FreeCamCamera sharing the same ICamera base slot. Unique 1-of-1 match on both builds.",
         "checked_builds": [
           "1.0.0.3663",
@@ -110,9 +128,18 @@
       "name": "ICamera::GetComposedAxisZ",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the camera; RDX points to writable float3 output. Gets the composed transform through ID 3416, rotates the constant vector (0,0,1) using its rotation record, normalizes through the native vector helper, and returns output in RAX. Not established: whether positive Z is visually forward in every mode; thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "RCX is the camera; RDX points to writable float3 output. Gets the composed transform through ID 3416, rotates the constant vector (0,0,1) using its rotation record, normalizes through the native vector helper, and returns output in RAX. Not established: whether positive Z is visually forward in every mode; thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, ICamera::GetComposedAxisZ resolved to 0x3D9F690.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 28 C6 41 40 01",
+          "ops": [
+            "rip 3 7",
+            "ptr 0x308",
+            "expect 40 53 48 83 EC 70"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: ICamera vtable slot (+0x308) stored at 0x3D9F4C1"
+        },
         {
           "pattern": "rtti .?AVPhotoCamera@pa@@",
           "ops": [
@@ -131,7 +158,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 97 (+0x308), confirmed by its constant (0,0,1) axis load and FreeCamCamera sharing the same ICamera base slot. Unique 1-of-1 match on both builds.",
         "checked_builds": [
           "1.0.0.3663",
@@ -250,7 +277,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 85 (+0x2A8), copying the 16-byte rotation at camera +0x5C..+0x6B to RDX and returning RDX. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 85 (+0x2A8), copying the 16-byte rotation at camera +0x5C..+0x6B to RDX and returning RDX. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3974,
@@ -297,9 +332,18 @@
       "name": "ICamera::SetLocalRotation",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the camera; RDX points to a 16-byte rotation record. Copies those bytes directly to camera +0x5C. No normalization, validation, attached-node update or meaningful return is present in this body. Not established: quaternion convention, required normalization, notifications, thread and safe mutation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "RCX is the camera; RDX points to a 16-byte rotation record. Copies those bytes directly to camera +0x5C. No normalization, validation, attached-node update or meaningful return is present in this body. Not established: quaternion convention, required normalization, notifications, thread and safe mutation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, ICamera::SetLocalRotation moved to 0xC5A890 (slot +0x300, identical vmovups [rcx+0x5c], xmm0 body).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 28 C6 41 40 01",
+          "ops": [
+            "rip 3 7",
+            "ptr 0x300",
+            "expect C5 F8 10 02"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: ICamera vtable slot (+0x300) stored at 0x3D9F4C1"
+        },
         {
           "pattern": "rtti .?AVPhotoCamera@pa@@",
           "ops": [
@@ -318,7 +362,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored via pa::PhotoCamera RTTI vtable slot 96 (+0x300), storing the 16-byte rotation from RDX directly to camera +0x5C. Unique 1-of-1 match on both builds.",
         "checked_builds": [
           "1.0.0.3663",
@@ -593,9 +637,17 @@
       "name": "pa::FreeCamCamera::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Primary, offset-zero vtable of pa::FreeCamCamera, derived from ICamera; 102 code slots on 3663. Its additional fields differ from PhotoCamera and must not inherit PhotoCamera-specific offset meanings. Not established: activation rules, allocation lifetime, owner thread and current selection. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "Primary, offset-zero vtable of pa::FreeCamCamera, derived from ICamera; 102 code slots on 3663. Its additional fields differ from PhotoCamera and must not inherit PhotoCamera-specific offset meanings. Not established: activation rules, allocation lifetime, owner thread and current selection. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999 at 0x5BB1BC0 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 48 8D 05 ?? ?? ?? ?? 48 89 43 28 33 FF 48 89 BB 28 01 00 00",
+          "ops": [
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::FreeCamCamera::vftable store in matched constructor"
+        },
         {
           "pattern": "rtti .?AVFreeCamCamera@pa@@",
           "ops": [],
@@ -603,7 +655,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVFreeCamCamera@pa@@ (offset-zero table).",
         "checked_builds": [
           "1.0.0.3663",
@@ -617,9 +669,17 @@
       "name": "pa::PhotoCamera::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Primary, offset-zero vtable of pa::PhotoCamera, derived from pa::ICamera. Both tables have 102 leading executable slots. This identifies object type, not whether it is currently selected. Not established: active-camera selection, ownership lifetime, destruction ordering and thread. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "Primary, offset-zero vtable of pa::PhotoCamera, derived from pa::ICamera. Both tables have 102 leading executable slots. This identifies object type, not whether it is currently selected. Not established: active-camera selection, ownership lifetime, destruction ordering and thread. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999 at 0x5BB1888 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 48 8D 05 ?? ?? ?? ?? 48 89 43 28 48 89 BB 28 01 00 00",
+          "ops": [
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::PhotoCamera::vftable store in matched constructor"
+        },
         {
           "pattern": "rtti .?AVPhotoCamera@pa@@",
           "ops": [],
@@ -627,7 +687,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVPhotoCamera@pa@@ (constructor at 0xBEF520 stores it).",
         "checked_builds": [
           "1.0.0.3663",

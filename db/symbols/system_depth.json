@@ -189,9 +189,19 @@
       "name": "Actor::InitializeComponentSlots",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. Entry 0x2221CD0 jumps to 0xCA06480: allocates 0x1C8 bytes for actor+0x68 and initializes actor+0x70 to 0x39 pointer slots. ServerNormal slot 8 reaches it; client override 0x5ACD20 -> 0x8D14FB0 also calls it. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation.",
+      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. Entry 0x2221CD0 jumps to 0xCA06480: allocates 0x1C8 bytes for actor+0x68 and initializes actor+0x70 to 0x39 pointer slots. ServerNormal slot 8 reaches it; client override 0x5ACD20 -> 0x8D14FB0 also calls it. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.3999, Actor::InitializeComponentSlots resolved to 0x237A370.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "C7 43 0C 2C 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 03 48 8D 05 ?? ?? ?? ?? 48 89 03 48 8B C3 48 8B 5C 24 30 48 8B 7C 24 38 48 83 C4 20 5D C3 E8 ?? ?? ?? ?? BA 0E 02 00 00 65 48 8B 04 25 58 00 00 00 48 8B 08 80 3C 0A 00 BA 10 00 00 00 8B CA 74 ?? E8 ?? ?? ?? ?? EB ?? E8 ?? ?? ?? ?? 48 8B D8 48 85 C0 75 ?? E8 ?? ?? ?? ?? 45 33 C9 45 33 C0 BA 01 00 00 00 B9 02 00 00 A0 FF 15 ?? ?? ?? ?? 48 89 5D 20 48 85 DB 74 ?? 48 8D 05 ?? ?? ?? ?? 48 89 03 66 89 7B 08 C7 43 0C 38 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 03 48 8D 05 ?? ?? ?? ?? 48 89 03 48 8B C3 48 8B 5C 24 30",
+          "ops": [
+            "add 0xa8",
+            "rip 3 7",
+            "ptr 0x138",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: vtable 0x60D8880 slot 39 (+0x138) stored in ServerActor constructor at 0x2D18A88"
+        },
         {
           "pattern": "rtti .?AVCommonActor@pa@@",
           "ops": [
@@ -210,7 +220,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "ServerNormalInGameActor slot 8 jumps to the component initializer. Its body references the Korean _actorComponentList.allocate failure message, assigns the allocated array to actor+0x68 with count 0x39 at +0x70 and zeros the slots.",
         "checked_builds": [
           "1.0.0.3663",
@@ -705,9 +715,18 @@
       "id": 5634,
       "name": "QuestInfo::GetByRow",
       "kind": "function",
-      "description": "QuestInfoRow* fn(const u32* row in RCX): looks up a QuestInfo row in the table behind the quest info manager pointer (1926). It reads the u32 through RCX, checks it against the count at manager+0x28, takes the row pointer at +0x08 of the 0x18-byte entry in the array at manager+0x20, loads a missing row on first use (the loader references the questinfo string) and returns the table's fallback row when the index is out of range or the load fails. RAX is a borrowed row. Callers include HasStartedQuest (3802) and QuestDialog::HasDialog (3787). Thread and lifetime requirements are not established. Replaces QuestInfoManager::GetCachedRowByOrdinal (1953) from 1.0.0.3663 on. Values on 1.0.0.3663, 1.0.0.3732. Two independent research runs agreed on the address; no in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 it is a real wrapper taking RCX = const u32* key: it loads the manager (ID 1926), calls the by-value lookup and returns the fallback row through cmovne. A hook here sees only the callers that still call this wrapper, not the direct by-value calls.",
+      "description": "QuestInfoRow* fn(const u32* row in RCX): looks up a QuestInfo row in the table behind the quest info manager pointer (1926). It reads the u32 through RCX, checks it against the count at manager+0x28, takes the row pointer at +0x08 of the 0x18-byte entry in the array at manager+0x20, loads a missing row on first use (the loader references the questinfo string) and returns the table's fallback row when the index is out of range or the load fails. RAX is a borrowed row. Callers include HasStartedQuest (3802) and QuestDialog::HasDialog (3787). Thread and lifetime requirements are not established. Replaces QuestInfoManager::GetCachedRowByOrdinal (1953) from 1.0.0.3663 on. Values on 1.0.0.3663, 1.0.0.3732. Two independent research runs agreed on the address; no in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 it is a real wrapper taking RCX = const u32* key: it loads the manager (ID 1926), calls the by-value lookup and returns the fallback row through cmovne. A hook here sees only the callers that still call this wrapper, not the direct by-value calls. On 1.0.0.3999, QuestInfo::GetByRow resolved to 0x6F71A0.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 8D 88 C0 00 00 00 E8 ?? ?? ?? ?? 48 8D 48 50 33 D2 E8 ?? ?? ?? ?? C5 FA 11 74 24",
+          "ops": [
+            "add 7",
+            "rip 1 5",
+            "expect 48 83 EC 28 8B 11"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: call at 0x11C3238 (in 0x11C09A0) to QuestInfo::GetByRow (0x6F71A0; lea rcx,[rax+0x50] shifted from +0x48)"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 8B 8B D0 00 00 00 48 8D 14 C9 48 03 D2 48 8B 80 10 01 00 00 83 7C D0 70 00",
           "ops": [
@@ -745,7 +764,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "The callee reads a u32 through RCX, bounds-checks manager+0x28 and tests the row pointer at +8 of the 0x18-byte entry in the array at manager+0x20. A missing row invokes the loader that references questinfo, and the fallback is returned for a failed load or out-of-range row.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1662,9 +1681,24 @@
       "name": "TrocTrSendSkillPointDataListAck::Slot2",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. TrocTrSendSkillPointDataListAck primary RTTI slot 2 is 0xD02080. It converts u32 keys and updates/inserts 0x18-byte +0x98 collection records. The matched-existing-record branch at 0xD0268A writes +8 and exits the processing loop. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation.",
+      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. TrocTrSendSkillPointDataListAck primary RTTI slot 2 is 0xD02080. It converts u32 keys and updates/inserts 0x18-byte +0x98 collection records. The matched-existing-record branch at 0xD0268A writes +8 and exits the processing loop. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.3999, TrocTrSendSkillPointDataListAck::Slot2 resolved to 0xDB5AA0.",
       "seen_in": "1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "45 8B FD 0F B7 4F 03 44 8B 45 AC 41 2B C8 B8 4F EC C4 4E F7 E1 8B DA C1 EB 02 44 8B 55 28 41 3B DA",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique 0x4EC4EC4F division body in TrocTrSendSkillPointDataListAck::Slot2 (0xDB5AA0) + func_start"
+        },
+        {
+          "pattern": "45 8B FD 0F B7 4F 03 44 8B 45 AC 41 2B C8 B8 4F EC C4 4E F7 E1 8B DA C1 EB 02 44 8B 55 28 41 3B DA",
+          "ops": [
+            "add -0x275",
+            "expect 48 89 5C 24 08"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pre-0.8 fallback from 0xDB5D15 to prologue 0xDB5AA0"
+        },
         {
           "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 C0 EF FF FF B8 50 11 00 00 E8 ?? ?? ?? ?? 48 2B E0 49 8B F0",
           "source": "cdal pack sign on 1.0.0.3479 from the Codex deeper system review (skill-point-data-list-ack)"
@@ -1679,7 +1713,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 3,
         "how": "Slot 2 of pa::TrocTrSendSkillPointDataListAck looks decoded u32 keys up in a game table, then compares the resulting u16 keys while stepping by 0x18 through the component collection at +0x98, updating a match or inserting a record.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1731,9 +1765,18 @@
       "name": "ResourceLoader::Slot2",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. ResourceLoader primary RTTI slot 2 is entry 0x1584B70 -> 0xADA3C50, then its jump at +4 reaches transformed body 0xA0F10B0. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation.",
+      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. ResourceLoader primary RTTI slot 2 is entry 0x1584B70 -> 0xADA3C50, then its jump at +4 reaches transformed body 0xA0F10B0. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.3999, ResourceLoader::Slot2 resolved to 0x167A810.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 35 ?? ?? ?? ?? 48 89 74 24 20",
+          "ops": [
+            "rip 3 7",
+            "ptr 0x10",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: ResourceLoader vtable 0x5D0C848 slot 2 (+0x10) stored at 0x167A229"
+        },
         {
           "pattern": "rtti .?AVResourceLoader@pa@@",
           "ops": [
@@ -1752,7 +1795,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Slot 2 at byte +0x10 in the primary pa::ResourceLoader vtable points directly to this executable jump entry on each image.",
         "checked_builds": [
           "1.0.0.3663",
@@ -2161,9 +2204,18 @@
       "name": "ServerTargetActorComponent::SendCurrentTargetChangedAck",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. ServerTargetActorComponent primary RTTI vtable 0x5EF0938 slot 54 (+0x1B0) selects 0x2EB3100 -> 0xE865E10. The wrapper forwards its descriptor input to serializer 0x2BEB040 at 0xE865E6F. Construction installs this vptr at 0x2D0757C and passes component index 0x12 to 0x2224570 at 0x2D075A7. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation.",
+      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. ServerTargetActorComponent primary RTTI vtable 0x5EF0938 slot 54 (+0x1B0) selects 0x2EB3100 -> 0xE865E10. The wrapper forwards its descriptor input to serializer 0x2BEB040 at 0xE865E6F. Construction installs this vptr at 0x2D0757C and passes component index 0x12 to 0x2224570 at 0x2D075A7. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.3999, ServerTargetActorComponent::SendCurrentTargetChangedAck resolved to 0x30887E0.",
       "seen_in": "1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 EB ?? 48 8B FB 48 89 5D 40 48 8B C3 48 85 FF 48 0F 45 C7 48 89 45 40 4C 8D 4D 40 41 B8 12 00 00 00",
+          "ops": [
+            "rip 3 7",
+            "ptr 0x1b0",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: vtable 0x60E6C40 slot 54 (+0x1B0) stored in ServerTargetActorComponent constructor at 0x2ED50A5"
+        },
         {
           "pattern": "rtti .?AVServerTargetActorComponent@pa@@",
           "ops": [
@@ -2182,7 +2234,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "RTTI slot 54 of pa::ServerTargetActorComponent builds a send descriptor from the target arguments and component+8. The jump body calls the serializer that writes the message tag registered by TrocTrCurrentTargetChangedAck.",
         "checked_builds": [
           "1.0.0.3663",
@@ -2196,9 +2248,24 @@
       "name": "CurrentTargetChangedAck::SerializeAndSubmit",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. 0x2BEB040 has two serialization branches with 4/4/8/1/1-byte payload widths, including actor+0x60 or zero, a supplied dword, eight supplied bytes and two supplied bytes. It writes discriminator 0xA31 at 0x2BEB18D or 0x2BEB339. The caller 0xE865E6F and typed receiver 0xC76250 corroborate the packet lineage. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 3446, 3479. No in-game validation. Message numbers change between game builds: 0xA31 on 1.0.0.3576, 0xB2B on 1.0.0.3663 and 1.0.0.3732 (the class descriptor's word at +0xC). The values on 1.0.0.3663 and 1.0.0.3732 were another function until 2026-11-24 (PF-048). 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 told apart from its twin 0x2D7D060 (which writes packet 0x0BF5) by the packet number 0x0AD3 it writes.",
+      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. 0x2BEB040 has two serialization branches with 4/4/8/1/1-byte payload widths, including actor+0x60 or zero, a supplied dword, eight supplied bytes and two supplied bytes. It writes discriminator 0xA31 at 0x2BEB18D or 0x2BEB339. The caller 0xE865E6F and typed receiver 0xC76250 corroborate the packet lineage. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 3446, 3479. No in-game validation. Message numbers change between game builds: 0xA31 on 1.0.0.3576, 0xB2B on 1.0.0.3663 and 1.0.0.3732 (the class descriptor's word at +0xC). The values on 1.0.0.3663 and 1.0.0.3732 were another function until 2026-11-24 (PF-048). 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 told apart from its twin 0x2D7D060 (which writes packet 0x0BF5) by the packet number 0x0AD3 it writes. On 1.0.0.3999, CurrentTargetChangedAck::SerializeAndSubmit resolved to 0x2D9ADA0.",
       "seen_in": "1.0.0.3446, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "41 B8 01 00 00 00 48 8B 55 7F 49 8B CE FF 50 08 66 41 C7 07 50 0B 41 C6 47 02 FF 48 8B CB",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique 0xB50 message-type write at 0x2D9AEED + func_start to 0x2D9ADA0"
+        },
+        {
+          "pattern": "41 B8 01 00 00 00 48 8B 55 7F 49 8B CE FF 50 08 66 41 C7 07 50 0B 41 C6 47 02 FF 48 8B CB",
+          "ops": [
+            "add -0x13D",
+            "expect 48 89 5C 24 08"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pre-0.8 fallback from 0x2D9AEDD to prologue 0x2D9ADA0"
+        },
         {
           "pattern": "48 89 5C 24 08 4C 89 4C 24 20 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E9 48 81 EC C0 00 00 00 4D 8B E0 48 8B DA 48 8B F1 65 48 8B 04 25 58 00 00 00 48 8B 00 48 89 45 07 B9 50 02 00 00 48 8B 04 01 33 FF 89 B8 B8 02 00 00 4C 8D B8 B0 02 00 00 48 8B 02 49 8B D7 48 8B CB FF 50 08 45 8B 6F 08 45 85 ED 0F 84 63 04 00 00 48 8B CB E8 DD 4E FE FF 48 8B D8 48 85 C0 0F 84 E6 00 00 00 48 89 7D BF 48 8D 55 BF 48 8B C8 E8 01 50 FE FF 4C 8B F0 4C 8B 7D BF 4D 85 FF 75 49 48 8D 05 ?? ?? 31 03 48 89 44 24 58 C7 44 24 50 06 00 00 00 8B 05 ?? ?? 55 04 89 44 24 48 4C 8D 0D ?? ?? D2 02 4C 89 4C 24 40 89 7C 24 38 4C 89 4C 24 30 4C 89 4C 24 28 4C 89 4C 24 20 B1 01 E8 ?? ?? ?? FD E9 EA 03 00 00 48 85 F6 74 03 8B 7E 60 89 7D 5F 48 8B 00 41 B8 04 00 00 00 48 8D 55 5F 49 8B CE FF 50 08 49 8B 06 41 B8 04 00 00 00 49 8B D4 49 8B CE FF 50 08",
           "ops": [],
@@ -2214,7 +2281,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 2,
         "how": "The class TrocTrCurrentTargetChangedAck is found by RTTI; its descriptor (the object its static initialiser stores the vtable in) holds the message number at +0xC (0xA31 on 1.0.0.3576, 0xB2B on 1.0.0.3663 and 1.0.0.3732), and this is the only function that writes that number into a packet header, at the same offset on each build. One blind REA run and a scripted read of the descriptors agree.",
         "checked_builds": [
           "1.0.0.3663",
@@ -2262,9 +2329,17 @@
       "name": "TrocTrPushKnowledgeOnceTimer::Dispatch",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. TrocTrPushKnowledgeOnceTimer primary RTTI vtable 0x5EF58A8 slot 2 (+0x10) selects entry 0x2ED0210 -> 0xE8A0290. Initializer 0x266445/0x26644C publishes the vptr at 0x6EB8820; registration 0x2E52C58..0x2E52C9F binds descriptor word 0x7FB at 0x6EB882C. The generic dispatch call at 0x29A8C91 reaches this slot. Its selected payload/lookup path calls 0x2E0E530 at 0xE8A037C, leading to 0x2E0E700. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation.",
+      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. TrocTrPushKnowledgeOnceTimer primary RTTI vtable 0x5EF58A8 slot 2 (+0x10) selects entry 0x2ED0210 -> 0xE8A0290. Initializer 0x266445/0x26644C publishes the vptr at 0x6EB8820; registration 0x2E52C58..0x2E52C9F binds descriptor word 0x7FB at 0x6EB882C. The generic dispatch call at 0x29A8C91 reaches this slot. Its selected payload/lookup path calls 0x2E0E530 at 0xE8A037C, leading to 0x2E0E700. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.3999, TrocTrPushKnowledgeOnceTimer::Dispatch resolved to 0x30A5590.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 49 8B 78 18 48 89 7D 58",
+          "ops": [
+            "add -0x160",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: TrocTrPushKnowledgeOnceTimer::Dispatch E9 thunk 0x30A5590 at -0x160 before 0x30A56F0"
+        },
         {
           "pattern": "rtti .?AVTrocTrPushKnowledgeOnceTimer@pa@@",
           "ops": [
@@ -2283,7 +2358,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The primary pa::TrocTrPushKnowledgeOnceTimer vtable's slot 2 points at this dispatch entry. Its jump target reads the packet through R8+0x18, checks the packet field at +7, then obtains the actor's knowledge component through +0x68 and +0x150.",
         "checked_builds": [
           "1.0.0.3663",
@@ -2850,16 +2925,25 @@
       "name": "pa::ClientSelfQuestActorComponent::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Offline research map from the follow-up review of 1.0.0.3479; addresses in this text are 3479 RVAs. RTTI table 59118A0 identifies ClientSelfQuestActorComponent installed at component index 27/offset 138 on the selected client path. Its manager factory and independent consumers establish this narrow identity, not all component variants. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation.",
+      "description": "Offline research map from the follow-up review of 1.0.0.3479; addresses in this text are 3479 RVAs. RTTI table 59118A0 identifies ClientSelfQuestActorComponent installed at component index 27/offset 138 on the selected client path. Its manager factory and independent consumers establish this narrow identity, not all component variants. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.3999 at 0x5B75C10 (RTTI stripped on 1.0.0.3999; anchored on ClientSelfQuestActorComponent deleting destructor).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 48 89 4C 24 08 57 48 83 EC 20 89 D7 48 89 CB 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 49 18 48 85 C9 74 19 48 8B 01 BA 01 00 00 00 FF 10",
+          "ops": [
+            "add 0x14",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ClientSelfQuestActorComponent::vftable store in deleting destructor (stripped RTTI)"
+        },
         {
           "pattern": "rtti .?AVClientSelfQuestActorComponent@pa@@",
           "source": "cdal pack sign on 1.0.0.3479 from the follow-up review"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The primary MSVC RTTI vtable names pa::ClientSelfQuestActorComponent, and the client component initializer stores its address as the object's first qword. Slot +0x140 leads to the ClientQuestManager factory.",
         "checked_builds": [
           "1.0.0.3663",
@@ -2873,9 +2957,13 @@
       "name": "ClientSelfQuestActorComponent::CreateManager",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Offline research map from the follow-up review of 1.0.0.3479; addresses in this text are 3479 RVAs. Component virtual +140=6803F0 allocates a 328-byte ClientQuestManager via 6804A0 (table 59119F0), storing the actor at manager+10. Preserve normal allocation/status and component lifetime requirements; this is not arbitrary-call approval. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation.",
+      "description": "Offline research map from the follow-up review of 1.0.0.3479; addresses in this text are 3479 RVAs. Component virtual +140=6803F0 allocates a 328-byte ClientQuestManager via 6804A0 (table 59119F0), storing the actor at manager+10. Preserve normal allocation/status and component lifetime requirements; this is not arbitrary-call approval. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.3999, ClientSelfQuestActorComponent::CreateManager moved to 0x6FBA90 (allocates 0x320-byte ClientQuestManager via 0x6FBB30 with actor at +0x10; takes rcx=component instead of (rcx, rdx) out-param, keeping the address-only function contract).",
       "seen_in": "1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 57 48 83 EC 20 48 8B F9 E8 ?? ?? ?? ?? B9 0E 02 00 00 65 48 8B 04 25 58 00 00 00 48 8B 10 80 3C 11 00 BA 10 00 00 00 B9 20 03 00 00 74 ?? E8 ?? ?? ?? ?? EB ?? E8 ?? ?? ?? ?? 48 8B D8 48 85 C0 75 ?? E8 ?? ?? ?? ?? 45 33 C9 45 33 C0 BA 01 00 00 00 B9 02 00 00 A0 FF 15 ?? ?? ?? ?? 48 89 5C 24 38 48 85 DB 74 ?? 4C 8B 47 08 49 8B 50 08",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0x6FBA90"
+        },
         {
           "pattern": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20 48 8B FA 48 8B F1 E8 ?? ?? ?? ?? B9 FE 01 00 00 65 48 8B 04 25 58 00 00 00 4C 8B 00 BA 10 00 00 00 42 80 3C 01 00 B9 28 03 00 00",
           "source": "cdal pack sign on 1.0.0.3479 from the follow-up review"
@@ -2890,7 +2978,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "ClientSelfQuestActorComponent slot +0x140 allocates 0x328 bytes and calls the constructor that installs the ClientQuestManager vptr. The factory takes the actor from the component's owner link and passes it to the base constructor, which stores it at manager+0x10.",
         "checked_builds": [
           "1.0.0.3663",
@@ -2904,16 +2992,23 @@
       "name": "pa::ServerQuestDialogActorComponent::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Offline research map from the follow-up review of 1.0.0.3479; addresses in this text are 3479 RVAs. RTTI at 5EE0658 identifies ServerQuestDialogActorComponent. Checked construction/installation and selected virtual slots establish a narrow component identity. They do not supply all actor component identities or generic by-type access. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation.",
+      "description": "Offline research map from the follow-up review of 1.0.0.3479; addresses in this text are 3479 RVAs. RTTI at 5EE0658 identifies ServerQuestDialogActorComponent. Checked construction/installation and selected virtual slots establish a narrow component identity. They do not supply all actor component identities or generic by-type access. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.3999 at 0x60DA3E0 (RTTI stripped on 1.0.0.3999; constructor vtable load matches both builds).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "4C 8D 1D ?? ?? ?? ?? 45 33 C0 0F 1F 40 00 0F 1F 84 00 00 00 00 00 48 8D 48 F0",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ServerQuestDialogActorComponent::vftable load in matched constructor (stripped RTTI)"
+        },
         {
           "pattern": "rtti .?AVServerQuestDialogActorComponent@pa@@",
           "source": "cdal pack sign on 1.0.0.3479 from the follow-up review"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The offset-zero complete-object locator names pa::ServerQuestDialogActorComponent. The server component installer loads this table and stores it at the allocated component's first qword.",
         "checked_builds": [
           "1.0.0.3663",
@@ -2927,16 +3022,25 @@
       "name": "pa::ServerWantedActorComponent::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Offline research map from the follow-up review of 1.0.0.3479; addresses in this text are 3479 RVAs. RTTI at 5EE1718 identifies ServerWantedActorComponent. Checked installer/receiver evidence ties the selected component to the snapshot callbacks. The name does not authorize bounty changes or theft-only interpretation. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation.",
+      "description": "Offline research map from the follow-up review of 1.0.0.3479; addresses in this text are 3479 RVAs. RTTI at 5EE1718 identifies ServerWantedActorComponent. Checked installer/receiver evidence ties the selected component to the snapshot callbacks. The name does not authorize bounty changes or theft-only interpretation. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.3999 at 0x60DB2F8 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "48 C7 87 80 00 00 00 00 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 07 EB",
+          "ops": [
+            "add 0xB",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ServerWantedActorComponent::vftable store in matched constructor (stripped RTTI)"
+        },
         {
           "pattern": "rtti .?AVServerWantedActorComponent@pa@@",
           "source": "cdal pack sign on 1.0.0.3479 from the follow-up review"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The offset-zero complete-object locator names pa::ServerWantedActorComponent. The server component installer writes this table as the component's primary vptr.",
         "checked_builds": [
           "1.0.0.3663",
@@ -3507,16 +3611,30 @@
       "name": "pa::QuestGaugeInfoManager::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Offline research map from the follow-up review of 1.0.0.3479; addresses in this text are 3479 RVAs. RTTI table 5B5F6E8 identifies QuestGaugeInfoManager, whose +10 setter publishes global 71BDC30 and +18 clears it. Getter 6928E0 uses the cached +58 path. Reviewer finalization at 27BBB47 conditionally invokes the setter for factory slot B8/index23, superseding the earlier unknown-publisher-call gap. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. The setter and clearer at +0x10/+0x18 are unchanged. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation.",
+      "description": "Offline research map from the follow-up review of 1.0.0.3479; addresses in this text are 3479 RVAs. RTTI table 5B5F6E8 identifies QuestGaugeInfoManager, whose +10 setter publishes global 71BDC30 and +18 clears it. Getter 6928E0 uses the cached +58 path. Reviewer finalization at 27BBB47 conditionally invokes the setter for factory slot B8/index23, superseding the earlier unknown-publisher-call gap. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. The setter and clearer at +0x10/+0x18 are unchanged. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3999 at 0x5DAF378 (factory site in 0x2919A60 -> 0x2938380; InfoManagerRoot field shifted +0x10; RTTI stripped).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "48 8B 13 48 8B CF E8 ?? ?? ?? ?? EB 03 49 8B C7 4C 89 7D 08 48 85 C0 74 04 48 89 45 08 48 8B 7B 08 48 8B 8F B0 00 00 00",
+          "ops": [
+            "add 0x6",
+            "expect E8",
+            "rip 1 5",
+            "expect E9",
+            "rip 1 5",
+            "add 0x13",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::QuestGaugeInfoManager::vftable via factory call site in 0x2938380 through thunk to constructor +0x13"
+        },
         {
           "pattern": "rtti .?AVQuestGaugeInfoManager@pa@@",
           "source": "cdal pack sign on 1.0.0.3479 from the follow-up review"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The primary RTTI locator names pa::QuestGaugeInfoManager. Its +0x10 method publishes the incoming RCX manager in a RIP-relative global, and +0x18 clears that same global.",
         "checked_builds": [
           "1.0.0.3663",

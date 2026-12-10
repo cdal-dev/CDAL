@@ -490,9 +490,17 @@
       "name": "pa::ClientMercenaryClanActorComponent::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "vtable of the user actor's component that lists the owned (switchable) characters, at [[user+0x68]+0x110]; +8 is the owning user actor. RTTI .?AVClientMercenaryClanActorComponent@pa@@.",
+      "description": "vtable of the user actor's component that lists the owned (switchable) characters, at [[user+0x68]+0x110]; +8 is the owning user actor. RTTI .?AVClientMercenaryClanActorComponent@pa@@. On 1.0.0.3999 at 0x5BA7168 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds).",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 48 89 9F 20 01 00 00 48 C7 87 28 01 00 00 00 00 00 00 48 89 9F 30 01 00 00 48 C7 87 38 01 00 00 00 00 00 00",
+          "ops": [
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ClientMercenaryClanActorComponent::vftable store in matched constructor"
+        },
         {
           "pattern": "rtti .?AVClientMercenaryClanActorComponent@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
@@ -515,7 +523,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The executable's MSVC type descriptor .?AVClientMercenaryClanActorComponent@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
         "checked_builds": [
           "1.0.0.3663",
@@ -727,16 +735,24 @@
       "id": 84,
       "name": "pa::CharacterCustomizationController::vftable",
       "kind": "vtable",
-      "description": "vtable of the character customization (appearance editor) controller. Khione95's Character Creator hooks its slots. 136 slots on 2.03.02, 139 on 1.0.0.3392 (slot numbers a mod hooks may have moved). RTTI .?AVCharacterCustomizationController@pa@@. Used by Character Creator (byte pattern; from CDAL's research records, commit f0db7e51).",
+      "description": "vtable of the character customization (appearance editor) controller. Khione95's Character Creator hooks its slots. 136 slots on 2.03.02, 139 on 1.0.0.3392 (slot numbers a mod hooks may have moved). RTTI .?AVCharacterCustomizationController@pa@@. Used by Character Creator (byte pattern; from CDAL's research records, commit f0db7e51). On 1.0.0.3999 at 0x5B88C78 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds).",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 28 C6 81 C1 00 00 00 00",
+          "ops": [
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::CharacterCustomizationController::vftable store in matched constructor"
+        },
         {
           "pattern": "rtti .?AVCharacterCustomizationController@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The executable's MSVC type descriptor .?AVCharacterCustomizationController@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
         "checked_builds": [
           "1.0.0.3663",

@@ -37,9 +37,17 @@
       "name": "ClientRequest::SetFieldTime",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 1.0.0.2976/3392/3424/3446/3460. Native typed field-time packet builder reached by RequestTimeChange (322); published address is its entry jump, whose destination was also checked. RCX is the borrowed actor used for route vfunc+0x168; EDX is homed but otherwise unused; R8 points to a readable 32-byte native field-time snapshot, R9 to one flag byte, and entry RSP+0x28 to a readable uint32 request key. No complete public prototype or invocation permission is supplied. Serializes five uint32 calendar fields, weekday byte, uint16 speed and uint64 clock stamp (31 bytes, omitting snapshot+0x15), then the flag and key: 36-byte payload plus five-byte header. Packet kind is 0x084D on 2976 and 0x08B3 later. Requires a non-null native actor with route != 0xFF and framework 336+0x112 enabled; calls SendPacket (335) with session 4, outer flag 0 and selector 0x10. Its temporary packet is copied by 335; the builder does not expose the sender result. Queue acceptance is not time application, sleep completion or cooldown completion. Calling this builder directly skips the native action's eligibility, staging and separate cooldown request. Preserve native actor/scope lifetime and all arguments; no FRAME-thread equivalence or safe standalone call is established. Observation/research only; docs/research/TIME_FLOW.md and docs/research/REQUEST_PIPELINE.md.",
+      "description": "Checked offline on 1.0.0.2976/3392/3424/3446/3460. Native typed field-time packet builder reached by RequestTimeChange (322); published address is its entry jump, whose destination was also checked. RCX is the borrowed actor used for route vfunc+0x168; EDX is homed but otherwise unused; R8 points to a readable 32-byte native field-time snapshot, R9 to one flag byte, and entry RSP+0x28 to a readable uint32 request key. No complete public prototype or invocation permission is supplied. Serializes five uint32 calendar fields, weekday byte, uint16 speed and uint64 clock stamp (31 bytes, omitting snapshot+0x15), then the flag and key: 36-byte payload plus five-byte header. Packet kind is 0x084D on 2976 and 0x08B3 later. Requires a non-null native actor with route != 0xFF and framework 336+0x112 enabled; calls SendPacket (335) with session 4, outer flag 0 and selector 0x10. Its temporary packet is copied by 335; the builder does not expose the sender result. Queue acceptance is not time application, sleep completion or cooldown completion. Calling this builder directly skips the native action's eligibility, staging and separate cooldown request. Preserve native actor/scope lifetime and all arguments; no FRAME-thread equivalence or safe standalone call is established. Observation/research only; docs/research/TIME_FLOW.md and docs/research/REQUEST_PIPELINE.md. On 1.0.0.3999, ClientRequest::SetFieldTime resolved to 0xD3CFC0.",
       "seen_in": "1.0.0.2976/3392/3424/3446/3460",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? E9 ?? ?? ?? ?? 4C 8B 15 ?? ?? ?? ?? 8B 9D 88 01 00 00",
+          "ops": [
+            "rip 1 5",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: direct call at 0xBE2412 (in 0xBE2330) to ClientRequest::SetFieldTime E9 thunk 0xD3CFC0"
+        },
         {
           "pattern": "48 8D 85 ?? ?? ?? ?? 48 89 44 24 20 4C 8D 8D ?? ?? ?? ?? 4D 8B C4 49 8B CE E8 ?? ?? ?? ?? E9",
           "ops": [
@@ -60,7 +68,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The FieldTime dispatcher calls the entry jump with the borrowed actor in RCX, the snapshot in R8, and flag and key pointers in R9 and the first stack argument. The jump body homes EDX, writes the 31-byte snapshot plus flag and key, and sends kind 0x0866 with a five-byte header, session 4, outer flag 0 and selector 0x10 when the actor route from vfunc+0x168 differs from 0xFF and framework+0x112 is enabled.",
         "checked_builds": [
           "1.0.0.3663",
@@ -74,9 +82,17 @@
       "name": "TrocTrSetFieldTimeReq::Receive",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 1.0.0.2976/3392/3424/3446/3460: primary pa::TrocTrSetFieldTimeReq vtable slot 2 (+0x10). Published native entry jumps to the checked receiver body. Consumes descriptor RCX, int32 result pointer RDX and native execution context R8; returns the result pointer. No complete public prototype or arbitrary-context call is supplied. Validates packet length/limit, descriptor disable state, typed parsing and full consumption. The parsed snapshot, flag and key reach the native server handler through context+0 actor -> actor+0x68 components -> +0x1A0 field-time component. A disabled descriptor or missing context actor can report zero without applying time. The downstream handler acquires native scopes, checks a field-key relation, performs native pre/post work, publishes the snapshot and builds an acknowledgement; optional flag-driven action work remains native. This field relation does not prove local controlled-player identity or ordinary-sleep ownership. Preserve parser/scoped cleanup and native faults; execution mode, calling thread, reentrancy and FRAME safety for this request are unproven. Never fabricate an execution context, bypass eligibility, or treat result zero as sleep completion. docs/research/TIME_FLOW.md contains five-build call/publication witnesses; research only.",
+      "description": "Checked offline on 1.0.0.2976/3392/3424/3446/3460: primary pa::TrocTrSetFieldTimeReq vtable slot 2 (+0x10). Published native entry jumps to the checked receiver body. Consumes descriptor RCX, int32 result pointer RDX and native execution context R8; returns the result pointer. No complete public prototype or arbitrary-context call is supplied. Validates packet length/limit, descriptor disable state, typed parsing and full consumption. The parsed snapshot, flag and key reach the native server handler through context+0 actor -> actor+0x68 components -> +0x1A0 field-time component. A disabled descriptor or missing context actor can report zero without applying time. The downstream handler acquires native scopes, checks a field-key relation, performs native pre/post work, publishes the snapshot and builds an acknowledgement; optional flag-driven action work remains native. This field relation does not prove local controlled-player identity or ordinary-sleep ownership. Preserve parser/scoped cleanup and native faults; execution mode, calling thread, reentrancy and FRAME safety for this request are unproven. Never fabricate an execution context, bypass eligibility, or treat result zero as sleep completion. docs/research/TIME_FLOW.md contains five-build call/publication witnesses; research only. On 1.0.0.3999, TrocTrSetFieldTimeReq::Receive resolved to 0x2E04210.",
       "seen_in": "1.0.0.2976/3392/3424/3446/3460",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 55 56 57 41 56 41 57 48 8D 6C 24 C9 48 81 EC F0 00 00 00 48 8B FA 48 8B D9 49 8B 70 18 0F B7 4E 03 41 0F B7 40 10",
+          "ops": [
+            "add 0x490",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: TrocTrSetFieldTimeReq::Receive E9 thunk 0x2E04210 at +0x490 after unique neighbor 0x2E03D80"
+        },
         {
           "pattern": "rtti .?AVTrocTrSetFieldTimeReq@pa@@",
           "ops": [
@@ -95,7 +111,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Slot 2 of the primary pa::TrocTrSetFieldTimeReq vtable holds the entry jump. Its body checks the five-byte framing, descriptor disable state and complete typed parse, forwards the snapshot, flag and key to the server handler via the actor at [R8], its component container at +0x68 and the field-time component at +0x1A0, and returns the original RDX result pointer.",
         "checked_builds": [
           "1.0.0.3663",

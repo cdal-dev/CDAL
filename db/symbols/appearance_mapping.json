@@ -217,9 +217,18 @@
       "name": "ClientCharacterControlActorComponent::PartVisibility",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460; no in-game validation. Borrowed pointer member +0xE8 to the native visibility context. Checked read in the transition caller and matching allocation/replacement/destruction in the component lifecycle. The inverse context backlink is PartVisibilityContext::CharacterControl (603). Require both identity checks while the native owner is live; discard on actor/save/component replacement. No arbitrary FRAME walk or descriptor persistence is authorized. See docs/research/APPEARANCE.md.",
+      "description": "Checked by offline disassembly and unique signature resolution on 2976/3392/3424/3446/3460; no in-game validation. Borrowed pointer member +0xE8 to the native visibility context. Checked read in the transition caller and matching allocation/replacement/destruction in the component lifecycle. The inverse context backlink is PartVisibilityContext::CharacterControl (603). Require both identity checks while the native owner is live; discard on actor/save/component replacement. No arbitrary FRAME walk or descriptor persistence is authorized. See docs/research/APPEARANCE.md. On 1.0.0.3999, ClientCharacterControlActorComponent::PartVisibility remains 0xE8 (mov rdi, qword ptr [rax + 0xe8] at 0x969B336).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "90 48 8B 47 08 48 8B 48 68 48 8B 41 40 48 8B B8 E8 00 00 00 66 C7 45 B7 00 00 C6 45 BA 00 48 C7 45 BB 00 00 00 00",
+          "ops": [
+            "add 0xd",
+            "expect 48 8B B8",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: offset disp32 at 0x969B336 inside 0x969B300"
+        },
         {
           "pattern": "48 8B 47 08 48 8B 48 68 48 8B 41 ?? 48 8B B8 ?? ?? ?? ?? 66 C7 45 ?? 00 00 C6 45 ?? 00 33 C0 48 89 45 ?? 48 89 45 ??",
           "ops": [
@@ -238,7 +247,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The RTTI-identified pa::ClientCharacterControlActorComponent constructor allocates the visibility context, passes the component as its owner, and stores the result in component+0xE8. The destructor tears down that same member, and the transition caller loads it into RCX for the builder and consumer.",
         "checked_builds": [
           "1.0.0.3663",

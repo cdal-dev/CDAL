@@ -4,33 +4,94 @@
       "id": 1640,
       "name": "Weather::DustClampedInput",
       "kind": "code",
-      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. At Weather::GetDustIntensity+0x50, vxorps xmm0,xmm0,xmm0 clears XMM0 after the base input has been capped in XMM1. The following je selects the second path using flags from the earlier state-byte comparison. XMM1's low float is the capped base input, which the next maximum clamps to zero. See bsx/lua/recipes/r8-visual.md for the native-tier wind example, its second site, and its scope and numerical limitations.",
+      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. At Weather::GetDustIntensity+0x50, vxorps xmm0,xmm0,xmm0 clears XMM0 after the base input has been capped in XMM1. The following je selects the second path using flags from the earlier state-byte comparison. XMM1's low float is the capped base input, which the next maximum clamps to zero. See bsx/lua/recipes/r8-visual.md for the native-tier wind example, its second site, and its scope and numerical limitations. On 1.0.0.3999, Weather::DustClampedInput resolved to 0x42EFB40.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
+          "pattern": "49 8D 80 38 01 00 00 49 0F 44 C1 C5 FA 10 02 C5 FA 58 08 48 8B 41 30 C5 F2 5D 0D ?? ?? ?? ?? C5 F8 57 C0 80 78 29 00 74 ?? C5 FA 5F C1 C3 C5 FA 5F D1 4D 85 C0 49 8D 80 5C 01 00 00 BA 84 01 00 00 48 0F 44 C2 C5 FA 10 00 C5 FA 59 89 F0 01 10 00 C5 EA 5F C1 C3",
+          "ops": [
+            "add 0x1f",
+            "expect C5 F8 57 C0"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: vxorps xmm0, xmm0, xmm0 at +0x50 in 0x42EFAF0"
+        },
+        {
           "pattern": "48 8B 41 60 41 B8 ?? 00 00 00 48 85 C0 41 B9 60 01 00 00 48 8D 50 ?? B8 ?? 01 00 00 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 ?? 01 00 00 48 0F 44 D0 49 8D 80 38 01 00 00 49 0F 44 C1 80 79 31 00 C5 FA 10 02 C5 FA 58 08 C5 F2 5D 0D ?? ?? ?? ??",
-          "ops": ["add 0x50", "expect C5 F8 57 C0 74 05 C5 FA 5F C1 C3", "add 0xB", "expect C5 FA 5F D1 4D 85 C0 49 8D 80 ?? 01 00 00 BA ?? 01 00 00 48 0F 44 C2 C5 FA 10 00 C5 FA 59 89 ?? ?? ?? 00 C5 EA 5F C1 C3", "add -0xB"],
+          "ops": [
+            "add 0x50",
+            "expect C5 F8 57 C0 74 05 C5 FA 5F C1 C3",
+            "add 0xB",
+            "expect C5 FA 5F D1 4D 85 C0 49 8D 80 ?? 01 00 00 BA ?? 01 00 00 48 0F 44 C2 C5 FA 10 00 C5 FA 59 89 ?? ?? ?? 00 C5 EA 5F C1 C3",
+            "add -0xB"
+          ],
           "source": "CDAL g8-visual: getter and instruction witnesses checked on all seven supplied game images; bsx/lua/recipes/r8-visual.md."
         },
-        {"pattern": "48 8B 88 70 0F 00 00 E8 ?? ?? ?? ?? C5 7A 10 15 ?? ?? ?? ?? C5 78 2F D6 C5 7A 10 1D ?? ?? ?? ??", "ops": ["add 0x7", "rip 1 5", "add 0x50", "expect C5 F8 57 C0 74 05"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 88 70 0F 00 00 E8 ?? ?? ?? ?? C5 7A 10 15 ?? ?? ?? ?? C5 78 2F D6 C5 7A 10 1D ?? ?? ?? ??",
+          "ops": [
+            "add 0x7",
+            "rip 1 5",
+            "add 0x50",
+            "expect C5 F8 57 C0 74 05"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "0xE9DBF7 (3663) and 0xE9E337 (3732) pass [RAX+0xF70] in RCX and use this routine?s return to scale the effect initialized as \"fx_weather_a__desertdust.system.effect\" at object offset +0x98. At getter +0x50, VXORPS zeros XMM0 after VMINSS caps the base sum in XMM1 at 60.0, and the next JE uses the flags from CMP BYTE PTR [RCX+0x31],0 to select the branch that clamps negative base values to zero in XMM2.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "0xE9DBF7 (3663) and 0xE9E337 (3732) pass [RAX+0xF70] in RCX and use this routine?s return to scale the effect initialized as \"fx_weather_a__desertdust.system.effect\" at object offset +0x98. At getter +0x50, VXORPS zeros XMM0 after VMINSS caps the base sum in XMM1 at 60.0, and the next JE uses the flags from CMP BYTE PTR [RCX+0x31],0 to select the branch that clamps negative base values to zero in XMM2.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1641,
       "name": "Weather::DustSecondPathMaximum",
       "kind": "code",
-      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. At Weather::GetDustIntensity+0x7E, vmaxss xmm0,xmm2,xmm1 selects the final result on the second path, followed by ret. XMM2 is the nonnegative base input and XMM1 is the other weather input. See bsx/lua/recipes/r8-visual.md for the native-tier wind example, its first site, and its scope and numerical limitations.",
+      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. At Weather::GetDustIntensity+0x7E, vmaxss xmm0,xmm2,xmm1 selects the final result on the second path, followed by ret. XMM2 is the nonnegative base input and XMM1 is the other weather input. See bsx/lua/recipes/r8-visual.md for the native-tier wind example, its first site, and its scope and numerical limitations. On 1.0.0.3999, Weather::DustSecondPathMaximum resolved to 0x42EFB72.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
+          "pattern": "49 8D 80 38 01 00 00 49 0F 44 C1 C5 FA 10 02 C5 FA 58 08 48 8B 41 30 C5 F2 5D 0D ?? ?? ?? ?? C5 F8 57 C0 80 78 29 00 74 ?? C5 FA 5F C1 C3 C5 FA 5F D1 4D 85 C0 49 8D 80 5C 01 00 00 BA 84 01 00 00 48 0F 44 C2 C5 FA 10 00 C5 FA 59 89 F0 01 10 00 C5 EA 5F C1 C3",
+          "ops": [
+            "add 0x51",
+            "expect C5 EA 5F C1"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: vmaxss xmm0, xmm2, xmm1 at +0x82 in 0x42EFAF0"
+        },
+        {
           "pattern": "48 8B 41 60 41 B8 ?? 00 00 00 48 85 C0 41 B9 60 01 00 00 48 8D 50 ?? B8 ?? 01 00 00 49 0F 44 D0 4C 8B 02 4D 85 C0 49 8D 90 ?? 01 00 00 48 0F 44 D0 49 8D 80 38 01 00 00 49 0F 44 C1 80 79 31 00 C5 FA 10 02 C5 FA 58 08 C5 F2 5D 0D ?? ?? ?? ??",
-          "ops": ["add 0x5B", "expect C5 FA 5F D1 4D 85 C0 49 8D 80 ?? 01 00 00 BA ?? 01 00 00 48 0F 44 C2 C5 FA 10 00 C5 FA 59 89 ?? ?? ?? 00 C5 EA 5F C1 C3", "add 0x23", "expect C5 EA 5F C1 C3 CC CC CC CC"],
+          "ops": [
+            "add 0x5B",
+            "expect C5 FA 5F D1 4D 85 C0 49 8D 80 ?? 01 00 00 BA ?? 01 00 00 48 0F 44 C2 C5 FA 10 00 C5 FA 59 89 ?? ?? ?? 00 C5 EA 5F C1 C3",
+            "add 0x23",
+            "expect C5 EA 5F C1 C3 CC CC CC CC"
+          ],
           "source": "CDAL g8-visual: getter and instruction witnesses checked on all seven supplied game images; bsx/lua/recipes/r8-visual.md."
         },
-        {"pattern": "48 8B 88 70 0F 00 00 E8 ?? ?? ?? ?? C5 7A 10 15 ?? ?? ?? ?? C5 78 2F D6 C5 7A 10 1D ?? ?? ?? ??", "ops": ["add 0x7", "rip 1 5", "add 0x7E", "expect C5 EA 5F C1 C3"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8B 88 70 0F 00 00 E8 ?? ?? ?? ?? C5 7A 10 15 ?? ?? ?? ?? C5 78 2F D6 C5 7A 10 1D ?? ?? ?? ??",
+          "ops": [
+            "add 0x7",
+            "rip 1 5",
+            "add 0x7E",
+            "expect C5 EA 5F C1 C3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The desert-dust effect update calls this getter at 0xE9DBF7 (3663) and 0xE9E337 (3732), passes [RAX+0xF70] in RCX, and uses its XMM0 return to scale \"fx_weather_a__desertdust.system.effect\". On the branch taken when [RCX+0x31] is zero, XMM2 holds the base clamped at zero and XMM1 holds the other input scaled by [RCX+0x100218], then getter +0x7E executes VMAXSS XMM0,XMM2,XMM1 immediately before RET.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The desert-dust effect update calls this getter at 0xE9DBF7 (3663) and 0xE9E337 (3732), passes [RAX+0xF70] in RCX, and uses its XMM0 return to scale \"fx_weather_a__desertdust.system.effect\". On the branch taken when [RCX+0x31] is zero, XMM2 holds the base clamped at zero and XMM1 holds the other input scaled by [RCX+0x100218], then getter +0x7E executes VMAXSS XMM0,XMM2,XMM1 immediately before RET.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

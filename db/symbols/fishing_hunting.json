@@ -437,9 +437,19 @@
       "name": "AIOperatorValue_FishingReelPowerLevelFromEvent::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Virtual entry thunk. R8 points to event/context storage; R9 points to writable expression-result storage. The body zero-extends byte [R8+0x1CD], writes it as a dword at [R9], writes byte 1 at [R9+8], and returns AL=1. RCX and RDX are unused by this body. Not established: event ownership, lifetime, thread, result-tag meaning beyond the literal write, and fishing-event identity. The implementation performs no event-type validation or reel-power normalization. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "Virtual entry thunk. R8 points to event/context storage; R9 points to writable expression-result storage. The body zero-extends byte [R8+0x1CD], writes it as a dword at [R9], writes byte 1 at [R9+8], and returns AL=1. RCX and RDX are unused by this body. Not established: event ownership, lifetime, thread, result-tag meaning beyond the literal write, and fishing-event identity. The implementation performs no event-type validation or reel-power normalization. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, AIOperatorValue_FishingReelPowerLevelFromEvent::Evaluate resolved to 0x2654A20.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "41 BD F6 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ?? 90 44 89 A4 24 98 00 00 00 49 8B 06 41 B8 04 00 00 00 48 8D 94 24 98 00 00 00 49 8B CE FF 50 28 84 C0 0F 84 ?? ?? ?? ?? 66 44 89 AC 24 A8 00 00 00 8B BC 24 98 00 00 00 89 BC 24 AC 00 00 00 83 FF FF 75 ?? 49 8B CC EB ?? 41 8B D5 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B C8 48 85 C0 75 ?? 49 8B CC EB ?? 48 8B 00 8B D7 FF 90 98 00 00 00 48 8B C8 48 89 4C 24 20 48 89 19 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 01 49 8B D6",
+          "ops": [
+            "add 0x9c",
+            "rip 3 7",
+            "ptr 0x30",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: AIOperatorValue_FishingReelPowerLevelFromEvent vtable 0x5E8DC48 slot 6 (+0x30) created in 0x1F946F0 (node type 0x2F6)"
+        },
         {
           "pattern": "rtti .?AVAIOperatorValue_FishingReelPowerLevelFromEvent@pa@@",
           "ops": [
@@ -458,7 +468,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Vtable slot 6 of AIOperatorValue_FishingReelPowerLevelFromEvent is a jmp thunk to a body doing movzx eax,byte [r8+0x1CD]; mov [r9],eax; mov byte [r9+8],1; al=1.",
         "checked_builds": [
           "1.0.0.3663",
@@ -639,9 +649,13 @@
       "name": "GimmickEventHandlerData_SelectTrapTarget::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is handler data; RDX is result storage; R9 is the actor. Incoming R8 is overwritten. Resolves actor components +0x68, gimmick component +0x30, then calls that component's virtual +0x438 with RCX=component, RDX=original result pointer and R8=handler data. Returns the original result pointer in RAX. Not established: caller thread, complete handler-data lifetime, downstream completion and behavior of every component implementation. A returned result pointer does not establish a trap caught anything. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "RCX is handler data; RDX is result storage; R9 is the actor. Incoming R8 is overwritten. Resolves actor components +0x68, gimmick component +0x30, then calls that component's virtual +0x438 with RCX=component, RDX=original result pointer and R8=handler data. Returns the original result pointer in RAX. Not established: caller thread, complete handler-data lifetime, downstream completion and behavior of every component implementation. A returned result pointer does not establish a trap caught anything. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, GimmickEventHandlerData_SelectTrapTarget::Execute resolved to 0x276A7E0.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 49 8B 41 68 4C 8B C1 48 8B DA 48 8B 48 30 48 8B 01 FF 90 68 04 00 00 48 8B C3",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0x276A7E0"
+        },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_SelectTrapTarget@pa@@",
           "ops": [
@@ -660,7 +674,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 of GimmickEventHandlerData_SelectTrapTarget vtable: loads r9+0x68, [+0x30], calls virtual +0x438 with r8=rcx, returns rdx.",
         "checked_builds": [
           "1.0.0.3663",

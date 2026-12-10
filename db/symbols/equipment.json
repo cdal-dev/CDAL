@@ -771,9 +771,19 @@
       "id": 1338,
       "name": "ClientEquipSlotActorComponent::RefreshEquippedItems",
       "kind": "function",
-      "description": "Equipment-component method matching the operation described by Trinity's intended equipped-item refresh. Unique primary RTTI vtable slot 22 (+0xB0) of pa::ClientEquipSlotActorComponent points to the stored entry jump; follow that jump to the checked body, not to the protector bytes after it. On 2976/3392/3424/3446/3460/3462/3479, the body saves component RCX and writable status RDX, gets the owner at component+8, and traverses the equipped-slot table at component+0x90 on 2976 or +0xA0 on later builds. It searches 0xD0-byte entries by the u16 slot tag at +0xC8, checks the row at +8 and amount at +0x10, and calls a per-item helper also reached by Appearance::ApplyEquipmentBatch (179). A second slot pass calls other native helpers; an owner-dependent branch reaches another component method. It writes zero to the status and returns its pointer. The refresh label and relationship to Trinity's source-era function are inferred from these operations; the old literal does not match the supplied images, and no in-game effect, removal, calling-thread or standalone-call safety is established. Do not replace native scopes or treat zero as proof of an applied effect. The two entries actually matched by Trinity's ambiguous literal are IDs 1336 and 1337, neither this method. See docs/research/TRINITY_PATTERN_REVIEW.md.",
+      "description": "Equipment-component method matching the operation described by Trinity's intended equipped-item refresh. Unique primary RTTI vtable slot 22 (+0xB0) of pa::ClientEquipSlotActorComponent points to the stored entry jump; follow that jump to the checked body, not to the protector bytes after it. On 2976/3392/3424/3446/3460/3462/3479, the body saves component RCX and writable status RDX, gets the owner at component+8, and traverses the equipped-slot table at component+0x90 on 2976 or +0xA0 on later builds. It searches 0xD0-byte entries by the u16 slot tag at +0xC8, checks the row at +8 and amount at +0x10, and calls a per-item helper also reached by Appearance::ApplyEquipmentBatch (179). A second slot pass calls other native helpers; an owner-dependent branch reaches another component method. It writes zero to the status and returns its pointer. The refresh label and relationship to Trinity's source-era function are inferred from these operations; the old literal does not match the supplied images, and no in-game effect, removal, calling-thread or standalone-call safety is established. Do not replace native scopes or treat zero as proof of an applied effect. The two entries actually matched by Trinity's ambiguous literal are IDs 1336 and 1337, neither this method. See docs/research/TRINITY_PATTERN_REVIEW.md. On 1.0.0.3999, ClientEquipSlotActorComponent::RefreshEquippedItems resolved to 0xB1DCC0.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 07 48 89 9F F8 01 00 00 48 89 9F 00 02 00 00",
+          "ops": [
+            "add 0x6",
+            "rip 3 7",
+            "ptr 0xb0",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: vtable 0x5BA5598 slot 22 (+0xB0) stored in ClientEquipSlotActorComponent constructor at 0xA1DDDD"
+        },
         {
           "pattern": "rtti .?AVClientEquipSlotActorComponent@pa@@",
           "ops": [
@@ -792,7 +802,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0x997A4B0 on 1.0.0.3663, 0x96949A0 on 1.0.0.3732). Slot 22 (+0xB0) of the RTTI-identified ClientEquipSlotActorComponent vtable holds the stored entry, a single jmp to that body (PF-045).",
         "checked_builds": [
           "1.0.0.3663",

@@ -415,9 +415,17 @@
       "name": "TrocTrEquipItemReq::Receive",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation of this mapping. TrocTrEquipItemReq primary-vtable slot 2 receiver. int32_t* fn(Descriptor* rcx, int32_t* result rdx, ExecutionContext* r8); no stack arguments, returns result. Packet 0x86D on 2976, 0x87B later; payload is three uint16 fields: external inventory bucket, index, equipment tag. Actor selection comes from native session/execution context rather than an explicit actor key in this payload. Descriptor route mode 1. Handler execution and later equip/storage acknowledgement are distinct from parsing success. Client ID 280 requires an indexed InventoryItemView and ultimately reaches the matching sender through ID 34. Protected receiver bodies can move independently of this stable entry. See docs/research/REQUEST_PIPELINE.md. This is a native research contract, not a callable BSX/Lua helper.",
+      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation of this mapping. TrocTrEquipItemReq primary-vtable slot 2 receiver. int32_t* fn(Descriptor* rcx, int32_t* result rdx, ExecutionContext* r8); no stack arguments, returns result. Packet 0x86D on 2976, 0x87B later; payload is three uint16 fields: external inventory bucket, index, equipment tag. Actor selection comes from native session/execution context rather than an explicit actor key in this payload. Descriptor route mode 1. Handler execution and later equip/storage acknowledgement are distinct from parsing success. Client ID 280 requires an indexed InventoryItemView and ultimately reaches the matching sender through ID 34. Protected receiver bodies can move independently of this stable entry. See docs/research/REQUEST_PIPELINE.md. This is a native research contract, not a callable BSX/Lua helper. On 1.0.0.3999, TrocTrEquipItemReq::Receive resolved to 0x2E52C70.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "8B 05 ?? ?? ?? ?? 89 03 48 8B C3 48 8B 9C 24 20 01 00 00 48 81 C4 E0 00 00 00 41 5F 41 5E 41 5D 41 5C 5F 5E 5D C3 CC CC CC CC CC CC CC CC CC CC E9",
+          "ops": [
+            "add 0x30",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: TrocTrEquipItemReq::Receive E9 thunk 0x2E52C70 immediately after 0x2E529F0 epilogue"
+        },
         {
           "pattern": "rtti .?AVTrocTrEquipItemReq@pa@@",
           "ops": [
@@ -436,7 +444,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Primary vtable slot 2 of pa::TrocTrEquipItemReq starts at a jump to the receiver body. The body checks the packet from R8, decodes three 16-bit fields and uses the actor from the execution context.",
         "checked_builds": [
           "1.0.0.3663",
@@ -450,9 +458,17 @@
       "name": "TrocTrUnequipItemReq::Receive",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation of this mapping. TrocTrUnequipItemReq primary-vtable slot 2 receiver. int32_t* fn(Descriptor* rcx, int32_t* result rdx, ExecutionContext* r8); no stack arguments, returns result. Packet 0x848 on 2976, 0x92F later; payload is one uint16 equipment tag. Actor comes from native session/execution context. Descriptor route mode 1. Native client ID 35 builds this request; parsing/dispatch success is not completion and fallback equipment remains possible. Preserve native ownership and context rather than invoking a server receiver from FRAME. See docs/research/REQUEST_PIPELINE.md. This is a native research contract, not a callable BSX/Lua helper.",
+      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation of this mapping. TrocTrUnequipItemReq primary-vtable slot 2 receiver. int32_t* fn(Descriptor* rcx, int32_t* result rdx, ExecutionContext* r8); no stack arguments, returns result. Packet 0x848 on 2976, 0x92F later; payload is one uint16 equipment tag. Actor comes from native session/execution context. Descriptor route mode 1. Native client ID 35 builds this request; parsing/dispatch success is not completion and fallback equipment remains possible. Preserve native ownership and context rather than invoking a server receiver from FRAME. See docs/research/REQUEST_PIPELINE.md. This is a native research contract, not a callable BSX/Lua helper. On 1.0.0.3999, TrocTrUnequipItemReq::Receive resolved to 0x2E53990.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "48 8B 9C 24 50 01 00 00 48 81 C4 10 01 00 00 41 5F 41 5E 41 5D 41 5C 5F 5E 5D C3 CC CC CC CC CC CC E9",
+          "ops": [
+            "add 0x21",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: TrocTrUnequipItemReq::Receive E9 thunk 0x2E53990 immediately after 0x2E53480 epilogue"
+        },
         {
           "pattern": "rtti .?AVTrocTrUnequipItemReq@pa@@",
           "ops": [
@@ -471,7 +487,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Primary vtable slot 2 of pa::TrocTrUnequipItemReq starts at a jump to the receiver body. The body checks the packet from R8, decodes one 16-bit equipment field and uses the actor from the execution context.",
         "checked_builds": [
           "1.0.0.3663",

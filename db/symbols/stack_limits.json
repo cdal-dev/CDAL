@@ -981,9 +981,13 @@
       "name": "TrocTrVaryExpandedInventorySlotAck::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX = handler descriptor; RDX = int32 status output; R8 = native execution context. Context +0x18 holds packet pointer and +0x10 a u16 length. Validates framing and complete payload consumption; parses u32 actor key, u16 inventory key, u16 delta, an opaque u64 and two byte flags. Resolves actor and holder, then dispatches the delta path. Returns the status-output pointer; zero status can occur without an inventory change. Not established: sender authorization, request correlation, opaque-field/flag semantics, thread, persistence or proof of successful gameplay completion. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "RCX = handler descriptor; RDX = int32 status output; R8 = native execution context. Context +0x18 holds packet pointer and +0x10 a u16 length. Validates framing and complete payload consumption; parses u32 actor key, u16 inventory key, u16 delta, an opaque u64 and two byte flags. Resolves actor and holder, then dispatches the delta path. Returns the status-output pointer; zero status can occur without an inventory change. Not established: sender authorization, request correlation, opaque-field/flag semantics, thread, persistence or proof of successful gameplay completion. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, TrocTrVaryExpandedInventorySlotAck::Execute resolved to 0xD97020.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 E0 48 81 EC 30 01 00 00 49 8B F8 48 8B DA 48 8B F1 45 33 ED 4D 8B 70 18 41 0F B7 4E 03 41 0F B7 40 10 48 83 E8 05 48 3B C1 0F 85 ?? ?? ?? ?? 45 38 68 38 75 ?? B8 C1 7F 00 00 66 3B C1 0F 82 ?? ?? ?? ?? 44 38 6E 21 74 ?? 44 89 2A E9 ?? ?? ?? ?? 44 89 6D 80 41 0F B7 4E 03 4C 8D 3D ?? ?? ?? ?? 4C 89 7D 88 44 88 6D 90 4C 89 6D 98 4C 89 6D A0 4C 8D 25 ?? ?? ?? ?? 4C 89 65 88 49 8D 46 05 48 89 45 A8 89 4D B0 44 89 6D B4 48 8B 05 ?? ?? ?? ?? 48 8B 70 38 48 8B 45 88 4C 8B 48 28 48 8D 05 ?? ?? ?? ?? 41 B8 04 00 00 00 48 8D 55 80 48 8D 4D 88 4C 3B C8 75 ?? E8 ?? ?? ?? ?? EB ?? 41 FF D1 84 C0 75 ?? 8B 05 ?? ?? ?? ?? 89 03 4C 89 65 88 4C 89 7D 88 E9 ?? ?? ?? ?? 8B 55 80 85 D2 74 ?? 8B C2 25 00 00 00 30 3D 00 00 00 10 74 ?? 48 8B CE E8 ?? ?? ?? ?? 84 C0 74 ?? 8B 05 ?? ?? ?? ?? 89 03 4C 89 65 88 4C 89 7D 88 E9 ?? ?? ?? ?? 48 8B 45 88 4C 8B 48 28 48 8D 05 ?? ?? ?? ?? 4C 3B C8 0F 84 ?? ?? ?? ?? 41 B8 02 00 00 00 48 8D 55 C0",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0xD97020"
+        },
         {
           "pattern": "rtti .?AVTrocTrVaryExpandedInventorySlotAck@pa@@",
           "ops": [
@@ -1002,7 +1006,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 2 of .?AVTrocTrVaryExpandedInventorySlotAck: reads 4,2,2,8,1,1 bytes from packet at context +0x18 (length +0x10 word).",
         "checked_builds": [
           "1.0.0.3663",

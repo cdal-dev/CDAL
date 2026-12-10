@@ -267,15 +267,15 @@
    "steam_build_id": "27279318",
    "pe_timestamp": "0x6B196C20",
    "ids": {
-    "found": 4701,
-    "total": 5005,
-    "gone": 201,
+    "found": 4990,
+    "total": 5002,
+    "gone": 204,
     "held": 1,
-    "lost": 324,
+    "lost": 35,
     "lost_why": {
      "held": 1,
-     "quarantined": 304,
-     "changed_meaning": 19,
+     "quarantined": 12,
+     "changed_meaning": 22,
      "removed": 0,
      "not_found": 0
     },

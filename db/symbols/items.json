@@ -519,16 +519,24 @@
       "id": 86,
       "name": "pa::ItemUseData_CustomizeCharacter::vftable",
       "kind": "vtable",
-      "description": "vtable of the use action of items that open character customization. Khione95's Character Creator hooks its slots. 8 slots on 2.03.02. RTTI .?AVItemUseData_CustomizeCharacter@pa@@. Used by Character Creator (byte pattern; from CDAL's research records, commit f0db7e51).",
+      "description": "vtable of the use action of items that open character customization. Khione95's Character Creator hooks its slots. 8 slots on 2.03.02. RTTI .?AVItemUseData_CustomizeCharacter@pa@@. Used by Character Creator (byte pattern; from CDAL's research records, commit f0db7e51). On 1.0.0.3999 at 0x5F8FBF0 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds).",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "48 8D 0D ?? ?? ?? ?? 48 89 0F 66 89 47 30 48 89 77 38 48 89 77 40",
+          "ops": [
+            "expect 48 8D 0D",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ItemUseData_CustomizeCharacter::vftable store in matched constructor"
+        },
         {
           "pattern": "rtti .?AVItemUseData_CustomizeCharacter@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The game’s ItemUseData_CustomizeCharacter type descriptor has one complete-object locator for the primary eight-slot vtable.",
         "checked_builds": [
           "1.0.0.3663",
@@ -541,16 +549,25 @@
       "id": 87,
       "name": "pa::InventoryInfoManager::vftable",
       "kind": "vtable",
-      "description": "vtable of the inventory definition manager. Slot 2 stores the instance in its global (mov [rip+disp32],rcx; ret) and slot 3 clears it, so both lead to the singleton (as Stevi2195's PrivateStorageAnywhere uses them). 15 slots on 2.03.02. RTTI .?AVInventoryInfoManager@pa@@. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. Slots 2 and 3 are unchanged. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. Used by PrivateStorageAnywherePLUS (byte pattern; from CDAL's research records, commit f0db7e51).",
+      "description": "vtable of the inventory definition manager. Slot 2 stores the instance in its global (mov [rip+disp32],rcx; ret) and slot 3 clears it, so both lead to the singleton (as Stevi2195's PrivateStorageAnywhere uses them). 15 slots on 2.03.02. RTTI .?AVInventoryInfoManager@pa@@. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. Slots 2 and 3 are unchanged. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. Used by PrivateStorageAnywherePLUS (byte pattern; from CDAL's research records, commit f0db7e51). On 1.0.0.3999 at 0x5E8A480 (constructor 0xBFAA610 -> 0xB9BC740; InfoManagerBase fields shifted +0x10; verified via slot 2 -> sInstance 110 at 0x70A7090; RTTI stripped).",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 48 C7 83 80 00 00 00 FF FF FF FF 48 C7 83 88 00 00 00 FF FF FF FF 48 C7 83 90 00 00 00 FF FF FF FF 48 C7 83 98 00 00 00 FF FF FF FF 48 C7 83 A0 00 00 00 FF FF FF FF 48 C7 83 A8 00 00 00 FF FF FF FF 48 89 D8 48 83 C4 20 5B C3",
+          "ops": [
+            "add 0x13",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::InventoryInfoManager::vftable store in constructor 0xB9BC740 (fields +0x70..+0x98 shifted +0x10 to +0x80..+0xA8; slot 2 sets InventoryInfoManager::sInstance 0x70A7090)"
+        },
         {
           "pattern": "rtti .?AVInventoryInfoManager@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The InventoryInfoManager type descriptor identifies the primary vtable. Slots 2 and 3 respectively store RCX and clear the same global.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1367,16 +1384,25 @@
       "name": "pa::ReserveSlotInfoManager::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "vtable of the reserve (quick) slot definition table (id 107). 15 slots on 2.03.02. RTTI .?AVReserveSlotInfoManager@pa@@. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation.",
+      "description": "vtable of the reserve (quick) slot definition table (id 107). 15 slots on 2.03.02. RTTI .?AVReserveSlotInfoManager@pa@@. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3999 at 0x5DC0DA8 (constructor 0xBC90510 -> 0xB6D9190; InfoManagerBase fields shifted +0x10; verified via slot 2 -> sInstance 107 at 0x70A70D0; RTTI stripped).",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 48 C7 83 80 00 00 00 FF FF FF FF 48 C7 83 88 00 00 00 FF FF FF FF 31 C0 48 89 83 90 00 00 00 48 89 83 98 00 00 00 48 89 83 A0 00 00 00 48 89 83 A8 00 00 00 48 89 D8 48 83 C4 20 5B C3",
+          "ops": [
+            "add 0x13",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ReserveSlotInfoManager::vftable store in constructor 0xB6D9190 (fields +0x70..+0x98 shifted +0x10 to +0x80..+0xA8; slot 2 sets ReserveSlotInfoManager::sInstance 0x70A70D0)"
+        },
         {
           "pattern": "rtti .?AVReserveSlotInfoManager@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The ReserveSlotInfoManager type descriptor identifies the primary vtable. Its slot 2 writes the reserve-slot definition manager global.",
         "checked_builds": [
           "1.0.0.3663",
@@ -2116,9 +2142,17 @@
       "id": 129,
       "name": "UsableItem::ItemBank",
       "kind": "function",
-      "description": "Item bank lookup for quick slot item use. A jmp stub into virtualized code, found through a unique call site. Same function as Inventory::GetBucketForItemRow (459).",
+      "description": "Item bank lookup for quick slot item use. A jmp stub into virtualized code, found through a unique call site. Same function as Inventory::GetBucketForItemRow (459). On 1.0.0.3999, UsableItem::ItemBank resolved to 0x2463550.",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8D 4D E0 E8 ?? ?? ?? ?? 90 49 8D 57 08",
+          "ops": [
+            "rip 1 5",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: direct call at 0x95FCD3 (inside 0x95FAB0) to UsableItem::ItemBank E9 thunk 0x2463550"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 44 0F B7 75 60 66 89 7C 24 20 45 0F B7 CC 45 0F B7 C6",
           "ops": [
@@ -2139,7 +2173,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "ClientFrameEventUseItem slot 1 calls this jump entry with the holder, a u16 output pointer and the item row. The callee selects a storage ordinal from the item definition or override, and the caller passes it to a bucket search that compares each bucket’s +0x10 selector.",
         "checked_builds": [
           "1.0.0.3663",

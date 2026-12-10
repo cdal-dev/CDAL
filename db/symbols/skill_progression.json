@@ -279,9 +279,17 @@
       "id": 747,
       "name": "pa::ClientKnowledgeActorComponent::vftable",
       "kind": "vtable",
-      "description": "Checked offline on 2976/3392/3424/3446/3460: primary RTTI vtable of pa::ClientKnowledgeActorComponent, used for learned-knowledge state. The value is the vtable address itself, not a global pointer slot or a live component; do not dereference it to acquire an actor. Matching a component vptr proves only this type. It does not prove local controlled identity, generation, lifetime, native lock ownership or a safe raw traversal. Compare the freshly acquired actor through existing world/controlled-actor IDs and validate component owner+8 inside a separately proven protected native access path. This map supplies no complete skill-list or available-point read contract and enables no Lua helper. See docs/research/SKILL_PROGRESSION.md.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460: primary RTTI vtable of pa::ClientKnowledgeActorComponent, used for learned-knowledge state. The value is the vtable address itself, not a global pointer slot or a live component; do not dereference it to acquire an actor. Matching a component vptr proves only this type. It does not prove local controlled identity, generation, lifetime, native lock ownership or a safe raw traversal. Compare the freshly acquired actor through existing world/controlled-actor IDs and validate component owner+8 inside a separately proven protected native access path. This map supplies no complete skill-list or available-point read contract and enables no Lua helper. See docs/research/SKILL_PROGRESSION.md. On 1.0.0.3999 at 0x5BA6AF0 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 31 FF 89 B9 D8 00 00 00",
+          "ops": [
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ClientKnowledgeActorComponent::vftable store in matched constructor"
+        },
         {
           "pattern": "rtti .?AVClientKnowledgeActorComponent@pa@@",
           "ops": [],
@@ -289,7 +297,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The offset-zero MSVC complete object locator names pa::ClientKnowledgeActorComponent, derived from CommonKnowledgeActorComponent. The first function pointer immediately after the locator pointer is the primary vtable start.",
         "checked_builds": [
           "1.0.0.3663",
@@ -335,9 +343,17 @@
       "name": "pa::ServerSubLevelActorComponent::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460: primary RTTI vtable of pa::ServerSubLevelActorComponent. The value is the vtable address itself, not a singleton or a component instance. It distinguishes the server component type from ClientSubLevelActorComponent (748); ProcessExperienceDelta (741) passes its component to shared ApplyExperienceDelta (740). A matching vptr alone does not prove the actor is the local controlled player or that native lock/lifetime/thread requirements hold. A future one-site gain multiplier must leave the client path and all unknown owners/sources unchanged and establish fresh server-to-controlled identity before changing a positive delta. No such safe policy or complete native calling contract is supplied by this map. See docs/research/SKILL_PROGRESSION.md; no Lua helper is enabled.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460: primary RTTI vtable of pa::ServerSubLevelActorComponent. The value is the vtable address itself, not a singleton or a component instance. It distinguishes the server component type from ClientSubLevelActorComponent (748); ProcessExperienceDelta (741) passes its component to shared ApplyExperienceDelta (740). A matching vptr alone does not prove the actor is the local controlled player or that native lock/lifetime/thread requirements hold. A future one-site gain multiplier must leave the client path and all unknown owners/sources unchanged and establish fresh server-to-controlled identity before changing a positive delta. No such safe policy or complete native calling contract is supplied by this map. See docs/research/SKILL_PROGRESSION.md; no Lua helper is enabled. On 1.0.0.3999 at 0x60E6AF8 (RTTI stripped on 1.0.0.3999; constructor vtable load at 0x2F914F7 matches both builds).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "4C 8D 1D ?? ?? ?? ?? 45 33 C0 48 8D 48 F0 48 89 8C 24 A0 00 00 00 4C 89 09 4C 89 40 F8 66 C7 00 00 00 C6 40 02 00 4C 89 11 4C 89 40 08 44 89 40 10 C7 40 14 FF FF FF FF 4C 89 40 18 4C 89 40 20 4C 89 40 28 4C 89 40 30 4C 89 19",
+          "ops": [
+            "expect 4C 8D 1D",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ServerSubLevelActorComponent::vftable load in matched constructor 0x2F914F7 (stripped RTTI)"
+        },
         {
           "pattern": "rtti .?AVServerSubLevelActorComponent@pa@@",
           "ops": [],
@@ -345,7 +361,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The offset-zero MSVC complete object locator names pa::ServerSubLevelActorComponent, derived from CommonSubLevelActorComponent. The first function pointer immediately after the locator pointer is the primary vtable start.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1285,9 +1301,18 @@
       "name": "pa::KnowledgeInfoManager::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Primary vtable address for pa::KnowledgeInfoManager; no dereference is applied to the returned RVA. This is definition-manager type identity, not an actor’s learned-knowledge collection. Not established: object lifetime or stable meanings for other virtual slots; the slot layout changed. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "Primary vtable address for pa::KnowledgeInfoManager; no dereference is applied to the returned RVA. This is definition-manager type identity, not an actor’s learned-knowledge collection. Not established: object lifetime or stable meanings for other virtual slots; the slot layout changed. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 at 0x5F90308 (InfoManagerBase fields shifted +0x10; verified via slot 2 -> sInstance 3720 at 0x70A70A0; RTTI stripped).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 B8 FF FF 00 00 48 C7 83 80 00 00 00 FF FF FF FF C7 83 88 00 00 00 FF FF FF FF 66 89 83 8C 00 00 00 31 C0 48 89 83 90 00 00 00 48 89 83 98 00 00 00 48 89 83 A0 00 00 00 89 83 A8 00 00 00 48 C7 83 AC 00 00 00 FF FF FF FF 48 89 83 B8 00 00 00 48 89 D8 48 83 C4 20 5B C3",
+          "ops": [
+            "add 0x13",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::KnowledgeInfoManager::vftable store in constructor (fields +0x70..+0xA8 shifted +0x10 to +0x80..+0xB8; slot 2 sets KnowledgeInfoManager::sInstance 0x70A70A0)"
+        },
         {
           "pattern": "rtti .?AVKnowledgeInfoManager@pa@@",
           "ops": [],
@@ -1295,7 +1320,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVKnowledgeInfoManager@pa@@.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1309,9 +1334,18 @@
       "name": "pa::SkillTreeInfoManager::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Primary vtable for the SkillTree definition manager. The result is the vtable itself, not a manager instance or pointer slot. Not established: lifetime and contracts for other slots; a common vtable layout beyond the checked slots is not established. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "Primary vtable for the SkillTree definition manager. The result is the vtable itself, not a manager instance or pointer slot. Not established: lifetime and contracts for other slots; a common vtable layout beyond the checked slots is not established. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 at 0x605C0B8 (constructor 0xE2E1680 -> 0xDA56130; InfoManagerBase fields shifted +0x10; verified via slot 2 -> sInstance 3728 at 0x70B5788; RTTI stripped).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 31 C0 48 89 83 80 00 00 00 89 83 88 00 00 00 C7 83 8C 00 00 00 FF FF FF FF 48 89 83 90 00 00 00 48 89 83 98 00 00 00 48 89 83 A0 00 00 00 89 83 A8 00 00 00 C7 83 AC 00 00 00 FF FF FF FF 48 89 83 B0 00 00 00 48 89 83 B8 00 00 00 48 89 83 C0 00 00 00 89 83 C8 00 00 00 C7 83 CC 00 00 00 FF FF FF FF 48 89 83 D0 00 00 00 48 89 83 D8 00 00 00 48 89 D8 48 83 C4 20 5B C3",
+          "ops": [
+            "add 0x13",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::SkillTreeInfoManager::vftable store in constructor 0xDA56130 (fields +0x70..+0xC8 shifted +0x10 to +0x80..+0xD8; slot 2 sets SkillTreeInfoManager::sInstance 0x70B5788)"
+        },
         {
           "pattern": "rtti .?AVSkillTreeInfoManager@pa@@",
           "ops": [],
@@ -1319,7 +1353,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVSkillTreeInfoManager@pa@@.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1333,9 +1367,18 @@
       "name": "pa::SubLevelInfoManager::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Primary vtable for the SubLevel definition manager. It identifies the manager serving existing definition getter 1625 and global 1626. Not established: lifetime and contracts for other virtual slots. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "Primary vtable for the SubLevel definition manager. It identifies the manager serving existing definition getter 1625 and global 1626. Not established: lifetime and contracts for other virtual slots. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 at 0x6066848 (constructor matched via InfoManager registration 0x2919A60 -> 0x2938380; RTTI stripped).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 31 C9 48 89 8B ?? 00 00 00 48 89 8B ?? 00 00 00 48 89 8B ?? 00 00 00 48 89 8B ?? 00 00 00 C7 83 ?? 00 00 00 FF FF FF FF 48 89 8B ?? 00 00 00",
+          "ops": [
+            "add 0x13",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::SubLevelInfoManager::vftable store in constructor matched via InfoManager initializer 0x2938380 (stripped RTTI)"
+        },
         {
           "pattern": "rtti .?AVSubLevelInfoManager@pa@@",
           "ops": [],
@@ -1343,7 +1386,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI vtable of .?AVSubLevelInfoManager@pa@@.",
         "checked_builds": [
           "1.0.0.3663",

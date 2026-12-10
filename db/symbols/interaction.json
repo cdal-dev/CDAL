@@ -34,7 +34,14 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the vmovss store of the blended hold time to [rbx+0x1C8]"
         }
       ],
-      "game_code": {"signature": 2, "how": "The store of the blended hold duration into the key-guide button at +0x1C8.", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The store of the blended hold duration into the key-guide button at +0x1C8.",
+        "checked_builds": [
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 611,
@@ -68,7 +75,14 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the vmovss store of the blended hold time to [rdi+0x1C8]"
         }
       ],
-      "game_code": {"signature": 2, "how": "The store of the blended hold duration into the interaction UI entry at +0x1C8.", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The store of the blended hold duration into the interaction UI entry at +0x1C8.",
+        "checked_builds": [
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 612,
@@ -101,7 +115,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "Key-guide button slot 36 accumulates the incoming XMM1 delta and loads XMM0 from [RCX+0x1C8], immediately followed by the reported vxorps xmm6,xmm6,xmm6. The update handles negative durations on a separate branch, latches when elapsed exceeds duration, and uses elapsed divided by duration for progress.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Key-guide button slot 36 accumulates the incoming XMM1 delta and loads XMM0 from [RCX+0x1C8], immediately followed by the reported vxorps xmm6,xmm6,xmm6. The update handles negative durations on a separate branch, latches when elapsed exceeds duration, and uses elapsed divided by duration for progress.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 613,
@@ -134,22 +156,46 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "Both native writers store the blended scalar float at [RBX+0x1C8] and write -1.0 to the same member on their disabled paths. Key-guide button slot 36 reads [RCX+0x1C8] into XMM0 and uses it as the elapsed threshold and progress divisor.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Both native writers store the blended scalar float at [RBX+0x1C8] and write -1.0 to the same member on their disabled paths. Key-guide button slot 36 reads [RCX+0x1C8] into XMM0 and uses it as the elapsed threshold and progress divisor.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 614,
       "name": "pa::UIGamePlayControl_Common_KeyGuideButton::vftable",
       "kind": "vtable",
-      "description": "Checked offline on 2976/3392/3424/3446/3460. Primary RTTI vtable of the generic UI key-guide button, not a character/interaction component. Slot 35 on 2976 and 36 later points to the mapped update consumer containing KeyGuideButton::HoldDurationLoaded. This identifies a UI class only: the same timer mechanism is not proven exclusive to permitted manual interactions, and a vptr does not establish current player ownership, a live object lifetime or thread affinity. Do not use this vtable check alone to enable a hold policy; see docs/research/INTERACTION.md. Used by InstantInteract MOD for Crimson Desert - No more Holding (byte pattern; from CDAL's research records, commit 44ed6e9b).",
+      "description": "Checked offline on 2976/3392/3424/3446/3460. Primary RTTI vtable of the generic UI key-guide button, not a character/interaction component. Slot 35 on 2976 and 36 later points to the mapped update consumer containing KeyGuideButton::HoldDurationLoaded. This identifies a UI class only: the same timer mechanism is not proven exclusive to permitted manual interactions, and a vptr does not establish current player ownership, a live object lifetime or thread affinity. Do not use this vtable check alone to enable a hold policy; see docs/research/INTERACTION.md. Used by InstantInteract MOD for Crimson Desert - No more Holding (byte pattern; from CDAL's research records, commit 44ed6e9b). On 1.0.0.3999 at 0x5C35570 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 33 D2 48 89 93 C8 00 00 00 48 89 93 D0 00 00 00 48 89 93 D8 00 00 00 48 89 93 E0 00 00 00 48 89 93 E8 00 00 00 48 89 93 F0 00 00 00 66 C7 83 F8 00 00 00 00 0B",
+          "ops": [
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::UIGamePlayControl_Common_KeyGuideButton::vftable store in matched constructor"
+        },
         {
           "pattern": "rtti .?AVUIGamePlayControl_Common_KeyGuideButton@pa@@",
           "ops": [],
           "source": "CDAL d8 interaction mapping: unique resolution and disassembly on the supplied 2976/3392 memory images and 3424/3446/3460 executables; docs/research/INTERACTION.md. InstantInteract 178 v1.8 is a historical lead, not a matching patch on these images."
         }
       ],
-      "game_code": {"signature": 0, "how": "The table's offset-zero MSVC complete object locator points to .?AVUIGamePlayControl_Common_KeyGuideButton@pa@@. Slot 1 references the KeyGuideButtonProgress widget and slot 36 runs the hold-duration update.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The table's offset-zero MSVC complete object locator points to .?AVUIGamePlayControl_Common_KeyGuideButton@pa@@. Slot 1 references the KeyGuideButtonProgress widget and slot 36 runs the hold-duration update.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 615,
@@ -164,7 +210,15 @@
           "source": "CDAL d8 interaction mapping: unique resolution and disassembly on the supplied 2976/3392 memory images and 3424/3446/3460 executables; docs/research/INTERACTION.md. InstantInteract 178 v1.8 is a historical lead, not a matching patch on these images."
         }
       ],
-      "game_code": {"signature": 0, "how": "The table's offset-zero MSVC complete object locator points to .?AVUIGamePlayControlCommon_Interaction@uiCommonScript@pa@@. Slot 115 at +0x398 enters the UI action receiver, which branches on R9B and reaches the key-guide configuration helper.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 0,
+        "how": "The table's offset-zero MSVC complete object locator points to .?AVUIGamePlayControlCommon_Interaction@uiCommonScript@pa@@. Slot 115 at +0x398 enters the UI action receiver, which branches on R9B and reaches the key-guide configuration helper.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

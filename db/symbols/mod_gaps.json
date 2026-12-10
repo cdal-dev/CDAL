@@ -19274,9 +19274,17 @@
       "id": 2699,
       "name": "Unclassified::UsesWorldMapIcon_Check",
       "kind": "code",
-      "description": "The compare `cmp byte ptr [rip+disp32], 0` at 0xF37489 on 1.0.0.3850 (+0x189 inside function 0xF37300, which uses \"WorldMapIcon\"; +0x13C/+0x148 on earlier builds), immediately after `call; mov rcx, [r13+0x428]; test al, al; je`. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation.",
+      "description": "The compare `cmp byte ptr [rip+disp32], 0` at 0xF37489 on 1.0.0.3850 (+0x189 inside function 0xF37300, which uses \"WorldMapIcon\"; +0x13C/+0x148 on earlier builds), immediately after `call; mov rcx, [r13+0x428]; test al, al; je`. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3999, Unclassified::UsesWorldMapIcon_Check resolved to 0xF58ACD.",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "48 8B 88 A8 12 03 00 E8 ?? ?? ?? ?? 49 8B 8F 28 04 00 00 84 C0 74 ?? 80 3D ?? ?? ?? ?? 00 74 ?? 48 8D 55 C8",
+          "ops": [
+            "add 0x17",
+            "expect 80 3D"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: cmp byte ptr [rip+disp32], 0 at 0xF58ACD inside WorldMapIcon function 0xF588F0"
+        },
         {
           "pattern": "49 8B 8D 28 04 00 00 84 C0 74 37 80 3D ?? ?? ?? ?? 00",
           "ops": [
@@ -19294,7 +19302,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it; three runs agree): In function 0xED5200 (3663: 0xED4AC0), which loads the string 'WorldMapIcon'; the cmp byte ptr [rip+flag],0 follows 'call [vtable+0x118]; mov rcx,[rax+0x312a8]; call; mov rcx,[r13+0x428]; test al,al; je'. Same body on 3663.",
         "checked_builds": [
           "1.0.0.3663",
@@ -22259,9 +22267,13 @@
       "id": 2782,
       "name": "pa::TrocTrUpdateMercenaryExpandedSlotListAck::Slot2_Callee_Site",
       "kind": "code",
-      "description": "The instruction at +0x61 in a function (called from pa::TrocTrUpdateMercenaryExpandedSlotListAck::Slot2). Used by Pack Leader, Pets and Mounts Looks Live (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. The address is inside an instruction on purpose, not at its start: The function (0xB1F7B0 on 3663, 0xB200F0 on 3732; only caller is TrocTrUpdateMercenaryExpandedSlotListAck slot 2, 0xD47F90/0xD489E0, call at +0x3D1) has at +0x60 the instruction 4C 8B 15 disp32 = mov r10, qword ptr [rip+disp32], loading MercenaryInfoManager::sInstance (ID 4255), starting at 0xB1F810 (3663) / 0xB20150 (3732). On 1.0.0.3840 the fields read from r10 moved (+0x54/+0x50/+0x60 became +0x4C/+0x48/+0x58); same instruction.",
+      "description": "The instruction at +0x61 in a function (called from pa::TrocTrUpdateMercenaryExpandedSlotListAck::Slot2). Used by Pack Leader, Pets and Mounts Looks Live (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. The address is inside an instruction on purpose, not at its start: The function (0xB1F7B0 on 3663, 0xB200F0 on 3732; only caller is TrocTrUpdateMercenaryExpandedSlotListAck slot 2, 0xD47F90/0xD489E0, call at +0x3D1) has at +0x60 the instruction 4C 8B 15 disp32 = mov r10, qword ptr [rip+disp32], loading MercenaryInfoManager::sInstance (ID 4255), starting at 0xB1F810 (3663) / 0xB20150 (3732). On 1.0.0.3840 the fields read from r10 moved (+0x54/+0x50/+0x60 became +0x4C/+0x48/+0x58); same instruction. On 1.0.0.3999, pa::TrocTrUpdateMercenaryExpandedSlotListAck::Slot2_Callee_Site moved to 0xB87BD1 (+0x61 in 0xB87B70, loading 4255 at 0xB87BD0; fields shifted to +0x5C/+0x58).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "8B 15 ?? ?? ?? ?? 41 83 7A 5C 00 74 ?? 44 0F B6 0F 41 8B 4A 58 85 C9 74 ?? 33 D2 41 8B C1",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: +0x61 (8B 15 after 4C REX.W prefix) inside 0xB87B70"
+        },
         {
           "pattern": "8B 15 ?? ?? ?? ?? 41 83 7A 4C 00 74 52 44 0F B6 0F 41 8B 4A 48 85 C9",
           "source": "written from the game's code alone on 1.0.0.3840: the same site found by following the function (slot/caller) and the surrounding instructions; checked with test-sig on both builds (unique on 1.0.0.3840, not found on 1.0.0.3732)"
@@ -22288,7 +22300,7 @@
         }
       ],
       "game_code": {
-        "signature": 3,
+        "signature": 4,
         "how": "Settled by a review of a doubt about this ID (rtti anchor): The function (0xB1F7B0 on 3663, 0xB200F0 on 3732; only caller is TrocTrUpdateMercenaryExpandedSlotListAck slot 2, 0xD47F90/0xD489E0, call at +0x3D1) has at +0x60 the instruction 4C 8B 15 disp32 = mov r10, qword ptr [rip+disp32], loading MercenaryInfoManager::sInstance (ID 4255), starting at 0xB1F810 (3663) / 0xB20150 (3732). The stored 0xB1F811 / 0xB20151 (+0x61) is its second byte, the 8B opcode after the REX.W prefix 4C. Decoding there gives mov edx,[rip+...].",
         "checked_builds": [
           "1.0.0.3663",
@@ -31116,9 +31128,13 @@
       "id": 3040,
       "name": "pa::UIPhaseData_WorldMapObserverEnd::Slot1",
       "kind": "function",
-      "description": "A function (slot 1 of the pa::UIPhaseData_WorldMapObserverEnd vtable). Reads the phase flag at RCX plus 0x1C and the context pointer at RDX plus 0xC0 during observer teardown. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by four independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation.",
+      "description": "A function (slot 1 of the pa::UIPhaseData_WorldMapObserverEnd vtable). Reads the phase flag at RCX plus 0x1C and the context pointer at RDX plus 0xC0 during observer teardown. Found again from the game's code alone on 1.0.0.3663 and 1.0.0.3732 by four independent runs that agree (2026-11-19); values on earlier builds were withdrawn. Address-only: no prototype, calling thread or safe use is established. No in-game validation. On 1.0.0.3999, pa::UIPhaseData_WorldMapObserverEnd::Slot1 resolved to 0x780580.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 18 48 89 68 20 56 57 41 54 41 56 41 57 48 83 EC 50",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0x780580"
+        },
         {
           "pattern": "48 8B C4 48 89 58 18 48 89 68 20 56 57 41 54 41 56 41 57 48 83 EC ?? 48 8B BA C0 00 00 00",
           "source": "Written from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (2026-11-19); four independent runs agree on the address; unique on both builds"
@@ -31133,7 +31149,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Slot 1 of the UIPhaseData_WorldMapObserverEnd vtable. The code reads byte [rcx+0x1C] and [rdx+0xC0] at the start.",
         "checked_builds": [
           "1.0.0.3663",
@@ -32065,7 +32081,7 @@
       "id": 3070,
       "name": "Unclassified::OutfitManagerSiteD",
       "kind": "code",
-      "description": "An instruction at +0x119D in a function with no CDAL ID. Used by Outfit Manager (byte pattern; name generated from the surrounding code, not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3840 the site is 0x460238 (was 0x45073E); after the je the code now starts with movzx edx,word ptr [rbx].",
+      "description": "An instruction at +0x119D in a function with no CDAL ID. Used by Outfit Manager (byte pattern; name generated from the surrounding code, not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3479, 1.0.0.3527, 1.0.0.3576 (latest builds only). No in-game validation. On 1.0.0.3840 the site is 0x460238 (was 0x45073E); after the je the code now starts with movzx edx,word ptr [rbx]. On 1.0.0.3999, Unclassified::OutfitManagerSiteD is changed-meaning (no matching instruction or contract on 1.0.0.3999).",
       "seen_in": "1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
         {
@@ -44464,9 +44480,13 @@
       "id": 5114,
       "name": "pa::GameResourceMap::Slot5",
       "kind": "function",
-      "description": "Slot 5 (+0x28) of the primary vtable of pa::GameResourceMap (and of 1 classes derived from or sharing it). Used by KC - Live Character Editor (Chromatic Edition) (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.",
+      "description": "Slot 5 (+0x28) of the primary vtable of pa::GameResourceMap (and of 1 classes derived from or sharing it). Used by KC - Live Character Editor (Chromatic Edition) (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. On 1.0.0.3999, pa::GameResourceMap::Slot5 resolved to 0x164BC00.",
       "seen_in": "1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 57 48 83 EC 40 49 8B D8 C6 44 24 68 00 48 8D 44 24 30 C7 44 24 30 00 00 00 00 4C 8D 44 24 68 48 89 44 24 20 45 33 C9 48 8B F9 E8 ?? ?? ?? ?? 84 C0 75 ?? 48 C7 03 FF FF FF FF 48 8B 5C 24 50 48 83 C4 40 5F C3 44 0F B6 44 24 68 48 8B 4F 78",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0x164BC00"
+        },
         {
           "pattern": "rtti .?AVGameResourceMap@pa@@",
           "ops": [
@@ -44493,7 +44513,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Anchored from the stored address (rtti): slot 5 (+0x28) of pa::GameResourceMap vtable.",
         "checked_builds": [
           "1.0.0.3663",
@@ -44506,9 +44526,13 @@
       "id": 5115,
       "name": "pa::GameResourceMap::Slot6",
       "kind": "function",
-      "description": "Slot 6 (+0x30) of the primary vtable of pa::GameResourceMap (and of 1 classes derived from or sharing it). Used by KC - Live Character Editor (Chromatic Edition) (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.",
+      "description": "Slot 6 (+0x30) of the primary vtable of pa::GameResourceMap (and of 1 classes derived from or sharing it). Used by KC - Live Character Editor (Chromatic Edition) (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. On 1.0.0.3999, pa::GameResourceMap::Slot6 resolved to 0x164BC80.",
       "seen_in": "1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 57 48 83 EC 40 49 8B D8 C6 44 24 68 00 48 8D 44 24 30 C7 44 24 30 00 00 00 00 4C 8D 44 24 68 48 89 44 24 20 45 33 C9 48 8B F9 E8 ?? ?? ?? ?? 84 C0 75 ?? 48 C7 03 FF FF FF FF 48 8B 5C 24 50 48 83 C4 40 5F C3 0F B6 44 24 68 48 8B 4F 78",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0x164BC80"
+        },
         {
           "pattern": "rtti .?AVGameResourceMap@pa@@",
           "ops": [
@@ -44535,7 +44559,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Anchored from the stored address (rtti): slot 6 (+0x30) of pa::GameResourceMap vtable.",
         "checked_builds": [
           "1.0.0.3663",
@@ -45772,9 +45796,24 @@
       "id": 5152,
       "name": "pa::TrocTrChangePlayerbleCharacterAck::Slot2",
       "kind": "function",
-      "description": "Slot 2 (+0x10) of the primary vtable of pa::TrocTrChangePlayerbleCharacterAck. Used by Camp Happens Enhanced (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.",
+      "description": "Slot 2 (+0x10) of the primary vtable of pa::TrocTrChangePlayerbleCharacterAck. Used by Camp Happens Enhanced (in-game hook seen by the lab collector on 1.0.0.3663; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. On 1.0.0.3999, pa::TrocTrChangePlayerbleCharacterAck::Slot2 resolved to 0xDDDA40.",
       "seen_in": "1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "FF 50 40 48 8B 05 ?? ?? ?? ?? 48 8B 48 60 C6 81 55 02 00 00 01",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: call [rax+0x40] + [global+0x60]+0x255=1 branch in TrocTrChangePlayerbleCharacterAck::Slot2 (0xDDDA40)"
+        },
+        {
+          "pattern": "FF 50 40 48 8B 05 ?? ?? ?? ?? 48 8B 48 60 C6 81 55 02 00 00 01",
+          "ops": [
+            "add -0x1ec",
+            "expect 48 89 5C 24 08"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pre-0.8 fallback from 0xDDDC40 region to prologue 0xDDDA40"
+        },
         {
           "pattern": "rtti .?AVTrocTrChangePlayerbleCharacterAck@pa@@",
           "ops": [
@@ -45793,7 +45832,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 3,
         "how": "RTTI vtable slot 2 (+0x10); function body identical in size/prologue on both builds.",
         "checked_builds": [
           "1.0.0.3663",
@@ -73417,7 +73456,7 @@
       "id": 5996,
       "name": "FirearmAnimation::UpdateDispatchVtable_B",
       "kind": "vtable",
-      "description": "Pointer table that a constructor stores at offset 0 of its object on 1.0.0.3663 and 1.0.0.3732. FirearmAnimation::Update (1897) is its +0x18 entry on both, so +0x18 is the slot a mod replaces there; the old table's slot was +0xB8 (ID 1898, whose last value is on 1.0.0.3527), and +0xB8 of this one holds another function. Name is descriptive, not RTTI: the table's class was not established. Two independent REA runs agree on both addresses. No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 the constructor 0x32DCC10+0x54 stores it, and slots 0 to 8 line up one to one (slot 3 is ID 1897 at 0x32DD000).",
+      "description": "Pointer table that a constructor stores at offset 0 of its object on 1.0.0.3663 and 1.0.0.3732. FirearmAnimation::Update (1897) is its +0x18 entry on both, so +0x18 is the slot a mod replaces there; the old table's slot was +0xB8 (ID 1898, whose last value is on 1.0.0.3527), and +0xB8 of this one holds another function. Name is descriptive, not RTTI: the table's class was not established. Two independent REA runs agree on both addresses. No in-game validation. 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 the constructor 0x32DCC10+0x54 stores it, and slots 0 to 8 line up one to one (slot 3 is ID 1897 at 0x32DD000). On 1.0.0.3999 at 0x6117FB0 (existing signature resolves m=1 cleanly on both builds).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
         {
@@ -75350,16 +75389,25 @@
       "id": 6057,
       "name": "pa::ClientActorContainer::vftable",
       "kind": "vtable",
-      "description": "Primary vtable (2 slots) of pa::ClientActorContainer (derives pa::CommonActorContainer). Compare an object's vptr with it to identify a ClientActorContainer. Code loads it with lea only at 0x533D87 (function 0x533D40) and 0x5342FC (function 0x5342E0), i.e. constructors. Not established: slot meanings, what the container holds. Used by Hex Appeal (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "Primary vtable (2 slots) of pa::ClientActorContainer (derives pa::CommonActorContainer). Compare an object's vptr with it to identify a ClientActorContainer. Code loads it with lea only at 0x533D87 (function 0x533D40) and 0x5342FC (function 0x5342E0), i.e. constructors. Not established: slot meanings, what the container holds. Used by Hex Appeal (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999 at 0x5B6A018 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 89 71 20 48 8D 05 ?? ?? ?? ?? 48 89 01 48 89 71 28",
+          "ops": [
+            "add 0x4",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ClientActorContainer::vftable store in matched constructor"
+        },
         {
           "pattern": "rtti .?AVClientActorContainer@pa@@",
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "RTTI type name .?AVClientActorContainer@pa@@.",
         "checked_builds": [
           "1.0.0.3663",
@@ -75428,16 +75476,25 @@
       "id": 6060,
       "name": "pa::GlobalVariableInt::vftable",
       "kind": "vtable",
-      "description": "Primary vtable (86 slots) of pa::GlobalVariableInt (base pa::GlobalVariable). An object of this class stores this address as its vptr. Not established: slot meanings. Used by More Pets Fish and Livestock (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "Primary vtable (86 slots) of pa::GlobalVariableInt (base pa::GlobalVariable). An object of this class stores this address as its vptr. Not established: slot meanings. Used by More Pets Fish and Livestock (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999 at 0x5D06F28 (RTTI stripped on 1.0.0.3999; type registration hash 0xFE9EB668 matches both builds).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "41 B8 68 B6 9E FE 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "add 0x13",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::GlobalVariableInt::vftable in type registration (hash 0xFE9EB668)"
+        },
         {
           "pattern": "rtti .?AVGlobalVariableInt@pa@@",
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The class's RTTI type name pa::GlobalVariableInt leads through its complete object locator to the primary vtable.",
         "checked_builds": [
           "1.0.0.3663",
@@ -75487,16 +75544,24 @@
       "id": 6062,
       "name": "pa::ServerMercenaryClanActorComponent::vftable",
       "kind": "vtable",
-      "description": "The vtable of pa::ServerMercenaryClanActorComponent (by its RTTI class name). Witch companions with magic uses slots of it, seen on 1.0.0.3732. Two independent research runs followed the slots from the game's code with REA's Ghidra tools. What the slots' functions do is not part of this ID. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "The vtable of pa::ServerMercenaryClanActorComponent (by its RTTI class name). Witch companions with magic uses slots of it, seen on 1.0.0.3732. Two independent research runs followed the slots from the game's code with REA's Ghidra tools. What the slots' functions do is not part of this ID. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999 at 0x60E4560 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 48 89 9F 20 01 00 00 48 C7 87 28 01 00 00 00 00 00 00 48 89 9F 30 01 00 00 48 C7 87 38 01 00 00 FF FF FF FF",
+          "ops": [
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ServerMercenaryClanActorComponent::vftable store in matched constructor"
+        },
         {
           "pattern": "rtti .?AVServerMercenaryClanActorComponent@pa@@",
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The RTTI class of that name has one vtable on both builds.",
         "checked_builds": [
           "1.0.0.3663",
@@ -76253,16 +76318,24 @@
       "id": 6085,
       "name": "pa::AICondition_CheckLandingPosition::vftable",
       "kind": "vtable",
-      "description": "The vtable of pa::AICondition_CheckLandingPosition (by its RTTI class name). Witch companions with magic uses slots of it, seen on 1.0.0.3732. Two independent research runs followed the slots from the game's code with REA's Ghidra tools. What the slots' functions do is not part of this ID. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "The vtable of pa::AICondition_CheckLandingPosition (by its RTTI class name). Witch companions with magic uses slots of it, seen on 1.0.0.3732. Two independent research runs followed the slots from the game's code with REA's Ghidra tools. What the slots' functions do is not part of this ID. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999 at 0x5E90928 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 49 89 00 45 89 68 0C",
+          "ops": [
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::AICondition_CheckLandingPosition::vftable store in matched constructor"
+        },
         {
           "pattern": "rtti .?AVAICondition_CheckLandingPosition@pa@@",
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The RTTI class of that name has one vtable on both builds.",
         "checked_builds": [
           "1.0.0.3663",
@@ -76279,16 +76352,25 @@
       "id": 6086,
       "name": "pa::ThreadSafeRefCountedContainer_staticstringA_IPartPrefabData::vftable",
       "kind": "vtable",
-      "description": "The vtable of pa::ThreadSafeRefCountedContainer_staticstringA_IPartPrefabData (by its RTTI class name). Hex Appeal uses slots of it, seen on 1.0.0.3732. Two independent research runs followed the slots from the game's code with REA's Ghidra tools. What the slots' functions do is not part of this ID. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "The vtable of pa::ThreadSafeRefCountedContainer_staticstringA_IPartPrefabData (by its RTTI class name). Hex Appeal uses slots of it, seen on 1.0.0.3732. Two independent research runs followed the slots from the game's code with REA's Ghidra tools. What the slots' functions do is not part of this ID. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999 at 0x5B89860 (RTTI stripped on 1.0.0.3999; extended constructor vtable store matches uniquely on both builds).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "4C 89 7F 10 8B 43 18 FF C0 89 47 18 66 C7 47 1C 00 00 48 8D 05 ?? ?? ?? ?? 48 89 07 4C 89 7F 20 44 89 7F 28 C7 47 2C FF FF FF FF 4C 89 7F 30 4C 89 7F 38 4C 89 7F 40 4C 89 7F 48 48 C7 47 50 FF FF FF FF C7 47 58 FF FF FF FF 4C 89 6F 60 44 89 7F 68 66 C7 47 6C 00 00 48 8D 05 ?? ?? ?? ?? 48 89 07 48 8D 05 ?? ?? ?? ?? 48 89 07 48 8D 5F 70 C5 F9 EF C0 C5 FC 11 03 C5 F8 11 43 20 48 89 9C 24 90 00 00 00 48 89 9C 24 98 00 00 00 48 8B CB C5 F8 77 E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 EB 03 49 8B FF 48 89 7E 08 C6 47 1D 01 E8 ?? ?? ?? ?? 48 8B F8 48 8B 5E 08 48 89 44 24 20 C6 44 24 28 00",
+          "ops": [
+            "add 0x62",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ThreadSafeRefCountedContainer_staticstringA_IPartPrefabData::vftable store in matched constructor 0x27B08E2 (+0x62, stripped RTTI)"
+        },
         {
           "pattern": "rtti .?AV?$ThreadSafeRefCountedContainer@VstaticstringA@pa@@VIPartPrefabData@2@UDefaultUserData@2@X@pa@@",
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The RTTI class of that name has one vtable on both builds.",
         "checked_builds": [
           "1.0.0.3663",
@@ -76305,16 +76387,25 @@
       "id": 6087,
       "name": "pa::ServerFrameEventAttack::vftable",
       "kind": "vtable",
-      "description": "The vtable of pa::ServerFrameEventAttack (by its RTTI class name). Witch companions with magic uses slots of it, seen on 1.0.0.3732. Two independent research runs followed the slots from the game's code with REA's Ghidra tools. What the slots' functions do is not part of this ID. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "The vtable of pa::ServerFrameEventAttack (by its RTTI class name). Witch companions with magic uses slots of it, seen on 1.0.0.3732. Two independent research runs followed the slots from the game's code with REA's Ghidra tools. What the slots' functions do is not part of this ID. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999 at 0x60D8688 (RTTI stripped on 1.0.0.3999; factory jump-table case 0x2D16DBC matches uniquely on both builds).",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "FF E1 E8 ?? ?? ?? ?? BA 0E 02 00 00 65 48 8B 04 25 58 00 00 00 48 8B 08 80 3C 0A 00 BA 10 00 00 00 8B CA 74 07 E8 ?? ?? ?? ?? EB 05 E8 ?? ?? ?? ?? 48 8B D8 48 85 C0 75 1B E8 ?? ?? ?? ?? 45 33 C9 45 33 C0 BA 01 00 00 00 B9 02 00 00 A0 FF 15 ?? ?? ?? ?? 48 89 5D 20 48 85 DB 74 29 48 8D 05 ?? ?? ?? ?? 48 89 03 66 89 7B 08 C7 43 0C 10 00 00 00 48 8D 05 ?? ?? ?? ?? 48 89 03 48 8D 05 ?? ?? ?? ?? 48 89 03 48 8B C3 48 8B 5C 24 30 48 8B 7C 24 38 48 83 C4 20 5D C3",
+          "ops": [
+            "add 0x7C",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ServerFrameEventAttack::vftable store in matched factory jump-table case 0x2D16DBC (+0x7C, stripped RTTI)"
+        },
         {
           "pattern": "rtti .?AVServerFrameEventAttack@pa@@",
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3663 and 1.0.0.3732 dumps"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The RTTI class of that name has one vtable on both builds.",
         "checked_builds": [
           "1.0.0.3663",
@@ -76625,9 +76716,19 @@
       "id": 6098,
       "name": "AICondition_CheckAIBattleType::Evaluate",
       "kind": "function",
-      "description": "Slot 1 (+0x8) of RTTI vtable .?AVAICondition_CheckAIBattleType@pa@@ (slot pointer at 0x5CFDAB0 in vtable 0x5CFDAA8). The slot holds a single `jmp rel32` stub (E9 into the protected section, 0xCEC8C50), so the real body is protected code; the ID is the stub, like the other AICondition_*::Evaluate IDs. Arguments and return as for AICondition Evaluate (condition, context); not read here. Used by Crimson Desert Multiplayer - Co-op With A Room Code (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation.",
+      "description": "Slot 1 (+0x8) of RTTI vtable .?AVAICondition_CheckAIBattleType@pa@@ (slot pointer at 0x5CFDAB0 in vtable 0x5CFDAA8). The slot holds a single `jmp rel32` stub (E9 into the protected section, 0xCEC8C50), so the real body is protected code; the ID is the stub, like the other AICondition_*::Evaluate IDs. Arguments and return as for AICondition Evaluate (condition, context); not read here. Used by Crimson Desert Multiplayer - Co-op With A Room Code (the mod uses it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999, AICondition_CheckAIBattleType::Evaluate resolved to 0x2635950.",
       "seen_in": "1.0.0.3663, 1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "41 BD F5 01 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ?? 90 44 89 A4 24 98 00 00 00 49 8B 06 41 B8 04 00 00 00 48 8D 94 24 98 00 00 00 49 8B CE FF 50 28 84 C0 0F 84 ?? ?? ?? ?? 66 44 89 AC 24 A8 00 00 00 8B BC 24 98 00 00 00 89 BC 24 AC 00 00 00 83 FF FF 75 ?? 49 8B C4 EB ?? 41 8B D5 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B C8 48 85 C0 75 ?? 49 8B C4 EB ?? 48 8B 00 8B D7 FF 90 98 00 00 00 48 89 44 24 20 48 89 18 48 8D 0D ?? ?? ?? ?? 48 89 08 48 8B 08 4C 8B 41 20",
+          "ops": [
+            "add 0x8f",
+            "rip 3 7",
+            "ptr 0x8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: AICondition_CheckAIBattleType vtable 0x5E90B08 slot 1 (+0x8) created in 0x1EE77F0 (node type 0x1F5)"
+        },
         {
           "pattern": "rtti .?AVAICondition_CheckAIBattleType@pa@@",
           "ops": [
@@ -76638,7 +76739,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "RTTI class .?AVAICondition_CheckAIBattleType@pa@@ vtable slot 1.",
         "checked_builds": [
           "1.0.0.3663",

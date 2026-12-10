@@ -307,16 +307,25 @@
       "id": 88,
       "name": "pa::StringInfoManager::vftable",
       "kind": "vtable",
-      "description": "vtable of the string definition registry. tkhquang's Live Transmog checks the registry object against it. 15 slots on 2.03.02. RTTI .?AVStringInfoManager@pa@@. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. Used by Live Transmog - Runtime Armor Appearance Swap (BETA) (byte pattern; from CDAL's research records, commit f0db7e51).",
+      "description": "vtable of the string definition registry. tkhquang's Live Transmog checks the registry object against it. 15 slots on 2.03.02. RTTI .?AVStringInfoManager@pa@@. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. Used by Live Transmog - Runtime Armor Appearance Swap (BETA) (byte pattern; from CDAL's research records, commit f0db7e51). On 1.0.0.3999 at 0x6066610 (constructor matched via InfoManager registration 0x2919A60 -> 0x2938380; field offset shifted +0x10; RTTI stripped).",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 C7 83 ?? 00 00 00 FF FF FF FF 48 89 D8",
+          "ops": [
+            "add 0x13",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::StringInfoManager::vftable store in constructor matched via InfoManager initializer 0x2938380 (stripped RTTI)"
+        },
         {
           "pattern": "rtti .?AVStringInfoManager@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The MSVC complete-object locator names pa::StringInfoManager at subobject offset zero. Its primary table has 14 slots.",
         "checked_builds": [
           "1.0.0.3663",
@@ -573,16 +582,30 @@
       "name": "pa::ConditionInfoManager::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "vtable of the condition definition table (id 113). 15 slots on 2.03.02. RTTI .?AVConditionInfoManager@pa@@. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation.",
+      "description": "vtable of the condition definition table (id 113). 15 slots on 2.03.02. RTTI .?AVConditionInfoManager@pa@@. On 1.0.0.3663 this vtable has 14 slots, not 15: the shared slot 9 (+0x48) is gone, so slots 10 to 14 moved down by one (+0x50 is now +0x48, and so on); slots 0 to 8 kept their places. Checked offline on 1.0.0.3663 against 1.0.0.3576; no in-game validation. On 1.0.0.3999 at 0x5F3FD78 (factory site in 0x2919A60 -> 0x2938380; InfoManagerRoot field shifted +0x10; RTTI stripped).",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "48 8B 13 48 8B CF E8 ?? ?? ?? ?? EB 03 49 8B C7 4C 89 7D D8 48 85 C0 74 04 48 89 45 D8 48 8B 7B 08 48 8B 8F 80 00 00 00",
+          "ops": [
+            "add 0x6",
+            "expect E8",
+            "rip 1 5",
+            "expect E9",
+            "rip 1 5",
+            "add 0x13",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ConditionInfoManager::vftable via factory call site in 0x2938380 through thunk to constructor +0x13"
+        },
         {
           "pattern": "rtti .?AVConditionInfoManager@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The MSVC complete-object locator names pa::ConditionInfoManager at subobject offset zero. Its primary table has 14 slots.",
         "checked_builds": [
           "1.0.0.3663",

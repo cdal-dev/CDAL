@@ -415,9 +415,13 @@
       "name": "GimmickEventHandlerData_DeleteUnlockableItem::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Calls C(T) virtual +0x2E8 with RDX=O and R8B=H+0x58; returns O, preserving the callback result. Not established: all item-selection rules, completion guarantees, thread, lifetime and safe invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Calls C(T) virtual +0x2E8 with RDX=O and R8B=H+0x58; returns O, preserving the callback result. Not established: all item-selection rules, completion guarantees, thread, lifetime and safe invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, GimmickEventHandlerData_DeleteUnlockableItem::Execute resolved to 0x275C8F0.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 49 8B 41 68 48 8B DA 44 0F B6 41 58 48 8B 48 30 48 8B 01 FF 90 18 03 00 00 48 8B C3",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0x275C8F0"
+        },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_DeleteUnlockableItem@pa@@",
           "ops": [
@@ -436,7 +440,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_DeleteUnlockableItem; C=[[r9+0x68]+0x30]; C virtual +0x2E8 with RDX=result, R8B=[rcx+0x58]; returns result.",
         "checked_builds": [
           "1.0.0.3663",
@@ -450,9 +454,13 @@
       "name": "GimmickEventHandlerData_EnableDetectMode::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Loads byte H+0x58 into EDX and invokes C’s virtual +0x3E8. The immediate target is the selected actor’s gimmick component. The client implementation obtains additional actor scopes and, when those gates pass, stores the byte at C+0x47B on 3663, C+0x473 on 3576. It then routes further work through those actors. Execute writes zero even when the client gates prevent an update. Not established: complete meanings of the downstream components and modes, perception outcome, thread, lifetime and safe direct calls. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Loads byte H+0x58 into EDX and invokes C’s virtual +0x3E8. The immediate target is the selected actor’s gimmick component. The client implementation obtains additional actor scopes and, when those gates pass, stores the byte at C+0x47B on 3663, C+0x473 on 3576. It then routes further work through those actors. Execute writes zero even when the client gates prevent an update. Not established: complete meanings of the downstream components and modes, perception outcome, thread, lifetime and safe direct calls. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, GimmickEventHandlerData_EnableDetectMode::Execute resolved to 0x276AB90.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 49 8B 41 68 48 8B DA 0F B6 51 58 48 8B 48 30 48 8B 01 FF 90 10 04 00 00 48 8B C3",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0x276AB90"
+        },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_EnableDetectMode@pa@@",
           "ops": [
@@ -471,7 +479,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_EnableDetectMode; C=[[r9+0x68]+0x30]; EDX=byte [rcx+0x58], C virtual +0x3E8; writes 0.",
         "checked_builds": [
           "1.0.0.3663",
@@ -485,9 +493,13 @@
       "name": "GimmickEventHandlerData_EnableInspect::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Calls C’s virtual +0x510 with RCX=C and RDX=H, then writes zero to O. The client implementation resolves another actor using an ID read through C’s owner actor and its component at +0x170. On an eligible actor-type branch, H+0x58 selects argument 0 when nonzero or 3 when zero for the downstream routing function. Not established: meaning of every actor-type branch, downstream mode enum names, visible inspection outcome, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Calls C’s virtual +0x510 with RCX=C and RDX=H, then writes zero to O. The client implementation resolves another actor using an ID read through C’s owner actor and its component at +0x170. On an eligible actor-type branch, H+0x58 selects argument 0 when nonzero or 3 when zero for the downstream routing function. Not established: meaning of every actor-type branch, downstream mode enum names, visible inspection outcome, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, GimmickEventHandlerData_EnableInspect::Execute resolved to 0x276C650.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 49 8B 41 68 48 8B DA 48 8B D1 48 8B 48 30 48 8B 01 FF 90 40 05 00 00 48 8B C3",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0x276C650"
+        },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_EnableInspect@pa@@",
           "ops": [
@@ -506,7 +518,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_EnableInspect; C=[[r9+0x68]+0x30]; C virtual +0x510 with RDX=handler; writes 0.",
         "checked_builds": [
           "1.0.0.3663",
@@ -520,9 +532,13 @@
       "name": "GimmickEventHandlerData_EnablePushToInventoryOnBreak::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Calls C(T) virtual +0x620 with RDX=O, R8=E and R9=H. Returns O without replacing the callback’s result. Not established: eventual transfer success, inventory authorization, thread, lifetime and safe invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Calls C(T) virtual +0x620 with RDX=O, R8=E and R9=H. Returns O without replacing the callback’s result. Not established: eventual transfer success, inventory authorization, thread, lifetime and safe invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, GimmickEventHandlerData_EnablePushToInventoryOnBreak::Execute resolved to 0x27737D0.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 49 8B 41 68 48 8B DA 4C 8B 44 24 50 4C 8B C9 4C 8B 50 30 49 8B CA 49 8B 02 FF 90 50 06 00 00 48 8B C3 48 83 C4 20 5B",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0x27737D0"
+        },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_EnablePushToInventoryOnBreak@pa@@",
           "ops": [
@@ -541,7 +557,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_EnablePushToInventoryOnBreak; C=[[r9+0x68]+0x30]; C virtual +0x620 with RDX=result, R8=stack event, R9=handler; returns result.",
         "checked_builds": [
           "1.0.0.3663",
@@ -555,9 +571,13 @@
       "name": "GimmickEventHandlerData_GetKnowledgeFromItem::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Uses the Execute ABI. Dispatches target-component virtual +0x5F8 with RCX=component, RDX=result, R8=event record, R9=handler. The client implementation validates an actor key and scope, the item-record pointer at component +0xC0, its u16 key at +8, and positive signed quantity at +0x10. It obtains an item row and uses its u16 field +0x5E in the knowledge path. Qualification: validation results are available after the native call; an entry hook observes the request before those checks. Not established: thread, lifetime, safe external invocation, complete handler-flag meanings, or proof that zero status means knowledge was newly granted. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "Uses the Execute ABI. Dispatches target-component virtual +0x5F8 with RCX=component, RDX=result, R8=event record, R9=handler. The client implementation validates an actor key and scope, the item-record pointer at component +0xC0, its u16 key at +8, and positive signed quantity at +0x10. It obtains an item row and uses its u16 field +0x5E in the knowledge path. Qualification: validation results are available after the native call; an entry hook observes the request before those checks. Not established: thread, lifetime, safe external invocation, complete handler-flag meanings, or proof that zero status means knowledge was newly granted. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, GimmickEventHandlerData_GetKnowledgeFromItem::Execute resolved to 0x2771EB0.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 49 8B 41 68 48 8B DA 4C 8B 44 24 50 4C 8B C9 4C 8B 50 30 49 8B CA 49 8B 02 FF 90 28 06 00 00 48 8B C3 48 83 C4 20 5B",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0x2771EB0"
+        },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_GetKnowledgeFromItem@pa@@",
           "ops": [
@@ -576,7 +596,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_GetKnowledgeFromItem; C=[[r9+0x68]+0x30]; C virtual +0x5F8 with RDX=result, R8=event record, R9=handler.",
         "checked_builds": [
           "1.0.0.3663",
@@ -590,9 +610,13 @@
       "name": "GimmickEventHandlerData_ManualAttach::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Uses the Execute ABI. Reads the resolved target from R9, obtains [[R9+0x68]+0x30], and calls component virtual +0x548, retaining RDX=result. The wrapper does not consume handler-specific payload fields or the event record. The client implementation creates a temporary container, calls its recursive worker, writes result dword zero, and destroys the container. Not established: thread, lifetime, safe external invocation, or whether a particular dispatch produces a visible attachment change. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "Uses the Execute ABI. Reads the resolved target from R9, obtains [[R9+0x68]+0x30], and calls component virtual +0x548, retaining RDX=result. The wrapper does not consume handler-specific payload fields or the event record. The client implementation creates a temporary container, calls its recursive worker, writes result dword zero, and destroys the container. Not established: thread, lifetime, safe external invocation, or whether a particular dispatch produces a visible attachment change. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, GimmickEventHandlerData_ManualAttach::Execute resolved to 0x276CCD0.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 49 8B 41 68 48 8B DA 48 8B 48 30 48 8B 01 FF 90 78 05 00 00 48 8B C3 48 83 C4 20",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0x276CCD0"
+        },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_ManualAttach@pa@@",
           "ops": [
@@ -611,7 +635,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_ManualAttach; C=[[r9+0x68]+0x30]; C virtual +0x548 with RDX=result; returns result.",
         "checked_builds": [
           "1.0.0.3663",
@@ -665,9 +689,13 @@
       "name": "GimmickEventHandlerData_SavePuzzleGimmick::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Calls C’s virtual +0x5C0 with (C,O) and preserves the result. The server acquires field/save-related scopes, resolves the gimmick scene record, gathers associated gimmick actors and enters the native persistence pipeline. Failure paths include invalid field, unavailable save context and invalid gimmick scene object. Zero is also returned for an empty work batch; it does not establish that a save reached disk. Not established: exact persisted field set, transaction/disk completion, thread, lifetime and safe direct invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Calls C’s virtual +0x5C0 with (C,O) and preserves the result. The server acquires field/save-related scopes, resolves the gimmick scene record, gathers associated gimmick actors and enters the native persistence pipeline. Failure paths include invalid field, unavailable save context and invalid gimmick scene object. Zero is also returned for an empty work batch; it does not establish that a save reached disk. Not established: exact persisted field set, transaction/disk completion, thread, lifetime and safe direct invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, GimmickEventHandlerData_SavePuzzleGimmick::Execute resolved to 0x2770A40.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 49 8B 41 68 48 8B DA 48 8B 48 30 48 8B 01 FF 90 F0 05 00 00 48 8B C3 48 83 C4 20",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0x2770A40"
+        },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_SavePuzzleGimmick@pa@@",
           "ops": [
@@ -686,7 +714,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_SavePuzzleGimmick; C=[[r9+0x68]+0x30]; C virtual +0x5C0 with RCX=C, RDX=result.",
         "checked_builds": [
           "1.0.0.3663",
@@ -700,9 +728,13 @@
       "name": "GimmickEventHandlerData_SetGrowable::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Uses the shared ABI. Reads the configuration byte at H+0x58 and calls C’s virtual +0x2B8 with RCX=C and EDX=that byte. Afterwards writes u32[O]=0, regardless of the downstream return. This observes a native growability command, not proof that growth state changed. Not established: calling thread, object lifetime, safe direct invocation, and whether a particular command actually changed state. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Uses the shared ABI. Reads the configuration byte at H+0x58 and calls C’s virtual +0x2B8 with RCX=C and EDX=that byte. Afterwards writes u32[O]=0, regardless of the downstream return. This observes a native growability command, not proof that growth state changed. Not established: calling thread, object lifetime, safe direct invocation, and whether a particular command actually changed state. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, GimmickEventHandlerData_SetGrowable::Execute resolved to 0x27681F0.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 49 8B 41 68 48 8B DA 0F B6 51 58 48 8B 48 30 48 8B 01 FF 90 D0 02 00 00 48 8B C3",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0x27681F0"
+        },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_SetGrowable@pa@@",
           "ops": [
@@ -721,7 +753,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_SetGrowable; C=[[r9+0x68]+0x30]; EDX=byte [rcx+0x58], C virtual +0x2B8; writes dword 0 to result.",
         "checked_builds": [
           "1.0.0.3663",
@@ -775,9 +807,13 @@
       "name": "GimmickEventHandlerData_SetItemEndurance::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Calls C(T) virtual +0x530 with RDX=O and R8=H; preserves its result buffer and returns O. Not established: exact random-range endpoint rules, endurance units, update delivery, thread, lifetime and safe invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Calls C(T) virtual +0x530 with RDX=O and R8=H; preserves its result buffer and returns O. Not established: exact random-range endpoint rules, endurance units, update delivery, thread, lifetime and safe invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, GimmickEventHandlerData_SetItemEndurance::Execute resolved to 0x276C8E0.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 49 8B 41 68 4C 8B C1 48 8B DA 48 8B 48 30 48 8B 01 FF 90 60 05 00 00 48 8B C3",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0x276C8E0"
+        },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_SetItemEndurance@pa@@",
           "ops": [
@@ -796,7 +832,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_SetItemEndurance; C=[[r9+0x68]+0x30]; C virtual +0x530 with RDX=result, R8=handler; returns result.",
         "checked_builds": [
           "1.0.0.3663",
@@ -810,9 +846,13 @@
       "name": "GimmickEventHandlerData_SetPullOutByRemoteCatch::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Calls C(T) virtual +0x480 with RDX=O and R8=H; returns O with the callback’s result intact. Not established: complete descriptor meanings, eventual pull-out eligibility, thread, lifetime and safe invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "In this description H is the handler data (RCX), O the result buffer (RDX, returned in RAX), T the target actor (R9), P or E the event context (the stack argument at +0x28) and C, or C(T), the target's gimmick component [[T+0x68]+0x30]; the function is slot 4 (+0x20) of the handler class. Calls C(T) virtual +0x480 with RDX=O and R8=H; returns O with the callback’s result intact. Not established: complete descriptor meanings, eventual pull-out eligibility, thread, lifetime and safe invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, GimmickEventHandlerData_SetPullOutByRemoteCatch::Execute resolved to 0x2761D70.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 49 8B 41 68 4C 8B C1 48 8B DA 48 8B 48 30 48 8B 01 FF 90 B0 04 00 00 48 8B C3",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0x2761D70"
+        },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_SetPullOutByRemoteCatch@pa@@",
           "ops": [
@@ -831,7 +871,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 (+0x20) of pa::GimmickEventHandlerData_SetPullOutByRemoteCatch; C=[[r9+0x68]+0x30]; C virtual +0x480 with RDX=result, R8=handler.",
         "checked_builds": [
           "1.0.0.3663",
@@ -845,9 +885,13 @@
       "name": "GimmickEventHandlerData_SetTargetable::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Uses the owning actor in R8, rather than the resolved target in R9. Calls owner-component virtual +0x618 with RCX=component, RDX=event record, R8=handler. The implementation sets component byte +0x28F to (old & 0x7F) | ((handler_byte_0x58 & 1) << 7). Thus bit 7 changes and bits 0–6 are preserved. The wrapper subsequently writes result zero. Not established: calling thread, surrounding synchronization, lifetime, safe external invocation, and every gameplay consumer of the bit. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "Uses the owning actor in R8, rather than the resolved target in R9. Calls owner-component virtual +0x618 with RCX=component, RDX=event record, R8=handler. The implementation sets component byte +0x28F to (old & 0x7F) | ((handler_byte_0x58 & 1) << 7). Thus bit 7 changes and bits 0–6 are preserved. The wrapper subsequently writes result zero. Not established: calling thread, surrounding synchronization, lifetime, safe external invocation, and every gameplay consumer of the bit. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, GimmickEventHandlerData_SetTargetable::Execute resolved to 0x2772FB0.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 49 8B 40 68 4C 8B C9 48 8B DA 4D 8B C1 48 8B 54 24 50 48 8B 48 30 48 8B 01 FF 90 48 06 00 00 48 8B C3 C7 03 00 00 00 00 48 83 C4 20",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique function prologue and body at 0x2772FB0"
+        },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_SetTargetable@pa@@",
           "ops": [
@@ -866,7 +910,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 of the class; uses the owner actor in R8 ([r8+0x68]->+0x30), calls component virtual +0x618 with RDX=event, R8=handler; writes 0.",
         "checked_builds": [
           "1.0.0.3663",

@@ -322,16 +322,24 @@
       "id": 817,
       "name": "pa::ServerInventoryActorComponent::vftable",
       "kind": "vtable",
-      "description": "Primary vtable of pa::ServerInventoryActorComponent (RTTI .?AVServerInventoryActorComponent@pa@@, complete object locator offset 0), found by RTTI on 2976/3392/3424/3446/3460/3462 (checked offline; no in-game validation). Slot 13 is ServerInventoryActorComponent::Slot13 (ID 818). See docs/research/INVENTORY_DYE.md.",
+      "description": "Primary vtable of pa::ServerInventoryActorComponent (RTTI .?AVServerInventoryActorComponent@pa@@, complete object locator offset 0), found by RTTI on 2976/3392/3424/3446/3460/3462 (checked offline; no in-game validation). Slot 13 is ServerInventoryActorComponent::Slot13 (ID 818). See docs/research/INVENTORY_DYE.md. On 1.0.0.3999 at 0x60E3AB0 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 33 DB 48 89 9F C8 02 00 00",
+          "ops": [
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ServerInventoryActorComponent::vftable store in matched constructor"
+        },
         {
           "pattern": "rtti .?AVServerInventoryActorComponent@pa@@",
           "source": "CDAL dlc-ids2 (RTTI)"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The MSVC type descriptor .?AVServerInventoryActorComponent@pa@@ has a complete object locator with offset zero. The RTTI locator pointer immediately precedes this primary vtable.",
         "checked_builds": [
           "1.0.0.3663",

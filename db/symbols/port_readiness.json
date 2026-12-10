@@ -423,16 +423,25 @@
       "id": 1911,
       "name": "pa::GlobalVariableFloat::vftable",
       "kind": "vtable",
-      "description": "Primary RTTI vtable of global float setting records. Fixed Zoom's eight descriptor records and the Character Creator record behind ID 810 use this table; ID 810 is a float value address, not this vtable. The class is reusable for type checks; it does not make writing a setting safe. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation. Used by Fixed Zoom, Character Creator (byte pattern; from CDAL's research records, commit 27037c21).",
+      "description": "Primary RTTI vtable of global float setting records. Fixed Zoom's eight descriptor records and the Character Creator record behind ID 810 use this table; ID 810 is a float value address, not this vtable. The class is reusable for type checks; it does not make writing a setting safe. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation. Used by Fixed Zoom, Character Creator (byte pattern; from CDAL's research records, commit 27037c21). On 1.0.0.3999 at 0x5D06460 (RTTI stripped on 1.0.0.3999; type registration hash 0xD4709F2D matches both builds).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527",
       "signatures": [
+        {
+          "pattern": "41 B8 2D 9F 70 D4 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 05",
+          "ops": [
+            "add 0x13",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::GlobalVariableFloat::vftable in type registration (hash 0xD4709F2D)"
+        },
         {
           "pattern": "rtti .?AVGlobalVariableFloat@pa@@",
           "source": "Codex mapping review 2026-11-03 (port review:global-float:rtti), re-resolved on eight builds"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The offset-zero MSVC locator ties slot 0 of this primary vtable directly to the pa::GlobalVariableFloat type descriptor.",
         "checked_builds": [
           "1.0.0.3663",
@@ -784,16 +793,28 @@
       "id": 1921,
       "name": "pa::ConditionData_GetDifficultyOption::vftable",
       "kind": "vtable",
-      "description": "Primary RTTI vtable of the difficulty-option condition. A food-difficulty mod hooks inside its slot 1. Table identity does not establish a food-only policy. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation.",
+      "description": "Primary RTTI vtable of the difficulty-option condition. A food-difficulty mod hooks inside its slot 1. Table identity does not establish a food-only policy. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation. On 1.0.0.3999 at 0x5F15660 (ConditionData factory case 0x1A5 in 0x256D550 -> 0x2589080 calling constructor 0x255E1C0 -> 0x2599CE0; adjacent case 0x1A6 alloc shrank 0x20 -> 0x18 and ctor field +0x10 became qword; RTTI stripped on 1.0.0.3999).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527",
       "signatures": [
+        {
+          "pattern": "45 33 C0 49 8B D4 B9 18 00 00 00 E8 ?? ?? ?? ?? 48 89 45 80 48 85 C0 74 10 BA A5 01 00 00 48 8B C8 E8 ?? ?? ?? ?? 48 8B D8 E9 ?? ?? ?? ?? 45 33 C0 49 8B D4 B9 18 00 00 00 E8 ?? ?? ?? ?? 48 89 45 80 48 85 C0 74 10 BA A6 01 00 00 48 8B C8 E8 ?? ?? ?? ?? 48 8B D8 E9 ?? ?? ?? ?? 45 33 C0 49 8B D4 B9 20 00 00 00 E8 ?? ?? ?? ?? 48 89 45 80 48 85 C0 74 10 BA A7 01 00 00",
+          "ops": [
+            "add 0x21",
+            "expect E8",
+            "rip 1 5",
+            "add 0x2F",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ConditionData_GetDifficultyOption::vftable via factory case 0x1A5 in 0x2589080 -> constructor 0x2599CE0 +0x2F (stripped RTTI)"
+        },
         {
           "pattern": "rtti .?AVConditionData_GetDifficultyOption@pa@@",
           "source": "Codex mapping review 2026-11-03 (focused A06), re-resolved on eight builds"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The offset-zero MSVC locator names pa::ConditionData_GetDifficultyOption. The adjacent executable pointers form its primary vtable, whose slot 1 implements the difficulty comparison.",
         "checked_builds": [
           "1.0.0.3663",

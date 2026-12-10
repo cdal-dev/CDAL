@@ -1264,9 +1264,17 @@
       "name": "TrocTrGamePlaySaveDataRepeatTimer::Dispatch",
       "kind": "function",
       "found_by": "cdal",
-      "description": "The handler of the repeating save timer event. RCX is the receiver, RDX a pointer to a u32 result (returned in RAX), R8 the envelope. When AutoSave::RepeatCountdown (ID 3512) is above 0 it counts it down and returns status 0. Otherwise it sets it to 10, calls AutoSave::QueueEligibleActors (ID 3513), copies its status and sets the countdown back to 0. Same on 1.0.0.3576 and 1.0.0.3663. The timer's interval and the calling thread are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "The handler of the repeating save timer event. RCX is the receiver, RDX a pointer to a u32 result (returned in RAX), R8 the envelope. When AutoSave::RepeatCountdown (ID 3512) is above 0 it counts it down and returns status 0. Otherwise it sets it to 10, calls AutoSave::QueueEligibleActors (ID 3513), copies its status and sets the countdown back to 0. Same on 1.0.0.3576 and 1.0.0.3663. The timer's interval and the calling thread are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, TrocTrGamePlaySaveDataRepeatTimer::Dispatch resolved to 0x30AD8A0.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "49 8B 5B 20 49 8B 6B 28 49 8B E3 41 5E 5F 5E C3 CC E9",
+          "ops": [
+            "add 0x11",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: TrocTrGamePlaySaveDataRepeatTimer::Dispatch E9 thunk 0x30AD8A0 immediately after 0x30AD720 epilogue"
+        },
         {
           "pattern": "rtti .?AVTrocTrGamePlaySaveDataRepeatTimer@pa@@",
           "ops": [
@@ -1285,7 +1293,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI slot 2 of TrocTrGamePlaySaveDataRepeatTimer; thunk body counts the counter down, else sets it to 10, calls the sweep and writes 0.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1394,9 +1402,17 @@
       "name": "TrocTrFlushPendingSaveDataOnceTimer::Dispatch",
       "kind": "function",
       "found_by": "cdal",
-      "description": "The handler of the one-shot timer event that commits a pending save record. RCX is the receiver, RDX a pointer to a u32 result, R8 the envelope: the actor at [R8], the event data at [R8+0x18] with a u16 sequence at +3, options at +5 and a notification byte at +9. It calls SaveCatalogue::CommitPendingRecord (ID 1195) with the sequence and options, then sends the notifications that byte asks for. It writes result 0 and returns its pointer even when the commit failed. Same on 1.0.0.3576 and 1.0.0.3663. The timer's delay, retries and when the data reaches the disk are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "The handler of the one-shot timer event that commits a pending save record. RCX is the receiver, RDX a pointer to a u32 result, R8 the envelope: the actor at [R8], the event data at [R8+0x18] with a u16 sequence at +3, options at +5 and a notification byte at +9. It calls SaveCatalogue::CommitPendingRecord (ID 1195) with the sequence and options, then sends the notifications that byte asks for. It writes result 0 and returns its pointer even when the commit failed. Same on 1.0.0.3576 and 1.0.0.3663. The timer's delay, retries and when the data reaches the disk are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, TrocTrFlushPendingSaveDataOnceTimer::Dispatch resolved to 0x30A8870.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 8B 9C 24 E8 00 00 00 48 81 C4 A0 00 00 00 41 5F 41 5E 41 5D 41 5C 5F 5E 5D C3 CC CC E9",
+          "ops": [
+            "add 0x1d",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: TrocTrFlushPendingSaveDataOnceTimer::Dispatch E9 thunk 0x30A8870 immediately after 0x30A85F0 epilogue"
+        },
         {
           "pattern": "rtti .?AVTrocTrFlushPendingSaveDataOnceTimer@pa@@",
           "ops": [
@@ -1415,7 +1431,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI slot 2 of TrocTrFlushPendingSaveDataOnceTimer (thunk).",
         "checked_builds": [
           "1.0.0.3663",
@@ -1429,9 +1445,18 @@
       "name": "SaveDataFileHandler::ReadPendingFiles",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Reads a save record's pending files. RCX is the save file handler, RDX the save record; it returns a bool in AL. The pending list is at record+0x6A0 with its u32 count at +0x6A8; with nothing pending it returns 1. Otherwise it builds the slot's path, runs the folder recovery and calls SaveDataFileHandler::ReadFiles (ID 440), then clears the count even when the read failed and returns its result; a failed recovery returns 0 before the read. Same on 1.0.0.3576 and 1.0.0.3663. Who owns the record and the calling thread are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "Reads a save record's pending files. RCX is the save file handler, RDX the save record; it returns a bool in AL. The pending list is at record+0x6A0 with its u32 count at +0x6A8; with nothing pending it returns 1. Otherwise it builds the slot's path, runs the folder recovery and calls SaveDataFileHandler::ReadFiles (ID 440), then clears the count even when the read failed and returns its result; a failed recovery returns 0 before the read. Same on 1.0.0.3576 and 1.0.0.3663. Who owns the record and the calling thread are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, SaveDataFileHandler::ReadPendingFiles resolved to 0x26C2C50.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 48 8D 05 ?? ?? ?? ?? 48 89 83 40 01 00 00",
+          "ops": [
+            "rip 3 7",
+            "ptr 0x20",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: SaveDataFileHandler_Steam vtable 0x5F57030 slot 4 (+0x20) stored at 0x26C0F44"
+        },
         {
           "pattern": "rtti .?AVGamePlaySaveDataFileHandler_Steam@pa@@",
           "ops": [
@@ -1450,7 +1475,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored at pa::GamePlaySaveDataFileHandler RTTI vtable slot 4 (+0x20), a 5-byte E9 thunk jumping to the cold ReadPendingFiles body (0xD1FEED0 on 3732 / 0xD8645B0 on 3663) that reads +0x6A0 pending files with folder recovery and clears +0x6A8. Unique 1-of-1 match on both builds.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1504,9 +1529,18 @@
       "name": "SaveDataFileHandler_Steam::CheckStorage",
       "kind": "function",
       "found_by": "cdal",
-      "description": "The Steam save file handler's check before it writes. RCX is the Steam file handler; it returns a bool in AL and uses no other argument. It calls virtual +0xA0 of the interface at handler+0x148 with two pointers to 64-bit outputs and needs a true result and a nonzero second output; then it calls virtual +0x90 of the same interface and returns 1 only when that unsigned result is below 10,000. Same on 1.0.0.3576 and 1.0.0.3663. What the two Steam calls are (by the shape, a storage quota and a file count), their units and the interface's lifetime are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "The Steam save file handler's check before it writes. RCX is the Steam file handler; it returns a bool in AL and uses no other argument. It calls virtual +0xA0 of the interface at handler+0x148 with two pointers to 64-bit outputs and needs a true result and a nonzero second output; then it calls virtual +0x90 of the same interface and returns 1 only when that unsigned result is below 10,000. Same on 1.0.0.3576 and 1.0.0.3663. What the two Steam calls are (by the shape, a storage quota and a file count), their units and the interface's lifetime are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, SaveDataFileHandler_Steam::CheckStorage resolved to 0x26C6C50.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 48 8D 05 ?? ?? ?? ?? 48 89 83 40 01 00 00",
+          "ops": [
+            "rip 3 7",
+            "ptr 0x48",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: SaveDataFileHandler_Steam vtable 0x5F57030 slot 9 (+0x48) stored at 0x26C0F44"
+        },
         {
           "pattern": "rtti .?AVGamePlaySaveDataFileHandler_Steam@pa@@",
           "ops": [
@@ -1517,7 +1551,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663) reached the body in protected code (0xd866eb0 on 1.0.0.3663, 0xd1ffde0 on 1.0.0.3732); the stored entry is a single jmp to it (PF-045). CDAL's signature `rtti .?AVGamePlaySaveDataFileHandler_Steam@pa@@` with `ptr 0x48` finds the entry.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1656,7 +1690,7 @@
       "name": "SaveCatalogue::AutoSaveCooldownAdd",
       "kind": "code",
       "found_by": "cdal",
-      "description": "Six-byte instruction add rax,0x384. Before execution, RAX contains the cached timezone adjustment in seconds, RBX contains _time64(nullptr), and RSI is the catalogue. The next instruction adds adjusted RAX to RBX, yielding the deadline subsequently stored at catalogue +0x90. The added cooldown is 900 seconds. This is an instruction site, not a callable function. Not established: effects of changing the interval, wall-clock/timezone changes, and thread. This is not a universal autosave interval or a monotonic timer. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "Six-byte instruction add rax,0x384. Before execution, RAX contains the cached timezone adjustment in seconds, RBX contains _time64(nullptr), and RSI is the catalogue. The next instruction adds adjusted RAX to RBX, yielding the deadline subsequently stored at catalogue +0x90. The added cooldown is 900 seconds. This is an instruction site, not a callable function. Not established: effects of changing the interval, wall-clock/timezone changes, and thread. This is not a universal autosave interval or a monotonic timer. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, SaveCatalogue::AutoSaveCooldownAdd is changed-meaning (no matching instruction or contract on 1.0.0.3999).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -1725,7 +1759,7 @@
       "name": "SaveCatalogue::StoreMinorAutoSaveDeadline",
       "kind": "code",
       "found_by": "cdal",
-      "description": "mov qword ptr [rsi+0x90],rbx. RSI is the catalogue; RBX is the new deadline, calculated as _time64(nullptr) + cached timezone adjustment + 900. RDI holds the catalogue’s lock object, obtained from [RSI]; its virtual +0x08 operation has run, and virtual +0x10 follows the store. This path reaches the store after SaveCatalogue::WriteSlot returns status zero. Not established: thread, catalogue lifetime, and safe mutation/reentrancy. Writer status zero is not independently established durable completion. Another path also writes this field. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "mov qword ptr [rsi+0x90],rbx. RSI is the catalogue; RBX is the new deadline, calculated as _time64(nullptr) + cached timezone adjustment + 900. RDI holds the catalogue’s lock object, obtained from [RSI]; its virtual +0x08 operation has run, and virtual +0x10 follows the store. This path reaches the store after SaveCatalogue::WriteSlot returns status zero. Not established: thread, catalogue lifetime, and safe mutation/reentrancy. Writer status zero is not independently established durable completion. Another path also writes this field. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, SaveCatalogue::StoreMinorAutoSaveDeadline is changed-meaning (no matching instruction or contract on 1.0.0.3999).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {

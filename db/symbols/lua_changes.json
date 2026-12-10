@@ -15,7 +15,17 @@
           ],
           "source": "CDAL d5 Lua changes: offline disassembly on 2976/3392/3424/3446/3460; see bsx/lua/CHANGES_CONTRACT.md."
         },
-        {"pattern": "48 8B 1D ?? ?? ?? ?? 33 C0 38 04 0A 48 0F 45 D8 C5 F8 77 E8 ?? ?? ?? ?? 4C 8D 0C 18", "ops": ["add 0x13", "rip 1 5", "add 0x52", "expect E9", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a caller anchor written by a review of a doubt about this ID (2026-11-21)"}
+        {
+          "pattern": "48 8B 1D ?? ?? ?? ?? 33 C0 38 04 0A 48 0F 45 D8 C5 F8 77 E8 ?? ?? ?? ?? 4C 8D 0C 18",
+          "ops": [
+            "add 0x13",
+            "rip 1 5",
+            "add 0x52",
+            "expect E9",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a caller anchor written by a review of a doubt about this ID (2026-11-21)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -31,21 +41,45 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "Settled by a review of a doubt about this ID (caller anchor): The stored function is still the no-argument clock on both builds: 3732 0x163CB20 is a TLS-guarded static init, then (now - start) / 1000000, returned in rax. GameClock::GetMilliseconds (333; 3663 0x163B030, 3732 0x163CBB0) falls back to it with `jmp` at its +0x52, and the signature goes through that jmp. The contract's caller claim is wrong on 3663 too, not only on 3732.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Settled by a review of a doubt about this ID (caller anchor): The stored function is still the no-argument clock on both builds: 3732 0x163CB20 is a TLS-guarded static init, then (now - start) / 1000000, returned in rax. GameClock::GetMilliseconds (333; 3663 0x163B030, 3732 0x163CBB0) falls back to it with `jmp` at its +0x52, and the signature goes through that jmp. The contract's caller claim is wrong on 3663 too, not only on 3732.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 251,
       "name": "pa::ClientStatusActorComponent::vftable",
       "kind": "vtable",
       "found_by": "cdal",
-      "description": "Primary offset-zero vtable of pa::ClientStatusActorComponent, checked by RTTI on 2976/3392/3424/3446/3460. The status component owns the separate stat container at CommonStatusActorComponent::StatContainer; do not pass the component itself to ApplyStatDelta.",
+      "description": "Primary offset-zero vtable of pa::ClientStatusActorComponent, checked by RTTI on 2976/3392/3424/3446/3460. The status component owns the separate stat container at CommonStatusActorComponent::StatContainer; do not pass the component itself to ApplyStatDelta. On 1.0.0.3999 at 0x5B791A0 (RTTI stripped on 1.0.0.3999; constructor vtable store matches both builds).",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 33 DB 48 89 9F 48 04 00 00",
+          "ops": [
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ClientStatusActorComponent::vftable store in matched constructor"
+        },
         {
           "pattern": "rtti .?AVClientStatusActorComponent@pa@@",
           "source": "CDAL d5 Lua changes: offline disassembly on 2976/3392/3424/3446/3460; see bsx/lua/CHANGES_CONTRACT.md."
         }
       ],
-      "game_code": {"signature": 0, "how": "The .?AVClientStatusActorComponent@pa@@ type descriptor identifies the MSVC complete object locator at 0x6206958 on 3663 and 0x620BC98 on 3732. Each locator has object offset zero and one aligned locator pointer immediately before the primary vtable.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The .?AVClientStatusActorComponent@pa@@ type descriptor identifies the MSVC complete object locator at 0x6206958 on 3663 and 0x620BC98 on 3732. Each locator has object offset zero and one aligned locator pointer immediately before the primary vtable.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 252,
@@ -85,7 +119,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Anchored from the stored address (bytes): Disassembled on 3663 and 3732: the pair is read together as `mov rax,[rootA]; cmp byte [tls+0x1EB],0; cmovne rax,[rootB]; mov rax,[rax]; mov rcx,[rax+8]; mov x,[rcx+...]`, so the second slot is chosen when the realm byte (gs:[0x58] TLS + 0x1EB) is nonzero, then root+0 and holder+8 are read, as the contract says. Not proven: I did not find ApplyStatDelta itself (no string), and no site reads a u16 at +0xA0 of the data+0x10 object on 3663 (its u16 selectors there are at +0x78..+0xE2, +0xA0 unused), so the HP-selector detail is unverified. The roots are sha", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Anchored from the stored address (bytes): Disassembled on 3663 and 3732: the pair is read together as `mov rax,[rootA]; cmp byte [tls+0x1EB],0; cmovne rax,[rootB]; mov rax,[rax]; mov rcx,[rax+8]; mov x,[rcx+...]`, so the second slot is chosen when the realm byte (gs:[0x58] TLS + 0x1EB) is nonzero, then root+0 and holder+8 are read, as the contract says. Not proven: I did not find ApplyStatDelta itself (no string), and no site reads a u16 at +0xA0 of the data+0x10 object on 3663 (its u16 selectors there are at +0x78..+0xE2, +0xA0 unused), so the HP-selector detail is unverified. The roots are sha",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 253,
@@ -126,7 +168,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Anchored from the stored address (bytes): Disassembled on 3663 and 3732: the pair is read together as `mov rax,[rootA]; cmp byte [tls+0x1EB],0; cmovne rax,[rootB]; mov rax,[rax]; mov rcx,[rax+8]; mov x,[rcx+...]`, so the second slot is chosen when the realm byte (gs:[0x58] TLS + 0x1EB) is nonzero, then root+0 and holder+8 are read, as the contract says. Not proven: I did not find ApplyStatDelta itself (no string), and no site reads a u16 at +0xA0 of the data+0x10 object on 3663 (its u16 selectors there are at +0x78..+0xE2, +0xA0 unused), so the HP-selector detail is unverified. The roots are sha", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Anchored from the stored address (bytes): Disassembled on 3663 and 3732: the pair is read together as `mov rax,[rootA]; cmp byte [tls+0x1EB],0; cmovne rax,[rootB]; mov rax,[rax]; mov rcx,[rax+8]; mov x,[rcx+...]`, so the second slot is chosen when the realm byte (gs:[0x58] TLS + 0x1EB) is nonzero, then root+0 and holder+8 are read, as the contract says. Not proven: I did not find ApplyStatDelta itself (no string), and no site reads a u16 at +0xA0 of the data+0x10 object on 3663 (its u16 selectors there are at +0x78..+0xE2, +0xA0 unused), so the HP-selector detail is unverified. The roots are sha",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }
