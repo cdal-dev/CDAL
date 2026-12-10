@@ -227,7 +227,7 @@
    "steam_build_id": "26949954",
    "pe_timestamp": "0x6B07E5E9",
    "ids": {
-    "found": 4903,
+    "found": 4912,
     "total": 5024,
     "gone": 183,
     "held": 0,
@@ -2770,7 +2770,6 @@
         "Destruction::PhysicsBreakDeltaVelThreshold",
         "Destruction::RegisterDebrisBody",
         "Destruction::TriggerBreak",
-        "GimmickInfo::GetByRow",
         "GimmickInfo::sEmptyRow",
         "MeshComponent::GetActiveMeshData",
         "PhysicsWorld::Instance",
@@ -2786,8 +2785,6 @@
        "missing": [
         "ActorGarbageCollection::MarkedDeadBodyGraceMs",
         "ActorScope::Release",
-        "CharacterStaticStatus::Lookup",
-        "CharacterStaticStatus::Table",
         "ClientActorManager::MaxDeadActorCount",
         "ClientRagdollSubComp::ApplyHitDirectionImpulse",
         "ClientStatusActorComponent::NotifyDead",
@@ -2834,8 +2831,6 @@
         "CharCtrlSub48::BuildHitstopWindow",
         "CharCtrlSub48::BuildPushback",
         "CharCtrlSub48::ConsumePushback",
-        "CharacterStaticStatus::Lookup",
-        "CharacterStaticStatus::Table",
         "ClientCharacterControlActorComponent::GetEffectiveAnimSpeed",
         "ClientFrameEventBlockCameraInputUntilNeutral::Slot1",
         "ClientFrameEventCameraAnimationEffect::Slot1",
@@ -2849,8 +2844,7 @@
         "CommonCharacterControlActorComponent::GetEffectiveAnimSpeed",
         "CommonStatusActorComponent::DispatchDeadActionAndReleaseCatch",
         "ServerAttackActorComponent::PostProcessTargetHitEffects",
-        "StatusComponent::ApplyStatValue",
-        "pa::ServerStatusActorComponent::vftable"
+        "StatusComponent::ApplyStatValue"
        ]
       },
       {
@@ -3196,11 +3190,6 @@
    "author": "sreerajjay",
    "nexus": "https://www.nexusmods.com/crimsondesert/mods/2356",
    "discord": "566680005787254785",
-   "site_pack": true,
-   "pack": {
-    "sites": 99,
-    "signed": 99
-   },
    "features": [
     {
      "name": "Current actor ownership",
@@ -3229,7 +3218,26 @@
       "UseResourceStat::StatusInfo",
       "UseResourceStat::IsRegen",
       "UseResourceStat::VaryStatAmount",
-      "Actor::AcquireRiderBySeat"
+      "Actor::AcquireRiderBySeat",
+      "StatusComponent::ApplySkillOwnerAndDriverResources",
+      "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
+      "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
+     ]
+    },
+    {
+     "name": "Blackstar town dismount diagnostic",
+     "ids": [
+      "ConditionData_IsVehicleAllowedInEnteredRegion::Evaluate",
+      "VehicleRegion::ContainsRelatedKey",
+      "TrocTrRideOffByServerAck::Receive",
+      "TrocTrRideOffByServerAck::Receive_RideOffCall"
+     ]
+    },
+    {
+     "name": "Mount Health settlement return",
+     "ids": [
+      "StatusComponent::ApplyHpDelta",
+      "StatusComponent::ApplyHpDelta_Prepared"
      ]
     },
     {
@@ -3240,7 +3248,9 @@
       "StatusComponent::GetStatEntry",
       "StatEntry::ApplyDelta",
       "StatEntry::GetValueAt",
-      "StatEntry::SetCurrentBody"
+      "StatEntry::SetCurrentBody",
+      "StatusComponent::ApplyHpDelta_Prepared",
+      "StatusComponent::ApplySpiritDelta"
      ]
     },
     {
@@ -3260,7 +3270,16 @@
       "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
       "WorldSystem::sInstance",
       "StatusComponent::GetStatEntry",
-      "StatEntry::ApplyDelta"
+      "StatEntry::ApplyDelta",
+      "StatusComponent::ApplySpiritDelta",
+      "StatusComponent::ApplySpiritDelta_CostArguments",
+      "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_GaugeActionCall",
+      "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+      "CharacterInfo::ReadStaticStatusForActor",
+      "CharacterStaticStatus::Table",
+      "CharacterStaticStatus::Lookup",
+      "ConditionData_CheckActionSkillKey::Evaluate",
+      "Actor::IsGrounded"
      ]
     },
     {
@@ -3272,8 +3291,13 @@
     {
      "name": "Native storage transfer gain",
      "ids": [
+      "InventoryTransfer::DispatchStorageItemMove",
+      "InventoryTransfer::PrepareInsertRecords",
+      "Inventory::PlanAndInsertItems",
       "Inventory::GetHolder",
       "Inventory::InsertIntoHolder",
+      "ItemInfo::Lookup",
+      "ItemInfoManager::sInstance",
       "InventoryTransfer::ApplyNonType2Branch",
       "InventoryOperation::RemoveSlotRecords",
       "InventoryTransfer::ApplyInsertRecords",
@@ -3284,19 +3308,49 @@
      "name": "Loot and purchases",
      "ids": [
       "Inventory::GetHolder",
-      "Inventory::InsertIntoHolder"
+      "Inventory::InsertIntoHolder",
+      "InventoryTransfer::PrepareInsertRecords"
      ]
     },
     {
      "name": "Bug catch and shop delivery contexts",
      "ids": [
+      "InventoryReceipt::PrepareCheckedTransaction",
+      "LootCatch::ProcessCatchReceipt",
+      "Shop::ProcessReorderReceipt",
+      "Shop::ProcessBuyReceipt",
       "LootCatch::QuantityReady",
-      "Inventory::InsertIntoHolder"
+      "Inventory::InsertIntoHolder",
+      "InventoryTransfer::PrepareInsertRecords"
      ]
     },
     {
      "name": "Retail shop delivery",
      "ids": [
+      "RetailShop::ExecuteBuy",
+      "RetailShop::SubmitPurchase",
+      "InventoryReceipt::PrepareCheckedTransaction",
+      "RetailShop::CommitPurchase",
+      "RetailShop::UpdateVendorStock",
+      "InventoryOperation::RemoveSlotRecords",
+      "InventoryTransfer::ApplyInsertRecords"
+     ]
+    },
+    {
+     "name": "Wrapped retail shop delivery",
+     "ids": [
+      "DirectShop::DispatchBuy",
+      "RetailShop::SubmitPurchase",
+      "RetailShop::UpdateVendorStock",
+      "pa::ServerGimmickActorComponent::Slot99_Callee"
+     ]
+    },
+    {
+     "name": "World-timer item gain",
+     "ids": [
+      "WorldPickup::ProcessTimerReceipt",
+      "InventoryReceipt::PrepareCheckedTransaction",
+      "RetailShop::CommitPurchase",
       "InventoryOperation::RemoveSlotRecords",
       "InventoryTransfer::ApplyInsertRecords"
      ]
@@ -3304,7 +3358,35 @@
     {
      "name": "Direct shop delivery",
      "ids": [
+      "DirectShop::ExecuteReorder",
+      "DirectShop::DispatchReorder",
+      "DirectShop::ExecuteBuy",
+      "DirectShop::DispatchBuy",
+      "InventoryTransfer::PrepareInsertRecords",
       "InventoryTransfer::ApplyInsertRecords"
+     ]
+    },
+    {
+     "name": "Mount and special mount INI controls",
+     "ids": [
+      "StatusComponent::ApplyHpDelta",
+      "StatusComponent::ApplyStatDelta",
+      "StatDefinitions::StaminaSelector",
+      "StatEntry::ApplyDelta",
+      "StatEntry::SetCurrentBody",
+      "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+      "Actor::AcquireRiderBySeat",
+      "StatusComponent::ApplyHpDelta_Prepared",
+      "StatEntry::SetCurrentBody_BoundedWrite",
+      "StatEntry::SetCurrentBody_BeforeBoundedStore"
+     ]
+    },
+    {
+     "name": "Mount resource settlement returns",
+     "ids": [
+      "StatEntry::ApplyDelta",
+      "StatEntry::SetCurrentBody",
+      "StatEntry::SetCurrentBody_BeforeBoundedStore"
      ]
     },
     {
@@ -3319,7 +3401,8 @@
       "StatEntry::GetValueAt",
       "StatEntry::EvaluatedRateCoefficient_Hook",
       "StatEntry::ApplyDelta",
-      "StatEntry::SetCurrentBody"
+      "StatEntry::SetCurrentBody",
+      "StatEntry::SetCurrentBody_BeforeBoundedStore"
      ]
     },
     {
@@ -3328,13 +3411,21 @@
       "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
       "StatusComponent::GetValueByKey",
       "StatEntry::ApplyDelta",
-      "StatEntry::SetCurrentBody"
+      "StatEntry::SetCurrentBody",
+      "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithFloor",
+      "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor",
+      "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
+      "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
+      "StatEntry::SetCurrentBody_BeforeBoundedStore",
+      "StatusComponent::ApplySpiritDelta"
      ]
     },
     {
      "name": "Spirit gauge refresh",
      "ids": [
-      "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+      "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+      "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+      "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate"
      ]
     },
     {
@@ -3358,7 +3449,7 @@
       "StatusComponent::GetStatEntry_Hook",
       "StatDefinitions::ClientRoot",
       "StatDefinitions::ServerRoot",
-      "StatusInfoManager::ValidateAndCacheRows",
+      "StatDefinitions::StaminaSelector",
       "StatEntry::GetValueAt",
       "StatEntry::EvaluatedRateCoefficient_Hook",
       "StatEntry::ApplyDelta",
@@ -3372,7 +3463,7 @@
       "StatusComponent::GetStatEntry_Hook",
       "StatDefinitions::ClientRoot",
       "StatDefinitions::ServerRoot",
-      "StatusInfoManager::ValidateAndCacheRows",
+      "StatDefinitions::SpiritSelector",
       "StatEntry::GetValueAt",
       "StatEntry::EvaluatedRateCoefficient_Hook",
       "StatEntry::ApplyDelta",
@@ -3407,7 +3498,13 @@
       "ClientFrameEventCallMercenaryReservedSlot::Slot1",
       "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
       "CharacterInfoManager::sInstance",
-      "Actor::Key"
+      "Actor::Key",
+      "Unclassified::FlightFreedomFunctionA",
+      "Unclassified::KeepTwoHandedWeaponSelectedFunctionA",
+      "DragonSummon::ValidateActorSummon",
+      "DragonSummon::RoofRefusalCode",
+      "DragonSummon::IndoorRefusalCode",
+      "DragonSummon::RegionRefusalCode"
      ]
     },
     {
@@ -3444,7 +3541,14 @@
       "StatEntry::Overcap",
       "StatEntry::ApplyDelta",
       "StatEntry::GetValueAt",
-      "StatEntry::SetCurrentBody"
+      "StatEntry::SetCurrentBody",
+      "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+      "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+      "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+      "StatusComponent::GetValueByKey_HealthQuery",
+      "StatusComponent::ApplyHpDelta_Prepared",
+      "StatEntry::SetCurrentBody_BoundedWrite",
+      "StatEntry::SetCurrentBody_BeforeBoundedStore"
      ]
     },
     {
@@ -3481,7 +3585,13 @@
       "StatEntry::EvaluatedRateCoefficient_Hook",
       "StatEntry::ApplyDelta",
       "StatEntry::ImmediateDelta_Hook",
-      "StatEntry::SetCurrentBody"
+      "StatEntry::SetCurrentBody",
+      "UiStatusGauge::SyncStatValue",
+      "pa::ServerStatusActorComponent::vftable",
+      "ServerStatusActorComponent::UpdateBoundaryTransitionSkills",
+      "pa::ServerStatusActorComponent::Slot102",
+      "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_BreathGaugeSample",
+      "StatEntry::SetCurrentBody_BoundedWrite"
      ]
     },
     {
@@ -3501,6 +3611,8 @@
       "GimmickInfoManager::sInstance",
       "VehicleInfoManager::sInstance",
       "Actor::GetVehicleKey",
+      "CharacterStaticStatus::Lookup",
+      "GimmickInfo::GetByRow",
       "Actor::Key",
       "CommonStatusActorComponent::DeadFlag",
       "CommonStatusActorComponent::CharacterInfoRow",
@@ -3511,7 +3623,13 @@
       "StatEntry::Overcap",
       "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
       "StatusComponent::GetValueByKey",
-      "StatEntry::SetCurrentBody"
+      "StatEntry::SetCurrentBody",
+      "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+      "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+      "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+      "StatusComponent::GetValueByKey_HealthQuery",
+      "StatEntry::SetCurrentBody_BoundedWrite",
+      "StatusComponent::GetStatEntry"
      ]
     }
    ],
@@ -3522,7 +3640,31 @@
       {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
-        "Actor::AcquireRiderBySeat"
+        "Actor::AcquireRiderBySeat",
+        "StatusComponent::ApplySkillOwnerAndDriverResources",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
+       ]
+      },
+      {
+       "feature": "Blackstar town dismount diagnostic",
+       "missing": [
+        "ConditionData_IsVehicleAllowedInEnteredRegion::Evaluate",
+        "TrocTrRideOffByServerAck::Receive",
+        "TrocTrRideOffByServerAck::Receive_RideOffCall"
+       ]
+      },
+      {
+       "feature": "Mount Health settlement return",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared"
+       ]
+      },
+      {
+       "feature": "Incoming damage, outgoing damage and resistance",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
@@ -3534,7 +3676,16 @@
       {
        "feature": "Grounded Force Palm",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatusComponent::ApplySpiritDelta",
+        "StatusComponent::ApplySpiritDelta_CostArguments",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_GaugeActionCall",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "CharacterInfo::ReadStaticStatusForActor",
+        "CharacterStaticStatus::Table",
+        "CharacterStaticStatus::Lookup",
+        "ConditionData_CheckActionSkillKey::Evaluate",
+        "Actor::IsGrounded"
        ]
       },
       {
@@ -3546,44 +3697,116 @@
       {
        "feature": "Native storage transfer gain",
        "missing": [
+        "InventoryTransfer::DispatchStorageItemMove",
+        "InventoryTransfer::PrepareInsertRecords",
+        "Inventory::PlanAndInsertItems",
+        "ItemInfo::Lookup",
         "InventoryTransfer::ApplyNonType2Branch",
         "InventoryTransfer::ApplyInsertRecords"
        ]
       },
       {
+       "feature": "Loot and purchases",
+       "missing": [
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Bug catch and shop delivery contexts",
+       "missing": [
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "LootCatch::ProcessCatchReceipt",
+        "Shop::ProcessReorderReceipt",
+        "Shop::ProcessBuyReceipt",
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
        "feature": "Retail shop delivery",
        "missing": [
+        "RetailShop::ExecuteBuy",
+        "RetailShop::SubmitPurchase",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase",
+        "RetailShop::UpdateVendorStock",
+        "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Wrapped retail shop delivery",
+       "missing": [
+        "DirectShop::DispatchBuy",
+        "RetailShop::SubmitPurchase",
+        "RetailShop::UpdateVendorStock",
+        "pa::ServerGimmickActorComponent::Slot99_Callee"
+       ]
+      },
+      {
+       "feature": "World-timer item gain",
+       "missing": [
+        "WorldPickup::ProcessTimerReceipt",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase",
         "InventoryTransfer::ApplyInsertRecords"
        ]
       },
       {
        "feature": "Direct shop delivery",
        "missing": [
+        "DirectShop::ExecuteReorder",
+        "DirectShop::DispatchReorder",
+        "DirectShop::ExecuteBuy",
+        "DirectShop::DispatchBuy",
+        "InventoryTransfer::PrepareInsertRecords",
         "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Mount and special mount INI controls",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "Actor::AcquireRiderBySeat",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Mount resource settlement returns",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Spirit passive recovery lockout",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
        ]
       },
       {
        "feature": "Stamina combat HUD feedback and resource trace",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
        "feature": "Spirit gauge refresh",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
-       ]
-      },
-      {
-       "feature": "Stamina native rate and delta",
-       "missing": [
-        "StatusInfoManager::ValidateAndCacheRows"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate"
        ]
       },
       {
        "feature": "Spirit native rate and delta",
        "missing": [
-        "StatusInfoManager::ValidateAndCacheRows"
+        "StatDefinitions::SpiritSelector"
        ]
       },
       {
@@ -3602,7 +3825,13 @@
       {
        "feature": "Blackstar roof summon",
        "missing": [
-        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "Unclassified::FlightFreedomFunctionA",
+        "Unclassified::KeepTwoHandedWeaponSelectedFunctionA",
+        "DragonSummon::ValidateActorSummon",
+        "DragonSummon::RoofRefusalCode",
+        "DragonSummon::IndoorRefusalCode",
+        "DragonSummon::RegionRefusalCode"
        ]
       },
       {
@@ -3612,7 +3841,14 @@
         "Actor::GetVehicleKey",
         "Actor::AcquireRiderBySeat",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
-        "StatEntry::Floor"
+        "StatEntry::Floor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
        ]
       },
       {
@@ -3620,7 +3856,13 @@
        "missing": [
         "StatEntry::Floor",
         "StatusInfo::RegenerateType",
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "UiStatusGauge::SyncStatValue",
+        "pa::ServerStatusActorComponent::vftable",
+        "ServerStatusActorComponent::UpdateBoundaryTransitionSkills",
+        "pa::ServerStatusActorComponent::Slot102",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_BreathGaugeSample",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       },
       {
@@ -3628,8 +3870,15 @@
        "missing": [
         "VehicleInfoManager::sInstance",
         "Actor::GetVehicleKey",
+        "CharacterStaticStatus::Lookup",
+        "GimmickInfo::GetByRow",
         "StatEntry::Floor",
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       }
      ]
@@ -3640,7 +3889,31 @@
       {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
-        "Actor::AcquireRiderBySeat"
+        "Actor::AcquireRiderBySeat",
+        "StatusComponent::ApplySkillOwnerAndDriverResources",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
+       ]
+      },
+      {
+       "feature": "Blackstar town dismount diagnostic",
+       "missing": [
+        "ConditionData_IsVehicleAllowedInEnteredRegion::Evaluate",
+        "TrocTrRideOffByServerAck::Receive",
+        "TrocTrRideOffByServerAck::Receive_RideOffCall"
+       ]
+      },
+      {
+       "feature": "Mount Health settlement return",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared"
+       ]
+      },
+      {
+       "feature": "Incoming damage, outgoing damage and resistance",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
@@ -3653,7 +3926,16 @@
       {
        "feature": "Grounded Force Palm",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatusComponent::ApplySpiritDelta",
+        "StatusComponent::ApplySpiritDelta_CostArguments",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_GaugeActionCall",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "CharacterInfo::ReadStaticStatusForActor",
+        "CharacterStaticStatus::Table",
+        "CharacterStaticStatus::Lookup",
+        "ConditionData_CheckActionSkillKey::Evaluate",
+        "Actor::IsGrounded"
        ]
       },
       {
@@ -3665,43 +3947,115 @@
       {
        "feature": "Native storage transfer gain",
        "missing": [
+        "InventoryTransfer::DispatchStorageItemMove",
+        "InventoryTransfer::PrepareInsertRecords",
+        "Inventory::PlanAndInsertItems",
+        "ItemInfo::Lookup",
         "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Loot and purchases",
+       "missing": [
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Bug catch and shop delivery contexts",
+       "missing": [
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "LootCatch::ProcessCatchReceipt",
+        "Shop::ProcessReorderReceipt",
+        "Shop::ProcessBuyReceipt",
+        "InventoryTransfer::PrepareInsertRecords"
        ]
       },
       {
        "feature": "Retail shop delivery",
        "missing": [
+        "RetailShop::ExecuteBuy",
+        "RetailShop::SubmitPurchase",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase",
+        "RetailShop::UpdateVendorStock",
+        "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Wrapped retail shop delivery",
+       "missing": [
+        "DirectShop::DispatchBuy",
+        "RetailShop::SubmitPurchase",
+        "RetailShop::UpdateVendorStock",
+        "pa::ServerGimmickActorComponent::Slot99_Callee"
+       ]
+      },
+      {
+       "feature": "World-timer item gain",
+       "missing": [
+        "WorldPickup::ProcessTimerReceipt",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase",
         "InventoryTransfer::ApplyInsertRecords"
        ]
       },
       {
        "feature": "Direct shop delivery",
        "missing": [
+        "DirectShop::ExecuteReorder",
+        "DirectShop::DispatchReorder",
+        "DirectShop::ExecuteBuy",
+        "DirectShop::DispatchBuy",
+        "InventoryTransfer::PrepareInsertRecords",
         "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Mount and special mount INI controls",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "Actor::AcquireRiderBySeat",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Mount resource settlement returns",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Spirit passive recovery lockout",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
        ]
       },
       {
        "feature": "Stamina combat HUD feedback and resource trace",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
        "feature": "Spirit gauge refresh",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
-       ]
-      },
-      {
-       "feature": "Stamina native rate and delta",
-       "missing": [
-        "StatusInfoManager::ValidateAndCacheRows"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate"
        ]
       },
       {
        "feature": "Spirit native rate and delta",
        "missing": [
-        "StatusInfoManager::ValidateAndCacheRows"
+        "StatDefinitions::SpiritSelector"
        ]
       },
       {
@@ -3720,7 +4074,13 @@
       {
        "feature": "Blackstar roof summon",
        "missing": [
-        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "Unclassified::FlightFreedomFunctionA",
+        "Unclassified::KeepTwoHandedWeaponSelectedFunctionA",
+        "DragonSummon::ValidateActorSummon",
+        "DragonSummon::RoofRefusalCode",
+        "DragonSummon::IndoorRefusalCode",
+        "DragonSummon::RegionRefusalCode"
        ]
       },
       {
@@ -3730,7 +4090,14 @@
         "Actor::GetVehicleKey",
         "Actor::AcquireRiderBySeat",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
-        "StatEntry::Floor"
+        "StatEntry::Floor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
        ]
       },
       {
@@ -3738,7 +4105,13 @@
        "missing": [
         "StatEntry::Floor",
         "StatusInfo::RegenerateType",
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "UiStatusGauge::SyncStatValue",
+        "pa::ServerStatusActorComponent::vftable",
+        "ServerStatusActorComponent::UpdateBoundaryTransitionSkills",
+        "pa::ServerStatusActorComponent::Slot102",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_BreathGaugeSample",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       },
       {
@@ -3746,8 +4119,15 @@
        "missing": [
         "VehicleInfoManager::sInstance",
         "Actor::GetVehicleKey",
+        "CharacterStaticStatus::Lookup",
+        "GimmickInfo::GetByRow",
         "StatEntry::Floor",
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       }
      ]
@@ -3758,7 +4138,31 @@
       {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
-        "Actor::AcquireRiderBySeat"
+        "Actor::AcquireRiderBySeat",
+        "StatusComponent::ApplySkillOwnerAndDriverResources",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
+       ]
+      },
+      {
+       "feature": "Blackstar town dismount diagnostic",
+       "missing": [
+        "ConditionData_IsVehicleAllowedInEnteredRegion::Evaluate",
+        "TrocTrRideOffByServerAck::Receive",
+        "TrocTrRideOffByServerAck::Receive_RideOffCall"
+       ]
+      },
+      {
+       "feature": "Mount Health settlement return",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared"
+       ]
+      },
+      {
+       "feature": "Incoming damage, outgoing damage and resistance",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
@@ -3771,7 +4175,16 @@
       {
        "feature": "Grounded Force Palm",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatusComponent::ApplySpiritDelta",
+        "StatusComponent::ApplySpiritDelta_CostArguments",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_GaugeActionCall",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "CharacterInfo::ReadStaticStatusForActor",
+        "CharacterStaticStatus::Table",
+        "CharacterStaticStatus::Lookup",
+        "ConditionData_CheckActionSkillKey::Evaluate",
+        "Actor::IsGrounded"
        ]
       },
       {
@@ -3783,43 +4196,115 @@
       {
        "feature": "Native storage transfer gain",
        "missing": [
+        "InventoryTransfer::DispatchStorageItemMove",
+        "InventoryTransfer::PrepareInsertRecords",
+        "Inventory::PlanAndInsertItems",
+        "ItemInfo::Lookup",
         "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Loot and purchases",
+       "missing": [
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Bug catch and shop delivery contexts",
+       "missing": [
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "LootCatch::ProcessCatchReceipt",
+        "Shop::ProcessReorderReceipt",
+        "Shop::ProcessBuyReceipt",
+        "InventoryTransfer::PrepareInsertRecords"
        ]
       },
       {
        "feature": "Retail shop delivery",
        "missing": [
+        "RetailShop::ExecuteBuy",
+        "RetailShop::SubmitPurchase",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase",
+        "RetailShop::UpdateVendorStock",
+        "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Wrapped retail shop delivery",
+       "missing": [
+        "DirectShop::DispatchBuy",
+        "RetailShop::SubmitPurchase",
+        "RetailShop::UpdateVendorStock",
+        "pa::ServerGimmickActorComponent::Slot99_Callee"
+       ]
+      },
+      {
+       "feature": "World-timer item gain",
+       "missing": [
+        "WorldPickup::ProcessTimerReceipt",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase",
         "InventoryTransfer::ApplyInsertRecords"
        ]
       },
       {
        "feature": "Direct shop delivery",
        "missing": [
+        "DirectShop::ExecuteReorder",
+        "DirectShop::DispatchReorder",
+        "DirectShop::ExecuteBuy",
+        "DirectShop::DispatchBuy",
+        "InventoryTransfer::PrepareInsertRecords",
         "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Mount and special mount INI controls",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "Actor::AcquireRiderBySeat",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Mount resource settlement returns",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Spirit passive recovery lockout",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
        ]
       },
       {
        "feature": "Stamina combat HUD feedback and resource trace",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
        "feature": "Spirit gauge refresh",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
-       ]
-      },
-      {
-       "feature": "Stamina native rate and delta",
-       "missing": [
-        "StatusInfoManager::ValidateAndCacheRows"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate"
        ]
       },
       {
        "feature": "Spirit native rate and delta",
        "missing": [
-        "StatusInfoManager::ValidateAndCacheRows"
+        "StatDefinitions::SpiritSelector"
        ]
       },
       {
@@ -3838,7 +4323,13 @@
       {
        "feature": "Blackstar roof summon",
        "missing": [
-        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "Unclassified::FlightFreedomFunctionA",
+        "Unclassified::KeepTwoHandedWeaponSelectedFunctionA",
+        "DragonSummon::ValidateActorSummon",
+        "DragonSummon::RoofRefusalCode",
+        "DragonSummon::IndoorRefusalCode",
+        "DragonSummon::RegionRefusalCode"
        ]
       },
       {
@@ -3848,7 +4339,14 @@
         "Actor::GetVehicleKey",
         "Actor::AcquireRiderBySeat",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
-        "StatEntry::Floor"
+        "StatEntry::Floor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
        ]
       },
       {
@@ -3856,7 +4354,13 @@
        "missing": [
         "StatEntry::Floor",
         "StatusInfo::RegenerateType",
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "UiStatusGauge::SyncStatValue",
+        "pa::ServerStatusActorComponent::vftable",
+        "ServerStatusActorComponent::UpdateBoundaryTransitionSkills",
+        "pa::ServerStatusActorComponent::Slot102",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_BreathGaugeSample",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       },
       {
@@ -3864,8 +4368,15 @@
        "missing": [
         "VehicleInfoManager::sInstance",
         "Actor::GetVehicleKey",
+        "CharacterStaticStatus::Lookup",
+        "GimmickInfo::GetByRow",
         "StatEntry::Floor",
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       }
      ]
@@ -3876,7 +4387,31 @@
       {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
-        "Actor::AcquireRiderBySeat"
+        "Actor::AcquireRiderBySeat",
+        "StatusComponent::ApplySkillOwnerAndDriverResources",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
+       ]
+      },
+      {
+       "feature": "Blackstar town dismount diagnostic",
+       "missing": [
+        "ConditionData_IsVehicleAllowedInEnteredRegion::Evaluate",
+        "TrocTrRideOffByServerAck::Receive",
+        "TrocTrRideOffByServerAck::Receive_RideOffCall"
+       ]
+      },
+      {
+       "feature": "Mount Health settlement return",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared"
+       ]
+      },
+      {
+       "feature": "Incoming damage, outgoing damage and resistance",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
@@ -3889,7 +4424,16 @@
       {
        "feature": "Grounded Force Palm",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatusComponent::ApplySpiritDelta",
+        "StatusComponent::ApplySpiritDelta_CostArguments",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_GaugeActionCall",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "CharacterInfo::ReadStaticStatusForActor",
+        "CharacterStaticStatus::Table",
+        "CharacterStaticStatus::Lookup",
+        "ConditionData_CheckActionSkillKey::Evaluate",
+        "Actor::IsGrounded"
        ]
       },
       {
@@ -3901,43 +4445,115 @@
       {
        "feature": "Native storage transfer gain",
        "missing": [
+        "InventoryTransfer::DispatchStorageItemMove",
+        "InventoryTransfer::PrepareInsertRecords",
+        "Inventory::PlanAndInsertItems",
+        "ItemInfo::Lookup",
         "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Loot and purchases",
+       "missing": [
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Bug catch and shop delivery contexts",
+       "missing": [
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "LootCatch::ProcessCatchReceipt",
+        "Shop::ProcessReorderReceipt",
+        "Shop::ProcessBuyReceipt",
+        "InventoryTransfer::PrepareInsertRecords"
        ]
       },
       {
        "feature": "Retail shop delivery",
        "missing": [
+        "RetailShop::ExecuteBuy",
+        "RetailShop::SubmitPurchase",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase",
+        "RetailShop::UpdateVendorStock",
+        "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Wrapped retail shop delivery",
+       "missing": [
+        "DirectShop::DispatchBuy",
+        "RetailShop::SubmitPurchase",
+        "RetailShop::UpdateVendorStock",
+        "pa::ServerGimmickActorComponent::Slot99_Callee"
+       ]
+      },
+      {
+       "feature": "World-timer item gain",
+       "missing": [
+        "WorldPickup::ProcessTimerReceipt",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase",
         "InventoryTransfer::ApplyInsertRecords"
        ]
       },
       {
        "feature": "Direct shop delivery",
        "missing": [
+        "DirectShop::ExecuteReorder",
+        "DirectShop::DispatchReorder",
+        "DirectShop::ExecuteBuy",
+        "DirectShop::DispatchBuy",
+        "InventoryTransfer::PrepareInsertRecords",
         "InventoryTransfer::ApplyInsertRecords"
+       ]
+      },
+      {
+       "feature": "Mount and special mount INI controls",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "Actor::AcquireRiderBySeat",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Mount resource settlement returns",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Spirit passive recovery lockout",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
        ]
       },
       {
        "feature": "Stamina combat HUD feedback and resource trace",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
        "feature": "Spirit gauge refresh",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
-       ]
-      },
-      {
-       "feature": "Stamina native rate and delta",
-       "missing": [
-        "StatusInfoManager::ValidateAndCacheRows"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate"
        ]
       },
       {
        "feature": "Spirit native rate and delta",
        "missing": [
-        "StatusInfoManager::ValidateAndCacheRows"
+        "StatDefinitions::SpiritSelector"
        ]
       },
       {
@@ -3956,7 +4572,13 @@
       {
        "feature": "Blackstar roof summon",
        "missing": [
-        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "Unclassified::FlightFreedomFunctionA",
+        "Unclassified::KeepTwoHandedWeaponSelectedFunctionA",
+        "DragonSummon::ValidateActorSummon",
+        "DragonSummon::RoofRefusalCode",
+        "DragonSummon::IndoorRefusalCode",
+        "DragonSummon::RegionRefusalCode"
        ]
       },
       {
@@ -3966,7 +4588,14 @@
         "Actor::GetVehicleKey",
         "Actor::AcquireRiderBySeat",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
-        "StatEntry::Floor"
+        "StatEntry::Floor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
        ]
       },
       {
@@ -3974,7 +4603,13 @@
        "missing": [
         "StatEntry::Floor",
         "StatusInfo::RegenerateType",
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "UiStatusGauge::SyncStatValue",
+        "pa::ServerStatusActorComponent::vftable",
+        "ServerStatusActorComponent::UpdateBoundaryTransitionSkills",
+        "pa::ServerStatusActorComponent::Slot102",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_BreathGaugeSample",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       },
       {
@@ -3982,8 +4617,15 @@
        "missing": [
         "VehicleInfoManager::sInstance",
         "Actor::GetVehicleKey",
+        "CharacterStaticStatus::Lookup",
+        "GimmickInfo::GetByRow",
         "StatEntry::Floor",
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       }
      ]
@@ -3994,7 +4636,31 @@
       {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
-        "Actor::AcquireRiderBySeat"
+        "Actor::AcquireRiderBySeat",
+        "StatusComponent::ApplySkillOwnerAndDriverResources",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
+       ]
+      },
+      {
+       "feature": "Blackstar town dismount diagnostic",
+       "missing": [
+        "ConditionData_IsVehicleAllowedInEnteredRegion::Evaluate",
+        "TrocTrRideOffByServerAck::Receive",
+        "TrocTrRideOffByServerAck::Receive_RideOffCall"
+       ]
+      },
+      {
+       "feature": "Mount Health settlement return",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared"
+       ]
+      },
+      {
+       "feature": "Incoming damage, outgoing damage and resistance",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
@@ -4007,7 +4673,16 @@
       {
        "feature": "Grounded Force Palm",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatusComponent::ApplySpiritDelta",
+        "StatusComponent::ApplySpiritDelta_CostArguments",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_GaugeActionCall",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "CharacterInfo::ReadStaticStatusForActor",
+        "CharacterStaticStatus::Table",
+        "CharacterStaticStatus::Lookup",
+        "ConditionData_CheckActionSkillKey::Evaluate",
+        "Actor::IsGrounded"
        ]
       },
       {
@@ -4017,27 +4692,113 @@
        ]
       },
       {
+       "feature": "Native storage transfer gain",
+       "missing": [
+        "InventoryTransfer::DispatchStorageItemMove",
+        "InventoryTransfer::PrepareInsertRecords",
+        "Inventory::PlanAndInsertItems",
+        "ItemInfo::Lookup"
+       ]
+      },
+      {
+       "feature": "Loot and purchases",
+       "missing": [
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Bug catch and shop delivery contexts",
+       "missing": [
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "LootCatch::ProcessCatchReceipt",
+        "Shop::ProcessReorderReceipt",
+        "Shop::ProcessBuyReceipt",
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Retail shop delivery",
+       "missing": [
+        "RetailShop::ExecuteBuy",
+        "RetailShop::SubmitPurchase",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase",
+        "RetailShop::UpdateVendorStock"
+       ]
+      },
+      {
+       "feature": "Wrapped retail shop delivery",
+       "missing": [
+        "DirectShop::DispatchBuy",
+        "RetailShop::SubmitPurchase",
+        "RetailShop::UpdateVendorStock",
+        "pa::ServerGimmickActorComponent::Slot99_Callee"
+       ]
+      },
+      {
+       "feature": "World-timer item gain",
+       "missing": [
+        "WorldPickup::ProcessTimerReceipt",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase"
+       ]
+      },
+      {
+       "feature": "Direct shop delivery",
+       "missing": [
+        "DirectShop::ExecuteReorder",
+        "DirectShop::DispatchReorder",
+        "DirectShop::ExecuteBuy",
+        "DirectShop::DispatchBuy",
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Mount and special mount INI controls",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "Actor::AcquireRiderBySeat",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Mount resource settlement returns",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Spirit passive recovery lockout",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
        "feature": "Stamina combat HUD feedback and resource trace",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
        "feature": "Spirit gauge refresh",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
-       ]
-      },
-      {
-       "feature": "Stamina native rate and delta",
-       "missing": [
-        "StatusInfoManager::ValidateAndCacheRows"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate"
        ]
       },
       {
        "feature": "Spirit native rate and delta",
        "missing": [
-        "StatusInfoManager::ValidateAndCacheRows"
+        "StatDefinitions::SpiritSelector"
        ]
       },
       {
@@ -4056,7 +4817,13 @@
       {
        "feature": "Blackstar roof summon",
        "missing": [
-        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "Unclassified::FlightFreedomFunctionA",
+        "Unclassified::KeepTwoHandedWeaponSelectedFunctionA",
+        "DragonSummon::ValidateActorSummon",
+        "DragonSummon::RoofRefusalCode",
+        "DragonSummon::IndoorRefusalCode",
+        "DragonSummon::RegionRefusalCode"
        ]
       },
       {
@@ -4066,7 +4833,14 @@
         "Actor::GetVehicleKey",
         "Actor::AcquireRiderBySeat",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
-        "StatEntry::Floor"
+        "StatEntry::Floor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
        ]
       },
       {
@@ -4074,7 +4848,13 @@
        "missing": [
         "StatEntry::Floor",
         "StatusInfo::RegenerateType",
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "UiStatusGauge::SyncStatValue",
+        "pa::ServerStatusActorComponent::vftable",
+        "ServerStatusActorComponent::UpdateBoundaryTransitionSkills",
+        "pa::ServerStatusActorComponent::Slot102",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_BreathGaugeSample",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       },
       {
@@ -4082,8 +4862,15 @@
        "missing": [
         "VehicleInfoManager::sInstance",
         "Actor::GetVehicleKey",
+        "CharacterStaticStatus::Lookup",
+        "GimmickInfo::GetByRow",
         "StatEntry::Floor",
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       }
      ]
@@ -4094,7 +4881,31 @@
       {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
-        "Actor::AcquireRiderBySeat"
+        "Actor::AcquireRiderBySeat",
+        "StatusComponent::ApplySkillOwnerAndDriverResources",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
+       ]
+      },
+      {
+       "feature": "Blackstar town dismount diagnostic",
+       "missing": [
+        "ConditionData_IsVehicleAllowedInEnteredRegion::Evaluate",
+        "TrocTrRideOffByServerAck::Receive",
+        "TrocTrRideOffByServerAck::Receive_RideOffCall"
+       ]
+      },
+      {
+       "feature": "Mount Health settlement return",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared"
+       ]
+      },
+      {
+       "feature": "Incoming damage, outgoing damage and resistance",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
@@ -4107,7 +4918,16 @@
       {
        "feature": "Grounded Force Palm",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatusComponent::ApplySpiritDelta",
+        "StatusComponent::ApplySpiritDelta_CostArguments",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_GaugeActionCall",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "CharacterInfo::ReadStaticStatusForActor",
+        "CharacterStaticStatus::Table",
+        "CharacterStaticStatus::Lookup",
+        "ConditionData_CheckActionSkillKey::Evaluate",
+        "Actor::IsGrounded"
        ]
       },
       {
@@ -4117,27 +4937,113 @@
        ]
       },
       {
+       "feature": "Native storage transfer gain",
+       "missing": [
+        "InventoryTransfer::DispatchStorageItemMove",
+        "InventoryTransfer::PrepareInsertRecords",
+        "Inventory::PlanAndInsertItems",
+        "ItemInfo::Lookup"
+       ]
+      },
+      {
+       "feature": "Loot and purchases",
+       "missing": [
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Bug catch and shop delivery contexts",
+       "missing": [
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "LootCatch::ProcessCatchReceipt",
+        "Shop::ProcessReorderReceipt",
+        "Shop::ProcessBuyReceipt",
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Retail shop delivery",
+       "missing": [
+        "RetailShop::ExecuteBuy",
+        "RetailShop::SubmitPurchase",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase",
+        "RetailShop::UpdateVendorStock"
+       ]
+      },
+      {
+       "feature": "Wrapped retail shop delivery",
+       "missing": [
+        "DirectShop::DispatchBuy",
+        "RetailShop::SubmitPurchase",
+        "RetailShop::UpdateVendorStock",
+        "pa::ServerGimmickActorComponent::Slot99_Callee"
+       ]
+      },
+      {
+       "feature": "World-timer item gain",
+       "missing": [
+        "WorldPickup::ProcessTimerReceipt",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase"
+       ]
+      },
+      {
+       "feature": "Direct shop delivery",
+       "missing": [
+        "DirectShop::ExecuteReorder",
+        "DirectShop::DispatchReorder",
+        "DirectShop::ExecuteBuy",
+        "DirectShop::DispatchBuy",
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Mount and special mount INI controls",
+       "missing": [
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "Actor::AcquireRiderBySeat",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Mount resource settlement returns",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Spirit passive recovery lockout",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
        "feature": "Stamina combat HUD feedback and resource trace",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
        "feature": "Spirit gauge refresh",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
-       ]
-      },
-      {
-       "feature": "Stamina native rate and delta",
-       "missing": [
-        "StatusInfoManager::ValidateAndCacheRows"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate"
        ]
       },
       {
        "feature": "Spirit native rate and delta",
        "missing": [
-        "StatusInfoManager::ValidateAndCacheRows"
+        "StatDefinitions::SpiritSelector"
        ]
       },
       {
@@ -4156,7 +5062,13 @@
       {
        "feature": "Blackstar roof summon",
        "missing": [
-        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn"
+        "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
+        "Unclassified::FlightFreedomFunctionA",
+        "Unclassified::KeepTwoHandedWeaponSelectedFunctionA",
+        "DragonSummon::ValidateActorSummon",
+        "DragonSummon::RoofRefusalCode",
+        "DragonSummon::IndoorRefusalCode",
+        "DragonSummon::RegionRefusalCode"
        ]
       },
       {
@@ -4166,7 +5078,14 @@
         "Actor::GetVehicleKey",
         "Actor::AcquireRiderBySeat",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
-        "StatEntry::Floor"
+        "StatEntry::Floor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
        ]
       },
       {
@@ -4174,7 +5093,13 @@
        "missing": [
         "StatEntry::Floor",
         "StatusInfo::RegenerateType",
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "UiStatusGauge::SyncStatValue",
+        "pa::ServerStatusActorComponent::vftable",
+        "ServerStatusActorComponent::UpdateBoundaryTransitionSkills",
+        "pa::ServerStatusActorComponent::Slot102",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_BreathGaugeSample",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       },
       {
@@ -4182,19 +5107,50 @@
        "missing": [
         "VehicleInfoManager::sInstance",
         "Actor::GetVehicleKey",
+        "CharacterStaticStatus::Lookup",
+        "GimmickInfo::GetByRow",
         "StatEntry::Floor",
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       }
      ]
     },
     "1.0.0.3479": {
-     "status": "partly",
+     "status": "broken",
      "off": [
       {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
-        "Actor::AcquireRiderBySeat"
+        "Actor::AcquireRiderBySeat",
+        "StatusComponent::ApplySkillOwnerAndDriverResources",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
+       ]
+      },
+      {
+       "feature": "Blackstar town dismount diagnostic",
+       "missing": [
+        "ConditionData_IsVehicleAllowedInEnteredRegion::Evaluate",
+        "TrocTrRideOffByServerAck::Receive",
+        "TrocTrRideOffByServerAck::Receive_RideOffCall"
+       ]
+      },
+      {
+       "feature": "Mount Health settlement return",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared"
+       ]
+      },
+      {
+       "feature": "Incoming damage, outgoing damage and resistance",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
@@ -4206,7 +5162,16 @@
       {
        "feature": "Grounded Force Palm",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatusComponent::ApplySpiritDelta",
+        "StatusComponent::ApplySpiritDelta_CostArguments",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_GaugeActionCall",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "CharacterInfo::ReadStaticStatusForActor",
+        "CharacterStaticStatus::Table",
+        "CharacterStaticStatus::Lookup",
+        "ConditionData_CheckActionSkillKey::Evaluate",
+        "Actor::IsGrounded"
        ]
       },
       {
@@ -4216,27 +5181,111 @@
        ]
       },
       {
+       "feature": "Native storage transfer gain",
+       "missing": [
+        "InventoryTransfer::DispatchStorageItemMove",
+        "InventoryTransfer::PrepareInsertRecords",
+        "Inventory::PlanAndInsertItems",
+        "ItemInfo::Lookup"
+       ]
+      },
+      {
+       "feature": "Loot and purchases",
+       "missing": [
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Bug catch and shop delivery contexts",
+       "missing": [
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "LootCatch::ProcessCatchReceipt",
+        "Shop::ProcessReorderReceipt",
+        "Shop::ProcessBuyReceipt",
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Retail shop delivery",
+       "missing": [
+        "RetailShop::ExecuteBuy",
+        "RetailShop::SubmitPurchase",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase",
+        "RetailShop::UpdateVendorStock"
+       ]
+      },
+      {
+       "feature": "Wrapped retail shop delivery",
+       "missing": [
+        "DirectShop::DispatchBuy",
+        "RetailShop::SubmitPurchase",
+        "RetailShop::UpdateVendorStock"
+       ]
+      },
+      {
+       "feature": "World-timer item gain",
+       "missing": [
+        "WorldPickup::ProcessTimerReceipt",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase"
+       ]
+      },
+      {
+       "feature": "Direct shop delivery",
+       "missing": [
+        "DirectShop::ExecuteReorder",
+        "DirectShop::DispatchReorder",
+        "DirectShop::ExecuteBuy",
+        "DirectShop::DispatchBuy",
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Mount and special mount INI controls",
+       "missing": [
+        "Actor::AcquireRiderBySeat",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Mount resource settlement returns",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Spirit passive recovery lockout",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
        "feature": "Stamina combat HUD feedback and resource trace",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
        "feature": "Spirit gauge refresh",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
-       ]
-      },
-      {
-       "feature": "Stamina native rate and delta",
-       "missing": [
-        "StatusInfoManager::ValidateAndCacheRows"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate"
        ]
       },
       {
        "feature": "Spirit native rate and delta",
        "missing": [
-        "StatusInfoManager::ValidateAndCacheRows"
+        "StatDefinitions::SpiritSelector"
        ]
       },
       {
@@ -4246,13 +5295,31 @@
        ]
       },
       {
+       "feature": "Blackstar roof summon",
+       "missing": [
+        "Unclassified::FlightFreedomFunctionA",
+        "Unclassified::KeepTwoHandedWeaponSelectedFunctionA",
+        "DragonSummon::ValidateActorSummon",
+        "DragonSummon::RoofRefusalCode",
+        "DragonSummon::IndoorRefusalCode",
+        "DragonSummon::RegionRefusalCode"
+       ]
+      },
+      {
        "feature": "Mount Health diagnostic",
        "missing": [
         "VehicleInfoManager::sInstance",
         "Actor::GetVehicleKey",
         "Actor::AcquireRiderBySeat",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
-        "StatEntry::Floor"
+        "StatEntry::Floor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
        ]
       },
       {
@@ -4260,7 +5327,13 @@
        "missing": [
         "StatEntry::Floor",
         "StatusInfo::RegenerateType",
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "UiStatusGauge::SyncStatValue",
+        "pa::ServerStatusActorComponent::vftable",
+        "ServerStatusActorComponent::UpdateBoundaryTransitionSkills",
+        "pa::ServerStatusActorComponent::Slot102",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_BreathGaugeSample",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       },
       {
@@ -4268,19 +5341,50 @@
        "missing": [
         "VehicleInfoManager::sInstance",
         "Actor::GetVehicleKey",
+        "CharacterStaticStatus::Lookup",
+        "GimmickInfo::GetByRow",
         "StatEntry::Floor",
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       }
      ]
     },
     "1.0.0.3527": {
-     "status": "partly",
+     "status": "broken",
      "off": [
       {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
-        "Actor::AcquireRiderBySeat"
+        "Actor::AcquireRiderBySeat",
+        "StatusComponent::ApplySkillOwnerAndDriverResources",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
+       ]
+      },
+      {
+       "feature": "Blackstar town dismount diagnostic",
+       "missing": [
+        "ConditionData_IsVehicleAllowedInEnteredRegion::Evaluate",
+        "TrocTrRideOffByServerAck::Receive",
+        "TrocTrRideOffByServerAck::Receive_RideOffCall"
+       ]
+      },
+      {
+       "feature": "Mount Health settlement return",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared"
+       ]
+      },
+      {
+       "feature": "Incoming damage, outgoing damage and resistance",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
@@ -4292,7 +5396,16 @@
       {
        "feature": "Grounded Force Palm",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatusComponent::ApplySpiritDelta",
+        "StatusComponent::ApplySpiritDelta_CostArguments",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_GaugeActionCall",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "CharacterInfo::ReadStaticStatusForActor",
+        "CharacterStaticStatus::Table",
+        "CharacterStaticStatus::Lookup",
+        "ConditionData_CheckActionSkillKey::Evaluate",
+        "Actor::IsGrounded"
        ]
       },
       {
@@ -4302,33 +5415,128 @@
        ]
       },
       {
+       "feature": "Native storage transfer gain",
+       "missing": [
+        "InventoryTransfer::DispatchStorageItemMove",
+        "InventoryTransfer::PrepareInsertRecords",
+        "Inventory::PlanAndInsertItems",
+        "ItemInfo::Lookup"
+       ]
+      },
+      {
+       "feature": "Loot and purchases",
+       "missing": [
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Bug catch and shop delivery contexts",
+       "missing": [
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "LootCatch::ProcessCatchReceipt",
+        "Shop::ProcessReorderReceipt",
+        "Shop::ProcessBuyReceipt",
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Retail shop delivery",
+       "missing": [
+        "RetailShop::ExecuteBuy",
+        "RetailShop::SubmitPurchase",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase",
+        "RetailShop::UpdateVendorStock"
+       ]
+      },
+      {
+       "feature": "Wrapped retail shop delivery",
+       "missing": [
+        "DirectShop::DispatchBuy",
+        "RetailShop::SubmitPurchase",
+        "RetailShop::UpdateVendorStock"
+       ]
+      },
+      {
+       "feature": "World-timer item gain",
+       "missing": [
+        "WorldPickup::ProcessTimerReceipt",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase"
+       ]
+      },
+      {
+       "feature": "Direct shop delivery",
+       "missing": [
+        "DirectShop::ExecuteReorder",
+        "DirectShop::DispatchReorder",
+        "DirectShop::ExecuteBuy",
+        "DirectShop::DispatchBuy",
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Mount and special mount INI controls",
+       "missing": [
+        "Actor::AcquireRiderBySeat",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Mount resource settlement returns",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Spirit passive recovery lockout",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
        "feature": "Stamina combat HUD feedback and resource trace",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
        "feature": "Spirit gauge refresh",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
-       ]
-      },
-      {
-       "feature": "Stamina native rate and delta",
-       "missing": [
-        "StatusInfoManager::ValidateAndCacheRows"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate"
        ]
       },
       {
        "feature": "Spirit native rate and delta",
        "missing": [
-        "StatusInfoManager::ValidateAndCacheRows"
+        "StatDefinitions::SpiritSelector"
        ]
       },
       {
        "feature": "Unmounted mount Health diagnostic",
        "missing": [
         "pa::ClientActorManager::Slot5"
+       ]
+      },
+      {
+       "feature": "Blackstar roof summon",
+       "missing": [
+        "Unclassified::FlightFreedomFunctionA",
+        "Unclassified::KeepTwoHandedWeaponSelectedFunctionA",
+        "DragonSummon::ValidateActorSummon",
+        "DragonSummon::RoofRefusalCode",
+        "DragonSummon::IndoorRefusalCode",
+        "DragonSummon::RegionRefusalCode"
        ]
       },
       {
@@ -4338,7 +5546,14 @@
         "Actor::GetVehicleKey",
         "Actor::AcquireRiderBySeat",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
-        "StatEntry::Floor"
+        "StatEntry::Floor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
        ]
       },
       {
@@ -4346,7 +5561,13 @@
        "missing": [
         "StatEntry::Floor",
         "StatusInfo::RegenerateType",
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "UiStatusGauge::SyncStatValue",
+        "pa::ServerStatusActorComponent::vftable",
+        "ServerStatusActorComponent::UpdateBoundaryTransitionSkills",
+        "pa::ServerStatusActorComponent::Slot102",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_BreathGaugeSample",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       },
       {
@@ -4354,19 +5575,62 @@
        "missing": [
         "VehicleInfoManager::sInstance",
         "Actor::GetVehicleKey",
+        "CharacterStaticStatus::Lookup",
+        "GimmickInfo::GetByRow",
         "StatEntry::Floor",
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       }
      ]
     },
     "1.0.0.3576": {
-     "status": "partly",
+     "status": "broken",
      "off": [
+      {
+       "feature": "A.T.A.G. mount and driver resource diagnostic",
+       "missing": [
+        "StatusComponent::ApplySkillOwnerAndDriverResources",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
+       ]
+      },
+      {
+       "feature": "Blackstar town dismount diagnostic",
+       "missing": [
+        "TrocTrRideOffByServerAck::Receive",
+        "TrocTrRideOffByServerAck::Receive_RideOffCall"
+       ]
+      },
+      {
+       "feature": "Mount Health settlement return",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared"
+       ]
+      },
+      {
+       "feature": "Incoming damage, outgoing damage and resistance",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplySpiritDelta"
+       ]
+      },
       {
        "feature": "Grounded Force Palm",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatusComponent::ApplySpiritDelta",
+        "StatusComponent::ApplySpiritDelta_CostArguments",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_GaugeActionCall",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "CharacterInfo::ReadStaticStatusForActor",
+        "CharacterStaticStatus::Table",
+        "CharacterStaticStatus::Lookup",
+        "Actor::IsGrounded"
        ]
       },
       {
@@ -4376,15 +5640,110 @@
        ]
       },
       {
+       "feature": "Native storage transfer gain",
+       "missing": [
+        "InventoryTransfer::DispatchStorageItemMove",
+        "InventoryTransfer::PrepareInsertRecords",
+        "Inventory::PlanAndInsertItems",
+        "ItemInfo::Lookup"
+       ]
+      },
+      {
+       "feature": "Loot and purchases",
+       "missing": [
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Bug catch and shop delivery contexts",
+       "missing": [
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "LootCatch::ProcessCatchReceipt",
+        "Shop::ProcessReorderReceipt",
+        "Shop::ProcessBuyReceipt",
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Retail shop delivery",
+       "missing": [
+        "RetailShop::ExecuteBuy",
+        "RetailShop::SubmitPurchase",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase",
+        "RetailShop::UpdateVendorStock"
+       ]
+      },
+      {
+       "feature": "Wrapped retail shop delivery",
+       "missing": [
+        "DirectShop::DispatchBuy",
+        "RetailShop::SubmitPurchase",
+        "RetailShop::UpdateVendorStock"
+       ]
+      },
+      {
+       "feature": "World-timer item gain",
+       "missing": [
+        "WorldPickup::ProcessTimerReceipt",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase"
+       ]
+      },
+      {
+       "feature": "Direct shop delivery",
+       "missing": [
+        "DirectShop::ExecuteReorder",
+        "DirectShop::DispatchReorder",
+        "DirectShop::ExecuteBuy",
+        "DirectShop::DispatchBuy",
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Mount and special mount INI controls",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Mount resource settlement returns",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Spirit passive recovery lockout",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
        "feature": "Stamina combat HUD feedback and resource trace",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
        "feature": "Spirit gauge refresh",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues"
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate"
+       ]
+      },
+      {
+       "feature": "Spirit native rate and delta",
+       "missing": [
+        "StatDefinitions::SpiritSelector"
        ]
       },
       {
@@ -4394,32 +5753,431 @@
        ]
       },
       {
+       "feature": "Blackstar roof summon",
+       "missing": [
+        "Unclassified::FlightFreedomFunctionA",
+        "Unclassified::KeepTwoHandedWeaponSelectedFunctionA",
+        "DragonSummon::ValidateActorSummon",
+        "DragonSummon::RoofRefusalCode",
+        "DragonSummon::IndoorRefusalCode",
+        "DragonSummon::RegionRefusalCode"
+       ]
+      },
+      {
        "feature": "Mount Health diagnostic",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
        ]
       },
       {
        "feature": "Oxygen",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "UiStatusGauge::SyncStatValue",
+        "pa::ServerStatusActorComponent::vftable",
+        "ServerStatusActorComponent::UpdateBoundaryTransitionSkills",
+        "pa::ServerStatusActorComponent::Slot102",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_BreathGaugeSample",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       },
       {
        "feature": "Ship healing",
        "missing": [
-        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36"
+        "CharacterStaticStatus::Lookup",
+        "GimmickInfo::GetByRow",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatEntry::SetCurrentBody_BoundedWrite"
        ]
       }
      ]
     },
     "1.0.0.3663": {
-     "status": "ok",
-     "off": []
+     "status": "broken",
+     "off": [
+      {
+       "feature": "A.T.A.G. mount and driver resource diagnostic",
+       "missing": [
+        "StatusComponent::ApplySkillOwnerAndDriverResources",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
+       ]
+      },
+      {
+       "feature": "Blackstar town dismount diagnostic",
+       "missing": [
+        "TrocTrRideOffByServerAck::Receive",
+        "TrocTrRideOffByServerAck::Receive_RideOffCall"
+       ]
+      },
+      {
+       "feature": "Mount Health settlement return",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared"
+       ]
+      },
+      {
+       "feature": "Incoming damage, outgoing damage and resistance",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplySpiritDelta"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm",
+       "missing": [
+        "StatusComponent::ApplySpiritDelta",
+        "StatusComponent::ApplySpiritDelta_CostArguments",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_GaugeActionCall",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "CharacterInfo::ReadStaticStatusForActor",
+        "CharacterStaticStatus::Table",
+        "CharacterStaticStatus::Lookup",
+        "Actor::IsGrounded"
+       ]
+      },
+      {
+       "feature": "Native storage transfer gain",
+       "missing": [
+        "InventoryTransfer::DispatchStorageItemMove",
+        "InventoryTransfer::PrepareInsertRecords",
+        "ItemInfo::Lookup"
+       ]
+      },
+      {
+       "feature": "Loot and purchases",
+       "missing": [
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Bug catch and shop delivery contexts",
+       "missing": [
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "LootCatch::ProcessCatchReceipt",
+        "Shop::ProcessReorderReceipt",
+        "Shop::ProcessBuyReceipt",
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Retail shop delivery",
+       "missing": [
+        "RetailShop::ExecuteBuy",
+        "RetailShop::SubmitPurchase",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase",
+        "RetailShop::UpdateVendorStock"
+       ]
+      },
+      {
+       "feature": "Wrapped retail shop delivery",
+       "missing": [
+        "DirectShop::DispatchBuy",
+        "RetailShop::SubmitPurchase",
+        "RetailShop::UpdateVendorStock"
+       ]
+      },
+      {
+       "feature": "World-timer item gain",
+       "missing": [
+        "WorldPickup::ProcessTimerReceipt",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase"
+       ]
+      },
+      {
+       "feature": "Direct shop delivery",
+       "missing": [
+        "DirectShop::ExecuteReorder",
+        "DirectShop::DispatchReorder",
+        "DirectShop::ExecuteBuy",
+        "DirectShop::DispatchBuy",
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Mount and special mount INI controls",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Mount resource settlement returns",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Spirit passive recovery lockout",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Stamina combat HUD feedback and resource trace",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatusComponent::ApplySpiritDelta"
+       ]
+      },
+      {
+       "feature": "Spirit gauge refresh",
+       "missing": [
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate"
+       ]
+      },
+      {
+       "feature": "Blackstar roof summon",
+       "missing": [
+        "DragonSummon::ValidateActorSummon",
+        "DragonSummon::RoofRefusalCode",
+        "DragonSummon::IndoorRefusalCode",
+        "DragonSummon::RegionRefusalCode"
+       ]
+      },
+      {
+       "feature": "Mount Health diagnostic",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Oxygen",
+       "missing": [
+        "UiStatusGauge::SyncStatValue",
+        "pa::ServerStatusActorComponent::vftable",
+        "ServerStatusActorComponent::UpdateBoundaryTransitionSkills",
+        "pa::ServerStatusActorComponent::Slot102",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_BreathGaugeSample",
+        "StatEntry::SetCurrentBody_BoundedWrite"
+       ]
+      },
+      {
+       "feature": "Ship healing",
+       "missing": [
+        "CharacterStaticStatus::Lookup",
+        "GimmickInfo::GetByRow",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatEntry::SetCurrentBody_BoundedWrite"
+       ]
+      }
+     ]
     },
     "1.0.0.3732": {
-     "status": "ok",
-     "off": []
+     "status": "broken",
+     "off": [
+      {
+       "feature": "A.T.A.G. mount and driver resource diagnostic",
+       "missing": [
+        "StatusComponent::ApplySkillOwnerAndDriverResources",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
+        "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
+       ]
+      },
+      {
+       "feature": "Blackstar town dismount diagnostic",
+       "missing": [
+        "TrocTrRideOffByServerAck::Receive",
+        "TrocTrRideOffByServerAck::Receive_RideOffCall"
+       ]
+      },
+      {
+       "feature": "Mount Health settlement return",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared"
+       ]
+      },
+      {
+       "feature": "Incoming damage, outgoing damage and resistance",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplySpiritDelta"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm",
+       "missing": [
+        "StatusComponent::ApplySpiritDelta",
+        "StatusComponent::ApplySpiritDelta_CostArguments",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_GaugeActionCall",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "CharacterInfo::ReadStaticStatusForActor",
+        "CharacterStaticStatus::Table",
+        "CharacterStaticStatus::Lookup",
+        "Actor::IsGrounded"
+       ]
+      },
+      {
+       "feature": "Native storage transfer gain",
+       "missing": [
+        "InventoryTransfer::DispatchStorageItemMove",
+        "InventoryTransfer::PrepareInsertRecords",
+        "ItemInfo::Lookup"
+       ]
+      },
+      {
+       "feature": "Loot and purchases",
+       "missing": [
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Bug catch and shop delivery contexts",
+       "missing": [
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "LootCatch::ProcessCatchReceipt",
+        "Shop::ProcessReorderReceipt",
+        "Shop::ProcessBuyReceipt",
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Retail shop delivery",
+       "missing": [
+        "RetailShop::ExecuteBuy",
+        "RetailShop::SubmitPurchase",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase",
+        "RetailShop::UpdateVendorStock"
+       ]
+      },
+      {
+       "feature": "Wrapped retail shop delivery",
+       "missing": [
+        "DirectShop::DispatchBuy",
+        "RetailShop::SubmitPurchase",
+        "RetailShop::UpdateVendorStock"
+       ]
+      },
+      {
+       "feature": "World-timer item gain",
+       "missing": [
+        "WorldPickup::ProcessTimerReceipt",
+        "InventoryReceipt::PrepareCheckedTransaction",
+        "RetailShop::CommitPurchase"
+       ]
+      },
+      {
+       "feature": "Direct shop delivery",
+       "missing": [
+        "DirectShop::ExecuteReorder",
+        "DirectShop::DispatchReorder",
+        "DirectShop::ExecuteBuy",
+        "DirectShop::DispatchBuy",
+        "InventoryTransfer::PrepareInsertRecords"
+       ]
+      },
+      {
+       "feature": "Mount and special mount INI controls",
+       "missing": [
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Mount resource settlement returns",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Spirit passive recovery lockout",
+       "missing": [
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Stamina combat HUD feedback and resource trace",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeWithoutFloor",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
+        "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatusComponent::ApplySpiritDelta"
+       ]
+      },
+      {
+       "feature": "Spirit gauge refresh",
+       "missing": [
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
+        "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate"
+       ]
+      },
+      {
+       "feature": "Blackstar roof summon",
+       "missing": [
+        "DragonSummon::ValidateActorSummon",
+        "DragonSummon::RoofRefusalCode",
+        "DragonSummon::IndoorRefusalCode",
+        "DragonSummon::RegionRefusalCode"
+       ]
+      },
+      {
+       "feature": "Mount Health diagnostic",
+       "missing": [
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatEntry::SetCurrentBody_BoundedWrite",
+        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+       ]
+      },
+      {
+       "feature": "Oxygen",
+       "missing": [
+        "UiStatusGauge::SyncStatValue",
+        "pa::ServerStatusActorComponent::vftable",
+        "ServerStatusActorComponent::UpdateBoundaryTransitionSkills",
+        "pa::ServerStatusActorComponent::Slot102",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_BreathGaugeSample",
+        "StatEntry::SetCurrentBody_BoundedWrite"
+       ]
+      },
+      {
+       "feature": "Ship healing",
+       "missing": [
+        "CharacterStaticStatus::Lookup",
+        "GimmickInfo::GetByRow",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
+        "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
+        "StatusComponent::GetValueByKey_HealthQuery",
+        "StatEntry::SetCurrentBody_BoundedWrite"
+       ]
+      }
+     ]
     },
     "1.0.0.3840": {
      "status": "ok",
@@ -4441,11 +6199,6 @@
    "author": "sreerajjay",
    "nexus": "https://www.nexusmods.com/crimsondesert/mods/2852",
    "discord": "566680005787254785",
-   "site_pack": true,
-   "pack": {
-    "sites": 23,
-    "signed": 23
-   },
    "features": [
     {
      "name": "Scoped acquisition range",
@@ -4455,14 +6208,19 @@
       "ClientRemoteCatchActorComponent::UpdateSpatialState_ThresholdCompare",
       "ClientRemoteCatchActorComponent::UpdateSpatialState_ConstantSelect",
       "RemoteCatchFunctions::EvaluatePositionAndState_StateConstant",
-      "ReadLockScope::Acquire"
+      "ReadLockScope::Acquire",
+      "pa::ClientRemoteCatchActorComponent::Slot33",
+      "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
+      "pa::GlobalVariableFloat::Instance_8A220E76",
+      "pa::GlobalVariableFloat::Instance_6DCE9B68"
      ]
     },
     {
      "name": "Scoped pull speed",
      "ids": [
       "ClientRemoteCatchActorComponent::EnterIndexedState5",
-      "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare"
+      "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare",
+      "pa::GlobalVariableFloat::Instance_2B0F7180"
      ]
     },
     {
@@ -4470,7 +6228,9 @@
      "ids": [
       "Unclassified::Site4881",
       "AerialManeuver::UpdateLoopCall",
-      "Unclassified::CallsAcquireFromSuperAxiomForce24_Read"
+      "Unclassified::CallsAcquireFromSuperAxiomForce24_Read",
+      "AerialManeuver::AngularApply_Call",
+      "ClientRemoteCatchActorComponent::NativePathFlag"
      ]
     },
     {
@@ -4484,7 +6244,11 @@
       "IndexedFadeState::AdvanceExternalFade_RatioClamp",
       "IndexedFadeState::AdvanceFade_FadeAdd",
       "IndexedFadeState::AdvanceFade_FadeRead",
-      "pa::ClientRemoteCatchActorComponent::Slot43"
+      "pa::ClientRemoteCatchActorComponent::Slot43",
+      "IndexedFadeState::AdvanceExternalFade_ReelClockStore",
+      "IndexedFadeState::AdvanceFade_PropellClockStore",
+      "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+      "ClientRemoteCatchActorComponent::SurfaceCommit"
      ]
     },
     {
@@ -4523,7 +6287,20 @@
       "FilteredRecordCollector::AddRecord",
       "Memory::GetAllocatorInstance",
       "Memory::Free",
-      "Memory::FreeClientHeap"
+      "Memory::FreeClientHeap",
+      "pa::ClientRemoteCatchActorComponent::Slot40",
+      "ReadLockScope::Acquire",
+      "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+      "ClientRemoteCatchActorComponent::SurfaceCommit",
+      "ClientRemoteCatchActorComponent::CommitAnchor",
+      "ClientRemoteCatchActorComponent::ResetCatchState",
+      "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
+      "PhysicsQuery::HitRecordArray_Grow",
+      "pa::ClientRemoteCatchActorComponent::vftable",
+      "ClientRemoteCatchActorComponent::CatchRange0_Load",
+      "RemoteCatchFunctions::ClampA_DistanceLimit",
+      "RemoteCatchFunctions::ClampB_DistanceLimit",
+      "RemoteCatchFunctions::BuildCatchQuery_RangeLoad"
      ]
     },
     {
@@ -4536,7 +6313,9 @@
       "ClientCharacterControlActorComponent::ConditionExtend505",
       "ClientCharacterControlActorComponent::ConditionExtend505_DistanceModeBranch",
       "ClientRemoteCatchActorComponent::UpdateIndexedSlot",
-      "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch"
+      "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch",
+      "AerialManeuver::ComputeWaypointQuaternion",
+      "ClientRemoteCatchActorComponent::NativePathFlag"
      ]
     },
     {
@@ -4544,7 +6323,8 @@
      "ids": [
       "AerialManeuver::PreStepCall",
       "pa::ClientRemoteCatchActorComponent::Slot40",
-      "pa::ClientRemoteCatchActorComponent::Slot43"
+      "pa::ClientRemoteCatchActorComponent::Slot43",
+      "AerialManeuver::RadialTetherStep"
      ]
     }
    ],
@@ -4557,20 +6337,27 @@
        "missing": [
         "ClientRemoteCatchActorComponent::UpdateSpatialState_ThresholdCompare",
         "ClientRemoteCatchActorComponent::UpdateSpatialState_ConstantSelect",
-        "RemoteCatchFunctions::EvaluatePositionAndState_StateConstant"
+        "RemoteCatchFunctions::EvaluatePositionAndState_StateConstant",
+        "pa::ClientRemoteCatchActorComponent::Slot33",
+        "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
+        "pa::GlobalVariableFloat::Instance_8A220E76",
+        "pa::GlobalVariableFloat::Instance_6DCE9B68"
        ]
       },
       {
        "feature": "Scoped pull speed",
        "missing": [
-        "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare"
+        "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare",
+        "pa::GlobalVariableFloat::Instance_2B0F7180"
        ]
       },
       {
        "feature": "Straight Pull",
        "missing": [
         "Unclassified::Site4881",
-        "Unclassified::CallsAcquireFromSuperAxiomForce24_Read"
+        "Unclassified::CallsAcquireFromSuperAxiomForce24_Read",
+        "AerialManeuver::AngularApply_Call",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
@@ -4582,7 +6369,11 @@
         "IndexedFadeState::AdvanceExternalFade_RatioClamp",
         "IndexedFadeState::AdvanceFade_FadeAdd",
         "IndexedFadeState::AdvanceFade_FadeRead",
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "IndexedFadeState::AdvanceExternalFade_ReelClockStore",
+        "IndexedFadeState::AdvanceFade_PropellClockStore",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit"
        ]
       },
       {
@@ -4616,7 +6407,19 @@
         "FilteredRecordCollector::AddRecord",
         "Memory::GetAllocatorInstance",
         "Memory::Free",
-        "Memory::FreeClientHeap"
+        "Memory::FreeClientHeap",
+        "pa::ClientRemoteCatchActorComponent::Slot40",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit",
+        "ClientRemoteCatchActorComponent::CommitAnchor",
+        "ClientRemoteCatchActorComponent::ResetCatchState",
+        "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
+        "PhysicsQuery::HitRecordArray_Grow",
+        "pa::ClientRemoteCatchActorComponent::vftable",
+        "ClientRemoteCatchActorComponent::CatchRange0_Load",
+        "RemoteCatchFunctions::ClampA_DistanceLimit",
+        "RemoteCatchFunctions::ClampB_DistanceLimit",
+        "RemoteCatchFunctions::BuildCatchQuery_RangeLoad"
        ]
       },
       {
@@ -4629,7 +6432,9 @@
         "ClientCharacterControlActorComponent::ConditionExtend505",
         "ClientCharacterControlActorComponent::ConditionExtend505_DistanceModeBranch",
         "ClientRemoteCatchActorComponent::UpdateIndexedSlot",
-        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch"
+        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch",
+        "AerialManeuver::ComputeWaypointQuaternion",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
@@ -4637,7 +6442,8 @@
        "missing": [
         "AerialManeuver::PreStepCall",
         "pa::ClientRemoteCatchActorComponent::Slot40",
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "AerialManeuver::RadialTetherStep"
        ]
       }
      ]
@@ -4650,20 +6456,27 @@
        "missing": [
         "ClientRemoteCatchActorComponent::UpdateSpatialState_ThresholdCompare",
         "ClientRemoteCatchActorComponent::UpdateSpatialState_ConstantSelect",
-        "RemoteCatchFunctions::EvaluatePositionAndState_StateConstant"
+        "RemoteCatchFunctions::EvaluatePositionAndState_StateConstant",
+        "pa::ClientRemoteCatchActorComponent::Slot33",
+        "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
+        "pa::GlobalVariableFloat::Instance_8A220E76",
+        "pa::GlobalVariableFloat::Instance_6DCE9B68"
        ]
       },
       {
        "feature": "Scoped pull speed",
        "missing": [
-        "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare"
+        "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare",
+        "pa::GlobalVariableFloat::Instance_2B0F7180"
        ]
       },
       {
        "feature": "Straight Pull",
        "missing": [
         "Unclassified::Site4881",
-        "Unclassified::CallsAcquireFromSuperAxiomForce24_Read"
+        "Unclassified::CallsAcquireFromSuperAxiomForce24_Read",
+        "AerialManeuver::AngularApply_Call",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
@@ -4675,7 +6488,11 @@
         "IndexedFadeState::AdvanceExternalFade_RatioClamp",
         "IndexedFadeState::AdvanceFade_FadeAdd",
         "IndexedFadeState::AdvanceFade_FadeRead",
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "IndexedFadeState::AdvanceExternalFade_ReelClockStore",
+        "IndexedFadeState::AdvanceFade_PropellClockStore",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit"
        ]
       },
       {
@@ -4710,7 +6527,19 @@
         "FilteredRecordCollector::AddRecord",
         "Memory::GetAllocatorInstance",
         "Memory::Free",
-        "Memory::FreeClientHeap"
+        "Memory::FreeClientHeap",
+        "pa::ClientRemoteCatchActorComponent::Slot40",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit",
+        "ClientRemoteCatchActorComponent::CommitAnchor",
+        "ClientRemoteCatchActorComponent::ResetCatchState",
+        "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
+        "PhysicsQuery::HitRecordArray_Grow",
+        "pa::ClientRemoteCatchActorComponent::vftable",
+        "ClientRemoteCatchActorComponent::CatchRange0_Load",
+        "RemoteCatchFunctions::ClampA_DistanceLimit",
+        "RemoteCatchFunctions::ClampB_DistanceLimit",
+        "RemoteCatchFunctions::BuildCatchQuery_RangeLoad"
        ]
       },
       {
@@ -4723,7 +6552,9 @@
         "ClientCharacterControlActorComponent::ConditionExtend505",
         "ClientCharacterControlActorComponent::ConditionExtend505_DistanceModeBranch",
         "ClientRemoteCatchActorComponent::UpdateIndexedSlot",
-        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch"
+        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch",
+        "AerialManeuver::ComputeWaypointQuaternion",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
@@ -4731,7 +6562,8 @@
        "missing": [
         "AerialManeuver::PreStepCall",
         "pa::ClientRemoteCatchActorComponent::Slot40",
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "AerialManeuver::RadialTetherStep"
        ]
       }
      ]
@@ -4744,20 +6576,27 @@
        "missing": [
         "ClientRemoteCatchActorComponent::UpdateSpatialState_ThresholdCompare",
         "ClientRemoteCatchActorComponent::UpdateSpatialState_ConstantSelect",
-        "RemoteCatchFunctions::EvaluatePositionAndState_StateConstant"
+        "RemoteCatchFunctions::EvaluatePositionAndState_StateConstant",
+        "pa::ClientRemoteCatchActorComponent::Slot33",
+        "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
+        "pa::GlobalVariableFloat::Instance_8A220E76",
+        "pa::GlobalVariableFloat::Instance_6DCE9B68"
        ]
       },
       {
        "feature": "Scoped pull speed",
        "missing": [
-        "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare"
+        "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare",
+        "pa::GlobalVariableFloat::Instance_2B0F7180"
        ]
       },
       {
        "feature": "Straight Pull",
        "missing": [
         "Unclassified::Site4881",
-        "Unclassified::CallsAcquireFromSuperAxiomForce24_Read"
+        "Unclassified::CallsAcquireFromSuperAxiomForce24_Read",
+        "AerialManeuver::AngularApply_Call",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
@@ -4769,7 +6608,11 @@
         "IndexedFadeState::AdvanceExternalFade_RatioClamp",
         "IndexedFadeState::AdvanceFade_FadeAdd",
         "IndexedFadeState::AdvanceFade_FadeRead",
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "IndexedFadeState::AdvanceExternalFade_ReelClockStore",
+        "IndexedFadeState::AdvanceFade_PropellClockStore",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit"
        ]
       },
       {
@@ -4804,7 +6647,19 @@
         "FilteredRecordCollector::AddRecord",
         "Memory::GetAllocatorInstance",
         "Memory::Free",
-        "Memory::FreeClientHeap"
+        "Memory::FreeClientHeap",
+        "pa::ClientRemoteCatchActorComponent::Slot40",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit",
+        "ClientRemoteCatchActorComponent::CommitAnchor",
+        "ClientRemoteCatchActorComponent::ResetCatchState",
+        "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
+        "PhysicsQuery::HitRecordArray_Grow",
+        "pa::ClientRemoteCatchActorComponent::vftable",
+        "ClientRemoteCatchActorComponent::CatchRange0_Load",
+        "RemoteCatchFunctions::ClampA_DistanceLimit",
+        "RemoteCatchFunctions::ClampB_DistanceLimit",
+        "RemoteCatchFunctions::BuildCatchQuery_RangeLoad"
        ]
       },
       {
@@ -4817,7 +6672,9 @@
         "ClientCharacterControlActorComponent::ConditionExtend505",
         "ClientCharacterControlActorComponent::ConditionExtend505_DistanceModeBranch",
         "ClientRemoteCatchActorComponent::UpdateIndexedSlot",
-        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch"
+        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch",
+        "AerialManeuver::ComputeWaypointQuaternion",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
@@ -4825,7 +6682,8 @@
        "missing": [
         "AerialManeuver::PreStepCall",
         "pa::ClientRemoteCatchActorComponent::Slot40",
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "AerialManeuver::RadialTetherStep"
        ]
       }
      ]
@@ -4838,20 +6696,27 @@
        "missing": [
         "ClientRemoteCatchActorComponent::UpdateSpatialState_ThresholdCompare",
         "ClientRemoteCatchActorComponent::UpdateSpatialState_ConstantSelect",
-        "RemoteCatchFunctions::EvaluatePositionAndState_StateConstant"
+        "RemoteCatchFunctions::EvaluatePositionAndState_StateConstant",
+        "pa::ClientRemoteCatchActorComponent::Slot33",
+        "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
+        "pa::GlobalVariableFloat::Instance_8A220E76",
+        "pa::GlobalVariableFloat::Instance_6DCE9B68"
        ]
       },
       {
        "feature": "Scoped pull speed",
        "missing": [
-        "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare"
+        "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare",
+        "pa::GlobalVariableFloat::Instance_2B0F7180"
        ]
       },
       {
        "feature": "Straight Pull",
        "missing": [
         "Unclassified::Site4881",
-        "Unclassified::CallsAcquireFromSuperAxiomForce24_Read"
+        "Unclassified::CallsAcquireFromSuperAxiomForce24_Read",
+        "AerialManeuver::AngularApply_Call",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
@@ -4863,7 +6728,11 @@
         "IndexedFadeState::AdvanceExternalFade_RatioClamp",
         "IndexedFadeState::AdvanceFade_FadeAdd",
         "IndexedFadeState::AdvanceFade_FadeRead",
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "IndexedFadeState::AdvanceExternalFade_ReelClockStore",
+        "IndexedFadeState::AdvanceFade_PropellClockStore",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit"
        ]
       },
       {
@@ -4898,7 +6767,19 @@
         "FilteredRecordCollector::AddRecord",
         "Memory::GetAllocatorInstance",
         "Memory::Free",
-        "Memory::FreeClientHeap"
+        "Memory::FreeClientHeap",
+        "pa::ClientRemoteCatchActorComponent::Slot40",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit",
+        "ClientRemoteCatchActorComponent::CommitAnchor",
+        "ClientRemoteCatchActorComponent::ResetCatchState",
+        "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
+        "PhysicsQuery::HitRecordArray_Grow",
+        "pa::ClientRemoteCatchActorComponent::vftable",
+        "ClientRemoteCatchActorComponent::CatchRange0_Load",
+        "RemoteCatchFunctions::ClampA_DistanceLimit",
+        "RemoteCatchFunctions::ClampB_DistanceLimit",
+        "RemoteCatchFunctions::BuildCatchQuery_RangeLoad"
        ]
       },
       {
@@ -4911,7 +6792,9 @@
         "ClientCharacterControlActorComponent::ConditionExtend505",
         "ClientCharacterControlActorComponent::ConditionExtend505_DistanceModeBranch",
         "ClientRemoteCatchActorComponent::UpdateIndexedSlot",
-        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch"
+        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch",
+        "AerialManeuver::ComputeWaypointQuaternion",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
@@ -4919,7 +6802,8 @@
        "missing": [
         "AerialManeuver::PreStepCall",
         "pa::ClientRemoteCatchActorComponent::Slot40",
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "AerialManeuver::RadialTetherStep"
        ]
       }
      ]
@@ -4932,20 +6816,27 @@
        "missing": [
         "ClientRemoteCatchActorComponent::UpdateSpatialState_ThresholdCompare",
         "ClientRemoteCatchActorComponent::UpdateSpatialState_ConstantSelect",
-        "RemoteCatchFunctions::EvaluatePositionAndState_StateConstant"
+        "RemoteCatchFunctions::EvaluatePositionAndState_StateConstant",
+        "pa::ClientRemoteCatchActorComponent::Slot33",
+        "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
+        "pa::GlobalVariableFloat::Instance_8A220E76",
+        "pa::GlobalVariableFloat::Instance_6DCE9B68"
        ]
       },
       {
        "feature": "Scoped pull speed",
        "missing": [
-        "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare"
+        "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare",
+        "pa::GlobalVariableFloat::Instance_2B0F7180"
        ]
       },
       {
        "feature": "Straight Pull",
        "missing": [
         "Unclassified::Site4881",
-        "Unclassified::CallsAcquireFromSuperAxiomForce24_Read"
+        "Unclassified::CallsAcquireFromSuperAxiomForce24_Read",
+        "AerialManeuver::AngularApply_Call",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
@@ -4957,7 +6848,11 @@
         "IndexedFadeState::AdvanceExternalFade_RatioClamp",
         "IndexedFadeState::AdvanceFade_FadeAdd",
         "IndexedFadeState::AdvanceFade_FadeRead",
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "IndexedFadeState::AdvanceExternalFade_ReelClockStore",
+        "IndexedFadeState::AdvanceFade_PropellClockStore",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit"
        ]
       },
       {
@@ -4992,7 +6887,19 @@
         "FilteredRecordCollector::AddRecord",
         "Memory::GetAllocatorInstance",
         "Memory::Free",
-        "Memory::FreeClientHeap"
+        "Memory::FreeClientHeap",
+        "pa::ClientRemoteCatchActorComponent::Slot40",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit",
+        "ClientRemoteCatchActorComponent::CommitAnchor",
+        "ClientRemoteCatchActorComponent::ResetCatchState",
+        "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
+        "PhysicsQuery::HitRecordArray_Grow",
+        "pa::ClientRemoteCatchActorComponent::vftable",
+        "ClientRemoteCatchActorComponent::CatchRange0_Load",
+        "RemoteCatchFunctions::ClampA_DistanceLimit",
+        "RemoteCatchFunctions::ClampB_DistanceLimit",
+        "RemoteCatchFunctions::BuildCatchQuery_RangeLoad"
        ]
       },
       {
@@ -5005,7 +6912,9 @@
         "ClientCharacterControlActorComponent::ConditionExtend505",
         "ClientCharacterControlActorComponent::ConditionExtend505_DistanceModeBranch",
         "ClientRemoteCatchActorComponent::UpdateIndexedSlot",
-        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch"
+        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch",
+        "AerialManeuver::ComputeWaypointQuaternion",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
@@ -5013,7 +6922,8 @@
        "missing": [
         "AerialManeuver::PreStepCall",
         "pa::ClientRemoteCatchActorComponent::Slot40",
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "AerialManeuver::RadialTetherStep"
        ]
       }
      ]
@@ -5026,20 +6936,27 @@
        "missing": [
         "ClientRemoteCatchActorComponent::UpdateSpatialState_ThresholdCompare",
         "ClientRemoteCatchActorComponent::UpdateSpatialState_ConstantSelect",
-        "RemoteCatchFunctions::EvaluatePositionAndState_StateConstant"
+        "RemoteCatchFunctions::EvaluatePositionAndState_StateConstant",
+        "pa::ClientRemoteCatchActorComponent::Slot33",
+        "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
+        "pa::GlobalVariableFloat::Instance_8A220E76",
+        "pa::GlobalVariableFloat::Instance_6DCE9B68"
        ]
       },
       {
        "feature": "Scoped pull speed",
        "missing": [
-        "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare"
+        "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare",
+        "pa::GlobalVariableFloat::Instance_2B0F7180"
        ]
       },
       {
        "feature": "Straight Pull",
        "missing": [
         "Unclassified::Site4881",
-        "Unclassified::CallsAcquireFromSuperAxiomForce24_Read"
+        "Unclassified::CallsAcquireFromSuperAxiomForce24_Read",
+        "AerialManeuver::AngularApply_Call",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
@@ -5051,7 +6968,11 @@
         "IndexedFadeState::AdvanceExternalFade_RatioClamp",
         "IndexedFadeState::AdvanceFade_FadeAdd",
         "IndexedFadeState::AdvanceFade_FadeRead",
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "IndexedFadeState::AdvanceExternalFade_ReelClockStore",
+        "IndexedFadeState::AdvanceFade_PropellClockStore",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit"
        ]
       },
       {
@@ -5086,7 +7007,19 @@
         "FilteredRecordCollector::AddRecord",
         "Memory::GetAllocatorInstance",
         "Memory::Free",
-        "Memory::FreeClientHeap"
+        "Memory::FreeClientHeap",
+        "pa::ClientRemoteCatchActorComponent::Slot40",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit",
+        "ClientRemoteCatchActorComponent::CommitAnchor",
+        "ClientRemoteCatchActorComponent::ResetCatchState",
+        "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
+        "PhysicsQuery::HitRecordArray_Grow",
+        "pa::ClientRemoteCatchActorComponent::vftable",
+        "ClientRemoteCatchActorComponent::CatchRange0_Load",
+        "RemoteCatchFunctions::ClampA_DistanceLimit",
+        "RemoteCatchFunctions::ClampB_DistanceLimit",
+        "RemoteCatchFunctions::BuildCatchQuery_RangeLoad"
        ]
       },
       {
@@ -5099,7 +7032,9 @@
         "ClientCharacterControlActorComponent::ConditionExtend505",
         "ClientCharacterControlActorComponent::ConditionExtend505_DistanceModeBranch",
         "ClientRemoteCatchActorComponent::UpdateIndexedSlot",
-        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch"
+        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch",
+        "AerialManeuver::ComputeWaypointQuaternion",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
@@ -5107,7 +7042,8 @@
        "missing": [
         "AerialManeuver::PreStepCall",
         "pa::ClientRemoteCatchActorComponent::Slot40",
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "AerialManeuver::RadialTetherStep"
        ]
       }
      ]
@@ -5116,15 +7052,36 @@
      "status": "broken",
      "off": [
       {
+       "feature": "Scoped acquisition range",
+       "missing": [
+        "pa::ClientRemoteCatchActorComponent::Slot33",
+        "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
+        "pa::GlobalVariableFloat::Instance_8A220E76",
+        "pa::GlobalVariableFloat::Instance_6DCE9B68"
+       ]
+      },
+      {
+       "feature": "Scoped pull speed",
+       "missing": [
+        "pa::GlobalVariableFloat::Instance_2B0F7180"
+       ]
+      },
+      {
        "feature": "Straight Pull",
        "missing": [
-        "Unclassified::Site4881"
+        "Unclassified::Site4881",
+        "AerialManeuver::AngularApply_Call",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
        "feature": "Instant Axiom",
        "missing": [
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "IndexedFadeState::AdvanceExternalFade_ReelClockStore",
+        "IndexedFadeState::AdvanceFade_PropellClockStore",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit"
        ]
       },
       {
@@ -5158,7 +7115,19 @@
         "FilteredRecordCollector::AddRecord",
         "Memory::GetAllocatorInstance",
         "Memory::Free",
-        "Memory::FreeClientHeap"
+        "Memory::FreeClientHeap",
+        "pa::ClientRemoteCatchActorComponent::Slot40",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit",
+        "ClientRemoteCatchActorComponent::CommitAnchor",
+        "ClientRemoteCatchActorComponent::ResetCatchState",
+        "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
+        "PhysicsQuery::HitRecordArray_Grow",
+        "pa::ClientRemoteCatchActorComponent::vftable",
+        "ClientRemoteCatchActorComponent::CatchRange0_Load",
+        "RemoteCatchFunctions::ClampA_DistanceLimit",
+        "RemoteCatchFunctions::ClampB_DistanceLimit",
+        "RemoteCatchFunctions::BuildCatchQuery_RangeLoad"
        ]
       },
       {
@@ -5171,7 +7140,9 @@
         "ClientCharacterControlActorComponent::ConditionExtend505",
         "ClientCharacterControlActorComponent::ConditionExtend505_DistanceModeBranch",
         "ClientRemoteCatchActorComponent::UpdateIndexedSlot",
-        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch"
+        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch",
+        "AerialManeuver::ComputeWaypointQuaternion",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
@@ -5179,7 +7150,8 @@
        "missing": [
         "AerialManeuver::PreStepCall",
         "pa::ClientRemoteCatchActorComponent::Slot40",
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "AerialManeuver::RadialTetherStep"
        ]
       }
      ]
@@ -5188,15 +7160,36 @@
      "status": "broken",
      "off": [
       {
+       "feature": "Scoped acquisition range",
+       "missing": [
+        "pa::ClientRemoteCatchActorComponent::Slot33",
+        "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
+        "pa::GlobalVariableFloat::Instance_8A220E76",
+        "pa::GlobalVariableFloat::Instance_6DCE9B68"
+       ]
+      },
+      {
+       "feature": "Scoped pull speed",
+       "missing": [
+        "pa::GlobalVariableFloat::Instance_2B0F7180"
+       ]
+      },
+      {
        "feature": "Straight Pull",
        "missing": [
-        "Unclassified::Site4881"
+        "Unclassified::Site4881",
+        "AerialManeuver::AngularApply_Call",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
        "feature": "Instant Axiom",
        "missing": [
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "IndexedFadeState::AdvanceExternalFade_ReelClockStore",
+        "IndexedFadeState::AdvanceFade_PropellClockStore",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit"
        ]
       },
       {
@@ -5230,7 +7223,19 @@
         "FilteredRecordCollector::AddRecord",
         "Memory::GetAllocatorInstance",
         "Memory::Free",
-        "Memory::FreeClientHeap"
+        "Memory::FreeClientHeap",
+        "pa::ClientRemoteCatchActorComponent::Slot40",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit",
+        "ClientRemoteCatchActorComponent::CommitAnchor",
+        "ClientRemoteCatchActorComponent::ResetCatchState",
+        "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
+        "PhysicsQuery::HitRecordArray_Grow",
+        "pa::ClientRemoteCatchActorComponent::vftable",
+        "ClientRemoteCatchActorComponent::CatchRange0_Load",
+        "RemoteCatchFunctions::ClampA_DistanceLimit",
+        "RemoteCatchFunctions::ClampB_DistanceLimit",
+        "RemoteCatchFunctions::BuildCatchQuery_RangeLoad"
        ]
       },
       {
@@ -5243,7 +7248,9 @@
         "ClientCharacterControlActorComponent::ConditionExtend505",
         "ClientCharacterControlActorComponent::ConditionExtend505_DistanceModeBranch",
         "ClientRemoteCatchActorComponent::UpdateIndexedSlot",
-        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch"
+        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch",
+        "AerialManeuver::ComputeWaypointQuaternion",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
@@ -5251,7 +7258,8 @@
        "missing": [
         "AerialManeuver::PreStepCall",
         "pa::ClientRemoteCatchActorComponent::Slot40",
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "AerialManeuver::RadialTetherStep"
        ]
       }
      ]
@@ -5260,15 +7268,36 @@
      "status": "broken",
      "off": [
       {
+       "feature": "Scoped acquisition range",
+       "missing": [
+        "pa::ClientRemoteCatchActorComponent::Slot33",
+        "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
+        "pa::GlobalVariableFloat::Instance_8A220E76",
+        "pa::GlobalVariableFloat::Instance_6DCE9B68"
+       ]
+      },
+      {
+       "feature": "Scoped pull speed",
+       "missing": [
+        "pa::GlobalVariableFloat::Instance_2B0F7180"
+       ]
+      },
+      {
        "feature": "Straight Pull",
        "missing": [
-        "Unclassified::Site4881"
+        "Unclassified::Site4881",
+        "AerialManeuver::AngularApply_Call",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
        "feature": "Instant Axiom",
        "missing": [
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "IndexedFadeState::AdvanceExternalFade_ReelClockStore",
+        "IndexedFadeState::AdvanceFade_PropellClockStore",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit"
        ]
       },
       {
@@ -5302,7 +7331,19 @@
         "FilteredRecordCollector::AddRecord",
         "Memory::GetAllocatorInstance",
         "Memory::Free",
-        "Memory::FreeClientHeap"
+        "Memory::FreeClientHeap",
+        "pa::ClientRemoteCatchActorComponent::Slot40",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit",
+        "ClientRemoteCatchActorComponent::CommitAnchor",
+        "ClientRemoteCatchActorComponent::ResetCatchState",
+        "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
+        "PhysicsQuery::HitRecordArray_Grow",
+        "pa::ClientRemoteCatchActorComponent::vftable",
+        "ClientRemoteCatchActorComponent::CatchRange0_Load",
+        "RemoteCatchFunctions::ClampA_DistanceLimit",
+        "RemoteCatchFunctions::ClampB_DistanceLimit",
+        "RemoteCatchFunctions::BuildCatchQuery_RangeLoad"
        ]
       },
       {
@@ -5315,7 +7356,9 @@
         "ClientCharacterControlActorComponent::ConditionExtend505",
         "ClientCharacterControlActorComponent::ConditionExtend505_DistanceModeBranch",
         "ClientRemoteCatchActorComponent::UpdateIndexedSlot",
-        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch"
+        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch",
+        "AerialManeuver::ComputeWaypointQuaternion",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
        ]
       },
       {
@@ -5323,18 +7366,139 @@
        "missing": [
         "AerialManeuver::PreStepCall",
         "pa::ClientRemoteCatchActorComponent::Slot40",
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "AerialManeuver::RadialTetherStep"
        ]
       }
      ]
     },
     "1.0.0.3663": {
-     "status": "ok",
-     "off": []
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Scoped acquisition range",
+       "missing": [
+        "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
+        "pa::GlobalVariableFloat::Instance_8A220E76",
+        "pa::GlobalVariableFloat::Instance_6DCE9B68"
+       ]
+      },
+      {
+       "feature": "Scoped pull speed",
+       "missing": [
+        "pa::GlobalVariableFloat::Instance_2B0F7180"
+       ]
+      },
+      {
+       "feature": "Straight Pull",
+       "missing": [
+        "AerialManeuver::AngularApply_Call",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
+       ]
+      },
+      {
+       "feature": "Instant Axiom",
+       "missing": [
+        "IndexedFadeState::AdvanceExternalFade_ReelClockStore",
+        "IndexedFadeState::AdvanceFade_PropellClockStore",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit"
+       ]
+      },
+      {
+       "feature": "Crosshair targeting and catch range",
+       "missing": [
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit",
+        "ClientRemoteCatchActorComponent::CommitAnchor",
+        "ClientRemoteCatchActorComponent::ResetCatchState",
+        "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
+        "PhysicsQuery::HitRecordArray_Grow",
+        "pa::ClientRemoteCatchActorComponent::vftable",
+        "ClientRemoteCatchActorComponent::CatchRange0_Load",
+        "RemoteCatchFunctions::ClampA_DistanceLimit",
+        "RemoteCatchFunctions::ClampB_DistanceLimit",
+        "RemoteCatchFunctions::BuildCatchQuery_RangeLoad"
+       ]
+      },
+      {
+       "feature": "Straight Pull obstacle correction",
+       "missing": [
+        "AerialManeuver::ComputeWaypointQuaternion",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
+       ]
+      },
+      {
+       "feature": "Stalled tether release",
+       "missing": [
+        "AerialManeuver::RadialTetherStep"
+       ]
+      }
+     ]
     },
     "1.0.0.3732": {
-     "status": "ok",
-     "off": []
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Scoped acquisition range",
+       "missing": [
+        "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
+        "pa::GlobalVariableFloat::Instance_8A220E76",
+        "pa::GlobalVariableFloat::Instance_6DCE9B68"
+       ]
+      },
+      {
+       "feature": "Scoped pull speed",
+       "missing": [
+        "pa::GlobalVariableFloat::Instance_2B0F7180"
+       ]
+      },
+      {
+       "feature": "Straight Pull",
+       "missing": [
+        "AerialManeuver::AngularApply_Call",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
+       ]
+      },
+      {
+       "feature": "Instant Axiom",
+       "missing": [
+        "IndexedFadeState::AdvanceExternalFade_ReelClockStore",
+        "IndexedFadeState::AdvanceFade_PropellClockStore",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit"
+       ]
+      },
+      {
+       "feature": "Crosshair targeting and catch range",
+       "missing": [
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit",
+        "ClientRemoteCatchActorComponent::CommitAnchor",
+        "ClientRemoteCatchActorComponent::ResetCatchState",
+        "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
+        "PhysicsQuery::HitRecordArray_Grow",
+        "pa::ClientRemoteCatchActorComponent::vftable",
+        "ClientRemoteCatchActorComponent::CatchRange0_Load",
+        "RemoteCatchFunctions::ClampA_DistanceLimit",
+        "RemoteCatchFunctions::ClampB_DistanceLimit",
+        "RemoteCatchFunctions::BuildCatchQuery_RangeLoad"
+       ]
+      },
+      {
+       "feature": "Straight Pull obstacle correction",
+       "missing": [
+        "AerialManeuver::ComputeWaypointQuaternion",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
+       ]
+      },
+      {
+       "feature": "Stalled tether release",
+       "missing": [
+        "AerialManeuver::RadialTetherStep"
+       ]
+      }
+     ]
     },
     "1.0.0.3840": {
      "status": "ok",

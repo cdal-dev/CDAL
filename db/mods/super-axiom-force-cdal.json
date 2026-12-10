@@ -3,11 +3,6 @@
   "author": "sreerajjay",
   "nexus": "https://www.nexusmods.com/crimsondesert/mods/2852",
   "discord": "566680005787254785",
-  "site_pack": true,
-  "pack": {
-    "sites": 23,
-    "signed": 23
-  },
   "features": [
     {
       "name": "Scoped acquisition range",
@@ -17,14 +12,19 @@
         "ClientRemoteCatchActorComponent::UpdateSpatialState_ThresholdCompare",
         "ClientRemoteCatchActorComponent::UpdateSpatialState_ConstantSelect",
         "RemoteCatchFunctions::EvaluatePositionAndState_StateConstant",
-        "ReadLockScope::Acquire"
+        "ReadLockScope::Acquire",
+        "pa::ClientRemoteCatchActorComponent::Slot33",
+        "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
+        "pa::GlobalVariableFloat::Instance_8A220E76",
+        "pa::GlobalVariableFloat::Instance_6DCE9B68"
       ]
     },
     {
       "name": "Scoped pull speed",
       "ids": [
         "ClientRemoteCatchActorComponent::EnterIndexedState5",
-        "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare"
+        "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare",
+        "pa::GlobalVariableFloat::Instance_2B0F7180"
       ]
     },
     {
@@ -32,7 +32,9 @@
       "ids": [
         "Unclassified::Site4881",
         "AerialManeuver::UpdateLoopCall",
-        "Unclassified::CallsAcquireFromSuperAxiomForce24_Read"
+        "Unclassified::CallsAcquireFromSuperAxiomForce24_Read",
+        "AerialManeuver::AngularApply_Call",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
       ]
     },
     {
@@ -46,7 +48,11 @@
         "IndexedFadeState::AdvanceExternalFade_RatioClamp",
         "IndexedFadeState::AdvanceFade_FadeAdd",
         "IndexedFadeState::AdvanceFade_FadeRead",
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "IndexedFadeState::AdvanceExternalFade_ReelClockStore",
+        "IndexedFadeState::AdvanceFade_PropellClockStore",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit"
       ]
     },
     {
@@ -85,7 +91,20 @@
         "FilteredRecordCollector::AddRecord",
         "Memory::GetAllocatorInstance",
         "Memory::Free",
-        "Memory::FreeClientHeap"
+        "Memory::FreeClientHeap",
+        "pa::ClientRemoteCatchActorComponent::Slot40",
+        "ReadLockScope::Acquire",
+        "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
+        "ClientRemoteCatchActorComponent::SurfaceCommit",
+        "ClientRemoteCatchActorComponent::CommitAnchor",
+        "ClientRemoteCatchActorComponent::ResetCatchState",
+        "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner",
+        "PhysicsQuery::HitRecordArray_Grow",
+        "pa::ClientRemoteCatchActorComponent::vftable",
+        "ClientRemoteCatchActorComponent::CatchRange0_Load",
+        "RemoteCatchFunctions::ClampA_DistanceLimit",
+        "RemoteCatchFunctions::ClampB_DistanceLimit",
+        "RemoteCatchFunctions::BuildCatchQuery_RangeLoad"
       ]
     },
     {
@@ -98,7 +117,9 @@
         "ClientCharacterControlActorComponent::ConditionExtend505",
         "ClientCharacterControlActorComponent::ConditionExtend505_DistanceModeBranch",
         "ClientRemoteCatchActorComponent::UpdateIndexedSlot",
-        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch"
+        "ClientRemoteCatchActorComponent::UpdateIndexedSlot_FlagBranch",
+        "AerialManeuver::ComputeWaypointQuaternion",
+        "ClientRemoteCatchActorComponent::NativePathFlag"
       ]
     },
     {
@@ -106,7 +127,8 @@
       "ids": [
         "AerialManeuver::PreStepCall",
         "pa::ClientRemoteCatchActorComponent::Slot40",
-        "pa::ClientRemoteCatchActorComponent::Slot43"
+        "pa::ClientRemoteCatchActorComponent::Slot43",
+        "AerialManeuver::RadialTetherStep"
       ]
     }
   ]
