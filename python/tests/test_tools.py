@@ -2311,6 +2311,35 @@ def test_enrolled_mod_needs_a_mod_update_when_its_ids_changed_meaning(tmp_path):
     assert "mod_update" not in st and "replaced_by" not in st["off"][0]
 
 
+def test_a_feature_listing_an_old_id_and_its_replacement_needs_either(tmp_path):
+    """A mod that looks up both the old ID and the one that took over from it (as Crimson FastLoad does for 39/6322)
+    works on the builds before the change and after it."""
+    from cdal_tools import mods
+    root = _enroll_db(tmp_path)
+    b2 = root / "builds" / "2.0.json"
+    doc = json.loads(b2.read_text(encoding="utf-8"))
+    doc["quarantined"] = {"5": "changed meaning on 2.0: Use Test::Missing (6)"}
+    doc["values"]["6"] = {"value": "0x1000", "status": "resolved"}
+    b2.write_text(json.dumps(doc))
+    assert cli.main(["--db", str(root), "enroll", "--name", "Both", "--author", "someone",
+                     "--feature", "Main=Test::Second,Test::Missing,Test::Direct", "--core", "Main"]) == 0
+    db = sourcedb.load(root)
+    assert sourcedb.replaced_pairs(db) == {"Test::Second": "Test::Missing"}
+    out = json.loads((tmp_path / "docs" / "reference" / "mods.json").read_text(encoding="utf-8"))
+    builds = {m["key"]: m for m in out["mods"]}["both"]["builds"]
+    assert builds["1.0"] == {"status": "ok", "off": []}  # 1.0 has Test::Second, not Test::Missing
+    assert builds["2.0"] == {"status": "ok", "off": []}  # 2.0 has Test::Missing, not Test::Second
+    # Without the pair, each build misses one of them.
+    m = mods.load(db)[0]
+    assert mods.status(m, db.builds[1].values.__contains__, db.by_name())["status"] == "broken"
+    # Neither has a value: both are missing.
+    del doc["values"]["6"]
+    b2.write_text(json.dumps(doc))
+    db = sourcedb.load(root)
+    st = mods.status(m, db.builds[1].values.__contains__, db.by_name(), pairs=sourcedb.replaced_pairs(db))
+    assert st["off"][0]["missing"] == ["Test::Second", "Test::Missing"]
+
+
 def test_site_pack_note_says_the_status_counts_only_cdal_ids():
     from cdal_tools import site_hub
     assert site_hub._site_pack_note({"site_pack": None}) == ""

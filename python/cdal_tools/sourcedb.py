@@ -773,6 +773,28 @@ def replacement(b: Build, s: Symbol, by_id: dict[int, Symbol]) -> Symbol | None:
     return out if out is not None and out.id in b.values else None
 
 
+def replaced_pairs(db: "SourceDB") -> dict[str, str]:
+    """{old name: new name} for every ID that changed meaning on some build and names the ID that took over from it
+    (that build's quarantine reason "... Use Name (id)", else the ID's description: successor). A mod that lists
+    both in one feature uses whichever the running build has (mods.status)."""
+    by_id = db.by_id()
+    out = {}
+    for s in db.symbols:
+        if s.retired:
+            continue
+        new = None
+        for b in db.builds:
+            if missing_reason(b, s.id) == "changed-meaning":
+                for name, num in _SUCCESSOR.findall(str(b.meta.get("quarantined", {}).get(str(s.id), ""))):
+                    t = by_id.get(int(num))
+                    if t is not None and t.name == name and not t.retired and t.id != s.id:
+                        new = t
+        new = new or successor(s, by_id)
+        if new is not None:
+            out[s.name] = new.name
+    return out
+
+
 def write_lock(db: SourceDB) -> dict:
     """Adds new ids to ids.lock.json and takes renames. Refuses a changed kind: ids never change meaning."""
     lock = dict(db.lock)

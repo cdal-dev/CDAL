@@ -387,16 +387,24 @@ def _id_available(name: str, is_script: bool, has_value, symbols: dict[str, Symb
     return False
 
 
-def status(mod: Mod, has_value, symbols: dict[str, Symbol], replaced=None) -> dict:
+def status(mod: Mod, has_value, symbols: dict[str, Symbol], replaced=None, pairs: dict[str, str] | None = None) -> dict:
     """The mod's status where `has_value(id)` says which IDs have a value. `replaced(name)`, when given, names the ID
     that took over from a missing one (the game changed what its code does; sourcedb.replacement), or None. An off
     feature then lists those as replaced_by {old: new}, and mod_update is True when every missing ID has one: the
-    feature comes back only once the mod's author switches to the new IDs, not with a CDAL data update."""
+    feature comes back only once the mod's author switches to the new IDs, not with a CDAL data update.
+    `pairs` ({old: new}, sourcedb.replaced_pairs): a feature that lists both an old ID and the ID that took over from
+    it uses whichever this build has, as a mod that looks up both does, so the one without a value isn't missing."""
     off = []
     core_off = False
     is_script = mod.script is not None
+    pairs = pairs or {}
+    back = {new: old for old, new in pairs.items()}
     for f in mod.features:
-        missing = [n for n in f.ids if not _id_available(n, is_script, has_value, symbols)]
+        avail = {n: _id_available(n, is_script, has_value, symbols) for n in f.ids}
+        listed = set(f.ids)
+        missing = [n for n in f.ids if not avail[n]
+                   and not ((p := pairs.get(n)) in listed and avail[p])
+                   and not ((o := back.get(n)) in listed and avail[o])]
         if missing:
             entry = {"feature": f.name, "missing": missing}
             new = {n: r for n in missing if replaced and (r := replaced(n))}
@@ -433,8 +441,11 @@ def replaced_on(db: SourceDB, b, symbols: dict[str, Symbol] | None = None):
 
 def build_statuses(db: SourceDB, mods: list[Mod]) -> dict[str, dict[str, dict]]:
     """{mod key: {build: status}} for every known build."""
+    from .sourcedb import replaced_pairs
+
     symbols = db.by_name()
-    return {m.key: {b.build: status(m, b.values.__contains__, symbols, replaced_on(db, b, symbols))
+    pairs = replaced_pairs(db)
+    return {m.key: {b.build: status(m, b.values.__contains__, symbols, replaced_on(db, b, symbols), pairs)
                     for b in _builds(db)} for m in mods}
 
 
@@ -479,7 +490,8 @@ def mods_json(db: SourceDB, mods: list[Mod]) -> str:
                    "more than half of them off); off lists each feature that is off and the IDs it misses, with replaced_by "
                    "naming the new ID for each missing one the game changed the meaning of (the mod must switch to "
                    "it). mod_update is true when every missing ID has one: those features come back only once the "
-                   "author updates the mod, not with a CDAL data update. Each build "
+                   "author updates the mod, not with a CDAL data update. A feature that lists both an old ID and the "
+                   "one that took over from it needs only one of them. Each build "
                    "has ids: found (live CDAL IDs with a value on it), total (the IDs that exist on it: the live ones without gone, "
                    "which a game update changed or removed, and held, kept off for BSX) and lost (IDs the build before "
                    "had a value for and this one doesn't), "
@@ -600,7 +612,10 @@ def report_lines(db: SourceDB, build: str, values) -> list[str]:
     if not mods:
         return []
     symbols = db.by_name()
-    sts = [(m, status(m, values.__contains__, symbols)) for m in mods]
+    from .sourcedb import replaced_pairs
+
+    pairs = replaced_pairs(db)
+    sts = [(m, status(m, values.__contains__, symbols, pairs=pairs)) for m in mods]
     c = counts(s for _, s in sts)
     out = ["### Enrolled mods", "",
            f"On {build}: {c['ok']} keep working, {c['partly']} partly (some features off), {c['broken']} broken. "
