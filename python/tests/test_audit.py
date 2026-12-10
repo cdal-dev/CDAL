@@ -302,14 +302,12 @@ def test_a_relaxed_finding_still_holds_a_bsx_checked_contract():
     assert bsx_events.checked_after_audit(db, {5: 0x200}, prev, res) == []
 
 
-def test_likeness_of_a_function_with_itself(tmp_path):
+def test_likeness_of_a_function_with_itself(fixture_exe):
     pytest.importorskip("capstone")
-    from cdal_tools import fixture, pe
+    from cdal_tools import pe
     from cdal_tools.request import _disassembler
 
-    path = tmp_path / "a.exe"
-    path.write_bytes(fixture.build_image())
-    view = audit._View(pe.load_image(path), _disassembler())
+    view = audit._View(pe.load_image(fixture_exe), _disassembler())
     start = view.funcs.begins[0]
     same = audit.likeness(view, start, view, start)
     assert same.exact and same.similar == 1.0 and same.size_ratio == 1.0 and same.strong()

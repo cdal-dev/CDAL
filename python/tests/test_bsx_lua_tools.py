@@ -5,11 +5,23 @@ from types import SimpleNamespace
 
 import pytest
 
-from cdal_tools import bsx_lua_tools as tools, cli
+from cdal_tools import bsx_lua_tools as tools, cli, sourcedb
 
 
 REPO = Path(__file__).resolve().parents[2]
 DB = REPO / "db"
+_REPO_DB: sourcedb.SourceDB | None = None
+
+
+def repo_db() -> sourcedb.SourceDB:
+    global _REPO_DB
+    if _REPO_DB is None:
+        _REPO_DB = sourcedb.load(DB)
+    return _REPO_DB
+
+
+def check_repo(folder: Path) -> dict:
+    return tools.check(folder, DB, db=repo_db())
 
 
 def write_script(folder, source='bsx.log("hello")', **extra):
@@ -32,7 +44,7 @@ def test_create_templates_pass_check_and_refuse_overwrite(tmp_path, monkeypatch,
     assert {p.name for p in folder.iterdir()} == {"script.json", "main.lua", "settings.ini", "data"}
     manifest = tools._load_manifest((folder / "script.json").read_bytes())
     assert manifest["name"] == "My Mod"
-    report = tools.check(folder, DB)
+    report = check_repo(folder)
     assert report["ok"] and not report["issues"], report["issues"]
     before = (folder / "main.lua").read_bytes()
     with pytest.raises(FileExistsError):
@@ -63,7 +75,7 @@ def test_manifest_rejected_with_fix(tmp_path, monkeypatch, data, expected):
     monkeypatch.setattr(tools.shutil, "which", lambda name: None)
     write_script(tmp_path / "test")
     (tmp_path / "test" / "script.json").write_bytes(data)
-    report = tools.check(tmp_path / "test", DB)
+    report = check_repo(tmp_path / "test")
     issue = next(i for i in report["issues"] if i["code"] == "manifest")
     assert expected in issue["message"]
     assert issue["fix"]
@@ -73,16 +85,16 @@ def test_manifest_rejected_with_fix(tmp_path, monkeypatch, data, expected):
 def test_manifest_limits_and_combined_tiers(tmp_path, monkeypatch):
     monkeypatch.setattr(tools.shutil, "which", lambda name: None)
     folder = write_script(tmp_path / "test", lua_api=3, changes=True, native=True)
-    assert tools.check(folder, DB)["ok"]
+    assert check_repo(folder)["ok"]
     doc = {"name": "x", "version": "1", "needs_plugins": [str(i) for i in range(129)]}
     (folder / "script.json").write_text(json.dumps(doc), encoding="utf-8")
-    assert "manifest" in codes(tools.check(folder, DB))
+    assert "manifest" in codes(check_repo(folder))
     doc = {"name": "a" * 257, "version": "1"}
     (folder / "script.json").write_text(json.dumps(doc), encoding="utf-8")
-    assert "manifest" in codes(tools.check(folder, DB))
+    assert "manifest" in codes(check_repo(folder))
     doc = {"name": "ä" * 129, "version": "1"}
     (folder / "script.json").write_text(json.dumps(doc), encoding="utf-8")
-    assert "manifest" in codes(tools.check(folder, DB))
+    assert "manifest" in codes(check_repo(folder))
 
 
 def test_api4_uses_satisfies_game_helpers_and_bus(tmp_path, monkeypatch):
@@ -94,19 +106,18 @@ def test_api4_uses_satisfies_game_helpers_and_bus(tmp_path, monkeypatch):
     )
     doc = {"name": "UsesOk", "version": "1", "lua_api": 4, "uses": ["snapshots", "positions", "bus"]}
     (folder / "script.json").write_text(json.dumps(doc), encoding="utf-8")
-    report = tools.check(folder, DB)
+    report = check_repo(folder)
     assert report["ok"], report["issues"]
     doc_old = {"name": "UsesOld", "version": "1", "lua_api": 3, "uses": ["positions"]}
     (folder / "script.json").write_text(json.dumps(doc_old), encoding="utf-8")
-    assert "manifest" in codes(tools.check(folder, DB))
+    assert "manifest" in codes(check_repo(folder))
 
 
 def test_catalog_missing_unknown_suggested_and_retired(tmp_path, monkeypatch):
     monkeypatch.setattr(tools.shutil, "which", lambda name: None)
-    from cdal_tools import sourcedb
-    retired = next(s.name for s in sourcedb.load(DB).symbols if s.retired)
+    retired = next(s.name for s in repo_db().symbols if s.retired)
     folder = write_script(tmp_path / "test", needs_ids=["WorldSystem::sInstanc", retired])
-    report = tools.check(folder, DB)
+    report = check_repo(folder)
     assert {"unknown_id", "retired_id"} <= set(codes(report))
     assert "WorldSystem::sInstance" in next(i["message"] for i in report["issues"] if i["code"] == "unknown_id")
     assert "database" in codes(tools.check(folder, tmp_path / "missing"))
@@ -128,7 +139,7 @@ mem.write_u32(1, 2)
 bsx.save.get("key")
 '''
     folder = write_script(tmp_path / "test", source, needs_ids=[])
-    report = tools.check(folder, DB)
+    report = check_repo(folder)
     messages = "\n".join(i["message"] for i in report["issues"])
     assert {"undeclared_id", "lua_api", "tier"} <= set(codes(report))
     assert "WorldSystem::sInstance" in messages and "Actor::Components" in messages
@@ -144,7 +155,7 @@ def test_each_game_helper_reports_its_declared_requirements(tmp_path, monkeypatc
     monkeypatch.setattr(tools.shutil, "which", lambda name: None)
     min_api, _, required = tools.HELPERS[helper]
     folder = write_script(tmp_path / "test", helper + "()", lua_api=max(3, min_api), changes=True, native=True)
-    report = tools.check(folder, DB)
+    report = check_repo(folder)
     missing = [i["message"].split(" needs ", 1)[1].split(", but", 1)[0]
                for i in report["issues"] if i["code"] == "undeclared_id"]
     assert set(missing) == set(required)
@@ -152,18 +163,17 @@ def test_each_game_helper_reports_its_declared_requirements(tmp_path, monkeypatc
     doc = json.loads((folder / "script.json").read_text(encoding="utf-8"))
     doc["needs_ids"] = list(dict.fromkeys(required))
     (folder / "script.json").write_text(json.dumps(doc), encoding="utf-8")
-    assert tools.check(folder, DB)["ok"]
+    assert check_repo(folder)["ok"]
 
 
 def test_direct_unknown_retired_and_computed_ids(tmp_path, monkeypatch):
     monkeypatch.setattr(tools.shutil, "which", lambda name: None)
-    from cdal_tools import sourcedb
-    retired = next(s.name for s in sourcedb.load(DB).symbols if s.retired)
+    retired = next(s.name for s in repo_db().symbols if s.retired)
     source = f'''cdal.address("WorldSystem::sInstanc")
 cdal.status("{retired}")
 cdal.address("WorldSystem::" .. suffix)
 '''
-    report = tools.check(write_script(tmp_path / "test", source), DB)
+    report = check_repo(write_script(tmp_path / "test", source))
     assert {"unknown_id", "retired_id", "dynamic_id"} <= set(codes(report))
     issue = next(i for i in report["issues"] if i["code"] == "unknown_id")
     assert "WorldSystem::sInstance" in issue["message"]
@@ -173,15 +183,15 @@ cdal.address("WorldSystem::" .. suffix)
 def test_tiers_are_independent_and_pack_rule_is_not_an_id(tmp_path, monkeypatch):
     monkeypatch.setattr(tools.shutil, "which", lambda name: None)
     folder = write_script(tmp_path / "test", 'pack:rule("local-site", {})\ngame.stats.add(0, 1)', lua_api=3, native=True)
-    report = tools.check(folder, DB)
+    report = check_repo(folder)
     assert not any("local-site" in i["message"] for i in report["issues"])
     assert any(i["code"] == "tier" and "changes" in i["message"] for i in report["issues"])
     folder = write_script(tmp_path / "test2", 'ffi.cast("void*", 0)', lua_api=3, changes=True)
-    assert any(i["code"] == "tier" and "native" in i["message"] for i in tools.check(folder, DB)["issues"])
+    assert any(i["code"] == "tier" and "native" in i["message"] for i in check_repo(folder)["issues"])
     folder = write_script(tmp_path / "test3", 'local sites = cdal.pack("x.cdal")\nsites:rule("site", {})', lua_api=3)
-    assert any(i["code"] == "tier" and "native" in i["message"] for i in tools.check(folder, DB)["issues"])
+    assert any(i["code"] == "tier" and "native" in i["message"] for i in check_repo(folder)["issues"])
     folder = write_script(tmp_path / "test4", 'board:rule("piece", {})', lua_api=3)
-    assert tools.check(folder, DB)["ok"]
+    assert check_repo(folder)["ok"]
 
 
 def test_checking_helper_availability_does_not_require_ids_or_approval(tmp_path, monkeypatch):
@@ -189,9 +199,9 @@ def test_checking_helper_availability_does_not_require_ids_or_approval(tmp_path,
     source = '''if game.stats and game.stats.add then bsx.log("available") end
 if game.request and game.request.equip then bsx.log("available") end
 '''
-    assert tools.check(write_script(tmp_path / "test", source, lua_api=3), DB)["ok"]
+    assert check_repo(write_script(tmp_path / "test", source, lua_api=3))["ok"]
     source += '\npcall(game.request.equip, 1, 2, 3)\n'
-    report = tools.check(write_script(tmp_path / "test2", source, lua_api=3), DB)
+    report = check_repo(write_script(tmp_path / "test2", source, lua_api=3))
     assert "tier" in codes(report) and "undeclared_id" in codes(report)
 
 
@@ -204,7 +214,7 @@ cdal.address(computed_id)
 '''
     folder = write_script(tmp_path / "test", source, lua_api=3)
     (folder / "settings.ini").write_text("[Keys]\nChord = ctrl + f6\n", encoding="utf-8")
-    report = tools.check(folder, DB)
+    report = check_repo(folder)
     assert report["ok"]  # Conflicts and computed names are warnings, not load errors.
     assert codes(report).count("hotkey_clash") == 2
     assert "dynamic_id" in codes(report)
@@ -216,7 +226,7 @@ def test_hotkey_reassignment_is_not_mistaken_for_old_literal(tmp_path, monkeypat
 chord = compute_chord()
 bsx.hotkey(chord, function() end)
 '''
-    report = tools.check(write_script(tmp_path / "test", source), DB)
+    report = check_repo(write_script(tmp_path / "test", source))
     assert "dynamic_hotkey" in codes(report)
     assert "hotkey_clash" not in codes(report)
 
@@ -225,7 +235,7 @@ bsx.hotkey(chord, function() end)
                                     'bsx.log({1, 2)', 'repeat\nbsx.log("x")\nend', 'local x ='])
 def test_fallback_catches_incomplete_lua(tmp_path, monkeypatch, source):
     monkeypatch.setattr(tools.shutil, "which", lambda name: None)
-    report = tools.check(write_script(tmp_path / "test", source), DB)
+    report = check_repo(write_script(tmp_path / "test", source))
     assert "syntax" in codes(report)
     assert "partial" in report["syntax"]
 
@@ -240,7 +250,7 @@ for i = 1, 2 do
     else do bsx.log("done") end end
 end
 '''
-    assert tools.check(write_script(tmp_path / "test", source), DB)["ok"]
+    assert check_repo(write_script(tmp_path / "test", source))["ok"]
 
 
 def test_luac_is_invoked_in_parse_only_mode(tmp_path, monkeypatch):
@@ -251,7 +261,7 @@ def test_luac_is_invoked_in_parse_only_mode(tmp_path, monkeypatch):
         return SimpleNamespace(returncode=1, stdout="", stderr="bad syntax at line 1")
     monkeypatch.setattr(tools.subprocess, "run", run)
     folder = write_script(tmp_path / "test", "local x =")
-    report = tools.check(folder, DB)
+    report = check_repo(folder)
     assert "syntax" in codes(report) and report["syntax"] == "luac -p"
     assert calls[0][0] == ["luac", "-p", str(folder / "main.lua")]
     assert not calls[0][1].get("shell", False)
@@ -271,10 +281,10 @@ def test_cli_json_db_placement_and_exit_code(tmp_path, monkeypatch, capsys):
 
 def test_missing_files_and_invalid_folder_name(tmp_path, monkeypatch):
     monkeypatch.setattr(tools.shutil, "which", lambda name: None)
-    assert "folder" in codes(tools.check(tmp_path / "no-such-folder", DB))
+    assert "folder" in codes(check_repo(tmp_path / "no-such-folder"))
     folder = write_script(tmp_path / "test")
     (folder / "main.lua").unlink()
-    assert "source" in codes(tools.check(folder, DB))
+    assert "source" in codes(check_repo(folder))
     with pytest.raises(ValueError):
         tools.create(tmp_path / "CON", "hello", None)
 
@@ -293,7 +303,7 @@ def test_reserved_hotkeys_come_from_the_guide_table(tmp_path):
 
 def test_local_string_id_counts_as_literal(tmp_path):
     folder = write_script(tmp_path / "local_id", 'local SITE = "Nope::Missing"\ncdal.rule(SITE, {set = {{"eax", "set", 1}}})', lua_api=3, native=True)
-    report = tools.check(folder, DB)
+    report = check_repo(folder)
     assert "unknown_id" in codes(report) and "dynamic_id" not in codes(report)
 
 
@@ -301,7 +311,7 @@ def test_string_dump_is_reported_and_patterns_are_not(tmp_path, monkeypatch):
     monkeypatch.setattr(tools.shutil, "which", lambda name: None)
     source = ('local a = string.dump(f)\nlocal b = obj:dump()\nlocal c = string.find("x", "x", 1, true)\n'
               'local d = string.match("x", "x")\nlocal e = ("y"):gsub("y", "z")\n')
-    report = tools.check(write_script(tmp_path / "s", source), DB)
+    report = check_repo(write_script(tmp_path / "s", source))
     found = [(i["severity"], i["location"]) for i in report["issues"] if i["code"] == "string_function"]
     assert found == [("error", "main.lua:1"), ("warning", "main.lua:2")]
     assert not report["ok"]
@@ -310,10 +320,10 @@ def test_string_dump_is_reported_and_patterns_are_not(tmp_path, monkeypatch):
 def test_api3_events_need_lua_api_3(tmp_path, monkeypatch):
     monkeypatch.setattr(tools.shutil, "which", lambda name: None)
     source = "\n".join(f"bsx.on('{name}', function(e) end)" for name in sorted(tools._API3_EVENTS))
-    report = tools.check(write_script(tmp_path / "old", source + "\nbsx.on('hit', function(e) end)", lua_api=2), DB)
+    report = check_repo(write_script(tmp_path / "old", source + "\nbsx.on('hit', function(e) end)", lua_api=2))
     flagged = {i["message"].split()[0] for i in report["issues"] if i["code"] == "lua_api"}
     assert flagged == set(tools._API3_EVENTS)
-    report = tools.check(write_script(tmp_path / "new", source, lua_api=3), DB)
+    report = check_repo(write_script(tmp_path / "new", source, lua_api=3))
     assert "lua_api" not in codes(report)
 
 
@@ -333,7 +343,7 @@ def test_fix_ids_adds_every_id_the_helpers_need(tmp_path, monkeypatch, capsys):
     source = 'bsx.on("save_loaded", function() local p = game.player() bsx.log(game.stats(p)) end)\n' \
              'bsx.log(cdal.value("Actor::Key"))\n'
     folder = write_script(tmp_path / "test", source, lua_api=2, author="Me", needs_ids=["Actor::Components"])
-    report = tools.check(folder, DB)
+    report = check_repo(folder)
     assert not report["ok"] and "undeclared_id" in codes(report)
     args = SimpleNamespace(folder=str(folder), db=str(DB), json=False, fix_ids=True)
     assert tools.command_check(args) == 0
@@ -343,7 +353,7 @@ def test_fix_ids_adds_every_id_the_helpers_need(tmp_path, monkeypatch, capsys):
     assert set(tools.PLAYER + tools.STATS + ("Actor::Key",)) == set(manifest["needs_ids"])
     assert len(manifest["needs_ids"]) == len(set(manifest["needs_ids"]))
     assert "Added" in capsys.readouterr().out
-    assert tools.check(folder, DB)["ok"]
+    assert check_repo(folder)["ok"]
     assert tools.command_check(args) == 0  # nothing left to add
 
 
@@ -355,7 +365,7 @@ def test_require_needs_a_module_file_and_ffi_needs_native(tmp_path, monkeypatch)
     (folder / "util.lua").write_text("return {}\n", encoding="utf-8")
     (folder / "lib").mkdir()
     (folder / "lib" / "shapes.lua").write_text("return {}\n", encoding="utf-8")
-    report = tools.check(folder, DB)
+    report = check_repo(folder)
     found = {(i["code"], i["location"]) for i in report["issues"]}
     assert found == {("module_missing", "main.lua:3"), ("tier", "main.lua:4"), ("module_name", "main.lua:5")}
     assert tools.require_path("lib.util") == "lib/util.lua" and tools.require_path("a.b.c.d") is None
@@ -380,7 +390,7 @@ def test_api9_helpers_and_examples_pass_check(tmp_path, monkeypatch):
         lua_api=8,
         changes=False,
     )
-    rep_old = tools.check(old, DB)
+    rep_old = check_repo(old)
     assert not rep_old["ok"]
     assert {"lua_api", "tier"} <= set(codes(rep_old))
 
@@ -392,7 +402,7 @@ def test_api9_helpers_and_examples_pass_check(tmp_path, monkeypatch):
         "havok_physics_ragdoll_blood",
         "zero_code_blood_physics_pack",
     ):
-        rep = tools.check(REPO / "bsx" / "lua" / "examples" / name, DB)
+        rep = check_repo(REPO / "bsx" / "lua" / "examples" / name)
         assert rep["ok"], f"{name}: {rep['issues']}"
 
 
@@ -414,7 +424,7 @@ end)
 ''',
         lua_api=7,
     )
-    rep_bad = tools.check(bad, DB)
+    rep_bad = check_repo(bad)
     assert rep_bad["ok"]  # static pitfall checks are warnings, not load errors
     bad_codes = codes(rep_bad)
     assert bad_codes.count("i18n_load_in_callback") == 2
@@ -436,13 +446,13 @@ end)
 ''',
         lua_api=7,
     )
-    rep_clean = tools.check(clean, DB)
+    rep_clean = check_repo(clean)
     assert rep_clean["ok"]
     assert "i18n_load_in_callback" not in codes(rep_clean)
     assert "heavy_call_in_frame" not in codes(rep_clean)
 
     for folder_name in ("photo_studio_pose", "fastload_qol", "dps_meter"):
-        rep = tools.check(REPO / "bsx" / "lua" / "cookbook" / folder_name, DB)
+        rep = check_repo(REPO / "bsx" / "lua" / "cookbook" / folder_name)
         assert rep["ok"], f"{folder_name}: {rep['issues']}"
         assert "i18n_load_in_callback" not in codes(rep), f"{folder_name}: {rep['issues']}"
         assert "heavy_call_in_frame" not in codes(rep), f"{folder_name}: {rep['issues']}"

@@ -107,7 +107,7 @@ def test_no_hooked_skips_matches_behind_a_hook_jump():
     assert resolve_signature(img, tokens, [], allow_hooked=False).error == "pattern not found"
 
 
-def test_resolve_writes_match_metadata(tmp_path):
+def test_resolve_writes_match_metadata(tmp_path, fixture_exe):
     root = tmp_path / "db"
     (root / "symbols").mkdir(parents=True)
     (root / "builds").mkdir()
@@ -116,10 +116,8 @@ def test_resolve_writes_match_metadata(tmp_path):
             for eid, name, kind, pat, ops, idx, _ in fixture.SYMBOLS]
     (root / "symbols" / "test.json").write_text(json.dumps({"symbols": syms}))
     assert cli.main(["--db", str(root), "lock"]) == 0
-    img = tmp_path / "fixture.exe"
-    img.write_bytes(fixture.build_image())
     meta = tmp_path / "meta.json"
-    cli.main(["--db", str(root), "resolve", str(img), "--no-hooked", "--match-meta", str(meta)])
+    cli.main(["--db", str(root), "resolve", str(fixture_exe), "--no-hooked", "--match-meta", str(meta)])
     doc = json.loads(meta.read_text(encoding="utf-8"))
     assert doc["hooked_search"] is False
     good = {s[0]: s[6] for s in fixture.SYMBOLS if s[6] is not None}
@@ -257,11 +255,9 @@ def test_what_counts_as_a_guarded_signature(pattern, ops, guarded):
     assert audit._guarded(sourcedb.Signature(pattern, ops)) is guarded
 
 
-def test_signature_checks_without_match_metadata_and_a_missing_numpy_block(tmp_path, monkeypatch):
+def test_signature_checks_without_match_metadata_and_a_missing_numpy_block(fixture_exe, monkeypatch):
     pytest.importorskip("capstone")
-    ref, new = tmp_path / "ref.exe", tmp_path / "new.exe"
-    ref.write_bytes(fixture.build_image())
-    new.write_bytes(fixture.build_image())
+    ref = new = fixture_exe
     img = pe.load_image(new)
     db = sourcedb.SourceDB(None, [], [], {})
     prev = _B({})

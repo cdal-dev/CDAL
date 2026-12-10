@@ -157,7 +157,7 @@ def _tmp_db(tmp_path: Path) -> Path:
     return root
 
 
-def test_source_db_pipeline(tmp_path):
+def test_source_db_pipeline(tmp_path, fixture_exe):
     root = _tmp_db(tmp_path)
     db = sourcedb.load(root)
     assert any("ids.lock.json" in e for e in sourcedb.validate(db))
@@ -165,8 +165,7 @@ def test_source_db_pipeline(tmp_path):
     assert cli.main(["--db", str(root), "validate"]) == 0
     assert cli.main(["--db", str(root), "next-id"]) == 0
 
-    img = tmp_path / "fixture.exe"
-    img.write_bytes(fixture.build_image())
+    img = fixture_exe
     assert cli.main(["--db", str(root), "resolve", str(img), "--build", "fixture-1.0", "--strict"]) == 1
     doc = json.loads((root / "builds" / "fixture-1.0.json").read_text())
     expected = {str(s[0]): s[6] for s in fixture.SYMBOLS if s[6] is not None}
@@ -243,11 +242,10 @@ def test_binfmt_rejects_entries_outside_the_signature_table():
         binfmt.read(bytes(data))
 
 
-def test_validate_rejects_addresses_outside_the_image(tmp_path):
+def test_validate_rejects_addresses_outside_the_image(tmp_path, fixture_exe):
     root = _tmp_db(tmp_path)
     cli.main(["--db", str(root), "lock"])
-    img = tmp_path / "fixture.exe"
-    img.write_bytes(fixture.build_image())
+    img = fixture_exe
     cli.main(["--db", str(root), "resolve", str(img), "--build", "fixture-1.0"])
     path = root / "builds" / "fixture-1.0.json"
     doc = json.loads(path.read_text())
@@ -425,10 +423,9 @@ def test_rtti_names():
     assert rtti.decorate("std::vector<int>") == [] and rtti.decorate("a::::b") == []
 
 
-def test_rtti_command(tmp_path, capsys):
+def test_rtti_command(tmp_path, fixture_exe, capsys):
     root = _tmp_db(tmp_path)
-    img = tmp_path / "fixture.exe"
-    img.write_bytes(fixture.build_image())
+    img = fixture_exe
     assert cli.main(["--db", str(root), "rtti", str(img)]) == 0
     out = capsys.readouterr()
     assert out.out.splitlines() == ["0x00002668    1  .?AVLocal@?1??run@test@@YAXXZ@", "0x00002548    2  test::Base",
@@ -446,11 +443,10 @@ def test_rtti_command(tmp_path, capsys):
     assert "skipped .?AVLocal@?1??run@test@@YAXXZ@: no plain name" in out.err
 
 
-def test_resolve_report_and_lookup(tmp_path, capsys):
+def test_resolve_report_and_lookup(tmp_path, fixture_exe, capsys):
     root = _tmp_db(tmp_path)
     cli.main(["--db", str(root), "lock"])
-    img = tmp_path / "fixture.exe"
-    img.write_bytes(fixture.build_image())
+    img = fixture_exe
     assert cli.main(["--db", str(root), "lookup", str(img)]) == 3
     # An older build that had a value for the id that fails on the fixture, and a different address for another.
     expected = {s[0]: s[6] for s in fixture.SYMBOLS if s[6] is not None}
@@ -478,7 +474,7 @@ def test_resolve_report_and_lookup(tmp_path, capsys):
     assert json.loads(b.read_text())["source"] == "dumped in game, checked by hand"
 
 
-def test_resolve_counts_an_id_without_signatures_as_lost(tmp_path):
+def test_resolve_counts_an_id_without_signatures_as_lost(tmp_path, fixture_exe):
     root = _tmp_db(tmp_path)
     doc = json.loads((root / "symbols" / "test.json").read_text())
     doc["symbols"].append({"id": 70, "name": "Test::NoSignatures", "kind": "function"})
@@ -487,8 +483,7 @@ def test_resolve_counts_an_id_without_signatures_as_lost(tmp_path):
     old = {"build": "0.9", "pe_timestamp": "0x00000001", "size_of_image": "0x1000",
            "values": {"70": {"value": "0x234", "status": "verified"}}}
     (root / "builds" / "0.9.json").write_text(json.dumps(old))
-    img, summary = tmp_path / "fixture.exe", tmp_path / "summary.json"
-    img.write_bytes(fixture.build_image())
+    img, summary = fixture_exe, tmp_path / "summary.json"
     cli.main(["--db", str(root), "resolve", str(img), "--build", "1.0", "--json-summary", str(summary)])
     s = json.loads(summary.read_text())
     assert s["lost"] == 1, s
@@ -544,11 +539,10 @@ def test_request_skips_the_protector_rewriting_itself():
     assert skipped["protector"] == 2
 
 
-def test_request_end_to_end(tmp_path, capsys):
+def test_request_end_to_end(tmp_path, fixture_exe, capsys):
     root = _tmp_db(tmp_path)
     cli.main(["--db", str(root), "lock"])
-    img = tmp_path / "fixture.exe"
-    img.write_bytes(fixture.build_image())
+    img = fixture_exe
     cli.main(["--db", str(root), "resolve", str(img), "--build", "fixture-1.0"])
     mod = tmp_path / "MyMod.asi"
     mod.write_bytes(b"MZ\0\0" + b"40 53 48 83 EC 20 8B D9\0" + b"8B 81 A8 01 00 00 48 8B F1\0" + b"DE AD BE EF 11 22\0")
@@ -598,11 +592,10 @@ def test_request_end_to_end(tmp_path, capsys):
     assert build.values[added["Test::Caller"].id].value == 0x1200
 
 
-def test_request_accepts_utf8_bom_json(tmp_path):
+def test_request_accepts_utf8_bom_json(tmp_path, fixture_exe):
     root = _tmp_db(tmp_path)
     cli.main(["--db", str(root), "lock"])
-    img = tmp_path / "fixture.exe"
-    img.write_bytes(fixture.build_image())
+    img = fixture_exe
     cli.main(["--db", str(root), "resolve", str(img), "--build", "fixture-1.0"])
     mod = tmp_path / "MyMod.asi"
     mod.write_bytes(b"MZ\0\0")
@@ -642,13 +635,12 @@ def test_request_ids_ps1_writes_descriptions_without_bom():
     assert "New-Object Text.UTF8Encoding $false" in ps
 
 
-def test_request_vtable_slot_hooks(tmp_path):
+def test_request_vtable_slot_hooks(tmp_path, pack_images):
     """A mod that hooks by swapping a vtable slot: the collector records the slot and the function it held."""
     pytest.importorskip("capstone")
     from cdal_tools import request
     root = _tmp_db(tmp_path)
-    img = tmp_path / "pack.exe"
-    img.write_bytes(fixture.build_pack_image(False))
+    img = pack_images[0]
     f = {k: v[0] for k, v in fixture.PACK_FUNCTIONS.items()}
     mod = tmp_path / "Loadouts.asi"
     mod.write_bytes(b"MZ\0\0")
@@ -685,19 +677,21 @@ def test_request_vtable_slot_hooks(tmp_path):
 
 # --- Site packs ---------------------------------------------------------------------------------------
 
-def _pack(tmp_path, spec=None):
+def _pack(tmp_path, spec=None, images=None):
     root = tmp_path / "test-pack"
     root.mkdir(exist_ok=True)
     (root / "pack.json").write_text(json.dumps(spec or fixture.pack_spec()))
+    if images is not None:
+        return root, images[0], images[1]
     ref, new = tmp_path / "ref.exe", tmp_path / "new.exe"
     ref.write_bytes(fixture.build_pack_image(False))
     new.write_bytes(fixture.build_pack_image(True))
     return root, ref, new
 
 
-def test_pack_sign_resolve_compile(tmp_path, capsys):
+def test_pack_sign_resolve_compile(tmp_path, pack_images, capsys):
     pytest.importorskip("capstone")
-    root, ref, new = _pack(tmp_path)
+    root, ref, new = _pack(tmp_path, images=pack_images)
     assert cli.main(["pack", "sign", str(root / "pack.json"), "--image", str(ref)]) == 0
     db = sourcedb.load(root / "db")
     assert sourcedb.validate(db) == []
@@ -746,10 +740,10 @@ def test_pack_sign_resolve_compile(tmp_path, capsys):
         assert r.ok == (e.name != "Pack::Gone")
 
 
-def test_pack_ids_are_stable(tmp_path):
+def test_pack_ids_are_stable(tmp_path, pack_images):
     pytest.importorskip("capstone")
     spec = fixture.pack_spec()
-    root, ref, _ = _pack(tmp_path, spec)
+    root, ref, _ = _pack(tmp_path, spec, images=pack_images)
     assert cli.main(["pack", "sign", str(root / "pack.json"), "--image", str(ref)]) == 0
     first = {s.name: s.id for s in sourcedb.load(root / "db").symbols}
     # Drop a site and add one: the others keep their ids, the dropped one is retired, the new one is next.
@@ -767,7 +761,7 @@ def test_pack_ids_are_stable(tmp_path):
     assert cli.main(["pack", "sign", str(root / "pack.json"), "--image", str(ref)]) == 1
 
 
-def test_pack_sign_refuses_bad_sites(tmp_path, capsys):
+def test_pack_sign_refuses_bad_sites(tmp_path, pack_images, capsys):
     pytest.importorskip("capstone")
     spec = fixture.pack_spec()
     spec["sites"] += [
@@ -775,7 +769,7 @@ def test_pack_sign_refuses_bad_sites(tmp_path, capsys):
         {"name": "Bad::WrongRef", "rva": "0x2040", "kind": "data", "ref": "0x1200"},
         {"name": "Bad::NoRtti", "rva": "0x2100", "kind": "vtable"},
     ]
-    root, ref, new = _pack(tmp_path, spec)
+    root, ref, new = _pack(tmp_path, spec, images=pack_images)
     assert cli.main(["pack", "sign", str(root / "pack.json"), "--image", str(ref)]) == 1
     out = capsys.readouterr().out
     assert "FAIL  Bad::NotAFunction: \"verify\": \"body\" needs" in out
@@ -791,7 +785,7 @@ def test_pack_sign_refuses_bad_sites(tmp_path, capsys):
         assert cli.main(["pack", "sign", str(root / "pack.json"), "--image", str(ref)]) == 1
 
 
-def test_pack_sign_refuses_constants(tmp_path, capsys):
+def test_pack_sign_refuses_constants(tmp_path, pack_images, capsys):
     """Numbers from a mod's headers (keys, flags) that a pack extractor took for addresses."""
     pytest.importorskip("capstone")
     d = fixture.PACK_FUNCTIONS["Direct"][0]
@@ -802,7 +796,7 @@ def test_pack_sign_refuses_constants(tmp_path, capsys):
         {"name": "Const::Mid", "rva": hex(d + 4), "kind": "code"},         # inside sub rsp, 20h of Direct
         {"name": "Const::Kept", "rva": "0x007FFF00", "kind": "code", "literal": True},
     ]
-    root, ref, new = _pack(tmp_path, spec)
+    root, ref, new = _pack(tmp_path, spec, images=pack_images)
     assert cli.main(["pack", "sign", str(root / "pack.json"), "--image", str(ref)]) == 1
     out = capsys.readouterr().out
     assert "(1 literals left out)" in out and "Kept" not in out.replace("literals left out", "")
@@ -818,7 +812,7 @@ def test_pack_sign_refuses_constants(tmp_path, capsys):
         assert '"literal" is true or left out' in capsys.readouterr().err
 
 
-def test_pack_sign_leaf_functions_and_hints(tmp_path, capsys):
+def test_pack_sign_leaf_functions_and_hints(tmp_path, pack_images, capsys):
     pytest.importorskip("capstone")
     pytest.importorskip("numpy")
     f = {k: v[0] for k, v in fixture.PACK_FUNCTIONS.items()}
@@ -833,7 +827,7 @@ def test_pack_sign_leaf_functions_and_hints(tmp_path, capsys):
         # A field that only bytes inside another instruction (Decoy's immediate) seem to read: no signature.
         {"name": "Hint::sGlobal_decoy", "rva": hex(fixture.PACK_GLOBAL[0] + 5), "kind": "data"},
     ]
-    root, ref, new = _pack(tmp_path, spec)
+    root, ref, new = _pack(tmp_path, spec, images=pack_images)
     assert cli.main(["pack", "sign", str(root / "pack.json"), "--image", str(ref)]) == 1
     out = capsys.readouterr().out
     assert "Looked for the code that uses" in out
@@ -854,13 +848,13 @@ def test_pack_sign_leaf_functions_and_hints(tmp_path, capsys):
     assert values[sym["Leaf::Leaf1_shl"].id].value == moved["Leaf1"] + 3
 
 
-def test_pack_base_field(tmp_path, capsys):
+def test_pack_base_field(tmp_path, pack_images, capsys):
     pytest.importorskip("capstone")
     pytest.importorskip("numpy")
     g = fixture.PACK_GLOBAL
     spec = fixture.pack_spec()
     spec["sites"].append({"name": "Pack::sGlobal_field", "rva": hex(g[0] + 8), "kind": "data", "base": hex(g[0])})
-    root, ref, new = _pack(tmp_path, spec)
+    root, ref, new = _pack(tmp_path, spec, images=pack_images)
     assert cli.main(["pack", "sign", str(root / "pack.json"), "--image", str(ref)]) == 0
     sym = sourcedb.load(root / "db").by_name()["Pack::sGlobal_field"]
     assert sym.signatures[0].ops[-1] == "add 0x8"
@@ -877,7 +871,7 @@ def test_pack_base_field(tmp_path, capsys):
         assert '"base" is for a data site without "ref"' in capsys.readouterr().err
 
 
-def test_pack_vtable_slot(tmp_path, capsys):
+def test_pack_vtable_slot(tmp_path, pack_images, capsys):
     pytest.importorskip("capstone")
     pytest.importorskip("numpy")
     f = {k: v for k, v in fixture.PACK_FUNCTIONS.items()}
@@ -897,7 +891,7 @@ def test_pack_vtable_slot(tmp_path, capsys):
         {"name": "Virt::Leaf2", "rva": hex(f["Leaf2"][0]), "kind": "function", "verify": "body",
          "vtable": "Virt::vftable", "slot": 2},
     ]
-    root, ref, new = _pack(tmp_path, spec)
+    root, ref, new = _pack(tmp_path, spec, images=pack_images)
     assert cli.main(["pack", "sign", str(root / "pack.json"), "--image", str(ref)]) == 0
     by = sourcedb.load(root / "db").by_name()
     sym = by["Virt::Virt2"]
@@ -938,7 +932,7 @@ def test_pack_vtable_slot(tmp_path, capsys):
         assert '"vtable"' in capsys.readouterr().err
 
 
-def test_pack_pointer_tables(tmp_path, capsys):
+def test_pack_pointer_tables(tmp_path, pack_images, capsys):
     """Code that only a vtable or a table of callbacks leads to signs without any extra fields."""
     pytest.importorskip("capstone")
     pytest.importorskip("numpy")
@@ -950,7 +944,7 @@ def test_pack_pointer_tables(tmp_path, capsys):
         {"name": "Auto::Cb2", "rva": hex(f["Cb2"][0]), "kind": "function", "verify": "body"},
         {"name": "Auto::Cb1_ret", "rva": hex(f["Cb1"][0] + 4), "kind": "code"},
     ]
-    root, ref, new = _pack(tmp_path, spec)
+    root, ref, new = _pack(tmp_path, spec, images=pack_images)
     assert cli.main(["pack", "sign", str(root / "pack.json"), "--image", str(ref)]) == 0
     assert "tables of pointers" in capsys.readouterr().out
     by = sourcedb.load(root / "db").by_name()
@@ -1051,14 +1045,14 @@ def test_pack_body_covers_every_part_of_a_function(tmp_path, capsys):
     assert sid in pack.resolve(root / "db", pe.load_image(new)).changed
 
 
-def test_pack_through_the_function(tmp_path, capsys):
+def test_pack_through_the_function(tmp_path, pack_images, capsys):
     """A global that only repeated (inlined) code reads: found through the function around one read."""
     pytest.importorskip("capstone")
     pytest.importorskip("numpy")
     g = fixture.PACK_INLINED
     spec = fixture.pack_spec()
     spec["sites"].append({"name": "Inl::sValue", "rva": hex(g[0]), "kind": "data"})
-    root, ref, new = _pack(tmp_path, spec)
+    root, ref, new = _pack(tmp_path, spec, images=pack_images)
     assert cli.main(["pack", "sign", str(root / "pack.json"), "--image", str(ref)]) == 0
     sig = sourcedb.load(root / "db").by_name()["Inl::sValue"].signatures[0]
     assert sig.ops[-3:] == ["add 0x51", "expect 8B 05 ?? ?? ?? ??", "rip 2 6"]
@@ -1074,9 +1068,9 @@ def test_pack_through_the_function(tmp_path, capsys):
     assert not r.ok and r.error == "expect: the bytes there differ"
 
 
-def test_pack_fixture_matches_sign(tmp_path):
+def test_pack_fixture_matches_sign(tmp_path, pack_images):
     pytest.importorskip("capstone")
-    root, ref, _ = _pack(tmp_path)
+    root, ref, _ = _pack(tmp_path, images=pack_images)
     assert cli.main(["pack", "sign", str(root / "pack.json"), "--image", str(ref)]) == 0
     signed = {s.id: (s.name, s.kind, s.signatures[0].pattern, s.signatures[0].ops) for s in
               sourcedb.load(root / "db").symbols}
@@ -1098,10 +1092,10 @@ def test_pack_fixture_files(tmp_path):
     assert [p.name for p in (tmp_path / "scan").iterdir()] == ["test-pack-signatures.cdal"]
 
 
-def test_pack_sites_in_one_function_each_check_their_own_reference(tmp_path):
+def test_pack_sites_in_one_function_each_check_their_own_reference(tmp_path, pack_images):
     pytest.importorskip("capstone")
     from cdal_tools import pack
-    root, ref, new = _pack(tmp_path)
+    root, ref, new = _pack(tmp_path, images=pack_images)
     assert cli.main(["pack", "sign", str(root / "pack.json"), "--image", str(ref)]) == 0
     db = root / "db"
     ids = {s.name: s.id for s in sourcedb.load(db).symbols}
@@ -1117,9 +1111,9 @@ def test_pack_sites_in_one_function_each_check_their_own_reference(tmp_path):
     assert ids["Pack::Dup1"] in res.verified and ids["Pack::Dup1_add"] in res.changed
 
 
-def test_pack_resolve_never_takes_another_builds_name(tmp_path, capsys):
+def test_pack_resolve_never_takes_another_builds_name(tmp_path, pack_images, capsys):
     pytest.importorskip("capstone")
-    root, ref, new = _pack(tmp_path)
+    root, ref, new = _pack(tmp_path, images=pack_images)
     assert cli.main(["pack", "sign", str(root / "pack.json"), "--image", str(ref)]) == 0
     ref_build = (root / "db" / "builds" / "fixture-1.0.json").read_text()
     capsys.readouterr()
@@ -1128,9 +1122,9 @@ def test_pack_resolve_never_takes_another_builds_name(tmp_path, capsys):
     assert (root / "db" / "builds" / "fixture-1.0.json").read_text() == ref_build
 
 
-def test_pack_update(tmp_path, capsys):
+def test_pack_update(tmp_path, pack_images, capsys):
     pytest.importorskip("capstone")
-    root, ref, new = _pack(tmp_path)
+    root, ref, new = _pack(tmp_path, images=pack_images)
     assert cli.main(["pack", "update", str(root), "--image", str(new)]) == 2  # nothing signed yet
     assert "run this once on its reference build fixture-1.0" in capsys.readouterr().err
     assert cli.main(["pack", "update", str(root), "--image", str(ref)]) == 0
@@ -1143,9 +1137,9 @@ def test_pack_update(tmp_path, capsys):
     assert "namespace cdal::packs::test_pack {" in hpp and "inline constexpr std::uint32_t Changed_call = 4;" in hpp
 
 
-def test_pack_rebase(tmp_path, capsys):
+def test_pack_rebase(tmp_path, pack_images, capsys):
     pytest.importorskip("capstone")
-    root, ref, new = _pack(tmp_path)
+    root, ref, new = _pack(tmp_path, images=pack_images)
     assert cli.main(["pack", "update", str(root), "--image", str(ref)]) == 0
     ids = {s.name: s.id for s in sourcedb.load(root / "db").symbols}
     assert cli.main(["pack", "update", str(root), "--image", str(new), "--build", "fixture-2.0", "--rebase"]) == 1
@@ -1679,12 +1673,11 @@ def test_nexus_index_save_survives_a_held_index(tmp_path, monkeypatch, capsys):
     assert not tmp.exists() and set(nexus.Library.open(lib.root).mods) == {"1", "2"}
 
 
-def test_nexus_library(tmp_path, capsys):
+def test_nexus_library(tmp_path, fixture_exe, capsys):
     from cdal_tools import nexus
     root = _tmp_db(tmp_path)
     cli.main(["--db", str(root), "lock"])
-    img = tmp_path / "fixture.exe"
-    img.write_bytes(fixture.build_image())
+    img = fixture_exe
     cli.main(["--db", str(root), "resolve", str(img), "--build", "fixture-1.0"])
     db = sourcedb.load(root)
     fake = _FakeNexus(_mod_zip())
@@ -2385,13 +2378,13 @@ def test_mods_json_counts_ids_per_build(tmp_path):
     assert any("reason must be one of" in e for e in sourcedb.validate(sourcedb.load(root)))
 
 
-def test_enroll_pack_coverage(tmp_path, capsys):
+def test_enroll_pack_coverage(tmp_path, pack_images, capsys):
     """--pack adds the site pack's numbers, and docs/reference/mods.md shows the share kept after an update."""
     pytest.importorskip("capstone")
     root = _enroll_db(tmp_path)
     spec = fixture.pack_spec()
     spec["sites"].append({"name": "Hint::Padding", "rva": "0x1E00", "kind": "code"})  # gets no pattern
-    pack_root, ref, _ = _pack(tmp_path, spec)
+    pack_root, ref, _ = _pack(tmp_path, spec, images=pack_images)
     assert cli.main(["--db", str(root), "enroll", "--name", "Packed", "--author", "a", "--feature",
                      "Main=Test::Direct", "--pack", str(pack_root)]) == 1
     assert "not signed yet" in capsys.readouterr().err
@@ -2491,13 +2484,11 @@ def test_enroll_names_features_by_their_cdal_feature_declaration(tmp_path, capsy
     assert [(f["name"], f["ids"]) for f in doc["features"]] == [("Fast travel", ["Test::Direct"]), ("HUD", ["Test::Second"])]
 
 
-def test_resolve_report_lists_enrolled_mods(tmp_path):
+def test_resolve_report_lists_enrolled_mods(tmp_path, fixture_exe):
     root = _enroll_db(tmp_path)
     cli.main(["--db", str(root), "enroll", "--name", "Uses Missing", "--author", "a", "--feature", "F=Test::Missing"])
-    img = tmp_path / "fixture.exe"
-    img.write_bytes(fixture.build_image())
     report = tmp_path / "report.md"
-    assert cli.main(["--db", str(root), "resolve", str(img), "--build", "3.0", "--report", str(report)]) == 0
+    assert cli.main(["--db", str(root), "resolve", str(fixture_exe), "--build", "3.0", "--report", str(report)]) == 0
     text = report.read_text(encoding="utf-8")
     assert "### Enrolled mods" in text and "On 3.0: 0 keep working, 0 partly (some features off), 1 broken." in text
     assert "- ❌ Uses Missing: F (no value for `Test::Missing`)" in text
@@ -2525,12 +2516,10 @@ def test_nexus_a_locked_folder_does_not_stop_the_run(tmp_path, monkeypatch):
     monkeypatch.setattr(shutil, "rmtree", lambda *a, **k: (_ for _ in ()).throw(PermissionError(5, "denied")))
     assert not nexus._remove_folder(folder, sleep=lambda s: None) and folder.exists()
 
-def test_suggest_repairs_broken_ids(tmp_path, capsys):
+def test_suggest_repairs_broken_ids(tmp_path, pack_images, capsys):
     pytest.importorskip("capstone")
-    old_img, new_img = fixture.build_pack_image(False), fixture.build_pack_image(True)
-    ref, new = tmp_path / "ref.exe", tmp_path / "new.exe"
-    ref.write_bytes(old_img)
-    new.write_bytes(new_img)
+    old_img = fixture.build_pack_image(False)
+    ref, new = pack_images
 
     def hexs(b):
         return " ".join(f"{x:02X}" for x in b)
@@ -2963,7 +2952,7 @@ def test_audit_security_flags():
     assert audit.security_flags(pe.map_image(fixture.build_image()))["CET"] is None
 
 
-def test_resolve_refuses_values_in_the_wrong_kind_of_place(tmp_path, capsys):
+def test_resolve_refuses_values_in_the_wrong_kind_of_place(tmp_path, fixture_exe, capsys):
     db = _tmp_db(tmp_path)
     extra = {"symbols": [
         # The bytes of Test::sGlobal's loader: a data ID that resolves to them lands in code.
@@ -2974,8 +2963,7 @@ def test_resolve_refuses_values_in_the_wrong_kind_of_place(tmp_path, capsys):
     ]}
     (db / "symbols" / "extra.json").write_text(json.dumps(extra))
     cli.main(["--db", str(db), "lock"])
-    img = tmp_path / "fixture.exe"
-    img.write_bytes(fixture.build_image())
+    img = fixture_exe
     assert cli.main(["--db", str(db), "resolve", str(img), "--build", "fixture-1.0"]) == 0
     out = capsys.readouterr().out
     assert "0x1100 a data ID that lands in code, inside the function at 0x1100" in out
@@ -2984,12 +2972,11 @@ def test_resolve_refuses_values_in_the_wrong_kind_of_place(tmp_path, capsys):
     assert "20" not in values and "21" not in values
 
 
-def test_nexus_inventory_kinds_popularity_and_top(tmp_path):
+def test_nexus_inventory_kinds_popularity_and_top(tmp_path, fixture_exe):
     from cdal_tools import nexus
     root = _tmp_db(tmp_path)
     cli.main(["--db", str(root), "lock"])
-    img = tmp_path / "fixture.exe"
-    img.write_bytes(fixture.build_image())
+    img = fixture_exe
     cli.main(["--db", str(root), "resolve", str(img), "--build", "fixture-1.0"])
     db = sourcedb.load(root)
     lib = nexus.Library.open(tmp_path / "lib")
@@ -3661,7 +3648,7 @@ def test_compat_lost_patterns_say_which_broken_patterns_cdal_has_ids_for(tmp_pat
     assert exported()["lost_patterns"] == {"build": "2.0", "unknown": 4, "patterns": []}
 
 
-def test_resolve_records_the_exe_hash_size_and_game_version(tmp_path):
+def test_resolve_records_the_exe_hash_size_and_game_version(tmp_path, fixture_exe):
     """--exe (or an IMAGE ending in .exe) records the exe's SHA-256, size and <game>/meta/0.paver's game version for
     the Game builds tab; a hand-set game version stays, and an exe of another build records nothing."""
     import hashlib
@@ -3680,9 +3667,7 @@ def test_resolve_records_the_exe_hash_size_and_game_version(tmp_path):
     assert doc["game_version"] == "2.05.01" and doc["game_version_from"] == "game files"
     b = root / "builds" / "1.0.json"
     b.write_text(json.dumps({**doc, "game_version": "2.05.01 and 2.05.02", "game_version_from": "hand"}))
-    dump = tmp_path / "dump.bin"
-    dump.write_bytes(fixture.build_image())
-    assert cli.main(["--db", str(root), "resolve", str(dump), "--build", "1.0", "--exe", str(exe)]) == 0
+    assert cli.main(["--db", str(root), "resolve", str(fixture_exe), "--build", "1.0", "--exe", str(exe)]) == 0
     assert json.loads(b.read_text())["game_version"] == "2.05.01 and 2.05.02"
 
 

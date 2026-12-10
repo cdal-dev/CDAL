@@ -607,3 +607,22 @@ def test_pr_identities_and_rewrite_patch_authors_produce_publishable_commits(rep
         "Alice Dev <4242+alice@users.noreply.github.com>",
         "Alice Dev <4242+alice@users.noreply.github.com>",
     ]
+
+
+def test_base_deduplicates_redundant_exclude_lists(repos, monkeypatch):
+    work, clean = repos
+    publish.start(work, str(clean), source="main", log=quiet)
+    commit(work, "Plain file", {"a.txt": "1\n"})
+    real = publish._Git.run
+    read_trees = 0
+
+    def counting_run(self, *args, **kw):
+        nonlocal read_trees
+        if args and args[0] == "read-tree":
+            read_trees += 1
+        return real(self, *args, **kw)
+
+    monkeypatch.setattr(publish._Git, "run", counting_run)
+    res = publish.sync(work, str(clean), source="main", log=quiet)
+    assert len(res.copied) == 1
+    assert read_trees == 0

@@ -272,20 +272,19 @@ def test_resolve_drops_held_bsx_ids_that_now_have_values(tmp_path):
     assert "bsx_held" not in json.loads(path.read_text())
 
 
-def test_resolve_keeps_held_bsx_ids_held_unless_released(tmp_path):
+def test_resolve_keeps_held_bsx_ids_held_unless_released(tmp_path, fixture_exe):
     root = tmp_path / "db"
     (root / "symbols").mkdir(parents=True)
     (root / "builds").mkdir()
     (root / "symbols/test.json").write_text(json.dumps({"symbols": [{
         "id": 34, "name": "ClientEquipment::Equip", "kind": "function",
         "signatures": [{"pattern": "40 53 48 83 EC 20 8B D9", "ops": []}]}]}))
-    (tmp_path / "held.exe").write_bytes(fixture.build_image())
     build_file = root / "builds/held.json"
     build_file.write_text(json.dumps({
         "build": "held", "pe_timestamp": hex(fixture.TIMESTAMP), "size_of_image": hex(fixture.SIZE_OF_IMAGE),
         "bsx_held": [34], "values": {}}))
     assert cli.main(["--db", str(root), "lock"]) == 0
-    resolve = ["--db", str(root), "resolve", str(tmp_path / "held.exe"), "--build", "held"]
+    resolve = ["--db", str(root), "resolve", str(fixture_exe), "--build", "held"]
     assert cli.main(resolve) == 0
     doc = json.loads(build_file.read_text())
     assert doc["bsx_held"] == [34] and "34" not in doc["values"]

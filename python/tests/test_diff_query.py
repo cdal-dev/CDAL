@@ -13,11 +13,8 @@ pytest.importorskip("numpy")
 
 
 @pytest.fixture(scope="module")
-def session(tmp_path_factory):
-    d = tmp_path_factory.mktemp("dq")
-    (d / "old.exe").write_bytes(fixture.build_pack_image(False))
-    (d / "new.exe").write_bytes(fixture.build_pack_image(True))
-    return diff_query.Session(pe.load_image(d / "old.exe"), pe.load_image(d / "new.exe"), "1.0.0.1", "1.0.0.2")
+def session(pack_images):
+    return diff_query.Session(pe.load_image(pack_images[0]), pe.load_image(pack_images[1]), "1.0.0.1", "1.0.0.2")
 
 
 def ask(s, **req):

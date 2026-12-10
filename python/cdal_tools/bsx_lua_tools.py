@@ -915,7 +915,7 @@ def require_path(name: str) -> str | None:
     return path + ".lua"
 
 
-def check(folder: Path, db_path: Path) -> dict:
+def check(folder: Path, db_path: Path, *, db: sourcedb.SourceDB | None = None) -> dict:
     issues: list[dict] = []
     reserved = reserved_hotkeys()
     syntax = "not checked"
@@ -931,10 +931,10 @@ def check(folder: Path, db_path: Path) -> dict:
         _add(issues, "error", "manifest", f"script.json: {e}", _manifest_fix(str(e)))
         manifest = None
     try:
-        db = sourcedb.load(db_path)
-        if not db.symbols:
+        loaded = db if db is not None else sourcedb.load(db_path)
+        if not loaded.symbols:
             raise ValueError("no symbols found")
-        catalog = db.by_name()
+        catalog = loaded.by_name()
     except (OSError, ValueError, KeyError, TypeError) as e:
         _add(issues, "error", "database", f"Cannot read the ID catalog in {db_path}: {e}", "Give --db the CDAL source database folder containing symbols/.")
         catalog = {}

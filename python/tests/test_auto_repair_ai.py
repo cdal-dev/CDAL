@@ -224,7 +224,7 @@ def sh(cwd, *args):
 
 
 @pytest.fixture
-def repo(tmp_path, monkeypatch):
+def repo(tmp_path, monkeypatch, pack_images):
     pytest.importorskip("capstone")
     pytest.importorskip("numpy")
     remote = tmp_path / "remote.git"
@@ -263,10 +263,7 @@ def repo(tmp_path, monkeypatch):
     sh(work, "add", "-A")
     sh(work, "commit", "--quiet", "-m", "start")
     sh(work, "push", "--quiet", "origin", "main")
-    images = tmp_path / "images"
-    images.mkdir()
-    (images / "old.exe").write_bytes(fixture.build_pack_image(False))
-    (images / "new.exe").write_bytes(fixture.build_pack_image(True))
+    old_image, new_image = pack_images
     (tmp_path / "claude.py").write_text(FAKE)
     truth = {str(s[0]): (hex(s[7]) if s[7] is not None else None) for s in fixture.PACK_SYMBOLS}
     monkeypatch.setenv("FAKE_TRUTH", json.dumps(truth))
@@ -279,7 +276,7 @@ def repo(tmp_path, monkeypatch):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(ar, "CHECKS", [("tests", ["-c", GUARD], ".")])
     monkeypatch.setattr(ar, "native_resolver", lambda repo: None)
-    return {"work": work, "remote": remote, "images": images, "tmp": tmp_path}
+    return {"work": work, "remote": remote, "old_image": old_image, "new_image": new_image, "tmp": tmp_path}
 
 
 # Stands in for gen/validate/pytest: fails like test_signature_guards.py would on a flagged signature.
@@ -290,9 +287,8 @@ GUARD = ("import pathlib, sys; t = ''.join(p.read_text() for p in pathlib.Path('
 def run(repo, mode, *extra):
     import os
     os.environ["FAKE_MODE"] = mode
-    i = repo["images"]
-    return ar.main(["--build", NEW, "--repo", str(repo["work"]), "--new-image", str(i / "new.exe"),
-                    "--previous-image", str(i / "old.exe"), "--claude-bin", str(repo["tmp"] / "claude.py"),
+    return ar.main(["--build", NEW, "--repo", str(repo["work"]), "--new-image", str(repo["new_image"]),
+                    "--previous-image", str(repo["old_image"]), "--claude-bin", str(repo["tmp"] / "claude.py"),
                     "--max-tier", "2", *extra])
 
 

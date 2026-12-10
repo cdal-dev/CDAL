@@ -164,6 +164,16 @@ def test_prototype_generation_and_no_runtime_abi_change(db_root, tmp_path, capsy
     assert (inc / "ids.hpp").read_bytes() == old_header
 
 
+@pytest.fixture(scope="module")
+def repo_db():
+    return sourcedb.load(Path(__file__).resolve().parents[2] / "db")
+
+
+@pytest.fixture(scope="module")
+def repo_catalog_symbols(repo_db):
+    return {s["id"]: s for s in json.loads(catalog.catalog_json(repo_db))["ids"]}
+
+
 @pytest.mark.parametrize("symbol_id,slot,name,kind", [
     (10, 2, "time", "u64"),
     (10, 4, "source_actor", "ptr"),
@@ -179,30 +189,25 @@ def test_prototype_generation_and_no_runtime_abi_change(db_root, tmp_path, capsy
     (293, 3, "flat_delta", "ptr"),
     (294, 3, "rate_delta", "i64"),
 ])
-def test_reviewed_contract_survives_catalog_generation(symbol_id, slot, name, kind):
+def test_reviewed_contract_survives_catalog_generation(repo_catalog_symbols, symbol_id, slot, name, kind):
     """Guard reviewed ABI distinctions; tests do not replace binary verification."""
-    db = sourcedb.load(Path(__file__).resolve().parents[2] / "db")
-    symbols = {s["id"]: s for s in json.loads(catalog.catalog_json(db))["ids"]}
-    p = symbols[symbol_id]["prototype"]
+    p = repo_catalog_symbols[symbol_id]["prototype"]
     assert p["arguments"][slot] == {"name": name, "type": kind}
     assert p["checked_builds"] == ["1.0.0." + n for n in ("2976", "3392", "3424", "3446", "3460")]
 
 
-def test_reviewed_clock_small_result_and_incompatible_contracts():
-    db = sourcedb.load(Path(__file__).resolve().parents[2] / "db")
-    symbols = {s["id"]: s for s in json.loads(catalog.catalog_json(db))["ids"]}
-    clock = symbols[250]["prototype"]
+def test_reviewed_clock_small_result_and_incompatible_contracts(repo_catalog_symbols):
+    clock = repo_catalog_symbols[250]["prototype"]
     assert (clock["arguments"], clock["stack_argument_count"], clock["return_type"], clock["return_register"]) == ([], 0, "i64", "RAX")
-    slot = symbols[282]["prototype"]
+    slot = repo_catalog_symbols[282]["prototype"]
     assert (slot["return_type"], slot["return_register"]) == ("u16", "EAX")
     for symbol_id in (78, 216, 218, 224, 225, 247, 290):
-        assert "prototype" not in symbols[symbol_id]
+        assert "prototype" not in repo_catalog_symbols[symbol_id]
 
 
-def test_client_equipment_equip_reserves_sixth_stack_slot():
+def test_client_equipment_equip_reserves_sixth_stack_slot(repo_db):
     """PF-039: ClientEquipment::Equip (ID 34) reserves the sixth stack slot (entry RSP+0x30)."""
-    db = sourcedb.load(Path(__file__).resolve().parents[2] / "db")
-    p = db.by_id()[34].prototype
+    p = repo_db.by_id()[34].prototype
     assert p is not None
     assert p["stack_argument_count"] == 2
     assert len(p["arguments"]) == 6

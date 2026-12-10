@@ -6,6 +6,7 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 - Retired generated third-party per-mod pages under `docs/reference/compat/` and removed stale compat links and unlisted-ID listings from `docs/reference/mods.md` and `docs/reference/mods.json` (while retaining `db/compat/` for `docs/reference/credits.md` and Patch Day Tier 1 priority).
 - Updated `catalog.write()` (`python/cdal_tools/catalog.py`) to skip rewriting unchanged generated files so `cdal resolve`, `cdal enroll`, and `patch-day` only write and log changed outputs.
+- Sped up CI tooling tests by deduplicating tree lookups in `publish._base()` and `publish.sha_for()`, adding an optional preloaded `db` argument to `bsx_lua_tools.check()`, sharing read-only synthetic PE test fixtures, running `pytest` in parallel with `pytest-xdist`, and skipping `ci.yml` on draft pull requests in the private repository until marked ready for review.
 
 ## 0.8.3
 

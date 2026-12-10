@@ -30,9 +30,8 @@ def _rwx_fixture(tmp_path):
     return path
 
 
-def test_workers_give_the_same_results_in_the_same_order(tmp_path):
-    path = tmp_path / "fixture.exe"
-    path.write_bytes(fixture.build_image())
+def test_workers_give_the_same_results_in_the_same_order(fixture_exe):
+    path = fixture_exe
     img = pe.load_image(path)
     one = list(scan.resolve_symbols(img, path, _jobs(), workers=1))
     many = list(scan.resolve_symbols(img, path, _jobs(), workers=2, min_parallel=0))
@@ -45,11 +44,9 @@ def test_workers_give_the_same_results_in_the_same_order(tmp_path):
 
 
 @pytest.mark.parametrize("rwx", [False, True])
-def test_the_byte_and_rtti_indexes_give_the_scans_results(tmp_path, rwx):
+def test_the_byte_and_rtti_indexes_give_the_scans_results(tmp_path, fixture_exe, rwx):
     pytest.importorskip("numpy")
-    path = _rwx_fixture(tmp_path) if rwx else tmp_path / "fixture.exe"
-    if not rwx:
-        path.write_bytes(fixture.build_image())
+    path = _rwx_fixture(tmp_path) if rwx else fixture_exe
     img = pe.load_image(path)
     jobs = _jobs() + [(9001, [("rtti .?AVFixture@test@@", [], None)]), (9002, [("rtti .?AVNoClass@test@@", [], None)])]
     plain = list(scan.resolve_symbols(img, path, jobs, workers=1))  # fewer than 64 jobs: no index
@@ -205,11 +202,10 @@ def test_finding_the_native_resolver(tmp_path, monkeypatch):
     assert native.python_only()
 
 
-def test_a_failing_native_resolver_falls_back_to_python(tmp_path, monkeypatch):
+def test_a_failing_native_resolver_falls_back_to_python(tmp_path, fixture_exe, monkeypatch):
     root = tmp_path / "db"
     fixture.write_source_db(root)
-    img_path = tmp_path / "fixture.exe"
-    img_path.write_bytes(fixture.build_image())
+    img_path = fixture_exe
     bad = tmp_path / "cdal-resolve.exe"
     bad.write_bytes(b"not a program")
     out = tmp_path / "meta.json"
@@ -219,14 +215,13 @@ def test_a_failing_native_resolver_falls_back_to_python(tmp_path, monkeypatch):
     assert meta["4"]["values"] == {"0": "0x1300"} and meta["101"]["matched"] == [0, 1]
 
 
-def test_suggest_frees_its_indexes_when_it_fails(tmp_path, monkeypatch):
+def test_suggest_frees_its_indexes_when_it_fails(tmp_path, fixture_exe, monkeypatch):
     pytest.importorskip("numpy")
     from cdal_tools import suggest
 
     root = tmp_path / "db"
     fixture.write_source_db(root)
-    ref = tmp_path / "fixture.exe"
-    ref.write_bytes(fixture.build_image())
+    ref = fixture_exe
     img = pe.load_image(ref)
     (root / "builds" / "fixture-1.0.json").write_text(json.dumps(
         {"build": "fixture-1.0", "pe_timestamp": f"0x{img.timestamp:X}", "size_of_image": f"0x{img.size_of_image:X}",

@@ -35,7 +35,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterator
 
 # Paths left out of the copy, relative to the repository root ("folder/" or a file). Empty: copy everything.
 # Only the maintainer's own automation: what runs on his PCs or in the work repository's Actions, plus private
@@ -407,33 +407,76 @@ def public_changelog(text: str, *, min_version: tuple[int, int, int] | None = PU
     return result
 
 
+def _candidate_trees(git: _Git, rev: str, lists: list[tuple[tuple[str, ...], bool, bool]]) -> Iterator[str]:
+    """Yield each distinct tree `rev` produces across `(exclude, notes, pre_public)` tuples in order."""
+    all_paths = {p.rstrip("/") for ex, _, _ in lists for p in ex if p.rstrip("/")}
+    check_cl = any(not notes for _, notes, _ in lists)
+    specs = sorted(all_paths | ({CHANGELOG} if check_cl else set()))
+    present: dict[str, str] = {}
+    if specs:
+        raw_ls = git.run("ls-tree", "-r", "-z", rev, "--", *specs)
+        for entry in raw_ls.split("\0"):
+            if not entry:
+                continue
+            meta, path = entry.split("\t", 1)
+            present[path] = meta.split()[2]
+
+    orig_cl: str | None = None
+    stripped_cl: str | None = None
+    pub_cl: str | None = None
+    if check_cl and CHANGELOG in present:
+        orig_cl = git.run("cat-file", "blob", present[CHANGELOG])
+        stripped_cl = strip_maintainer_notes(orig_cl)
+        pub_cl = public_changelog(orig_cl)
+
+    seen: set[tuple[frozenset[str], str | None]] = set()
+    raw_tree: str | None = None
+    tmp_dir: tempfile.TemporaryDirectory[str] | None = None
+    blob_cache: dict[str, str] = {}
+    try:
+        for ex, notes, pre_public in lists:
+            ex_clean = [p.rstrip("/") for p in ex if p.rstrip("/")]
+            eff_ex = sorted({p for p in ex_clean if any(f == p or f.startswith(p + "/") for f in present)})
+            removed = frozenset(f for f in present if any(f == p or f.startswith(p + "/") for p in eff_ex))
+            if notes or orig_cl is None:
+                cl_text = None
+            else:
+                cand = stripped_cl if pre_public else pub_cl
+                cl_text = cand if cand != orig_cl else None
+            key = (removed, cl_text)
+            if key in seen:
+                continue
+            seen.add(key)
+            if not removed and cl_text is None:
+                if raw_tree is None:
+                    raw_tree = git.run("rev-parse", f"{rev}^{{tree}}").strip()
+                yield raw_tree
+                continue
+            if tmp_dir is None:
+                tmp_dir = tempfile.TemporaryDirectory()
+            index_path = Path(tmp_dir.name) / "index"
+            index_path.unlink(missing_ok=True)
+            env = {"GIT_INDEX_FILE": str(index_path)}
+            git.run("read-tree", rev, env=env)
+            if eff_ex:
+                git.run("rm", "--cached", "-r", "-q", "-f", "--ignore-unmatch", "--", *eff_ex, env=env)
+            if cl_text is not None:
+                if cl_text not in blob_cache:
+                    src = Path(tmp_dir.name) / "changelog"
+                    src.write_bytes(cl_text.encode("utf-8"))
+                    blob_cache[cl_text] = git.run("hash-object", "-w", "--", str(src)).strip()
+                git.run("update-index", "--cacheinfo", f"100644,{blob_cache[cl_text]},{CHANGELOG}", env=env)
+            yield git.run("write-tree", env=env).strip()
+    finally:
+        if tmp_dir is not None:
+            tmp_dir.cleanup()
+
+
 def public_tree(git: _Git, commit: str, exclude: tuple[str, ...] = EXCLUDE, notes: bool = False,
                 pre_public: bool = False) -> str:
     """The tree a work commit has in the clean repository: its own tree, minus the excluded paths, and with
     CHANGELOG.md's maintainer notes (and pre-public sections unless `pre_public`) left out unless `notes`."""
-    old = None
-    if not notes:
-        ls = git.run("ls-tree", commit, "--", CHANGELOG).split()
-        if ls:
-            old = ls[2]
-            text = git.run("cat-file", "blob", old)
-            new_text = strip_maintainer_notes(text) if pre_public else public_changelog(text)
-            if new_text == text:
-                old = None
-    if not exclude and old is None:
-        return git.run("rev-parse", f"{commit}^{{tree}}").strip()
-    with tempfile.TemporaryDirectory() as tmp:
-        env = {"GIT_INDEX_FILE": str(Path(tmp) / "index")}
-        git.run("read-tree", commit, env=env)
-        if exclude:
-            git.run("rm", "--cached", "-r", "-q", "-f", "--ignore-unmatch", "--", *[p.rstrip("/") for p in exclude],
-                    env=env)
-        if old is not None:
-            src = Path(tmp) / "changelog"
-            src.write_bytes(new_text.encode("utf-8"))
-            blob = git.run("hash-object", "-w", "--", str(src)).strip()
-            git.run("update-index", "--cacheinfo", f"100644,{blob},{CHANGELOG}", env=env)
-        return git.run("write-tree", env=env).strip()
+    return next(_candidate_trees(git, commit, [(exclude, notes, pre_public)]))
 
 
 def _meta(git: _Git, commit: str) -> tuple[str, str, str, str]:
@@ -564,7 +607,7 @@ def _base(git: _Git, source: str, head: str, exclude: tuple[str, ...],
     revs = git.run("rev-list", "--first-parent", f"--max-count={WALK_LIMIT}", source).split()
     lists = _lists(exclude, before)
     for rev in revs:
-        if any(public_tree(git, rev, ex, notes, pre_public) == want for ex, notes, pre_public in lists):
+        if any(tree == want for tree in _candidate_trees(git, rev, lists)):
             return rev
     raise PublishError(
         "The clean repository's newest commit holds files that no commit on main has. Someone pushed there "
@@ -694,7 +737,7 @@ def sha_for(repo: Path, to: str, rev: str, *, exclude: tuple[str, ...] = EXCLUDE
     head = _remote_head(git, url)
     if not head:
         raise PublishError("The clean repository has no commits yet.")
-    wants = {public_tree(git, rev, ex, notes, pre_public) for ex, notes, pre_public in _lists(exclude, before)}
+    wants = set(_candidate_trees(git, rev, _lists(exclude, before)))
     for line in git.run("log", "--first-parent", f"--max-count={WALK_LIMIT}", "--format=%H %T", head).splitlines():
         sha, tree = line.split()
         if tree in wants:
