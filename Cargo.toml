@@ -9,7 +9,7 @@ members = [
 # The Command Center has its own workspace in command-center/ (see the note in command-center/Cargo.toml).
 
 [workspace.package]
-version = "0.8.3"
+version = "0.9.0"
 edition = "2021"
 rust-version = "1.85"
 license-file = "LICENSE"

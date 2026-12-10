@@ -9,7 +9,7 @@
 
 namespace {
 const bsx_plugin_info info{sizeof(bsx_plugin_info), BSX_API_VERSION,
-    "BSX.Lua", "0.6.0", "Ratty123", nullptr, 0, nullptr, nullptr, 0, 2};
+    "BSX.Lua", "0.7.0", "Ratty123", nullptr, 0, nullptr, nullptr, 0, 2};
 bsx::lua::Host* host = nullptr;
 bsx_interface g_plugin_api{};
 bool g_plugin_api_ready = false;

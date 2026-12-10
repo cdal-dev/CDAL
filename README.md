@@ -4,7 +4,7 @@ CDAL gives Crimson Desert mods a permanent number, an **ID**, for every place in
 
 > **Status: 0.8.3 is the current release (CDAL 0.8.3 & CDAL Studio 0.8.3 Public Beta, BSX & BSX Lua 0.6.0 Public Alpha, Experimental default-off BSX Overlay).** Browse the [CDAL & BSX Hub](https://cdal-dev.github.io/status/) for guides, Lua API docs, examples, game builds and enrolled mods, or join the [CDAL Discord](https://discord.gg/Ucyp39ayUX).
 >
-> **Development: CDAL 0.8.3 and BSX 0.6.0 on `main`.** Release history is in [CHANGELOG.md](CHANGELOG.md).
+> **Development: CDAL 0.9.0 and BSX 0.7.0 on `main`.** Release history is in [CHANGELOG.md](CHANGELOG.md).
 
 Browse the [docs index](docs/README.md), browse every ID in [docs/reference/ids.md](docs/reference/ids.md), or point an AI coding agent at [AGENTS.md](AGENTS.md).
 
