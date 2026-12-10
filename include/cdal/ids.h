@@ -5255,5 +5255,6 @@
 #define CDAL_ID_StatusComponent_ApplySkillOwnerAndDriverResources_OwnerCall 6388u /* code */
 #define CDAL_ID_StatusComponent_ApplySkillOwnerAndDriverResources_DriverCall 6389u /* code */
 #define CDAL_ID_TrocTrRideOffByServerAck_Receive_RideOffCall 6390u /* code */
+#define CDAL_ID_TaskManager_ComputeWorkerCount 6391u /* function */
 
 #endif /* CDAL_IDS_H */

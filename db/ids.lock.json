@@ -21012,6 +21012,10 @@
     "6390": {
       "name": "TrocTrRideOffByServerAck::Receive_RideOffCall",
       "kind": "code"
+    },
+    "6391": {
+      "name": "TaskManager::ComputeWorkerCount",
+      "kind": "function"
     }
   }
 }

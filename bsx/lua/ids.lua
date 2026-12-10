@@ -3050,6 +3050,7 @@
 ---| '"Targeting::PropagateTargetRecords"'
 ---| '"Targeting::UpdateKeyBuckets"'
 ---| '"Targeting::UpdateKeyBuckets_Callee"'
+---| '"TaskManager::ComputeWorkerCount"'
 ---| '"TaskManager::Initialize"'
 ---| '"TaskManager::WorkerCountOverride"'
 ---| '"TeleportInfo::DefaultCtor"'
@@ -8259,6 +8260,7 @@ local ids = {
     ["Targeting::PropagateTargetRecords"] = "Targeting::PropagateTargetRecords",
     ["Targeting::UpdateKeyBuckets"] = "Targeting::UpdateKeyBuckets",
     ["Targeting::UpdateKeyBuckets_Callee"] = "Targeting::UpdateKeyBuckets_Callee",
+    ["TaskManager::ComputeWorkerCount"] = "TaskManager::ComputeWorkerCount",
     ["TaskManager::Initialize"] = "TaskManager::Initialize",
     ["TaskManager::WorkerCountOverride"] = "TaskManager::WorkerCountOverride",
     ["TeleportInfo::DefaultCtor"] = "TeleportInfo::DefaultCtor",

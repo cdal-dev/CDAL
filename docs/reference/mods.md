@@ -11,7 +11,7 @@ Mods built on CDAL whose authors listed the IDs each feature needs, and whether 
 
 | Mod | Author | Features | `1.0.0.2976` | `1.0.0.3392` | `1.0.0.3424` | `1.0.0.3446` | `1.0.0.3460` | `1.0.0.3462` | `1.0.0.3479` | `1.0.0.3527` | `1.0.0.3576` | `1.0.0.3663` | `1.0.0.3732` | `1.0.0.3840` | `1.0.0.3850` | `1.0.0.3999` |
 |---|---|---:|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) | Ratrider | 11 | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ⚠️ |
+| [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) | Ratrider | 11 | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ |
 | [Havok Physics - Ragdoll - Destruction and Blood Control](https://www.nexusmods.com/crimsondesert/mods/4799) | Ratrider | 6 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
 | [KC - Start Menu Changer](https://www.nexusmods.com/crimsondesert/mods/4606) | Naesia | 4 | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | [Parley - NPC Dialogue Framework](https://www.nexusmods.com/crimsondesert/mods/4800) 📦 | Mikael0 | 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ 🔧 |
@@ -33,7 +33,7 @@ Where each mod's game addresses come from. CDAL IDs are updated by CDAL after ev
 
 | Mod | CDAL IDs | Site pack | With a pattern | Without | Kept after an update |
 |---|---:|---:|---:|---:|---:|
-| [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) | 52 | – | – | – | 100% |
+| [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) | 53 | – | – | – | 100% |
 | [Havok Physics - Ragdoll - Destruction and Blood Control](https://www.nexusmods.com/crimsondesert/mods/4799) | 193 | – | – | – | 100% |
 | [KC - Start Menu Changer](https://www.nexusmods.com/crimsondesert/mods/4606) | 10 | – | – | – | 100% |
 | [Parley - NPC Dialogue Framework](https://www.nexusmods.com/crimsondesert/mods/4800) | 34 | 6 | 6 | 0 | 100% |
@@ -134,5 +134,4 @@ A `?` means the author hasn't given the pack's numbers yet: `cdal enroll --pack 
 
 ## Off on `1.0.0.3999`
 
-- ⚠️ **Crimson FastLoad**: Parallel task pool (no value for `TaskManager::WorkerCountOverride`)
 - ❌ **Parley - NPC Dialogue Framework**: Script (no value for `ClientActor::GetCutsceneHandle` (changed meaning: the mod must use `ClientSequencerStageManager::GetCutsceneHandle`)). **Needs a mod update**: a CDAL update alone doesn't bring these features back.

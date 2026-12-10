@@ -70,7 +70,8 @@
       "name": "Parallel task pool",
       "ids": [
         "TaskManager::Initialize",
-        "TaskManager::WorkerCountOverride"
+        "TaskManager::WorkerCountOverride",
+        "TaskManager::ComputeWorkerCount"
       ]
     },
     {

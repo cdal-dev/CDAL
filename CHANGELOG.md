@@ -4,6 +4,7 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- Game build 1.0.0.3999: added `TaskManager::ComputeWorkerCount` (`6391`), the worker-count calculation helper called during `TaskManager::Initialize` (`460`) as the successor of `TaskManager::WorkerCountOverride` (`461`, changed-meaning on `1.0.0.3999`), and updated `db/mods/crimson-fastload.json` (`Parallel task pool`).
 - 1.0.0.3999: repaired 289 Tier-2 IDs and marked 3 changed-meaning IDs (wave 4).
 - 1.0.0.3999: repaired 166 Tier-2 IDs and marked 4 changed-meaning IDs (wave 3).
 - Enrolled mods (`cdal-dev/CDAL#14`, `cdal-dev/CDAL#15`): updated **Player Status Modifier (Updated)** (`db/mods/player-status-modifier-updated.json`, 30 features, 133 public IDs, private site pack removed) and **Super Axiom Force (Updated)** (`db/mods/super-axiom-force-cdal.json`, 7 features, 80 public IDs, private site pack removed), and backfilled 9 existing resolved public IDs (`6158`, `6162`, `6163`, `6165`, `6166`, `6205`, `6206`, `6207`, `6271`) in `db/builds/1.0.0.3840.json` so both mods show green across all three shipped builds (`docs/reference/mods.md`, `docs/reference/mods.json`).

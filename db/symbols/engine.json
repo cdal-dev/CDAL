@@ -1231,7 +1231,7 @@
       "name": "TaskManager::Initialize",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Initialises the engine's parallel task pool (the job system shader/pipeline initialisation and loading use). Before 1.0.0.3999 it reads TaskManager::WorkerCountOverride (ID 461): when 0, the worker count is automatic, 4 if the machine has at most 6 physical cores, otherwise about 60% of (logical processors - 2), clamped to the minimum and maximum globals (defaults 4 and 12); 7 on 8 cores / 16 threads. Then creates the workers (0x15E0C30 on 1.0.0.3460). Runs once, about 0.6 s after process start. Crimson FastLoad sets the override at this function's entry. On 1.0.0.3999 TaskManager::Initialize computes the worker count directly via 0x16D2120 and 0x16C6350 from CPU cores and the min/max globals without reading ID 461.",
+      "description": "Initialises the engine's parallel task pool (the job system shader/pipeline initialisation and loading use). Before 1.0.0.3999 it reads TaskManager::WorkerCountOverride (ID 461): when 0, the worker count is automatic, 4 if the machine has at most 6 physical cores, otherwise about 60% of (logical processors - 2), clamped to the minimum and maximum globals (defaults 4 and 12); 7 on 8 cores / 16 threads. Then creates the workers (0x15E0C30 on 1.0.0.3460). Runs once, about 0.6 s after process start. Crimson FastLoad sets the override at this function's entry. On 1.0.0.3999 TaskManager::Initialize computes the worker count via 0x16D2120 and TaskManager::ComputeWorkerCount (6391) from CPU cores and the min/max globals without reading ID 461.",
       "seen_in": "1.0.0.3424",
       "signatures": [
         {
@@ -1272,7 +1272,7 @@
       "name": "TaskManager::WorkerCountOverride",
       "kind": "data",
       "found_by": "cdal",
-      "description": "int32 current value of the pa::GlobalVariableInt (identifier 0xE45A4B78) that overrides the task pool's worker count; 0 (the default) means automatic. TaskManager::Initialize (ID 460) reads it once when it creates the pool. The game's static initialiser writes the default 0 after ASI plugins load, so set it at TaskManager::Initialize's entry, not earlier. In game on 1.0.0.3460 (8 cores / 16 threads), 12 instead of the automatic 7 brought Continue about 1.8 s earlier; 15 crashed the game after Continue in two of three runs. Values above 12 are not supported. On 1.0.0.3840 TaskManager::Initialize reads it into ESI instead of EDX; the branches are unchanged. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation on 1.0.0.3840. On 1.0.0.3999 the global at 0x700FA48 still receives its static zero-init (0x1AF847) and has 0 reads anywhere in the binary; TaskManager::Initialize ignores it and computes worker count directly from CPU cores and min/max globals, so this ID is changed-meaning (unavailable) on 1.0.0.3999.",
+      "description": "int32 current value of the pa::GlobalVariableInt (identifier 0xE45A4B78) that overrides the task pool's worker count; 0 (the default) means automatic. TaskManager::Initialize (ID 460) reads it once when it creates the pool. The game's static initialiser writes the default 0 after ASI plugins load, so set it at TaskManager::Initialize's entry, not earlier. In game on 1.0.0.3460 (8 cores / 16 threads), 12 instead of the automatic 7 brought Continue about 1.8 s earlier; 15 crashed the game after Continue in two of three runs. Values above 12 are not supported. On 1.0.0.3840 TaskManager::Initialize reads it into ESI instead of EDX; the branches are unchanged. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation on 1.0.0.3840. On 1.0.0.3999 the global at 0x700FA48 still receives its static zero-init (0x1AF847) and has 0 reads anywhere in the binary; TaskManager::Initialize ignores it and computes worker count via TaskManager::ComputeWorkerCount (6391), so this ID is changed-meaning (unavailable) on 1.0.0.3999. Use TaskManager::ComputeWorkerCount (6391) on 1.0.0.3999.",
       "seen_in": "1.0.0.3424",
       "signatures": [
         {
@@ -1311,6 +1311,43 @@
           "1.0.0.3663",
           "1.0.0.3732",
           "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
+    },
+    {
+      "id": 6391,
+      "name": "TaskManager::ComputeWorkerCount",
+      "kind": "function",
+      "found_by": "cdal",
+      "description": "Computes the total parallel task-pool worker count on 1.0.0.3999 and later: int __fastcall fn() (no arguments, returns count in EAX). Returns the minimum global (default 4) when physical cores <= 6, otherwise clamps int(max(5, logical_processors - 2) * 0.6) - 1 (when the flag at 0x700F318 is nonzero, default true) to [min=4, max=12] (7 on 8 cores / 16 threads). Called once by the HelperWorker pool initializer (0x16D2120) during TaskManager::Initialize (460), which allocates max(count - 2, phys_cores < 6 ? 1 : 2) HelperWorker threads alongside 2 fixed ParallelTaskWorker threads. Successor of TaskManager::WorkerCountOverride (461) on 1.0.0.3999. Found from the game's code alone on 1.0.0.3999.",
+      "seen_in": "1.0.0.3999",
+      "prototype": {
+        "calling_convention": "win64",
+        "return_type": "i32",
+        "arguments": [],
+        "stack_argument_count": 0,
+        "return_register": "EAX",
+        "checked_builds": [
+          "1.0.0.3999"
+        ]
+      },
+      "signatures": [
+        {
+          "pattern": "48 83 EC 58 E8 ?? ?? ?? ?? 83 F8 06 77 0B 8B 05 ?? ?? ?? ?? 48 83 C4 58 C3 48 8D 4C 24 20 FF 15 ?? ?? ?? ?? 8B 4C 24 40 B8 05 00 00 00 83 C1 FE 3B C8 C5 F8 57 C0 0F 4F C1",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: unique 128-byte worker-count computation helper called by HelperWorker pool setup (0x16D2120) inside TaskManager::Initialize (460)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "The HelperWorker pool setup (0x16D2120), called once at the end of TaskManager::Initialize (460), calls this helper directly, subtracts 2 for the two fixed ParallelTaskWorker threads, clamps the remainder against 1 or 2 based on physical cores, and allocates that many HelperWorker threads. The helper checks physical cores against 6, calls GetSystemInfo, multiplies max(5, logical - 2) by 0.6, and clamps between the min (4) and max (12) globals.",
+        "tools": [
+          "capstone",
+          "cdal pattern"
+        ],
+        "checked_builds": [
+          "1.0.0.3999"
         ],
         "agreed_runs": 2
       }
