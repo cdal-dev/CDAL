@@ -228,9 +228,13 @@
       "id": 1906,
       "name": "Unclassified::Copy64ByteBlocks",
       "kind": "function",
-      "description": "Function that copies 64-byte blocks in a loop; Two Reasons (BodyPhysics) and Instant Surgery hook it. Their compiled masks miss 2976; the 2976 value comes from this ID's signature. No animation class, buffer ownership or ABI is asserted. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation. Used by Two Reasons - Ultimate Full-body Physics, Instant Surgery - Ultimate Body Editor (byte pattern; from CDAL's research records, commit 27037c21). moved to 0x324FD80 on 1.0.0.3840; layout of the function otherwise as before",
+      "description": "Function that copies 64-byte blocks in a loop; Two Reasons (BodyPhysics) and Instant Surgery hook it. Their compiled masks miss 2976; the 2976 value comes from this ID's signature. No animation class, buffer ownership or ABI is asserted. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation. Used by Two Reasons - Ultimate Full-body Physics, Instant Surgery - Ultimate Body Editor (byte pattern; from CDAL's research records, commit 27037c21). moved to 0x324FD80 on 1.0.0.3840; layout of the function otherwise as before. On 1.0.0.3999 at 0x326E110 (identical loop with 0x84 stride; +0x2BC -> +0x2CC and +0x3E8 -> +0x3F8).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 83 EC 30 48 8B 9A 90 01 00 00 4C 8D 7A 40 8B 82 98 01 00 00 48 8B FA 0F BE B2 ?? 02 00 00",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: Unclassified::Copy64ByteBlocks entry"
+        },
         {
           "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 83 EC 30 48 8B 9A 90 01 00 00 4C 8D 7A 40 8B 82 98 01 00 00 48 8B FA 0F BE B2 BC 02 00 00",
           "source": "CDAL, from the game's code alone on 1.0.0.3840: same function as on 1.0.0.3732 (daemon function matching, body compared), prologue bytes with call/rip displacements wildcarded; unique on 1.0.0.3840"
@@ -246,7 +250,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Anchored from the stored address (bytes): Disassembly confirms a function whose inner loop (0x30F9DC1..DEA) copies 64 bytes per iteration with two ymm vmovups load/store pairs (shl rdx,6; +0x40 dest stride), over a list at [rdx+0x70] count [rdx+0x78]. Single caller (call at +0x3E1 of 0x30F9440 / 0x30FD970), which is itself only reachable through a callback table without RTTI and has no string, so no better anchor was found; signature is the 36-byte prologue (no rel32 in it), unique on both builds.",
         "checked_builds": [
           "1.0.0.3663",
@@ -441,16 +445,23 @@
       "id": 1912,
       "name": "pa::GimmickEventHandlerData_SearchNearLevelGimmick::vftable",
       "kind": "vtable",
-      "description": "Primary RTTI vtable of the SearchNearLevelGimmick event-handler data. Pirate Hat HUD checks objects against it. No live instance, slot meaning or lifetime is implied. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation. Used by Pirate King Hat HUD (byte pattern; from CDAL's research records, commit 27037c21).",
+      "description": "Primary RTTI vtable of the SearchNearLevelGimmick event-handler data. Pirate Hat HUD checks objects against it. No live instance, slot meaning or lifetime is implied. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation. Used by Pirate King Hat HUD (byte pattern; from CDAL's research records, commit 27037c21). On 1.0.0.3999 at 0x5F48930 (RTTI stripped; stored in matched constructor 0x266D6B0 +0x3D).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 33 C0 48 89 43 60 48 89 43 68 48 89 43 70 89 43 78",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::GimmickEventHandlerData_SearchNearLevelGimmick::vftable store in matched constructor 0x266D6B0 (+0x3D, stripped RTTI)"
+        },
         {
           "pattern": "rtti .?AVGimmickEventHandlerData_SearchNearLevelGimmick@pa@@",
           "source": "Codex mapping review 2026-11-03 (port review:pirate:search-near-vtable), re-resolved on eight builds"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The offset-zero MSVC locator ties slot 0 of this primary vtable directly to the pa::GimmickEventHandlerData_SearchNearLevelGimmick type descriptor.",
         "checked_builds": [
           "1.0.0.3663",
@@ -463,9 +474,16 @@
       "id": 1913,
       "name": "NormalMovementMethod::UpdateMovementRecordCall",
       "kind": "code",
-      "description": "The E8 call at ID 1276 + 14 inside ID 1125, which calls the movement-record update helper (the next ID in this file). Broomy and Speeder Bike hook this call site. Hooking the helper's entry reaches its other caller too, so the two keep separate contracts. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation. Used by Broomy, Speeder Bike (byte pattern; from CDAL's research records, commit 27037c21).",
+      "description": "The E8 call at ID 1276 + 14 inside ID 1125, which calls the movement-record update helper (the next ID in this file). Broomy and Speeder Bike hook this call site. Hooking the helper's entry reaches its other caller too, so the two keep separate contracts. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation. Used by Broomy, Speeder Bike (byte pattern; from CDAL's research records, commit 27037c21). On 1.0.0.3999 at 0xC6B0A3 (+0x233 in 0xC6AE70, still calling MovementRecordUpdateHelper 0xC6A750; address-only contract preserved; preceding lea r9 setup ID 1276 was removed).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527",
       "signatures": [
+        {
+          "pattern": "E8 ?? ?? ?? ?? C5 7A 10 55 ?? C5 7A 10 3D",
+          "ops": [
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: NormalMovementMethod::UpdateMovementRecordCall E8 call to 0xC6A750 inside 0xC6AE70 (+0x233)"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? C5 7A 10 55 ?? C5 FA 10 0D",
           "ops": [
@@ -490,7 +508,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): The E8 call to 0xbff150 inside function 0xbff8b0 (3663: 0xbfee60), preceded by lea r9,[r14+0x104]; lea r8,[rbp-0x50]; mov rcx,rdi. The other caller (0xbfe720) sets up its arguments differently, so this pattern picks only this site. On 3663 the call targets the matching 0xbfe700.",
         "checked_builds": [
           "1.0.0.3663",
@@ -503,9 +521,13 @@
       "id": 1914,
       "name": "Unclassified::MovementRecordUpdateHelper",
       "kind": "function",
-      "description": "Target of the call at NormalMovementMethod::UpdateMovementRecordCall; it has two direct callers on every build. Mixed register observations are not a published prototype. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation. Used by Broomy, Speeder Bike (byte pattern; from CDAL's research records, commit 27037c21).",
+      "description": "Target of the call at NormalMovementMethod::UpdateMovementRecordCall; it has two direct callers on every build. Mixed register observations are not a published prototype. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. Checked offline with cdal resolve on all eight builds; no in-game validation. Used by Broomy, Speeder Bike (byte pattern; from CDAL's research records, commit 27037c21). On 1.0.0.3999 at 0xC6A750 (address-only contract preserved with the same two direct callers 0xC69E54 and 0xC6B0A3; 4th R9 uint8_t* parameter removed and [rsi+0x38/+0x3A] shifted to [rsi+0x3C/+0x3E]).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527",
       "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 20 C5 FA 11 48 10 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 80 48 81 EC 80 01 00 00",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: Unclassified::MovementRecordUpdateHelper entry (two direct callers 0xC69E54 and 0xC6B0A3)"
+        },
         {
           "pattern": "4D 8D ?? 04 01 00 00 4C 8D 45 B0 48 8B CF E8 ?? ?? ?? ?? C5 7A 10 55 C4",
           "ops": [
@@ -523,7 +545,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): A function with exactly two direct callers on each build: 3732 0xbfe720 (in 0xbfe570) and 0xbffaee (in 0xbff8b0); 3663 0xbfdcd0 and 0xbff09e. Its prologue saves xmm6-15 and calls 0x9b44d0 on [[rcx+0x18]+0xc8]. Prologue and opening are unique on both builds.",
         "checked_builds": [
           "1.0.0.3663",
@@ -855,7 +877,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Both CMP and CMOVL in primary ConditionData_GetDifficultyOption slot 1 reference this same four-byte storage. EDX is initialized to 2 immediately before the comparison.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Both CMP and CMOVL in primary ConditionData_GetDifficultyOption slot 1 reference this same four-byte storage. EDX is initialized to 2 immediately before the comparison.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1924,
@@ -962,7 +992,15 @@
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): a caller that loads the manager global before the table lookup"
         }
       ],
-      "game_code": {"signature": 2, "how": "Primary QuestInfoManager slot 2 is the leaf MOV [RIP+disp32],RCX followed by RET. The signature returns the address named by the store.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Primary QuestInfoManager slot 2 is the leaf MOV [RIP+disp32],RCX followed by RET. The signature returns the address named by the store.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1927,
@@ -1015,7 +1053,15 @@
           "source": "Codex mapping review 2026-11-03 (system pro03), re-resolved on eight builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The RTTI primary table for TrocTrMoveItemInventoryToOtherInventoryReq directly points here in slot 2. The entry reads the packet pointer from [R8+0x18] and compares the packet length before dispatching.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The RTTI primary table for TrocTrMoveItemInventoryToOtherInventoryReq directly points here in slot 2. The entry reads the packet pointer from [R8+0x18] and compares the packet length before dispatching.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1929,

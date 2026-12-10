@@ -625,9 +625,21 @@
       "id": 1010,
       "name": "SaveRequest::WriteSlotGuarded",
       "kind": "function",
-      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the actor forwarded to SaveCatalogue::WriteSlot, RDX points to a 32-bit result, R8D is forwarded as the slot, and R9 is forwarded as the native options pointer. The entry tests RootTitle::sMode; when zero it writes zero to the result without calling the writer. Otherwise it performs a precheck, uses the catalogue +0x60 busy guard and, if allowed, calls SaveCatalogue::WriteSlot before clearing that guard. It returns the result pointer in RAX. A zero result alone does not prove a save or durable completion; thread, ownership and safe calling context are not established. The calling shape was reviewed on each build listed in the prototype; see docs/research/PROTOTYPE_REVIEW.md. It does not establish a safe native or Lua call. `SaveRequest` is a descriptive grouping; a native class with that name is not established here. The first argument is the actor, not a `SaveRequest` object.",
+      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the actor forwarded to SaveCatalogue::WriteSlot, RDX points to a 32-bit result, R8D is forwarded as the slot, and R9 is forwarded as the native options pointer. The entry tests RootTitle::sMode; when zero it writes zero to the result without calling the writer. Otherwise it performs a precheck, uses the catalogue +0x60 busy guard and, if allowed, calls SaveCatalogue::WriteSlot before clearing that guard. It returns the result pointer in RAX. A zero result alone does not prove a save or durable completion; thread, ownership and safe calling context are not established. The calling shape was reviewed on each build listed in the prototype; see docs/research/PROTOTYPE_REVIEW.md. It does not establish a safe native or Lua call. `SaveRequest` is a descriptive grouping; a native class with that name is not established here. The first argument is the actor, not a `SaveRequest` object. On 1.0.0.3999 at 0xE243230 (not suggestion 0xB73C0D0, which is SaveCatalogue::WriteSlot inner helper; 0xE243230 is the RootTitle::sMode guard wrapper reached via slot 77 thunk 0x2D243C0).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "33 C0 89 45 40 4C 8D 4D 40 45 8B 45 00 49 8B D7 49 8B CE E8 ?? ?? ?? ?? 90 48 8D 3D",
+          "ops": [
+            "add 0x13",
+            "expect E8",
+            "call",
+            "expect E9",
+            "call",
+            "expect 48 89 5C 24"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: SaveRequest::WriteSlotGuarded via caller 0x2D25020 (+0x2BF) -> E9 thunk 0x2D243C0 -> 0xE243230"
+        },
         {
           "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 20 44 89 44 24 18 55 41 54 41 55 41 56 41 57 48 89 E5 48 83 EC 60 4D 89 CC 45 89 C5 49 89 D6 49 89 CF",
           "ops": [],
@@ -679,7 +691,7 @@
         ]
       },
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "ServerActor vtable slot 77 jumps to the body whose entry checks the title-mode byte and writes zero to [RDX] when clear. The body takes catalogue+0x60 after a precheck, forwards actor RCX, slot R8D and options R9 to the catalogue writer, clears the guard and returns the incoming status pointer.",
         "checked_builds": [
           "1.0.0.3663",
@@ -692,9 +704,13 @@
       "id": 1073,
       "name": "SaveCatalogue::LoadSlotData",
       "kind": "function",
-      "description": "Native slot-data load path, distinct from the higher-level SaveGame::LoadSlot (ID 41). RCX is the catalogue-like context also passed to SaveCatalogue::DeleteSlot (ID 371), RDX points to a writable 32-bit status, R8D is the slot number and R9 is an opaque required pointer. The body checks slot ranges and the native busy flag, logs Start/End Load SaveSlot, calls a load helper, writes status and returns RDX in RAX; one branch may call DeleteSlot. The pointed-to type, caller thread, deletion conditions and gameplay completion are not established. Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation.",
+      "description": "Native slot-data load path, distinct from the higher-level SaveGame::LoadSlot (ID 41). RCX is the catalogue-like context also passed to SaveCatalogue::DeleteSlot (ID 371), RDX points to a writable 32-bit status, R8D is the slot number and R9 is an opaque required pointer. The body checks slot ranges and the native busy flag, logs Start/End Load SaveSlot, calls a load helper, writes status and returns RDX in RAX; one branch may call DeleteSlot. The pointed-to type, caller thread, deletion conditions and gameplay completion are not established. Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. On 1.0.0.3999 at 0x1AE4DD0 (identical contract referencing Start Load SaveSlot%#, stack frame 0x1C0).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 44 89 44 24 ?? 55 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4D 8B F9",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: SaveCatalogue::LoadSlotData entry (matched by Start Load SaveSlot%# anchor)"
+        },
         {
           "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 20 44 89 44 24 18 55 41 54 41 55 41 56 41 57 48 8D AC 24 50 FF FF FF",
           "ops": [],
@@ -717,7 +733,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The body references both \"Start Load SaveSlot%#\" and \"End Load SaveSlot%#\", validates R8D against slot ranges and takes the catalogue+0x60 busy guard. It calls the lower load helper with the preserved R9 context, optionally calls catalogue deletion and returns the original status pointer.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1017,9 +1033,13 @@
       "id": 1195,
       "name": "SaveCatalogue::CommitPendingRecord",
       "kind": "function",
-      "description": "Processes a pending gamePlaySaveData record through the same catalogue layout used by SaveCatalogue::DeleteSlot (ID 371). On the checked builds it guards a busy byte at +0x60, checks a sequence at +0x58 and a pending 32-bit value at +0x5C, resets the pending dword to the sentinel 0xFFFFFFFF, formats and hashes a record name with Hash::Bytes32 (ID 1020), looks it up in the store at +0x50 and calls SaveDataStore::CommitRecord (ID 367). Native diagnostics identify a gamePlaySaveData commit. One 3479 caller is virtual slot 0x110 of RTTI-identified ServerActor classes. The pending value's gameplay meaning, other arguments, ownership and thread are not established. A successful lower commit is not proof of a new durable save or overall save completion. Offline only; no in-game validation.",
+      "description": "Processes a pending gamePlaySaveData record through the same catalogue layout used by SaveCatalogue::DeleteSlot (ID 371). On the checked builds it guards a busy byte at +0x60, checks a sequence at +0x58 and a pending 32-bit value at +0x5C, resets the pending dword to the sentinel 0xFFFFFFFF, formats and hashes a record name with Hash::Bytes32 (ID 1020), looks it up in the store at +0x50 and calls SaveDataStore::CommitRecord (ID 367). Native diagnostics identify a gamePlaySaveData commit. One 3479 caller is virtual slot 0x110 of RTTI-identified ServerActor classes. The pending value's gameplay meaning, other arguments, ownership and thread are not established. A successful lower commit is not proof of a new durable save or overall save completion. Offline only; no in-game validation. On 1.0.0.3999 at 0x1AE76A0 (identical contract updating pending record flag [rdi+0x60]).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 55 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 45 0F B7 E1",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: SaveCatalogue::CommitPendingRecord entry"
+        },
         {
           "pattern": "48 89 5C 24 10 48 89 74 24 18 55 57 41 55 41 56 41 57 48 8D AC 24 40 FF FF FF 48 81 EC C0 01 00 00 45 0F B7 F9 4D 8B E8 48 8B F2 48 8B F9 48 89 4D 80 32 DB 88 5D 88 4C 8B 31 4C 89 B5 F0 00 00",
           "ops": [],
@@ -1037,7 +1057,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "ServerActor primary vtable slot at byte offset 0x110 and the flush-pending-save timer both call this catalogue routine. It resolves a pending record, passes it to the store commit thunk and references the Korean diagnostics for failed commit and missing gamePlaySaveData.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1304,7 +1324,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The dword the repeat timer body loads, decrements, and sets to 10 around the sweep.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The dword the repeat timer body loads, decrements, and sets to 10 around the sweep.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3513,

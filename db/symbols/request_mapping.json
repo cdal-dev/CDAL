@@ -481,9 +481,17 @@
       "name": "TrocTrDiscardItemReq::Receive",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation of this mapping. TrocTrDiscardItemReq primary-vtable slot 2 receiver. int32_t* fn(Descriptor* rcx, int32_t* result rdx, ExecutionContext* r8); no stack arguments, returns result. Packet 0xAA5 on 2976, 0xA42 later. Reads uint16 external inventory bucket, uint16 index, int64 amount and a structured native discard descriptor; actor/session context and native validation are required. Descriptor route mode 1. This is the server receiver for SendDiscardItem, not an inventory-record destructor. Parsing success does not confirm removal, a spawned world item or a saved mutation. See docs/research/REQUEST_PIPELINE.md. This is a native research contract, not a callable BSX/Lua helper.",
+      "description": "Checked offline on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460; no in-game validation of this mapping. TrocTrDiscardItemReq primary-vtable slot 2 receiver. int32_t* fn(Descriptor* rcx, int32_t* result rdx, ExecutionContext* r8); no stack arguments, returns result. Packet 0xAA5 on 2976, 0xA42 later. Reads uint16 external inventory bucket, uint16 index, int64 amount and a structured native discard descriptor; actor/session context and native validation are required. Descriptor route mode 1. This is the server receiver for SendDiscardItem, not an inventory-record destructor. Parsing success does not confirm removal, a spawned world item or a saved mutation. See docs/research/REQUEST_PIPELINE.md. This is a native research contract, not a callable BSX/Lua helper. On 1.0.0.3999 at 0x2E551C0 (identical body calling 0x2454680, 0x2FCFC50, and 0x2E4B7E0 / 0x3F5 error setup; RTTI stripped).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "48 8D 4D F0 48 89 4C 24 30 48 8B 4D D0 48 89 4C 24 28 0F B7 8D 28 01 00 00 66 89 4C 24 20 44 0F B7 8D 20 01 00 00 4D 8B C6 48 8D 55 B0 48 8B C8 E8 ?? ?? ?? ?? 83 7D B0 00",
+          "ops": [
+            "add -0x233",
+            "expect 48 89 5C 24 08 55 56 57 41 54"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: TrocTrDiscardItemReq::Receive body calling 0x2FCFC50 at +0x233"
+        },
         {
           "pattern": "rtti .?AVTrocTrDiscardItemReq@pa@@",
           "ops": [
@@ -502,7 +510,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Primary vtable slot 2 of pa::TrocTrDiscardItemReq validates the context packet and decodes two 16-bit selectors, a 64-bit amount and the structured discard payload before invoking the server-side item path.",
         "checked_builds": [
           "1.0.0.3663",
@@ -576,7 +584,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Primary vtable slot 2 of pa::TrocTrVaryStatCheatReq checks the context packet and decodes fields of widths 4, 4, 1, 4, 1 and 1. It passes the decoded actor and stat keys and operation fields into the server-side handler and returns the RDX status pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Primary vtable slot 2 of pa::TrocTrVaryStatCheatReq checks the context packet and decodes fields of widths 4, 4, 1, 4, 1 and 1. It passes the decoded actor and stat keys and operation fields into the server-side handler and returns the RDX status pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 348,

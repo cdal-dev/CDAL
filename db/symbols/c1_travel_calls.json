@@ -4,9 +4,13 @@
       "id": 1665,
       "name": "CatchActorComponent::UpdateCatchState",
       "kind": "function",
-      "description": "Native catch-state update reached by the four Bounty Teleportation release paths. RCX is a catch component, RDX points to writable 32-bit result storage, R8B is an unclassified flag, XMM3 carries a floating-point value and a byte at entry RSP+0x28 supplies a reason. The character-control and transition paths pass flag 1, zero XMM3 and reason 9; the watchdog passes flag 1, -1.0f and reason 1. The component contains actor-related keys and the body uses native scopes and realm-dependent lookup, including clearing catch state and reciprocal-key checks. It is not a two-actor-pointer call; no complete callable prototype or safe delayed replay is asserted. Checked offline on 1.0.0.2976/3392/3424/3446/3460/3462/3479; thread, object lifetime, all result paths and in-game behavior remain unverified. See docs/research/calls/travel.md. Used by Bounty Teleportation (byte pattern; from CDAL's research records, commit 7c6bdc01).",
+      "description": "Native catch-state update reached by the four Bounty Teleportation release paths. RCX is a catch component, RDX points to writable 32-bit result storage, R8B is an unclassified flag, XMM3 carries a floating-point value and a byte at entry RSP+0x28 supplies a reason. The character-control and transition paths pass flag 1, zero XMM3 and reason 9; the watchdog passes flag 1, -1.0f and reason 1. The component contains actor-related keys and the body uses native scopes and realm-dependent lookup, including clearing catch state and reciprocal-key checks. It is not a two-actor-pointer call; no complete callable prototype or safe delayed replay is asserted. Checked offline on 1.0.0.2976/3392/3424/3446/3460/3462/3479; thread, object lifetime, all result paths and in-game behavior remain unverified. See docs/research/calls/travel.md. Used by Bounty Teleportation (byte pattern; from CDAL's research records, commit 7c6bdc01). On 1.0.0.3999 at 0x23C8140 (existing sig 0 resolves; entry signature added because sig 1 and sig 2 broke).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462 and 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 58 10 48 89 70 18 55 57 41 54 41 56 41 57 48 8D 68 A9",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: CatchActorComponent::UpdateCatchState entry (restores second signature alongside existing resolving sig 0)"
+        },
         {
           "pattern": "48 8B 4F 68 C6 44 24 ?? 09 C5 E0 57 DB 41 B0 01 48 8D 95 ?? ?? ?? ?? 48 8B 49 70 E8 ?? ?? ?? ??",
           "ops": [
@@ -20,9 +24,27 @@
           "ops": [],
           "source": "c1-travel: native call targets and unique entry signature checked offline on seven images."
         },
-        {"pattern": "rtti .?AVCommonCatchActorComponent@pa@@", "ops": ["ptr 0x140", "add 0xB1", "expect C6 44 24 20 01 C5 FA 10 1D ?? ?? ?? ?? 41 B0 01 48 8D 54 24 ?? 48 8B CE E8 ?? ?? ?? ??", "add 0x18", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "rtti .?AVCommonCatchActorComponent@pa@@",
+          "ops": [
+            "ptr 0x140",
+            "add 0xB1",
+            "expect C6 44 24 20 01 C5 FA 10 1D ?? ?? ?? ?? 41 B0 01 48 8D 54 24 ?? 48 8B CE E8 ?? ?? ?? ??",
+            "add 0x18",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "RTTI places the watchdog in pa::CommonCatchActorComponent slot 40 (+0x140) and its calls at 0x22E0529 / 0x22E2149 pass the component in RCX, stack result storage in RDX, R8B=1, XMM3=-1.0f and reason 1, while four call sites on each build converge on the same entry with R8B=1, XMM3=0 and reason 9. The routine writes a 32-bit result through RDX and forwards the reason from entry RSP+0x28, selecting a lookup from TLS, clearing catch keys at component +0x28/+0x38 on the missing-actor path, and calling a helper that checks the reciprocal key before clearing it (0x22DE6F9 / 0x22E0319).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "RTTI places the watchdog in pa::CommonCatchActorComponent slot 40 (+0x140) and its calls at 0x22E0529 / 0x22E2149 pass the component in RCX, stack result storage in RDX, R8B=1, XMM3=-1.0f and reason 1, while four call sites on each build converge on the same entry with R8B=1, XMM3=0 and reason 9. The routine writes a 32-bit result through RDX and forwards the reason from entry RSP+0x28, selecting a lookup from TLS, clearing catch keys at component +0x28/+0x38 on the missing-actor path, and calling a helper that checks the reciprocal key before clearing it (0x22DE6F9 / 0x22E0319).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }

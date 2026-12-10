@@ -188,7 +188,15 @@
           "source": "Found from the game's code alone (cdal discover: the class's UTF-16 description names the condition), checked by disassembly on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsInSafeZone vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsInSafeZone vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3170,
@@ -880,7 +888,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by ConditionData_IsInRegionTag's Evaluate; same key list, looks each region up and scans the word array at info+0x88 (count dword at +0x90) for DX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by ConditionData_IsInRegionTag's Evaluate; same key list, looks each region up and scans the word array at info+0x88 (count dword at +0x90) for DX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3190,
@@ -1359,7 +1375,15 @@
           "source": "Found from the game's code alone (cdal discover: the class's UTF-16 description names the condition); independent runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckFactionWantedLevel vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckFactionWantedLevel vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3205,
@@ -1634,7 +1658,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by ConditionData_IsTargetFriendlyWithOperator's Evaluate; locks the block at RCX+0x60, takes DX and R8W keys, walks the key list; one caller.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by ConditionData_IsTargetFriendlyWithOperator's Evaluate; locks the block at RCX+0x60, takes DX and R8W keys, walks the key list; one caller.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3213,
@@ -1976,7 +2008,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by ConditionData_GetFriendly's Evaluate for the character-key variant: DX is a 16-bit key, table F=[[RCX+0x68]+0x140], returns the qword at entry+8 unless the info byte +0x33 is 0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by ConditionData_GetFriendly's Evaluate for the character-key variant: DX is a 16-bit key, table F=[[RCX+0x68]+0x140], returns the qword at entry+8 unless the info byte +0x33 is 0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3223,
@@ -2222,7 +2262,15 @@
           "source": "Found from the game's code alone (cdal discover: the class's UTF-16 description names the condition); independent runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_DockingGetItemCount vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_DockingGetItemCount vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3230,
@@ -2254,7 +2302,15 @@
           "source": "Found from the game's code alone (cdal discover: the class's UTF-16 description names the condition); independent runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 2, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckHaveItemGroup vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckHaveItemGroup vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3231,
@@ -2481,7 +2537,15 @@
           "source": "Found from the game's code alone (cdal discover: the class's UTF-16 description names the condition); independent runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 2, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckInteractionTargetUsableItem vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckInteractionTargetUsableItem vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3238,
@@ -2991,16 +3055,32 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by ConditionData_IsMarriageable's Evaluate; starts by reading a global key and searching a global dword list, returning 0 when -1 or absent; 2 callers.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by ConditionData_IsMarriageable's Evaluate; starts by reading a global key and searching a global dword list, returning 0 when -1 or absent; 2 callers.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3252,
       "name": "ConditionData_HasLivingTogether::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked by offline disassembly on 3576/3663; no in-game validation. Slot 21 (+0xA8) of RTTI-identified pa::ConditionData_HasLivingTogether, the condition the game's UTF-16 description calls HasLivingTogether(), \"플레이어가 현재 결혼한 상태인지 확인\" (checks whether the player is currently married). RCX is the condition (no fields read) and RDX the evaluation context; the actor is the pointer at RDX+0x828. AL is 2 when the actor is null or when either of two actor scopes it opens cannot be resolved. Otherwise it takes a read-lock scope (ID 319), calls the living-together lookup (a lookup at 0x198A240 on 3663; not an ID yet) with RCX = [[second actor+0x68]+0x168] and DX = the word at [[first actor+0x68]+0x20]+0x30, and returns AL 0 when the lookup returns a non-null pointer, 1 when null. The two actors come from two scope helpers whose roles are not established. The thread and lock requirement are not established. Found from the game's code alone with `cdal_tools discover`; two independent research runs gave the same address and contract.",
+      "description": "Checked by offline disassembly on 3576/3663; no in-game validation. Slot 21 (+0xA8) of RTTI-identified pa::ConditionData_HasLivingTogether, the condition the game's UTF-16 description calls HasLivingTogether(), \"플레이어가 현재 결혼한 상태인지 확인\" (checks whether the player is currently married). RCX is the condition (no fields read) and RDX the evaluation context; the actor is the pointer at RDX+0x828. AL is 2 when the actor is null or when either of two actor scopes it opens cannot be resolved. Otherwise it takes a read-lock scope (ID 319), calls the living-together lookup (a lookup at 0x198A240 on 3663; not an ID yet) with RCX = [[second actor+0x68]+0x168] and DX = the word at [[first actor+0x68]+0x20]+0x30, and returns AL 0 when the lookup returns a non-null pointer, 1 when null. The two actors come from two scope helpers whose roles are not established. The thread and lock requirement are not established. Found from the game's code alone with `cdal_tools discover`; two independent research runs gave the same address and contract. On 1.0.0.3999 at 0x25FCEF0 (identical body and string anchor).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "wstr [플레이어가 현재 결혼한 상태인지 확인] HasLivingTogether()",
+          "ops": [
+            "add -0xF0",
+            "expect 48 89 5C 24 08"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: ConditionData_HasLivingTogether::Evaluate via Korean UTF-16LE anchor"
+        },
         {
           "pattern": "rtti .?AVConditionData_HasLivingTogether@pa@@",
           "ops": [
@@ -3011,7 +3091,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_HasLivingTogether vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
         "checked_builds": [
           "1.0.0.3663",
@@ -3979,7 +4059,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by ConditionData_CheckBreakableAttackImpulseLevel's Evaluate; takes the scope on RCX+8, returns 0 when byte +0x183 is nonzero, 1 when +0x1DB is nonzero or DL is 0 or 0xB, else uses the table at +0x118; 3 callers.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by ConditionData_CheckBreakableAttackImpulseLevel's Evaluate; takes the scope on RCX+8, returns 0 when byte +0x183 is nonzero, 1 when +0x1DB is nonzero or DL is 0 or 0xB, else uses the table at +0x118; 3 callers.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3281,
@@ -4766,7 +4854,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 3, "how": "RTTI class .?AVConditionData_CheckAccompanyType@pa@@, slot ptr 0xA8. Body read in disassembly; it matches the description's contract (actor at RDX+0x828 / AI object offsets, field offsets and AL return values as described).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "RTTI class .?AVConditionData_CheckAccompanyType@pa@@, slot ptr 0xA8. Body read in disassembly; it matches the description's contract (actor at RDX+0x828 / AI object offsets, field offsets and AL return values as described).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3475,
@@ -5513,7 +5609,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "RTTI class .?AVConditionData_IsEnterToFieldLoadingComplete@pa@@, slot ptr 0xA8. Body read in disassembly; it matches the description's contract (actor at RDX+0x828 / AI object offsets, field offsets and AL return values as described).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "RTTI class .?AVConditionData_IsEnterToFieldLoadingComplete@pa@@, slot ptr 0xA8. Body read in disassembly; it matches the description's contract (actor at RDX+0x828 / AI object offsets, field offsets and AL return values as described).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3520,
@@ -5582,7 +5686,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "RTTI class .?AVConditionData_CheckExistPrice@pa@@, slot ptr 0xA8. Body read in disassembly; it matches the description's contract (actor at RDX+0x828 / AI object offsets, field offsets and AL return values as described).", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "RTTI class .?AVConditionData_CheckExistPrice@pa@@, slot ptr 0xA8. Body read in disassembly; it matches the description's contract (actor at RDX+0x828 / AI object offsets, field offsets and AL return values as described).",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3524,
@@ -6699,7 +6811,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Inside slot-21 Evaluate of ConditionData_CheckInventoryMaxSlotCount: the only compare of BX with the word at [RAX+0x14] of the InventoryInfo row, followed by setne bl.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Inside slot-21 Evaluate of ConditionData_CheckInventoryMaxSlotCount: the only compare of BX with the word at [RAX+0x14] of the InventoryInfo row, followed by setne bl.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3604,
@@ -7569,7 +7689,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 2, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckGimmickGroupKey vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckGimmickGroupKey vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3657,
@@ -7744,7 +7872,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsFullGimmickAttachment vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsFullGimmickAttachment vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3663,
@@ -7773,7 +7909,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsFullGimmickTriggerEnteredTarget vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsFullGimmickTriggerEnteredTarget vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3664,
@@ -7797,7 +7941,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsGimmick vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsGimmick vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3665,
@@ -8577,7 +8729,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 2, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckSpawnPositionRegion vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckSpawnPositionRegion vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3774,
@@ -9009,7 +9169,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by ConditionData_GetItemCount::Evaluate: locks owner at holder+8, uses item row +0x1B8 / WORD +0x248 to pick a bucket, searches pointer array +0x18 count +0x20 by bucket WORD +0x10, calls the bucket worker and returns the 64-bit count.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by ConditionData_GetItemCount::Evaluate: locks owner at holder+8, uses item row +0x1B8 / WORD +0x248 to pick a bucket, searches pointer array +0x18 count +0x20 by bucket WORD +0x10, calls the bucket worker and returns the 64-bit count.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3786,
@@ -9594,7 +9762,15 @@
           "source": "CDAL RTTI slot guard split for 2.06 prologue on 1.0.0.3840 and 1.0.0.3850"
         }
       ],
-      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckTribe vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckTribe vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3811,
@@ -10562,7 +10738,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 2, "how": "Scripted blind run from the name alone: the AICondition family's Evaluate slot 1 (+0x8) of the RTTI-identified AICondition_IsDeathByDrowning vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Scripted blind run from the name alone: the AICondition family's Evaluate slot 1 (+0x8) of the RTTI-identified AICondition_IsDeathByDrowning vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3923,
@@ -11138,7 +11322,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckGroggy vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckGroggy vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3985,
@@ -12335,7 +12527,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_ActionFrameTag vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_ActionFrameTag vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4292,
@@ -12469,7 +12669,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckGimmickSatisfiedStatus vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckGimmickSatisfiedStatus vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4727,
@@ -14515,7 +14723,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 2, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckHirable vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckHirable vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4794,
@@ -14759,7 +14975,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckRoyalSupplyOpen vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckRoyalSupplyOpen vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4802,
@@ -14815,7 +15039,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_GetEquipGimmickItemUsableCount vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_GetEquipGimmickItemUsableCount vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4804,
@@ -16008,7 +16240,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_HasDispenserTargetItem vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_HasDispenserTargetItem vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4843,
@@ -16068,7 +16308,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckManagementNeedsCreatable vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_CheckManagementNeedsCreatable vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4845,
@@ -16549,7 +16797,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsManagementNeedsAttached vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Scripted blind run from the name alone: the ConditionData family's Evaluate slot 21 (+0xa8) of the RTTI-identified ConditionData_IsManagementNeedsAttached vtable holds exactly the stored address on 1.0.0.3663 and 1.0.0.3732, and it is not the base class's own function.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4860,

@@ -447,7 +447,14 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 5, "how": "ClientEquipment::Equip (34) calls this with the component's actor at entry; the body reads actor+0x68 and the character row's +0xA4 holder selector through the table lookup.", "checked_builds": ["1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 5,
+        "how": "ClientEquipment::Equip (34) calls this with the component's actor at entry; the body reads actor+0x68 and the character row's +0xA4 holder selector through the table lookup.",
+        "checked_builds": [
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 46,
@@ -865,7 +872,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 4, "how": "Swap validation calls the ordinal lookup whose manager load is this global. The returned row supplies the equipment group’s slot list, and EquipInfoManager vtable slot 2 assigns the very same global.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "Swap validation calls the ordinal lookup whose manager load is this global. The returned row supplies the equipment group’s slot list, and EquipInfoManager vtable slot 2 assigns the very same global.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 98,
@@ -968,7 +983,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 3, "how": "EquipTypeInfoManager slot 2 stores the instance here and slot 3 clears it. Equipment code loads this global for the equip-type definition table’s lookup.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "EquipTypeInfoManager slot 2 stores the instance here and slot 3 clears it. Equipment code loads this global for the equip-type definition table’s lookup.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 100,
@@ -1281,9 +1304,18 @@
       "id": 107,
       "name": "ReserveSlotInfoManager::sInstance",
       "kind": "data",
-      "description": "Address of the global pointer to the reserve (quick) slot definition table, a pa::ReserveSlotInfoManager (id 108). This signature is the game's inlined StaticInfoManager hash lookup. Before 1.0.0.3663 (1.0.0.3576 and earlier): count at +0x08, row-pointer array at +0x58, keyed hash at +0x68/+0x6C, and row offsets +0x41 (u8 category), +0x68/+0x70 (allowed choices), +0x80 (u32), +0xAF (u8 shared flag). On 1.0.0.3663: count at +0x28, 0x18-byte entries at +0x20 (row ptr +0x08), hash at +0x50/+0x54. On 1.0.0.3840 and 1.0.0.3850 (verified via ReserveSlotInfo::ReadBinary and lookup 0x3EB8F0 on 1.0.0.3850): definition-table count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr at entry +0x20), keyed hash fields at +0x48/+0x4C/+0x58/+0x60; the 0xA0-byte row stores _isShared at +0x0A, _reserveSlotType category byte at +0x0E, allowed choices vector/count (4-byte entries) at +0x60/+0x68, and trailing fields at +0x70/+0x80.",
+      "description": "Address of the global pointer to the reserve (quick) slot definition table, a pa::ReserveSlotInfoManager (id 108). This signature is the game's inlined StaticInfoManager hash lookup. Before 1.0.0.3663 (1.0.0.3576 and earlier): count at +0x08, row-pointer array at +0x58, keyed hash at +0x68/+0x6C, and row offsets +0x41 (u8 category), +0x68/+0x70 (allowed choices), +0x80 (u32), +0xAF (u8 shared flag). On 1.0.0.3663: count at +0x28, 0x18-byte entries at +0x20 (row ptr +0x08), hash at +0x50/+0x54. On 1.0.0.3840 and 1.0.0.3850 (verified via ReserveSlotInfo::ReadBinary and lookup 0x3EB8F0 on 1.0.0.3850): definition-table count is u32 at +0x20, 0x30-byte entry array at +0x18 (row ptr at entry +0x20), keyed hash fields at +0x48/+0x4C/+0x58/+0x60; the 0xA0-byte row stores _isShared at +0x0A, _reserveSlotType category byte at +0x0E, allowed choices vector/count (4-byte entries) at +0x60/+0x68, and trailing fields at +0x70/+0x80. On 1.0.0.3999 at 0x70A70D0 (loaded in 0x639070 and ReserveSlot::UpdateItemByKey 0x2F4FB00; slots +0x48/+0x4C/+0x58 shifted +0x10 to +0x58/+0x5C/+0x68).",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "48 8B 41 68 49 8B F8 48 8B 0D ?? ?? ?? ?? 0F B7 DA 8B D3 48 8B 70 38",
+          "ops": [
+            "add 7",
+            "expect 48 8B 0D",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: ReserveSlotInfoManager::sInstance load in matched caller 0x639070"
+        },
         {
           "pattern": "0F B7 30 66 89 74 24 ?? 48 8D 4D ?? E8 ?? ?? ?? ?? 90 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 80 78 12 01",
           "ops": [
@@ -1321,7 +1353,7 @@
         }
       ],
       "game_code": {
-        "signature": 3,
+        "signature": 4,
         "how": "ReserveSlotInfoManager vtable slot 2 sets this singleton and slot 3 clears it. The reserve-slot ordinal lookup reads the same global.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1467,7 +1499,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 4, "how": "InventoryInfoManager vtable slot 2 stores RCX in this global, and slot 3 writes zero to the identical address.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "InventoryInfoManager vtable slot 2 stores RCX in this global, and slot 3 writes zero to the identical address.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 118,
@@ -3438,9 +3478,13 @@
       "id": 1006,
       "name": "UsableItem::CopyBody",
       "kind": "function",
-      "description": "Native item-copy body reached by the UsableItem::Copy jump entry (121), checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the destination and RDX the source; it avoids self-copy, copies scalar members, calls helpers for other members and returns the destination in RAX. This body is a distinct hook location from ID 121: on 3392 and later some native calls reach it directly. Hooking both can observe a call twice; the two hook chains do not merge automatically. Object lifetime, ownership and calling thread are not established. The destination is a constructed writable item value: its native reset can release owned members before the copy. The checked prefix is 0xC8 bytes; preserve native construction and cleanup.",
+      "description": "Native item-copy body reached by the UsableItem::Copy jump entry (121), checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the destination and RDX the source; it avoids self-copy, copies scalar members, calls helpers for other members and returns the destination in RAX. This body is a distinct hook location from ID 121: on 3392 and later some native calls reach it directly. Hooking both can observe a call twice; the two hook chains do not merge automatically. Object lifetime, ownership and calling thread are not established. The destination is a constructed writable item value: its native reset can release owned members before the copy. The checked prefix is 0xC8 bytes; preserve native construction and cleanup. On 1.0.0.3999 at 0xD6256A0 (identical body using rsi instead of rbx for src; target of UsableItem::Copy 0x277D290).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 41 56 48 83 EC ?? 48 89 D6 49 89 CE 48 39 D1",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: UsableItem::CopyBody entry (target of UsableItem::Copy 0x277D290 jmp)"
+        },
         {
           "pattern": "48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 48 89 D3 49 89 CE 48 39 D1 0F 84 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 03 49 89 06 0F B7 43 08",
           "ops": [],
@@ -3489,7 +3533,7 @@
         ]
       },
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The extraction path assigns a looked-up item to an initialized temporary through the native copy jump entry. The destination/source body checks self-assignment, resets destination ownership, copies scalars and owned members, and returns the destination.",
         "checked_builds": [
           "1.0.0.3663",
@@ -3672,9 +3716,13 @@
       "id": 1086,
       "name": "ReserveSlot::UpdateItemByKey",
       "kind": "function",
-      "description": "Offline disassembly checked on 1.0.0.2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is a slot-operation context, RDX a writable four-byte status returned in RAX, R8D a key and R9 an input record pointer. A fifth pointer at entry RSP+0x28 is read as a byte. The routine uses ReserveSlotInfoManager::sInstance (107) to map the key to a u16 slot, constructs native usable-item temporaries, checks the slot and updates or clears it through native helpers, and performs the original scope and temporary cleanup. Its callback sees old and new values. Slot-update naming follows those instructions and ID 107; the full input format, status codes, ownership, thread and safe mutation contract are not established.",
+      "description": "Offline disassembly checked on 1.0.0.2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is a slot-operation context, RDX a writable four-byte status returned in RAX, R8D a key and R9 an input record pointer. A fifth pointer at entry RSP+0x28 is read as a byte. The routine uses ReserveSlotInfoManager::sInstance (107) to map the key to a u16 slot, constructs native usable-item temporaries, checks the slot and updates or clears it through native helpers, and performs the original scope and temporary cleanup. Its callback sees old and new values. Slot-update naming follows those instructions and ID 107; the full input format, status codes, ownership, thread and safe mutation contract are not established. On 1.0.0.3999 at 0x2F4FB00 (identical contract loading ReserveSlotInfoManager::sInstance 0x70A70D0, manager fields +0x48/+0x4C/+0x58 shifted +0x10 to +0x58/+0x5C/+0x68).",
       "seen_in": "1.0.0.2976/3392/3424/3446/3460/3462/3479",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 4C 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4C 8B F2",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: ReserveSlot::UpdateItemByKey entry (using ReserveSlotInfoManager::sInstance 0x70A70D0)"
+        },
         {
           "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 20 55 41 54 41 55 41 56 41 57 48 8D AC 24 80 FB FF FF 48 81 EC 80 05 00 00",
           "ops": [],
@@ -3726,7 +3774,7 @@
         ]
       },
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The routine hashes the R8D key through the singleton installed by ReserveSlotInfoManager vtable slot 2, reads the mapped u16 slot, and tests the byte pointed to by the fifth argument. It takes the R9 item input, checks and updates or clears the reserve slot, passes native item temporaries through the callback and returns the RDX status pointer.",
         "checked_builds": [
           "1.0.0.3663",
@@ -4293,9 +4341,13 @@
       "id": 5629,
       "name": "ItemDetailModalMessage::PrepareBorrowed",
       "kind": "function",
-      "description": "Finds and prepares an ItemDetailModalMessage from native item data; the class label comes from the lookup string ItemDetailModalMessage, not RTTI. RCX is an optional UI context: when it is not null the method stores it at message+0xC8 and clears its byte +0xF2. RDX is the ModalMessageView control the callers get from UiControlManager::FindByName (221). R8 points to a borrowed native UsableItem: the method reads its u16 row at +0x08, copies it with UsableItem::Copy (121) into message+0x210 and does not destroy it. It fills UI state after the copy (item row words at +0x2D8 and +0x2DA, a byte list at +0x3B0, counts at +0x3E0, +0x3E4 and +0x3EC, flags +0x3F8 to +0x3FB) and returns the message pointer, or null (also possible after the copy, when its actor-scope check fails). The two callers, WarehouseUi::HandleControlInput (1202) and the inventory-equipment helper at 0xF2D030 on 1.0.0.3732, pass a live member of their owner (+0x8C0 or +0x618) and ignore the result. Thread, UI lifetime and on-screen completion are not established. Replaces ItemDetailModalMessage::Prepare (1291) from 1.0.0.3732 on. Values on 1.0.0.3732. Checked offline by two independent research runs; no in-game validation.",
+      "description": "Finds and prepares an ItemDetailModalMessage from native item data; the class label comes from the lookup string ItemDetailModalMessage, not RTTI. RCX is an optional UI context: when it is not null the method stores it at message+0xC8 and clears its byte +0xF2. RDX is the ModalMessageView control the callers get from UiControlManager::FindByName (221). R8 points to a borrowed native UsableItem: the method reads its u16 row at +0x08, copies it with UsableItem::Copy (121) into message+0x210 and does not destroy it. It fills UI state after the copy (item row words at +0x2D8 and +0x2DA, a byte list at +0x3B0, counts at +0x3E0, +0x3E4 and +0x3EC, flags +0x3F8 to +0x3FB) and returns the message pointer, or null (also possible after the copy, when its actor-scope check fails). The two callers, WarehouseUi::HandleControlInput (1202) and the inventory-equipment helper at 0xF2D030 on 1.0.0.3732, pass a live member of their owner (+0x8C0 or +0x618) and ignore the result. Thread, UI lifetime and on-screen completion are not established. Replaces ItemDetailModalMessage::Prepare (1291) from 1.0.0.3732 on. Values on 1.0.0.3732. Checked offline by two independent research runs; no in-game validation. On 1.0.0.3999 at 0x10A64C0 (identical contract; field offset +0x3F8 -> +0x400).",
       "seen_in": "1.0.0.3732",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC ?? 4D 8B E8 4C 8B FA 4C 8B F1 33 F6",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: ItemDetailModalMessage::PrepareBorrowed entry (matched by ItemDetailModalMessage anchor)"
+        },
         {
           "pattern": "4C 8D 81 18 06 00 00 48 8B 8F D0 01 00 00 48 8B D0 E8 ?? ?? ?? ?? 48 8B 87 E0 04 00 00",
           "ops": [
@@ -4327,7 +4379,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Anchored from the stored address (string): Same lookup string 'ItemDetailModalMessage' via lea r8,[rip+..] at 0x101BD88; r13=R8 item, u16 read at [r8+8], lea rcx,[rdi+0x210] with rdx=r13 for Copy, stores r14(RCX) at [rdi+0xC8], writes byte [rdi+0x3F8], list at +0x3B0, word at +0x2D8; no destroy call on r13. Signature = bytes around the string lea (rip wildcarded, following rdi result move), add -0xFD, expect prologue. Resolves only on 3732; fails on 3663 as stored (null).",
         "checked_builds": [
           "1.0.0.3732"

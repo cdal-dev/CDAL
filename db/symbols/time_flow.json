@@ -109,9 +109,17 @@
       "name": "TrocTrSetFieldTimeAck::Receive",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 1.0.0.2976/3392/3424/3446/3460: primary pa::TrocTrSetFieldTimeAck vtable slot 2 (+0x10). The 2976 entry jumps to its checked body; later entries are direct. Consumes descriptor RCX, int32 result pointer RDX and native execution context R8; returns the result pointer. No complete public prototype or invocation permission is supplied. Checks framing and parsing, reads a uint32 actor key followed by the native field-time snapshot, reacquires a client actor scope and conditionally invokes its field-time component vfunc+0x150. The native manager then receives RequestTimeChange (322) with bypass=1, staged=0 and key=0; the actor scope and parser storage are released. The acknowledgement does not echo the builder's request key, establish an ordinary sleep action, or confirm its separately sent cooldown bookkeeping. It can apply manager time even when the optional keyed actor lookup fails. Keep all native validation, forwarding and cleanup; do not synthesize acknowledgements, retain scoped pointers or emit a generic sleep-completed event from this site. Local controlled identity, caller thread and save/load association remain unproven. This is an observation anchor only; docs/research/TIME_FLOW.md records the five-build addresses and later live requirements.",
+      "description": "Checked offline on 1.0.0.2976/3392/3424/3446/3460: primary pa::TrocTrSetFieldTimeAck vtable slot 2 (+0x10). The 2976 entry jumps to its checked body; later entries are direct. Consumes descriptor RCX, int32 result pointer RDX and native execution context R8; returns the result pointer. No complete public prototype or invocation permission is supplied. Checks framing and parsing, reads a uint32 actor key followed by the native field-time snapshot, reacquires a client actor scope and conditionally invokes its field-time component vfunc+0x150. The native manager then receives RequestTimeChange (322) with bypass=1, staged=0 and key=0; the actor scope and parser storage are released. The acknowledgement does not echo the builder's request key, establish an ordinary sleep action, or confirm its separately sent cooldown bookkeeping. It can apply manager time even when the optional keyed actor lookup fails. Keep all native validation, forwarding and cleanup; do not synthesize acknowledgements, retain scoped pointers or emit a generic sleep-completed event from this site. Local controlled identity, caller thread and save/load association remain unproven. This is an observation anchor only; docs/research/TIME_FLOW.md records the five-build addresses and later live requirements. On 1.0.0.3999 at 0xD4C7C0 (identical body calling FieldTime::RequestTimeChange 0xBE2330 at 0xD4C9AA; RTTI stripped).",
       "seen_in": "1.0.0.2976/3392/3424/3446/3460",
       "signatures": [
+        {
+          "pattern": "44 8B 45 70 48 8D 55 E8 48 8B CF E8 ?? ?? ?? ?? 90 80 7D F8 00 74 29 48 8B 7D F0 48 8B CF E8 ?? ?? ?? ?? 84 C0 74 16 48 8B 47 68 48 8B 88 A0 01 00 00 48 8B 01 33 D2 FF 90 50 01 00 00",
+          "ops": [
+            "add -0x187",
+            "expect 48 89 5C 24 08 55 56 57 41 54"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: TrocTrSetFieldTimeAck::Receive body calling 0xA199D0 and 0x57E610 at +0x187"
+        },
         {
           "pattern": "rtti .?AVTrocTrSetFieldTimeAck@pa@@",
           "ops": [
@@ -130,7 +138,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Slot 2 of the primary pa::TrocTrSetFieldTimeAck vtable holds the direct receiver entry. It validates framing and complete consumption of a uint32 actor key followed by the snapshot, can call the keyed component vfunc+0x150, and calls the manager dispatcher even when the actor lookup fails before releasing the scope and returning the original RDX result pointer.",
         "checked_builds": [
           "1.0.0.3663",

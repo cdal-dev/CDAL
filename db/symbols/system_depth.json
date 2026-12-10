@@ -248,7 +248,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "ClientActorManager slot 7 calls the installer with the actor in RCX, the slot index in R8D and the component holder in R9. It releases an existing entry in actor+0x68 at that index, moves the supplied pointer there and clears the source holder.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "ClientActorManager slot 7 calls the installer with the actor in RCX, the slot index in R8D and the component holder in R9. It releases an existing entry in actor+0x68 at that index, moves the supplied pointer there and clears the source holder.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1940,
@@ -1274,9 +1282,13 @@
       "id": 1968,
       "name": "LearnSkill::ResolveDefinitionAndDispatch",
       "kind": "function",
-      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. 0x2E93F70 resolves an external u32 definition key to a u16 ordinal, obtains the row through 0x3DDAE0, checks row+0x1C against 0xFFFF and reaches 0x2E106A0. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.2976 the address 0X2BF61F0 is where the mod lab saw Max All Skills . Unrestricted Dispatch hook it (kept so the compat pages count that run); two independent research runs followed it to this ID's 1.0.0.3663 value. Used by Max All Skills . Unrestricted Dispatch (hooked in game; from CDAL's research records, commit e655595c). On 1.0.0.3840 the function is at 0x304C790 (prologue now saves rsi and rdi in the home area); the existing rtti signature (index 2) resolves it and disasm-pair agrees.",
+      "description": "Offline research map from the deeper system review of 1.0.0.3479; addresses in this text are 3479 RVAs. 0x2E93F70 resolves an external u32 definition key to a u16 ordinal, obtains the row through 0x3DDAE0, checks row+0x1C against 0xFFFF and reaches 0x2E106A0. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.2976 the address 0X2BF61F0 is where the mod lab saw Max All Skills . Unrestricted Dispatch hook it (kept so the compat pages count that run); two independent research runs followed it to this ID's 1.0.0.3663 value. Used by Max All Skills . Unrestricted Dispatch (hooked in game; from CDAL's research records, commit e655595c). On 1.0.0.3840 the function is at 0x304C790 (prologue now saves rsi and rdi in the home area); the existing rtti signature (index 2) resolves it and disasm-pair agrees. On 1.0.0.3999 at 0x3069600 (identical contract reading skill definition manager 0x70A7108 with shifted table offsets +0x58/+0x5C/+0x68 and +0xDA).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479, 1.0.0.3527, 1.0.0.3576",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 55 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 45 8B E1 48 8B DA",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: LearnSkill::ResolveDefinitionAndDispatch entry"
+        },
         {
           "pattern": "45 8B F9 48 8B DA 4C 8B F1 48 8B 71 08 45 8B 00 48 8B 3D ?? ?? ?? ?? 83 7F 54 00 74 ?? 8B 4F 50",
           "ops": [
@@ -1304,7 +1316,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "The LearnSkill request handler passes its decoded skill definition key to this helper. The body looks up the key in the skill-definition table, reads the definition's field at +0x1C and dispatches with the resolved value through the selected actor's skill component.",
         "checked_builds": [
           "1.0.0.3663",
@@ -2672,7 +2684,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The bucket drain passes the manager in RCX and the current audio record in RDX. This callee branches on the record type at +0 and returns a byte status that controls whether the drain requeues it.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The bucket drain passes the manager in RCX and the current audio record in RDX. This callee branches on the record type at +0 and returns a byte status that controls whether the drain requeues it.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 2009,

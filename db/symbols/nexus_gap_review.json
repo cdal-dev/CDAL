@@ -182,7 +182,15 @@
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 4, "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched MercenaryClan::ComputeMemberCost's fallback lea r15, [rip+disp32] selected on null from OwnedMercenaryMap::FindByMercenaryNo and immediately checked for +0x28 == -1 and +0x24 == 0xFFFF. Unique 1-of-1 match on both builds.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Matched MercenaryClan::ComputeMemberCost's fallback lea r15, [rip+disp32] selected on null from OwnedMercenaryMap::FindByMercenaryNo and immediately checked for +0x28 == -1 and +0x24 == 0xFFFF. Unique 1-of-1 match on both builds.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 4062,
@@ -445,9 +453,18 @@
       "id": 4070,
       "name": "pa::ClientGimmickActorComponent::vftable",
       "kind": "vtable",
-      "description": "Address of the primary MSVC vtable for pa::ClientGimmickActorComponent, stored at offset zero of the object. Both images have 278 slots. The checked methods are slots 167 and 169. Checked by offline disassembly on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address; where their readings differed, this text keeps the more cautious one. No in-game validation.",
+      "description": "Address of the primary MSVC vtable for pa::ClientGimmickActorComponent, stored at offset zero of the object. Both images have 278 slots. The checked methods are slots 167 and 169. Checked by offline disassembly on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address; where their readings differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999 at 0x5BA0970 (RTTI stripped; stored in matched constructor 0xA46320 +0x1E; field zeroing block shifted +0x40 from +0x460..+0x4A0 to +0x4A0..+0x4E0).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 4C 24 08 53 55 56 57 41 54 41 55 41 56 41 57 48 83 EC 28 48 8B F1 E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 01 33 DB 48 89 99 ?? 04 00 00",
+          "ops": [
+            "add 30",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::ClientGimmickActorComponent::vftable store in matched constructor 0xA46320 (+0x1E, stripped RTTI)"
+        },
         {
           "pattern": "rtti .?AVClientGimmickActorComponent@pa@@",
           "ops": [],
@@ -460,7 +477,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Primary vtable from the RTTI of pa::ClientGimmickActorComponent.",
         "checked_builds": [
           "1.0.0.3663",
@@ -473,9 +490,17 @@
       "id": 4071,
       "name": "pa::TrocTrCharacterCustomizationAck::Handle",
       "kind": "function",
-      "description": "RCX is the acknowledgment object, RDX is writable four-byte result storage, and R8 is a packet/dispatch context with length at +0x10, buffer pointer at +0x18 and a checked byte at +0x38. The worker checks the encoded payload length, parses the record and conditionally hands customization data to pa::CommonStatusActorComponent::ApplyCharacterCustomization. It writes the result and returns the result pointer in RAX. Result codes, dispatch policy and lifetimes are unconfirmed. Checked by offline disassembly on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address; where their readings differed, this text keeps the more cautious one. No in-game validation.",
+      "description": "RCX is the acknowledgment object, RDX is writable four-byte result storage, and R8 is a packet/dispatch context with length at +0x10, buffer pointer at +0x18 and a checked byte at +0x38. The worker checks the encoded payload length, parses the record and conditionally hands customization data to pa::CommonStatusActorComponent::ApplyCharacterCustomization. It writes the result and returns the result pointer in RAX. Result codes, dispatch policy and lifetimes are unconfirmed. Checked by offline disassembly on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address; where their readings differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999 at 0xD307F0 (identical contract; RTTI stripped).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "44 89 A5 B0 01 00 00 44 89 A5 B8 01 00 00 48 8D 4D 50 E8 ?? ?? ?? ?? 41 0F B7 4E 03",
+          "ops": [
+            "add -0x68",
+            "expect 48 89 5C 24 08 55 56 57 41 54"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::TrocTrCharacterCustomizationAck::Handle body calling 0x27BBED0 at +0x68"
+        },
         {
           "pattern": "48 89 5C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 A0 FE FF FF 48 81 EC 70 02 00 00 49 8B F0",
           "ops": [],
@@ -491,7 +516,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 2 (+0x10) of .?AVTrocTrCharacterCustomizationAck@pa@@; reads packet context [r8+0x10]/[r8+0x18]/[r8+0x38], calls 4076 (ApplyCharacterCustomization), writes result to [rdx], and returns RDX in RAX.",
         "checked_builds": [
           "1.0.0.3663",
@@ -687,7 +712,7 @@
       "id": 4077,
       "name": "pa::CommonSequencerStage_StageChartProcessor::Slot1",
       "kind": "function",
-      "description": "Address-only: the two research runs agree on the address and on the argument use below, not on what the function is for. RCX is the chart processor and DL a byte mode copied at entry. It obtains a scope from the object at processor +0x10 and follows the scoped actor/context to update chart state. The 3663 body uses a nested object at [[scoped+0xA0]+0xD8] and calls its virtual +0xC0 with EDX 4 and R8D 0x10. It releases the scopes on exit. No usable scalar return is established and the mode enumeration is unconfirmed. Checked by offline disassembly on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address; where their readings differed, this text keeps the more cautious one. No in-game validation.",
+      "description": "Address-only: the two research runs agree on the address and on the argument use below, not on what the function is for. RCX is the chart processor and DL a byte mode copied at entry. It obtains a scope from the object at processor +0x10 and follows the scoped actor/context to update chart state. The 3663 body uses a nested object at [[scoped+0xA0]+0xD8] and calls its virtual +0xC0 with EDX 4 and R8D 0x10. It releases the scopes on exit. No usable scalar return is established and the mode enumeration is unconfirmed. Checked by offline disassembly on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address; where their readings differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999 the same vtable slot 0x23504B0 (called by 0x712E30) changed its parameter contract from (RCX=processor, DL=byte_mode) to (RCX=processor, RDX=object_ptr, R8B=byte_mode) and calls [r13+0x40].",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -808,9 +833,13 @@
       "id": 4081,
       "name": "pa::GimmickEventHandlerData_SendGimmickEvent::Execute",
       "kind": "function",
-      "description": "RCX is the handler, RDX a writable four-byte result, and R9 an actor/context pointer. It calls through [[R9+0x68]+0x30], passing the handler in RDX and entry stack +0x28 in R8. The 3663 virtual displacement is +0x3C0. Writes zero to the result and returns the original result pointer in RAX. The incoming R8 meaning and success of the event's effects are unconfirmed. Checked by offline disassembly on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address; where their readings differed, this text keeps the more cautious one. No in-game validation.",
+      "description": "RCX is the handler, RDX a writable four-byte result, and R9 an actor/context pointer. It calls through [[R9+0x68]+0x30], passing the handler in RDX and entry stack +0x28 in R8. The 3663 virtual displacement is +0x3C0. Writes zero to the result and returns the original result pointer in RAX. The incoming R8 meaning and success of the event's effects are unconfirmed. Checked by offline disassembly on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address; where their readings differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999 at 0x27613D0 (identical body with virtual slot shift +0x3C8 -> +0x3E8; RTTI stripped).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 49 8B 41 68 48 8B DA 4C 8B 44 24 50 48 8B D1 48 8B 48 30 48 8B 01 FF 90 ?? 03 00 00",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::GimmickEventHandlerData_SendGimmickEvent::Execute entry (RTTI stripped)"
+        },
         {
           "pattern": "40 53 48 83 EC 20 49 8B 41 68 48 8B DA 4C 8B 44 24 50 48 8B D1 48 8B 48 30 48 8B 01 FF 90 C0 03 00 00",
           "ops": [],
@@ -826,7 +855,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Primary RTTI vtable slot 4 (+0x20) of .?AVGimmickEventHandlerData_SendGimmickEvent@pa@@; calls [[r9+0x68]+0x30] virtual +0x3C0 with handler in RDX and entry [rsp+0x28] in R8, zeros [rdx], and returns RDX in RAX.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1046,9 +1075,13 @@
       "id": 4088,
       "name": "Crafting::CollectMatchingRecipesForItem",
       "kind": "function",
-      "description": "Function entry. RCX is the actor, RDX supplies two filter words at +8/+0xA, and R8 is a mutable vector with pointer/count/capacity at +0/+8/+0xC. It walks the actor's tool list at [[RCX+0x68]+0x168]+0x368 with count +0x370, asks ID 3830 for the recipe ordinals for each tool, and appends ordinals for matching material records. The material records are 0x20 bytes and the compared words are at +0/+0x18. AL becomes 1 when a processed tool leaves the output count nonzero and is 0 when the loop is exhausted. Caller-side lock and allocation requirements are unconfirmed. Checked by offline disassembly on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address; where their readings differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3840 the function no longer derefs [[RCX+0x68]+0x168]: the tool list is read directly at [RCX+0x388] with count [RCX+0x390], so RCX is now the inner object that held +0x368/+0x370 before; the per-tool lookup also changed (call 0x5B2680 / 0x5B1810 instead of ID 3830's old helper). Caller-side contract unverified.",
+      "description": "Function entry. RCX is the actor, RDX supplies two filter words at +8/+0xA, and R8 is a mutable vector with pointer/count/capacity at +0/+8/+0xC. It walks the actor's tool list at [[RCX+0x68]+0x168]+0x368 with count +0x370, asks ID 3830 for the recipe ordinals for each tool, and appends ordinals for matching material records. The material records are 0x20 bytes and the compared words are at +0/+0x18. AL becomes 1 when a processed tool leaves the output count nonzero and is 0 when the loop is exhausted. Caller-side lock and allocation requirements are unconfirmed. Checked by offline disassembly on 1.0.0.3576 and 1.0.0.3663 by two independent research runs that agree on the address; where their readings differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3840 the function no longer derefs [[RCX+0x68]+0x168]: the tool list is read directly at [RCX+0x388] with count [RCX+0x390], so RCX is now the inner object that held +0x368/+0x370 before; the per-tool lookup also changed (call 0x5B2680 / 0x5B1810 instead of ID 3830's old helper). Caller-side contract unverified. On 1.0.0.3999 at 0x5BEE20 (identical contract; tool vector offsets shifted +0x388/+0x390 -> +0x390/+0x398).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 54 41 55 41 56 41 57 48 83 EC ?? 4C 8B B1 90 03 00 00",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: Crafting::CollectMatchingRecipesForItem entry"
+        },
         {
           "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 83 EC 20 4C 8B B1 88 03 00 00 49 8B F8 8B 81 90 03 00 00 48 8B F2 4D 8D 3C 86",
           "source": "Same prologue, 5 callers (old 0x5ED870 vs new 0x5A7A20), same loop lea r15,[r14+rax*4], same TLS flag test (gs:[0x58]+0x1eb -> 0x1fb); test-sig unique on 3840, not found on 3732"
@@ -1065,7 +1098,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Walks actor tools at [[rcx+0x68]+0x168]+0x368 (count +0x370), collects recipes matching filter words [rdx+8]/[rdx+0xA] across 0x20-byte material records (+0/+0x18) into R8 vector, and returns AL 1/0.",
         "checked_builds": [
           "1.0.0.3663",

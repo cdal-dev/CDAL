@@ -273,7 +273,15 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {"signature": 2, "how": "Primary TrocTrFriendlyDataListAck slot 2 parses a variable-length list and resolves an actor scope. The actor-kind-1 branch passes the list and flags to the friendly component at table +0x140, then releases the temporary parser and list storage.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Primary TrocTrFriendlyDataListAck slot 2 parses a variable-length list and resolves an actor scope. The actor-kind-1 branch passes the list and flags to the friendly component at table +0x140, then releases the temporary parser and list storage.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 737,
@@ -509,9 +517,13 @@
       "id": 1126,
       "name": "ServerMercenaryClan::ProcessHireTarget",
       "kind": "function",
-      "description": "Clan-side actor-key processing routine reached by the pa::TrocTrHireMercenaryToTargetReq receiver and the server mercenary-clan virtual method at vtable byte slot +0x1B0. Offline disassembly checked on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the clan component, RDX is a writable 32-bit status returned in RAX, and R8 points to a 32-bit actor key. The vtable wrapper copies the target actor's +0x60 key to that input and passes zero mode bytes. The worker acquires native actor scopes and read locks (IDs 305 and 319), checks and updates native state, and can dispatch further native work. ProcessHireTarget is an inference from the named request receiver, not proof that every caller hires or that a zero status confirms completion. R9B, the stack mode byte, ownership, eligibility and thread requirements are not fully established.",
+      "description": "Clan-side actor-key processing routine reached by the pa::TrocTrHireMercenaryToTargetReq receiver and the server mercenary-clan virtual method at vtable byte slot +0x1B0. Offline disassembly checked on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the clan component, RDX is a writable 32-bit status returned in RAX, and R8 points to a 32-bit actor key. The vtable wrapper copies the target actor's +0x60 key to that input and passes zero mode bytes. The worker acquires native actor scopes and read locks (IDs 305 and 319), checks and updates native state, and can dispatch further native work. ProcessHireTarget is an inference from the named request receiver, not proof that every caller hires or that a zero status confirms completion. R9B, the stack mode byte, ownership, eligibility and thread requirements are not fully established. On 1.0.0.3999 at 0x301D930 (existing sig 0 resolves; entry signature added because sig 1 and sig 2 broke).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 4C 89 44 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 C0 48 81 EC 40 01 00 00 45 0F B6 E1",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: ServerMercenaryClan::ProcessHireTarget entry (restores second signature alongside existing resolving sig 0)"
+        },
         {
           "pattern": "40 53 48 83 EC 30 41 8B 40 60 45 33 C9 4C 8D 44 24 48 89 44 24 48 48 8B DA C6 44 24 20 00 E8 ?? ?? ?? ?? 48 8B C3 48 83 C4 30 5B C3",
           "ops": [
@@ -537,7 +549,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "TrocTrHireMercenaryToTargetReq slot 2 and server-clan primary byte slot +0x1B8 call the same worker on both builds. The virtual wrapper copies the target’s u32 key from +0x60, passes its address in R8 with the clan in RCX and zero mode bytes, and the worker obtains actor scopes and read locks and returns the writable RDX status pointer.",
         "checked_builds": [
           "1.0.0.3663",
@@ -783,7 +795,15 @@
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
         }
       ],
-      "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by AIOperatorValue_CurrentSeatedRiderCount slot 6 with the vehicle owner actor; switches on actor kind [[a+0x88]+1]: kind 1 -> +0xA0, kind 7 -> gimmick info +0x2E8 (3732 and 3663), default writes 0xFFFF; returns RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by AIOperatorValue_CurrentSeatedRiderCount slot 6 with the vehicle owner actor; switches on actor kind [[a+0x88]+1]: kind 1 -> +0xA0, kind 7 -> gimmick info +0x2E8 (3732 and 3663), default writes 0xFFFF; returns RDX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3626,

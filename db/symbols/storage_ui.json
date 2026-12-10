@@ -358,9 +358,13 @@
       "id": 1201,
       "name": "WarehouseUi::RefreshControls",
       "kind": "function",
-      "description": "Warehouse UI control-refresh method on the RTTI-identified pa::uiCommonScript::UIGamePlayControlRootWarehouse2. Its 3479 body runs other UI helpers, checks a byte at this+0x4FB and selects virtual operations on several child controls before a tail call. The corresponding branch tests this+0x473 on 2976, where the method occupies slot 16 instead of slot 17 on 3479. RefreshControls describes the observed work, not a recovered native method name. Control meanings, ownership, lifecycle and calling thread are unknown. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation.",
+      "description": "Warehouse UI control-refresh method on the RTTI-identified pa::uiCommonScript::UIGamePlayControlRootWarehouse2. Its 3479 body runs other UI helpers, checks a byte at this+0x4FB and selects virtual operations on several child controls before a tail call. The corresponding branch tests this+0x473 on 2976, where the method occupies slot 16 instead of slot 17 on 3479. RefreshControls describes the observed work, not a recovered native method name. Control meanings, ownership, lifecycle and calling thread are unknown. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. On 1.0.0.3999 at 0xF7CF00 (identical contract; UI field offsets shifted: +0x3FE->+0x3EE, +0x409->+0x3F9, +0x450->+0x428, +0x4FB->+0x4D3, +0x500->+0x4D8, +0x518->+0x4F0).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 41 54 41 56 41 57 48 83 EC ?? 48 8B F9 E8",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: WarehouseUi::RefreshControls entry"
+        },
         {
           "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 41 54 41 56 41 57 48 83 EC 50 48 8B F9 E8 ?? ?? ?? ?? 48 8B CF E8 ?? ?? ?? ?? 80 BF ?? ?? ?? ?? 00 74 ?? 45 33 C0 48 8D 15 ?? ?? ?? ?? 48 8B 4F ??",
           "ops": [],
@@ -382,7 +386,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Warehouse primary slot 17 calls UI helpers, then branches on control+0x4FB to select virtual operations on child controls at +0x450, +0x468, +0x470 and +0x460 before the tail call.",
         "checked_builds": [
           "1.0.0.3663",

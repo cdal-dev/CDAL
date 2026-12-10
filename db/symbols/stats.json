@@ -567,16 +567,23 @@
       "id": 90,
       "name": "pa::GameAudioEffectBuffData::vftable",
       "kind": "vtable",
-      "description": "vtable of a buff that applies an audio effect. Buff instances start with this pointer, which tkhquang's Live Transmog compares to find muffling buffs. 12 slots on 2.03.02. RTTI .?AVGameAudioEffectBuffData@pa@@. Used by Live Transmog - Runtime Armor Appearance Swap (BETA) (byte pattern; from CDAL's research records, commit f0db7e51).",
+      "description": "vtable of a buff that applies an audio effect. Buff instances start with this pointer, which tkhquang's Live Transmog compares to find muffling buffs. 12 slots on 2.03.02. RTTI .?AVGameAudioEffectBuffData@pa@@. Used by Live Transmog - Runtime Armor Appearance Swap (BETA) (byte pattern; from CDAL's research records, commit f0db7e51). On 1.0.0.3999 at 0x5ECA468 (RTTI stripped; stored in matched constructor 0x2258160 +0x8C).",
       "seen_in": "1.0.0.2976",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 C6 81 98 00 00 00 03 48 8B C1 C3",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::GameAudioEffectBuffData::vftable store in matched constructor 0x2258160 (+0x8C, stripped RTTI)"
+        },
         {
           "pattern": "rtti .?AVGameAudioEffectBuffData@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "The game's decorated type descriptor and offset-zero complete object locator lead to the unique primary GameAudioEffectBuffData table, which has 12 code-pointer slots.",
         "checked_builds": [
           "1.0.0.3663",
@@ -786,7 +793,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 3, "how": "Slot 21 of ConditionData_GetDataDefinedStaticStat performs the three pointer reads at +0x68, +0x20 and +0x18 before passing the result to the stat lookup path as RCX. The last read is from the status actor component to its stat container.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Slot 21 of ConditionData_GetDataDefinedStaticStat performs the three pointer reads at +0x68, +0x20 and +0x18 before passing the result to the stat lookup path as RCX. The last read is from the status actor component to its stat container.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 223,
@@ -847,9 +862,16 @@
       "id": 1106,
       "name": "pa::DamageBuffData::vftable",
       "kind": "vtable",
-      "description": "Primary vtable of the RTTI-identified pa::DamageBuffData. The candidate's instruction initializes an object's vptr to this table inside a larger selector-driven native factory; on 3479 the selected branch allocates the object, sets this vptr and initializes its fields. The RTTI type identifies the table, not the meaning, lifetime or effect of every field, nor permission to manufacture a buff. An object stores this table address as its vptr; do not dereference the ID to obtain a singleton. The construction-site signature and RTTI agree offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation.",
+      "description": "Primary vtable of the RTTI-identified pa::DamageBuffData. The candidate's instruction initializes an object's vptr to this table inside a larger selector-driven native factory; on 3479 the selected branch allocates the object, sets this vptr and initializes its fields. The RTTI type identifies the table, not the meaning, lifetime or effect of every field, nor permission to manufacture a buff. An object stores this table address as its vptr; do not dereference the ID to obtain a singleton. The construction-site signature and RTTI agree offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. On 1.0.0.3999 at 0x5ECB048 (RTTI stripped; stored in matched constructor 0x2248940).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 C6 87 98 00 00 00 02",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: pa::DamageBuffData::vftable store in matched constructor 0x2248940 (stripped RTTI)"
+        },
         {
           "pattern": "rtti .?AVDamageBuffData@pa@@",
           "ops": [],
@@ -869,7 +891,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "The game's decorated type descriptor and offset-zero complete object locator lead to the unique primary DamageBuffData vtable, whose first entry is a code pointer.",
         "checked_builds": [
           "1.0.0.3663",

@@ -199,9 +199,17 @@
       "id": 3358,
       "name": "PlayerCameraTwoTargetLockOnMode::Slot4",
       "kind": "function",
-      "description": "Slot 4 (+0x20) of the two-target lock-on camera mode vtable (ID 3352), as the vtable holds it: a 5-byte jmp into the game's protected code, where the function itself is (ID 3359). The bytes after the jmp are not code. Hook ID 3359, not this stub: the jump's target changes with every build, so a check of this stub's bytes always fails on a new build. Used by Kaehotic Creations - Gilded Compass Purpose (byte pattern; its author's report gave the 1.0.0.3576 addresses, which these signatures match). 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 it moved from slot 4 to slot 5 (+0x28), the same shift as 3356; it is still a jmp to ID 3359 (0xAA6A190). Slot 4 (+0x20) is now the shared 'ret 0' stub 0x3B26F0.",
+      "description": "Slot 4 (+0x20) of the two-target lock-on camera mode vtable (ID 3352), as the vtable holds it: a 5-byte jmp into the game's protected code, where the function itself is (ID 3359). The bytes after the jmp are not code. Hook ID 3359, not this stub: the jump's target changes with every build, so a check of this stub's bytes always fails on a new build. Used by Kaehotic Creations - Gilded Compass Purpose (byte pattern; its author's report gave the 1.0.0.3576 addresses, which these signatures match). 1.0.0.3840 (checked 2026-11-28 against 1.0.0.3732 with diff-query): on 1.0.0.3840 it moved from slot 4 to slot 5 (+0x28), the same shift as 3356; it is still a jmp to ID 3359 (0xAA6A190). Slot 4 (+0x20) is now the shared 'ret 0' stub 0x3B26F0. On 1.0.0.3999 at 0x1492090 (E9 jmp thunk to 0xA87CC50 at RTTI vtable slot +0x28).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "rtti .?AVPlayerCameraTwoTargetLockOnMode@gameClientScript@pa@@",
+          "ops": [
+            "ptr 0x28",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: PlayerCameraTwoTargetLockOnMode::Slot4 via RTTI vtable slot 5 (+0x28, jmp 0xA87CC50)"
+        },
         {
           "pattern": "rtti .?AVPlayerCameraTwoTargetLockOnMode@gameClientScript@pa@@",
           "ops": [
@@ -228,7 +236,7 @@
         }
       ],
       "game_code": {
-        "signature": 0,
+        "signature": 1,
         "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Slot 4 of the TwoTargetLockOn vtable is a 5-byte jmp stub (E9) into protected code.",
         "checked_builds": [
           "1.0.0.3663",

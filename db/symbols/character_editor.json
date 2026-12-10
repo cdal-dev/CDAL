@@ -730,7 +730,15 @@
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732 (2026-11-24)"
         }
       ],
-      "game_code": {"signature": 1, "how": "The body copies a 0x2C-byte transform into the object, adds the sector shorts and calls vtable +0x4C8 with the two flags.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The body copies a 0x2C-byte transform into the object, adds the sector shorts and calls vtable +0x4C8 with the two flags.",
+        "checked_builds": [
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3387,
@@ -816,9 +824,19 @@
       "id": 3389,
       "name": "MercenaryInfo::GetByRow",
       "kind": "function",
-      "description": "MercenaryInfo row lookup by pointer: MercenaryInfo* fn(const u16* row RCX), returns the borrowed row (or the table's empty row when the ordinal is past the end, as ItemInfo::GetByRow, ID 95, does). It may load a missing row on first use. On 1.0.0.3576 this is a small adapter (movzx edx, word ptr [rcx]; jmp MercenaryInfo::GetByRowValue, which takes the ordinal by value in EDX); on 1.0.0.3663 the adapter and the worker are one function, which reads the manager's row count at +0x28 and 24-byte entries at +0x20. Calling it works the same way on every build that has a value. Its by-value worker is what KC - Live Character Editor (Chromatic Edition) calls on 1.0.0.3576 (byte pattern); this ID is the lookup to use on 1.0.0.3663. Found from the game's code alone; the two research runs agree on the 1.0.0.3663 address. On 1.0.0.3840 and 1.0.0.3850 the lookup takes the adapter/worker shape (PF-006, PF-074): this ID resolves to the 5-byte jmp entry thunk at 0x3E5320 (3 callers), which jumps to the protected 41-byte const u16* wrapper (0x8AA0E00 on 3840, 0x8BC5EF0 on 3850) calling the by-value worker 0x3EB3B0 (RCX = manager, EDX = row); a hook here sees only wrapper callers.",
+      "description": "MercenaryInfo row lookup by pointer: MercenaryInfo* fn(const u16* row RCX), returns the borrowed row (or the table's empty row when the ordinal is past the end, as ItemInfo::GetByRow, ID 95, does). It may load a missing row on first use. On 1.0.0.3576 this is a small adapter (movzx edx, word ptr [rcx]; jmp MercenaryInfo::GetByRowValue, which takes the ordinal by value in EDX); on 1.0.0.3663 the adapter and the worker are one function, which reads the manager's row count at +0x28 and 24-byte entries at +0x20. Calling it works the same way on every build that has a value. Its by-value worker is what KC - Live Character Editor (Chromatic Edition) calls on 1.0.0.3576 (byte pattern); this ID is the lookup to use on 1.0.0.3663. Found from the game's code alone; the two research runs agree on the 1.0.0.3663 address. On 1.0.0.3840 and 1.0.0.3850 the lookup takes the adapter/worker shape (PF-006, PF-074): this ID resolves to the 5-byte jmp entry thunk at 0x3E5320 (3 callers), which jumps to the protected 41-byte const u16* wrapper (0x8AA0E00 on 3840, 0x8BC5EF0 on 3850) calling the by-value worker 0x3EB3B0 (RCX = manager, EDX = row); a hook here sees only wrapper callers. On 1.0.0.3999 at 0x3EBCB0 (5-byte E9 jmp to 0x88123A0; exact same 3 callers 0x2390959, 0x2D1C9C7, 0x30AB599 on both builds).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
+        {
+          "pattern": "48 8B 48 68 48 8B 49 20 48 83 C1 30 E8 ?? ?? ?? ?? 0F B7 88 ?? 00 00 00 66 89 8D E0 02 00 00 48 8D 8D E0 02 00 00 E8 ?? ?? ?? ?? 0F B6 48 22 85 C9 0F 84",
+          "ops": [
+            "add 38",
+            "expect E8",
+            "call",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: MercenaryInfo::GetByRow via caller 0x2390060 (+0x8F9, E9 thunk to 0x88123A0)"
+        },
         {
           "pattern": "E8 ?? ?? ?? ?? 0F B6 48 22 85 C9 0F 84",
           "ops": [
@@ -856,7 +874,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Blind run from the name, kind and contract alone (Gemini, on the 1.0.0.3663 and 1.0.0.3732 game images): Anchored through pa::MercenaryInfoManager RTTI vtable slot 13 (+0x68), following the call at +0x18 to MercenaryInfo::GetByRow and verifying its u16* prologue. Unique 1-of-1 match on both builds.",
         "checked_builds": [
           "1.0.0.3663",

@@ -123,9 +123,17 @@
       "name": "TrocTrInteractionDoStepReq::Receive",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. RTTI primary vtable slot +0x10; native receiver with descriptor RCX, writable i32 status RDX and execution context R8, returning status storage. Follow the entry jump when disassembling. Packet ID 0xAA0 on 2976 and 0xC01 later, descriptor route mode 1. Parses four u32-width fields (16 payload bytes), checks parser consumption and forwards to the native interaction step handler. It does not select a new arbitrary target or establish that loot arrived. Native dispatcher/thread, current interaction state, references and cleanup remain mandatory. This is an observation anchor, not a Lua-callable collect function; no complete callable prototype is asserted. See docs/research/LOOTING.md.",
+      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. RTTI primary vtable slot +0x10; native receiver with descriptor RCX, writable i32 status RDX and execution context R8, returning status storage. Follow the entry jump when disassembling. Packet ID 0xAA0 on 2976 and 0xC01 later, descriptor route mode 1. Parses four u32-width fields (16 payload bytes), checks parser consumption and forwards to the native interaction step handler. It does not select a new arbitrary target or establish that loot arrived. Native dispatcher/thread, current interaction state, references and cleanup remain mandatory. This is an observation anchor, not a Lua-callable collect function; no complete callable prototype is asserted. See docs/research/LOOTING.md. On 1.0.0.3999 at 0x2E37C20 (identical prologue, parser setup, and +0x1B9 call to 0x30B86D0; RTTI stripped).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "48 8D 45 FF 48 89 44 24 28 48 8D 45 F7 48 89 44 24 20 4C 8D 4D 7F 4C 8D 45 77 49 8B D6 48 8B CE E8",
+          "ops": [
+            "add -0x199",
+            "expect 48 89 5C 24 08 55 56 57 41 54"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: TrocTrInteractionDoStepReq::Receive call setup to 0x30B86D0 at +0x199"
+        },
         {
           "pattern": "rtti .?AVTrocTrInteractionDoStepReq@pa@@",
           "ops": [
@@ -146,7 +154,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The registered TrocTrInteractionDoStepReq vtable's slot +0x10 reads the packet and length from R8+0x18 and R8+0x10, parses four dwords, checks consumption, and passes the decoded fields to the native step handler. It writes through the incoming RDX and returns that status pointer.",
         "checked_builds": [
           "1.0.0.3663",
@@ -159,9 +167,17 @@
       "id": 664,
       "name": "TrocTrProcessPickUpItemOnceTimer::Execute",
       "kind": "function",
-      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. RTTI primary vtable slot +0x10; internal timer receiver, not a client request builder. RCX descriptor, RDX writable result, R8 native execution envelope; envelope+0 is the acting actor/context and +0x18 the payload. Fixed descriptor length 13, internal session index 0x7FFFFFFE; event ID 0x809 on 2976, 0x80E later. Payload byte +3 selects a native path, u32 +4 is resolved with a server actor scope; byte selectors +0x8/+0x9/+0xA and u16 +0xB feed one native pickup branch. Other selector branches differ and can do no work. Owns native temporary item-list cleanup and releases the acquired actor scope. A zero status can accompany refusal/no work; it is not pickup acknowledgement. Do not synthesize this timer, bypass eligibility/theft/range or substitute it for sender-335 client interaction. See docs/research/LOOTING.md. Used by Master Looter, Desert Tooling - Autoloot - Gather - Dispatch Rates (byte pattern; from CDAL's research records, commit 5e813133).",
+      "description": "Checked offline on 2976/3392/3424/3446/3460; no in-game validation. RTTI primary vtable slot +0x10; internal timer receiver, not a client request builder. RCX descriptor, RDX writable result, R8 native execution envelope; envelope+0 is the acting actor/context and +0x18 the payload. Fixed descriptor length 13, internal session index 0x7FFFFFFE; event ID 0x809 on 2976, 0x80E later. Payload byte +3 selects a native path, u32 +4 is resolved with a server actor scope; byte selectors +0x8/+0x9/+0xA and u16 +0xB feed one native pickup branch. Other selector branches differ and can do no work. Owns native temporary item-list cleanup and releases the acquired actor scope. A zero status can accompany refusal/no work; it is not pickup acknowledgement. Do not synthesize this timer, bypass eligibility/theft/range or substitute it for sender-335 client interaction. See docs/research/LOOTING.md. Used by Master Looter, Desert Tooling - Autoloot - Gather - Dispatch Rates (byte pattern; from CDAL's research records, commit 5e813133). On 1.0.0.3999 at 0x30A7560 (E9 jmp to protected body 0xE5B3330, stored at vtable 0x60EA498 slot +0x10; RTTI stripped).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 49 8B 00 48 8B DA 48 8D 54 24 38 48 8B 48 68 48 8B 49 38 E8 ?? ?? ?? ?? 48 8B C3 C7 03 00 00 00 00 48 83 C4 20 5B C3 CC CC CC E9",
+          "ops": [
+            "add 0x30",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: TrocTrProcessPickUpItemOnceTimer::Execute E9 jmp thunk (0x30A7560 -> 0xE5B3330) immediately after TrocTrChangeEquipByQuickSlotOnceTimer::Execute (0x30A7530)"
+        },
         {
           "pattern": "rtti .?AVTrocTrProcessPickUpItemOnceTimer@pa@@",
           "ops": [
@@ -180,7 +196,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "Primary TrocTrProcessPickUpItemOnceTimer slot +0x10 jumps to a body that reads the actor from R8+0 and payload from R8+0x18, branches on payload+3, and resolves the actor key at payload+4. One pickup path uses selectors at +8, +9, +0xA and the word at +0xB, then cleans the 0xC8-stride temporary item records and releases the actor scope.",
         "checked_builds": [
           "1.0.0.3663",
@@ -789,7 +805,15 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         }
       ],
-      "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In processor slot 2, the keyed-rate vector (at [[actor+0x68]+0x20]+0x418, 16-byte entries) is scanned for key ESI; on match 'add qword ptr [rax+8], rbp' where RBP = R9 amount - R8 amount.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): In processor slot 2, the keyed-rate vector (at [[actor+0x68]+0x20]+0x418, 16-byte entries) is scanned for key ESI; on match 'add qword ptr [rax+8], rbp' where RBP = R9 amount - R8 amount.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3699,
@@ -1200,7 +1224,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): DropSetInfoManager RTTI vtable slot 2 is 'mov [rip+x], rcx' (publishes manager), slot 3 clears the same qword.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): DropSetInfoManager RTTI vtable slot 2 is 'mov [rip+x], rcx' (publishes manager), slot 3 clears the same qword.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 3709,

@@ -35,7 +35,15 @@
           "source": "blizz3010/CrimsonDesertCoop@c0a8938 include/cdcoop/core/game_structures.h:758 (from tkhquang EquipHide)"
         }
       ],
-      "game_code": {"signature": 1, "how": "The executable's MSVC type descriptor .?AVClientChildOnlyInGameActor@pa@@ leads through its offset-zero complete object locator to this primary vtable.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The executable's MSVC type descriptor .?AVClientChildOnlyInGameActor@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 7,
@@ -302,9 +310,19 @@
       "id": 53,
       "name": "CharacterInfo::GetByRow",
       "kind": "function",
-      "description": "Character info row lookup. rcx points to a u16 row index, for an actor at [[actor+0x68]+0x20]+0x30; returns the row. The game has several look-alike lookups for other info tables. On 1.0.0.3392 this ID is a small adapter (movzx edx,word ptr [rcx]; jmp to a worker that takes the key by value in edx), which keeps the calling convention above. Calling it works as before; a hook here only sees the callers that go through the adapter, not the game's direct calls to the worker. On 1.0.0.3663 the adapter and the worker are one function, and a hook here sees every caller that calls it (3,109 call sites): RCX still points to the u16 row index, which it checks against the u32 at CharacterInfoManager (52) +0x28; it then reads the 0x18-byte entry at manager+0x20 and returns the row pointer at entry +0x08. When that pointer is null it first loads the row from the \"characterinfo\" table, and it returns CharacterInfoManager::sEmptyRow (96) when the index is out of range or the load fails. It doesn't test the manager pointer for null, so call it only once the world has loaded. Because of the load it is not proven read-only or safe off the game thread. The game also inlines the same lookup in a few places, which a hook here doesn't see. CharacterInfo::GetByKey (3050) has no value on 1.0.0.3663. Checked by offline disassembly on 1.0.0.3663; no in-game validation. Used by Boss Ammo (byte pattern; from CDAL's research records, commit bea23a53). On 1.0.0.3840 and 1.0.0.3850 the lookup takes the adapter/worker shape again (PF-006, PF-074): this ID resolves to the 41-byte const u16* wrapper at 0x3E5590 (24 callers), which calls the by-value worker 0x3EA690 (RCX = manager, EDX = row) and falls back to CharacterInfoManager::sEmptyRow (96) via cmovne; a hook here sees only wrapper callers, not direct calls to the worker.",
+      "description": "Character info row lookup. rcx points to a u16 row index, for an actor at [[actor+0x68]+0x20]+0x30; returns the row. The game has several look-alike lookups for other info tables. On 1.0.0.3392 this ID is a small adapter (movzx edx,word ptr [rcx]; jmp to a worker that takes the key by value in edx), which keeps the calling convention above. Calling it works as before; a hook here only sees the callers that go through the adapter, not the game's direct calls to the worker. On 1.0.0.3663 the adapter and the worker are one function, and a hook here sees every caller that calls it (3,109 call sites): RCX still points to the u16 row index, which it checks against the u32 at CharacterInfoManager (52) +0x28; it then reads the 0x18-byte entry at manager+0x20 and returns the row pointer at entry +0x08. When that pointer is null it first loads the row from the \"characterinfo\" table, and it returns CharacterInfoManager::sEmptyRow (96) when the index is out of range or the load fails. It doesn't test the manager pointer for null, so call it only once the world has loaded. Because of the load it is not proven read-only or safe off the game thread. The game also inlines the same lookup in a few places, which a hook here doesn't see. CharacterInfo::GetByKey (3050) has no value on 1.0.0.3663. Checked by offline disassembly on 1.0.0.3663; no in-game validation. Used by Boss Ammo (byte pattern; from CDAL's research records, commit bea23a53). On 1.0.0.3840 and 1.0.0.3850 the lookup takes the adapter/worker shape again (PF-006, PF-074): this ID resolves to the 41-byte const u16* wrapper at 0x3E5590 (24 callers), which calls the by-value worker 0x3EA690 (RCX = manager, EDX = row) and falls back to CharacterInfoManager::sEmptyRow (96) via cmovne; a hook here sees only wrapper callers, not direct calls to the worker. On 1.0.0.3999 at 0x3EBF20 (identical 41-byte wrapper forwarding to worker 0x3F10A0; 25 references on both builds).",
       "seen_in": "2.03.02",
       "signatures": [
+        {
+          "pattern": "48 8B 48 68 48 8B 49 20 48 83 C1 30 E8 ?? ?? ?? ?? 0F B7 88 ?? 00 00 00 66 89 8D E0 02 00 00 48 8D 8D E0 02 00 00 E8 ?? ?? ?? ?? 0F B6 48 22 85 C9 0F 84",
+          "ops": [
+            "add 12",
+            "expect E8",
+            "call",
+            "expect 48 83 EC 28"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: CharacterInfo::GetByRow call site in 0x2390060 (+0x8DF, calling worker 0x3F10A0)"
+        },
         {
           "pattern": "48 8B 41 68 48 8B 48 20 48 83 C1 30 E8 ?? ?? ?? ?? 48 83 C0 72 41 BF FF FF 00 00 66 44 39 38 75 ??",
           "ops": [
@@ -374,7 +392,7 @@
         ]
       },
       "game_code": {
-        "signature": 3,
+        "signature": 4,
         "how": "The focus-actor request passes the address [[actor+0x68]+0x20]+0x30. This function loads the u16 index, bounds-checks +0x28, and fetches the cached pointer at +8 in the 0x18-byte entry or loads it through the characterinfo table.",
         "checked_builds": [
           "1.0.0.3663",
@@ -419,7 +437,15 @@
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976): the vtable store in a ClientEquipSlotActorComponent destructor"
         }
       ],
-      "game_code": {"signature": 1, "how": "The executable's MSVC type descriptor .?AVClientEquipSlotActorComponent@pa@@ leads through its offset-zero complete object locator to this primary vtable.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The executable's MSVC type descriptor .?AVClientEquipSlotActorComponent@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 62,
@@ -449,7 +475,15 @@
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976): the vtable store in a ClientUserActor constructor"
         }
       ],
-      "game_code": {"signature": 1, "how": "The executable's MSVC type descriptor .?AVClientUserActor@pa@@ leads through its offset-zero complete object locator to this primary vtable.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The executable's MSVC type descriptor .?AVClientUserActor@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 63,
@@ -526,7 +560,15 @@
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976): the vtable store in a ClientTransformSyncActorComponent destructor"
         }
       ],
-      "game_code": {"signature": 1, "how": "The executable's MSVC type descriptor .?AVClientTransformSyncActorComponent@pa@@ leads through its offset-zero complete object locator to this primary vtable.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The executable's MSVC type descriptor .?AVClientTransformSyncActorComponent@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 65,
@@ -642,7 +684,15 @@
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
         }
       ],
-      "game_code": {"signature": 1, "how": "The executable's MSVC type descriptor .?AVClientActorManager@pa@@ leads through its offset-zero complete object locator to this primary vtable.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The executable's MSVC type descriptor .?AVClientActorManager@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 83,
@@ -1940,7 +1990,15 @@
           "source": "CDAL, from Outfit Loadouts' vtable slot hooks recorded on 1.0.0.3446 by CDAL.Collector 0.2.0; checked offline on the 2976, 3392, 3424 and 3446 exes"
         }
       ],
-      "game_code": {"signature": 1, "how": "The executable's MSVC type descriptor .?AVServerChildOnlyInGameActor@pa@@ leads through its offset-zero complete object locator to this primary vtable.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The executable's MSVC type descriptor .?AVServerChildOnlyInGameActor@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 204,
@@ -2348,7 +2406,19 @@
           "source": "CDAL game-code RTTI/disasm fallback (1.0.0.3840, 1.0.0.3850)"
         }
       ],
-      "game_code": {"signature": 1, "how": "ClientFrameEventShowAIDialog primary slot 1 (+0x8) loads [rcx+0x68] (Actor::Components), then [rax+offset] for the AI actor component before calling slot 94 (+0x2F0); extracts 0x58 on 1.0.0.3840 and 1.0.0.3850.", "checked_builds": ["1.0.0.3840", "1.0.0.3850"], "agreed_runs": 1, "tools": ["cdal rtti", "cdal disasm"]}
+      "game_code": {
+        "signature": 1,
+        "how": "ClientFrameEventShowAIDialog primary slot 1 (+0x8) loads [rcx+0x68] (Actor::Components), then [rax+offset] for the AI actor component before calling slot 94 (+0x2F0); extracts 0x58 on 1.0.0.3840 and 1.0.0.3850.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850"
+        ],
+        "agreed_runs": 1,
+        "tools": [
+          "cdal rtti",
+          "cdal disasm"
+        ]
+      }
     }
   ]
 }

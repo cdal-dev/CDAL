@@ -558,7 +558,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 4, "how": "ConditionInfoManager slot 2 writes RCX to this global and slot 3 clears it. The u16 condition row lookup loads this pointer once before checking manager+0x28.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "ConditionInfoManager slot 2 writes RCX to this global and slot 3 clears it. The u16 condition row lookup loads this pointer once before checking manager+0x28.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 114,
@@ -1529,9 +1537,20 @@
       "id": 1015,
       "name": "BasicsResourceLoader::HasMatchingChild",
       "kind": "function",
-      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. A shared virtual method of RTTI-identified pa::BasicsResourceLoader and pa::ResourceLoader: slot 13 on 2976, slot 14 on the later checked builds. RCX is the loader and RDX is forwarded to each child virtual slot +0x50. It scans the pointer array at loader+0x10 using the count at +0x18 and returns 1 for a matching child, and returns 0 if traversal terminates without a match. On 2976 the index is 8-bit; a count of at least 256 can wrap it and prevent termination when no child matches. Later builds use a 32-bit index. Query type, ownership and calling thread are unknown.",
+      "description": "Checked by offline disassembly on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. A shared virtual method of RTTI-identified pa::BasicsResourceLoader and pa::ResourceLoader: slot 13 on 2976, slot 14 on the later checked builds. RCX is the loader and RDX is forwarded to each child virtual slot +0x50. It scans the pointer array at loader+0x10 using the count at +0x18 and returns 1 for a matching child, and returns 0 if traversal terminates without a match. On 2976 the index is 8-bit; a count of at least 256 can wrap it and prevent termination when no child matches. Later builds use a 32-bit index. Query type, ownership and calling thread are unknown. On 1.0.0.3999 at 0x15A5130 (slot 15 +0x78 of 0x5D0C848/0x5CFE590; identical body calling [rax+0x58] and returning setne al; RTTI stripped).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 18 48 89 74 24 20 48 89 4C 24 08 57 48 83 EC 30 8B FA 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 35 ?? ?? ?? ?? 48 89 74 24 20 C6 44 24 28 01",
+          "ops": [
+            "add 25",
+            "expect 48 8D 05",
+            "rip 3 7",
+            "ptr 0x78",
+            "expect 48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: BasicsResourceLoader::HasMatchingChild via ResourceLoader constructor 0x167A210 vtable 0x5D0C848 slot 15 (+0x78, stripped RTTI)"
+        },
         {
           "pattern": "rtti .?AVBasicsResourceLoader@pa@@",
           "ops": [
@@ -1560,7 +1579,7 @@
         }
       ],
       "game_code": {
-        "signature": 3,
+        "signature": 4,
         "how": "Slot 14 is shared with ResourceLoader. It forwards RDX through child virtual slot +0x50, iterates the +0x10 array against the +0x18 count with a dword index, and sets AL if a child matches.",
         "checked_builds": [
           "1.0.0.3663",
@@ -1960,9 +1979,13 @@
       "id": 1034,
       "name": "UiControl::PrepareTextEditModal",
       "kind": "function",
-      "description": "Finds and configures a UI object using the TextEditModalMessage lookup and text/options supplied by the caller. RCX is an optional owner pointer, RDX a UI context, R8 an input object containing text, and R9D an option written into the selected object. It returns the configured object pointer in RAX or zero on observed refusal paths. The name describes the string and configuration work observed on 2976/3392/3424/3446/3460/3462/3479; the exact owner class, option meaning, object lifetime, calling thread and whether a modal is actually shown remain unproven. No in-game validation. RCX is nullable, but RDX, R8 and the UI context objects they lead to must be valid; this function does not safely reject every null intermediate. It dereferences the object at `[[RDX+0xA0]+0x10]` on 2976 and `[[RDX+0xA0]+0x28]` on the later checked builds.",
+      "description": "Finds and configures a UI object using the TextEditModalMessage lookup and text/options supplied by the caller. RCX is an optional owner pointer, RDX a UI context, R8 an input object containing text, and R9D an option written into the selected object. It returns the configured object pointer in RAX or zero on observed refusal paths. The name describes the string and configuration work observed on 2976/3392/3424/3446/3460/3462/3479; the exact owner class, option meaning, object lifetime, calling thread and whether a modal is actually shown remain unproven. No in-game validation. RCX is nullable, but RDX, R8 and the UI context objects they lead to must be valid; this function does not safely reject every null intermediate. It dereferences the object at `[[RDX+0xA0]+0x10]` on 2976 and `[[RDX+0xA0]+0x28]` on the later checked builds. On 1.0.0.3999 at 0x1099140 (identical contract using rbx/rbp/rsi; references TextEditModalMessage).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 56 41 56 41 57 48 83 EC ?? 48 8B 82 A0 00 00 00 33 DB 45 8B F1",
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: UiControl::PrepareTextEditModal entry (matched by TextEditModalMessage anchor)"
+        },
         {
           "pattern": "48 89 6C 24 18 48 89 74 24 20 57 41 56 41 57 48 83 EC 40 48 8B 82 A0 00 00 00 45 33 FF 41 8B E9 4D 8B F0 48 8B FA",
           "ops": [],
@@ -1977,7 +2000,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The only code reference to TextEditModalMessage is inside this function. It looks up the named object, stores R9D into its edit-control options, applies text from R8, and returns the configured object or null.",
         "checked_builds": [
           "1.0.0.3663",
@@ -2289,9 +2312,20 @@
       "id": 1077,
       "name": "ResourceLoader::FindMatchingChildIndex",
       "kind": "function",
-      "description": "Offline disassembly checked on 1.0.0.3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the loader chain and RDX is an opaque query forwarded to each child at vtable byte slot +0x50. It walks the pointer array at chain+0x10, bounded by the u32 count at +0x18, returning the first index whose child returns nonzero in AL, or EAX=0xFFFFFFFF if none does. RTTI identifies this as slot 13 of both pa::ResourceLoader and pa::BasicsResourceLoader on the six later images. On 2976 slot 13 instead returns AL as a boolean, so it is not this contract and this signature has no 2976 value. Query type, object lifetime and safe calling threads remain unknown.",
+      "description": "Offline disassembly checked on 1.0.0.3392/3424/3446/3460/3462/3479; no in-game validation. RCX is the loader chain and RDX is an opaque query forwarded to each child at vtable byte slot +0x50. It walks the pointer array at chain+0x10, bounded by the u32 count at +0x18, returning the first index whose child returns nonzero in AL, or EAX=0xFFFFFFFF if none does. RTTI identifies this as slot 13 of both pa::ResourceLoader and pa::BasicsResourceLoader on the six later images. On 2976 slot 13 instead returns AL as a boolean, so it is not this contract and this signature has no 2976 value. Query type, object lifetime and safe calling threads remain unknown. On 1.0.0.3999 at 0x15A50C0 (slot 14 +0x70 of 0x5D0C848/0x5CFE590; identical body calling [rax+0x58] and returning index/0xFFFFFFFF in eax; RTTI stripped).",
       "seen_in": "1.0.0.3392/3424/3446/3460/3462/3479",
       "signatures": [
+        {
+          "pattern": "48 89 5C 24 18 48 89 74 24 20 48 89 4C 24 08 57 48 83 EC 30 8B FA 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 35 ?? ?? ?? ?? 48 89 74 24 20 C6 44 24 28 01",
+          "ops": [
+            "add 25",
+            "expect 48 8D 05",
+            "rip 3 7",
+            "ptr 0x70",
+            "expect 48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: ResourceLoader::FindMatchingChildIndex via ResourceLoader constructor 0x167A210 vtable 0x5D0C848 slot 14 (+0x70, stripped RTTI)"
+        },
         {
           "pattern": "rtti .?AVBasicsResourceLoader@pa@@",
           "ops": [
@@ -2315,7 +2349,7 @@
         }
       ],
       "game_code": {
-        "signature": 2,
+        "signature": 3,
         "how": "Slot 13 of both resource loaders walks the child array at +0x10 with count at +0x18, passes the incoming RDX to each child's virtual +0x50, and returns the matching index or -1.",
         "checked_builds": [
           "1.0.0.3663",
@@ -3207,7 +3241,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 4, "how": "Primary vtable slot 8 checks the supplied manager, calls a metadata-loading helper and references the Korean PAPGT load-failure diagnostic before processing group metadata.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 4,
+        "how": "Primary vtable slot 8 checks the supplied manager, calls a metadata-loading helper and references the Korean PAPGT load-failure diagnostic before processing group metadata.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1213,

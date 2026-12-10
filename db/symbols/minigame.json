@@ -43,9 +43,19 @@
       "id": 1354,
       "name": "pa::gameClientScript::MiniGamePhaseData_SeotdaDeal::DrawSelection",
       "kind": "code",
-      "description": "Two-byte mov ecx,edx on one state branch of MiniGamePhaseData_SeotdaDeal::Slot2 (1136). R14 points to a source collection whose +0 member is an array of 0x10-byte records and whose +8 member is the count in EBX; RDI points to the selected destination container. When the count is nonzero, EDX is the remainder of a generated number divided by that count; the zero-count branch sets EDX to zero. The following code copies four record bytes and a reference-counted pointer, removes the selected source entry and appends it to the destination, repeating until the destination reaches two entries. A mid hook here can observe or redirect this one selection, subject to the source bounds and native object lifetime. The individual record fields, player/opponent destination, other state branches and a safe result-forcing policy are not established. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation.",
+      "description": "Two-byte mov ecx,edx on one state branch of MiniGamePhaseData_SeotdaDeal::Slot2 (1136). R14 points to a source collection whose +0 member is an array of 0x10-byte records and whose +8 member is the count in EBX; RDI points to the selected destination container. When the count is nonzero, EDX is the remainder of a generated number divided by that count; the zero-count branch sets EDX to zero. The following code copies four record bytes and a reference-counted pointer, removes the selected source entry and appends it to the destination, repeating until the destination reaches two entries. A mid hook here can observe or redirect this one selection, subject to the source bounds and native object lifetime. The individual record fields, player/opponent destination, other state branches and a safe result-forcing policy are not established. Checked offline on 2976/3392/3424/3446/3460/3462/3479; no in-game validation. On 1.0.0.3999 at 0x152BCBF (+0x13F in 0x152BB80); subsequent card table load reads qword ptr [r14+0x140] (was [r14]).",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
+        {
+          "pattern": "rtti .?AVMiniGamePhaseData_SeotdaDeal@gameClientScript@pa@@",
+          "ops": [
+            "ptr 0x10",
+            "find_in_func C1 EA 10 0B CA 33 D2 8B C1 F7 F3 8B CA",
+            "add 0xB",
+            "expect 8B CA"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3999: MiniGamePhaseData_SeotdaDeal::DrawSelection mov ecx, edx inside slot 2 (0x152BB80 + 0x13F)"
+        },
         {
           "pattern": "8B CA 48 03 C9 49 8B 06 44 0F B6 2C C8 44 88 6C 24 68 44 0F B6 44 C8 01 44 88 85 40 08 00 00 44 88 44 24 69 44 0F B6 44 C8 02 44 88 85 48 08 00 00 44 88 44 24 6A",
           "ops": [],
@@ -62,7 +72,7 @@
         }
       ],
       "game_code": {
-        "signature": 1,
+        "signature": 2,
         "how": "The two-byte mov ecx, edx (8B CA) at SeotdaDeal slot 2 +0x142 joins the zero-count path and the path where EDX holds the generated remainder from div ebx, with EBX loaded from [R14+8]. The loop indexes the [R14] array with a 0x10-byte stride, copies four bytes and a reference-counted pointer, calls the removal helper with RCX=R14 and EDX as the selected index, and appends to RDI until [RDI+0x10] reaches two.",
         "checked_builds": [
           "1.0.0.3663",

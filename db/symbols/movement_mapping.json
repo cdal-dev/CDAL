@@ -15,9 +15,23 @@
           ],
           "source": "CDAL d8-movemap: unique SolveMotion owner/body extraction and downstream CALL 48 checked on all five permitted images; docs/research/MOVEMENT_SCALE.md."
         },
-        {"pattern": "49 8B F8 C5 F8 28 F1 4C 8B E9 48 8D 99 ?? ?? ?? ?? 48 8B 03 C5 F8 57 C0 C4 E3 79 21 05 ?? ?? ?? ?? 10", "ops": ["read u32 13"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "49 8B F8 C5 F8 28 F1 4C 8B E9 48 8D 99 ?? ?? ?? ?? 48 8B 03 C5 F8 57 C0 C4 E3 79 21 05 ?? ?? ?? ?? 10",
+          "ops": [
+            "read u32 13"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "SolveMotion forms the address of the controller's +0x2D0 member and dereferences it into RCX at the call to IntegratePosition. The callee saves RCX in RBX and reads and updates the position at [RBX+0x90].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "SolveMotion forms the address of the controller's +0x2D0 member and dereferences it into RCX at the call to IntegratePosition. The callee saves RCX in RBX and reads and updates the position at [RBX+0x90].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 632,
@@ -44,7 +58,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "The constructor that installs the pa::ClientCharacterControlActorComponent primary vtable clears [this+0x140], and slot 76 loads the same member into RCX for a controller routine. The native call to IntegrateDisplacement at 0x13B0934 / 0x13B24B4 also takes RCX from the component's +0x140, after following the actor's +0x68 and the component block's +0x40.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The constructor that installs the pa::ClientCharacterControlActorComponent primary vtable clears [this+0x140], and slot 76 loads the same member into RCX for a controller routine. The native call to IntegrateDisplacement at 0x13B0934 / 0x13B24B4 also takes RCX from the component's +0x140, after following the actor's +0x68 and the component block's +0x40.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 633,
@@ -62,9 +84,25 @@
           ],
           "source": "CDAL d8-movemap: unique native actor caller, complete wrapper and its solver call checked on all five images; docs/research/MOVEMENT_SCALE.md."
         },
-        {"pattern": "4C 8D 4D ?? 4C 8D 45 ?? C5 FA 10 4E 70 48 8B 89 ?? ?? ?? ?? E8 ?? ?? ?? ?? 80 7D ?? 00", "ops": ["add 0x14", "rip 1 5", "expect 4C 8B DC 49 89 5B ?? 49 89 73 ?? 57 48 81 EC"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "4C 8D 4D ?? 4C 8D 45 ?? C5 FA 10 4E 70 48 8B 89 ?? ?? ?? ?? E8 ?? ?? ?? ?? 80 7D ?? 00",
+          "ops": [
+            "add 0x14",
+            "rip 1 5",
+            "expect 4C 8B DC 49 89 5B ?? 49 89 73 ?? 57 48 81 EC"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The wrapper uses the RCX controller and scales the R8 float3 by 1/XMM1 before calling SolveMotion with a 0x40-byte result record, R9B zero, and zero in both stack flag bytes. It derives displacement from the body's before/after position and writes the three floats through the original R9 and the comparison byte through the pointer at entry RSP+0x28.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The wrapper uses the RCX controller and scales the R8 float3 by 1/XMM1 before calling SolveMotion with a 0x40-byte result record, R9B zero, and zero in both stack flag bytes. It derives displacement from the body's before/after position and writes the three floats through the original R9 and the comparison byte through the pointer at entry RSP+0x28.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 634,
@@ -88,9 +126,23 @@
           ],
           "source": "CDAL d8-movemap: unique native dispatch read; callback member +0x40/+0x50 and mode +0x2ED/+0x2EE checked on all five images; docs/research/MOVEMENT_SCALE.md."
         },
-        {"pattern": "FF 50 08 0F B6 8F ?? ?? ?? ?? 85 C9 0F 84 ?? ?? ?? ?? 83 E9 01 0F 84 ?? ?? ?? ?? 83 F9 01 0F 85", "ops": ["read u32 6"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "FF 50 08 0F B6 8F ?? ?? ?? ?? 85 C9 0F 84 ?? ?? ?? ?? 83 E9 01 0F 84 ?? ?? ?? ?? 83 F9 01 0F 85",
+          "ops": [
+            "read u32 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The dispatcher reads an unsigned byte at [RDI+0x2FE], with RDI holding the entry RCX controller. Its test, subtract and compare select the mode-0 call, the mode-1 call, the mode-2 path and the default continuation.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The dispatcher reads an unsigned byte at [RDI+0x2FE], with RDI holding the entry RCX controller. Its test, subtract and compare select the mode-0 call, the mode-1 call, the mode-2 path and the default continuation.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 635,
@@ -103,9 +155,23 @@
           "pattern": "0F 28 C6 F3 45 0F 5C C8 41 0F 58 45 00 41 0F 11 45 00 48 8B BB F8 00 00 00",
           "source": "Written from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (2026-11-19); two independent runs agree on the address; unique on both builds"
         },
-        {"pattern": "0F 8C ?? ?? ?? ?? 0F 28 C6 F3 45 0F 5C C8 41 0F 58 45 00 41 0F 11 45 00 48 8B BB F8 00 00 00", "ops": ["add 6"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "0F 8C ?? ?? ?? ?? 0F 28 C6 F3 45 0F 5C C8 41 0F 58 45 00 41 0F 11 45 00 48 8B BB F8 00 00 00",
+          "ops": [
+            "add 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Inside IntegratePosition, MOVAPS copies the native XMM6 step into XMM0 immediately before SUBSS XMM9,XMM8, then ADDPS and MOVUPS update [R13], which points to body+0x90. The original XMM6 is later stored at body+0xD0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Inside IntegratePosition, MOVAPS copies the native XMM6 step into XMM0 immediately before SUBSS XMM9,XMM8, then ADDPS and MOVUPS update [R13], which points to body+0x90. The original XMM6 is later stored at body+0xD0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1000,
@@ -119,9 +185,28 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 1)"
         },
-        {"pattern": "FF 50 08 0F B6 8F ?? ?? ?? ?? 85 C9 0F 84 ?? ?? ?? ?? 83 E9 01 0F 84 ?? ?? ?? ?? 83 F9 01 0F 85", "ops": ["add 0xC", "rip 2 6", "expect 48 8B D6 48 8B CF E8", "add 6", "rip 1 5", "expect 48 8B C4 48 89 58 ?? 55 56 57 41 54 41 55"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "FF 50 08 0F B6 8F ?? ?? ?? ?? 85 C9 0F 84 ?? ?? ?? ?? 83 E9 01 0F 84 ?? ?? ?? ?? 83 F9 01 0F 85",
+          "ops": [
+            "add 0xC",
+            "rip 2 6",
+            "expect 48 8B D6 48 8B CF E8",
+            "add 6",
+            "rip 1 5",
+            "expect 48 8B C4 48 89 58 ?? 55 56 57 41 54 41 55"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The dispatcher's zero-byte branch forwards the controller in RCX and the original RDX to this function entry. The body reads scalar floats at RDX+0 and RDX+4 through R15 and contains four direct SolveMotion calls and one direct IntegratePosition call.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The dispatcher's zero-byte branch forwards the controller in RCX and the original RDX to this function entry. The body reads scalar floats at RDX+0 and RDX+4 through R15 and contains four direct SolveMotion calls and one direct IntegratePosition call.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1125,
@@ -146,13 +231,21 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "Slot 1 of the RTTI-identified pa::NormalMovementMethod primary vtable calls this entry with the receiver in RCX and R8 supplying additional state. A second native caller at 0xBFDE90 / 0xBFE8E0 calls the same entry, whose prologue saves the third argument in R14.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Slot 1 of the RTTI-identified pa::NormalMovementMethod primary vtable calls this entry with the receiver in RCX and R8 supplying additional state. A second native caller at 0xBFDE90 / 0xBFE8E0 calls the same entry, whose prologue saves the third argument in R14.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1276,
       "name": "NormalMovementMethod::PrepareMovementRecord",
       "kind": "code",
-      "description": "Pre-call setup in NormalMovementMethod::UpdateWorker (ID 1125), checked offline on 2976/3392/3424/3446/3460/3462/3479. This is the 7-byte lea r9,[r13+0x104] on 2976 and lea r9,[r14+0x104] on later builds. RDI holds the worker receiver; R13 or R14 respectively holds its third entry argument. The following instructions pass the local 0x68-byte record at RBP-0x50 in R8 and the receiver in RCX to a helper; XMM1 holds the float read from the second entry argument+0x6C on 2976 or +0x70 on later builds. The helper clears the byte at R9 and can set it while updating the record. A mid hook runs before the lea and observes the native call setup; changing the destination or patching the instruction affects this calculation for all callers. The flag's meaning, record fields, ownership and calling context are not established. No in-game validation. On 1.0.0.3840 the instruction is lea r9,[r14+0x114] (displacement was 0x104): the third entry argument's field moved by 0x10. Same call setup otherwise.",
+      "description": "Pre-call setup in NormalMovementMethod::UpdateWorker (ID 1125), checked offline on 2976/3392/3424/3446/3460/3462/3479. This is the 7-byte lea r9,[r13+0x104] on 2976 and lea r9,[r14+0x104] on later builds. RDI holds the worker receiver; R13 or R14 respectively holds its third entry argument. The following instructions pass the local 0x68-byte record at RBP-0x50 in R8 and the receiver in RCX to a helper; XMM1 holds the float read from the second entry argument+0x6C on 2976 or +0x70 on later builds. The helper clears the byte at R9 and can set it while updating the record. A mid hook runs before the lea and observes the native call setup; changing the destination or patching the instruction affects this calculation for all callers. The flag's meaning, record fields, ownership and calling context are not established. No in-game validation. On 1.0.0.3840 the instruction is lea r9,[r14+0x114] (displacement was 0x104): the third entry argument's field moved by 0x10. Same call setup otherwise. On 1.0.0.3999 the lea r9, [r14+0x114] setup instruction in NormalMovementMethod::UpdateWorker (0xC6AE70) was removed because Unclassified::MovementRecordUpdateHelper (0xC6A750) dropped its 4th uint8_t* R9 parameter; 0xC6B09C proceeds straight from lea r8, [rbp-0x40] to mov rcx, rdi and call 0xc6a750.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460, 1.0.0.3462, 1.0.0.3479",
       "signatures": [
         {
@@ -181,7 +274,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 3, "how": "The seven-byte LEA in UpdateWorker computes R9 from its third entry argument plus 0x104, followed by LEAs and moves that pass the record at RBP-0x50 in R8 and the receiver in RCX, with XMM1 loaded from the second argument's +0x70. The called helper clears the byte through R9 and has paths that set it to one while updating the record.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "The seven-byte LEA in UpdateWorker computes R9 from its third entry argument plus 0x104, followed by LEAs and moves that pass the record at RBP-0x50 in R8 and the receiver in RCX, with XMM1 loaded from the second argument's +0x70. The called helper clears the byte through R9 and has paths that set it to one while updating the record.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     }
   ]
 }
