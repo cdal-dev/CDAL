@@ -42,6 +42,7 @@ local last_tgt_key = 0
 local cached_pk, cached_pfac = 0, nil
 local cached_ps = nil
 local cached_vw, cached_vh = 1920, 1080
+local in_world = false
 local combo_total, combo_ts = 0, 0.0
 
 -- Stance / posture stat probe (resolved lazily once after world_ready)
@@ -275,23 +276,40 @@ bsx.on("kill", function(e)
     end
 end)
 
-bsx.on("world_ready", function()
+local function reset_world_state(reset_stance)
     plate_state, active_cands, active_key_set, recent_hits, groggy_state = {}, {}, {}, {}, {}
     aggro_cache, fac_ag_cache, floaters = {}, {}, {}
     last_actor_names, latest_near_names = {}, {}
     cached_pk, cached_pfac, last_tgt_key = 0, nil, 0
     cached_ps = nil
-    stance_stat_probed, stance_stat_id = false, nil
     last_poll_t, last_meta_t, last_ui_t = -10.0, -10.0, -10.0
+    diag.world, diag.cands, diag.shown = false, 0, 0
+    if reset_stance then
+        stance_stat_probed, stance_stat_id = false, nil
+    end
+    if bsx.draw and bsx.draw.clear then
+        bsx.draw.clear()
+    end
+end
+
+bsx.on("world_ready", function()
+    in_world = true
+    reset_world_state(true)
+end)
+
+bsx.on("load_request", function()
+    in_world = false
+    reset_world_state(false)
+end)
+
+bsx.on("save_load", function()
+    in_world = false
+    reset_world_state(false)
 end)
 
 bsx.on("title_screen", function()
-    plate_state, active_cands, active_key_set, recent_hits, groggy_state = {}, {}, {}, {}, {}
-    aggro_cache, fac_ag_cache, floaters = {}, {}, {}
-    last_actor_names, latest_near_names = {}, {}
-    cached_pk, cached_pfac, last_tgt_key = 0, nil, 0
-    cached_ps = nil
-    last_poll_t, last_meta_t, last_ui_t = -10.0, -10.0, -10.0
+    in_world = false
+    reset_world_state(false)
 end)
 
 pcall(bsx.on, "groggy_changed", function(e)
@@ -315,21 +333,21 @@ pcall(bsx.on, "groggy_changed", function(e)
 end)
 
 bsx.on("combat_damage", function(e)
-    if not e or not e.amount or e.amount <= 0 then return end
+    if not in_world or not e or not e.amount or e.amount <= 0 then return end
     local now = os.clock()
-    if e.target_key and e.target_key > 0 then
+    if e.is_heal then
+        if cfg.show_heal and (e.is_player_target or cfg.include_nearby) then
+            spawn_floater("heal", e.amount, false, e.target_key)
+        end
+        return
+    end
+    if e.is_player_attacker and not e.is_player_target and e.target_key and e.target_key > 0 then
         recent_hits[e.target_key] = now
         if not active_key_set[e.target_key] then last_poll_t = -10.0 end
     end
     if e.is_player_target and e.attacker_key and e.attacker_key > 0 then
         recent_hits[e.attacker_key] = now
         if not active_key_set[e.attacker_key] then last_poll_t = -10.0 end
-    end
-    if e.is_heal then
-        if cfg.show_heal and (e.is_player_target or cfg.include_nearby) then
-            spawn_floater("heal", e.amount, false, e.target_key)
-        end
-        return
     end
     if e.is_player_attacker then
         if not in_fight then in_fight, fight_start, fight_dmg_out = true, now, 0 end
@@ -662,7 +680,7 @@ local function poll_candidates(now, actors, pk, pfac, px, py, pz, tgt_key)
                 )
             elseif cfg.np_filter == 3 then
                 local passive_blocked = is_passive and not (is_ag or is_hit or damaged or is_tgt)
-                pass = (not is_prop) and (not passive_blocked) and (is_ag or is_hit or (st.stat_ok and not same_fac and damaged))
+                pass = (not is_prop) and (not passive_blocked) and (is_ag or is_hit or (st.stat_ok and not same_fac and a.kind ~= "child" and damaged))
             elseif cfg.np_filter == 5 then
                 pass = is_tgt and (not is_prop)
             else
@@ -963,6 +981,11 @@ local function refresh_viewport_and_state(now)
         cached_vw, cached_vh = vw_n, vh_n
     end
     cached_ps = game.player_state and game.player_state() or nil
+    if cached_ps and cached_ps.world_ready == true then
+        in_world = true
+    elseif game.player_state then
+        in_world = false
+    end
 end
 
 -- High-Hz Per-Frame Draw Loop
@@ -990,7 +1013,7 @@ bsx.on("frame", function()
     local map_open = ((ui_st and ui_st.world_map_open) or (ps and ps.world_map_open)) == true
     local menu_open = ((ui_st and (ui_st.menu_open or ui_st.main_menu_open)) or (ps and (ps.menu_open or ps.main_menu_open))) == true
     local in_cutscene = (ps and (ps.in_movie or ps.in_cutscene)) == true
-    local world_ready = (ps and ps.world_ready == true) or (ps ~= nil)
+    local world_ready = in_world and (ps ~= nil and ps.world_ready == true)
     local hide_for_ui = (cfg.np_hide_map and map_open) or (cfg.np_hide_menus and menu_open) or (cfg.np_hide_cutscenes and in_cutscene)
     local suppress_plates = (not world_ready) or hide_for_ui
     local suppress_fct = (not world_ready) or (cfg.fct_hide_map and hide_for_ui)
@@ -1000,7 +1023,7 @@ bsx.on("frame", function()
     diag.menu_scale = (ui_st and ui_st.menu_time_scale) or (ps and ps.menu_time_scale) or 1.0
 
     -- Read single-frame camera pose once for all nameplates + 3D floaters
-    local allow_plates = cfg.np_enabled and not hide_for_ui and (world_ready or (game.actors ~= nil))
+    local allow_plates = cfg.np_enabled and not hide_for_ui and world_ready
     local need_cam = allow_plates or (cfg.fct_enabled and cfg.fct_style == 1 and not suppress_fct and #floaters > 0)
     local cam, cam_err = nil, nil
     if need_cam then
@@ -1042,53 +1065,65 @@ bsx.on("frame", function()
                 cached_pk, cached_pfac = pk, pfac
                 last_poll_t = now
                 poll_candidates(now, actors, pk, pfac, px, py, pz, tgt_key)
+            else
+                active_cands, active_key_set = {}, {}
+                diag.cands, diag.shown = 0, 0
+                last_poll_t = now
             end
         elseif #active_cands > 0 then
             -- Full-Hz fast path: game.actors(128) is already nearest-first from Kliff (slot 0 = Kliff)
             local live_list = game.actors and game.actors(128) or nil
-            local by_key = {}
-            if live_list then
+            if not live_list then
+                active_cands, active_key_set = {}, {}
+                diag.cands = 0
+                last_poll_t = -10.0
+            else
+                local by_key = {}
                 for i = 1, #live_list do
                     local a = live_list[i]
                     if a and a.key then by_key[a.key] = a end
                 end
-            end
-            local missing_any = false
-            for i = 1, #active_cands do
-                if not by_key[active_cands[i].key] then
-                    missing_any = true
-                    break
-                end
-            end
-            if missing_any and game.actors then
-                local full_list = game.actors(256)
-                if full_list then
-                    for i = 1, #full_list do
-                        local a = full_list[i]
-                        if a and a.key then by_key[a.key] = a end
+                local missing_any = false
+                for i = 1, #active_cands do
+                    if not by_key[active_cands[i].key] then
+                        missing_any = true
+                        break
                     end
                 end
-            end
-            for i = 1, #active_cands do
-                local st = active_cands[i]
-                local live = by_key[st.key]
-                if live then
-                    if live.dead then
-                        st.dead = true
+                if missing_any and game.actors then
+                    local full_list = game.actors(256)
+                    if full_list then
+                        for i = 1, #full_list do
+                            local a = full_list[i]
+                            if a and a.key then by_key[a.key] = a end
+                        end
+                    end
+                end
+                for i = 1, #active_cands do
+                    local st = active_cands[i]
+                    local live = by_key[st.key]
+                    if live then
+                        st.missing = false
+                        if live.dead then
+                            st.dead = true
+                        else
+                            if live.x then st.wx, st.wy, st.wz = live.x, live.y, live.z end
+                            if live.distance then st.dist = live.distance end
+                        end
                     else
-                        if live.x then st.wx, st.wy, st.wz = live.x, live.y, live.z end
-                        if live.distance then st.dist = live.distance end
+                        st.missing = true
+                        last_poll_t = -10.0
+                    end
+                    st.targeted = (st.key == tgt_key and tgt_key ~= 0)
+                    if not st.dead and not st.missing then
+                        refresh_actor_hp_and_stance(st, now)
                     end
                 end
-                st.targeted = (st.key == tgt_key and tgt_key ~= 0)
-                if not st.dead then
-                    refresh_actor_hp_and_stance(st, now)
+                -- Stagger secondary metadata (buffs + is_groggy) onto non-poll frames at ~4 Hz
+                if (now - last_meta_t) >= 0.25 then
+                    last_meta_t = now
+                    refresh_secondary_meta()
                 end
-            end
-            -- Stagger secondary metadata (buffs + is_groggy) onto non-poll frames at ~4 Hz
-            if (now - last_meta_t) >= 0.25 then
-                last_meta_t = now
-                refresh_secondary_meta()
             end
         end
 
@@ -1096,7 +1131,7 @@ bsx.on("frame", function()
         local smooth_k = cfg.np_smooth and (1.0 - math.exp(-48.0 * dt)) or 1.0
         for i = 1, #active_cands do
             local st = active_cands[i]
-            if not st.dead and st.wx then
+            if not st.dead and not st.missing and st.wx then
                 if not cfg.np_smooth or not st.swx then
                     st.swx, st.swy, st.swz = st.wx, st.wy, st.wz
                 else
@@ -1136,9 +1171,13 @@ bsx.on("frame", function()
         diag.shown = shown_cnt
         diag.cam = string.format("%s %dx%d", cam_status, vw, vh)
     else
+        if not world_ready then
+            active_cands, active_key_set = {}, {}
+            diag.cands = 0
+        end
         diag.world = world_ready
         diag.shown = 0
-        diag.cam = suppress_plates and "suppressed(map/menu)" or "plates off"
+        diag.cam = (not world_ready) and "loading" or (hide_for_ui and "suppressed(map/menu)" or "plates off")
     end
 
     -- 2) Multi-State Live Preview Plates (normal + targeted groggy with debuffs + low-HP)

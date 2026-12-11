@@ -659,8 +659,9 @@ def test_public_files_contain_only_basic_status_fields(site_db, tmp_path):
         assert row["lab"] == {"verdict": "untested"}
         assert set(row["coverage"]) <= {"level", "use", "have", "total", "missing", "features"}
         for build in row["builds"].values():
-            # mod_update, replaced, and adapted (a count, never ID names) only where applicable.
-            assert {"status", "ids", "features"} <= set(build) <= {"status", "ids", "features", "mod_update", "replaced", "adapted"}
+            # mod_update, replaced, adapted (a count, never ID names), and bsx_unchecked only where applicable.
+            assert {"status", "ids", "features"} <= set(build) <= {
+                "status", "ids", "features", "mod_update", "replaced", "adapted", "bsx_unchecked"}
             assert isinstance(build.get("replaced", 0), int)
             assert isinstance(build.get("adapted", 0), int)
             assert set(build["ids"]) == {"found", "total"}
@@ -2489,3 +2490,34 @@ def test_enrolled_mod_that_needs_a_mod_update_says_so(site_db, tmp_path):
         assert "Needs a mod update" in page and "A CDAL update alone does not fix it" in page
         assert "Also uses 6 addresses from its own site pack" in page
         assert "Test::Second" not in page and "Test::Direct_ViaCall" not in page and "\u2014" not in page
+
+
+def test_enrolled_bsx_script_awaits_bsx_check_on_unchecked_build(site_db, tmp_path):
+    """An enrolled BSX Lua script on a build without bsx_checked says Awaiting BSX check rather than Requirements met,
+    and Overview / Game Builds show whether BSX was checked in game on each build."""
+    b1_path = site_db.root / "builds" / "1.0.json"
+    b1 = json.loads(b1_path.read_text(encoding="utf-8"))
+    b1["bsx_checked"] = "synthetic checked build"
+    b1_path.write_text(json.dumps(b1), encoding="utf-8")
+    mod_path = site_db.root / "mods" / "enrolled.json"
+    record = json.loads(mod_path.read_text(encoding="utf-8"))
+    record["script"] = {"version": "1.0.0", "needs_plugins": [], "packs": []}
+    save(mod_path, record)
+    db = sourcedb.load(site_db.root)
+    (db.root.parent / "docs" / "reference" / "mods.json").write_text(mods.mods_json(db, mods.load(db)), encoding="utf-8")
+    folder = tmp_path / "site"
+    site.write(db, folder)
+    exported = json.loads((folder / "status.json").read_text(encoding="utf-8"))
+    row = next(m for m in exported["mods"] if m["name"] == "Enrolled")
+    assert row["builds"]["2.0"]["bsx_unchecked"] is True
+    assert "bsx_unchecked" not in row["builds"]["1.0"]
+    gb = {b["build"]: b for b in exported["game_builds"]}
+    assert gb["2.0"]["bsx_checked"] is False and gb["1.0"]["bsx_checked"] is True
+    index_html = (folder / "index.html").read_text(encoding="utf-8")
+    mods_html = (folder / "mods.html").read_text(encoding="utf-8")
+    gb_html = (folder / "game-builds.html").read_text(encoding="utf-8")
+    assert "BSX awaiting check" in index_html
+    assert "Awaiting BSX check" in index_html and "Requirements met on 2.0" not in index_html
+    assert "Awaiting BSX check" in mods_html and "Requirements met" in mods_html
+    assert "Checked" in gb_html and "Awaiting check" in gb_html
+    assert "\u2014" not in gb_html

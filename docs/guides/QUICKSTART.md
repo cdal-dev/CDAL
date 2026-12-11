@@ -73,7 +73,7 @@ To skip running `Update CDAL.cmd` yourself, turn on automatic updates once:
 
 ### BSX (Public Alpha)
 
-BSX (`0.7.0`, Public Alpha) is an optional plugin loader and Lua scripting runtime built on CDAL. Install it only when a mod or script asks for it. (`BSX.Overlay.dll` is Experimental and off by default.)
+BSX (`0.7.1`, Public Alpha) is an optional plugin loader and Lua scripting runtime built on CDAL. Install it only when a mod or script asks for it. (`BSX.Overlay.dll` is Experimental and off by default.)
 
 1. Open the **same release** your `cdal.dll` came from, and download `CDAL-BSX-<version>.zip` from it. The `<version>` must match your `CDAL-<version>.zip`.
 2. Unzip it into `bin64`. You get `BSX.asi` and a `BSX/` folder (`BSX.Overlay.dll` is included and disabled by default in `BSX/plugins/BSX.Overlay.dll.ini`).

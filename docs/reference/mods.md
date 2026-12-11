@@ -8,19 +8,20 @@ Mods built on CDAL whose authors listed the IDs each feature needs, and whether 
 - ❌ a core feature is off, or more than half of them are.
 - 🔧 after the mark: needs a mod update. The game changed what the code behind every ID it misses does, and CDAL has new IDs for them. Those features come back only when the author switches the mod to the new IDs; a CDAL update alone doesn't fix it.
 - 📦 after the name: the mod also uses addresses from its own site pack. This status counts only CDAL IDs; the author checks the pack's addresses after a game update.
+- ⏳ after the mark: awaiting BSX check. That build does not have `bsx_checked` in CDAL's database yet, so BSX keeps its game events off by default until checked in game.
 
 | Mod | Author | Features | `1.0.0.2976` | `1.0.0.3392` | `1.0.0.3424` | `1.0.0.3446` | `1.0.0.3460` | `1.0.0.3462` | `1.0.0.3479` | `1.0.0.3527` | `1.0.0.3576` | `1.0.0.3663` | `1.0.0.3732` | `1.0.0.3840` | `1.0.0.3850` | `1.0.0.3999` | `1.0.0.4014` |
 |---|---|---:|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | [Crimson FastLoad](https://www.nexusmods.com/crimsondesert/mods/3768) | Ratrider | 11 | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ |
 | [Havok Physics - Ragdoll - Destruction and Blood Control](https://www.nexusmods.com/crimsondesert/mods/4799) | Ratrider | 6 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
 | [KC - Start Menu Changer](https://www.nexusmods.com/crimsondesert/mods/4606) | Naesia | 4 | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ⚠️ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| [Parley - NPC Dialogue Framework](https://www.nexusmods.com/crimsondesert/mods/4800) 📦 | Mikael0 | 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| [Parley - NPC Dialogue Framework](https://www.nexusmods.com/crimsondesert/mods/4800) 📦 | Mikael0 | 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ⏳ | ✅ ⏳ | ✅ ⏳ | ✅ | ✅ | ✅ |
 | [Player Status Modifier (Updated)](https://www.nexusmods.com/crimsondesert/mods/2356) | sreerajjay | 30 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ |
 | [Super Axiom Force (Updated)](https://www.nexusmods.com/crimsondesert/mods/2852) | sreerajjay | 7 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ |
 
 ## BSX Lua scripts
 
-These entries use the same CDAL-ID status rules as ASI mods. Required plugins and site packs are recorded below, but their installation, versions and pack addresses are not checked here. A script with no required IDs has no missing-ID failures; this is not an in-game test.
+These entries use the same CDAL-ID status rules as ASI mods, and show ⏳ on builds without `bsx_checked` because BSX keeps game events off until checked in game. Required plugins and site packs are recorded below, but their installation, versions and pack addresses are not checked here. A script with no required IDs has no missing-ID failures; this is not an in-game test.
 
 | Script | Version | Required plugins | Site packs |
 |---|---|---|---|

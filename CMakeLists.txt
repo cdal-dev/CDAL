@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(CDAL VERSION 0.9.0 DESCRIPTION "Crimson Desert Address Library" LANGUAGES C CXX)
+project(CDAL VERSION 0.9.1 DESCRIPTION "Crimson Desert Address Library" LANGUAGES C CXX)
 
 option(CDAL_BUILD_RUNTIME "Build the shared runtime (cdal.dll)" ON)
 option(CDAL_BUILD_TOOLS "Build cdal-resolve (every platform), and cdal-dump, CDAL.Resolver.asi and the example plugin (Windows only)" ON)

@@ -2311,6 +2311,36 @@ def test_enrolled_mod_needs_a_mod_update_when_its_ids_changed_meaning(tmp_path):
     assert "mod_update" not in st and "replaced_by" not in st["off"][0]
 
 
+def test_enrolled_bsx_script_marks_unchecked_builds_in_mods_catalog(tmp_path):
+    """BSX Lua scripts mark builds lacking bsx_checked with bsx_unchecked in mods.json and ⏳ in mods.md, while
+    non-script ASI mods and builds carrying bsx_checked stay clear."""
+    root = _enroll_db(tmp_path)
+    b1_path = root / "builds" / "1.0.json"
+    b1_doc = json.loads(b1_path.read_text(encoding="utf-8"))
+    b1_doc["bsx_checked"] = "synthetic session"
+    b1_path.write_text(json.dumps(b1_doc), encoding="utf-8")
+    script_dir = tmp_path / "lua_mod"
+    script_dir.mkdir()
+    (script_dir / "script.json").write_text(json.dumps({
+        "name": "Lua Script", "version": "1.0.0", "author": "someone",
+        "lua_api": 1, "needs_ids": ["Test::Direct"], "needs_plugins": [], "packs": []
+    }), encoding="utf-8")
+    assert cli.main(["--db", str(root), "enroll", "--source", str(script_dir)]) == 0
+    assert cli.main(["--db", str(root), "enroll", "--name", "ASI Mod", "--author", "someone",
+                     "--feature", "Main=Test::Direct", "--core", "Main"]) == 0
+    doc = json.loads((tmp_path / "docs" / "reference" / "mods.json").read_text(encoding="utf-8"))
+    builds = {b["build"]: b for b in doc["builds"]}
+    assert builds["1.0"]["bsx_checked"] is True and builds["2.0"]["bsx_checked"] is False
+    by = {m["key"]: m for m in doc["mods"]}
+    assert "bsx_unchecked" not in by["lua-script"]["builds"]["1.0"]
+    assert by["lua-script"]["builds"]["2.0"] == {"status": "ok", "off": [], "bsx_unchecked": True}
+    assert "bsx_unchecked" not in by["asi-mod"]["builds"]["1.0"]
+    assert "bsx_unchecked" not in by["asi-mod"]["builds"]["2.0"]
+    md = (tmp_path / "docs" / "reference" / "mods.md").read_text(encoding="utf-8")
+    assert "| Lua Script | someone | 1 | ✅ | ✅ ⏳ |" in md
+    assert "| ASI Mod | someone | 1 | ✅ | ✅ |" in md
+
+
 def test_a_feature_listing_an_old_id_and_its_replacement_needs_either(tmp_path):
     """A mod that looks up both the old ID and the one that took over from it (as Crimson FastLoad does for 39/6322)
     works on the builds before the change and after it."""

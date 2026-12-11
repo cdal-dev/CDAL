@@ -60,13 +60,19 @@ using CalcDurationFn = uint64_t(__fastcall*)(std::uintptr_t sub_b0,
                                              uint8_t type_dl,
                                              uint32_t order_key,
                                              uint64_t base_dur_ms);
-using BuildPushbackFn = uint8_t(__fastcall*)(std::uintptr_t target_actor,
-                                             const float* dir_vec3,
-                                             float strength,
-                                             float scale_arg,
-                                             std::uintptr_t ctx,
-                                             uint8_t flag,
-                                             std::uintptr_t out_rec);
+using BuildPushback6Fn = uint8_t(__fastcall*)(std::uintptr_t target_actor,
+                                              const float* dir_vec3,
+                                              float strength,
+                                              float scale_arg,
+                                              std::uintptr_t ctx,
+                                              std::uintptr_t out_rec);
+using BuildPushback7Fn = uint8_t(__fastcall*)(std::uintptr_t target_actor,
+                                              const float* dir_vec3,
+                                              float strength,
+                                              float scale_arg,
+                                              std::uintptr_t ctx,
+                                              uint8_t flag,
+                                              std::uintptr_t out_rec);
 using ConsumePushbackFn = uint8_t(__fastcall*)(std::uintptr_t sub_48,
                                                uint64_t now_ms,
                                                float* out_disp_vec3,
@@ -126,8 +132,6 @@ constexpr std::uintptr_t kCatchActiveTargetOff = 0x44u;
 constexpr std::uintptr_t kCutsceneProxyOff = 0x18u;
 constexpr std::uintptr_t kCutsceneHandleOff = 0x2C0u;
 constexpr std::uintptr_t kHitEntryTargetActorOff = 0x08u;
-constexpr std::uintptr_t kHitEntryFlagsOff = 0x1C0u;
-constexpr std::uintptr_t kHitEntryHitBitsOff = 0x1D8u;
 constexpr std::uintptr_t kCharCtrlLayerCfgOff = 0x30u;
 constexpr std::uintptr_t kCharCtrlPrimaryLayerIdxOff = 0x1Bu;
 constexpr std::uintptr_t kCharCtrlSub48Off = 0x48u;
@@ -193,6 +197,8 @@ struct CombatAnimState {
     bool post_process_attempted = false;
     bool post_process_ready = false;
     std::string post_process_err;
+    std::uintptr_t off_hit_entry_flags = 0;
+    std::uintptr_t off_hit_entry_hit_bits = 0;
     cdal::hooks::FunctionHook<PostProcessTargetHitEffectsFn> hook_post_process_hit;
 
     bool should_play_ar_attempted = false;
@@ -215,7 +221,8 @@ struct CombatAnimState {
     bool build_pushback_ready = false;
     std::atomic<bool> consume_pushback_ready{false};
     std::string pushback_err;
-    cdal::hooks::FunctionHook<BuildPushbackFn> hook_build_pushback;
+    cdal::hooks::FunctionHook<BuildPushback6Fn> hook_build_pushback_6;
+    cdal::hooks::FunctionHook<BuildPushback7Fn> hook_build_pushback_7;
     cdal::hooks::FunctionHook<ConsumePushbackFn> hook_consume_pushback;
 
     bool can_catch_attempted = false;
@@ -662,13 +669,14 @@ bool seh_is_ar_damaged_type(std::uintptr_t ar_mgr_addr, ArOrderLookupFn fn_looku
     }
 }
 
-bool seh_mask_hit_entry_flags(std::uintptr_t hit_entry, uint32_t mask_bits,
-                              uint32_t& out_saved_flags, bool& out_masked) noexcept {
+bool seh_mask_hit_entry_flags(std::uintptr_t hit_entry, std::uintptr_t flags_off,
+                              uint32_t mask_bits, uint32_t& out_saved_flags,
+                              bool& out_masked) noexcept {
     out_saved_flags = 0;
     out_masked = false;
-    if (!is_canon_ptr(hit_entry)) return false;
+    if (!is_canon_ptr(hit_entry) || flags_off == 0u) return false;
     __try {
-        auto* flags_ptr = reinterpret_cast<volatile uint32_t*>(hit_entry + kHitEntryFlagsOff);
+        auto* flags_ptr = reinterpret_cast<volatile uint32_t*>(hit_entry + flags_off);
         const uint32_t orig_flags = *flags_ptr;
         out_saved_flags = orig_flags;
         if ((orig_flags & mask_bits) != 0u) {
@@ -1057,13 +1065,15 @@ void __fastcall detour_post_process_target_hit(std::uintptr_t srv_atk,
     const bool no_kill = g_ca.no_kill_animations.load(std::memory_order_acquire);
     const int32_t red_mode = g_ca.reduce_hit_reactions_mode.load(std::memory_order_acquire);
 
+    const std::uintptr_t bits_off = g_ca.off_hit_entry_hit_bits;
+    const std::uintptr_t flags_off = g_ca.off_hit_entry_flags;
     uint32_t saved_flags = 0;
     bool did_mask = false;
     uint8_t hit_bits = 0u;
-    // PF-105: Gate on hit_entry + 0x1D8 bit 0 (hit_confirmed / damage_applied) so rejected
-    // non-damaging overlap entries never record combat activity or touch flags.
-    if (is_canon_ptr(hit_entry) &&
-        seh_read_u8(hit_entry + kHitEntryHitBitsOff, hit_bits) &&
+    // PF-105 / PF-127: Gate on derived hit_bits bit 0 so rejected overlap entries
+    // never record combat activity or touch reaction flags across build layout shifts.
+    if (bits_off != 0u && flags_off != 0u && is_canon_ptr(hit_entry) &&
+        seh_read_u8(hit_entry + bits_off, hit_bits) &&
         (hit_bits & 1u) != 0u) {
         std::uintptr_t target_actor = 0;
         if (seh_read_ptr(hit_entry + kHitEntryTargetActorOff, target_actor) &&
@@ -1088,7 +1098,8 @@ void __fastcall detour_post_process_target_hit(std::uintptr_t srv_atk,
                     if (should_strip) {
                         // Mask reaction bits 0x10 (yaw-snap), 0x04 (pushback), 0x02 (target hitstop),
                         // 0x20 (hit-react); preserve bit 0x01 (hit confirmed).
-                        (void)seh_mask_hit_entry_flags(hit_entry, 0x10u | 0x04u | 0x02u | 0x20u,
+                        (void)seh_mask_hit_entry_flags(hit_entry, flags_off,
+                                                       0x10u | 0x04u | 0x02u | 0x20u,
                                                        saved_flags, did_mask);
                     }
                 }
@@ -1179,15 +1190,8 @@ void __fastcall detour_dispatch_dead_action(std::uintptr_t status_comp, uint8_t 
     orig(status_comp, reason);
 }
 
-// 5. CharCtrlSub48::BuildPushback (ID 6256, installed via resolve_jmp_stub).
-uint8_t __fastcall detour_build_pushback(std::uintptr_t target_actor,
-                                         const float* dir_vec3,
-                                         float strength,
-                                         float scale_arg,
-                                         std::uintptr_t ctx,
-                                         uint8_t flag,
-                                         std::uintptr_t out_rec) {
-    const auto orig = g_ca.hook_build_pushback.original();
+// 5. CharCtrlSub48::BuildPushback (ID 6256, 7-arg on <=1.0.0.3850 and 6-arg from 1.0.0.3999+).
+bool should_strip_or_scale_pushback(std::uintptr_t target_actor, float& strength) noexcept {
     const bool mode3_strip = (g_ca.reduce_hit_reactions_mode.load(std::memory_order_acquire) >= 3);
     const float raw_push = g_ca.hit_pushback_scale.load(std::memory_order_acquire);
     const float push_scale = (mode3_strip && raw_push >= 0.999f) ? 0.0f : raw_push;
@@ -1195,7 +1199,7 @@ uint8_t __fastcall detour_build_pushback(std::uintptr_t target_actor,
         const NpcEligibility npc = inspect_npc_actor(target_actor);
         if (npc.valid_npc && !npc.is_boss && !npc.in_cutscene) {
             if (push_scale <= 0.001f) {
-                return 0u;
+                return true;
             }
             // Avoid double-scaling when ConsumePushback is active; only scale here as fallback.
             if (!g_ca.consume_pushback_ready.load(std::memory_order_acquire)) {
@@ -1203,6 +1207,29 @@ uint8_t __fastcall detour_build_pushback(std::uintptr_t target_actor,
             }
         }
     }
+    return false;
+}
+
+uint8_t __fastcall detour_build_pushback_6(std::uintptr_t target_actor,
+                                           const float* dir_vec3,
+                                           float strength,
+                                           float scale_arg,
+                                           std::uintptr_t ctx,
+                                           std::uintptr_t out_rec) {
+    if (should_strip_or_scale_pushback(target_actor, strength)) return 0u;
+    const auto orig = g_ca.hook_build_pushback_6.original();
+    return orig ? orig(target_actor, dir_vec3, strength, scale_arg, ctx, out_rec) : 0u;
+}
+
+uint8_t __fastcall detour_build_pushback_7(std::uintptr_t target_actor,
+                                           const float* dir_vec3,
+                                           float strength,
+                                           float scale_arg,
+                                           std::uintptr_t ctx,
+                                           uint8_t flag,
+                                           std::uintptr_t out_rec) {
+    if (should_strip_or_scale_pushback(target_actor, strength)) return 0u;
+    const auto orig = g_ca.hook_build_pushback_7.original();
     return orig ? orig(target_actor, dir_vec3, strength, scale_arg, ctx, flag, out_rec) : 0u;
 }
 
@@ -1685,6 +1712,17 @@ bool ensure_post_process_hit_hook(std::string& error) {
         error = g_ca.post_process_err;
         return false;
     }
+    const auto pp_addr = cdal_address(cdal::ids::ServerAttackActorComponent::PostProcessTargetHitEffects);
+    const auto pp_bytes = pp_addr ? cdal::hooks::read_original(pp_addr, 288u) : std::vector<uint8_t>{};
+    std::uintptr_t flags_off = 0;
+    std::uintptr_t bits_off = 0;
+    if (!detail::parse_post_process_hit_entry_offsets(pp_bytes.data(), pp_bytes.size(), flags_off, bits_off)) {
+        g_ca.post_process_err = "failed deriving hit_entry offsets from PostProcessTargetHitEffects";
+        error = g_ca.post_process_err;
+        return false;
+    }
+    g_ca.off_hit_entry_flags = flags_off;
+    g_ca.off_hit_entry_hit_bits = bits_off;
     std::string h_err;
     if (!g_ca.hook_post_process_hit.install(
             cdal::ids::ServerAttackActorComponent::PostProcessTargetHitEffects,
@@ -1804,10 +1842,22 @@ bool ensure_pushback_hooks(std::string& error) {
     }
     if (cdal_build_supports(cdal::ids::CharCtrlSub48::BuildPushback, 0)) {
         const auto target = resolve_jmp_stub(cdal_address(cdal::ids::CharCtrlSub48::BuildPushback));
-        if (target && g_ca.hook_build_pushback.install_at(
-                          target, &detour_build_pushback,
-                          {"BSX.Lua.CombatAnim.BuildPushback", 0}, &e2)) {
-            g_ca.build_pushback_ready = true;
+        const auto body = target ? cdal::hooks::read_original(target, 256u) : std::vector<uint8_t>{};
+        uint32_t arity = 0;
+        if (detail::parse_build_pushback_arity(body.data(), body.size(), arity)) {
+            if (arity == 6u &&
+                g_ca.hook_build_pushback_6.install_at(
+                    target, &detour_build_pushback_6,
+                    {"BSX.Lua.CombatAnim.BuildPushback", 0}, &e2)) {
+                g_ca.build_pushback_ready = true;
+            } else if (arity == 7u &&
+                       g_ca.hook_build_pushback_7.install_at(
+                           target, &detour_build_pushback_7,
+                           {"BSX.Lua.CombatAnim.BuildPushback", 0}, &e2)) {
+                g_ca.build_pushback_ready = true;
+            }
+        } else {
+            e2 = "unrecognized BuildPushback stack arity";
         }
     }
     if (!g_ca.consume_pushback_ready.load(std::memory_order_acquire) && !g_ca.build_pushback_ready) {

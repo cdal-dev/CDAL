@@ -3,7 +3,7 @@
     Packages the 12 showcase BSX Lua mods into standalone archives for Nexus Mods or GitHub Releases.
 
 .DESCRIPTION
-    Builds one standalone .zip archive per showcase mod without touching CDAL-BSX-v0.9.0.zip.
+    Builds one standalone .zip archive per showcase mod without touching CDAL-BSX-v0.9.1.zip.
     Each zip extracts directly into Crimson Desert's bin64 folder:
       - BSX/scripts/<mod_id>/... (includes INSTALL.txt and LICENSE)
 
@@ -25,7 +25,7 @@ if (-not $OutDir) {
 }
 
 $Showcase = @(
-    @{ Id = "dps_meter"; RelPath = "bsx\lua\cookbook\dps_meter"; Version = "2.1.0"; Tier = "Safe + Overlay UI"; Experimental = $false },
+    @{ Id = "dps_meter"; RelPath = "bsx\lua\cookbook\dps_meter"; Version = "2.3.0"; Tier = "Safe + Overlay UI"; Experimental = $false },
     @{ Id = "combat_overhaul_kit"; RelPath = "bsx\lua\examples\combat_overhaul_kit"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
     @{ Id = "player_toolkit"; RelPath = "bsx\lua\examples\player_toolkit"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
     @{ Id = "resume_anywhere"; RelPath = "bsx\lua\cookbook\resume_anywhere"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
@@ -74,7 +74,7 @@ IMPORTANT - EXPERIMENTAL TEST NOTICE:
     $text = @"
 Showcase BSX Lua Mod: $($Entry.Id) v$($Entry.Version)
 Layer / Permissions : $($Entry.Tier)
-Requires            : CDAL 0.9.0 (Public Beta) + BSX / BSX Lua 0.7.0 (Public Alpha)
+Requires            : CDAL 0.9.1 (Public Beta) + BSX / BSX Lua 0.7.1 (Public Alpha)
 $warn
 Install steps:
   1. Make sure CDAL + BSX + BSX.Lua are installed in Crimson Desert's bin64 folder.

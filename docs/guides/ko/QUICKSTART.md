@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 0a2f3b9a -->
+<!-- translated from QUICKSTART.md#players @ 23f8d843 -->
 # 빠른 시작: 플레이어
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../QUICKSTART.md#players)이 기준이에요. 오류는 CDAL Discord의 #help에 알려 주세요. 번역된 것은 플레이어용 부분뿐이며, 플러그인 작성자용 부분은 [영어](../QUICKSTART.md#plugin-authors)예요.
@@ -72,7 +72,7 @@ CDAL 0.7.0 이하에 들어 있던 `Update CDAL.cmd`는 릴리스를 설치할 �
 
 ## BSX (Public Alpha)
 
-BSX(`0.7.0`, Public Alpha)는 CDAL 위에서 동작하는 플러그인 로더이자 Lua 스크립트 실행기예요. 모드나 스크립트가 요구할 때만 설치하세요. (`BSX.Overlay.dll`은 실험적 기능이며 기본값은 꺼져 있어요.)
+BSX(`0.7.1`, Public Alpha)는 CDAL 위에서 동작하는 플러그인 로더이자 Lua 스크립트 실행기예요. 모드나 스크립트가 요구할 때만 설치하세요. (`BSX.Overlay.dll`은 실험적 기능이며 기본값은 꺼져 있어요.)
 
 1. `cdal.dll`을 받은 것과 **같은 릴리스**를 열고, 거기서 `CDAL-BSX-<version>.zip`을 내려받으세요. `<version>`은 `CDAL-<version>.zip`과 같아야 해요.
 2. `bin64`에 압축을 푸세요. `BSX.asi`와 `BSX/` 폴더가 생겨요(`BSX.Overlay.dll`이 포함되어 있으며 `BSX/plugins/BSX.Overlay.dll.ini`에서 기본값은 꺼져 있어요).

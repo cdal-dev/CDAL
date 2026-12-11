@@ -770,7 +770,7 @@ def strip_em_dash(value):
 
 
 def _read_versions(root: Path) -> tuple[str, str]:
-    cdal_ver, bsx_ver = "0.9.0", "0.7.0"
+    cdal_ver, bsx_ver = "0.9.1", "0.7.1"
     cmake = root / "CMakeLists.txt"
     if cmake.is_file():
         m = re.search(r"project\s*\(\s*CDAL\s+VERSION\s+([0-9]+(?:\.[0-9]+)+)", cmake.read_text(encoding="utf-8"))
@@ -984,6 +984,15 @@ def _mod_build_label(bstat: dict, st: str) -> tuple[str, str, str]:
         return ("fail", "Needs a mod update",
                 f"The game changed what the code behind {ids} this mod needs does. CDAL has new IDs for them, "
                 "and the mod's author has to switch to them. A CDAL update alone does not fix it.")
+    if bstat.get("bsx_unchecked") and st in ("ok", "partly"):
+        hover = (
+            "All declared CDAL IDs have addresses, but BSX keeps its game events off on this build "
+            "until an in-game check sets bsx_checked."
+            if st == "ok"
+            else "Some declared features are off, and BSX keeps its game events off on this build "
+                 "until an in-game check sets bsx_checked."
+        )
+        return ("warn", "Awaiting BSX check", hover)
     tone = "ok" if st == "ok" else ("warn" if st == "partly" else "fail")
     label = "Requirements met" if st == "ok" else ("Some requirements off" if st == "partly" else st)
     hover = ""
@@ -1015,6 +1024,19 @@ def _build_overview(
     newest = builds[0] if builds else None
     newest_id = newest["build"] if newest else ""
     newest_added = (newest.get("added") or stats["patch_date"] or "-") if newest else "-"
+    newest_bsx_badge = ""
+    if newest:
+        if newest.get("bsx_checked"):
+            newest_bsx_badge = (
+                ' <span class="badge ok" title="BSX was checked in game on this build; '
+                'game events turn on automatically">BSX checked</span>'
+            )
+        else:
+            newest_bsx_badge = (
+                ' <span class="badge warn" title="BSX has not been checked in game on this build yet; '
+                'game events stay off by default unless [BSX] UncheckedBuild=1 is set for testing">'
+                'BSX awaiting check</span>'
+            )
     kc = stats["kind_counts"]
 
     mod_cards = []
@@ -1053,7 +1075,7 @@ def _build_overview(
     <div class="card">
       <div class="kpi-label">Latest Recorded Build</div>
       <div class="kpi-val">{escape(stats["game_version"] or "-")}</div>
-      <div class="kpi-sub">Exe <code>{escape(newest_id or "-")}</code> &middot; Added {escape(newest_added)}</div>
+      <div class="kpi-sub">Exe <code>{escape(newest_id or "-")}</code> &middot; Added {escape(newest_added)}{newest_bsx_badge}</div>
     </div>
     <div class="card">
       <div class="kpi-label">CDAL Engine Database</div>
@@ -1617,6 +1639,14 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
             if sha
             else '<span style="color:var(--faint)">Not recorded</span>'
         )
+        bsx_cell = (
+            '<span class="badge ok" title="BSX was checked in game on this build; '
+            'game events turn on automatically">Checked</span>'
+            if b.get("bsx_checked")
+            else '<span class="badge warn" title="BSX has not been checked in game on this build yet; '
+                 'game events stay off by default unless [BSX] UncheckedBuild=1 is set for testing">'
+                 'Awaiting check</span>'
+        )
         rows_html.append(f"""<tr{extra_cls}>
           <td><strong>{escape(gv)}</strong></td>
           <td><code>{escape(b["build"])}</code></td>
@@ -1625,6 +1655,7 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
           <td><code>{escape(b["pe_timestamp"])}</code> / <code>{escape(b["size_of_image"])}</code></td>
           <td>{sha_cell}</td>
           <td class="num"><strong>{b["ids"]["found"]:,}</strong> / {b["ids"]["total"]:,}</td>
+          <td>{bsx_cell}</td>
         </tr>""")
 
     show_btn = f'<button type="button" id="toggle-builds">Show all {len(builds)} builds</button>' if len(builds) > 5 else ""
@@ -1632,7 +1663,7 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
         f'<option value="{escape(b["build"])}">{escape(b.get("game_version") or b["build"])} ({escape(b["build"])})</option>'
         for b in builds
     )
-    tbody_rows = "".join(rows_html) or '<tr><td colspan="7" style="color:var(--muted)">No builds recorded yet.</td></tr>'
+    tbody_rows = "".join(rows_html) or '<tr><td colspan="8" style="color:var(--muted)">No builds recorded yet.</td></tr>'
 
     discord_url = shell_kw.get("discord_url", "https://discord.gg/Ucyp39ayUX")
     cfg_json = json.dumps({"discordUrl": discord_url, "enrollFormUrl": ENROLL_FORM_URL}).replace("<", "\\u003c")
@@ -1646,7 +1677,7 @@ def _build_game_builds(builds: list[dict], stats: dict, **shell_kw) -> str:
     <table>
       <thead>
         <tr>
-          <th>Game Version</th><th>Exe Build</th><th>Steam Build</th><th>Added</th><th>PE Timestamp / Size</th><th>Exe SHA-256</th><th>CDAL IDs</th>
+          <th>Game Version</th><th>Exe Build</th><th>Steam Build</th><th>Added</th><th>PE Timestamp / Size</th><th>Exe SHA-256</th><th>CDAL IDs</th><th>BSX</th>
         </tr>
       </thead>
       <tbody id="builds-tbody">{tbody_rows}</tbody>
@@ -3590,7 +3621,7 @@ def _build_mods(
     def fmt_st(bstat: dict) -> str:
         st = bstat.get("status", "unchecked")
         cls, lbl, hover = _mod_build_label(bstat, st)
-        if st == "partly" and not bstat.get("mod_update"):
+        if st == "partly" and not bstat.get("mod_update") and not bstat.get("bsx_unchecked"):
             lbl = "Some features off"
         title = f' title="{escape(hover, quote=True)}"' if hover else ""
         return f'<span class="badge {cls}"{title}>{escape(lbl)}</span>'
@@ -4210,7 +4241,7 @@ def _build_report_api(api: dict, stats: dict, **shell_kw) -> str:
         </div>
         <div class="report-field">
           <label for="rep-cdal">CDAL / BSX release</label>
-          <input type="text" id="rep-cdal" value="{escape(cdal_default)}" placeholder="e.g. CDAL 0.9.0 / BSX 0.7.0">
+          <input type="text" id="rep-cdal" value="{escape(cdal_default)}" placeholder="e.g. CDAL 0.9.1 / BSX 0.7.1">
         </div>
       </div>
 

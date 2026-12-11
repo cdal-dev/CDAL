@@ -48,7 +48,8 @@ local PROP_WORD_SET = {
     chest = true, treasure = true, crate = true, barrel = true, shrine = true, altar = true,
     campfire = true, bonfire = true, waypoint = true, gimmick = true, interact = true, gather = true,
     harvest = true, herb = true, anvil = true, forge = true, lever = true, switch = true,
-    portal = true, wagon = true, loot = true,
+    portal = true, wagon = true, loot = true, teleport = true, teleporter = true, warp = true,
+    nexus = true, brazier = true, beacon = true, dummy = true, trigger = true, prop = true,
 }
 local PASSIVE_WILDLIFE_SET = {
     turtle = true, crab = true, rabbit = true, hare = true, seagull = true, bird = true, gull = true,
@@ -65,8 +66,9 @@ local INTERNAL_BUFF_TERMS = {
     "spawn_", "monster_", "npc_", "stat_", "grade", "balance", "adjust",
 }
 
-local function has_word_match(lo, word_set)
-    for w in lo:gmatch("%a+") do
+local function has_word_match(text, word_set)
+    local split = tostring(text or ""):gsub("(%l)(%u)", "%1 %2"):gsub("(%u+)(%u%l)", "%1 %2"):lower()
+    for w in split:gmatch("%a+") do
         if word_set[w] then return true end
     end
     return false
@@ -76,17 +78,24 @@ function M.is_non_combat_prop(a, disp_name)
     local k = type(a.kind) == "string" and a.kind:lower() or ""
     if PROP_KINDS[k] then return true end
     local raw_cname = tostring(a.character_name or ""):lower()
-    if raw_cname:find("object_gimmick", 1, true) or raw_cname:find("gimmick_", 1, true) or raw_cname:find("_gimmick", 1, true) then
+    if raw_cname:find("object_gimmick", 1, true)
+        or raw_cname:find("gimmick_", 1, true)
+        or raw_cname:find("_gimmick", 1, true)
+        or raw_cname:find("gmk_", 1, true)
+        or raw_cname:find("_gmk", 1, true)
+        or raw_cname:find("obj_", 1, true)
+        or raw_cname:find("fast_travel", 1, true)
+        or raw_cname:find("fasttravel", 1, true) then
         return true
     end
-    local lo = (tostring(disp_name or "") .. " " .. raw_cname):lower()
-    return #lo > 1 and has_word_match(lo, PROP_WORD_SET)
+    local combined = tostring(disp_name or "") .. " " .. tostring(a.character_name or "")
+    return #combined > 1 and has_word_match(combined, PROP_WORD_SET)
 end
 
 function M.is_passive_wildlife(a, disp_name)
-    local lo = (tostring(disp_name or "") .. " " .. tostring(a.character_name or "")):lower()
-    if #lo == 0 then return false end
-    return has_word_match(lo, PASSIVE_WILDLIFE_SET)
+    local combined = tostring(disp_name or "") .. " " .. tostring(a.character_name or "")
+    if #combined <= 1 then return false end
+    return has_word_match(combined, PASSIVE_WILDLIFE_SET)
 end
 
 function M.is_internal_buff(raw_name)

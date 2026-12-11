@@ -5,6 +5,7 @@
   "steam_build_id": "27311695",
   "resolved_at": "2026-12-11",
   "source": "cdal resolve",
+  "bsx_checked": "in game, 2026-12-11 (BSX 0.7.0 + CDAL 0.9.0 + rebuilt BSX.Lua.dll with PF-126/PF-127 fixes: 17/17 Lua scripts loaded with 0 errors, all 22 requested BSX events on, CoSave slot0 owners=17, DX12 Overlay, dps_meter teleport clear and prop filtering, world_controller weather/time, and havok_physics_ragdoll_blood spawning/presets/destruction/combat hits with 0 crashes; bsx/STATUS.md)",
   "exe_sha256": "99663eedd467a04b4c79dc1bd250003c9be49e39043eba853052efdb0c4ada8b",
   "exe_size": 318307736,
   "game_version": "2.07.01",
@@ -215,7 +216,7 @@
       "status": "resolved"
     },
     "65": {
-      "value": "0x5D9DBE0",
+      "value": "0x5ECCEE8",
       "status": "resolved"
     },
     "66": {

@@ -398,7 +398,8 @@ _CUTSCENE_OWNER_PATH = ("ClientSequencerStageManager::GetCutsceneHandle", "ReadL
 
 
 def status(mod: Mod, has_value, symbols: dict[str, Symbol], replaced=None,
-           pairs: dict[str, tuple[str, ...]] | None = None, adapted=None) -> dict:
+           pairs: dict[str, tuple[str, ...]] | None = None, adapted=None,
+           bsx_checked: bool = True) -> dict:
     """The mod's status where `has_value(id)` says which IDs have a value. `replaced(name)`, when given, names the ID
     that took over from a missing one (the game changed what its code does; sourcedb.replacement), or None. An off
     feature then lists those as replaced_by {old: new}, and mod_update is True when every missing ID has one: the
@@ -406,7 +407,9 @@ def status(mod: Mod, has_value, symbols: dict[str, Symbol], replaced=None,
     `pairs` ({old: (new, helpers...)}, sourcedb.replaced_pairs): a feature that lists an old ID and the whole group
     that took over from it uses whichever this build has, as a mod that looks up both does, so the side without a
     value isn't missing.
-    `adapted(name)`, when given, returns {id, target, kind} for IDs served via a contract adapter."""
+    `adapted(name)`, when given, returns {id, target, kind} for IDs served via a contract adapter.
+    `bsx_checked`: whether BSX is marked checked on that build (`bsx_checked` in the build JSON); BSX Lua scripts
+    on builds without it keep `status` for ID coverage and also carry `bsx_unchecked: True`."""
     off = []
     core_off = False
     adapted_list = []
@@ -451,6 +454,8 @@ def status(mod: Mod, has_value, symbols: dict[str, Symbol], replaced=None,
     out = {"status": word, "off": off}
     if adapted_list:
         out["adapted"] = adapted_list
+    if is_script and not bsx_checked:
+        out["bsx_unchecked"] = True
     if off and all(set(o["missing"]) <= set(o.get("replaced_by", {})) for o in off):
         out["mod_update"] = True
     return out
@@ -503,7 +508,8 @@ def build_statuses(db: SourceDB, mods: list[Mod]) -> dict[str, dict[str, dict]]:
             ads = adapters_of(b)
             has_val = lambda sid, bv=b.values, ad=ads: sid in bv or sid in ad
             per[b.build] = status(m, has_val, symbols, replaced_on(db, b, symbols), pairs,
-                                  adapted_on(db, b, symbols) if ads else None)
+                                  adapted_on(db, b, symbols) if ads else None,
+                                  bsx_checked=bool(b.meta.get("bsx_checked")))
         out[m.key] = per
     return out
 
@@ -549,8 +555,11 @@ def mods_json(db: SourceDB, mods: list[Mod]) -> str:
     per = build_statuses(db, mods)
     doc = {
         "comment": BANNER + " One entry per enrolled mod (docs/guides/ENROLL.md). builds: oldest first. Per build, "
+                   "bsx_checked says whether BSX was checked in game on that build; per mod and build, "
                    "status is ok (every feature on), partly (some features off) or broken (a core feature or "
-                   "more than half of them off); off lists each feature that is off and the IDs it misses, with replaced_by "
+                   "more than half of them off); bsx_unchecked is true on BSX Lua scripts for builds without "
+                   "bsx_checked (BSX keeps game events off by default there until checked in game). off lists each "
+                   "feature that is off and the IDs it misses, with replaced_by "
                    "naming the new ID for each missing one the game changed the meaning of (the mod must switch to "
                    "it). mod_update is true when every missing ID has one: those features come back only once the "
                    "author updates the mod, not with a CDAL data update. A feature that lists both an old ID and the "
@@ -564,7 +573,7 @@ def mods_json(db: SourceDB, mods: list[Mod]) -> str:
                    "not_found (nothing matched yet).",
         "builds": [{"build": b.build, "game_version": b.meta.get("game_version"),
                     "steam_build_id": b.meta.get("steam_build_id"), "pe_timestamp": f"0x{b.pe_timestamp:08X}",
-                    "ids": ids} for b, ids in id_counts(db)],
+                    "bsx_checked": bool(b.meta.get("bsx_checked")), "ids": ids} for b, ids in id_counts(db)],
         "mods": [{"key": m.key, **to_doc(m), "builds": per[m.key]} for m in mods],
     }
     return json.dumps(doc, indent=1, ensure_ascii=False) + "\n"
@@ -590,22 +599,29 @@ def mods_md(db: SourceDB, mods: list[Mod]) -> str:
            "does, and CDAL has new IDs for them. Those features come back only when the author switches the mod to "
            "the new IDs; a CDAL update alone doesn't fix it.",
            "- 📦 after the name: the mod also uses addresses from its own site pack. This status counts only CDAL "
-           "IDs; the author checks the pack's addresses after a game update.", ""]
+           "IDs; the author checks the pack's addresses after a game update.",
+           "- ⏳ after the mark: awaiting BSX check. That build does not have `bsx_checked` in CDAL's database yet, "
+           "so BSX keeps its game events off by default until checked in game.", ""]
     if not mods:
         out += ["No mods are enrolled yet.", ""]
         return "\n".join(out)
     out += ["| Mod | Author | Features | " + " | ".join(f"`{b.build}`" for b in builds) + " |",
             "|---|---|---:|" + "---|" * len(builds)]
     for m in mods:
-        cells = [STATUS_EMOJI[per[m.key][b.build]["status"]] + (" 🔧" if per[m.key][b.build].get("mod_update") else "")
-                 for b in builds]
+        cells = [
+            STATUS_EMOJI[per[m.key][b.build]["status"]]
+            + (" 🔧" if per[m.key][b.build].get("mod_update") else "")
+            + (" ⏳" if per[m.key][b.build].get("bsx_unchecked") and per[m.key][b.build]["status"] != "broken" else "")
+            for b in builds
+        ]
         pack = " 📦" if m.site_pack else ""
         out.append(f"| {_link(m)}{pack} | {m.author} | {len(m.features)} | " + " | ".join(cells) + " |")
     out.append("")
     scripts = [m for m in mods if m.script is not None]
     if scripts:
         out += ["## BSX Lua scripts", "",
-                "These entries use the same CDAL-ID status rules as ASI mods. Required plugins and site packs "
+                "These entries use the same CDAL-ID status rules as ASI mods, and show ⏳ on builds without "
+                "`bsx_checked` because BSX keeps game events off until checked in game. Required plugins and site packs "
                 "are recorded below, but their installation, versions and pack addresses are not checked here. "
                 "A script with no required IDs has no missing-ID failures; this is not an in-game test.", "",
                 "| Script | Version | Required plugins | Site packs |", "|---|---|---|---|"]

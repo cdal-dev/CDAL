@@ -423,7 +423,7 @@ dependencies = [
 
 [[package]]
 name = "cdal-studio-app"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "cdal-studio-core",
  "serde",
@@ -437,7 +437,7 @@ dependencies = [
 
 [[package]]
 name = "cdal-studio-cli"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "cdal-studio-core",
  "serde",
@@ -446,7 +446,7 @@ dependencies = [
 
 [[package]]
 name = "cdal-studio-core"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "flate2",
  "rayon",

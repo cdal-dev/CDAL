@@ -237,6 +237,7 @@ def enroll_db(tmp_path):
     for name, ts, drop in (("1.0", 1, None), ("2.0", 2, "5")):
         (root / f"builds/{name}.json").write_text(json.dumps({
             "build": name, "pe_timestamp": ts, "size_of_image": "0x3000",
+            "bsx_checked": "synthetic checked build",
             "values": {k: v for k, v in values.items() if k != drop},
         }), encoding="utf-8")
     assert cli.main(["--db", str(root), "lock"]) == 0

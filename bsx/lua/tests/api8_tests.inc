@@ -379,6 +379,7 @@ void api8_tests(const fs::path& root) {
         struct DpsMock {
             bool map_open = false;
             bool menu_open = false;
+            std::vector<Wave21EventRecord> w21_q;
         } dm;
         Fake dfake;
         dfake.settings["Lua/HotReload"] = 0;
@@ -390,8 +391,15 @@ void api8_tests(const fs::path& root) {
         dreq.value = [](void*, std::string_view) { return Value{true, 0u, "resolved"}; };
         dreq.exact_build = [](void*) -> uint32_t { return 3840u; };
         dreq.install_snapshot = [](void*, std::string&) -> bool { return true; };
+        dreq.enable_wave21_event = [](void*, Wave21EventKind, std::string&) -> bool { return true; };
+        dreq.drain_wave21_events = [](void* p, Wave21EventRecord* out, std::size_t cap, std::size_t& cnt) {
+            auto& q = static_cast<DpsMock*>(p)->w21_q;
+            cnt = (std::min)(cap, q.size());
+            for (std::size_t i = 0; i < cnt; ++i) out[i] = q[i];
+            q.erase(q.begin(), q.begin() + static_cast<std::ptrdiff_t>(cnt));
+        };
         dreq.snapshot_world = [](void*, uint32_t, WorldSnapshot& out, std::string&) -> bool {
-            out.controlled = 0x100000ULL; out.controlled_key = 1001u; out.total_count = 3u;
+            out.controlled = 0x100000ULL; out.controlled_key = 1001u; out.total_count = 5u;
             out.has_controlled_faction = true; out.controlled_faction = 1u;
             SnapshotActor p{}; p.address = 0x100000ULL; p.key = 1001u; p.controlled = true; p.has_position = true; p.has_faction = true; p.faction = 1u;
             SnapshotActor e{}; e.address = 0x200000ULL; e.key = 2002u; e.has_position = true; e.position[2] = 6.0; e.has_faction = true; e.faction = 2u;
@@ -400,11 +408,20 @@ void api8_tests(const fs::path& root) {
             SnapshotActor h{}; h.address = 0x300000ULL; h.key = 2003u; h.has_position = true; h.position[2] = 6.0; h.has_faction = true; h.faction = 2u;
             h.has_character_name = true; h.character_name = "Shadow Harpy";
             h.has_display_name = true; h.display_name = "Shadow Harpy";
-            out.actors = {p, e, h};
+            SnapshotActor f{}; f.address = 0x400000ULL; f.key = 2004u; f.has_position = true; f.position[2] = 6.0; f.has_faction = true; f.faction = 2u;
+            f.has_character_name = true; f.character_name = "Idle Sentinel";
+            f.has_display_name = true; f.display_name = "Idle Sentinel";
+            SnapshotActor g{}; g.address = 0x500000ULL; g.key = 2005u; g.has_position = true; g.position[2] = 6.0; g.has_faction = true; g.faction = 2u;
+            g.has_character_name = true; g.character_name = "WarpPortal";
+            g.has_display_name = true; g.display_name = "AbyssNexus";
+            out.actors = {p, e, h, f, g};
             return true;
         };
-        dreq.snapshot_stat = [](void*, std::uintptr_t, uint32_t id, StatSnapshot& out, std::string&) -> bool {
-            out.stat_id = id; out.current = 650000LL; out.max = 1000000LL; return true;
+        dreq.snapshot_stat = [](void*, std::uintptr_t actor, uint32_t id, StatSnapshot& out, std::string&) -> bool {
+            out.stat_id = id;
+            out.max = 1000000LL;
+            out.current = (actor == 0x400000ULL) ? 1000000LL : 650000LL;
+            return true;
         };
         dreq.get_camera_pose = [](void*, CameraPoseSnapshot& out, std::string&) -> bool {
             out.valid = true; out.z = -5.0f; out.fwd_z = 1.0f; out.up_y = 1.0f; out.right_x = 1.0f;
@@ -434,6 +451,22 @@ void api8_tests(const fs::path& root) {
         CHECK(pcnt >= 2 && pcnt <= 4);
         for (std::size_t i = 0; i < pcnt; ++i) CHECK(panels[i].widget_count <= BSX_LUA_UI_V5_MAX_WIDGETS);
 
+        // Passive heal ticks (e.g. regen +3) and non-player ambient damage must not poison
+        // recent_hits, and CamelCase teleport/prop names must stay filtered even when damaged.
+        auto make_dmg = [](uint32_t target, uint32_t source, uint32_t flags, int32_t amt, int64_t raw) {
+            Wave21EventRecord r{};
+            r.kind = Wave21EventKind::CombatDamage;
+            r.u32_a = target;
+            r.u32_b = source;
+            r.u32_c = flags;
+            r.i32_a = amt;
+            r.u64_a = static_cast<uint64_t>(raw);
+            return r;
+        };
+        dm.w21_q.push_back(make_dmg(2004u, 0u, 4u | 8u, 3, 3000LL));
+        dm.w21_q.push_back(make_dmg(2005u, 0u, 4u | 8u, 3, 3000LL));
+        dm.w21_q.push_back(make_dmg(2004u, 9999u, 8u, 10, -10000LL));
+
         auto* d4 = dhost.draw_v4_service();
         d4->set_viewport(d4->context, 1920.0f, 1080.0f);
         dfake.frame(4);
@@ -442,17 +475,35 @@ void api8_tests(const fs::path& root) {
         CHECK(dcnt > 0);
         bool saw_enemy = false;
         bool saw_excluded = false;
+        bool saw_idle = false;
+        bool saw_portal = false;
         for (std::size_t i = 0; i < dcnt; ++i) {
-            if (std::string(draws[i].text).find("Righteous Inquisitor") != std::string::npos) saw_enemy = true;
-            if (std::string(draws[i].text).find("Shadow Harpy") != std::string::npos) saw_excluded = true;
+            const std::string txt(draws[i].text);
+            if (txt.find("Righteous Inquisitor") != std::string::npos) saw_enemy = true;
+            if (txt.find("Shadow Harpy") != std::string::npos) saw_excluded = true;
+            if (txt.find("Idle Sentinel") != std::string::npos) saw_idle = true;
+            if (txt.find("AbyssNexus") != std::string::npos || txt.find("WarpPortal") != std::string::npos) saw_portal = true;
         }
         CHECK(saw_enemy);
         CHECK(!saw_excluded);
-        dm.map_open = true;
+        CHECK(!saw_idle);
+        CHECK(!saw_portal);
+
+        // Real player-attacker damage still triggers recent_hits immediately.
+        dm.w21_q.push_back(make_dmg(2004u, 1001u, 2u | 8u, 50, -50000LL));
         dfake.frame(5);
+        const auto dcnt2 = d4->snapshot(d4->context, draws.data(), draws.size());
+        bool saw_idle_after_hit = false;
+        for (std::size_t i = 0; i < dcnt2; ++i) {
+            if (std::string(draws[i].text).find("Idle Sentinel") != std::string::npos) saw_idle_after_hit = true;
+        }
+        CHECK(saw_idle_after_hit);
+
+        dm.map_open = true;
+        dfake.frame(6);
         CHECK(d4->snapshot(d4->context, draws.data(), draws.size()) == 0);
         dm.map_open = false; dm.menu_open = true;
-        dfake.frame(6);
+        dfake.frame(7);
         CHECK(d4->snapshot(d4->context, draws.data(), draws.size()) == 0);
         CHECK(dhost.status()[0].error_count == 0);
     }

@@ -1,5 +1,6 @@
 #include "host_internal.hpp"
 #include "adapter_decode.hpp"
+#include "combat_anim_runtime.hpp"
 #include "request_observer.hpp"
 #include "clock_rate.hpp"
 #include <bsx/locale.h>
@@ -1735,6 +1736,50 @@ void adapter_decode_tests() {
     CHECK(decode_light_pack_alt_reg(alt_old, 3) == LightMgrReg::Rsi);
     CHECK(decode_light_pack_alt_reg(alt_3999, 3) == LightMgrReg::Rdi);
     CHECK(decode_light_pack_alt_reg(alt_bad, 3) == LightMgrReg::Unknown);
+
+    // CharCtrlSub48::BuildPushback stack arity (7-arg on <=1.0.0.3850 vs 6-arg on 1.0.0.3999+).
+    std::uint8_t pb_6arg[0xB0]{};
+    const std::uint8_t pb_pro[] = {0x48,0x89,0x5C,0x24,0x08, 0x57, 0x48,0x83,0xEC,0x70};
+    const std::uint8_t pb_mov6[] = {0x48,0x8B,0x8C,0x24,0xA8,0x00,0x00,0x00, 0xC5,0xFB,0x10,0x07, 0xC5,0xFB,0x11,0x01};
+    std::memcpy(pb_6arg, pb_pro, sizeof pb_pro);
+    std::memcpy(pb_6arg + 0x97, pb_mov6, sizeof pb_mov6);
+    std::uint32_t pb_arity = 0;
+    CHECK(combat_anim_runtime::detail::parse_build_pushback_arity(pb_6arg, sizeof pb_6arg, pb_arity) && pb_arity == 6u);
+
+    std::uint8_t pb_7arg[0xB0]{};
+    std::memcpy(pb_7arg, pb_pro, sizeof pb_pro);
+    const std::uint8_t pb_mov7[] = {0x48,0x8B,0x8C,0x24,0xB0,0x00,0x00,0x00, 0xC5,0xFB,0x10,0x07, 0xC5,0xFB,0x11,0x01};
+    std::memcpy(pb_7arg + 0x97, pb_mov7, sizeof pb_mov7);
+    pb_arity = 0;
+    CHECK(combat_anim_runtime::detail::parse_build_pushback_arity(pb_7arg, sizeof pb_7arg, pb_arity) && pb_arity == 7u);
+
+    std::uint8_t pb_bad[0xB0]{};
+    std::memcpy(pb_bad, pb_pro, sizeof pb_pro);
+    pb_bad[0x9B] = 0xC0u;
+    CHECK(!combat_anim_runtime::detail::parse_build_pushback_arity(pb_bad, sizeof pb_bad, pb_arity) && pb_arity == 0u);
+    CHECK(!combat_anim_runtime::detail::parse_build_pushback_arity(pb_6arg, 0x20u, pb_arity));
+
+    // ServerAttackActorComponent::PostProcessTargetHitEffects hit_entry offsets (1.0.0.3850 vs 1.0.0.3999+).
+    std::uint8_t pp_3999[0xC0]{};
+    const std::uint8_t pp_bits_3999[] = {0x41,0xF6,0x80,0xFC,0x01,0x00,0x00,0x01};
+    const std::uint8_t pp_flags_3999[] = {0xF6,0x86,0xE4,0x01,0x00,0x00,0x10};
+    std::memcpy(pp_3999 + 0x4B, pp_bits_3999, sizeof pp_bits_3999);
+    std::memcpy(pp_3999 + 0xA8, pp_flags_3999, sizeof pp_flags_3999);
+    std::uintptr_t pp_flags = 0, pp_bits = 0;
+    CHECK(combat_anim_runtime::detail::parse_post_process_hit_entry_offsets(pp_3999, sizeof pp_3999, pp_flags, pp_bits));
+    CHECK(pp_flags == 0x1E4u && pp_bits == 0x1FCu);
+
+    std::uint8_t pp_3850[0xC0]{};
+    const std::uint8_t pp_bits_3850[] = {0x41,0xF6,0x80,0xD8,0x01,0x00,0x00,0x01};
+    const std::uint8_t pp_flags_3850[] = {0xF6,0x86,0xC0,0x01,0x00,0x00,0x10};
+    std::memcpy(pp_3850 + 0x4B, pp_bits_3850, sizeof pp_bits_3850);
+    std::memcpy(pp_3850 + 0xA8, pp_flags_3850, sizeof pp_flags_3850);
+    CHECK(combat_anim_runtime::detail::parse_post_process_hit_entry_offsets(pp_3850, sizeof pp_3850, pp_flags, pp_bits));
+    CHECK(pp_flags == 0x1C0u && pp_bits == 0x1D8u);
+
+    std::uint8_t pp_bad[0xC0]{};
+    CHECK(!combat_anim_runtime::detail::parse_post_process_hit_entry_offsets(pp_bad, sizeof pp_bad, pp_flags, pp_bits));
+    CHECK(pp_flags == 0u && pp_bits == 0u);
 }
 int main(int argc, char** argv) {
     try {

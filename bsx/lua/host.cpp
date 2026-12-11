@@ -1359,6 +1359,14 @@ void Runtime::state_receive(uint32_t type, const void* data, void* user) noexcep
     case BSX_EVENT_TITLE_SCREEN:
     case BSX_EVENT_LOAD_REQUEST:
         r.world_ready.store(false, std::memory_order_release);
+        {
+            std::lock_guard<std::mutex> lock(r.ui_mutex);
+            for (const auto& d : r.ui_draws) {
+                if (d.script) d.script->draw_count = 0;
+            }
+            r.ui_draws.clear();
+            r.ui_draws_published.clear();
+        }
         r.tweaks_need_reapply.store(true, std::memory_order_release);
         r.vfx_world_left.store(true, std::memory_order_release);
         r.has_zone_obs = false;

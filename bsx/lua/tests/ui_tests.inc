@@ -987,4 +987,57 @@ void ui_test(const fs::path& root) {
         }
         CHECK(saw_fantasy && saw_custom);
     }
+    {
+        // Load/title transitions clear published bsx.draw primitives immediately and reset per-script draw_count.
+        const auto dir = root / "ui_draw_clear_on_load";
+        std::filesystem::remove_all(dir);
+        script(dir, "draw_mod", R"lua(
+            local active = true
+            bsx.on("world_ready", function() active = true end)
+            bsx.on("load_request", function() active = false end)
+            bsx.on("save_load", function() active = false end)
+            bsx.on("title_screen", function() active = false end)
+            bsx.on("frame", function()
+                bsx.draw.clear()
+                if active then
+                    assert(bsx.draw.rect(10, 20, 100, 12, "#D83848FF", true))
+                    assert(bsx.draw.text(10, 4, "Enemy", "#FFFFFFFF", 1.0, "sans", "shadow"))
+                end
+            end)
+        )lua", R"({"name":"DrawClearMod","version":"1.0.0","lua_api":8,"uses":["ui"]})");
+
+        Fake fake;
+        Host host(fake.api, dir);
+        CHECK(host.start());
+        auto* d4 = host.draw_v4_service();
+        CHECK(d4 != nullptr);
+        std::vector<bsx_lua_draw_primitive_v4> draws(BSX_LUA_DRAW_V4_MAX_PRIMITIVES);
+
+        fake.frame(1);
+        CHECK(host.status()[0].error_count == 0);
+        CHECK(d4->snapshot(d4->context, draws.data(), draws.size()) == 2);
+
+        bsx_load_request_event load_req{sizeof(load_req), reinterpret_cast<void*>(0x20), 8, 6};
+        fake.send(BSX_EVENT_LOAD_REQUEST, &load_req);
+        CHECK(d4->snapshot(d4->context, draws.data(), draws.size()) == 0);
+
+        bsx_world_ready_event wr{sizeof(wr), 1, reinterpret_cast<void*>(0x10), 1, 0};
+        fake.send(BSX_EVENT_WORLD_READY, &wr);
+        fake.frame(2);
+        CHECK(host.status()[0].error_count == 0);
+        CHECK(d4->snapshot(d4->context, draws.data(), draws.size()) == 2);
+
+        bsx_save_load_event save_load{sizeof(save_load), 5, 1, 0};
+        fake.send(BSX_EVENT_SAVE_LOAD, &save_load);
+        CHECK(d4->snapshot(d4->context, draws.data(), draws.size()) == 0);
+
+        fake.send(BSX_EVENT_WORLD_READY, &wr);
+        fake.frame(3);
+        CHECK(host.status()[0].error_count == 0);
+        CHECK(d4->snapshot(d4->context, draws.data(), draws.size()) == 2);
+
+        bsx_title_screen_event title{sizeof(title), reinterpret_cast<void*>(0x10)};
+        fake.send(BSX_EVENT_TITLE_SCREEN, &title);
+        CHECK(d4->snapshot(d4->context, draws.data(), draws.size()) == 0);
+    }
 }

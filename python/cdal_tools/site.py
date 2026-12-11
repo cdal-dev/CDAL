@@ -614,6 +614,8 @@ def build_data(db: SourceDB, *, latest_game_version: str | None = None,
                 per_build[b.build]["mod_update"] = True
             if st.get("adapted"):
                 per_build[b.build]["adapted"] = len(st["adapted"])
+            if st.get("bsx_unchecked"):
+                per_build[b.build]["bsx_unchecked"] = True
         lab_now = in_game_summary(lab_runs((scan or {}).get("in_game"), companions,
                                            [m["name"], (scan or {}).get("name", "")], identity(m)["nexus_id"]),
                                   published, identity(m)["nexus_id"])
@@ -819,6 +821,7 @@ def game_builds_data(db: SourceDB, enrolled: list[dict] | None = None) -> dict:
                 "steam_build_id": m.get("steam_build_id") or "", "added": m.get("resolved_at") or "",
                 "pe_timestamp": f"0x{b.pe_timestamp:08X}", "size_of_image": f"0x{b.size_of_image:X}",
                 "exe_sha256": m.get("exe_sha256") or "", "exe_size": m.get("exe_size"),
+                "bsx_checked": bool(m.get("bsx_checked")),
                 "ids": {k: ids[k] for k in ("found", "total", "gone", "held")}, "values": values}
         if build_adapters:
             bdoc["adapters"] = build_adapters
