@@ -3684,6 +3684,36 @@
           "cdal resolve"
         ]
       }
+    },
+    {
+      "id": 6488,
+      "name": "Memory::TlsSharedHeapFlag",
+      "kind": "offset",
+      "description": "Byte offset within PE static TLS slot 0 (*gs:[0x58] + offset) of the read-only uint8_t shared-heap selector flag tested by Memory::AllocateAligned (1075) and engine free sites (0x1FE on 1.0.0.3576 to 1.0.0.3732, shifted to 0x20E on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999). Initialized to 0 in the PE .tls template: when 0, callers route allocations to the thread-local mimalloc heap (Memory::AllocateClientHeap 5892 / Memory::Free 5991); when nonzero, callers route to the CRITICAL_SECTION-locked shared mimalloc heap (Memory::AllocateAligned_Shared 5893 / Memory::FreeClientHeap 5978). Thread-local per OS thread; treat as read-only and never write from a mod, and prefer calling Memory::AllocateAligned (1075), Memory::Free (5991) or Memory::FreeClientHeap (5978) (preceded by Memory::GetAllocatorInstance 5889 when required) so allocation and deallocation stay paired. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#19).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 65 48 8B 04 25 58 00 00 00 4C 8B CA 4D 85 C0 BA 10 00 00 00 49 0F 45 D0 41 B8 ?? ?? ?? ?? 48 8B 08 41 80 3C 08 00",
+          "ops": [
+            "read u32 0x20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: TLS shared-heap selector byte offset read in Memory::AllocateAligned (1075)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside Memory::AllocateAligned (1075), read u32 0x20 extracts the uint8_t TLS slot-0 offset from mov r8d, <offset>.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

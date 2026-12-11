@@ -4433,6 +4433,652 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6434,
+      "name": "ItemPushInventory::DestinationActor",
+      "kind": "offset",
+      "description": "Byte offset (+0x10) of the destination inventory owner pointer inside ItemPushInventory. Read by InventoryTransfer::PrepareInsertRecords (6165) via mov rcx, qword ptr [rcx+0x10] before resolving the destination inventory. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 48 89 6C 24 18 56 57 41 54 41 56 41 57 48 83 EC 50 83 79 50 00 48 8B",
+          "ops": [
+            "find_in_func 48 8B 49 ?? E8 ?? ?? ?? ?? 4C 8B F8 48 85 C0 75",
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: ItemPushInventory::DestinationActor read inside InventoryTransfer::PrepareInsertRecords (6165)"
+        },
+        {
+          "pattern": "48 8B 49 ?? E8 ?? ?? ?? ?? 4C 8B F8 48 85 C0 75",
+          "ops": [
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for ItemPushInventory::DestinationActor"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryTransfer::PrepareInsertRecords (6165) at +0x26, find_in_func locates mov rcx, qword ptr [rcx+0x10] loading the destination actor before the inventory lookup call.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6435,
+      "name": "ItemPushInventory::InputGroups",
+      "kind": "offset",
+      "description": "Byte offset (+0x48) of the input-group array pointer inside ItemPushInventory. Read by InventoryTransfer::PrepareInsertRecords (6165) via mov rbx, qword ptr [rdi+0x48] to start the destination-group loop. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 48 89 6C 24 18 56 57 41 54 41 56 41 57 48 83 EC 50 83 79 50 00 48 8B",
+          "ops": [
+            "find_in_func 48 8B 5F ?? 4C 8D 77 58 8B 47 50 48 8D 0C 40 48",
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: ItemPushInventory::InputGroups read inside InventoryTransfer::PrepareInsertRecords (6165)"
+        },
+        {
+          "pattern": "48 8B 5F ?? 4C 8D 77 58 8B 47 50 48 8D 0C 40 48",
+          "ops": [
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for ItemPushInventory::InputGroups"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryTransfer::PrepareInsertRecords (6165) at +0x6D, find_in_func locates mov rbx, qword ptr [rdi+0x48] loading the input group array before computing the loop end pointer.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6436,
+      "name": "ItemPushInventory::InputGroupCount",
+      "kind": "offset",
+      "description": "Byte offset (+0x50) of the uint32_t input-group count inside ItemPushInventory. Checked against zero at entry of InventoryTransfer::PrepareInsertRecords (6165) (cmp dword ptr [rcx+0x50], 0) and read again to bound the 0x18-byte group loop. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 48 89 6C 24 18 56 57 41 54 41 56 41 57 48 83 EC 50 83 79 50 00 48 8B",
+          "ops": [
+            "find_in_func 83 79 ?? 00 48 8B F2 48 8B F9 0F 84 ?? ?? ?? ?? 48 8B 49 10",
+            "read u8 0x2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: ItemPushInventory::InputGroupCount check inside InventoryTransfer::PrepareInsertRecords (6165)"
+        },
+        {
+          "pattern": "83 79 ?? 00 48 8B F2 48 8B F9 0F 84 ?? ?? ?? ?? 48 8B 49 10",
+          "ops": [
+            "read u8 0x2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for ItemPushInventory::InputGroupCount"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryTransfer::PrepareInsertRecords (6165) at +0x16, find_in_func locates cmp dword ptr [rcx+0x50], 0 testing the group count at entry.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6437,
+      "name": "ItemPushInventory::PlannedRecordCount",
+      "kind": "offset",
+      "description": "Byte offset (+0x60) of the uint32_t planned output record count inside ItemPushInventory. Tested against zero after the planning loop in InventoryTransfer::PrepareInsertRecords (6165) and read by InventoryTransfer::ApplyInsertRecords (1962) before applying insert records. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 48 89 6C 24 18 56 57 41 54 41 56 41 57 48 83 EC 50 83 79 50 00 48 8B",
+          "ops": [
+            "find_in_func 83 7F ?? 00 74 ?? 48 8B 4F 28 48 8D 94 24 80 00",
+            "read u8 0x2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: ItemPushInventory::PlannedRecordCount check inside InventoryTransfer::PrepareInsertRecords (6165)"
+        },
+        {
+          "pattern": "83 7F ?? 00 74 ?? 48 8B 4F 28 48 8D 94 24 80 00",
+          "ops": [
+            "read u8 0x2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for ItemPushInventory::PlannedRecordCount"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryTransfer::PrepareInsertRecords (6165) at +0xE0, find_in_func locates cmp dword ptr [rdi+0x60], 0 testing the planned record count after the group loop.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6438,
+      "name": "ItemPushInventory::Mode",
+      "kind": "offset",
+      "description": "Byte offset (+0x68) of the uint16_t operation mode inside ItemPushInventory. Loaded by InventoryTransfer::PrepareInsertRecords (6165) via movzx eax, word ptr [rdi+0x68] and stored by MoveItemBehavior_InventoryToOtherInventory (6166) as 0x18. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 48 89 6C 24 18 56 57 41 54 41 56 41 57 48 83 EC 50 83 79 50 00 48 8B",
+          "ops": [
+            "find_in_func 0F B7 47 ?? 41 0F 94 C4 66 83 E8 07 66 83 F8 3D",
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: ItemPushInventory::Mode read inside InventoryTransfer::PrepareInsertRecords (6165)"
+        },
+        {
+          "pattern": "0F B7 47 ?? 41 0F 94 C4 66 83 E8 07 66 83 F8 3D",
+          "ops": [
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for ItemPushInventory::Mode"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryTransfer::PrepareInsertRecords (6165) at +0x48, find_in_func locates movzx eax, word ptr [rdi+0x68] reading the operation mode.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6439,
+      "name": "ItemPopInventory::SourceActor",
+      "kind": "offset",
+      "description": "Byte offset (+0x10) of the source inventory owner pointer inside ItemPopInventory. Read by the removal planner called at InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall (6451) via mov rcx, qword ptr [rcx+0x10]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 20 48 89 54 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60 4C 8B E2",
+          "ops": [
+            "find_in_func 48 8B 49 ?? E8 ?? ?? ?? ?? 48 8B C8 48 85 C0 75 ?? 8B 05 ?? ?? ?? ?? 41 89 04 24 4C",
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: ItemPopInventory::SourceActor read inside the removal planner"
+        },
+        {
+          "pattern": "48 8B 49 ?? E8 ?? ?? ?? ?? 48 8B C8 48 85 C0 75 ?? 8B 05 ?? ?? ?? ?? 41 89 04 24 4C",
+          "ops": [
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for ItemPopInventory::SourceActor"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the ItemPopInventory removal planner (0x2B7A750 / 0x2B7A660 / 0x2B953C0) at +0x45, find_in_func locates mov rcx, qword ptr [rcx+0x10] loading the source actor.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6440,
+      "name": "ItemPopInventory::SourceRecords",
+      "kind": "offset",
+      "description": "Byte offset (+0x50) of the source request record array pointer inside ItemPopInventory. Loaded by the removal planner (callee of 6451) via mov rax, qword ptr [rdi+0x50]. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 20 48 89 54 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60 4C 8B E2",
+          "ops": [
+            "find_in_func 48 8B 47 ?? 48 89 45 F0 8B 47 58 89 45 F8 4C 8D",
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: ItemPopInventory::SourceRecords read inside the removal planner"
+        },
+        {
+          "pattern": "48 8B 47 ?? 48 89 45 F0 8B 47 58 89 45 F8 4C 8D",
+          "ops": [
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for ItemPopInventory::SourceRecords"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the ItemPopInventory removal planner at +0x69, find_in_func locates mov rax, qword ptr [rdi+0x50] loading the source request record array.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6441,
+      "name": "ItemPopInventory::SourceRecordCount",
+      "kind": "offset",
+      "description": "Byte offset (+0x58) of the uint32_t source request record count inside ItemPopInventory. Loaded by the removal planner (callee of 6451) via mov eax, dword ptr [rdi+0x58] to bound the removal planning loop. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 20 48 89 54 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 60 4C 8B E2",
+          "ops": [
+            "find_in_func 8B 47 ?? 89 45 F8 4C 8D 7F 18 0F B6 47 62 88 44",
+            "read u8 0x2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: ItemPopInventory::SourceRecordCount read inside the removal planner"
+        },
+        {
+          "pattern": "8B 47 ?? 89 45 F8 4C 8D 7F 18 0F B6 47 62 88 44",
+          "ops": [
+            "read u8 0x2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for ItemPopInventory::SourceRecordCount"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the ItemPopInventory removal planner at +0x71, find_in_func locates mov eax, dword ptr [rdi+0x58] loading the record count.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6442,
+      "name": "InventoryReceipt::PushOperation",
+      "kind": "offset",
+      "description": "Byte offset (+0x30) of the ItemPushInventory pointer inside an InventoryReceipt object. Loaded by InventoryReceipt::PrepareCheckedTransaction (6352) via mov rcx, qword ptr [rdi+0x30] before InventoryReceipt::PrepareCheckedTransaction_PlanCall (6398). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 18 57 48 83 EC 60 48 8B DA 48 8B F9 48 8B 49 38",
+          "ops": [
+            "find_in_func 48 8B 4F ?? 48 8D 54 24 70 E8 ?? ?? ?? ?? 8B 00",
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: InventoryReceipt::PushOperation read inside InventoryReceipt::PrepareCheckedTransaction (6352)"
+        },
+        {
+          "pattern": "48 8B 4F ?? 48 8D 54 24 70 E8 ?? ?? ?? ?? 8B 00",
+          "ops": [
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for InventoryReceipt::PushOperation"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryReceipt::PrepareCheckedTransaction (6352) at +0x37, find_in_func locates mov rcx, qword ptr [rdi+0x30] right before the call to InventoryTransfer::PrepareInsertRecords (6165).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6443,
+      "name": "InventoryReceipt::PopOperation",
+      "kind": "offset",
+      "description": "Byte offset (+0x38) of the ItemPopInventory pointer inside an InventoryReceipt object. Loaded by InventoryReceipt::PrepareCheckedTransaction (6352) via mov rcx, qword ptr [rcx+0x38] before InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall (6451). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 18 57 48 83 EC 60 48 8B DA 48 8B F9 48 8B 49 38",
+          "ops": [
+            "find_in_func 48 8B 49 ?? 48 8D 54 24 70 E8 ?? ?? ?? ?? 8B 00",
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: InventoryReceipt::PopOperation read inside InventoryReceipt::PrepareCheckedTransaction (6352)"
+        },
+        {
+          "pattern": "48 8B 49 ?? 48 8D 54 24 70 E8 ?? ?? ?? ?? 8B 00",
+          "ops": [
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for InventoryReceipt::PopOperation"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryReceipt::PrepareCheckedTransaction (6352) at +0x10, find_in_func locates mov rcx, qword ptr [rcx+0x38] before the removal planner call (6451).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6444,
+      "name": "MoveItemBehavior_InventoryToOtherInventory::PopSubobject",
+      "kind": "offset",
+      "description": "Byte offset (+0x30) of the embedded ItemPopInventory subobject inside pa::MoveItemBehavior_InventoryToOtherInventory. Obtained by InventoryTransfer::DispatchStorageItemMove (6166) via lea rcx, [r12+0x30] before calling the pop planner. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 4C 89 4C 24 20 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 49 8B F8 4C 8B FA 4C 8B",
+          "ops": [
+            "find_in_func 49 8D 4C 24 ?? E8 ?? ?? ?? ?? 8B 00 85 C0 75",
+            "read u8 0x4"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: MoveItemBehavior_InventoryToOtherInventory::PopSubobject lea inside DispatchStorageItemMove (6166)"
+        },
+        {
+          "pattern": "49 8D 4C 24 ?? E8 ?? ?? ?? ?? 8B 00 85 C0 75",
+          "ops": [
+            "read u8 0x4"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for MoveItemBehavior_InventoryToOtherInventory::PopSubobject"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryTransfer::DispatchStorageItemMove (6166) at +0xE8, find_in_func locates lea rcx, [r12+0x30] taking the address of the embedded pop operation.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6445,
+      "name": "MoveItemBehavior_InventoryToOtherInventory::PushSubobject",
+      "kind": "offset",
+      "description": "Byte offset (+0x98) of the embedded ItemPushInventory subobject inside pa::MoveItemBehavior_InventoryToOtherInventory. Obtained by InventoryTransfer::DispatchStorageItemMove (6166) via lea rbx, [rax+0x98] before storing mode 0x18 and calling InventoryTransfer::PrepareInsertRecords (6165). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 4C 89 4C 24 20 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 49 8B F8 4C 8B FA 4C 8B",
+          "ops": [
+            "find_in_func 48 8D 98 ?? ?? ?? ?? 4C 8B 6D 58 4C 89 6B 10 48",
+            "read u32 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: MoveItemBehavior_InventoryToOtherInventory::PushSubobject lea inside DispatchStorageItemMove (6166)"
+        },
+        {
+          "pattern": "48 8D 98 ?? ?? ?? ?? 4C 8B 6D 58 4C 89 6B 10 48",
+          "ops": [
+            "read u32 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for MoveItemBehavior_InventoryToOtherInventory::PushSubobject"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryTransfer::DispatchStorageItemMove (6166) at +0x263, find_in_func locates lea rbx, [rax+0x98] taking the address of the embedded push operation.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6446,
+      "name": "StandaloneStorageTransfer::PopFromPush",
+      "kind": "offset",
+      "description": "Byte offset (+0x80) from the ItemPushInventory subobject to the companion ItemPopInventory subobject in the standalone storage transfer container used by InventoryTransfer::ApplyNonType2Branch (1960) before calling InventoryOperation::RemoveSlotRecords (1007). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "4C 89 4C 24 20 4C 89 44 24 18 48 89 54 24 10 48 89 4C 24 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 B8 FA FF FF 48 81 EC 48",
+          "ops": [
+            "find_in_func 48 8D 8F ?? ?? ?? ?? 48 8D 95 58 01 00 00 E8",
+            "read u32 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: StandaloneStorageTransfer::PopFromPush lea inside ApplyNonType2Branch (1960)"
+        },
+        {
+          "pattern": "48 8D 8F ?? ?? ?? ?? 48 8D 95 58 01 00 00 E8",
+          "ops": [
+            "read u32 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for StandaloneStorageTransfer::PopFromPush"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryTransfer::ApplyNonType2Branch (1960) at +0x1954, find_in_func locates lea rcx, [rdi+0x80] addressing the companion pop object ahead of InventoryOperation::RemoveSlotRecords (1007).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6447,
+      "name": "InventoryInsertInputGroup::Stride",
+      "kind": "offset",
+      "description": "Byte stride (0x18, constant element size rather than a member offset) of each entry in ItemPushInventory::InputGroups (6435). Read from add rbx, 0x18 at the loop step inside InventoryTransfer::PrepareInsertRecords (6165), matching the end-pointer calculation lea rcx, [rax+rax*2]; lea rbp, [rbx+rcx*8] (count * 3 * 8 = 0x18). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 48 89 6C 24 18 56 57 41 54 41 56 41 57 48 83 EC 50 83 79 50 00 48 8B",
+          "ops": [
+            "find_in_func 48 83 C3 ?? 48 3B DD 75 ?? 83 7F 60 00 74 ?? 48",
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: InventoryInsertInputGroup::Stride loop step inside PrepareInsertRecords (6165)"
+        },
+        {
+          "pattern": "48 83 C3 ?? 48 3B DD 75 ?? 83 7F 60 00 74 ?? 48",
+          "ops": [
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for InventoryInsertInputGroup::Stride"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryTransfer::PrepareInsertRecords (6165) at +0xD7, find_in_func locates add rbx, 0x18 advancing across the 24-byte input-group array.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6448,
+      "name": "InventoryInsertInputGroup::Items",
+      "kind": "offset",
+      "description": "Byte offset (+0x08) of the item span pointer inside an InventoryInsertInputGroup entry, loaded via mov rcx, qword ptr [rbx+8] inside InventoryTransfer::PrepareInsertRecords (6165) before Inventory::PlanAndInsertItems (6164). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 48 89 6C 24 18 56 57 41 54 41 56 41 57 48 83 EC 50 83 79 50 00 48 8B",
+          "ops": [
+            "find_in_func 48 8B 4B ?? 4C 8D 44 24 40 0F B7 03 48 8D 94 24",
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: InventoryInsertInputGroup::Items read inside PrepareInsertRecords (6165)"
+        },
+        {
+          "pattern": "48 8B 4B ?? 4C 8D 44 24 40 0F B7 03 48 8D 94 24",
+          "ops": [
+            "read u8 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for InventoryInsertInputGroup::Items"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryTransfer::PrepareInsertRecords (6165) at +0x90, find_in_func locates mov rcx, qword ptr [rbx+8] loading the item span pointer.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6449,
+      "name": "InventoryInsertInputGroup::ItemCount",
+      "kind": "offset",
+      "description": "Byte offset (+0x10) of the uint32_t item count inside an InventoryInsertInputGroup entry, read via mov ecx, dword ptr [rbx+0x10] inside InventoryTransfer::PrepareInsertRecords (6165). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 48 89 6C 24 18 56 57 41 54 41 56 41 57 48 83 EC 50 83 79 50 00 48 8B",
+          "ops": [
+            "find_in_func 8B 4B ?? 89 4C 24 48 49 8B CF 44 88 64 24 30 88",
+            "read u8 0x2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: InventoryInsertInputGroup::ItemCount read inside PrepareInsertRecords (6165)"
+        },
+        {
+          "pattern": "8B 4B ?? 89 4C 24 48 49 8B CF 44 88 64 24 30 88",
+          "ops": [
+            "read u8 0x2"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for InventoryInsertInputGroup::ItemCount"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryTransfer::PrepareInsertRecords (6165) at +0xB5, find_in_func locates mov ecx, dword ptr [rbx+0x10] reading the group item count.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6451,
+      "name": "InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside InventoryReceipt::PrepareCheckedTransaction (6352) at +0x19 invoking the ItemPopInventory removal planner (0x2B7A750 on 1.0.0.3840, 0x2B7A660 on 1.0.0.3850, 0x2B953C0 on 1.0.0.3999) with rcx=[rcx+0x38] (InventoryReceipt::PopOperation, 6443). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 18 57 48 83 EC 60 48 8B DA 48 8B F9 48 8B 49 38",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 00 85 C0 74 ?? 89 03 48 8B C3 48 8B 9C 24",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call inside InventoryReceipt::PrepareCheckedTransaction (6352) to ItemPopInventory removal planner"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 00 85 C0 74 ?? 89 03 48 8B C3 48 8B 9C 24",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call inside InventoryReceipt::PrepareCheckedTransaction (6352) to ItemPopInventory removal planner"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside InventoryReceipt::PrepareCheckedTransaction (6352) at +0x19, find_in_func locates the E8 call invoking the ItemPopInventory removal planner.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

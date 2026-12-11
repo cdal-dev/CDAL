@@ -1279,7 +1279,7 @@
       "name": "CommonBlockRegenerateStatBuffProcessor::CanApply",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the processor, unused by this implementation. RDX points to an application context containing a buff-record pointer at +0 and target actor at +0x10. Resolves the record\u2019s data, requires its type byte at +0x08 to equal 0x5D, then tests the u16 stat ordinal at data+0x90 against the target\u2019s stat container using existing CanChangeStat (292). Returns a Boolean in AL. This checks eligibility; it does not acquire a regeneration hold. Not established: context construction, resolved-data nullability guarantees, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. Function moved to 0x23A69F0 on 1.0.0.3840. On 1.0.0.3999, CommonBlockRegenerateStatBuffProcessor::CanApply resolved to 0x23C2170.",
+      "description": "RCX is the processor, unused by this implementation. RDX points to an application context containing a buff-record pointer at +0 and target actor at +0x10. Resolves the record’s data, requires its type byte at +0x08 to equal 0x5D, then tests the u16 stat ordinal at data+0x90 against the target’s stat container using existing CanChangeStat (292). Returns a Boolean in AL. This checks eligibility; it does not acquire a regeneration hold. Not established: context construction, resolved-data nullability guarantees, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. Function moved to 0x23A69F0 on 1.0.0.3840. On 1.0.0.3999, CommonBlockRegenerateStatBuffProcessor::CanApply resolved to 0x23C2170.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -1315,7 +1315,7 @@
       "name": "CommonVaryDataDefinedRegenerateValueBuffProcessor::ApplyDifference",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Uses the same six-argument ABI as the preceding processor. Resolved buff data must have discriminator +0x08 == 0x0E; u16 +0x90 is the stat ordinal and signed i64 +0x98 is the contribution. It removes the old contribution and adds the new one through 0x194EB90 / 0x18E9420, forwarding native time, the fifth argument\u2019s source/context and a skill-derived byte. It writes zero/type-error through RDX and returns that pointer. This updates a regeneration contribution, rather than directly applying an immediate heal. Not established: complete contribution-entry contract, source/context and skill-byte meaning, units, lifetime and thread; result zero does not establish the eventual gameplay effect. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840: slot 2 of the class vtable is 0x239BD00, still a jmp stub into virtualized code; the rtti signature resolves it. On 1.0.0.3999, CommonVaryDataDefinedRegenerateValueBuffProcessor::ApplyDifference resolved to 0x23B7420.",
+      "description": "Uses the same six-argument ABI as the preceding processor. Resolved buff data must have discriminator +0x08 == 0x0E; u16 +0x90 is the stat ordinal and signed i64 +0x98 is the contribution. It removes the old contribution and adds the new one through 0x194EB90 / 0x18E9420, forwarding native time, the fifth argument’s source/context and a skill-derived byte. It writes zero/type-error through RDX and returns that pointer. This updates a regeneration contribution, rather than directly applying an immediate heal. Not established: complete contribution-entry contract, source/context and skill-byte meaning, units, lifetime and thread; result zero does not establish the eventual gameplay effect. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840: slot 2 of the class vtable is 0x239BD00, still a jmp stub into virtualized code; the rtti signature resolves it. On 1.0.0.3999, CommonVaryDataDefinedRegenerateValueBuffProcessor::ApplyDifference resolved to 0x23B7420.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -1449,7 +1449,7 @@
       "name": "StatusComponent::HasMappedStat",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX = stat container; DX = u16 stat selector; AL = whether the actor\u2019s status-group definition maps that selector. For nonzero StatusInfo+0x1A, checks regenerating count group+0x18 and mapping array group+0x50. For zero, delegates to the static test using count +0x28 and mapping array +0x40. Mapping index comes from StatusInfo+0x2C; mapped value -1 means absent. This is broader than existing CanChangeStat ID 292. Not established: arbitrary-key validation, array bounds, lazy-loading safety, actor lifetime or lock ownership. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "RCX = stat container; DX = u16 stat selector; AL = whether the actor’s status-group definition maps that selector. For nonzero StatusInfo+0x1A, checks regenerating count group+0x18 and mapping array group+0x50. For zero, delegates to the static test using count +0x28 and mapping array +0x40. Mapping index comes from StatusInfo+0x2C; mapped value -1 means absent. This is broader than existing CanChangeStat ID 292. Not established: arbitrary-key validation, array bounds, lazy-loading safety, actor lifetime or lock ownership. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -1521,7 +1521,7 @@
       "name": "StatusInfo::RegenerateType",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "One-byte _regenerateType member of a StatusInfo definition. Existing StatEntry::GetValueAt enters its time-extrapolation path only when this byte equals 2; otherwise it returns stored current. Other eligibility paths test nonzero, so \u201cnonzero\u201d and \u201ctime-extrapolated\u201d must not be treated as equivalent. This is a definition-row offset, not a StatEntry offset. Not established: complete enum names, meaning of every other value, definition lifetime and safe mutation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840: _regenerateType moved from +0x1A to +0x16 (GetValueAt now looks the definition up through an inlined manager lookup).",
+      "description": "One-byte _regenerateType member of a StatusInfo definition. Existing StatEntry::GetValueAt enters its time-extrapolation path only when this byte equals 2; otherwise it returns stored current. Other eligibility paths test nonzero, so “nonzero” and “time-extrapolated” must not be treated as equivalent. This is a definition-row offset, not a StatEntry offset. Not established: complete enum names, meaning of every other value, definition lifetime and safe mutation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840: _regenerateType moved from +0x1A to +0x16 (GetValueAt now looks the definition up through an inlined manager lookup).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -1605,7 +1605,7 @@
       "name": "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX request, RDX writable i32 result, R8 native context/envelope; returns the original result pointer. The wrapper tests a global signed counter. If positive, it decrements it and returns zero without running the pass. Otherwise it sets the counter to 10, invokes the regeneration pass with a temporary result, copies that result, and resets the counter to zero. This does not establish \u201cskip ten ordinary timer ticks\u201d: the counter is cleared after the normal call. Not established: actual scheduling period, concurrency, why the guard uses 10, and complete pass coverage. Re-entry suppression is an interpretation, not a recovered native name. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 the RTTI anchor is gone; the string-anchored registration finds the vtable, slot 2 is still a jmp stub into the protected body (global counter moved to 0x70E8608).",
+      "description": "RCX request, RDX writable i32 result, R8 native context/envelope; returns the original result pointer. The wrapper tests a global signed counter. If positive, it decrements it and returns zero without running the pass. Otherwise it sets the counter to 10, invokes the regeneration pass with a temporary result, copies that result, and resets the counter to zero. This does not establish “skip ten ordinary timer ticks”: the counter is cleared after the normal call. Not established: actual scheduling period, concurrency, why the guard uses 10, and complete pass coverage. Re-entry suppression is an interpretation, not a recovered native name. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 the RTTI anchor is gone; the string-anchored registration finds the vtable, slot 2 is still a jmp stub into the protected body (global counter moved to 0x70E8608).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -1902,6 +1902,44 @@
       "game_code": {
         "signature": 0,
         "how": "Inside StatEntry::ApplyDelta (223), find_in_func locates the false-return epilogue immediately after the true-return ret (mov rbx,[rsp+0x40]; xor al,al) across all three builds.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6450,
+      "name": "StatEntry::Stride",
+      "kind": "offset",
+      "description": "Byte stride (0x90, constant element size rather than a member offset) of each StatEntry record in the StatusComponent::StatEntries (12, +0x58) array. Extracted from add r15, 0x90 in the StatusComponent stat-entry loop (0x19E6A90 on 1.0.0.3840, 0x19E6980 on 1.0.0.3850, 0x1A129B0 on 1.0.0.3999), matching StatusComponent::GetStatEntry (47)'s index scaling lea rax, [rdx+rdx*8]; shl rax, 4 (9 * 16 = 0x90). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 50 10 48 89 48 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 08 FE FF FF 48 81 EC B8 02 00 00 C5 F8 29 70 A8 48 8B",
+          "ops": [
+            "find_in_func 49 81 C7 ?? ?? ?? ?? 48 83 EB 01 48 89 9D 18 02",
+            "read u32 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: StatEntry::Stride step inside StatusComponent stat-entry loop"
+        },
+        {
+          "pattern": "49 81 C7 ?? ?? ?? ?? 48 83 EB 01 48 89 9D 18 02",
+          "ops": [
+            "read u32 0x3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for StatEntry::Stride"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the StatusComponent StatEntries (12) iteration loop (0x19E6A90 / 0x19E6980 / 0x1A129B0), find_in_func locates add r15, 0x90 stepping by one StatEntry record.",
         "checked_builds": [
           "1.0.0.3840",
           "1.0.0.3850",

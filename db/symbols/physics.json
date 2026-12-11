@@ -21,9 +21,23 @@
           ],
           "source": "Orcax-1399/CrimsonDesert-player-status-modifier@b56b956 src/scanner.cpp:320"
         },
-        {"pattern": "0F 28 C6 F3 45 0F 5C C8 41 0F 58 45 00 41 0F 11 45 00 48 8B BB F8 00 00 00 48 63 83 00 01 00 00", "ops": ["add 0x8"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "0F 28 C6 F3 45 0F 5C C8 41 0F 58 45 00 41 0F 11 45 00 48 8B BB F8 00 00 00 48 63 83 00 01 00 00",
+          "ops": [
+            "add 0x8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "Within the routine traced as LtCharacterProxyIntegrate, XMM0 receives the computed motion delta from XMM6. The selected ADDPS adds the current 16-byte position through R13, which was set to RBX+0x90.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Within the routine traced as LtCharacterProxyIntegrate, XMM0 receives the computed motion delta from XMM6. The selected ADDPS adds the current 16-byte position through R13, which was set to RBX+0x90.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 25,
@@ -46,9 +60,23 @@
           ],
           "source": "Orcax-1399/CrimsonDesert-player-status-modifier@b56b956 src/scanner.cpp:320"
         },
-        {"pattern": "0F 28 C6 F3 45 0F 5C C8 41 0F 58 45 00 41 0F 11 45 00 48 8B BB F8 00 00 00 48 63 83 00 01 00 00", "ops": ["add 0xD"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "0F 28 C6 F3 45 0F 5C C8 41 0F 58 45 00 41 0F 11 45 00 48 8B BB F8 00 00 00 48 63 83 00 01 00 00",
+          "ops": [
+            "add 0xD"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The MOVUPS immediately after the packed position add stores the resulting XMM0 directly to [R13]. The same path passes R13 and the RBX body to the post-update callbacks.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The MOVUPS immediately after the packed position add stores the resulting XMM0 directly to [R13]. The same path passes R13 and the RBX body to the post-update callbacks.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 26,
@@ -94,9 +122,24 @@
           "ops": [],
           "source": "XeTrinityz/Trinity@70c9a00 src/game/offsets.h:294 (kSig_MoveUpdate)"
         },
-        {"pattern": "4C 8D 4C 24 ?? 4C 8D 45 ?? 48 8D 54 24 ?? 48 8B 0B E8 ?? ?? ?? ?? 48 8B C3 41 BF 20 00 00 00", "ops": ["add 0x11", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "4C 8D 4C 24 ?? 4C 8D 45 ?? 48 8D 54 24 ?? 48 8B 0B E8 ?? ?? ?? ?? 48 8B C3 41 BF 20 00 00 00",
+          "ops": [
+            "add 0x11",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The movement solver calls this entry with its body pointer in RCX, and the callee emits the LtCharacterProxyIntegrate trace. It keeps the body in RBX, adds and stores the updated position at +0x90, and writes the processed motion vector from XMM6 back at +0xD0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The movement solver calls this entry with its body pointer in RCX, and the callee emits the LtCharacterProxyIntegrate trace. It keeps the body in RBX, adds and stores the updated position at +0x90, and writes the processed motion vector from XMM6 back at +0xD0.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 134,
@@ -109,7 +152,15 @@
           "pattern": "40 53 48 81 EC 80 00 00 00 C5 FC 10 01 8B 41 28",
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976); the address matches one a mod pins and checks in game on that build"
         },
-        {"pattern": "48 81 C1 D8 00 00 00 48 8D 54 24 ?? E8 ?? ?? ?? ?? C5 7B 10 48 1C 8B 58 24", "ops": ["add 0xC", "rip 1 5", "expect 40 53 48 81 EC ?? ?? ?? ?? C5 FC 10 01 8B 41 28"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 81 C1 D8 00 00 00 48 8D 54 24 ?? E8 ?? ?? ?? ?? C5 7B 10 48 1C 8B 58 24",
+          "ops": [
+            "add 0xC",
+            "rip 1 5",
+            "expect 40 53 48 81 EC ?? ?? ?? ?? C5 FC 10 01 8B 41 28"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -134,7 +185,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "The routine uses RCX+0x38 for the relative-frame test, sign-extends the cell indices at source+0x28 and +0x2A, and applies 1000-unit X/Z corrections. A native caller passes a full 0x78-byte snapshot, and the routine writes 0x28 bytes through the RDX output pointer it returns in RAX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The routine uses RCX+0x38 for the relative-frame test, sign-extends the cell indices at source+0x28 and +0x2A, and applies 1000-unit X/Z corrections. A native caller passes a full 0x78-byte snapshot, and the routine writes 0x28 bytes through the RDX output pointer it returns in RAX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 216,
@@ -153,9 +212,24 @@
           "ops": [],
           "source": "XeTrinityz/Trinity@70c9a00 (MIT) src/game/offsets.h:369 kSig_LocoStepper; old literal: matches none of 1.0.0.2976-1.0.0.3479, kept so mod scans recognise it"
         },
-        {"pattern": "49 8B F8 C5 F8 28 F1 4C 8B E9 48 8D 99 ?? 02 00 00 48 8B 03 C5 F8 57 C0 C4 E3 79 21 05 ?? ?? ?? ?? 10", "ops": ["add -0x6C", "expect 48 8B C4 48 89 58 ?? 44 88 48 ?? 48 89 48 ??"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "49 8B F8 C5 F8 28 F1 4C 8B E9 48 8D 99 ?? 02 00 00 48 8B 03 C5 F8 57 C0 C4 E3 79 21 05 ?? ?? ?? ?? 10",
+          "ops": [
+            "add -0x6C",
+            "expect 48 8B C4 48 89 58 ?? 44 88 48 ?? 48 89 48 ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The entry saves R9B, takes the three input floats through R8 and the time step from XMM1, and reads the result pointer and two flags at entry RSP+0x28/+0x30/+0x38. It scales the input into that result, writes through result+0x3C, calls the position integrator with the owner's body, and installs the RTTI-identified hknpAllHitsCollector table for collision queries.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The entry saves R9B, takes the three input floats through R8 and the time step from XMM1, and reads the result pointer and two flags at entry RSP+0x28/+0x30/+0x38. It scales the input into that result, writes through result+0x3C, calls the position integrator with the owner's body, and installs the RTTI-identified hknpAllHitsCollector table for collision queries.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1025,
@@ -210,9 +284,24 @@
           "pattern": "48 8B C4 48 89 58 10 48 89 70 18 55 57 41 54 41 55 41 57 48 8B EC",
           "source": "Written from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (2026-11-19); three independent runs agree on the address; unique on both builds"
         },
-        {"pattern": "49 8B D6 48 85 C9 48 8B CF 48 0F 44 C3 48 89 44 24 ?? E8 ?? ?? ?? ?? 48 8B F8 EB ?? 48 8B FB", "ops": ["add 0x12", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "49 8B D6 48 85 C9 48 8B CF 48 0F 44 C3 48 89 44 24 ?? E8 ?? ?? ?? ?? 48 8B F8 EB ?? 48 8B FB",
+          "ops": [
+            "add 0x12",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The constructor installs the RTTI-identified hknpShape and then hknpHeightFieldShape tables in the RCX storage and records incoming R9B at +0x19. It converts RDX and the fifth pointer argument to self-relative references, uses the R8 vector to compute shape state and dimensions, and returns the destination in RAX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The constructor installs the RTTI-identified hknpShape and then hknpHeightFieldShape tables in the RCX storage and records incoming R9B at +0x19. It converts RDX and the fifth pointer argument to self-relative references, uses the R8 vector to compute shape state and dimensions, and returns the destination in RAX.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1070,
@@ -235,9 +324,23 @@
           ],
           "source": "Written from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (2026-11-19); three independent runs agree on the address; unique on both builds"
         },
-        {"pattern": "48 8D 4D ?? E8 ?? ?? ?? ?? F2 0F 10 57 10 48 8D 45 ?? F2 41 0F 5D 56 78 44 0F B6 56 18", "ops": ["add -0xAD"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8D 4D ?? E8 ?? ?? ?? ?? F2 0F 10 57 10 48 8D 45 ?? F2 41 0F 5D 56 78 44 0F B6 56 18",
+          "ops": [
+            "add -0xAD"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The TtCastRay trace is in the routine that clamps the double at R9+0x10 against RCX+0x78 with MINSD. It puts the incoming R8 qword into the query record and dispatches through the function table using the selector byte at RDX+0x18.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The TtCastRay trace is in the routine that clamps the double at R9+0x10 against RCX+0x78 with MINSD. It puts the incoming R8 qword into the query record and dispatches through the function table using the selector byte at RDX+0x18.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1071,
@@ -260,9 +363,23 @@
           ],
           "source": "Written from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (2026-11-19); three independent runs agree on the address; unique on both builds"
         },
-        {"pattern": "48 89 44 24 ?? E8 ?? ?? ?? ?? 49 8B 46 20 41 0F 10 46 40 41 0F 10 4E 50 4C 8B A5 ?? ?? ?? ??", "ops": ["add -0xAA"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 89 44 24 ?? E8 ?? ?? ?? ?? 49 8B 46 20 41 0F 10 46 40 41 0F 10 4E 50 4C 8B A5 ?? ?? ?? ??",
+          "ops": [
+            "add -0xAA"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "This TtCastShape trace site belongs to the entry that reads all four stack arguments at +0x28 through +0x40 and forwards incoming R9 unchanged. It loads the matrix pointer at R8+0x20, copies vector data at R8+0x40/+0x50, and uses packed dot products to transform query data before dispatch.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "This TtCastShape trace site belongs to the entry that reads all four stack arguments at +0x28 through +0x40 and forwards incoming R9 unchanged. It loads the matrix pointer at R8+0x20, copies vector data at R8+0x40/+0x50, and uses packed dot products to transform query data before dispatch.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1131,
@@ -276,9 +393,26 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 3, b3w3)"
         },
-        {"pattern": "FF 90 B0 01 00 00 83 7C 24 ?? 00 48 89 7C 24 ?? 75 ?? 48 8D 05 ?? ?? ?? ?? 48 89 44 24 ??", "ops": ["add 0x12", "rip 3 7", "ptr 0x28", "expect 48 89 5C 24 ?? 57 48 83 EC ?? 48 8B FA 48 8B D9 E8 ?? ?? ?? ?? 3C 01"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "FF 90 B0 01 00 00 83 7C 24 ?? 00 48 89 7C 24 ?? 75 ?? 48 8D 05 ?? ?? ?? ?? 48 89 44 24 ??",
+          "ops": [
+            "add 0x12",
+            "rip 3 7",
+            "ptr 0x28",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ?? 48 8B FA 48 8B D9 E8 ?? ?? ?? ?? 3C 01"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Both builds put this method at +0x28 of the non-RTTI table installed on the temporary filtered collector used for the query. After a filter result other than 1, it copies the full 0xA0-byte RDX record to RCX+0x80 only when record+0x30 holds a lower double, then sets collector+0x0C to 1 and updates collector+0x10.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Both builds put this method at +0x28 of the non-RTTI table installed on the temporary filtered collector used for the query. After a filter result other than 1, it copies the full 0xA0-byte RDX record to RCX+0x80 only when record+0x30 holds a lower double, then sets collector+0x0C to 1 and updates collector+0x10.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1160,
@@ -301,7 +435,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 1, "how": "The same caller invokes this routine three times on each build, and the callee constructs an RTTI-identified CollisionQueryHitCollectorCustomFilter using the object supplied through R9. It copies 12 bytes from RDX and 16 from R8, then returns 1 after a successful query if a 0x58-byte hit record's float at +0x04 compares below, equal to, or unordered with the threshold.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The same caller invokes this routine three times on each build, and the callee constructs an RTTI-identified CollisionQueryHitCollectorCustomFilter using the object supplied through R9. It copies 12 bytes from RDX and 16 from R8, then returns 1 after a successful query if a 0x58-byte hit record's float at +0x04 compares below, equal to, or unordered with the threshold.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1199,
@@ -315,9 +457,23 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w6)"
         },
-        {"pattern": "90 80 7C 24 ?? 01 75 ?? E9 ?? ?? ?? ?? 48 85 DB 74 ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 48 8B C3", "ops": ["add -0x71"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "90 80 7C 24 ?? 01 75 ?? E9 ?? ?? ?? ?? 48 85 DB 74 ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 48 8B C3",
+          "ops": [
+            "add -0x71"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The wrapper calls the routine labelled getBodyPhysicsData, returns null when its auxiliary byte is 1, and calls the getBodyShape fallback only when body data is absent and the flag permits it. It releases the temporary references before returning the raw body or indexed shape-entry pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The wrapper calls the routine labelled getBodyPhysicsData, returns null when its auxiliary byte is 1, and calls the getBodyShape fallback only when body data is absent and the flag permits it. It releases the temporary references before returning the raw body or indexed shape-entry pointer.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1200,
@@ -347,7 +503,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
         }
       ],
-      "game_code": {"signature": 1, "how": "TtWorldCastShape labels slot 62 of the RTTI-identified hknpWorld +0x20 secondary vtable, and a single native caller calls it twice on each build. The wrapper reads thread-local trace state and forwards RDX, R8, incoming R9 and the fifth argument to the virtual method at slot +0xC8 of the object at this+0xB70, adding this+0xBC0 and a null argument.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "TtWorldCastShape labels slot 62 of the RTTI-identified hknpWorld +0x20 secondary vtable, and a single native caller calls it twice on each build. The wrapper reads thread-local trace state and forwards RDX, R8, incoming R9 and the fifth argument to the virtual method at slot +0xC8 of the object at this+0xB70, adding this+0xBC0 and a null argument.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1250,
@@ -365,9 +529,21 @@
           "pattern": "4C 8D AB 90 00 00 00 41 0F 10 65 00 0F 28 C4 88 4D ??",
           "source": "Written from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (2026-11-19); three independent runs agree on the address; unique on both builds"
         },
-        {"pattern": "4C 8D AB 90 00 00 00 41 0F 10 65 00 0F 28 C4 88 4D ?? 0F 58 07 89 4D ?? 48 8B 4B 48", "ops": [], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "4C 8D AB 90 00 00 00 41 0F 10 65 00 0F 28 C4 88 4D ?? 0F 58 07 89 4D ?? 48 8B 4B 48",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "Inside LtCharacterProxyIntegrate, the selected LEA sets R13 to the RBX body's +0x90 position field. The next instruction loads all 16 bytes into XMM4, and the same block adds the packed vector addressed by RDI.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Inside LtCharacterProxyIntegrate, the selected LEA sets R13 to the RBX body's +0x90 position field. The next instruction loads all 16 bytes into XMM4, and the same block adds the packed vector addressed by RDI.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1249,
@@ -389,9 +565,24 @@
           "pattern": "48 8D 99 D0 02 00 00 48 8B 03 C5 F8 57 C0 C4 E3 79 21 05 ?? ?? ?? ?? 10",
           "source": "Written from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (2026-11-19); three independent runs agree on the address; unique on both builds"
         },
-        {"pattern": "49 8B F8 C5 F8 28 F1 4C 8B E9 48 8D 99 ?? 02 00 00 48 8B 03 C5 F8 57 C0 C4 E3 79 21 05 ?? ?? ?? ?? 10", "ops": ["add 0xA", "expect 48 8D 99 D0 02 00 00 48 8B 03"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "49 8B F8 C5 F8 28 F1 4C 8B E9 48 8D 99 ?? 02 00 00 48 8B 03 C5 F8 57 C0 C4 E3 79 21 05 ?? ?? ?? ?? 10",
+          "ops": [
+            "add 0xA",
+            "expect 48 8D 99 D0 02 00 00 48 8B 03"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 3, "how": "Immediately after saving RCX to R13, R8 to RDI and XMM1 to XMM6, SolveMotion executes LEA RBX,[RCX+0x2D0] on both builds. The following dereference feeds the body position read at +0x90 and vector read at +0x180.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "Immediately after saving RCX to R13, R8 to RDI and XMM1 to XMM6, SolveMotion executes LEA RBX,[RCX+0x2D0] on both builds. The following dereference feeds the body position read at +0x90 and vector read at +0x180.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 6336,
@@ -421,6 +612,82 @@
       "game_code": {
         "signature": 0,
         "how": "PhysicsQuery::HitRecordArray_ResizeInner (5960) at +0x3D calls the jump thunk (3840/3850 0x3EE810, 3999 0x3F5500) which jumps directly to this array-growth function (rcx=array, rdx=rcx+0x10, r8d=new_cap, r9d=0x58).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6500,
+      "name": "PhysicsQuery::HitRecordArray_Grow_CapacityCheck",
+      "kind": "code",
+      "description": "3-byte mov rbx, rcx instruction at the capacity growth check block inside PhysicsQuery::HitRecordArray_Grow (6336) at +0x31 (1.0.0.3840, 1.0.0.3850) or +0x29 (1.0.0.3999). Resides in a protected code section (.reloc on 1.0.0.3840, .sxdata on 1.0.0.3850, .trace on 1.0.0.3999). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#19).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 8B 41 0C 44 89 C6 44 89 CD",
+          "ops": [
+            "find_in_func 48 89 CB 8D 84 00 01 00 00 00 44 39 C0 0F 47 F0",
+            "expect 48 89 CB"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: capacity check block inside PhysicsQuery::HitRecordArray_Grow (6336)"
+        },
+        {
+          "pattern": "48 89 CB 8D 84 00 01 00 00 00 44 39 C0 0F 47 F0",
+          "ops": [
+            "expect 48 89 CB"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for capacity check block inside PhysicsQuery::HitRecordArray_Grow (6336)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside PhysicsQuery::HitRecordArray_Grow (6336), find_in_func locates mov rbx, rcx; lea eax, [rax+rax+1]; cmp eax, r8d.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6501,
+      "name": "PhysicsQuery::HitRecordArray_Grow_PrevBufferRelease",
+      "kind": "code",
+      "description": "3-byte mov rbp, qword ptr [rbx] instruction at the previous-buffer release block inside PhysicsQuery::HitRecordArray_Grow (6336) at +0x117 (1.0.0.3840), +0x111 (1.0.0.3850) or +0x11C (1.0.0.3999). Resides in a protected code section (.reloc/.sxdata/.trace). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Super Axiom Force (Updated) (byte pattern; requested in cdal-dev/CDAL#19).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 20 8B 41 0C 44 89 C6 44 89 CD",
+          "ops": [
+            "find_in_func 48 8B 2B 48 C7 03 00 00 00 00 48 85 ED 74 ?? E8",
+            "expect 48 8B 2B"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: previous-buffer release block inside PhysicsQuery::HitRecordArray_Grow (6336)"
+        },
+        {
+          "pattern": "48 8B 2B 48 C7 03 00 00 00 00 48 85 ED 74 ?? E8",
+          "ops": [
+            "expect 48 8B 2B"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for previous-buffer release block inside PhysicsQuery::HitRecordArray_Grow (6336)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside PhysicsQuery::HitRecordArray_Grow (6336), find_in_func locates mov rbp, qword ptr [rbx]; mov qword ptr [rbx], 0; test rbp, rbp.",
         "checked_builds": [
           "1.0.0.3840",
           "1.0.0.3850",

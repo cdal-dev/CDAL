@@ -34,7 +34,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
         }
       ],
-      "game_code": {"signature": 2, "how": "Slot 2 of the game's pa::TrocTrPushCharacterToInventoryOnceTimer vtable calls the routine containing this instruction at slot entry +0x95 on both builds. At the reported lea rdx,[rbp+0x1D0], mov r8d,1 has already run, and lea rcx,[rbp+0xB0] supplies the destination to TrItemValue::Construct, which copies the word from [RDX] to [RCX+0x08] and stores the 64-bit R8 quantity at [RCX+0x10].", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "Slot 2 of the game's pa::TrocTrPushCharacterToInventoryOnceTimer vtable calls the routine containing this instruction at slot entry +0x95 on both builds. At the reported lea rdx,[rbp+0x1D0], mov r8d,1 has already run, and lea rcx,[rbp+0xB0] supplies the destination to TrItemValue::Construct, which copies the word from [RDX] to [RCX+0x08] and stores the 64-bit R8 quantity at [RCX+0x10].",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 6353,
@@ -61,6 +69,44 @@
       "game_code": {
         "signature": 0,
         "how": "Called directly at +0x95 inside TrocTrPushCharacterToInventoryOnceTimer::Execute (ID 665), located via find_in_func on the call instruction before mov [r14], esi.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6452,
+      "name": "LootCatch::ProcessCatchReceipt_CheckedReceiptCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside LootCatch::ProcessCatchReceipt (6353) at +0xE55 invoking InventoryReceipt::PrepareCheckedTransaction (6352). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "4C 89 4C 24 20 4C 89 44 24 18 48 89 54 24 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 78 FE FF FF 48",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 00 85 C0 0F 84 ?? ?? ?? ?? 48 8B B5 D8 01 00 00 89 06 48 8B 5D F0",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call inside LootCatch::ProcessCatchReceipt (6353) to InventoryReceipt::PrepareCheckedTransaction (6352)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 00 85 C0 0F 84 ?? ?? ?? ?? 48 8B B5 D8 01 00 00 89 06 48 8B 5D F0",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call inside LootCatch::ProcessCatchReceipt (6353) to InventoryReceipt::PrepareCheckedTransaction (6352)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside LootCatch::ProcessCatchReceipt (6353) at +0xE55, find_in_func locates the E8 call invoking InventoryReceipt::PrepareCheckedTransaction (6352).",
         "checked_builds": [
           "1.0.0.3840",
           "1.0.0.3850",

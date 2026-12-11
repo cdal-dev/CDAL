@@ -193,7 +193,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str StoreInfo\uc758 _fixedPrice\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
+          "pattern": "str StoreInfo의 _fixedPrice를 읽어들이는데 실패했다.",
           "ops": [
             "add -0x13",
             "read u8 0"
@@ -203,7 +203,7 @@
       ],
       "game_code": {
         "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo\uc758 <field>\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.' messages): reads one byte into row+0xE immediately before the _fixedPrice failure message.",
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads one byte into row+0xE immediately before the _fixedPrice failure message.",
         "checked_builds": [
           "1.0.0.3663",
           "1.0.0.3732"
@@ -229,7 +229,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str StoreInfo\uc758 _resetDay\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
+          "pattern": "str StoreInfo의 _resetDay를 읽어들이는데 실패했다.",
           "ops": [
             "add -0x16",
             "read u8 0"
@@ -239,7 +239,7 @@
       ],
       "game_code": {
         "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo\uc758 <field>\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.' messages): reads a 4-byte value into row+0x18 immediately before the _resetDay failure message.",
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads a 4-byte value into row+0x18 immediately before the _resetDay failure message.",
         "checked_builds": [
           "1.0.0.3663",
           "1.0.0.3732"
@@ -265,7 +265,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str StoreInfo\uc758 _resetHour\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
+          "pattern": "str StoreInfo의 _resetHour를 읽어들이는데 실패했다.",
           "ops": [
             "add -0x16",
             "read u8 0"
@@ -275,7 +275,7 @@
       ],
       "game_code": {
         "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo\uc758 <field>\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.' messages): reads 4 bytes into row+0x1C immediately before the _resetHour failure message.",
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads 4 bytes into row+0x1C immediately before the _resetHour failure message.",
         "checked_builds": [
           "1.0.0.3663",
           "1.0.0.3732"
@@ -301,7 +301,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str StoreInfo\uc758 _sellableStockCount\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
+          "pattern": "str StoreInfo의 _sellableStockCount를 읽어들이는데 실패했다.",
           "ops": [
             "add -0x16",
             "read u8 0"
@@ -311,7 +311,7 @@
       ],
       "game_code": {
         "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo\uc758 <field>\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.' messages): reads 4 bytes into row+0x20 immediately before the _sellableStockCount failure message.",
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads 4 bytes into row+0x20 immediately before the _sellableStockCount failure message.",
         "checked_builds": [
           "1.0.0.3663",
           "1.0.0.3732"
@@ -337,7 +337,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str StoreInfo\uc758 _buyableStockCount\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
+          "pattern": "str StoreInfo의 _buyableStockCount를 읽어들이는데 실패했다.",
           "ops": [
             "add -0x16",
             "read u8 0"
@@ -347,7 +347,7 @@
       ],
       "game_code": {
         "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo\uc758 <field>\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.' messages): reads 4 bytes into row+0x24 immediately before the _buyableStockCount failure message.",
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads 4 bytes into row+0x24 immediately before the _buyableStockCount failure message.",
         "checked_builds": [
           "1.0.0.3663",
           "1.0.0.3732"
@@ -371,7 +371,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str StoreInfo\uc758 _sellPercents\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
+          "pattern": "str StoreInfo의 _sellPercents를 읽어들이는데 실패했다.",
           "ops": [
             "add -0x26",
             "read u8 0"
@@ -381,7 +381,7 @@
       ],
       "game_code": {
         "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo\uc758 <field>\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.' messages): reads 8 bytes (staged through a stack slot) into row+0x40 immediately before the _sellPercents failure message.",
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): reads 8 bytes (staged through a stack slot) into row+0x40 immediately before the _sellPercents failure message.",
         "checked_builds": [
           "1.0.0.3663",
           "1.0.0.3732"
@@ -415,7 +415,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         },
         {
-          "pattern": "str StoreInfo\uc758 _priceIncreasePercentList\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
+          "pattern": "str StoreInfo의 _priceIncreasePercentList를 읽어들이는데 실패했다.",
           "ops": [
             "add -0xDB",
             "expect 49 8D 4E ?? E8",
@@ -473,7 +473,7 @@
       "name": "CharacterPrice::BasePriceRead",
       "kind": "code",
       "found_by": "cdal",
-      "description": "Instruction mov rax,qword ptr [rbx+0x210] in the quote function at 0x2343530 / 0x22D2C30. Before execution, the base scalar is in memory, not yet in RAX. RBX is the input component, RDI the caller\u2019s qword output pointer, and ESI the zero-extended incoming wanted-level byte. The read occurs inside an acquired native read-lock scope. A zero base causes failure without writing the output. Not established: native RTTI class name (CharacterPrice is a descriptive grouping), scalar units, initialization/writer path, calling thread or safe field mutation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. CharacterPrice base price field moved from +0x210 to +0x218 on 1.0.0.3840 (address 0x2416CA7). On 1.0.0.3999 moved to 0x24329F7; base price field shifted from +0x218 to +0x240 with identical registers (RAX, RBX, RDI, ESI).",
+      "description": "Instruction mov rax,qword ptr [rbx+0x210] in the quote function at 0x2343530 / 0x22D2C30. Before execution, the base scalar is in memory, not yet in RAX. RBX is the input component, RDI the caller’s qword output pointer, and ESI the zero-extended incoming wanted-level byte. The read occurs inside an acquired native read-lock scope. A zero base causes failure without writing the output. Not established: native RTTI class name (CharacterPrice is a descriptive grouping), scalar units, initialization/writer path, calling thread or safe field mutation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. CharacterPrice base price field moved from +0x210 to +0x218 on 1.0.0.3840 (address 0x2416CA7). On 1.0.0.3999 moved to 0x24329F7; base price field shifted from +0x218 to +0x240 with identical registers (RAX, RBX, RDI, ESI).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -523,7 +523,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str StoreInfo\uc758 _isBlocked\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
+          "pattern": "str StoreInfo의 _isBlocked를 읽어들이는데 실패했다.",
           "ops": [
             "add -0x19",
             "read u8 0"
@@ -533,7 +533,7 @@
       ],
       "game_code": {
         "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo\uc758 <field>\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.' messages): a 1-byte read into row+0xA immediately before the _isBlocked failure message (first byte field after the u16 key at +8).",
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): a 1-byte read into row+0xA immediately before the _isBlocked failure message (first byte field after the u16 key at +8).",
         "checked_builds": [
           "1.0.0.3663",
           "1.0.0.3732"
@@ -546,7 +546,7 @@
       "name": "StoreInfo::ReadBinary",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the binary reader; RDX is the destination StoreInfo row. Preserves them in RDI and RBP respectively. Reads the row\u2019s keys, flags, store type, currency, reset settings, stock counts, sell-percent scalar and vectors. Returns AL=1 on success; field-read failures log a native field-specific diagnostic and return 0. Writes are incremental. Reader virtual slot +0x28 receives a destination in RDX and byte count in R8D. Not established: reader construction, destination initialization, cleanup after partial failure, reload timing, and safe calling thread. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3840 the record has no _stringKey: the reader reads _staticInfoIndex in its place.",
+      "description": "RCX is the binary reader; RDX is the destination StoreInfo row. Preserves them in RDI and RBP respectively. Reads the row’s keys, flags, store type, currency, reset settings, stock counts, sell-percent scalar and vectors. Returns AL=1 on success; field-read failures log a native field-specific diagnostic and return 0. Writes are incremental. Reader virtual slot +0x28 receives a destination in RDX and byte count in R8D. Not established: reader construction, destination initialization, cleanup after partial failure, reload timing, and safe calling thread. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3840 the record has no _stringKey: the reader reads _staticInfoIndex in its place.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -555,7 +555,7 @@
           "source": "cdal auto-repair, 1.0.0.3840"
         },
         {
-          "pattern": "str StoreInfo\uc758 _key\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
+          "pattern": "str StoreInfo의 _key를 읽어들이는데 실패했다.",
           "ops": [
             "func_start"
           ],
@@ -569,7 +569,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str StoreInfo\uc758 _stringKey\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
+          "pattern": "str StoreInfo의 _stringKey를 읽어들이는데 실패했다.",
           "ops": [
             "func_start"
           ],
@@ -578,7 +578,7 @@
       ],
       "game_code": {
         "signature": 3,
-        "how": "Scripted blind run from the name alone: the only function that loads StoreInfo's field-read failure messages (\"StoreInfo\uc758 _<field>\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.\" and the like) is the stored address on 1.0.0.3663 and 1.0.0.3732. The signature starts from the one lea that loads one of them.",
+        "how": "Scripted blind run from the name alone: the only function that loads StoreInfo's field-read failure messages (\"StoreInfo의 _<field>를 읽어들이는데 실패했다.\" and the like) is the stored address on 1.0.0.3663 and 1.0.0.3732. The signature starts from the one lea that loads one of them.",
         "checked_builds": [
           "1.0.0.3663",
           "1.0.0.3732"
@@ -591,7 +591,7 @@
       "name": "StoreInfo::ReducePriceByLootedDeadBody",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "One-byte StoreInfo member named _reducePriceByLootedDeadBody. The binary loader reads one byte directly into row+0x11. A native price path treats zero as disabled and also requires a separate nonzero caller-supplied flag before entering the corresponding adjustment branch. Not established: origin and full meaning of the consumer\u2019s additional flag, complete adjustment/rounding semantics, row lifetime, thread, or safe mutation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3840 the row header lost its 8-byte _stringKey and gained a u32 _staticInfoIndex at +4 (PF-074), so the reader stores _reducePriceByLootedDeadBody at +F there (the same string signature finds it). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
+      "description": "One-byte StoreInfo member named _reducePriceByLootedDeadBody. The binary loader reads one byte directly into row+0x11. A native price path treats zero as disabled and also requires a separate nonzero caller-supplied flag before entering the corresponding adjustment branch. Not established: origin and full meaning of the consumer’s additional flag, complete adjustment/rounding semantics, row lifetime, thread, or safe mutation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3840 the row header lost its 8-byte _stringKey and gained a u32 _staticInfoIndex at +4 (PF-074), so the reader stores _reducePriceByLootedDeadBody at +F there (the same string signature finds it). Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -604,7 +604,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str StoreInfo\uc758 _reducePriceByLootedDeadBody\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
+          "pattern": "str StoreInfo의 _reducePriceByLootedDeadBody를 읽어들이는데 실패했다.",
           "ops": [
             "add -0x13",
             "read u8 0"
@@ -614,7 +614,7 @@
       ],
       "game_code": {
         "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo\uc758 <field>\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.' messages): a 1-byte read into row+0x11 immediately before the _reducePriceByLootedDeadBody failure message.",
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): a 1-byte read into row+0x11 immediately before the _reducePriceByLootedDeadBody failure message.",
         "checked_builds": [
           "1.0.0.3663",
           "1.0.0.3732"
@@ -640,7 +640,7 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "str StoreInfo\uc758 _storeType\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.",
+          "pattern": "str StoreInfo의 _storeType를 읽어들이는데 실패했다.",
           "ops": [
             "add -0x13",
             "read u8 0"
@@ -650,7 +650,7 @@
       ],
       "game_code": {
         "signature": 1,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo\uc758 <field>\ub97c \uc77d\uc5b4\ub4e4\uc774\ub294\ub370 \uc2e4\ud328\ud588\ub2e4.' messages): a 1-byte read into row+0x10 immediately before the _storeType failure message.",
+        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): StoreInfo binary loader (one function per build, the one that prints the 'StoreInfo의 <field>를 읽어들이는데 실패했다.' messages): a 1-byte read into row+0x10 immediately before the _storeType failure message.",
         "checked_builds": [
           "1.0.0.3663",
           "1.0.0.3732"
@@ -1148,7 +1148,7 @@
           "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
         },
         {
-          "pattern": "str TrocTrRoyalSupplyDataListAck \uc2e4\ud328! \ud504\ub85c\uadf8\ub7a8\ud300 \ud655\uc778 \ud544\uc694!",
+          "pattern": "str TrocTrRoyalSupplyDataListAck 실패! 프로그램팀 확인 필요!",
           "ops": [
             "func_start"
           ],
@@ -1165,7 +1165,7 @@
       ],
       "game_code": {
         "signature": 0,
-        "how": "Slot 2 (+0x10) of the RTTI vtable of pa::TrocTrRoyalSupplyDataListAck is this function; it loads its own failure string \"TrocTrRoyalSupplyDataListAck \uc2e4\ud328! \ud504\ub85c\uadf8\ub7a8\ud300 \ud655\uc778 \ud544\uc694!\" once, after its only call of the royal store with RCX = [[actor+0x68]+0x168].",
+        "how": "Slot 2 (+0x10) of the RTTI vtable of pa::TrocTrRoyalSupplyDataListAck is this function; it loads its own failure string \"TrocTrRoyalSupplyDataListAck 실패! 프로그램팀 확인 필요!\" once, after its only call of the royal store with RCX = [[actor+0x68]+0x168].",
         "checked_builds": [
           "1.0.0.3840",
           "1.0.0.3850"
@@ -1909,6 +1909,576 @@
       "game_code": {
         "signature": 0,
         "how": "Inside RetailShop::SubmitPurchase (6361) at +0x1B8, find_in_func locates the call to RetailShop::CommitPurchase (6362) with rdx=[rsp+0xF8] and rcx=rbp.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6453,
+      "name": "Shop::ProcessReorderReceipt_CheckedReceiptCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside Shop::ProcessReorderReceipt (6354) at +0x4F6 (1.0.0.3840, 1.0.0.3850) or +0x4D6 (1.0.0.3999) invoking InventoryReceipt::PrepareCheckedTransaction (6352). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 48 89 4C 24 08 55 41 54 41 55 41 56 41 57 48 8D AC 24 50 FF FF FF 48 81 EC D0 01 00 00",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 00 85 C0 0F 84 ?? ?? ?? ?? 41 89 07 48 8B 4D 18 48 8B 01 B2 01 FF 50 20 90 48",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call inside Shop::ProcessReorderReceipt (6354) to InventoryReceipt::PrepareCheckedTransaction (6352)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 00 85 C0 0F 84 ?? ?? ?? ?? 41 89 07 48 8B 4D 18 48 8B 01 B2 01 FF 50 20 90 48",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call inside Shop::ProcessReorderReceipt (6354) to InventoryReceipt::PrepareCheckedTransaction (6352)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside Shop::ProcessReorderReceipt (6354), find_in_func locates the E8 call invoking InventoryReceipt::PrepareCheckedTransaction (6352).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6454,
+      "name": "Shop::ProcessBuyReceipt_CheckedReceiptCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside Shop::ProcessBuyReceipt (6355) at +0x660 invoking InventoryReceipt::PrepareCheckedTransaction (6352). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 18 4C 89 4C 24 20 48 89 54 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 80 FE FF FF 48 81 EC A0 02",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 00 85 C0 0F 84 ?? ?? ?? ?? 41 89 04 24 48 8B 4D F8 48",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call inside Shop::ProcessBuyReceipt (6355) to InventoryReceipt::PrepareCheckedTransaction (6352)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 00 85 C0 0F 84 ?? ?? ?? ?? 41 89 04 24 48 8B 4D F8 48",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call inside Shop::ProcessBuyReceipt (6355) to InventoryReceipt::PrepareCheckedTransaction (6352)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside Shop::ProcessBuyReceipt (6355) at +0x660, find_in_func locates the E8 call invoking InventoryReceipt::PrepareCheckedTransaction (6352).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6455,
+      "name": "RetailShop::CommitPurchase_DebitCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside RetailShop::CommitPurchase (6362) at +0x38 invoking InventoryOperation::RemoveSlotRecords (1007). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "40 53 55 57 48 81 EC 80 00 00 00 48 8B DA 48 8B F9 E8",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 00 85 C0 74 ?? 89 03 48 8B C3 48 81 C4 80",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call inside RetailShop::CommitPurchase (6362) to InventoryOperation::RemoveSlotRecords (1007)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 00 85 C0 74 ?? 89 03 48 8B C3 48 81 C4 80",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call inside RetailShop::CommitPurchase (6362) to InventoryOperation::RemoveSlotRecords (1007)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside RetailShop::CommitPurchase (6362) at +0x38, find_in_func locates the first E8 call invoking InventoryOperation::RemoveSlotRecords (1007).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6456,
+      "name": "RetailShop::CommitPurchase_DeliveryCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside RetailShop::CommitPurchase (6362) at +0x65 invoking InventoryTransfer::ApplyInsertRecords (1962). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "40 53 55 57 48 81 EC 80 00 00 00 48 8B DA 48 8B F9 E8",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 00 85 C0 75 ?? 48 8B 8F 50 01 00 00 48 8D 94 24 B0 00",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call inside RetailShop::CommitPurchase (6362) to InventoryTransfer::ApplyInsertRecords (1962)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 00 85 C0 75 ?? 48 8B 8F 50 01 00 00 48 8D 94 24 B0 00",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call inside RetailShop::CommitPurchase (6362) to InventoryTransfer::ApplyInsertRecords (1962)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside RetailShop::CommitPurchase (6362) at +0x65, find_in_func locates the second E8 call invoking InventoryTransfer::ApplyInsertRecords (1962).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6457,
+      "name": "RetailShop::ExecuteBuy_SubmitCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside RetailShop::ExecuteBuy (6360) at +0x4D1 invoking RetailShop::SubmitPurchase (6361). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 66 44 89 44 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 80 FE FF FF 48",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 90 33 C9 48 89 4D E0 48 89 4D E8",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call inside RetailShop::ExecuteBuy (6360) to RetailShop::SubmitPurchase (6361)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 90 33 C9 48 89 4D E0 48 89 4D E8",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call inside RetailShop::ExecuteBuy (6360) to RetailShop::SubmitPurchase (6361)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside RetailShop::ExecuteBuy (6360) at +0x4D1, find_in_func locates the E8 call invoking RetailShop::SubmitPurchase (6361).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6458,
+      "name": "RetailShop::ExecuteBuy_VendorStockCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside RetailShop::ExecuteBuy (6360) at +0x60D invoking RetailShop::UpdateVendorStock (6363). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 66 44 89 44 24 18 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 80 FE FF FF 48",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 41 0F B7 55 08 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 1D ?? ?? ?? ?? 48 85 C0 48 0F 45 D8 48 8D",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call inside RetailShop::ExecuteBuy (6360) to RetailShop::UpdateVendorStock (6363)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 41 0F B7 55 08 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 1D ?? ?? ?? ?? 48 85 C0 48 0F 45 D8 48 8D",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call inside RetailShop::ExecuteBuy (6360) to RetailShop::UpdateVendorStock (6363)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside RetailShop::ExecuteBuy (6360) at +0x60D, find_in_func locates the E8 call invoking RetailShop::UpdateVendorStock (6363).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6459,
+      "name": "DirectShop::DispatchBuy_WrappedRetailCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside DirectShop::DispatchBuy (6359) at +0x8B6 (1.0.0.3840, 1.0.0.3850) or +0x8C6 (1.0.0.3999) invoking pa::ServerGimmickActorComponent::Slot99_Callee (2762). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 18 48 89 54 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 00 FF FF FF 48 81",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 00 85 C0 74 ?? 41 89 07 48 8B 45 70 FF 08",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call inside DirectShop::DispatchBuy (6359) to pa::ServerGimmickActorComponent::Slot99_Callee (2762)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 00 85 C0 74 ?? 41 89 07 48 8B 45 70 FF 08",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call inside DirectShop::DispatchBuy (6359) to pa::ServerGimmickActorComponent::Slot99_Callee (2762)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside DirectShop::DispatchBuy (6359), find_in_func locates the E8 call invoking pa::ServerGimmickActorComponent::Slot99_Callee (2762).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6460,
+      "name": "pa::ServerGimmickActorComponent::Slot99_Callee_SubmitCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside pa::ServerGimmickActorComponent::Slot99_Callee (2762) at +0xD1 invoking RetailShop::SubmitPurchase (6361). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "4C 8B DC 49 89 5B 08 49 89 73 10 49 89 7B 18 55 49 8D 6B F1",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 90 48 89 75 B7 48 89 75 BF 48 8B",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call inside pa::ServerGimmickActorComponent::Slot99_Callee (2762) to RetailShop::SubmitPurchase (6361)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 90 48 89 75 B7 48 89 75 BF 48 8B",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call inside pa::ServerGimmickActorComponent::Slot99_Callee (2762) to RetailShop::SubmitPurchase (6361)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside pa::ServerGimmickActorComponent::Slot99_Callee (2762) at +0xD1, find_in_func locates the E8 call invoking RetailShop::SubmitPurchase (6361).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6461,
+      "name": "DirectShop::DispatchBuy_WrappedRetailStockCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside DirectShop::DispatchBuy (6359) at +0x964 (1.0.0.3840, 1.0.0.3850) or +0x974 (1.0.0.3999) invoking RetailShop::UpdateVendorStock (6363). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 18 48 89 54 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 00 FF FF FF 48 81",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 0F B7 57 08 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 1D",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call inside DirectShop::DispatchBuy (6359) to RetailShop::UpdateVendorStock (6363)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 0F B7 57 08 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 1D",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call inside DirectShop::DispatchBuy (6359) to RetailShop::UpdateVendorStock (6363)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside DirectShop::DispatchBuy (6359), find_in_func locates the E8 call invoking RetailShop::UpdateVendorStock (6363).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6462,
+      "name": "DirectShop::ExecuteReorder_PrepareCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside DirectShop::ExecuteReorder (6356) at +0x475 invoking InventoryTransfer::PrepareInsertRecords (6165). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 48 89 4C 24 08 55 41 54 41 55 41 56 41 57 48 8D 6C 24 C0 48 81 EC 40 01 00 00 41 0F B7",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 08 85 C9 75 ?? 48 8D 8B 80 00 00 00 48 8D 55 80 E8",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call inside DirectShop::ExecuteReorder (6356) to InventoryTransfer::PrepareInsertRecords (6165)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 08 85 C9 75 ?? 48 8D 8B 80 00 00 00 48 8D 55 80 E8",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call inside DirectShop::ExecuteReorder (6356) to InventoryTransfer::PrepareInsertRecords (6165)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside DirectShop::ExecuteReorder (6356) at +0x475, find_in_func locates the E8 call invoking InventoryTransfer::PrepareInsertRecords (6165).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6463,
+      "name": "DirectShop::ExecuteReorder_DeliveryCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside DirectShop::ExecuteReorder (6356) at +0x73C invoking InventoryTransfer::ApplyInsertRecords (1962). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 48 89 4C 24 08 55 41 54 41 55 41 56 41 57 48 8D 6C 24 C0 48 81 EC 40 01 00 00 41 0F B7",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 18 85 DB 75 ?? 48 8B 85 98 00",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call inside DirectShop::ExecuteReorder (6356) to InventoryTransfer::ApplyInsertRecords (1962)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 18 85 DB 75 ?? 48 8B 85 98 00",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call inside DirectShop::ExecuteReorder (6356) to InventoryTransfer::ApplyInsertRecords (1962)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside DirectShop::ExecuteReorder (6356) at +0x73C, find_in_func locates the E8 call invoking InventoryTransfer::ApplyInsertRecords (1962).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6464,
+      "name": "DirectShop::DispatchReorder_ExecuteCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside DirectShop::DispatchReorder (6357) at +0x326 invoking DirectShop::ExecuteReorder (6356). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 20 4C 89 44 24 18 55 41 54 41 55 41 56 41 57 48 8D AC 24 70 FF FF FF 48 81 EC 90 01 00 00 49 8B F9 4C",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 00 85 C0 74 ?? 41 89 06 48 8D 4D C0 E8 ?? ?? ?? ?? 90 48 8D 1D",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call inside DirectShop::DispatchReorder (6357) to DirectShop::ExecuteReorder (6356)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 00 85 C0 74 ?? 41 89 06 48 8D 4D C0 E8 ?? ?? ?? ?? 90 48 8D 1D",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call inside DirectShop::DispatchReorder (6357) to DirectShop::ExecuteReorder (6356)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside DirectShop::DispatchReorder (6357) at +0x326, find_in_func locates the E8 call invoking DirectShop::ExecuteReorder (6356).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6465,
+      "name": "DirectShop::ExecuteBuy_PrepareCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside DirectShop::ExecuteBuy (6358) at +0xCF invoking InventoryTransfer::PrepareInsertRecords (6165). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "4C 8B DC 49 89 5B 08 49 89 6B 10 49 89 73 18 57 41 54 41 55 41 56 41 57 48 81 EC 80 00 00 00 4D 8B E9 48 8B",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 08 85 C9 75 ?? 48 8D 8D 80 00",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call inside DirectShop::ExecuteBuy (6358) to InventoryTransfer::PrepareInsertRecords (6165)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 08 85 C9 75 ?? 48 8D 8D 80 00",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call inside DirectShop::ExecuteBuy (6358) to InventoryTransfer::PrepareInsertRecords (6165)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside DirectShop::ExecuteBuy (6358) at +0xCF, find_in_func locates the E8 call invoking InventoryTransfer::PrepareInsertRecords (6165).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6466,
+      "name": "DirectShop::ExecuteBuy_DeliveryCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside DirectShop::ExecuteBuy (6358) at +0x1FA invoking InventoryTransfer::ApplyInsertRecords (1962). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "4C 8B DC 49 89 5B 08 49 89 6B 10 49 89 73 18 57 41 54 41 55 41 56 41 57 48 81 EC 80 00 00 00 4D 8B E9 48 8B",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 18 85 DB 75 ?? 41 8B DC 4C 8B 74 24 70 49",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call inside DirectShop::ExecuteBuy (6358) to InventoryTransfer::ApplyInsertRecords (1962)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 18 85 DB 75 ?? 41 8B DC 4C 8B 74 24 70 49",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call inside DirectShop::ExecuteBuy (6358) to InventoryTransfer::ApplyInsertRecords (1962)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside DirectShop::ExecuteBuy (6358) at +0x1FA, find_in_func locates the E8 call invoking InventoryTransfer::ApplyInsertRecords (1962).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6467,
+      "name": "DirectShop::DispatchBuy_ExecuteCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside DirectShop::DispatchBuy (6359) at +0x6CB (1.0.0.3840, 1.0.0.3850) or +0x6DB (1.0.0.3999) invoking DirectShop::ExecuteBuy (6358). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 18 48 89 54 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 00 FF FF FF 48 81",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 00 85 C0 0F 84 ?? ?? ?? ?? 41 89 07 48 8B 45 E8 FF 08",
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: call inside DirectShop::DispatchBuy (6359) to DirectShop::ExecuteBuy (6358)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 00 85 C0 0F 84 ?? ?? ?? ?? 41 89 07 48 8B 45 E8 FF 08",
+          "ops": [
+            "expect E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: local fallback byte pattern without find_in_func for call inside DirectShop::DispatchBuy (6359) to DirectShop::ExecuteBuy (6358)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside DirectShop::DispatchBuy (6359), find_in_func locates the E8 call invoking DirectShop::ExecuteBuy (6358).",
         "checked_builds": [
           "1.0.0.3840",
           "1.0.0.3850",

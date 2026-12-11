@@ -536,6 +536,68 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6468,
+      "name": "StatusInfoManager::ValidateAndCacheRows_StaminaSelectorFailStore",
+      "kind": "code",
+      "description": "mov word ptr [r15+disp32], r13w instruction (0xBE on 1.0.0.3840 and 1.0.0.3850, 0xCE on 1.0.0.3999) in the failure store of the named Stamina cache block inside StatusInfoManager::ValidateAndCacheRows (4140), immediately preceding the log string anchor for StatDefinitions::StaminaSelector (1563). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "str [StatusInfo] 코드에서 무조건쓰는 Stamina 가 없습니다.\n\nKey : %#",
+          "ops": [
+            "add -0x1B",
+            "expect 66 45 89 AF ?? ?? ?? ?? 48 8B 05 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: Stamina failure store anchored by the Korean diagnostic string inside StatusInfoManager::ValidateAndCacheRows (4140)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside StatusInfoManager::ValidateAndCacheRows (4140), add -0x1B from the Stamina Korean diagnostic string locates mov word ptr [r15+disp32], r13w storing the failure sentinel for StatDefinitions::StaminaSelector (1563).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6469,
+      "name": "StatusInfoManager::ValidateAndCacheRows_SpiritSelectorFailStore",
+      "kind": "code",
+      "description": "mov word ptr [r15+disp32], r13w instruction (0xD8 on 1.0.0.3840 and 1.0.0.3850, 0xE8 on 1.0.0.3999) in the failure store of the named gv_StatusKey_StatMP cache block inside StatusInfoManager::ValidateAndCacheRows (4140), immediately preceding the log string anchor for StatDefinitions::SpiritSelector (6339). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "str [StatusInfo] 코드에서 쓰는 gv_StatusKey_StatMP 가 없습니다.\n\nKey : %#",
+          "ops": [
+            "add -0x1B",
+            "expect 66 45 89 AF ?? ?? ?? ?? 48 8B 05 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: gv_StatusKey_StatMP failure store anchored by the Korean diagnostic string inside StatusInfoManager::ValidateAndCacheRows (4140)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside StatusInfoManager::ValidateAndCacheRows (4140), add -0x1B from the gv_StatusKey_StatMP Korean diagnostic string locates mov word ptr [r15+disp32], r13w storing the failure sentinel for StatDefinitions::SpiritSelector (6339).",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

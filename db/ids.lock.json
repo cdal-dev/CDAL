@@ -21184,6 +21184,298 @@
     "6433": {
       "name": "Appearance::ApplyMaterialKeyBindings_CountCmp",
       "kind": "code"
+    },
+    "6434": {
+      "name": "ItemPushInventory::DestinationActor",
+      "kind": "offset"
+    },
+    "6435": {
+      "name": "ItemPushInventory::InputGroups",
+      "kind": "offset"
+    },
+    "6436": {
+      "name": "ItemPushInventory::InputGroupCount",
+      "kind": "offset"
+    },
+    "6437": {
+      "name": "ItemPushInventory::PlannedRecordCount",
+      "kind": "offset"
+    },
+    "6438": {
+      "name": "ItemPushInventory::Mode",
+      "kind": "offset"
+    },
+    "6439": {
+      "name": "ItemPopInventory::SourceActor",
+      "kind": "offset"
+    },
+    "6440": {
+      "name": "ItemPopInventory::SourceRecords",
+      "kind": "offset"
+    },
+    "6441": {
+      "name": "ItemPopInventory::SourceRecordCount",
+      "kind": "offset"
+    },
+    "6442": {
+      "name": "InventoryReceipt::PushOperation",
+      "kind": "offset"
+    },
+    "6443": {
+      "name": "InventoryReceipt::PopOperation",
+      "kind": "offset"
+    },
+    "6444": {
+      "name": "MoveItemBehavior_InventoryToOtherInventory::PopSubobject",
+      "kind": "offset"
+    },
+    "6445": {
+      "name": "MoveItemBehavior_InventoryToOtherInventory::PushSubobject",
+      "kind": "offset"
+    },
+    "6446": {
+      "name": "StandaloneStorageTransfer::PopFromPush",
+      "kind": "offset"
+    },
+    "6447": {
+      "name": "InventoryInsertInputGroup::Stride",
+      "kind": "offset"
+    },
+    "6448": {
+      "name": "InventoryInsertInputGroup::Items",
+      "kind": "offset"
+    },
+    "6449": {
+      "name": "InventoryInsertInputGroup::ItemCount",
+      "kind": "offset"
+    },
+    "6450": {
+      "name": "StatEntry::Stride",
+      "kind": "offset"
+    },
+    "6451": {
+      "name": "InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall",
+      "kind": "code"
+    },
+    "6452": {
+      "name": "LootCatch::ProcessCatchReceipt_CheckedReceiptCall",
+      "kind": "code"
+    },
+    "6453": {
+      "name": "Shop::ProcessReorderReceipt_CheckedReceiptCall",
+      "kind": "code"
+    },
+    "6454": {
+      "name": "Shop::ProcessBuyReceipt_CheckedReceiptCall",
+      "kind": "code"
+    },
+    "6455": {
+      "name": "RetailShop::CommitPurchase_DebitCall",
+      "kind": "code"
+    },
+    "6456": {
+      "name": "RetailShop::CommitPurchase_DeliveryCall",
+      "kind": "code"
+    },
+    "6457": {
+      "name": "RetailShop::ExecuteBuy_SubmitCall",
+      "kind": "code"
+    },
+    "6458": {
+      "name": "RetailShop::ExecuteBuy_VendorStockCall",
+      "kind": "code"
+    },
+    "6459": {
+      "name": "DirectShop::DispatchBuy_WrappedRetailCall",
+      "kind": "code"
+    },
+    "6460": {
+      "name": "pa::ServerGimmickActorComponent::Slot99_Callee_SubmitCall",
+      "kind": "code"
+    },
+    "6461": {
+      "name": "DirectShop::DispatchBuy_WrappedRetailStockCall",
+      "kind": "code"
+    },
+    "6462": {
+      "name": "DirectShop::ExecuteReorder_PrepareCall",
+      "kind": "code"
+    },
+    "6463": {
+      "name": "DirectShop::ExecuteReorder_DeliveryCall",
+      "kind": "code"
+    },
+    "6464": {
+      "name": "DirectShop::DispatchReorder_ExecuteCall",
+      "kind": "code"
+    },
+    "6465": {
+      "name": "DirectShop::ExecuteBuy_PrepareCall",
+      "kind": "code"
+    },
+    "6466": {
+      "name": "DirectShop::ExecuteBuy_DeliveryCall",
+      "kind": "code"
+    },
+    "6467": {
+      "name": "DirectShop::DispatchBuy_ExecuteCall",
+      "kind": "code"
+    },
+    "6468": {
+      "name": "StatusInfoManager::ValidateAndCacheRows_StaminaSelectorFailStore",
+      "kind": "code"
+    },
+    "6469": {
+      "name": "StatusInfoManager::ValidateAndCacheRows_SpiritSelectorFailStore",
+      "kind": "code"
+    },
+    "6470": {
+      "name": "GroundedPhysics::SupportObject",
+      "kind": "offset"
+    },
+    "6471": {
+      "name": "GroundedPhysics::ContactObject",
+      "kind": "offset"
+    },
+    "6472": {
+      "name": "GroundedSupport::SupportPresent",
+      "kind": "offset"
+    },
+    "6473": {
+      "name": "GroundedSupport::ActiveSupportId",
+      "kind": "offset"
+    },
+    "6474": {
+      "name": "GroundedSupport::AlternateSupport",
+      "kind": "offset"
+    },
+    "6475": {
+      "name": "GroundedContact::Touching",
+      "kind": "offset"
+    },
+    "6476": {
+      "name": "GroundedContact::State",
+      "kind": "offset"
+    },
+    "6477": {
+      "name": "ClientRemoteCatchActorComponent::IndexedCatchPhase",
+      "kind": "offset"
+    },
+    "6478": {
+      "name": "ClientRemoteCatchActorComponent::IndexedCatchStateStride",
+      "kind": "offset"
+    },
+    "6479": {
+      "name": "ClientRemoteCatchActorComponent::AttachmentStride",
+      "kind": "offset"
+    },
+    "6480": {
+      "name": "ClientRemoteCatchActorComponent::AttachmentKind",
+      "kind": "offset"
+    },
+    "6481": {
+      "name": "ClientRemoteCatchActorComponent::AttachmentDistance",
+      "kind": "offset"
+    },
+    "6482": {
+      "name": "ClientRemoteCatchActorComponent::WaypointCount",
+      "kind": "offset"
+    },
+    "6483": {
+      "name": "ClientRemoteCatchActorComponent::IndexedFadeClock",
+      "kind": "offset"
+    },
+    "6484": {
+      "name": "ClientRoot::ControlContext",
+      "kind": "offset"
+    },
+    "6485": {
+      "name": "ClientControlContext::ControlToken",
+      "kind": "offset"
+    },
+    "6486": {
+      "name": "Actor::ControlToken",
+      "kind": "offset"
+    },
+    "6487": {
+      "name": "Actor::LocalControlFlag",
+      "kind": "offset"
+    },
+    "6488": {
+      "name": "Memory::TlsSharedHeapFlag",
+      "kind": "offset"
+    },
+    "6489": {
+      "name": "ClientRemoteCatchActorComponent::UpdateSpatialState_RayDescriptorInit",
+      "kind": "code"
+    },
+    "6490": {
+      "name": "ClientRemoteCatchActorComponent::UpdateSpatialState_RayVectorSetup",
+      "kind": "code"
+    },
+    "6491": {
+      "name": "ClientRemoteCatchActorComponent::UpdateSpatialState_RayTransferArgSetup",
+      "kind": "code"
+    },
+    "6492": {
+      "name": "ClientRemoteCatchActorComponent::UpdateSpatialState_RayBodyBranch",
+      "kind": "code"
+    },
+    "6493": {
+      "name": "ClientRemoteCatchActorComponent::UpdateSpatialState_RayClassifierReturnTest",
+      "kind": "code"
+    },
+    "6494": {
+      "name": "ClientRemoteCatchActorComponent::UpdateStateWrapper_ResetContextCall",
+      "kind": "code"
+    },
+    "6495": {
+      "name": "ClientRemoteCatchActorComponent::UpdateStateWrapper_ParentPathArgSetup",
+      "kind": "code"
+    },
+    "6496": {
+      "name": "ClientRemoteCatchActorComponent::UpdateStateWrapper_ModePredicateWithRequest",
+      "kind": "code"
+    },
+    "6497": {
+      "name": "ClientRemoteCatchActorComponent::UpdateStateWrapper_ModePredicateNoRequest",
+      "kind": "code"
+    },
+    "6498": {
+      "name": "ClientRemoteCatchActorComponent::DispatchCatch_CastDescriptorInit",
+      "kind": "code"
+    },
+    "6499": {
+      "name": "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner_BodyBlock",
+      "kind": "code"
+    },
+    "6500": {
+      "name": "PhysicsQuery::HitRecordArray_Grow_CapacityCheck",
+      "kind": "code"
+    },
+    "6501": {
+      "name": "PhysicsQuery::HitRecordArray_Grow_PrevBufferRelease",
+      "kind": "code"
+    },
+    "6502": {
+      "name": "pa::GlobalVariableFloat::Instance_8A220E76_CtorValueStore",
+      "kind": "code"
+    },
+    "6503": {
+      "name": "pa::GlobalVariableFloat::Instance_6DCE9B68_CtorValueStore",
+      "kind": "code"
+    },
+    "6504": {
+      "name": "pa::GlobalVariableFloat::Instance_2B0F7180_CtorValueStore",
+      "kind": "code"
+    },
+    "6505": {
+      "name": "ClientRemoteCatchActorComponent::UpdateSpatialState_QueryFilterStore",
+      "kind": "code"
+    },
+    "6506": {
+      "name": "ClientRemoteCatchActorComponent::UpdateRequestMode1_QueryFilterStore",
+      "kind": "code"
     }
   }
 }

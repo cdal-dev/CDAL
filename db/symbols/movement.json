@@ -294,6 +294,216 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6470,
+      "name": "GroundedPhysics::SupportObject",
+      "kind": "offset",
+      "description": "Byte offset (+0xD8) of the support-state object pointer inside the physics motion owner read by Actor::IsGrounded (6345) via mov rax, qword ptr [rcx+0xD8] ([[[[Actor+0x68]+0x40]+0xC8]+0x60]+0xD8). Read-only observation; authority, object lifetime and thread safety outside Actor::IsGrounded are not established. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B 41 68 48 8B 48 40 48 8B 81 C8 00 00 00 48 8B 48 60 48 8B 81 ?? ?? ?? ?? 80 B8 ?? ?? ?? ?? 00 74 ?? 83 B8 ?? ?? ?? ?? FF 75 ?? 80 B8 ?? ?? ?? ?? 00 75 ?? 48 8B 81 ?? ?? ?? ?? 80 B8 ?? ?? ?? ?? 01 74 ?? 80 B8 ?? ?? ?? ?? 00",
+          "ops": [
+            "read u32 0x16"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: GroundedPhysics::SupportObject displacement inside Actor::IsGrounded (6345)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the Actor::IsGrounded (6345) leaf function, read u32 0x16 extracts GroundedPhysics::SupportObject.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6471,
+      "name": "GroundedPhysics::ContactObject",
+      "kind": "offset",
+      "description": "Byte offset (+0x140) of the contact-state object pointer inside the physics motion owner read by Actor::IsGrounded (6345) via mov rax, qword ptr [rcx+0x140] ([[[[Actor+0x68]+0x40]+0xC8]+0x60]+0x140). Read-only observation; authority, object lifetime and thread safety outside Actor::IsGrounded are not established. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B 41 68 48 8B 48 40 48 8B 81 C8 00 00 00 48 8B 48 60 48 8B 81 ?? ?? ?? ?? 80 B8 ?? ?? ?? ?? 00 74 ?? 83 B8 ?? ?? ?? ?? FF 75 ?? 80 B8 ?? ?? ?? ?? 00 75 ?? 48 8B 81 ?? ?? ?? ?? 80 B8 ?? ?? ?? ?? 01 74 ?? 80 B8 ?? ?? ?? ?? 00",
+          "ops": [
+            "read u32 0x38"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: GroundedPhysics::ContactObject displacement inside Actor::IsGrounded (6345)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the Actor::IsGrounded (6345) leaf function, read u32 0x38 extracts GroundedPhysics::ContactObject.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6472,
+      "name": "GroundedSupport::SupportPresent",
+      "kind": "offset",
+      "description": "Byte offset of the uint8_t support-present flag inside the support object reached via GroundedPhysics::SupportObject (6470) in Actor::IsGrounded (6345) (0x10A0 on 1.0.0.3840 and 1.0.0.3850, shifted to 0x10C8 on 1.0.0.3999). When nonzero and ActiveSupportId (6473) is not -1, Actor::IsGrounded returns 1. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B 41 68 48 8B 48 40 48 8B 81 C8 00 00 00 48 8B 48 60 48 8B 81 ?? ?? ?? ?? 80 B8 ?? ?? ?? ?? 00 74 ?? 83 B8 ?? ?? ?? ?? FF 75 ?? 80 B8 ?? ?? ?? ?? 00 75 ?? 48 8B 81 ?? ?? ?? ?? 80 B8 ?? ?? ?? ?? 01 74 ?? 80 B8 ?? ?? ?? ?? 00",
+          "ops": [
+            "read u32 0x1C"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: GroundedSupport::SupportPresent displacement inside Actor::IsGrounded (6345)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the Actor::IsGrounded (6345) leaf function, read u32 0x1C extracts GroundedSupport::SupportPresent.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6473,
+      "name": "GroundedSupport::ActiveSupportId",
+      "kind": "offset",
+      "description": "Byte offset of the int32_t/uint32_t active support ID dword inside the support object reached via GroundedPhysics::SupportObject (6470) in Actor::IsGrounded (6345) (0x1080 on 1.0.0.3840 and 1.0.0.3850, shifted to 0x10A8 on 1.0.0.3999). Compared against -1 (0xFFFFFFFF) when SupportPresent (6472) is nonzero. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B 41 68 48 8B 48 40 48 8B 81 C8 00 00 00 48 8B 48 60 48 8B 81 ?? ?? ?? ?? 80 B8 ?? ?? ?? ?? 00 74 ?? 83 B8 ?? ?? ?? ?? FF 75 ?? 80 B8 ?? ?? ?? ?? 00 75 ?? 48 8B 81 ?? ?? ?? ?? 80 B8 ?? ?? ?? ?? 01 74 ?? 80 B8 ?? ?? ?? ?? 00",
+          "ops": [
+            "read u32 0x25"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: GroundedSupport::ActiveSupportId displacement inside Actor::IsGrounded (6345)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the Actor::IsGrounded (6345) leaf function, read u32 0x25 extracts GroundedSupport::ActiveSupportId.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6474,
+      "name": "GroundedSupport::AlternateSupport",
+      "kind": "offset",
+      "description": "Byte offset of the uint8_t alternate support byte inside the support object reached via GroundedPhysics::SupportObject (6470) in Actor::IsGrounded (6345) (0x10A1 on 1.0.0.3840 and 1.0.0.3850, shifted to 0x10C9 on 1.0.0.3999). When nonzero, Actor::IsGrounded immediately returns 0. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B 41 68 48 8B 48 40 48 8B 81 C8 00 00 00 48 8B 48 60 48 8B 81 ?? ?? ?? ?? 80 B8 ?? ?? ?? ?? 00 74 ?? 83 B8 ?? ?? ?? ?? FF 75 ?? 80 B8 ?? ?? ?? ?? 00 75 ?? 48 8B 81 ?? ?? ?? ?? 80 B8 ?? ?? ?? ?? 01 74 ?? 80 B8 ?? ?? ?? ?? 00",
+          "ops": [
+            "read u32 0x2E"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: GroundedSupport::AlternateSupport displacement inside Actor::IsGrounded (6345)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the Actor::IsGrounded (6345) leaf function, read u32 0x2E extracts GroundedSupport::AlternateSupport.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6475,
+      "name": "GroundedContact::Touching",
+      "kind": "offset",
+      "description": "Byte offset of the uint8_t contact-touching byte inside the contact object reached via GroundedPhysics::ContactObject (6471) in Actor::IsGrounded (6345) (0x470 on 1.0.0.3840 and 1.0.0.3850, shifted to 0x460 on 1.0.0.3999). Compared against 1; when equal, Actor::IsGrounded returns 1. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B 41 68 48 8B 48 40 48 8B 81 C8 00 00 00 48 8B 48 60 48 8B 81 ?? ?? ?? ?? 80 B8 ?? ?? ?? ?? 00 74 ?? 83 B8 ?? ?? ?? ?? FF 75 ?? 80 B8 ?? ?? ?? ?? 00 75 ?? 48 8B 81 ?? ?? ?? ?? 80 B8 ?? ?? ?? ?? 01 74 ?? 80 B8 ?? ?? ?? ?? 00",
+          "ops": [
+            "read u32 0x3E"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: GroundedContact::Touching displacement inside Actor::IsGrounded (6345)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the Actor::IsGrounded (6345) leaf function, read u32 0x3E extracts GroundedContact::Touching.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6476,
+      "name": "GroundedContact::State",
+      "kind": "offset",
+      "description": "Byte offset (+0x2FE) of the uint8_t contact-state byte inside the contact object reached via GroundedPhysics::ContactObject (6471) in Actor::IsGrounded (6345). Compared against 0; when zero, Actor::IsGrounded returns 1, else 0. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#18).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "48 8B 41 68 48 8B 48 40 48 8B 81 C8 00 00 00 48 8B 48 60 48 8B 81 ?? ?? ?? ?? 80 B8 ?? ?? ?? ?? 00 74 ?? 83 B8 ?? ?? ?? ?? FF 75 ?? 80 B8 ?? ?? ?? ?? 00 75 ?? 48 8B 81 ?? ?? ?? ?? 80 B8 ?? ?? ?? ?? 01 74 ?? 80 B8 ?? ?? ?? ?? 00",
+          "ops": [
+            "read u32 0x47"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850 and 1.0.0.3999: GroundedContact::State displacement inside Actor::IsGrounded (6345)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the Actor::IsGrounded (6345) leaf function, read u32 0x47 extracts GroundedContact::State.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }
