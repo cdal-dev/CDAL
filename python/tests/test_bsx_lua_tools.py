@@ -338,6 +338,16 @@ def test_missing_ids_accepts_the_205_row_ids_for_cached_rows():
     assert tools.missing_ids(names, catalog, {0, 3}) == ["Other"]
 
 
+def test_missing_ids_accepts_cutscene_owner_path():
+    owner = ("ClientSequencerStageManager::GetCutsceneHandle", "ReadLockScope::Acquire",
+             "Actor::CallTransformSyncSlot40", "ClientTransformSyncActorComponent::StageRef_Release")
+    catalog = {n: SimpleNamespace(id=i) for i, n in enumerate(["ClientActor::GetCutsceneHandle", *owner, "Other"])}
+    names = ["ClientActor::GetCutsceneHandle", "Other"]
+    assert tools.missing_ids(names, catalog, {1, 2, 3, 4, 5}) == []
+    for drop_id in (1, 2, 3, 4):
+        assert tools.missing_ids(names, catalog, ({1, 2, 3, 4, 5} - {drop_id})) == ["ClientActor::GetCutsceneHandle"]
+
+
 def test_fix_ids_adds_every_id_the_helpers_need(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(tools.shutil, "which", lambda name: None)
     source = 'bsx.on("save_loaded", function() local p = game.player() bsx.log(game.stats(p)) end)\n' \

@@ -16,7 +16,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import bsx_doctor, sourcedb
-from .bsx_events import DEFINITION_NAME, DEFINITION_NAME_206, DEFINITION_ROWS, DEFINITION_ROWS_205
+from .bsx_events import (CUTSCENE_HANDLE, CUTSCENE_OWNER_PATH, DEFINITION_NAME, DEFINITION_NAME_206,
+                         DEFINITION_ROWS, DEFINITION_ROWS_205)
 
 
 def _ids(text: str) -> tuple[str, ...]:
@@ -1324,6 +1325,8 @@ def missing_ids(names: list[str], catalog: dict, values) -> list[str]:
         missing.remove(DEFINITION_ROWS)
     if DEFINITION_NAME in missing and DEFINITION_NAME_206 in catalog and catalog[DEFINITION_NAME_206].id in values:
         missing.remove(DEFINITION_NAME)
+    if CUTSCENE_HANDLE in missing and all(n in catalog and catalog[n].id in values for n in CUTSCENE_OWNER_PATH):
+        missing.remove(CUTSCENE_HANDLE)
     return missing
 
 

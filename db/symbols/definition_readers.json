@@ -3636,6 +3636,14 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
+          "pattern": "E8 ?? ?? ?? ?? 84 C0 74 ?? 8B 4F 18 8B 47 1C 3B C1 77 ?? 8D 14 45 01 00 00 00 03 D0 D1 EA 83 FA 01 41 0F 42 D7",
+          "ops": [
+            "rip 1 5",
+            "expect 48 8B C4 53 56 57 48 83 EC 60 48 8B FA"
+          ],
+          "source": "cdal auto-repair, 1.0.0.4014"
+        },
+        {
           "pattern": "str FactionEventData의 _eventDataType를 읽어들이는데 실패했다.",
           "ops": [
             "func_start"
@@ -3647,16 +3655,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
         }
       ],
-      "game_code": {
-        "signature": 0,
-        "how": "Scripted blind run from the name alone: the only function that loads FactionEventData's field-read failure messages (\"FactionEventData의 _<field>를 읽어들이는데 실패했다.\" and the like) is the stored address on 1.0.0.3663 and 1.0.0.3732. The signature starts from the one lea that loads one of them.",
-        "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732",
-          "1.0.0.3840"
-        ],
-        "agreed_runs": 2
-      }
+      "game_code": {"signature": 1, "how": "Scripted blind run from the name alone: the only function that loads FactionEventData's field-read failure messages (\"FactionEventData의 _<field>를 읽어들이는데 실패했다.\" and the like) is the stored address on 1.0.0.3663 and 1.0.0.3732. The signature starts from the one lea that loads one of them.", "checked_builds": ["1.0.0.3663", "1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
     },
     {
       "id": 4192,

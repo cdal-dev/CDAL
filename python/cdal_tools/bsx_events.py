@@ -246,6 +246,19 @@ DEFINITION_NAME = "DefinitionRow::InternalName"
 DEFINITION_NAME_206 = "DefinitionEntry::InternalName"
 QUEUE_REQUEST = "LoadingManager::QueueRequest"
 QUEUE_REQUEST_OUT = "LoadingManager::QueueRequestOut"
+# From 1.0.0.3999 ClientActor::GetCutsceneHandle (334) is changed-meaning; BSX Lua and
+# bsx_selftest follow the stage-reference path (bsx/lua/cutscene_handle.hpp, host.cpp).
+CUTSCENE_HANDLE = "ClientActor::GetCutsceneHandle"
+CUTSCENE_OWNER_PATH = (
+    "ClientSequencerStageManager::GetCutsceneHandle",
+    "ReadLockScope::Acquire",
+    "Actor::CallTransformSyncSlot40",
+    "ClientTransformSyncActorComponent::StageRef_Release",
+)
+# From 1.0.0.3999 LoadingManager::AfterCompletionBroadcast (247) moved into LoadingManager::Finish
+# (6431), and world_ready_trace.h skips the 247 hook when absent.
+AFTER_COMPLETION_BROADCAST = "LoadingManager::AfterCompletionBroadcast"
+FINISH_AFTER_COMPLETION_BROADCAST = "LoadingManager::Finish_AfterCompletionBroadcast"
 
 
 def missing_required(db: SourceDB, values) -> list[str]:
@@ -263,6 +276,10 @@ def missing_required(db: SourceDB, values) -> list[str]:
         missing.remove(QUEUE_REQUEST)
     if QUEUE_REQUEST_OUT in missing and has(QUEUE_REQUEST):
         missing.remove(QUEUE_REQUEST_OUT)
+    if CUTSCENE_HANDLE in missing and all(has(n) for n in CUTSCENE_OWNER_PATH):
+        missing.remove(CUTSCENE_HANDLE)
+    if AFTER_COMPLETION_BROADCAST in missing and has(FINISH_AFTER_COMPLETION_BROADCAST):
+        missing.remove(AFTER_COMPLETION_BROADCAST)
     return missing
 
 
@@ -303,7 +320,19 @@ def report_lines(db: SourceDB, values) -> list[str]:
         return name in symbols and not symbols[name].retired and symbols[name].id in values
 
     def _satisfied(name: str) -> bool:
-        return _has_direct(name) or (name == QUEUE_REQUEST and _has_direct(QUEUE_REQUEST_OUT))
+        if _has_direct(name):
+            return True
+        if name == DEFINITION_ROWS:
+            return all(_has_direct(n) for n in DEFINITION_ROWS_205)
+        if name == DEFINITION_NAME:
+            return _has_direct(DEFINITION_NAME_206)
+        if name == QUEUE_REQUEST:
+            return _has_direct(QUEUE_REQUEST_OUT)
+        if name == CUTSCENE_HANDLE:
+            return all(_has_direct(n) for n in CUTSCENE_OWNER_PATH)
+        if name == AFTER_COMPLETION_BROADCAST:
+            return _has_direct(FINISH_AFTER_COMPLETION_BROADCAST)
+        return False
 
     out = ["### BSX events (offline IDs)", "",
            "`event on` means every required CDAL ID resolved in this report; all other IDs in an off row "

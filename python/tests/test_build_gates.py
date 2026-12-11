@@ -138,7 +138,10 @@ def test_quarantined_bsx_ids_pass_the_missing_invariant_but_other_missing_ids_fa
     every = [n for n in bsx_events.required_names() if n in symbols and not symbols[n].retired]
     stand_ins = {bsx_events.DEFINITION_ROWS, *bsx_events.DEFINITION_ROWS_205,
                  bsx_events.DEFINITION_NAME, bsx_events.DEFINITION_NAME_206,
-                 bsx_events.QUEUE_REQUEST, bsx_events.QUEUE_REQUEST_OUT}  # these can stand in for each other
+                 bsx_events.QUEUE_REQUEST, bsx_events.QUEUE_REQUEST_OUT,
+                 bsx_events.CUTSCENE_HANDLE, *bsx_events.CUTSCENE_OWNER_PATH,
+                 bsx_events.AFTER_COMPLETION_BROADCAST,
+                 bsx_events.FINISH_AFTER_COMPLETION_BROADCAST}  # these can stand in for each other
     required = sorted(symbols[n].id for n in every if n not in stand_ins)
     complete = {**latest.values, **{symbols[n].id: 1 for n in every}}
     gone, other = required[0], required[1]
@@ -352,6 +355,25 @@ def test_205_row_ids_stand_in_for_cached_rows():
     assert bsx_events.missing_required(db, others | {entries, entry_nm}) == [bsx_events.DEFINITION_ROWS]
     assert bsx_events.missing_required(db, others | {entries, row}) == [bsx_events.DEFINITION_NAME]
     assert bsx_events.missing_required(db, others | {rows, row_nm}) == []
+
+
+def test_3999_cutscene_and_broadcast_stand_ins():
+    db = sourcedb.load(REPO / "db")
+    symbols = db.by_name()
+    cutscene_id = symbols[bsx_events.CUTSCENE_HANDLE].id
+    owner_ids = {n: symbols[n].id for n in bsx_events.CUTSCENE_OWNER_PATH}
+    broadcast_id = symbols[bsx_events.AFTER_COMPLETION_BROADCAST].id
+    finish_broadcast = symbols[bsx_events.FINISH_AFTER_COMPLETION_BROADCAST].id
+    others = {symbols[n].id for n in bsx_events.required_names()
+              if n not in (bsx_events.CUTSCENE_HANDLE, bsx_events.AFTER_COMPLETION_BROADCAST)}
+    assert bsx_events.missing_required(db, others | set(owner_ids.values()) | {finish_broadcast}) == []
+    for drop_name in ("ClientSequencerStageManager::GetCutsceneHandle", "Actor::CallTransformSyncSlot40",
+                      "ClientTransformSyncActorComponent::StageRef_Release"):
+        partial = others | {sid for name, sid in owner_ids.items() if name != drop_name} | {finish_broadcast}
+        assert bsx_events.missing_required(db, partial) == [bsx_events.CUTSCENE_HANDLE]
+    assert bsx_events.missing_required(db, others | set(owner_ids.values())) == [
+        bsx_events.AFTER_COMPLETION_BROADCAST]
+    assert bsx_events.missing_required(db, others | {cutscene_id, broadcast_id}) == []
 
 
 def _carry_db(tmp_path, before_meta):
