@@ -6478,7 +6478,7 @@
       "name": "ConditionData_CheckExistDropItem::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "`CheckExistDropItem()`, the game's description \"[기믹에 드랍 가능한 아이템이 있는지 체크]\" (checks whether the gimmick has an item it can drop). Slot 21 (+0xA8) of RTTI-identified pa::ConditionData_CheckExistDropItem. RDX is the evaluation context (no condition field is read); the actor is the pointer at RDX+0x828 and is not null-checked. It returns AL 2 unless the actor is a gimmick (kind byte [actor+0x88]+1 = 7). It returns AL 0 only when both the drop test of the gimmick component at [actor+0x68]+0x30 and a second test on the actor pass, else 1. What every drop counter they read means, and that a drop request then succeeds, are not established. Same on 1.0.0.3576 and 1.0.0.3663. The calling thread and context lifetime are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, ConditionData_CheckExistDropItem::Evaluate resolves to 0x25C38A0 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup.",
+      "description": "`CheckExistDropItem()`, the game's description \"[기믹에 드랍 가능한 아이템이 있는지 체크]\" (checks whether the gimmick has an item it can drop). Slot 21 (+0xA8) of RTTI-identified pa::ConditionData_CheckExistDropItem. RDX is the evaluation context (no condition field is read); the actor is the pointer at RDX+0x828 and is not null-checked. It returns AL 2 unless the actor is a gimmick (kind byte [actor+0x88]+1 = 7). It returns AL 0 only when both the drop test of the gimmick component at [actor+0x68]+0x30 and a second test on the actor pass, else 1. What every drop counter they read means, and that a drop request then succeeds, are not established. Same on 1.0.0.3576 and 1.0.0.3663. The calling thread and context lifetime are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, ConditionData_CheckExistDropItem::Evaluate resolves to 0x25C38A0 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup. On 1.0.0.4014, ConditionData_CheckExistDropItem::Evaluate resolves to 0x25C3970 (jmp body 0xCA9A310) with unchanged contract.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -6518,6 +6518,30 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "wstr [기믹에 드랍 가능한 아이템이 있는지 체크] CheckExistDropItem()",
+          "ops": [
+            "find_ptr",
+            "ptr 8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: slot 20 UTF-16LE description getter -> find_ptr -> vtable slot 21 (+0xA8) of ConditionData_CheckExistDropItem; one match on 1.0.0.3999 (0x25C38A0) and 1.0.0.4014 (0x25C3970)"
+        },
+        {
+          "pattern": "str [ConditionData]: Condition이 비어있습니다.",
+          "ops": [
+            "func_start",
+            "find_in_func BA F5 00 00 00 48 8B C8 E8",
+            "add 0x8",
+            "rip 1 5",
+            "rip 1 5",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 89 C8 C3",
+            "rip 3 7",
+            "ptr 0xa8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ConditionData factory case -> ctor find_in_func derived vtable store -> slot 21 (+0xA8) of ConditionData_CheckExistDropItem (survives protector constant folding in ctor)"
         }
       ],
       "game_code": {
@@ -7528,7 +7552,7 @@
       "name": "AICondition_CheckExistChildVehicle::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "In this description A is the actor, V the vehicle component [[A+0x68]+0x48] and L its riding link [V+0x18]. RDX supplies the AI owner path. Requires nonnull V and nonzero byte V+0xEB; otherwise returns 1. Under the actor’s read lock, reads byte V+0xE8. Returns 0 when that byte, interpreted as signed, is greater than zero; otherwise 1. It tests a stored child-link count, without resolving individual child actors. Not established: whether every counted link currently resolves to a live actor, synchronization beyond the observed lock, thread or lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckExistChildVehicle::Evaluate resolves to 0x2637FE0 (vtable 0x5E91C48, AI condition enum 0x221) with unchanged Evaluate signature.",
+      "description": "In this description A is the actor, V the vehicle component [[A+0x68]+0x48] and L its riding link [V+0x18]. RDX supplies the AI owner path. Requires nonnull V and nonzero byte V+0xEB; otherwise returns 1. Under the actor’s read lock, reads byte V+0xE8. Returns 0 when that byte, interpreted as signed, is greater than zero; otherwise 1. It tests a stored child-link count, without resolving individual child actors. Not established: whether every counted link currently resolves to a live actor, synchronization beyond the observed lock, thread or lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckExistChildVehicle::Evaluate resolves to 0x2637FE0 (vtable 0x5E91C48, AI condition enum 0x221) with unchanged Evaluate signature. On 1.0.0.4014, AICondition_CheckExistChildVehicle::Evaluate resolves to 0x26380B0 (jmp body 0xCC193D0, vtable 0x5E91C48, AI condition enum 0x221) with unchanged contract.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -7548,6 +7572,29 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "45 33 E4 41 8B EC 41 BD 21 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_in_func 48 89 18 48 8D 0D ?? ?? ?? ?? 48 89 08",
+            "add 3",
+            "rip 3 7",
+            "ptr 0x8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: AICondition_CheckExistChildVehicle::Evaluate via handler slot 13 enum 0x221 -> find_in_func vtable store -> slot 1 (+0x8); one match on 1.0.0.3999 (0x2637FE0) and 1.0.0.4014 (0x26380B0)"
+        },
+        {
+          "pattern": "45 33 E4 41 8B EC 41 BD 21 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+          "ops": [
+            "add 0x95",
+            "expect 48 8D 0D ?? ?? ?? ?? 48 89 08",
+            "rip 3 7",
+            "ptr 0x8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: AICondition_CheckExistChildVehicle::Evaluate via handler slot 13 enum 0x221 -> vtable store -> slot 1 (+0x8) (pre-0.8 direct fallback); one match on 1.0.0.3999 (0x2637FE0) and 1.0.0.4014 (0x26380B0)"
         }
       ],
       "game_code": {
@@ -7734,7 +7781,7 @@
       "name": "ConditionData_CheckRider::SeatLimitCheck",
       "kind": "code",
       "found_by": "cdal",
-      "description": "Instruction cmp byte ptr [rax+0x14],r8b. RAX is the VehicleInfo row, R8B the requested seat index, RDI the condition and RBX the vehicle actor. The following signed jle rejects capacity ≤ index. The preceding check has already rejected negative signed indices. Not established: safe capacity modifications, supported seat-count range and hook execution thread. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. on 1.0.0.3840 the compare is cmp byte ptr [rdx+0x12], r8b: the VehicleInfo row is in RDX (was RAX) and the seat-count field moved from +0x14 to +0x12; jle follows as before. Hook code must read RDX and +0x12. On 1.0.0.3999, ConditionData_CheckRider::SeatLimitCheck (0xCD82AAF) keeps its byte check cmp byte ptr [rdx+0x12], r8b at +0x5F inside the VMProtected tail-jump body of ConditionData_CheckRider::Evaluate (0x25B7830 -> 0xCD82A50).",
+      "description": "Instruction cmp byte ptr [rax+0x14],r8b. RAX is the VehicleInfo row, R8B the requested seat index, RDI the condition and RBX the vehicle actor. The following signed jle rejects capacity ≤ index. The preceding check has already rejected negative signed indices. Not established: safe capacity modifications, supported seat-count range and hook execution thread. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. on 1.0.0.3840 the compare is cmp byte ptr [rdx+0x12], r8b: the VehicleInfo row is in RDX (was RAX) and the seat-count field moved from +0x14 to +0x12; jle follows as before. Hook code must read RDX and +0x12. On 1.0.0.3999, ConditionData_CheckRider::SeatLimitCheck (0xCD82AAF) keeps its byte check cmp byte ptr [rdx+0x12], r8b at +0x5F inside the VMProtected tail-jump body of ConditionData_CheckRider::Evaluate (0x25B7830 -> 0xCD82A50). On 1.0.0.4014, resolves to 0xCA6A753 (+0x63 inside Evaluate body 0xCA6A6F0 from 0x25B7900) with the same cmp byte ptr [rdx+0x12], r8b followed by jle.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -7787,6 +7834,29 @@
             "add 46"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "str [ConditionData]: Condition이 비어있습니다.",
+          "ops": [
+            "func_start",
+            "find_in_func BA BC 00 00 00 48 8B C8 E8",
+            "add 0x8",
+            "rip 1 5",
+            "add 0x30",
+            "rip 2 6",
+            "ptr 0xa8",
+            "expect E9",
+            "rip 1 5",
+            "find_in_func 44 38 42 12 7E"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ConditionData factory -> ConditionData_CheckRider::Evaluate -> find_in_func cmp byte [rdx+0x12], r8b (jle displacement wildcarded); one match on 1.0.0.3999 (0xCD82AAF) and 1.0.0.4014 (0xCA6A753)"
+        },
+        {
+          "pattern": "48 85 C0 48 0F 45 D0 44 0F B6 47 18 41 80 F8 FF 7E ?? 44 38 42 12 7E ??",
+          "ops": [
+            "add 0x12"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ConditionData_CheckRider::SeatLimitCheck body fallback with jle displacements wildcarded; one match on 1.0.0.3999 (0xCD82AAF) and 1.0.0.4014 (0xCA6A753)"
         }
       ],
       "game_code": {
@@ -8110,7 +8180,7 @@
       "name": "AICondition_CheckInStealthStage::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the condition; the body uses RDX as its native evaluation input. It follows RDX+0x68 → dereference → +0x08 → +0x68 → +0xB0 to the tested component. Under a native read lock, it checks count u32 at component+0x340 and, when nonzero, reads the first dword through component+0x338. Returns AL=0 only when that first value has nonzero bits under mask 0x1FFFFFFF; otherwise returns 1. Not established: exact types along the input chain, meaning of the masked key bits, lifetime, thread, and safe independent invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckInStealthStage::Evaluate resolves to 0x263BAE0 (vtable 0x5E8F338, AI condition enum 0x274) with unchanged Evaluate signature.",
+      "description": "RCX is the condition; the body uses RDX as its native evaluation input. It follows RDX+0x68 → dereference → +0x08 → +0x68 → +0xB0 to the tested component. Under a native read lock, it checks count u32 at component+0x340 and, when nonzero, reads the first dword through component+0x338. Returns AL=0 only when that first value has nonzero bits under mask 0x1FFFFFFF; otherwise returns 1. Not established: exact types along the input chain, meaning of the masked key bits, lifetime, thread, and safe independent invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckInStealthStage::Evaluate resolves to 0x263BAE0 (vtable 0x5E8F338, AI condition enum 0x274) with unchanged Evaluate signature. On 1.0.0.4014, AICondition_CheckInStealthStage::Evaluate resolves to 0x263BBB0 (jmp body 0xCCAAFC0, vtable 0x5E8F338, AI condition enum 0x274) with unchanged contract.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -8130,6 +8200,29 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "45 33 E4 41 8B EC 41 BD 74 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_in_func 48 89 18 48 8D 0D ?? ?? ?? ?? 48 89 08",
+            "add 3",
+            "rip 3 7",
+            "ptr 0x8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: AICondition_CheckInStealthStage::Evaluate via handler slot 13 enum 0x274 -> find_in_func vtable store -> slot 1 (+0x8); one match on 1.0.0.3999 (0x263BAE0) and 1.0.0.4014 (0x263BBB0)"
+        },
+        {
+          "pattern": "45 33 E4 41 8B EC 41 BD 74 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+          "ops": [
+            "add 0x95",
+            "expect 48 8D 0D ?? ?? ?? ?? 48 89 08",
+            "rip 3 7",
+            "ptr 0x8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: AICondition_CheckInStealthStage::Evaluate via handler slot 13 enum 0x274 -> vtable store -> slot 1 (+0x8) (pre-0.8 direct fallback); one match on 1.0.0.3999 (0x263BAE0) and 1.0.0.4014 (0x263BBB0)"
         }
       ],
       "game_code": {
@@ -11712,7 +11805,7 @@
       "name": "AICondition_CheckDeadReason::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX condition has target selector +8 and desired reason byte +9; RDX/R8 have candidate 6’s shape. Invalid selected scope returns 2. Otherwise returns 0 only when the DeadFlag-or-virtual-+0x268 test holds and status virtual +0x148 returns the condition’s desired reason; returns 1 otherwise. Not established: reason enumeration, dynamic virtual implementations, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckDeadReason::Evaluate resolves to 0x26303E0 (vtable 0x5E91EB8, AI condition enum 0x18C) with unchanged Evaluate signature.",
+      "description": "RCX condition has target selector +8 and desired reason byte +9; RDX/R8 have candidate 6’s shape. Invalid selected scope returns 2. Otherwise returns 0 only when the DeadFlag-or-virtual-+0x268 test holds and status virtual +0x148 returns the condition’s desired reason; returns 1 otherwise. Not established: reason enumeration, dynamic virtual implementations, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckDeadReason::Evaluate resolves to 0x26303E0 (vtable 0x5E91EB8, AI condition enum 0x18C) with unchanged Evaluate signature. On 1.0.0.4014, AICondition_CheckDeadReason::Evaluate resolves to 0x26304B0 (jmp body 0xCBA58E0, vtable 0x5E91EB8, AI condition enum 0x18C) with unchanged contract.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -11732,6 +11825,29 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "45 33 E4 41 8B EC 41 BD 8C 01 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_in_func 48 89 18 48 8D 0D ?? ?? ?? ?? 48 89 08",
+            "add 3",
+            "rip 3 7",
+            "ptr 0x8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: AICondition_CheckDeadReason::Evaluate via handler slot 13 enum 0x18C -> find_in_func vtable store -> slot 1 (+0x8); one match on 1.0.0.3999 (0x26303E0) and 1.0.0.4014 (0x26304B0)"
+        },
+        {
+          "pattern": "45 33 E4 41 8B EC 41 BD 8C 01 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+          "ops": [
+            "add 0x95",
+            "expect 48 8D 0D ?? ?? ?? ?? 48 89 08",
+            "rip 3 7",
+            "ptr 0x8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: AICondition_CheckDeadReason::Evaluate via handler slot 13 enum 0x18C -> vtable store -> slot 1 (+0x8) (pre-0.8 direct fallback); one match on 1.0.0.3999 (0x26303E0) and 1.0.0.4014 (0x26304B0)"
         }
       ],
       "game_code": {
@@ -12030,7 +12146,7 @@
       "name": "AICondition_CheckExistPatrolPoint::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RDX supplies execution object +0x68. Under its owner’s read lock, it obtains owner component +0xB0 and calls a nullable patrol-point getter. AL=0 when the getter returns a pointer; AL=1 when null. The getter chooses a task holder, validates its native type, requires task byte +0x17C == 0x0F, and returns task pointer field +0x140. Not established: point layout/lifetime, full task hierarchy and safe invocation outside the native lock. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckExistPatrolPoint::Evaluate resolves to 0x263F570 (vtable 0x5E8FDB8, AI condition enum 0x2BC) with unchanged Evaluate signature.",
+      "description": "RDX supplies execution object +0x68. Under its owner’s read lock, it obtains owner component +0xB0 and calls a nullable patrol-point getter. AL=0 when the getter returns a pointer; AL=1 when null. The getter chooses a task holder, validates its native type, requires task byte +0x17C == 0x0F, and returns task pointer field +0x140. Not established: point layout/lifetime, full task hierarchy and safe invocation outside the native lock. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckExistPatrolPoint::Evaluate resolves to 0x263F570 (vtable 0x5E8FDB8, AI condition enum 0x2BC) with unchanged Evaluate signature. On 1.0.0.4014, AICondition_CheckExistPatrolPoint::Evaluate resolves to 0x263F640 (jmp body 0xCCEC630, vtable 0x5E8FDB8, AI condition enum 0x2BC) with unchanged contract.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -12050,6 +12166,29 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "45 33 E4 41 8B EC 41 BD BC 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_in_func 48 89 18 48 8D 0D ?? ?? ?? ?? 48 89 08",
+            "add 3",
+            "rip 3 7",
+            "ptr 0x8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: AICondition_CheckExistPatrolPoint::Evaluate via handler slot 13 enum 0x2BC -> find_in_func vtable store -> slot 1 (+0x8); one match on 1.0.0.3999 (0x263F570) and 1.0.0.4014 (0x263F640)"
+        },
+        {
+          "pattern": "45 33 E4 41 8B EC 41 BD BC 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+          "ops": [
+            "add 0x95",
+            "expect 48 8D 0D ?? ?? ?? ?? 48 89 08",
+            "rip 3 7",
+            "ptr 0x8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: AICondition_CheckExistPatrolPoint::Evaluate via handler slot 13 enum 0x2BC -> vtable store -> slot 1 (+0x8) (pre-0.8 direct fallback); one match on 1.0.0.3999 (0x263F570) and 1.0.0.4014 (0x263F640)"
         }
       ],
       "game_code": {
@@ -12178,7 +12317,7 @@
       "name": "AICondition_CheckSpawnStyle::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX supplies expected style byte +8. This body uses [RDX+8] directly, then owner components +0x68 -> status(+0x20), rather than the other predicates’ [RDX+0x68] chain. It compares status byte +0x2F0 with the expected byte and returns inequality in AL. No lock is acquired here. Not established: complete RDX object type, style enum and caller-held synchronization. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckSpawnStyle::Evaluate resolves to 0x263AC60 (vtable 0x5E8F6C8, AI condition enum 0x269) with unchanged Evaluate signature.",
+      "description": "RCX supplies expected style byte +8. This body uses [RDX+8] directly, then owner components +0x68 -> status(+0x20), rather than the other predicates’ [RDX+0x68] chain. It compares status byte +0x2F0 with the expected byte and returns inequality in AL. No lock is acquired here. Not established: complete RDX object type, style enum and caller-held synchronization. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckSpawnStyle::Evaluate resolves to 0x263AC60 (vtable 0x5E8F6C8, AI condition enum 0x269) with unchanged Evaluate signature. On 1.0.0.4014, AICondition_CheckSpawnStyle::Evaluate resolves to 0x263AD30 (jmp body 0xCCA2040, vtable 0x5E8F6C8, AI condition enum 0x269) with unchanged contract.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -12198,6 +12337,29 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "45 33 E4 41 8B EC 41 BD 69 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_in_func 48 89 18 48 8D 0D ?? ?? ?? ?? 48 89 08",
+            "add 3",
+            "rip 3 7",
+            "ptr 0x8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: AICondition_CheckSpawnStyle::Evaluate via handler slot 13 enum 0x269 -> find_in_func vtable store -> slot 1 (+0x8); one match on 1.0.0.3999 (0x263AC60) and 1.0.0.4014 (0x263AD30)"
+        },
+        {
+          "pattern": "45 33 E4 41 8B EC 41 BD 69 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+          "ops": [
+            "add 0x95",
+            "expect 48 8D 0D ?? ?? ?? ?? 48 89 08",
+            "rip 3 7",
+            "ptr 0x8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: AICondition_CheckSpawnStyle::Evaluate via handler slot 13 enum 0x269 -> vtable store -> slot 1 (+0x8) (pre-0.8 direct fallback); one match on 1.0.0.3999 (0x263AC60) and 1.0.0.4014 (0x263AD30)"
         }
       ],
       "game_code": {
@@ -12321,7 +12483,7 @@
       "name": "AICondition_InAggroList::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX supplies actor selector byte +8; RDX supplies [RDX+0x68]; R8 supplies lookup context. It resolves the selected actor and a related actor scope. It checks the related key in the execution owner’s aggro buckets, then checks the original selected key when the first lookup misses and the keys differ. AL=0 means membership was found; AL=1 means absent or unavailable. Both scopes are released. Not established: exact relationship represented by helper 0x19943A0, thread and pointer lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_InAggroList::Evaluate resolves to 0x2635710 (vtable 0x5E90DD8, AI condition enum 0x1F2) with unchanged Evaluate signature.",
+      "description": "RCX supplies actor selector byte +8; RDX supplies [RDX+0x68]; R8 supplies lookup context. It resolves the selected actor and a related actor scope. It checks the related key in the execution owner’s aggro buckets, then checks the original selected key when the first lookup misses and the keys differ. AL=0 means membership was found; AL=1 means absent or unavailable. Both scopes are released. Not established: exact relationship represented by helper 0x19943A0, thread and pointer lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_InAggroList::Evaluate resolves to 0x2635710 (vtable 0x5E90DD8, AI condition enum 0x1F2) with unchanged Evaluate signature. On 1.0.0.4014, AICondition_InAggroList::Evaluate resolves to 0x26357E0 (jmp body 0xCBF3540, vtable 0x5E90DD8, AI condition enum 0x1F2) with unchanged contract.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -12341,6 +12503,29 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "45 33 E4 41 8B EC 41 BD F2 01 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_in_func 48 89 18 48 8D 0D ?? ?? ?? ?? 48 89 08",
+            "add 3",
+            "rip 3 7",
+            "ptr 0x8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: AICondition_InAggroList::Evaluate via handler slot 13 enum 0x1F2 -> find_in_func vtable store -> slot 1 (+0x8); one match on 1.0.0.3999 (0x2635710) and 1.0.0.4014 (0x26357E0)"
+        },
+        {
+          "pattern": "45 33 E4 41 8B EC 41 BD F2 01 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+          "ops": [
+            "add 0x95",
+            "expect 48 8D 0D ?? ?? ?? ?? 48 89 08",
+            "rip 3 7",
+            "ptr 0x8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: AICondition_InAggroList::Evaluate via handler slot 13 enum 0x1F2 -> vtable store -> slot 1 (+0x8) (pre-0.8 direct fallback); one match on 1.0.0.3999 (0x2635710) and 1.0.0.4014 (0x26357E0)"
         }
       ],
       "game_code": {
@@ -13502,7 +13687,7 @@
       "name": "ConditionData_MiniGameRound::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the condition; RDX is the context; R8B is a fallback result returned unchanged in the server-realm TLS branch. On the other branch, resolves the actor scope from context+0x828 and calls its contents-misc round getter. Compares the u32 result with condition+0x1C using selector byte +0x18: ==, !=, unsigned ≤, ≥, <, >. Returns 0 for passing, 1 for failing, 2 for invalid scope/selector. Not established: who supplies the fallback result, counter reset/persistence policy, thread and context lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. Evaluate moved to 0x25CE110 on 1.0.0.3840; same vtable slot and contract; byte guard updated for a changed prologue. On 1.0.0.3999, ConditionData_MiniGameRound::Evaluate resolves to 0x25EAA50 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup.",
+      "description": "RCX is the condition; RDX is the context; R8B is a fallback result returned unchanged in the server-realm TLS branch. On the other branch, resolves the actor scope from context+0x828 and calls its contents-misc round getter. Compares the u32 result with condition+0x1C using selector byte +0x18: ==, !=, unsigned ≤, ≥, <, >. Returns 0 for passing, 1 for failing, 2 for invalid scope/selector. Not established: who supplies the fallback result, counter reset/persistence policy, thread and context lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. Evaluate moved to 0x25CE110 on 1.0.0.3840; same vtable slot and contract; byte guard updated for a changed prologue. On 1.0.0.3999, ConditionData_MiniGameRound::Evaluate resolves to 0x25EAA50 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup. On 1.0.0.4014, ConditionData_MiniGameRound::Evaluate resolves to 0x25EAB20 with unchanged contract (virtual call +0x1D8 and slot 20 description match 1.0.0.3999).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -13524,6 +13709,19 @@
             "expect 48 89 5C 24 08 57 48 83 EC 40 4C 8B D2 48 8B D9 B9 EB 01"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "wstr [미니게임 승리 횟수 체크] MiniGameRound()==[체크 횟수]",
+          "ops": [
+            "find_ptr",
+            "ptr 8",
+            "expect 48 89 5C 24 ?? 57 48 83 EC 40"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: slot 20 UTF-16LE description getter -> find_ptr -> vtable slot 21 (+0xA8) of ConditionData_MiniGameRound; one match on 1.0.0.3999 (0x25EAA50) and 1.0.0.4014 (0x25EAB20)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 57 48 83 EC 40 4C 8B D2 48 8B D9 B9 ?? ?? ?? ?? 65 48 8B 04 25 58 00 00 00 4C 8B 08 42 80 3C 09 00 74 ?? 41 0F B6 C0 48 8B 5C 24 ?? 48 83 C4 40 5F C3 48 8D 54 24 ?? 49 8B 8A 28 08 00 00 E8 ?? ?? ?? ?? 90 80 7C 24 ?? 00 0F 84 ?? ?? ?? ?? 0F B6 7B 18 48 8B 44 24 ?? 48 8B 48 68 48 8B 89 68 01 00 00 48 8B 01 FF 90 D8 01 00 00 8B D0 40 80 FF 05 77",
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ConditionData_MiniGameRound::Evaluate body with jump-table RVA wildcarded and virtual call +0x1D8 pinned (pre-0.9 fallback); one match on 1.0.0.3999 (0x25EAA50) and 1.0.0.4014 (0x25EAB20)"
         }
       ],
       "game_code": {
@@ -13541,7 +13739,7 @@
       "name": "ConditionData_MiniGameWin::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX=condition, RDX=context, R8B=fallback result. On the server-realm TLS path, returns the incoming R8B unchanged. Otherwise resolves the context actor to a client scope, obtains component [[actor+0x68]+0x168], and compares its returned u32 win value against condition+0x1C. Selector byte +0x18 uses unsigned ==, !=, <=, >=, <, >. AL=0/1 denotes pass/fail; unavailable scope or invalid selector returns 2. Not established: reset/persistence policy of the underlying count, caller's fallback choice, thread and safe standalone invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. Evaluate moved to 0x25CDF90 on 1.0.0.3840; same vtable slot and contract; byte guard updated for a changed prologue. On 1.0.0.3999, ConditionData_MiniGameWin::Evaluate resolves to 0x25EA8D0 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup.",
+      "description": "RCX=condition, RDX=context, R8B=fallback result. On the server-realm TLS path, returns the incoming R8B unchanged. Otherwise resolves the context actor to a client scope, obtains component [[actor+0x68]+0x168], and compares its returned u32 win value against condition+0x1C. Selector byte +0x18 uses unsigned ==, !=, <=, >=, <, >. AL=0/1 denotes pass/fail; unavailable scope or invalid selector returns 2. Not established: reset/persistence policy of the underlying count, caller's fallback choice, thread and safe standalone invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. Evaluate moved to 0x25CDF90 on 1.0.0.3840; same vtable slot and contract; byte guard updated for a changed prologue. On 1.0.0.3999, ConditionData_MiniGameWin::Evaluate resolves to 0x25EA8D0 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup. On 1.0.0.4014, ConditionData_MiniGameWin::Evaluate resolves to 0x25EA9A0 with unchanged contract (virtual call +0x1D0 and slot 20 description match 1.0.0.3999).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -13563,6 +13761,19 @@
             "expect 48 89 5C 24 08 57 48 83 EC 40 4C 8B D2 48 8B D9 B9 EB 01"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "wstr [미니게임 승리 횟수 체크] MiniGameWin()==[체크 횟수]",
+          "ops": [
+            "find_ptr",
+            "ptr 8",
+            "expect 48 89 5C 24 ?? 57 48 83 EC 40"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: slot 20 UTF-16LE description getter -> find_ptr -> vtable slot 21 (+0xA8) of ConditionData_MiniGameWin; one match on 1.0.0.3999 (0x25EA8D0) and 1.0.0.4014 (0x25EA9A0)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 57 48 83 EC 40 4C 8B D2 48 8B D9 B9 ?? ?? ?? ?? 65 48 8B 04 25 58 00 00 00 4C 8B 08 42 80 3C 09 00 74 ?? 41 0F B6 C0 48 8B 5C 24 ?? 48 83 C4 40 5F C3 48 8D 54 24 ?? 49 8B 8A 28 08 00 00 E8 ?? ?? ?? ?? 90 80 7C 24 ?? 00 0F 84 ?? ?? ?? ?? 0F B6 7B 18 48 8B 44 24 ?? 48 8B 48 68 48 8B 89 68 01 00 00 48 8B 01 FF 90 D0 01 00 00 8B D0 40 80 FF 05 77",
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ConditionData_MiniGameWin::Evaluate body with jump-table RVA wildcarded and virtual call +0x1D0 pinned (pre-0.9 fallback); one match on 1.0.0.3999 (0x25EA8D0) and 1.0.0.4014 (0x25EA9A0)"
         }
       ],
       "game_code": {
@@ -13580,7 +13791,7 @@
       "name": "ConditionData_MiniGameWinningStreak::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX=condition, RDX=context, R8B=fallback result. Server-realm path returns R8B. Client path compares the minigame component's u32 streak value with condition+0x1C, using selector byte +0x18: unsigned ==, !=, <=, >=, <, >. Returns AL=0/1 for pass/fail and 2 for unresolved scope or invalid selector. Not established: which losses or exits reset the streak, persistence, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, ConditionData_MiniGameWinningStreak::Evaluate resolves to 0x25EABD0 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup.",
+      "description": "RCX=condition, RDX=context, R8B=fallback result. Server-realm path returns R8B. Client path compares the minigame component's u32 streak value with condition+0x1C, using selector byte +0x18: unsigned ==, !=, <=, >=, <, >. Returns AL=0/1 for pass/fail and 2 for unresolved scope or invalid selector. Not established: which losses or exits reset the streak, persistence, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, ConditionData_MiniGameWinningStreak::Evaluate resolves to 0x25EABD0 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup. On 1.0.0.4014, ConditionData_MiniGameWinningStreak::Evaluate resolves to 0x25EACA0 with unchanged contract (virtual call +0x1E0 and slot 20 description match 1.0.0.3999).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -13602,6 +13813,19 @@
             "expect 48 89 5C 24 08 57 48 83 EC 40 4C 8B D2 48 8B D9 B9 EB 01"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "wstr [미니게임 승리 횟수 체크] MiniGameWinningStreak()==[체크 횟수]",
+          "ops": [
+            "find_ptr",
+            "ptr 8",
+            "expect 48 89 5C 24 ?? 57 48 83 EC 40"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: slot 20 UTF-16LE description getter -> find_ptr -> vtable slot 21 (+0xA8) of ConditionData_MiniGameWinningStreak; one match on 1.0.0.3999 (0x25EABD0) and 1.0.0.4014 (0x25EACA0)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 57 48 83 EC 40 4C 8B D2 48 8B D9 B9 ?? ?? ?? ?? 65 48 8B 04 25 58 00 00 00 4C 8B 08 42 80 3C 09 00 74 ?? 41 0F B6 C0 48 8B 5C 24 ?? 48 83 C4 40 5F C3 48 8D 54 24 ?? 49 8B 8A 28 08 00 00 E8 ?? ?? ?? ?? 90 80 7C 24 ?? 00 0F 84 ?? ?? ?? ?? 0F B6 7B 18 48 8B 44 24 ?? 48 8B 48 68 48 8B 89 68 01 00 00 48 8B 01 FF 90 E0 01 00 00 8B D0 40 80 FF 05 77",
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ConditionData_MiniGameWinningStreak::Evaluate body with jump-table RVA wildcarded and virtual call +0x1E0 pinned (pre-0.9 fallback); one match on 1.0.0.3999 (0x25EABD0) and 1.0.0.4014 (0x25EACA0)"
         }
       ],
       "game_code": {
@@ -15240,7 +15464,7 @@
       "name": "ConditionData_AITaskSetComplete::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. Reads no condition fields. Requires context +0x08 == 1 and actor type byte at [actor+0x88]+1 in {1,3,4,5,6,8,9}, else AL=2. Takes a read scope on the AI component from [actor+0x68]+0xB0 and gets a task-set record. AL=0 when it exists, its +0x36 byte is set, [[record+0x10]+0x30] equals [[context+0x830]+0x30], and record +0x38 is nonzero. AL=1 on the other task-record paths. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999, ConditionData_AITaskSetComplete::Evaluate resolves to 0x25B5AA0 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup.",
+      "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. Reads no condition fields. Requires context +0x08 == 1 and actor type byte at [actor+0x88]+1 in {1,3,4,5,6,8,9}, else AL=2. Takes a read scope on the AI component from [actor+0x68]+0xB0 and gets a task-set record. AL=0 when it exists, its +0x36 byte is set, [[record+0x10]+0x30] equals [[context+0x830]+0x30], and record +0x38 is nonzero. AL=1 on the other task-record paths. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999, ConditionData_AITaskSetComplete::Evaluate resolves to 0x25B5AA0 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup. On 1.0.0.4014, ConditionData_AITaskSetComplete::Evaluate resolves to 0x25B5B70 (jmp body 0xCA5B570) with unchanged contract.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -15280,6 +15504,30 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "wstr [대상 캐릭터가 AITaskSet을 완료했는지 체크] AITaskSetComplete()",
+          "ops": [
+            "find_ptr",
+            "ptr 8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: slot 20 UTF-16LE description getter -> find_ptr -> vtable slot 21 (+0xA8) of ConditionData_AITaskSetComplete; one match on 1.0.0.3999 (0x25B5AA0) and 1.0.0.4014 (0x25B5B70)"
+        },
+        {
+          "pattern": "str [ConditionData]: Condition이 비어있습니다.",
+          "ops": [
+            "func_start",
+            "find_in_func BA B1 00 00 00 48 8B C8 E8",
+            "add 0x8",
+            "rip 1 5",
+            "rip 1 5",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 89 C8 C3",
+            "rip 3 7",
+            "ptr 0xa8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ConditionData factory case -> ctor find_in_func derived vtable store -> slot 21 (+0xA8) of ConditionData_AITaskSetComplete (survives protector constant folding in ctor)"
         }
       ],
       "game_code": {
@@ -17534,7 +17782,7 @@
       "name": "ConditionData_InteractableSpeaker::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. Reads no condition fields. TLS +0x1EB nonzero returns incoming R8B unchanged. Otherwise accepts A kinds 1, 3–6, 8–9 and returns 2 for other kinds. Returns 0 for nonzero actor-component predicate and 1 for zero. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999, ConditionData_InteractableSpeaker::Evaluate resolves to 0x25E0D30 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup.",
+      "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. Reads no condition fields. TLS +0x1EB nonzero returns incoming R8B unchanged. Otherwise accepts A kinds 1, 3–6, 8–9 and returns 2 for other kinds. Returns 0 for nonzero actor-component predicate and 1 for zero. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999, ConditionData_InteractableSpeaker::Evaluate resolves to 0x25E0D30 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup. On 1.0.0.4014, ConditionData_InteractableSpeaker::Evaluate resolves to 0x25E0E00 with unchanged contract (virtual call +0x300 and slot 20 description match 1.0.0.3999).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -17548,6 +17796,19 @@
             "expect 48 83 EC ?? 65 48 8B 04 25 ?? ?? ?? ?? 41 B9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "wstr [대상이 인터렉션 가능 상태의 Dialog Speaker인지 체크] InteractableSpeaker()",
+          "ops": [
+            "find_ptr",
+            "ptr 8",
+            "expect 48 83 EC 28 65 48 8B 04 25 58 00 00 00"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: slot 20 UTF-16LE description getter -> find_ptr -> vtable slot 21 (+0xA8) of ConditionData_InteractableSpeaker; one match on 1.0.0.3999 (0x25E0D30) and 1.0.0.4014 (0x25E0E00)"
+        },
+        {
+          "pattern": "48 83 EC 28 65 48 8B 04 25 58 00 00 00 41 B9 ?? ?? ?? ?? 48 8B 08 41 80 3C 09 00 74 ?? 41 0F B6 C0 48 83 C4 28 C3 4C 8B 82 28 08 00 00 49 8B 80 88 00 00 00 0F B6 50 01 8D 42 FD 83 F8 06 77 ?? 4C 8D 0D ?? ?? ?? ?? 48 98 41 8B 8C 81 ?? ?? ?? ?? 49 03 C9 FF E1 80 FA 01 74 07 B0 02 48 83 C4 28 C3 49 8B 40 68 48 8B 48 58 48 8B 01 FF 90 00 03 00 00 84 C0 0F 94 C0",
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ConditionData_InteractableSpeaker::Evaluate body with jump-table RVA wildcarded and virtual call +0x300 pinned (pre-0.9 fallback); one match on 1.0.0.3999 (0x25E0D30) and 1.0.0.4014 (0x25E0E00)"
         }
       ],
       "game_code": {
@@ -17565,7 +17826,7 @@
       "name": "ConditionData_CheckFlip::Evaluate",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. The TLS flag at +0x1EB selects an early passthrough of R8B. In the normal path, reads u8 [condition+0x18] and samples orientation of the ctx+0x828 actor via +0x68 -> +0x1A0. A zero condition byte first resolves a reference transform and returns 2 on a nonzero query status. A nonzero condition byte uses the default up vector. Reads the transform's +0xA4/+0xC8/+0xDC/+0xFC fields under lock, computes a rotated up vector and compares its absolute angle to the reference. For ordered values returns 0 above the threshold and 1 at or below it. The captured degree threshold is 25, converted to radians. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999, ConditionData_CheckFlip::Evaluate resolves to 0x25E0E80 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup.",
+      "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. The TLS flag at +0x1EB selects an early passthrough of R8B. In the normal path, reads u8 [condition+0x18] and samples orientation of the ctx+0x828 actor via +0x68 -> +0x1A0. A zero condition byte first resolves a reference transform and returns 2 on a nonzero query status. A nonzero condition byte uses the default up vector. Reads the transform's +0xA4/+0xC8/+0xDC/+0xFC fields under lock, computes a rotated up vector and compares its absolute angle to the reference. For ordered values returns 0 above the threshold and 1 at or below it. The captured degree threshold is 25, converted to radians. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999, ConditionData_CheckFlip::Evaluate resolves to 0x25E0E80 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup. On 1.0.0.4014, ConditionData_CheckFlip::Evaluate resolves to 0x25E0F50 (jmp body 0xCAD5A70) with unchanged contract.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -17605,6 +17866,30 @@
             "expect E9"
           ],
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+        },
+        {
+          "pattern": "wstr [대상이 기울거나 뒤집어졌는지 확인] CheckFlip()",
+          "ops": [
+            "find_ptr",
+            "ptr 8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: slot 20 UTF-16LE description getter -> find_ptr -> vtable slot 21 (+0xA8) of ConditionData_CheckFlip; one match on 1.0.0.3999 (0x25E0E80) and 1.0.0.4014 (0x25E0F50)"
+        },
+        {
+          "pattern": "str [ConditionData]: Condition이 비어있습니다.",
+          "ops": [
+            "func_start",
+            "find_in_func BA 5B 01 00 00 48 8B C8 E8",
+            "add 0x8",
+            "rip 1 5",
+            "rip 1 5",
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 C6 41 18 00",
+            "rip 3 7",
+            "ptr 0xa8",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ConditionData factory case -> ctor find_in_func derived vtable store -> slot 21 (+0xA8) of ConditionData_CheckFlip (survives protector constant folding in ctor)"
         }
       ],
       "game_code": {

@@ -288,19 +288,19 @@
    "steam_build_id": "27311695",
    "pe_timestamp": "0x6B1B65C1",
    "ids": {
-    "found": 5108,
+    "found": 5130,
     "total": 5130,
     "gone": 197,
     "held": 1,
-    "lost": 22,
+    "lost": 0,
     "lost_why": {
      "held": 0,
-     "quarantined": 22,
+     "quarantined": 0,
      "changed_meaning": 0,
      "removed": 0,
      "not_found": 0
     },
-    "adapted": 9
+    "adapted": 10
    }
   }
  ],
@@ -596,20 +596,18 @@
      ]
     },
     "1.0.0.4014": {
-     "status": "broken",
-     "off": [
-      {
-       "feature": "Fast startup, save and travel loading",
-       "missing": [
-        "SaveGame::LoadSlot"
-       ]
-      }
-     ],
+     "status": "ok",
+     "off": [],
      "adapted": [
       {
        "id": "LoadingManager::QueueRequest",
        "target": "LoadingManager::QueueRequestOut",
        "kind": "insert_arg"
+      },
+      {
+       "id": "SaveGame::LoadSlot_QueueCall",
+       "target": "SaveGame::LoadSlot_QueueRequestOutCall",
+       "kind": "return_address_map"
       }
      ]
     }
@@ -2917,15 +2915,8 @@
      "off": []
     },
     "1.0.0.4014": {
-     "status": "partly",
-     "off": [
-      {
-       "feature": "Ragdoll motors, collisions and Havok powers",
-       "missing": [
-        "ClientTransformSyncActorComponent::RequestFall"
-       ]
-      }
-     ]
+     "status": "ok",
+     "off": []
     }
    }
   },

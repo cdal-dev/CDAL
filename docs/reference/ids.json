@@ -89,7 +89,7 @@
    "build": "1.0.0.4014",
    "pe_timestamp": "0x6B1B65C1",
    "size_of_image": "0x1349D000",
-   "values": 5099
+   "values": 5120
   }
  ],
  "ids": [
@@ -4013,7 +4013,7 @@
    "kind": "function",
    "area": "startup",
    "retired": false,
-   "description": "Loads a save slot. u32* fn(void* sender, u32* result, const u64* key, u32 argument). On 1.0.0.2976 this address is a 5-byte jmp to the body; hook it here so every caller is covered. SaveGame::LoadSlot moved to 0xA39750 on 1.0.0.3999.",
+   "description": "Loads a save slot. u32* fn(void* sender, u32* result, const u64* key, u32 argument). On 1.0.0.2976 this address is a 5-byte jmp to the body; hook it here so every caller is covered. SaveGame::LoadSlot moved to 0xA39750 on 1.0.0.3999. On 1.0.0.4014, 0xA39750 remains the five-byte E9 JMP thunk to the SaveGame::LoadSlot body (0x93E1840) with the same four logical arguments and RDX return value. As on 1.0.0.3999, MSVC Win64 LTCG reuses entry RSP+0x28 ([rbp+0x100]) as a scratch u32* result_out slot for LoadingManager::QueueRequestOut without reading an incoming value; native callers reserve at least 0x30 bytes of outgoing stack space, and hooks calling the original must pass a fifth dummy stack argument (declared as reserved_scratch in prototype, PF-039; handled by bsx/src/after_events.cpp).",
    "prototype": {
     "calling_convention": "win64",
     "return_type": "ptr",
@@ -4033,16 +4033,22 @@
      {
       "name": "argument",
       "type": "u32"
+     },
+     {
+      "name": "reserved_scratch",
+      "type": "u64"
      }
     ],
-    "stack_argument_count": 0,
+    "stack_argument_count": 1,
     "return_register": "RAX",
     "checked_builds": [
      "1.0.0.2976",
      "1.0.0.3392",
      "1.0.0.3424",
      "1.0.0.3446",
-     "1.0.0.3460"
+     "1.0.0.3460",
+     "1.0.0.3999",
+     "1.0.0.4014"
     ]
    },
    "credit": {
@@ -4145,10 +4151,10 @@
      "value": "0xA39750",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0xA39750",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -4371,10 +4377,16 @@
       "checked": false
      }
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x0",
+     "status": "adapted",
+     "adapter": {
+      "target_id": 6323,
+      "target_name": "SaveGame::LoadSlot_QueueRequestOutCall",
+      "kind": "return_address_map",
+      "checked": false
+     }
+    }
    }
   },
   {
@@ -29316,7 +29328,7 @@
    "kind": "function",
    "area": "stats_mapping",
    "retired": false,
-   "description": "Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. void fn(StatEntry* RCX, u64 gameTime RDX). Two arguments, no stack arguments. Resolves to the published JMP thunk; body updates +0x40 using definition blockRegenOnMinStatTick (+0x20 on 2976, +0x48 later), current/floor/rate and native time arithmetic. For nonnegative rate it can clear the deadline; active floor delay can leave it unchanged. No owner scope, notifications or lifetime checks: internal primitive, not a standalone regen setter. See docs/research/STAT_SYSTEM.md. 1.0.0.3840: published JMP thunk at 0x19E7CE0 to the same refresh function (0xB5173B0); definition lookup is now through globals and the blockRegenOnMinStatTick field is read at +0x40 of the definition.",
+   "description": "Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. void fn(StatEntry* RCX, u64 gameTime RDX). Two arguments, no stack arguments. Resolves to the published JMP thunk; body updates +0x40 using definition blockRegenOnMinStatTick (+0x20 on 2976, +0x48 later), current/floor/rate and native time arithmetic. For nonnegative rate it can clear the deadline; active floor delay can leave it unchanged. No owner scope, notifications or lifetime checks: internal primitive, not a standalone regen setter. See docs/research/STAT_SYSTEM.md. 1.0.0.3840: published JMP thunk at 0x19E7CE0 to the same refresh function (0xB5173B0); definition lookup is now through globals and the blockRegenOnMinStatTick field is read at +0x40 of the definition. On 1.0.0.4014, published JMP thunk is 0x1A13CD0 (body 0xB21B5F0) with unchanged contract; tightened sig[1] to check the preceding CC alignment byte so it no longer false-matches protector padding at 0x1A13CF9.",
    "prototype": {
     "calling_convention": "win64",
     "return_type": "void",
@@ -29363,8 +29375,9 @@
     {
      "pattern": "C4 E1 FB 2A 05 ?? ?? ?? ?? C5 FB 5E CB C5 EB 5E D1 C5 EB 59 DB C4 61 FB 2C DB",
      "ops": [
-      "add -0x1B1",
-      "expect E9"
+      "add -0x1B2",
+      "expect CC E9",
+      "add 1"
      ]
     }
    ],
@@ -29425,10 +29438,10 @@
      "value": "0x1A13C00",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x1A13CD0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -109193,7 +109206,7 @@
    "kind": "vtable",
    "area": "system_depth",
    "retired": false,
-   "description": "Offline research map from the follow-up review of 1.0.0.3479; addresses in this text are 3479 RVAs. RTTI table 59118A0 identifies ClientSelfQuestActorComponent installed at component index 27/offset 138 on the selected client path. Its manager factory and independent consumers establish this narrow identity, not all component variants. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.3999 at 0x5B75C10 (RTTI stripped on 1.0.0.3999; anchored on ClientSelfQuestActorComponent deleting destructor).",
+   "description": "Offline research map from the follow-up review of 1.0.0.3479; addresses in this text are 3479 RVAs. RTTI table 59118A0 identifies ClientSelfQuestActorComponent installed at component index 27/offset 138 on the selected client path. Its manager factory and independent consumers establish this narrow identity, not all component variants. Address-only: no prototype, owner, lifetime, calling thread or safe use is established. The signature was written by cdal pack sign on 3479; the ID has values on 2976, 3392, 3424, 3446, 3460, 3462, 3479, 3527, 3576. No in-game validation. On 1.0.0.3999 at 0x5B75C10 (RTTI stripped on 1.0.0.3999; anchored on ClientSelfQuestActorComponent deleting destructor). On 1.0.0.4014, remains at 0x5B75C10, verified by deleting destructor 0x8CE6370 and unique reverse pointer lookup from slot +0x140 CreateManager (ID 2014, 0x6FBA90).",
    "credit": {
     "found_by": "cdal"
    },
@@ -109218,6 +109231,13 @@
     {
      "pattern": "rtti .?AVClientSelfQuestActorComponent@pa@@",
      "ops": []
+    },
+    {
+     "pattern": "48 89 5C 24 08 57 48 83 EC 20 48 8B F9 E8 ?? ?? ?? ?? B9 0E 02 00 00 65 48 8B 04 25 58 00 00 00 48 8B 10 80 3C 11 00 BA 10 00 00 00 B9 20 03 00 00 74 ?? E8 ?? ?? ?? ?? EB ?? E8 ?? ?? ?? ?? 48 8B D8 48 85 C0 75 ?? E8 ?? ?? ?? ?? 45 33 C9 45 33 C0 BA 01 00 00 00 B9 02 00 00 A0 FF 15 ?? ?? ?? ?? 48 89 5C 24 38 48 85 DB 74 ?? 4C 8B 47 08 49 8B 50 08",
+     "ops": [
+      "find_ptr",
+      "add -0x140"
+     ]
     }
    ],
    "builds": {
@@ -109277,10 +109297,10 @@
      "value": "0x5B75C10",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x5B75C10",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -221922,7 +221942,7 @@
    "kind": "data",
    "area": "save_mapping",
    "retired": false,
-   "description": "Address of a signed 32-bit counter (no dereference) used by TrocTrGamePlaySaveDataRepeatTimer::Dispatch (ID 3511): while it is above 0 the handler only counts it down; around its sweep the handler sets it to 10 and then back to 0. Same use on 1.0.0.3576 and 1.0.0.3663. That it measures seconds, and how it is shared between threads, are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+   "description": "Address of a signed 32-bit counter (no dereference) used by TrocTrGamePlaySaveDataRepeatTimer::Dispatch (ID 3511): while it is above 0 the handler only counts it down; around its sweep the handler sets it to 10 and then back to 0. Same use on 1.0.0.3576 and 1.0.0.3663. That it measures seconds, and how it is shared between threads, are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.4014, remains at 0x70E8628 with all four accesses inside TrocTrGamePlaySaveDataRepeatTimer::Dispatch body 0xE106730 (3511 thunk 0x30AD970).",
    "credit": {
     "found_by": "cdal"
    },
@@ -221961,6 +221981,17 @@
       "add 6",
       "rip 2 6"
      ]
+    },
+    {
+     "pattern": "49 8B 5B 20 49 8B 6B 28 49 8B E3 41 5E 5F 5E C3 CC E9",
+     "ops": [
+      "add 0x11",
+      "expect E9 ?? ?? ?? ??",
+      "rip 1 5",
+      "add 0x6",
+      "expect 8B 05 ?? ?? ?? ??",
+      "rip 2 6"
+     ]
     }
    ],
    "builds": {
@@ -221996,10 +222027,10 @@
      "value": "0x70E8628",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x70E8628",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -225116,7 +225147,7 @@
    "kind": "function",
    "area": "condition_logic",
    "retired": false,
-   "description": "`CheckExistDropItem()`, the game's description \"[기믹에 드랍 가능한 아이템이 있는지 체크]\" (checks whether the gimmick has an item it can drop). Slot 21 (+0xA8) of RTTI-identified pa::ConditionData_CheckExistDropItem. RDX is the evaluation context (no condition field is read); the actor is the pointer at RDX+0x828 and is not null-checked. It returns AL 2 unless the actor is a gimmick (kind byte [actor+0x88]+1 = 7). It returns AL 0 only when both the drop test of the gimmick component at [actor+0x68]+0x30 and a second test on the actor pass, else 1. What every drop counter they read means, and that a drop request then succeeds, are not established. Same on 1.0.0.3576 and 1.0.0.3663. The calling thread and context lifetime are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, ConditionData_CheckExistDropItem::Evaluate resolves to 0x25C38A0 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup.",
+   "description": "`CheckExistDropItem()`, the game's description \"[기믹에 드랍 가능한 아이템이 있는지 체크]\" (checks whether the gimmick has an item it can drop). Slot 21 (+0xA8) of RTTI-identified pa::ConditionData_CheckExistDropItem. RDX is the evaluation context (no condition field is read); the actor is the pointer at RDX+0x828 and is not null-checked. It returns AL 2 unless the actor is a gimmick (kind byte [actor+0x88]+1 = 7). It returns AL 0 only when both the drop test of the gimmick component at [actor+0x68]+0x30 and a second test on the actor pass, else 1. What every drop counter they read means, and that a drop request then succeeds, are not established. Same on 1.0.0.3576 and 1.0.0.3663. The calling thread and context lifetime are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, ConditionData_CheckExistDropItem::Evaluate resolves to 0x25C38A0 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup. On 1.0.0.4014, ConditionData_CheckExistDropItem::Evaluate resolves to 0x25C3970 (jmp body 0xCA9A310) with unchanged contract.",
    "credit": {
     "found_by": "cdal"
    },
@@ -225164,6 +225195,28 @@
       "ptr 0xA8",
       "expect E9"
      ]
+    },
+    {
+     "pattern": "wstr [기믹에 드랍 가능한 아이템이 있는지 체크] CheckExistDropItem()",
+     "ops": [
+      "find_ptr",
+      "ptr 8",
+      "expect E9"
+     ]
+    },
+    {
+     "pattern": "str [ConditionData]: Condition이 비어있습니다.",
+     "ops": [
+      "func_start",
+      "find_in_func BA F5 00 00 00 48 8B C8 E8",
+      "add 0x8",
+      "rip 1 5",
+      "rip 1 5",
+      "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 89 C8 C3",
+      "rip 3 7",
+      "ptr 0xa8",
+      "expect E9"
+     ]
     }
    ],
    "builds": {
@@ -225199,10 +225252,10 @@
      "value": "0x25C38A0",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x25C3970",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -230328,7 +230381,7 @@
    "kind": "function",
    "area": "condition_logic",
    "retired": false,
-   "description": "In this description A is the actor, V the vehicle component [[A+0x68]+0x48] and L its riding link [V+0x18]. RDX supplies the AI owner path. Requires nonnull V and nonzero byte V+0xEB; otherwise returns 1. Under the actor’s read lock, reads byte V+0xE8. Returns 0 when that byte, interpreted as signed, is greater than zero; otherwise 1. It tests a stored child-link count, without resolving individual child actors. Not established: whether every counted link currently resolves to a live actor, synchronization beyond the observed lock, thread or lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckExistChildVehicle::Evaluate resolves to 0x2637FE0 (vtable 0x5E91C48, AI condition enum 0x221) with unchanged Evaluate signature.",
+   "description": "In this description A is the actor, V the vehicle component [[A+0x68]+0x48] and L its riding link [V+0x18]. RDX supplies the AI owner path. Requires nonnull V and nonzero byte V+0xEB; otherwise returns 1. Under the actor’s read lock, reads byte V+0xE8. Returns 0 when that byte, interpreted as signed, is greater than zero; otherwise 1. It tests a stored child-link count, without resolving individual child actors. Not established: whether every counted link currently resolves to a live actor, synchronization beyond the observed lock, thread or lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckExistChildVehicle::Evaluate resolves to 0x2637FE0 (vtable 0x5E91C48, AI condition enum 0x221) with unchanged Evaluate signature. On 1.0.0.4014, AICondition_CheckExistChildVehicle::Evaluate resolves to 0x26380B0 (jmp body 0xCC193D0, vtable 0x5E91C48, AI condition enum 0x221) with unchanged contract.",
    "credit": {
     "found_by": "cdal"
    },
@@ -230354,6 +230407,27 @@
     {
      "pattern": "rtti .?AVAICondition_CheckExistChildVehicle@pa@@",
      "ops": [
+      "ptr 0x8",
+      "expect E9"
+     ]
+    },
+    {
+     "pattern": "45 33 E4 41 8B EC 41 BD 21 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+     "ops": [
+      "func_start",
+      "find_in_func 48 89 18 48 8D 0D ?? ?? ?? ?? 48 89 08",
+      "add 3",
+      "rip 3 7",
+      "ptr 0x8",
+      "expect E9"
+     ]
+    },
+    {
+     "pattern": "45 33 E4 41 8B EC 41 BD 21 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+     "ops": [
+      "add 0x95",
+      "expect 48 8D 0D ?? ?? ?? ?? 48 89 08",
+      "rip 3 7",
       "ptr 0x8",
       "expect E9"
      ]
@@ -230392,10 +230466,10 @@
      "value": "0x2637FE0",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x26380B0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -230781,7 +230855,7 @@
    "kind": "code",
    "area": "condition_logic",
    "retired": false,
-   "description": "Instruction cmp byte ptr [rax+0x14],r8b. RAX is the VehicleInfo row, R8B the requested seat index, RDI the condition and RBX the vehicle actor. The following signed jle rejects capacity ≤ index. The preceding check has already rejected negative signed indices. Not established: safe capacity modifications, supported seat-count range and hook execution thread. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. on 1.0.0.3840 the compare is cmp byte ptr [rdx+0x12], r8b: the VehicleInfo row is in RDX (was RAX) and the seat-count field moved from +0x14 to +0x12; jle follows as before. Hook code must read RDX and +0x12. On 1.0.0.3999, ConditionData_CheckRider::SeatLimitCheck (0xCD82AAF) keeps its byte check cmp byte ptr [rdx+0x12], r8b at +0x5F inside the VMProtected tail-jump body of ConditionData_CheckRider::Evaluate (0x25B7830 -> 0xCD82A50).",
+   "description": "Instruction cmp byte ptr [rax+0x14],r8b. RAX is the VehicleInfo row, R8B the requested seat index, RDI the condition and RBX the vehicle actor. The following signed jle rejects capacity ≤ index. The preceding check has already rejected negative signed indices. Not established: safe capacity modifications, supported seat-count range and hook execution thread. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. on 1.0.0.3840 the compare is cmp byte ptr [rdx+0x12], r8b: the VehicleInfo row is in RDX (was RAX) and the seat-count field moved from +0x14 to +0x12; jle follows as before. Hook code must read RDX and +0x12. On 1.0.0.3999, ConditionData_CheckRider::SeatLimitCheck (0xCD82AAF) keeps its byte check cmp byte ptr [rdx+0x12], r8b at +0x5F inside the VMProtected tail-jump body of ConditionData_CheckRider::Evaluate (0x25B7830 -> 0xCD82A50). On 1.0.0.4014, resolves to 0xCA6A753 (+0x63 inside Evaluate body 0xCA6A6F0 from 0x25B7900) with the same cmp byte ptr [rdx+0x12], r8b followed by jle.",
    "credit": {
     "found_by": "cdal"
    },
@@ -230840,6 +230914,27 @@
      "ops": [
       "add 46"
      ]
+    },
+    {
+     "pattern": "str [ConditionData]: Condition이 비어있습니다.",
+     "ops": [
+      "func_start",
+      "find_in_func BA BC 00 00 00 48 8B C8 E8",
+      "add 0x8",
+      "rip 1 5",
+      "add 0x30",
+      "rip 2 6",
+      "ptr 0xa8",
+      "expect E9",
+      "rip 1 5",
+      "find_in_func 44 38 42 12 7E"
+     ]
+    },
+    {
+     "pattern": "48 85 C0 48 0F 45 D0 44 0F B6 47 18 41 80 F8 FF 7E ?? 44 38 42 12 7E ??",
+     "ops": [
+      "add 0x12"
+     ]
     }
    ],
    "builds": {
@@ -230875,10 +230970,10 @@
      "value": "0xCD82AAF",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0xCA6A753",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -232206,7 +232301,7 @@
    "kind": "function",
    "area": "condition_logic",
    "retired": false,
-   "description": "RCX is the condition; the body uses RDX as its native evaluation input. It follows RDX+0x68 → dereference → +0x08 → +0x68 → +0xB0 to the tested component. Under a native read lock, it checks count u32 at component+0x340 and, when nonzero, reads the first dword through component+0x338. Returns AL=0 only when that first value has nonzero bits under mask 0x1FFFFFFF; otherwise returns 1. Not established: exact types along the input chain, meaning of the masked key bits, lifetime, thread, and safe independent invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckInStealthStage::Evaluate resolves to 0x263BAE0 (vtable 0x5E8F338, AI condition enum 0x274) with unchanged Evaluate signature.",
+   "description": "RCX is the condition; the body uses RDX as its native evaluation input. It follows RDX+0x68 → dereference → +0x08 → +0x68 → +0xB0 to the tested component. Under a native read lock, it checks count u32 at component+0x340 and, when nonzero, reads the first dword through component+0x338. Returns AL=0 only when that first value has nonzero bits under mask 0x1FFFFFFF; otherwise returns 1. Not established: exact types along the input chain, meaning of the masked key bits, lifetime, thread, and safe independent invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckInStealthStage::Evaluate resolves to 0x263BAE0 (vtable 0x5E8F338, AI condition enum 0x274) with unchanged Evaluate signature. On 1.0.0.4014, AICondition_CheckInStealthStage::Evaluate resolves to 0x263BBB0 (jmp body 0xCCAAFC0, vtable 0x5E8F338, AI condition enum 0x274) with unchanged contract.",
    "credit": {
     "found_by": "cdal"
    },
@@ -232232,6 +232327,27 @@
     {
      "pattern": "rtti .?AVAICondition_CheckInStealthStage@pa@@",
      "ops": [
+      "ptr 0x8",
+      "expect E9"
+     ]
+    },
+    {
+     "pattern": "45 33 E4 41 8B EC 41 BD 74 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+     "ops": [
+      "func_start",
+      "find_in_func 48 89 18 48 8D 0D ?? ?? ?? ?? 48 89 08",
+      "add 3",
+      "rip 3 7",
+      "ptr 0x8",
+      "expect E9"
+     ]
+    },
+    {
+     "pattern": "45 33 E4 41 8B EC 41 BD 74 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+     "ops": [
+      "add 0x95",
+      "expect 48 8D 0D ?? ?? ?? ?? 48 89 08",
+      "rip 3 7",
       "ptr 0x8",
       "expect E9"
      ]
@@ -232270,10 +232386,10 @@
      "value": "0x263BAE0",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x263BBB0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -253862,7 +253978,7 @@
    "kind": "function",
    "area": "condition_logic",
    "retired": false,
-   "description": "RCX condition has target selector +8 and desired reason byte +9; RDX/R8 have candidate 6’s shape. Invalid selected scope returns 2. Otherwise returns 0 only when the DeadFlag-or-virtual-+0x268 test holds and status virtual +0x148 returns the condition’s desired reason; returns 1 otherwise. Not established: reason enumeration, dynamic virtual implementations, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckDeadReason::Evaluate resolves to 0x26303E0 (vtable 0x5E91EB8, AI condition enum 0x18C) with unchanged Evaluate signature.",
+   "description": "RCX condition has target selector +8 and desired reason byte +9; RDX/R8 have candidate 6’s shape. Invalid selected scope returns 2. Otherwise returns 0 only when the DeadFlag-or-virtual-+0x268 test holds and status virtual +0x148 returns the condition’s desired reason; returns 1 otherwise. Not established: reason enumeration, dynamic virtual implementations, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckDeadReason::Evaluate resolves to 0x26303E0 (vtable 0x5E91EB8, AI condition enum 0x18C) with unchanged Evaluate signature. On 1.0.0.4014, AICondition_CheckDeadReason::Evaluate resolves to 0x26304B0 (jmp body 0xCBA58E0, vtable 0x5E91EB8, AI condition enum 0x18C) with unchanged contract.",
    "credit": {
     "found_by": "cdal"
    },
@@ -253889,6 +254005,27 @@
      "pattern": "rtti .?AVAICondition_CheckDeadReason@pa@@",
      "ops": [
       "ptr 8",
+      "expect E9"
+     ]
+    },
+    {
+     "pattern": "45 33 E4 41 8B EC 41 BD 8C 01 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+     "ops": [
+      "func_start",
+      "find_in_func 48 89 18 48 8D 0D ?? ?? ?? ?? 48 89 08",
+      "add 3",
+      "rip 3 7",
+      "ptr 0x8",
+      "expect E9"
+     ]
+    },
+    {
+     "pattern": "45 33 E4 41 8B EC 41 BD 8C 01 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+     "ops": [
+      "add 0x95",
+      "expect 48 8D 0D ?? ?? ?? ?? 48 89 08",
+      "rip 3 7",
+      "ptr 0x8",
       "expect E9"
      ]
     }
@@ -253926,10 +254063,10 @@
      "value": "0x26303E0",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x26304B0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -254760,7 +254897,7 @@
    "kind": "function",
    "area": "condition_logic",
    "retired": false,
-   "description": "RDX supplies execution object +0x68. Under its owner’s read lock, it obtains owner component +0xB0 and calls a nullable patrol-point getter. AL=0 when the getter returns a pointer; AL=1 when null. The getter chooses a task holder, validates its native type, requires task byte +0x17C == 0x0F, and returns task pointer field +0x140. Not established: point layout/lifetime, full task hierarchy and safe invocation outside the native lock. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckExistPatrolPoint::Evaluate resolves to 0x263F570 (vtable 0x5E8FDB8, AI condition enum 0x2BC) with unchanged Evaluate signature.",
+   "description": "RDX supplies execution object +0x68. Under its owner’s read lock, it obtains owner component +0xB0 and calls a nullable patrol-point getter. AL=0 when the getter returns a pointer; AL=1 when null. The getter chooses a task holder, validates its native type, requires task byte +0x17C == 0x0F, and returns task pointer field +0x140. Not established: point layout/lifetime, full task hierarchy and safe invocation outside the native lock. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckExistPatrolPoint::Evaluate resolves to 0x263F570 (vtable 0x5E8FDB8, AI condition enum 0x2BC) with unchanged Evaluate signature. On 1.0.0.4014, AICondition_CheckExistPatrolPoint::Evaluate resolves to 0x263F640 (jmp body 0xCCEC630, vtable 0x5E8FDB8, AI condition enum 0x2BC) with unchanged contract.",
    "credit": {
     "found_by": "cdal"
    },
@@ -254786,6 +254923,27 @@
     {
      "pattern": "rtti .?AVAICondition_CheckExistPatrolPoint@pa@@",
      "ops": [
+      "ptr 0x8",
+      "expect E9"
+     ]
+    },
+    {
+     "pattern": "45 33 E4 41 8B EC 41 BD BC 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+     "ops": [
+      "func_start",
+      "find_in_func 48 89 18 48 8D 0D ?? ?? ?? ?? 48 89 08",
+      "add 3",
+      "rip 3 7",
+      "ptr 0x8",
+      "expect E9"
+     ]
+    },
+    {
+     "pattern": "45 33 E4 41 8B EC 41 BD BC 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+     "ops": [
+      "add 0x95",
+      "expect 48 8D 0D ?? ?? ?? ?? 48 89 08",
+      "rip 3 7",
       "ptr 0x8",
       "expect E9"
      ]
@@ -254824,10 +254982,10 @@
      "value": "0x263F570",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x263F640",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -255072,7 +255230,7 @@
    "kind": "function",
    "area": "condition_logic",
    "retired": false,
-   "description": "RCX supplies expected style byte +8. This body uses [RDX+8] directly, then owner components +0x68 -> status(+0x20), rather than the other predicates’ [RDX+0x68] chain. It compares status byte +0x2F0 with the expected byte and returns inequality in AL. No lock is acquired here. Not established: complete RDX object type, style enum and caller-held synchronization. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckSpawnStyle::Evaluate resolves to 0x263AC60 (vtable 0x5E8F6C8, AI condition enum 0x269) with unchanged Evaluate signature.",
+   "description": "RCX supplies expected style byte +8. This body uses [RDX+8] directly, then owner components +0x68 -> status(+0x20), rather than the other predicates’ [RDX+0x68] chain. It compares status byte +0x2F0 with the expected byte and returns inequality in AL. No lock is acquired here. Not established: complete RDX object type, style enum and caller-held synchronization. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_CheckSpawnStyle::Evaluate resolves to 0x263AC60 (vtable 0x5E8F6C8, AI condition enum 0x269) with unchanged Evaluate signature. On 1.0.0.4014, AICondition_CheckSpawnStyle::Evaluate resolves to 0x263AD30 (jmp body 0xCCA2040, vtable 0x5E8F6C8, AI condition enum 0x269) with unchanged contract.",
    "credit": {
     "found_by": "cdal"
    },
@@ -255098,6 +255256,27 @@
     {
      "pattern": "rtti .?AVAICondition_CheckSpawnStyle@pa@@",
      "ops": [
+      "ptr 0x8",
+      "expect E9"
+     ]
+    },
+    {
+     "pattern": "45 33 E4 41 8B EC 41 BD 69 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+     "ops": [
+      "func_start",
+      "find_in_func 48 89 18 48 8D 0D ?? ?? ?? ?? 48 89 08",
+      "add 3",
+      "rip 3 7",
+      "ptr 0x8",
+      "expect E9"
+     ]
+    },
+    {
+     "pattern": "45 33 E4 41 8B EC 41 BD 69 02 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+     "ops": [
+      "add 0x95",
+      "expect 48 8D 0D ?? ?? ?? ?? 48 89 08",
+      "rip 3 7",
       "ptr 0x8",
       "expect E9"
      ]
@@ -255136,10 +255315,10 @@
      "value": "0x263AC60",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x263AD30",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -255379,7 +255558,7 @@
    "kind": "function",
    "area": "condition_logic",
    "retired": false,
-   "description": "RCX supplies actor selector byte +8; RDX supplies [RDX+0x68]; R8 supplies lookup context. It resolves the selected actor and a related actor scope. It checks the related key in the execution owner’s aggro buckets, then checks the original selected key when the first lookup misses and the keys differ. AL=0 means membership was found; AL=1 means absent or unavailable. Both scopes are released. Not established: exact relationship represented by helper 0x19943A0, thread and pointer lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_InAggroList::Evaluate resolves to 0x2635710 (vtable 0x5E90DD8, AI condition enum 0x1F2) with unchanged Evaluate signature.",
+   "description": "RCX supplies actor selector byte +8; RDX supplies [RDX+0x68]; R8 supplies lookup context. It resolves the selected actor and a related actor scope. It checks the related key in the execution owner’s aggro buckets, then checks the original selected key when the first lookup misses and the keys differ. AL=0 means membership was found; AL=1 means absent or unavailable. Both scopes are released. Not established: exact relationship represented by helper 0x19943A0, thread and pointer lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, AICondition_InAggroList::Evaluate resolves to 0x2635710 (vtable 0x5E90DD8, AI condition enum 0x1F2) with unchanged Evaluate signature. On 1.0.0.4014, AICondition_InAggroList::Evaluate resolves to 0x26357E0 (jmp body 0xCBF3540, vtable 0x5E90DD8, AI condition enum 0x1F2) with unchanged contract.",
    "credit": {
     "found_by": "cdal"
    },
@@ -255405,6 +255584,27 @@
     {
      "pattern": "rtti .?AVAICondition_InAggroList@pa@@",
      "ops": [
+      "ptr 0x8",
+      "expect E9"
+     ]
+    },
+    {
+     "pattern": "45 33 E4 41 8B EC 41 BD F2 01 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+     "ops": [
+      "func_start",
+      "find_in_func 48 89 18 48 8D 0D ?? ?? ?? ?? 48 89 08",
+      "add 3",
+      "rip 3 7",
+      "ptr 0x8",
+      "expect E9"
+     ]
+    },
+    {
+     "pattern": "45 33 E4 41 8B EC 41 BD F2 01 00 00 44 39 66 54 0F 86 ?? ?? ?? ?? 48 8D 1D ?? ?? ?? ??",
+     "ops": [
+      "add 0x95",
+      "expect 48 8D 0D ?? ?? ?? ?? 48 89 08",
+      "rip 3 7",
       "ptr 0x8",
       "expect E9"
      ]
@@ -255443,10 +255643,10 @@
      "value": "0x2635710",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x26357E0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -261634,7 +261834,7 @@
    "kind": "function",
    "area": "condition_logic",
    "retired": false,
-   "description": "RCX is the condition; RDX is the context; R8B is a fallback result returned unchanged in the server-realm TLS branch. On the other branch, resolves the actor scope from context+0x828 and calls its contents-misc round getter. Compares the u32 result with condition+0x1C using selector byte +0x18: ==, !=, unsigned ≤, ≥, <, >. Returns 0 for passing, 1 for failing, 2 for invalid scope/selector. Not established: who supplies the fallback result, counter reset/persistence policy, thread and context lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. Evaluate moved to 0x25CE110 on 1.0.0.3840; same vtable slot and contract; byte guard updated for a changed prologue. On 1.0.0.3999, ConditionData_MiniGameRound::Evaluate resolves to 0x25EAA50 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup.",
+   "description": "RCX is the condition; RDX is the context; R8B is a fallback result returned unchanged in the server-realm TLS branch. On the other branch, resolves the actor scope from context+0x828 and calls its contents-misc round getter. Compares the u32 result with condition+0x1C using selector byte +0x18: ==, !=, unsigned ≤, ≥, <, >. Returns 0 for passing, 1 for failing, 2 for invalid scope/selector. Not established: who supplies the fallback result, counter reset/persistence policy, thread and context lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. Evaluate moved to 0x25CE110 on 1.0.0.3840; same vtable slot and contract; byte guard updated for a changed prologue. On 1.0.0.3999, ConditionData_MiniGameRound::Evaluate resolves to 0x25EAA50 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup. On 1.0.0.4014, ConditionData_MiniGameRound::Evaluate resolves to 0x25EAB20 with unchanged contract (virtual call +0x1D8 and slot 20 description match 1.0.0.3999).",
    "credit": {
     "found_by": "cdal"
    },
@@ -261665,6 +261865,18 @@
       "ptr 0xA8",
       "expect 48 89 5C 24 08 57 48 83 EC 40 4C 8B D2 48 8B D9 B9 EB 01"
      ]
+    },
+    {
+     "pattern": "wstr [미니게임 승리 횟수 체크] MiniGameRound()==[체크 횟수]",
+     "ops": [
+      "find_ptr",
+      "ptr 8",
+      "expect 48 89 5C 24 ?? 57 48 83 EC 40"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 ?? 57 48 83 EC 40 4C 8B D2 48 8B D9 B9 ?? ?? ?? ?? 65 48 8B 04 25 58 00 00 00 4C 8B 08 42 80 3C 09 00 74 ?? 41 0F B6 C0 48 8B 5C 24 ?? 48 83 C4 40 5F C3 48 8D 54 24 ?? 49 8B 8A 28 08 00 00 E8 ?? ?? ?? ?? 90 80 7C 24 ?? 00 0F 84 ?? ?? ?? ?? 0F B6 7B 18 48 8B 44 24 ?? 48 8B 48 68 48 8B 89 68 01 00 00 48 8B 01 FF 90 D8 01 00 00 8B D0 40 80 FF 05 77",
+     "ops": []
     }
    ],
    "builds": {
@@ -261700,10 +261912,10 @@
      "value": "0x25EAA50",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x25EAB20",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -261714,7 +261926,7 @@
    "kind": "function",
    "area": "condition_logic",
    "retired": false,
-   "description": "RCX=condition, RDX=context, R8B=fallback result. On the server-realm TLS path, returns the incoming R8B unchanged. Otherwise resolves the context actor to a client scope, obtains component [[actor+0x68]+0x168], and compares its returned u32 win value against condition+0x1C. Selector byte +0x18 uses unsigned ==, !=, <=, >=, <, >. AL=0/1 denotes pass/fail; unavailable scope or invalid selector returns 2. Not established: reset/persistence policy of the underlying count, caller's fallback choice, thread and safe standalone invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. Evaluate moved to 0x25CDF90 on 1.0.0.3840; same vtable slot and contract; byte guard updated for a changed prologue. On 1.0.0.3999, ConditionData_MiniGameWin::Evaluate resolves to 0x25EA8D0 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup.",
+   "description": "RCX=condition, RDX=context, R8B=fallback result. On the server-realm TLS path, returns the incoming R8B unchanged. Otherwise resolves the context actor to a client scope, obtains component [[actor+0x68]+0x168], and compares its returned u32 win value against condition+0x1C. Selector byte +0x18 uses unsigned ==, !=, <=, >=, <, >. AL=0/1 denotes pass/fail; unavailable scope or invalid selector returns 2. Not established: reset/persistence policy of the underlying count, caller's fallback choice, thread and safe standalone invocation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. Evaluate moved to 0x25CDF90 on 1.0.0.3840; same vtable slot and contract; byte guard updated for a changed prologue. On 1.0.0.3999, ConditionData_MiniGameWin::Evaluate resolves to 0x25EA8D0 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup. On 1.0.0.4014, ConditionData_MiniGameWin::Evaluate resolves to 0x25EA9A0 with unchanged contract (virtual call +0x1D0 and slot 20 description match 1.0.0.3999).",
    "credit": {
     "found_by": "cdal"
    },
@@ -261745,6 +261957,18 @@
       "ptr 0xA8",
       "expect 48 89 5C 24 08 57 48 83 EC 40 4C 8B D2 48 8B D9 B9 EB 01"
      ]
+    },
+    {
+     "pattern": "wstr [미니게임 승리 횟수 체크] MiniGameWin()==[체크 횟수]",
+     "ops": [
+      "find_ptr",
+      "ptr 8",
+      "expect 48 89 5C 24 ?? 57 48 83 EC 40"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 ?? 57 48 83 EC 40 4C 8B D2 48 8B D9 B9 ?? ?? ?? ?? 65 48 8B 04 25 58 00 00 00 4C 8B 08 42 80 3C 09 00 74 ?? 41 0F B6 C0 48 8B 5C 24 ?? 48 83 C4 40 5F C3 48 8D 54 24 ?? 49 8B 8A 28 08 00 00 E8 ?? ?? ?? ?? 90 80 7C 24 ?? 00 0F 84 ?? ?? ?? ?? 0F B6 7B 18 48 8B 44 24 ?? 48 8B 48 68 48 8B 89 68 01 00 00 48 8B 01 FF 90 D0 01 00 00 8B D0 40 80 FF 05 77",
+     "ops": []
     }
    ],
    "builds": {
@@ -261780,10 +262004,10 @@
      "value": "0x25EA8D0",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x25EA9A0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -261794,7 +262018,7 @@
    "kind": "function",
    "area": "condition_logic",
    "retired": false,
-   "description": "RCX=condition, RDX=context, R8B=fallback result. Server-realm path returns R8B. Client path compares the minigame component's u32 streak value with condition+0x1C, using selector byte +0x18: unsigned ==, !=, <=, >=, <, >. Returns AL=0/1 for pass/fail and 2 for unresolved scope or invalid selector. Not established: which losses or exits reset the streak, persistence, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, ConditionData_MiniGameWinningStreak::Evaluate resolves to 0x25EABD0 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup.",
+   "description": "RCX=condition, RDX=context, R8B=fallback result. Server-realm path returns R8B. Client path compares the minigame component's u32 streak value with condition+0x1C, using selector byte +0x18: unsigned ==, !=, <=, >=, <, >. Returns AL=0/1 for pass/fail and 2 for unresolved scope or invalid selector. Not established: which losses or exits reset the streak, persistence, thread and lifetime. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.3999, ConditionData_MiniGameWinningStreak::Evaluate resolves to 0x25EABD0 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup. On 1.0.0.4014, ConditionData_MiniGameWinningStreak::Evaluate resolves to 0x25EACA0 with unchanged contract (virtual call +0x1E0 and slot 20 description match 1.0.0.3999).",
    "credit": {
     "found_by": "cdal"
    },
@@ -261825,6 +262049,18 @@
       "ptr 0xA8",
       "expect 48 89 5C 24 08 57 48 83 EC 40 4C 8B D2 48 8B D9 B9 EB 01"
      ]
+    },
+    {
+     "pattern": "wstr [미니게임 승리 횟수 체크] MiniGameWinningStreak()==[체크 횟수]",
+     "ops": [
+      "find_ptr",
+      "ptr 8",
+      "expect 48 89 5C 24 ?? 57 48 83 EC 40"
+     ]
+    },
+    {
+     "pattern": "48 89 5C 24 ?? 57 48 83 EC 40 4C 8B D2 48 8B D9 B9 ?? ?? ?? ?? 65 48 8B 04 25 58 00 00 00 4C 8B 08 42 80 3C 09 00 74 ?? 41 0F B6 C0 48 8B 5C 24 ?? 48 83 C4 40 5F C3 48 8D 54 24 ?? 49 8B 8A 28 08 00 00 E8 ?? ?? ?? ?? 90 80 7C 24 ?? 00 0F 84 ?? ?? ?? ?? 0F B6 7B 18 48 8B 44 24 ?? 48 8B 48 68 48 8B 89 68 01 00 00 48 8B 01 FF 90 E0 01 00 00 8B D0 40 80 FF 05 77",
+     "ops": []
     }
    ],
    "builds": {
@@ -261860,10 +262096,10 @@
      "value": "0x25EABD0",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x25EACA0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -308970,7 +309206,7 @@
    "kind": "function",
    "area": "definition_readers",
    "retired": false,
-   "description": "RCX is the native binary reader and RDX is the writable ActorPossessionData record. AL is the read result, with 1 for success and 0 for failure. Fields linked to their read checks on both builds are _factionNode at +0x0, _possessionTriggerList at +0x8, _possessionActorKey at +0x18, _isInPossessionBoundary at +0x1C (1 byte read). Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
+   "description": "RCX is the native binary reader and RDX is the writable ActorPossessionData record. AL is the read result, with 1 for success and 0 for failure. Fields linked to their read checks on both builds are _factionNode at +0x0, _possessionTriggerList at +0x8, _possessionActorKey at +0x18, _isInPossessionBoundary at +0x1C (1 byte read). Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.4014, resolves to 0xAD36120 with identical contract and fields; tightened sig[1] with a prologue expect guard so protector constant-folding expansion (+0xB) fails closed instead of landing inside the function.",
    "credit": {
     "found_by": "cdal"
    },
@@ -308996,7 +309232,8 @@
     {
      "pattern": "EB ?? 48 8D 57 08 48 89 D9 E8 ?? ?? ?? ?? 84 C0 75 ?? 48 8D 0D ?? ?? ?? ?? EB ?? 48 8D 57 18 48 8B 03",
      "ops": [
-      "add -0x48"
+      "add -0x48",
+      "expect 48 89 E0 48 89 58 08"
      ]
     },
     {
@@ -309039,10 +309276,10 @@
      "value": "0xAF7C650",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0xAD36120",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -319181,7 +319418,7 @@
    "kind": "function",
    "area": "condition_logic",
    "retired": false,
-   "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. Reads no condition fields. Requires context +0x08 == 1 and actor type byte at [actor+0x88]+1 in {1,3,4,5,6,8,9}, else AL=2. Takes a read scope on the AI component from [actor+0x68]+0xB0 and gets a task-set record. AL=0 when it exists, its +0x36 byte is set, [[record+0x10]+0x30] equals [[context+0x830]+0x30], and record +0x38 is nonzero. AL=1 on the other task-record paths. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999, ConditionData_AITaskSetComplete::Evaluate resolves to 0x25B5AA0 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup.",
+   "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. Reads no condition fields. Requires context +0x08 == 1 and actor type byte at [actor+0x88]+1 in {1,3,4,5,6,8,9}, else AL=2. Takes a read scope on the AI component from [actor+0x68]+0xB0 and gets a task-set record. AL=0 when it exists, its +0x36 byte is set, [[record+0x10]+0x30] equals [[context+0x830]+0x30], and record +0x38 is nonzero. AL=1 on the other task-record paths. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999, ConditionData_AITaskSetComplete::Evaluate resolves to 0x25B5AA0 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup. On 1.0.0.4014, ConditionData_AITaskSetComplete::Evaluate resolves to 0x25B5B70 (jmp body 0xCA5B570) with unchanged contract.",
    "credit": {
     "found_by": "cdal"
    },
@@ -319229,6 +319466,28 @@
       "ptr 0xA8",
       "expect E9"
      ]
+    },
+    {
+     "pattern": "wstr [대상 캐릭터가 AITaskSet을 완료했는지 체크] AITaskSetComplete()",
+     "ops": [
+      "find_ptr",
+      "ptr 8",
+      "expect E9"
+     ]
+    },
+    {
+     "pattern": "str [ConditionData]: Condition이 비어있습니다.",
+     "ops": [
+      "func_start",
+      "find_in_func BA B1 00 00 00 48 8B C8 E8",
+      "add 0x8",
+      "rip 1 5",
+      "rip 1 5",
+      "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 48 89 C8 C3",
+      "rip 3 7",
+      "ptr 0xa8",
+      "expect E9"
+     ]
     }
    ],
    "builds": {
@@ -319264,10 +319523,10 @@
      "value": "0x25B5AA0",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x25B5B70",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -323878,7 +324137,7 @@
    "kind": "function",
    "area": "condition_logic",
    "retired": false,
-   "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. Reads no condition fields. TLS +0x1EB nonzero returns incoming R8B unchanged. Otherwise accepts A kinds 1, 3–6, 8–9 and returns 2 for other kinds. Returns 0 for nonzero actor-component predicate and 1 for zero. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999, ConditionData_InteractableSpeaker::Evaluate resolves to 0x25E0D30 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup.",
+   "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. Reads no condition fields. TLS +0x1EB nonzero returns incoming R8B unchanged. Otherwise accepts A kinds 1, 3–6, 8–9 and returns 2 for other kinds. Returns 0 for nonzero actor-component predicate and 1 for zero. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999, ConditionData_InteractableSpeaker::Evaluate resolves to 0x25E0D30 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup. On 1.0.0.4014, ConditionData_InteractableSpeaker::Evaluate resolves to 0x25E0E00 with unchanged contract (virtual call +0x300 and slot 20 description match 1.0.0.3999).",
    "credit": {
     "found_by": "cdal"
    },
@@ -323902,6 +324161,18 @@
       "ptr 0xA8",
       "expect 48 83 EC ?? 65 48 8B 04 25 ?? ?? ?? ?? 41 B9"
      ]
+    },
+    {
+     "pattern": "wstr [대상이 인터렉션 가능 상태의 Dialog Speaker인지 체크] InteractableSpeaker()",
+     "ops": [
+      "find_ptr",
+      "ptr 8",
+      "expect 48 83 EC 28 65 48 8B 04 25 58 00 00 00"
+     ]
+    },
+    {
+     "pattern": "48 83 EC 28 65 48 8B 04 25 58 00 00 00 41 B9 ?? ?? ?? ?? 48 8B 08 41 80 3C 09 00 74 ?? 41 0F B6 C0 48 83 C4 28 C3 4C 8B 82 28 08 00 00 49 8B 80 88 00 00 00 0F B6 50 01 8D 42 FD 83 F8 06 77 ?? 4C 8D 0D ?? ?? ?? ?? 48 98 41 8B 8C 81 ?? ?? ?? ?? 49 03 C9 FF E1 80 FA 01 74 07 B0 02 48 83 C4 28 C3 49 8B 40 68 48 8B 48 58 48 8B 01 FF 90 00 03 00 00 84 C0 0F 94 C0",
+     "ops": []
     }
    ],
    "builds": {
@@ -323937,10 +324208,10 @@
      "value": "0x25E0D30",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x25E0E00",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -323951,7 +324222,7 @@
    "kind": "function",
    "area": "condition_logic",
    "retired": false,
-   "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. The TLS flag at +0x1EB selects an early passthrough of R8B. In the normal path, reads u8 [condition+0x18] and samples orientation of the ctx+0x828 actor via +0x68 -> +0x1A0. A zero condition byte first resolves a reference transform and returns 2 on a nonzero query status. A nonzero condition byte uses the default up vector. Reads the transform's +0xA4/+0xC8/+0xDC/+0xFC fields under lock, computes a rotated up vector and compares its absolute angle to the reference. For ordered values returns 0 above the threshold and 1 at or below it. The captured degree threshold is 25, converted to radians. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999, ConditionData_CheckFlip::Evaluate resolves to 0x25E0E80 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup.",
+   "description": "Evaluate(condition in RCX, context in RDX), result in AL: 0 when the condition holds, 1 when it does not, 2 when it cannot tell. In this text A is the actor at context+0x828, C the condition and X the context. The TLS flag at +0x1EB selects an early passthrough of R8B. In the normal path, reads u8 [condition+0x18] and samples orientation of the ctx+0x828 actor via +0x68 -> +0x1A0. A zero condition byte first resolves a reference transform and returns 2 on a nonzero query status. A nonzero condition byte uses the default up vector. Reads the transform's +0xA4/+0xC8/+0xDC/+0xFC fields under lock, computes a rotated up vector and compares its absolute angle to the reference. For ordered values returns 0 above the threshold and 1 at or below it. The captured degree threshold is 25, converted to radians. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.3999, ConditionData_CheckFlip::Evaluate resolves to 0x25E0E80 with unchanged (ConditionData* RCX, Context* RDX) -> AL contract and context+0x828 lookup. On 1.0.0.4014, ConditionData_CheckFlip::Evaluate resolves to 0x25E0F50 (jmp body 0xCAD5A70) with unchanged contract.",
    "credit": {
     "found_by": "cdal"
    },
@@ -323999,6 +324270,28 @@
       "ptr 0xA8",
       "expect E9"
      ]
+    },
+    {
+     "pattern": "wstr [대상이 기울거나 뒤집어졌는지 확인] CheckFlip()",
+     "ops": [
+      "find_ptr",
+      "ptr 8",
+      "expect E9"
+     ]
+    },
+    {
+     "pattern": "str [ConditionData]: Condition이 비어있습니다.",
+     "ops": [
+      "func_start",
+      "find_in_func BA 5B 01 00 00 48 8B C8 E8",
+      "add 0x8",
+      "rip 1 5",
+      "rip 1 5",
+      "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 01 C6 41 18 00",
+      "rip 3 7",
+      "ptr 0xa8",
+      "expect E9"
+     ]
     }
    ],
    "builds": {
@@ -324034,10 +324327,10 @@
      "value": "0x25E0E80",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x25E0F50",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -397504,7 +397797,7 @@
    "kind": "function",
    "area": "mod_gaps",
    "retired": false,
-   "description": "Slot 4 (+0x20) of the vtable of pa::UIEventWrap<void x9> (RTTI .?AV?$UIEventWrap@XXXXXXXXX@pa@@, vtable 0x59BCDC8). A this-adjusting thunk: add rcx, 0x40; jmp 0x4CA420 (the jmp target differs per build). Not established: what the target does. Used by Auto Arm Wrestling (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999 RTTI is stripped; ArmWrestling UI caller 0xABA8C5 calls event init 0x92D150 (+0x438 -> constructor 0x93E580) storing vtable 0x5B954D8 whose slot 4 (+0x20) at 0x953B00 is now a 5-byte E9 jmp stub into .text1 (0x931B6C0) instead of an inline add rcx, 0x40; jmp thunk; entry ABI at slot 4 (rcx=UIEventWrap*) is unchanged.",
+   "description": "Slot 4 (+0x20) of the vtable of pa::UIEventWrap<void x9> (RTTI .?AV?$UIEventWrap@XXXXXXXXX@pa@@, vtable 0x59BCDC8). A this-adjusting thunk: add rcx, 0x40; jmp 0x4CA420 (the jmp target differs per build). Not established: what the target does. Used by Auto Arm Wrestling (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999 RTTI is stripped; ArmWrestling UI caller 0xABA8C5 calls event init 0x92D150 (+0x438 -> constructor 0x93E580) storing vtable 0x5B954D8 whose slot 4 (+0x20) at 0x953B00 is now a 5-byte E9 jmp stub into .text1 (0x931B6C0) instead of an inline add rcx, 0x40; jmp thunk; entry ABI at slot 4 (rcx=UIEventWrap*) is unchanged. On 1.0.0.4014, 0x953B00 remains slot 4 (+0x20) of vtable 0x5B954D8 (caller 0xABA995 -> init 0x92D150 -> ctor 0x93E580) jumping to 0x9266840, which computes the same r8+0x30/0x2C/0x20/0x1C/0x18/0x08 pointers and calls 0x70ECF0 (only the +0x2C and +0x20 displacements were protector-obfuscated via constant folding).",
    "credit": {
     "found_by": "mod",
     "unnamed": true
@@ -397574,10 +397867,10 @@
      "value": "0x953B00",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x953B00",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -429534,7 +429827,7 @@
    "kind": "function",
    "area": "blood_physics_api9",
    "retired": false,
-   "description": "Client-side RequestFall virtual slot +0x200 of pa::ClientTransformSyncActorComponent (5-byte jmp stub to 0x9BE1190 on 1.0.0.3850). ABI: uint8_t __fastcall(std::uintptr_t comp_rcx, const void* fall_param_38_rdx). Acquires actor write lock, checks already-falling flag ([comps+0x58]+0x4CE), copies the 0x38-byte FallParam into [comp+0x518], sets pending byte [comp+0x51C]=1, and calls actor->vtable[+0x1B0](actor, 0, 1) to send TrocTrProcessFallReq to the local server. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 RTTI names are gone; slot +0x200 is the jmp stub 0xB9E970 (to 0x978B8B0).",
+   "description": "Client-side RequestFall virtual slot +0x200 of pa::ClientTransformSyncActorComponent (5-byte jmp stub to 0x9BE1190 on 1.0.0.3850). ABI: uint8_t __fastcall(std::uintptr_t comp_rcx, const void* fall_param_38_rdx). Acquires actor write lock, checks already-falling flag ([comps+0x58]+0x4CE), copies the 0x38-byte FallParam into [comp+0x518], sets pending byte [comp+0x51C]=1, and calls actor->vtable[+0x1B0](actor, 0, 1) to send TrocTrProcessFallReq to the local server. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 RTTI names are gone; slot +0x200 is the jmp stub 0xB9E970 (to 0x978B8B0). On 1.0.0.4014, client vtable 0x5BA7A08 (ID 64, stored by constructor 0x964EDC0) slot +0x200 is the five-byte jmp stub 0xB9EA40 (wrapper 0x96629E0 -> inner body 0x965F890) with identical contract.",
    "credit": {
     "found_by": "cdal"
    },
@@ -429566,6 +429859,14 @@
       "ptr 0x200",
       "expect E9 ?? ?? ?? ??"
      ]
+    },
+    {
+     "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 31 FF 48 89 BB 10 05 00 00",
+     "ops": [
+      "rip 2 6",
+      "ptr 0x200",
+      "expect E9 ?? ?? ?? ??"
+     ]
     }
    ],
    "builds": {
@@ -429589,10 +429890,10 @@
      "value": "0xB9E970",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0xB9EA40",
+     "status": "resolved"
+    }
    }
   },
   {

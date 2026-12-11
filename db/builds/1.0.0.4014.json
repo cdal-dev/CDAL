@@ -122,6 +122,10 @@
       "value": "0x7ACAA0",
       "status": "resolved"
     },
+    "41": {
+      "value": "0xA39750",
+      "status": "resolved"
+    },
     "42": {
       "value": "0x7ACB85",
       "status": "resolved"
@@ -940,6 +944,10 @@
     },
     "297": {
       "value": "0xB1F5990",
+      "status": "resolved"
+    },
+    "298": {
+      "value": "0x1A13CD0",
       "status": "resolved"
     },
     "299": {
@@ -3804,6 +3812,10 @@
     },
     "2012": {
       "value": "0x93E850",
+      "status": "resolved"
+    },
+    "2013": {
+      "value": "0x5B75C10",
       "status": "resolved"
     },
     "2014": {
@@ -8910,6 +8922,10 @@
       "value": "0x30AD970",
       "status": "resolved"
     },
+    "3512": {
+      "value": "0x70E8628",
+      "status": "resolved"
+    },
     "3513": {
       "value": "0xE1082E0",
       "status": "resolved"
@@ -9060,6 +9076,10 @@
     },
     "3550": {
       "value": "0xAAC370",
+      "status": "resolved"
+    },
+    "3551": {
+      "value": "0x25C3970",
       "status": "resolved"
     },
     "3552": {
@@ -9322,6 +9342,10 @@
       "value": "0x263D9E0",
       "status": "resolved"
     },
+    "3618": {
+      "value": "0x26380B0",
+      "status": "resolved"
+    },
     "3619": {
       "value": "0x2638130",
       "status": "resolved"
@@ -9340,6 +9364,10 @@
     },
     "3623": {
       "value": "0x26371F0",
+      "status": "resolved"
+    },
+    "3624": {
+      "value": "0xCA6A753",
       "status": "resolved"
     },
     "3625": {
@@ -9400,6 +9428,10 @@
     },
     "3641": {
       "value": "0x2635D80",
+      "status": "resolved"
+    },
+    "3642": {
+      "value": "0x263BBB0",
       "status": "resolved"
     },
     "3643": {
@@ -10486,6 +10518,10 @@
       "value": "0x2630570",
       "status": "resolved"
     },
+    "3920": {
+      "value": "0x26304B0",
+      "status": "resolved"
+    },
     "3921": {
       "value": "0x2636BB0",
       "status": "resolved"
@@ -10526,6 +10562,10 @@
       "value": "0x262BDC0",
       "status": "resolved"
     },
+    "3931": {
+      "value": "0x263F640",
+      "status": "resolved"
+    },
     "3932": {
       "value": "0x263AFA0",
       "status": "resolved"
@@ -10538,6 +10578,10 @@
       "value": "0x263F030",
       "status": "resolved"
     },
+    "3935": {
+      "value": "0x263AD30",
+      "status": "resolved"
+    },
     "3936": {
       "value": "0x2636400",
       "status": "resolved"
@@ -10548,6 +10592,10 @@
     },
     "3938": {
       "value": "0x2635700",
+      "status": "resolved"
+    },
+    "3939": {
+      "value": "0x26357E0",
       "status": "resolved"
     },
     "3940": {
@@ -10864,6 +10912,18 @@
     },
     "4018": {
       "value": "0x25ED910",
+      "status": "resolved"
+    },
+    "4019": {
+      "value": "0x25EAB20",
+      "status": "resolved"
+    },
+    "4020": {
+      "value": "0x25EA9A0",
+      "status": "resolved"
+    },
+    "4021": {
+      "value": "0x25EACA0",
       "status": "resolved"
     },
     "4022": {
@@ -13270,6 +13330,10 @@
       "value": "0x441B180",
       "status": "resolved"
     },
+    "4631": {
+      "value": "0xAD36120",
+      "status": "resolved"
+    },
     "4632": {
       "value": "0xAD40890",
       "status": "resolved"
@@ -13730,6 +13794,10 @@
       "value": "0x25B5A40",
       "status": "resolved"
     },
+    "4757": {
+      "value": "0x25B5B70",
+      "status": "resolved"
+    },
     "4758": {
       "value": "0x25B6580",
       "status": "resolved"
@@ -13960,6 +14028,14 @@
     },
     "4815": {
       "value": "0x25E0C90",
+      "status": "resolved"
+    },
+    "4816": {
+      "value": "0x25E0E00",
+      "status": "resolved"
+    },
+    "4817": {
+      "value": "0x25E0F50",
       "status": "resolved"
     },
     "4818": {
@@ -17550,6 +17626,10 @@
       "value": "0x8D42D0",
       "status": "resolved"
     },
+    "5782": {
+      "value": "0x953B00",
+      "status": "resolved"
+    },
     "5783": {
       "value": "0x116AB38",
       "status": "resolved"
@@ -19218,6 +19298,10 @@
       "value": "0x3042B30",
       "status": "resolved"
     },
+    "6212": {
+      "value": "0xB9EA40",
+      "status": "resolved"
+    },
     "6213": {
       "value": "0x170F240",
       "status": "resolved"
@@ -20607,29 +20691,7 @@
     "6320": "changed-meaning"
   },
   "quarantined": {
-    "41": "flagged by the audit: accesses entry-RSP stack slot(s) 0x28 beyond stack_argument_count (0)",
-    "43": "adapter target 6323 needs review on 1.0.0.4014",
-    "298": "no signature matches on this build",
-    "2013": "no signature matches on this build",
-    "3512": "no signature matches on this build",
-    "3551": "no signature matches on this build",
-    "3618": "no signature matches on this build",
-    "3624": "no signature matches on this build",
-    "3642": "no signature matches on this build",
-    "3920": "no signature matches on this build",
-    "3931": "no signature matches on this build",
-    "3935": "no signature matches on this build",
-    "3939": "no signature matches on this build",
-    "4019": "no signature matches on this build",
-    "4020": "no signature matches on this build",
-    "4021": "no signature matches on this build",
-    "4631": "auto-repair reverted: after the repair it doesn't resolve (signatures disagree: 0xAD36120, 0xAD36120, 0xAD36120, 0xAD3612B, 0xAD36120)",
-    "4757": "no signature matches on this build",
-    "4816": "no signature matches on this build",
-    "4817": "no signature matches on this build",
-    "5573": "held: MSVC ICF-folded onto 0x2ED94F0 (shared with 5574 ServerActorManager::FindUserActorScope) on 1.0.0.3999; collapsed_addresses rejects shared value",
-    "5782": "flagged by the audit: its layout changed: +0x20 read 1 times by the old function, not by the new one",
-    "6212": "no signature matches on this build"
+    "5573": "held: MSVC ICF-folded onto 0x2ED94F0 (shared with 5574 ServerActorManager::FindUserActorScope) on 1.0.0.3999; collapsed_addresses rejects shared value"
   },
   "adapters": {
     "39": {
@@ -20645,6 +20707,21 @@
       },
       "checked": false,
       "reason": "QueueRequest gained u32* result_out in RDX, shifting request to R8 (PF-120)"
+    },
+    "43": {
+      "target": 6323,
+      "kind": "return_address_map",
+      "params": {
+        "insn_len": 5,
+        "reg_aliases": [
+          {
+            "old": "rdx",
+            "new": "r8"
+          }
+        ]
+      },
+      "checked": false,
+      "reason": "LoadSlot call site now passes result_out in RDX and request in R8 (PF-120)"
     },
     "177": {
       "target": 6161,

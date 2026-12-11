@@ -921,7 +921,7 @@
       "name": "ClientTransformSyncActorComponent::RequestFall",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Client-side RequestFall virtual slot +0x200 of pa::ClientTransformSyncActorComponent (5-byte jmp stub to 0x9BE1190 on 1.0.0.3850). ABI: uint8_t __fastcall(std::uintptr_t comp_rcx, const void* fall_param_38_rdx). Acquires actor write lock, checks already-falling flag ([comps+0x58]+0x4CE), copies the 0x38-byte FallParam into [comp+0x518], sets pending byte [comp+0x51C]=1, and calls actor->vtable[+0x1B0](actor, 0, 1) to send TrocTrProcessFallReq to the local server. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 RTTI names are gone; slot +0x200 is the jmp stub 0xB9E970 (to 0x978B8B0).",
+      "description": "Client-side RequestFall virtual slot +0x200 of pa::ClientTransformSyncActorComponent (5-byte jmp stub to 0x9BE1190 on 1.0.0.3850). ABI: uint8_t __fastcall(std::uintptr_t comp_rcx, const void* fall_param_38_rdx). Acquires actor write lock, checks already-falling flag ([comps+0x58]+0x4CE), copies the 0x38-byte FallParam into [comp+0x518], sets pending byte [comp+0x51C]=1, and calls actor->vtable[+0x1B0](actor, 0, 1) to send TrocTrProcessFallReq to the local server. Checked offline by disassembly on 1.0.0.3850 (2026-12-04); not checked in game. On 1.0.0.3999 RTTI names are gone; slot +0x200 is the jmp stub 0xB9E970 (to 0x978B8B0). On 1.0.0.4014, client vtable 0x5BA7A08 (ID 64, stored by constructor 0x964EDC0) slot +0x200 is the five-byte jmp stub 0xB9EA40 (wrapper 0x96629E0 -> inner body 0x965F890) with identical contract.",
       "seen_in": "1.0.0.3850",
       "signatures": [
         {
@@ -941,6 +941,15 @@
             "expect E9 ?? ?? ?? ??"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): vtable slot +0x200 of pa::ClientTransformSyncActorComponent"
+        },
+        {
+          "pattern": "8D 05 ?? ?? ?? ?? 48 89 03 31 FF 48 89 BB 10 05 00 00",
+          "ops": [
+            "rip 2 6",
+            "ptr 0x200",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ClientTransformSyncActorComponent constructor vtable store (same unique anchor as ID 64) -> vtable slot +0x200; disambiguates client from server (6210) and matches once on 1.0.0.3999 (0xB9E970) and 1.0.0.4014 (0xB9EA40)"
         }
       ],
       "game_code": {"signature": 1, "how": "Vtable slot +0x200 of RTTI-identified pa::ClientTransformSyncActorComponent.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}

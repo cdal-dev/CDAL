@@ -1307,7 +1307,7 @@
       "name": "AutoSave::RepeatCountdown",
       "kind": "data",
       "found_by": "cdal",
-      "description": "Address of a signed 32-bit counter (no dereference) used by TrocTrGamePlaySaveDataRepeatTimer::Dispatch (ID 3511): while it is above 0 the handler only counts it down; around its sweep the handler sets it to 10 and then back to 0. Same use on 1.0.0.3576 and 1.0.0.3663. That it measures seconds, and how it is shared between threads, are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds.",
+      "description": "Address of a signed 32-bit counter (no dereference) used by TrocTrGamePlaySaveDataRepeatTimer::Dispatch (ID 3511): while it is above 0 the handler only counts it down; around its sweep the handler sets it to 10 and then back to 0. Same use on 1.0.0.3576 and 1.0.0.3663. That it measures seconds, and how it is shared between threads, are not established. Found from the game's code alone; two independent research runs gave the same address and contract, and the signature resolves to these values on both builds. On 1.0.0.4014, remains at 0x70E8628 with all four accesses inside TrocTrGamePlaySaveDataRepeatTimer::Dispatch body 0xE106730 (3511 thunk 0x30AD970).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -1338,6 +1338,18 @@
             "rip 2 6"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "49 8B 5B 20 49 8B 6B 28 49 8B E3 41 5E 5F 5E C3 CC E9",
+          "ops": [
+            "add 0x11",
+            "expect E9 ?? ?? ?? ??",
+            "rip 1 5",
+            "add 0x6",
+            "expect 8B 05 ?? ?? ?? ??",
+            "rip 2 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: TrocTrGamePlaySaveDataRepeatTimer::Dispatch (ID 3511) E9 thunk -> body +0x6 mov eax, [RepeatCountdown]; one match on 1.0.0.3999 and 1.0.0.4014 (0x70E8628)"
         }
       ],
       "game_code": {

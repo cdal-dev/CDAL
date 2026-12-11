@@ -17856,7 +17856,7 @@
       "name": "ActorPossessionData::ReadBinary",
       "kind": "function",
       "found_by": "cdal",
-      "description": "RCX is the native binary reader and RDX is the writable ActorPossessionData record. AL is the read result, with 1 for success and 0 for failure. Fields linked to their read checks on both builds are _factionNode at +0x0, _possessionTriggerList at +0x8, _possessionActorKey at +0x18, _isInPossessionBoundary at +0x1C (1 byte read). Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation.",
+      "description": "RCX is the native binary reader and RDX is the writable ActorPossessionData record. AL is the read result, with 1 for success and 0 for failure. Fields linked to their read checks on both builds are _factionNode at +0x0, _possessionTriggerList at +0x8, _possessionActorKey at +0x18, _isInPossessionBoundary at +0x1C (1 byte read). Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address, and the signature resolves to these values on both builds. Where their readings of the contract differed, this text keeps the more cautious one. No in-game validation. On 1.0.0.4014, resolves to 0xAD36120 with identical contract and fields; tightened sig[1] with a prologue expect guard so protector constant-folding expansion (+0xB) fails closed instead of landing inside the function.",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
@@ -17872,9 +17872,10 @@
         {
           "pattern": "EB ?? 48 8D 57 08 48 89 D9 E8 ?? ?? ?? ?? 84 C0 75 ?? 48 8D 0D ?? ?? ?? ?? EB ?? 48 8D 57 18 48 8B 03",
           "ops": [
-            "add -0x48"
+            "add -0x48",
+            "expect 48 89 E0 48 89 58 08"
           ],
-          "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
+          "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663; prologue expect guard added on 1.0.0.4014"
         },
         {
           "pattern": "str ActorPossessionData의 _factionNode를 읽어들이는데 실패했다.",

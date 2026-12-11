@@ -270,7 +270,7 @@
       "name": "SaveGame::LoadSlot",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Loads a save slot. u32* fn(void* sender, u32* result, const u64* key, u32 argument). On 1.0.0.2976 this address is a 5-byte jmp to the body; hook it here so every caller is covered. SaveGame::LoadSlot moved to 0xA39750 on 1.0.0.3999.",
+      "description": "Loads a save slot. u32* fn(void* sender, u32* result, const u64* key, u32 argument). On 1.0.0.2976 this address is a 5-byte jmp to the body; hook it here so every caller is covered. SaveGame::LoadSlot moved to 0xA39750 on 1.0.0.3999. On 1.0.0.4014, 0xA39750 remains the five-byte E9 JMP thunk to the SaveGame::LoadSlot body (0x93E1840) with the same four logical arguments and RDX return value. As on 1.0.0.3999, MSVC Win64 LTCG reuses entry RSP+0x28 ([rbp+0x100]) as a scratch u32* result_out slot for LoadingManager::QueueRequestOut without reading an incoming value; native callers reserve at least 0x30 bytes of outgoing stack space, and hooks calling the original must pass a fifth dummy stack argument (declared as reserved_scratch in prototype, PF-039; handled by bsx/src/after_events.cpp).",
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
@@ -326,16 +326,22 @@
           {
             "name": "argument",
             "type": "u32"
+          },
+          {
+            "name": "reserved_scratch",
+            "type": "u64"
           }
         ],
-        "stack_argument_count": 0,
+        "stack_argument_count": 1,
         "return_register": "RAX",
         "checked_builds": [
           "1.0.0.2976",
           "1.0.0.3392",
           "1.0.0.3424",
           "1.0.0.3446",
-          "1.0.0.3460"
+          "1.0.0.3460",
+          "1.0.0.3999",
+          "1.0.0.4014"
         ]
       },
       "game_code": {

@@ -516,7 +516,7 @@
       "name": "StatEntry::RefreshRegenDeadline",
       "kind": "function",
       "found_by": "cdal",
-      "description": "Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. void fn(StatEntry* RCX, u64 gameTime RDX). Two arguments, no stack arguments. Resolves to the published JMP thunk; body updates +0x40 using definition blockRegenOnMinStatTick (+0x20 on 2976, +0x48 later), current/floor/rate and native time arithmetic. For nonnegative rate it can clear the deadline; active floor delay can leave it unchanged. No owner scope, notifications or lifetime checks: internal primitive, not a standalone regen setter. See docs/research/STAT_SYSTEM.md. 1.0.0.3840: published JMP thunk at 0x19E7CE0 to the same refresh function (0xB5173B0); definition lookup is now through globals and the blockRegenOnMinStatTick field is read at +0x40 of the definition.",
+      "description": "Checked on 1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446 and 1.0.0.3460 by offline disassembly; gameplay/thread safety is unvalidated. void fn(StatEntry* RCX, u64 gameTime RDX). Two arguments, no stack arguments. Resolves to the published JMP thunk; body updates +0x40 using definition blockRegenOnMinStatTick (+0x20 on 2976, +0x48 later), current/floor/rate and native time arithmetic. For nonnegative rate it can clear the deadline; active floor delay can leave it unchanged. No owner scope, notifications or lifetime checks: internal primitive, not a standalone regen setter. See docs/research/STAT_SYSTEM.md. 1.0.0.3840: published JMP thunk at 0x19E7CE0 to the same refresh function (0xB5173B0); definition lookup is now through globals and the blockRegenOnMinStatTick field is read at +0x40 of the definition. On 1.0.0.4014, published JMP thunk is 0x1A13CD0 (body 0xB21B5F0) with unchanged contract; tightened sig[1] to check the preceding CC alignment byte so it no longer false-matches protector padding at 0x1A13CF9.",
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
@@ -530,10 +530,11 @@
         {
           "pattern": "C4 E1 FB 2A 05 ?? ?? ?? ?? C5 FB 5E CB C5 EB 5E D1 C5 EB 59 DB C4 61 FB 2C DB",
           "ops": [
-            "add -0x1B1",
-            "expect E9"
+            "add -0x1B2",
+            "expect CC E9",
+            "add 1"
           ],
-          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); guarded with preceding CC padding byte on 1.0.0.4014"
         }
       ],
       "prototype": {
