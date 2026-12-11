@@ -16,7 +16,9 @@
         "pa::ClientRemoteCatchActorComponent::Slot33",
         "ClientRemoteCatchActorComponent::CandidateDistance_Compare",
         "pa::GlobalVariableFloat::Instance_8A220E76",
-        "pa::GlobalVariableFloat::Instance_6DCE9B68"
+        "pa::GlobalVariableFloat::Instance_6DCE9B68",
+        "pa::GlobalVariableFloat::Instance_8A220E76_CtorValueStore",
+        "pa::GlobalVariableFloat::Instance_6DCE9B68_CtorValueStore"
       ]
     },
     {
@@ -24,7 +26,8 @@
       "ids": [
         "ClientRemoteCatchActorComponent::EnterIndexedState5",
         "ClientRemoteCatchActorComponent::EnterIndexedState5_ThresholdCompare",
-        "pa::GlobalVariableFloat::Instance_2B0F7180"
+        "pa::GlobalVariableFloat::Instance_2B0F7180",
+        "pa::GlobalVariableFloat::Instance_2B0F7180_CtorValueStore"
       ]
     },
     {
@@ -34,7 +37,9 @@
         "AerialManeuver::UpdateLoopCall",
         "Unclassified::CallsAcquireFromSuperAxiomForce24_Read",
         "AerialManeuver::AngularApply_Call",
-        "ClientRemoteCatchActorComponent::NativePathFlag"
+        "ClientRemoteCatchActorComponent::NativePathFlag",
+        "AerialManeuver::AltAngularCorrection_Call",
+        "AerialManeuver::AltAngularCorrection_FlagTest"
       ]
     },
     {
@@ -52,7 +57,8 @@
         "IndexedFadeState::AdvanceExternalFade_ReelClockStore",
         "IndexedFadeState::AdvanceFade_PropellClockStore",
         "IndexedFadeState::AdvanceExternalFade_SurfaceCommitCall",
-        "ClientRemoteCatchActorComponent::SurfaceCommit"
+        "ClientRemoteCatchActorComponent::SurfaceCommit",
+        "ClientRemoteCatchActorComponent::IndexedFadeClock"
       ]
     },
     {
@@ -104,7 +110,40 @@
         "ClientRemoteCatchActorComponent::CatchRange0_Load",
         "RemoteCatchFunctions::ClampA_DistanceLimit",
         "RemoteCatchFunctions::ClampB_DistanceLimit",
-        "RemoteCatchFunctions::BuildCatchQuery_RangeLoad"
+        "RemoteCatchFunctions::BuildCatchQuery_RangeLoad",
+        "ClientRemoteCatchActorComponent::Ctor_VptrInit",
+        "ClientRemoteCatchActorComponent::Dtor_VptrTeardown",
+        "ClientRemoteCatchActorComponent::UpdateSpatialState_BodyLookupCall",
+        "ClientRemoteCatchActorComponent::UpdateRequestMode1_BodyLookupCall",
+        "pa::ClientRemoteCatchActorComponent::Slot33_DispatcherCall",
+        "pa::ClientFrameEventRemoteCatch::Slot1_DispatcherCall",
+        "ClientRemoteCatchActorComponent::DispatchCatch_Case5Call",
+        "ClientRemoteCatchActorComponent::UpdateSpatialState_RayDescriptorInit",
+        "ClientRemoteCatchActorComponent::UpdateSpatialState_RayVectorSetup",
+        "ClientRemoteCatchActorComponent::UpdateSpatialState_RayTransferArgSetup",
+        "ClientRemoteCatchActorComponent::UpdateSpatialState_RayBodyBranch",
+        "ClientRemoteCatchActorComponent::UpdateSpatialState_RayClassifierReturnTest",
+        "ClientRemoteCatchActorComponent::UpdateStateWrapper_ResetContextCall",
+        "ClientRemoteCatchActorComponent::UpdateStateWrapper_ParentPathArgSetup",
+        "ClientRemoteCatchActorComponent::UpdateStateWrapper_ModePredicateWithRequest",
+        "ClientRemoteCatchActorComponent::UpdateStateWrapper_ModePredicateNoRequest",
+        "ClientRemoteCatchActorComponent::DispatchCatch_CastDescriptorInit",
+        "ClientRemoteCatchActorComponent::ResolveBodyBackedWorldTargetOwner_BodyBlock",
+        "PhysicsQuery::HitRecordArray_Grow_CapacityCheck",
+        "PhysicsQuery::HitRecordArray_Grow_PrevBufferRelease",
+        "ClientRemoteCatchActorComponent::UpdateSpatialState_QueryFilterStore",
+        "ClientRemoteCatchActorComponent::UpdateRequestMode1_QueryFilterStore",
+        "ClientRemoteCatchActorComponent::IndexedCatchPhase",
+        "ClientRemoteCatchActorComponent::IndexedCatchStateStride",
+        "ClientRemoteCatchActorComponent::AttachmentStride",
+        "ClientRemoteCatchActorComponent::AttachmentKind",
+        "ClientRemoteCatchActorComponent::AttachmentDistance",
+        "ClientRemoteCatchActorComponent::WaypointCount",
+        "ClientRoot::ControlContext",
+        "ClientControlContext::ControlToken",
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag",
+        "Memory::TlsSharedHeapFlag"
       ]
     },
     {
