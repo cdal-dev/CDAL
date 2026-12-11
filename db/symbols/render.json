@@ -13,7 +13,14 @@
           "ops": [],
           "source": "Ratty123/Crimson-FastLoad@2aca8d6 shared/fast_start.cpp:33 (complete witness of this function)"
         },
-        {"pattern": "45 33 C9 4C 8B 84 24 ?? ?? ?? ?? 49 8B D5 48 8B CE E8 ?? ?? ?? ?? 80 A6 0A 01 00 00 FB", "ops": ["add 0x11", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "45 33 C9 4C 8B 84 24 ?? ?? ?? ?? 49 8B D5 48 8B CE E8 ?? ?? ?? ?? 80 A6 0A 01 00 00 FB",
+          "ops": [
+            "add 0x11",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -46,7 +53,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "In both builds, the function saves R9B and R8, calls slot 5 (+0x28) on the RDX view, and keeps the returned device in R15. It passes mode 0 in R8D to Calculate and uses the returned XMM0 scale for the render size.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "In both builds, the function saves R9B and R8, calls slot 5 (+0x28) on the RDX view, and keeps the returned device in R15. It passes mode 0 in R8D to Calculate and uses the returned XMM0 scale for the render size.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 55,
@@ -63,9 +78,23 @@
           ],
           "source": "Ratty123/Crimson-FastLoad@2aca8d6 shared/fast_start.cpp:33 (complete witness of RenderScale::Apply)"
         },
-        {"pattern": "45 33 C0 48 8B CB E8 ?? ?? ?? ?? C5 F8 28 F0 45 33 ED 8B 0D ?? ?? ?? ??", "ops": ["add 6"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "45 33 C0 48 8B CB E8 ?? ?? ?? ?? C5 F8 28 F0 45 33 ED 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 6"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The five-byte E8 in Apply follows XOR R8D,R8D and MOV RCX,RBX. It calls the indexed scale-table reader with mode 0 while R15 still holds the result of the view’s slot-5 call.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The five-byte E8 in Apply follows XOR R8D,R8D and MOV RCX,RBX. It calls the indexed scale-table reader with mode 0 while R15 still holds the result of the view’s slot-5 call.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 56,
@@ -80,7 +109,11 @@
           "ops": [],
           "source": "Ratty123/Crimson-FastLoad@2aca8d6 shared/fast_start.cpp:34 (complete witness of this function)"
         },
-        {"pattern": "40 57 48 83 EC 60 C5 F8 2E 49 38 C5 F8 29 74 24 40 C5 F8 28 F1 48 8B F9 7A 06 0F 84 ?? ?? 00 00 BA FF FF FF FF", "ops": [], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"}
+        {
+          "pattern": "40 57 48 83 EC 60 C5 F8 2E 49 38 C5 F8 29 74 24 40 C5 F8 28 F1 48 8B F9 7A 06 0F 84 ?? ?? 00 00 BA FF FF FF FF",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"
+        }
       ],
       "prototype": {
         "calling_convention": "win64",
@@ -105,7 +138,15 @@
           "1.0.0.3460"
         ]
       },
-      "game_code": {"signature": 1, "how": "Anchored from the stored address (bytes): Both builds: vucomiss xmm1,[rcx+0x38] (compare new scale with stored); if different, stores xmm1 at [rdi+0x38], then loops over the render-target array (pointer at +0x338, count dword at +0x340 on both builds) and for each target writes at [target+0x20] two ints: round(float([t+0x18]) * scale * 0.25) * 4 and round(float([t+0x1c]) * scale * 0.25) * 4, each clamped to at least 32 (cmp/cmovg with 0x20). Callers: three, two of them in the render-setup functions (one logs 'Resolution Scale: %.2f' and 'Upscale Quality Mode: ...', the other 'Adding swapchain fa", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Anchored from the stored address (bytes): Both builds: vucomiss xmm1,[rcx+0x38] (compare new scale with stored); if different, stores xmm1 at [rdi+0x38], then loops over the render-target array (pointer at +0x338, count dword at +0x340 on both builds) and for each target writes at [target+0x20] two ints: round(float([t+0x18]) * scale * 0.25) * 4 and round(float([t+0x1c]) * scale * 0.25) * 4, each clamped to at least 32 (cmp/cmovg with 0x20). Callers: three, two of them in the render-setup functions (one logs 'Resolution Scale: %.2f' and 'Upscale Quality Mode: ...', the other 'Adding swapchain fa",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 57,
@@ -123,9 +164,24 @@
           ],
           "source": "Ratty123/Crimson-FastLoad@2aca8d6 shared/fast_start.cpp:32 (complete witness of RenderScale::Calculate)"
         },
-        {"pattern": "48 8D 0D ?? ?? ?? ?? 0F B6 C0 C5 FA 10 34 81 75 ?? 40 84 F6 0F 84 ?? ?? ?? ??", "ops": ["rip 3 7", "expect 00 00 80 3F 00 00 80 3F AB AA 2A 3F 26 B4 17 3F 00 00 00 3F AB AA AA 3E"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8D 0D ?? ?? ?? ?? 0F B6 C0 C5 FA 10 34 81 75 ?? 40 84 F6 0F 84 ?? ?? ?? ??",
+          "ops": [
+            "rip 3 7",
+            "expect 00 00 80 3F 00 00 80 3F AB AA 2A 3F 26 B4 17 3F 00 00 00 3F AB AA AA 3E"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "Calculate loads the table base with a RIP-relative LEA, indexes it by the unsigned selection byte times four, and returns the loaded float on its fallback path. That reference identifies the used copy of the six floats in both images.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "Calculate loads the table base with a RIP-relative LEA, indexes it by the unsigned selection byte times four, and returns the loaded float on its fallback path. That reference identifies the used copy of the six floats in both images.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 76,
@@ -157,7 +213,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The FF 15 operand maps to the amd_fidelityfx_loader_dx12.dll import ffxConfigure on both builds. RCX points to the FFX context and RDX to the 0x90-byte descriptor at RSP+0x20, with its enable byte at RSP+0x58 and debug flags at RSP+0x90 selected by the object’s +0xC7 byte and the global debug byte.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The FF 15 operand maps to the amd_fidelityfx_loader_dx12.dll import ffxConfigure on both builds. RCX points to the FFX context and RDX to the 0x90-byte descriptor at RSP+0x20, with its enable byte at RSP+0x58 and debug flags at RSP+0x90 selected by the object’s +0xC7 byte and the global debug byte.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 186,
@@ -181,7 +245,13 @@
           ],
           "source": "CDAL BSX completion research: checked on the 2976 and 3392 exes and installed 3424 exe; offline disassembly, not in-game validation"
         },
-        {"pattern": "C4 C1 78 28 CC 48 8B CF E8 ?? ?? ?? ?? 90 4C 89 74 24 ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ??", "ops": ["add 0xD"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"},
+        {
+          "pattern": "C4 C1 78 28 CC 48 8B CF E8 ?? ?? ?? ?? 90 4C 89 74 24 ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ??",
+          "ops": [
+            "add 0xD"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
         {
           "pattern": "C4 C1 78 28 CC 48 8B CF E8 ?? ?? ?? ?? 90 4C 89 ?? 24 ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 4C 8D 9C 24",
           "ops": [
@@ -190,7 +260,15 @@
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: post-call instruction inside PlayerCameraComponent::Update (0xE0C8AA stores r13 4C 89 6C 24 50 instead of r14)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The createPlayerCameraComponentScript path stores its script at RDI+0x370 and uses the actor reference at [RSP+0x58] after checking [RSP+0x60] and the actor’s +0xC2 and +0xCF bytes. The single-byte NOP follows the final camera-output call with the component still in RDI and the target reference still live, and consumers must check controlled-actor identity separately.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The createPlayerCameraComponentScript path stores its script at RDI+0x370 and uses the actor reference at [RSP+0x58] after checking [RSP+0x60] and the actor’s +0xC2 and +0xCF bytes. The single-byte NOP follows the final camera-output call with the component still in RDI and the target reference still live, and consumers must check controlled-actor identity separately.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1151,
@@ -223,7 +301,15 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 3, "how": "The RCX-context routine dispatches the literal beginMainRendering to the selected render object’s vtable slot +0x50. One branch records that object at +0x1F0 and copies 16 bytes from object+0x5B0 to the context-associated object at +0x1F8.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 3,
+        "how": "The RCX-context routine dispatches the literal beginMainRendering to the selected render object’s vtable slot +0x50. One branch records that object at +0x1F0 and copies 16 bytes from object+0x5B0 to the context-associated object at +0x1F8.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1170,
@@ -244,9 +330,24 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w4)"
         },
-        {"pattern": "C6 87 99 10 00 00 00 4D 8B C4 48 8B CF E8 ?? ?? ?? ?? 44 88 6C 24 ?? 4D 8B CC 48 8B CF", "ops": ["add 0xD", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "C6 87 99 10 00 00 00 4D 8B C4 48 8B CF E8 ?? ?? ?? ?? 44 88 6C 24 ?? 4D 8B CC 48 8B CF",
+          "ops": [
+            "add 0xD",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The native caller passes the context in RCX and actor-like pointer in R8 before further update calls. The callee selects triples from context state or reads through the actor under a read lock, dispatches three VariantDataImpl<pa::float3> values under GlobalMaterialGlobalParameter_Common, and writes the cached triple as 8+4 bytes.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The native caller passes the context in RCX and actor-like pointer in R8 before further update calls. The callee selects triples from context state or reads through the actor under a read lock, dispatches three VariantDataImpl<pa::float3> values under GlobalMaterialGlobalParameter_Common, and writes the cached triple as 8+4 bytes.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1171,
@@ -267,9 +368,24 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop batch 4, b4w4)"
         },
-        {"pattern": "48 8D 15 ?? ?? ?? ?? FF 90 60 05 00 00 48 8B F0 48 89 44 24 ?? 45 38 24 3F 75 ?? E8 ?? ?? ?? ??", "ops": ["add -0xB9", "expect 48 8B C4 48 89 58 ?? 48 89 48 ?? 55 56 57"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8D 15 ?? ?? ?? ?? FF 90 60 05 00 00 48 8B F0 48 89 44 24 ?? 45 38 24 3F 75 ?? E8 ?? ?? ?? ??",
+          "ops": [
+            "add -0xB9",
+            "expect 48 8B C4 48 89 58 ?? 48 89 48 ?? 55 56 57"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 2, "how": "The RCX/RDX routine gates on context+0x648 and a global byte, interns BuildLightTree, CalculateManyLightsBounds, CalculateAverageManyLightsLuminance and ProcessManyLights, and binds g_manyLightsDataBuffer and g_lightTreeNodesBufferUAV. Two native callers supply the +0x6A8 context field and a render input.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The RCX/RDX routine gates on context+0x648 and a global byte, interns BuildLightTree, CalculateManyLightsBounds, CalculateAverageManyLightsLuminance and ProcessManyLights, and binds g_manyLightsDataBuffer and g_lightTreeNodesBufferUAV. Two native callers supply the +0x6A8 context field and a render input.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1290,
@@ -283,9 +399,24 @@
           "ops": [],
           "source": "Codex static review of Nexus mods' gaps (laptop DLC-scan follow-up, dlc1)"
         },
-        {"pattern": "48 8D 05 ?? ?? ?? ?? 48 89 45 ?? 49 8B 79 38 48 89 7D ?? 4C 8B 7E 30 4D 85 FF 0F 85 ?? ?? ?? ??", "ops": ["add -0x305", "expect 48 89 5C 24 ?? 4C 89 4C 24 ?? 48 89 54 24 ??"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 45 ?? 49 8B 79 38 48 89 7D ?? 4C 8B 7E 30 4D 85 FF 0F 85 ?? ?? ?? ??",
+          "ops": [
+            "add -0x305",
+            "expect 48 89 5C 24 ?? 4C 89 4C 24 ?? 48 89 54 24 ??"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        }
       ],
-      "game_code": {"signature": 1, "how": "The TextureD3D12 diagnostic is used in this resource setup function, which clears bit 3 at RCX+0xAF and reads +0xB0 and +0xBE. A caller in a chained unwind range passes the object in RCX, inputs in RDX, R8D and R9, and additional stack arguments.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 1,
+        "how": "The TextureD3D12 diagnostic is used in this resource setup function, which clears bit 3 at RCX+0xAF and reads +0xB0 and +0xBE. A caller in a chained unwind range passes the object in RCX, inputs in RDX, R8D and R9, and additional stack arguments.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732"
+        ],
+        "agreed_runs": 2
+      }
     },
     {
       "id": 1292,
@@ -316,7 +447,251 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 2, "how": "The routine interns GlobalMaterialGlobalParameter_Common, reads 16 bytes from RDX, copies bytes 0–8 into the global-derived object and copies 12 bytes from R8 to +0x20. It conditionally calls a helper and sets +0x3C, with native callers supplying a stack-backed descriptor after vtable slot +0x118.", "checked_builds": ["1.0.0.3663", "1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
+      "game_code": {
+        "signature": 2,
+        "how": "The routine interns GlobalMaterialGlobalParameter_Common, reads 16 bytes from RDX, copies bytes 0–8 into the global-derived object and copies 12 bytes from R8 to +0x20. It conditionally calls a helper and sets +0x3C, with native callers supplying a stack-backed descriptor after vtable slot +0x118.",
+        "checked_builds": [
+          "1.0.0.3663",
+          "1.0.0.3732",
+          "1.0.0.3840"
+        ],
+        "agreed_runs": 2
+      }
+    },
+    {
+      "id": 6513,
+      "name": "pa::SceneObjectClient::vftable",
+      "kind": "vtable",
+      "description": "Primary offset-0 vtable of pa::SceneObjectClient, written to [this+0x00] by pa::SceneObjectClient::Construct (3435) and pa::SceneObjectClient::DeletingDestructor_VtableLoad (3436). Secondary interface vtables sit at [this+0x28] and [this+0x40]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 48 8D 05 ?? ?? ?? ?? 48 89 43 28",
+          "ops": [
+            "add 0x13",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: primary vtable load in pa::SceneObjectClient::Construct (3435)"
+        },
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 28 48 8D 05 ?? ?? ?? ?? 48 89 41 40 48 8B 89 08 01 00 00 33 ED",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: primary vtable load in pa::SceneObjectClient::DeletingDestructor_VtableLoad (3436)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Primary vtable RIP-loaded at +0x13 in pa::SceneObjectClient::Construct (3435) and in pa::SceneObjectClient::DeletingDestructor_VtableLoad (3436) on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6520,
+      "name": "TextureReferenceTarget::vftable",
+      "kind": "vtable",
+      "description": "Primary vtable of the texture-reference target wrapper object referenced from material texture slots (non-RTTI class; constructor stores this vtable at [rsi]). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 06 48 89 06 EB 03 48",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: constructor vtable store at [rsi] for texture-reference target wrapper"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Constructor storing primary vtable via lea rax,[rip+disp32]; mov [rsi],rax; mov [rsi],rax on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6521,
+      "name": "MaterialVectorParameter::vftable",
+      "kind": "vtable",
+      "description": "Primary vtable of the material vector/color parameter entry object in a material slot's parameter array (non-RTTI class; constructed inline via lea rax, [rip+disp32]; mov [rsp+0x78], rax). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 44 24 78 8B 05 ?? ??",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: inline stack-object vtable store for material vector parameter"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique inline construction storing primary vtable via lea rax,[rip+disp32]; mov [rsp+0x78],rax on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6522,
+      "name": "MaterialTextureParameter::vftable",
+      "kind": "vtable",
+      "description": "Primary vtable of the material texture parameter entry object in a material slot's parameter array (non-RTTI class; constructed via lea rax, [rip+disp32]; mov [rbp-0x79], rax). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 45 87 48 8D 45 B7 48 89 45 17 4C",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: inline construction storing vtable for material texture parameter"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique construction storing primary vtable via lea rax,[rip+disp32]; mov [rbp-0x79],rax before initializing texture target pointer on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6523,
+      "name": "GfxResourceDevice::vftable",
+      "kind": "vtable",
+      "description": "Primary vtable of the graphics resource device object held at [GfxRenderTexture+0x08] (non-RTTI class; constructor stores this vtable at [rcx] before reading [rcx+0x940]). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 89 40 09 00",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: constructor storing GfxResourceDevice vtable at [rcx] before reading [rcx+0x940]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Constructor storing primary vtable via lea rax,[rip+disp32]; mov [rcx],rax; mov rcx,[rcx+0x940] on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6524,
+      "name": "GfxTexture::vftable",
+      "kind": "vtable",
+      "description": "Primary vtable of the graphics texture object created by Unclassified::GfxResourceFactory_CreateTexture (3382). Slot 8 (+0x40) is Unclassified::GfxTexture_Create (3381), and slot 15 (+0x78) allocates and constructs the GfxRenderTexture stored at [this+0x30]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 48 89 3E 48 85 FF",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: constructor storing GfxTexture vtable at [rdi] inside Unclassified::GfxResourceFactory_CreateTexture (3382)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Primary vtable stored at [rdi] inside Unclassified::GfxResourceFactory_CreateTexture (3382), verified by slot 8 (+0x40) matching Unclassified::GfxTexture_Create (3381) on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6525,
+      "name": "GfxRenderTexture::vftable",
+      "kind": "vtable",
+      "description": "Primary vtable of the 0x130-byte render-texture object stored at [GfxTexture+0x30], created by GfxTexture::vftable (6524) slot 15 (+0x78). Holds back-link to owning GfxTexture at +0x10 and GPU resource pointer at +0x100. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 33 C0 48 89 83 00 01 00 00 48 89 83 18 01 00 00 48 89 83 20 01 00 00 88 83 28 01 00 00",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: primary vtable load in GfxTexture slot 15 (+0x78) render-texture creator"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Primary vtable stored at [rbx] inside GfxTexture::vftable (6524) slot 15 (+0x78) right before zeroing +0x100..+0x128 on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6538,
+      "name": "SceneObject::LocalTransform",
+      "kind": "offset",
+      "description": "Byte offset of the 0x2C-byte local transform block (vmovups ymmword ptr [rcx + disp32], ymm1) written inside Unclassified::SceneObject_SetLocalTransform_NativeBody (3386). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 50 C5 FC 10 0A C5 FB 10 42 20 8B 42 28 41 0F B6 F1 C5 FC 11 89 ?? ?? ?? ?? C5 FB 11 81",
+          "ops": [
+            "add 0x1f",
+            "expect C5 FC 11 89 ?? ?? ?? ??",
+            "read u32 4"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: disp32 of vmovups ymmword ptr [rcx+disp32], ymm1 in Unclassified::SceneObject_SetLocalTransform_NativeBody (3386)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Extracted from disp32 of vmovups ymmword ptr [rcx+disp32],ymm1 at +0x1F inside Unclassified::SceneObject_SetLocalTransform_NativeBody (3386) on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

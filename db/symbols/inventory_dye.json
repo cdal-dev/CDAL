@@ -1496,6 +1496,45 @@
         ],
         "agreed_runs": 2
       }
+    },
+    {
+      "id": 6537,
+      "name": "ItemDye::DyeTableEntries",
+      "kind": "offset",
+      "description": "Byte offset of the dye-entry array header (pointer, followed by 32-bit length at +0x08) inside the dye table object updated by ItemDye::ApplyDyeListByEquipSlot (821). Moved from 0x160 on 1.0.0.3840/1.0.0.3850 to 0x150 on 1.0.0.3999 and 1.0.0.4014. Extracted from lea rdx, [rdi + disp32] right before ItemDye::ApplyDyeListByEquipSlot_RecordSwap (2171). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "4C 89 44 24 18 48 89 54 24 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 68 49 8B F0",
+          "ops": [
+            "func_start",
+            "find_in_func 48 8D 97 ?? ?? 00 00 48 8D 45 D0 48 3B C2",
+            "expect 48 8D 97 ?? ?? ?? ?? 48 8D 45 D0",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: lea rdx,[rdi+disp32] before ItemDye::ApplyDyeListByEquipSlot_RecordSwap (2171) inside ItemDye::ApplyDyeListByEquipSlot (821)"
+        },
+        {
+          "pattern": "48 8D 97 ?? ?? 00 00 48 8D 45 D0 48 3B C2 74 ?? 4C 8B 32 48 8B 45 D0",
+          "ops": [
+            "expect 48 8D 97 ?? ?? ?? ?? 48 8D 45 D0",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: local fallback without func_start or find_in_func for ItemDye::DyeTableEntries offset"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside ItemDye::ApplyDyeListByEquipSlot (821), func_start + find_in_func reads disp32 of lea rdx,[rdi+disp32] right before ItemDye::ApplyDyeListByEquipSlot_RecordSwap (2171) on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

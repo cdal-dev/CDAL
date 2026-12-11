@@ -222,6 +222,216 @@
         ],
         "agreed_runs": 2
       }
+    },
+    {
+      "id": 6526,
+      "name": "MercenaryInfo::Lookup",
+      "kind": "function",
+      "description": "Looks up a MercenaryInfo row pointer by 16-bit row key (rcx = MercenaryInfoManager* from MercenaryInfoManager::sInstance 4255, edx = uint16_t row key; returns MercenaryInfo* in rax or null). Called directly by Inventory::GetHolder (45) with [characterInfo + CharacterInfo::MercenaryInfo]. Sibling of ItemInfo::Lookup (6341). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "40 53 48 83 EC 20 48 8B 41 68 48 8B D9 48 8B 0D ?? ?? ?? ?? 48 8B 50 20 0F B7 52 30 E8 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_in_func 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B6 41 21",
+            "add 7",
+            "expect E8",
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: call after loading MercenaryInfoManager::sInstance (4255) inside Inventory::GetHolder (45)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B6 41 2E 40",
+          "ops": [
+            "rip 1 5"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: local fallback without func_start or find_in_func for MercenaryInfo::Lookup call site"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside Inventory::GetHolder (45), func_start + find_in_func locates the call immediately following mov rcx, [MercenaryInfoManager::sInstance] (4255) on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6539,
+      "name": "ItemGroupInfo::Lookup",
+      "kind": "function",
+      "description": "Looks up an ItemGroupInfo definition row by zero-extended 32-bit row ordinal on 2.06+ builds (rcx = ItemGroupInfoManager* from ItemGroupInfo::sInstance 1226, edx = uint32_t row ordinal in 0..0xFFFF; bounds-checks EDX against [rcx+0x20], indexes 0x30-byte entries at [rcx+0x18], lazily loads missing rows, and returns ItemGroupInfo* in rax or null). Sibling of ItemInfo::Lookup (6341) and MercenaryInfo::Lookup (6526). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character.",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "str [ItemGroupInfo] 코드에서 무조건쓰는 VisioneMemoryKey가 없습니다.\n\nKey : %#",
+          "ops": [
+            "func_start",
+            "find_in_func 44 0F B7 EB 41 8B D5 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 80 79 0C 00",
+            "add 14",
+            "expect E8",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: call after loading ItemGroupInfo::sInstance (1226) inside ItemGroupInfoManager::ValidateRows (4395)"
+        },
+        {
+          "pattern": "44 0F B7 EB 41 8B D5 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 80 79 0C 00",
+          "ops": [
+            "add 14",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: local fallback without func_start or find_in_func for ItemGroupInfo::Lookup call site inside ItemGroupInfoManager::ValidateRows (4395)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside ItemGroupInfoManager::ValidateRows (4395), func_start + find_in_func locates the call immediately following mov rcx, [ItemGroupInfo::sInstance] (1226) on 1.0.0.4014; 126 of 126 immediate callers after loading ItemGroupInfo::sInstance target 0x3F1490.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6540,
+      "name": "StringInfo::Lookup",
+      "kind": "function",
+      "description": "Looks up a StringInfo definition row by zero-extended 32-bit row ordinal on 2.06+ builds (rcx = StringInfoManager* from StringInfoManager::sInstance 111, edx = uint32_t row ordinal in 0..0xFFFF; bounds-checks EDX against [rcx+0x20], indexes 0x30-byte entries at [rcx+0x18], lazily loads missing rows, and returns StringInfo* in rax or null). Called directly by StringInfo::GetByRow (112) and sibling of ItemInfo::Lookup (6341) and MercenaryInfo::Lookup (6526). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character.",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 48 8D 8B EA 00 00 00 E8 ?? ?? ?? ?? 48 8B C8 E8 ?? ?? ?? ?? 48 8D 95 ?? ?? ?? ?? 48 8B C8",
+          "ops": [
+            "add 27",
+            "call",
+            "expect 48 83 EC 28 0F B7 11 48 8B 0D ?? ?? ?? ?? E8",
+            "add 14",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: call at +0x0E inside StringInfo::GetByRow (112) immediately after loading StringInfoManager::sInstance (111)"
+        },
+        {
+          "pattern": "0F B7 51 4E 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 8B 01 89 45 14 44 89 7D 1C",
+          "ops": [
+            "add 11",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: direct caller loading StringInfoManager::sInstance (111) into RCX"
+        },
+        {
+          "pattern": "41 0F B7 57 04 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 1D ?? ?? ?? ?? 48 85 C0 48 0F 45 D8 8B 1B 41 8B 17",
+          "ops": [
+            "add 12",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: second direct caller loading StringInfoManager::sInstance (111) into RCX"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "StringInfo::GetByRow (112) loads StringInfoManager::sInstance (111) at +0x07 and immediately calls StringInfo::Lookup (0x3F15E0) at +0x0E on 1.0.0.4014; 611 of 611 immediate callers after loading StringInfoManager::sInstance target 0x3F15E0.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6541,
+      "name": "EquipTypeInfo::Lookup",
+      "kind": "function",
+      "description": "Looks up an EquipTypeInfo definition row by zero-extended 32-bit row ordinal on 2.06+ builds (rcx = EquipTypeInfoManager* from EquipTypeInfoManager::sInstance 99, edx = uint32_t row ordinal in 0..0xFFFF; bounds-checks EDX against [rcx+0x20], indexes 0x30-byte entries at [rcx+0x18], lazily loads missing rows, and returns EquipTypeInfo* in rax or null). Called directly by EquipTypeInfo::GetByRow (3391) and sibling of ItemInfo::Lookup (6341). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character.",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "0F B7 95 D8 00 00 00 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 8B 01 89 45 20 80 BF 20 02 00",
+          "ops": [
+            "add 14",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: direct caller loading EquipTypeInfoManager::sInstance (99) into RCX"
+        },
+        {
+          "pattern": "0F B7 51 4A 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 83 79 18 00 0F 84",
+          "ops": [
+            "add 11",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: second direct caller loading EquipTypeInfoManager::sInstance (99) into RCX"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "79 of 79 immediate callers after loading EquipTypeInfoManager::sInstance (99) target 0x579BF0 on 1.0.0.4014, including EquipTypeInfo::GetByRow (3391) at +0x0E.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6542,
+      "name": "PartPrefabDyeSlotInfo::Lookup",
+      "kind": "function",
+      "description": "Looks up a PartPrefabDyeSlotInfo definition row by zero-extended 32-bit row ordinal on 2.06+ builds (rcx = PartPrefabDyeSlotInfoManager* from PartPrefabDyeSlotInfoManager::sInstance 4674, edx = uint32_t row ordinal in 0..0xFFFF; bounds-checks EDX against [rcx+0x20], indexes 0x30-byte entries at [rcx+0x18], lazily loads missing rows, and returns PartPrefabDyeSlotInfo* in rax or null). Sibling of ItemInfo::Lookup (6341) and EquipTypeInfo::Lookup (6541). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character.",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "41 8B D4 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 69 10 49 03 EE 44 0F B6",
+          "ops": [
+            "add 10",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: direct caller loading PartPrefabDyeSlotInfoManager::sInstance (4674) into RCX"
+        },
+        {
+          "pattern": "41 8B D7 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 4C 8B 49 10 4C 03 CE 33 C0 40",
+          "ops": [
+            "add 10",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: second direct caller loading PartPrefabDyeSlotInfoManager::sInstance (4674) into RCX"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "21 of 21 immediate callers after loading PartPrefabDyeSlotInfoManager::sInstance (4674) target 0x928A40 on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

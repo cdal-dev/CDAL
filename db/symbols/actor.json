@@ -2479,6 +2479,132 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6518,
+      "name": "pa::ServerCharacterControlActorComponent::vftable",
+      "kind": "vtable",
+      "description": "Primary offset-0 vtable of pa::ServerCharacterControlActorComponent (server mirror of pa::ClientCharacterControlActorComponent::vftable, 81). Slot 13 (+0x68) calls Unclassified::CharacterActionComponentTryStart_Stub (6099); constructor writes this vtable to [rdi] and clears [rdi+0xB8]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 45 31 F6 4C 89 B7 B8 00 00 00 48 8D 35 ?? ?? ?? ?? 48 89 74 24 58",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: constructor storing ServerCharacterControlActorComponent vtable at [rdi] before zeroing [rdi+0xB8]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Constructor storing vtable at [rdi] before zeroing [rdi+0xB8], verified by slot 13 (+0x68) calling Unclassified::CharacterActionComponentTryStart_Stub (6099) on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6519,
+      "name": "pa::ServerEquipSlotActorComponent::vftable",
+      "kind": "vtable",
+      "description": "Primary offset-0 vtable of pa::ServerEquipSlotActorComponent (server mirror of pa::ClientEquipSlotActorComponent::vftable, 61). Slot 46 (+0x170) is pa::ServerEquipSlotActorComponent::Slot46 (5686); constructor writes this vtable to [rdi] and initializes fields at +0x1F8..+0x210. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 48 89 9F F8 01 00 00 89 9F 00 02 00 00 48 C7 87 04 02 00 00 FF FF FF FF 48 89 9F 10 02 00 00",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: constructor storing ServerEquipSlotActorComponent vtable at [rdi] before initializing +0x1F8..+0x210"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Constructor storing vtable at [rdi] before initializing +0x1F8..+0x210, verified by slot 46 (+0x170) matching pa::ServerEquipSlotActorComponent::Slot46 (5686) on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6535,
+      "name": "CharacterInfo::EquipInfo",
+      "kind": "offset",
+      "description": "Byte offset of the 16-bit _equipInfo row key inside a CharacterInfo row (moved from 0x9C on 1.0.0.3840/1.0.0.3850 to 0x9E on 1.0.0.3999 and 1.0.0.4014). Extracted from lea rdx, [rdi + disp32] immediately before \"CharacterInfo의 _equipInfo를 읽어들이는데 실패했다.\" in CharacterInfo::ReadBinary (1107). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "str CharacterInfo의 _equipInfo를 읽어들이는데 실패했다.",
+          "ops": [
+            "add -0x1e",
+            "expect 48 8D 97 ?? ?? ?? ?? 48 8B CB E8",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: lea rdx,[rdi+disp32] before \"CharacterInfo의 _equipInfo를 읽어들이는데 실패했다.\" in CharacterInfo::ReadBinary (1107)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Extracted from disp32 of lea rdx,[rdi+disp32] at -0x1E before the string \"CharacterInfo의 _equipInfo를 읽어들이는데 실패했다.\" in CharacterInfo::ReadBinary (1107) on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6536,
+      "name": "CharacterInfo::MercenaryInfo",
+      "kind": "offset",
+      "description": "Byte offset of the 16-bit _mercenaryInfo row key inside a CharacterInfo row (moved from 0xA4 on 1.0.0.3840/1.0.0.3850 to 0xA6 on 1.0.0.3999 and 1.0.0.4014). Extracted from lea rdx, [rdi + disp32] before \"CharacterInfo의 _mercenaryInfo를 읽어들이는데 실패했다.\" in CharacterInfo::ReadBinary (1107), and matched by movzx edx, word ptr [rcx + disp32] in Inventory::GetHolder (45). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "str CharacterInfo의 _mercenaryInfo를 읽어들이는데 실패했다.",
+          "ops": [
+            "add -0x1e",
+            "expect 48 8D 97 ?? ?? ?? ?? 48 8B CB E8",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: lea rdx,[rdi+disp32] before \"CharacterInfo의 _mercenaryInfo를 읽어들이는데 실패했다.\" in CharacterInfo::ReadBinary (1107)"
+        },
+        {
+          "pattern": "40 53 48 83 EC 20 48 8B 41 68 48 8B D9 48 8B 0D ?? ?? ?? ?? 48 8B 50 20 0F B7 52 30 E8 ?? ?? ?? ??",
+          "ops": [
+            "func_start",
+            "find_in_func 0F B7 91 ?? ?? 00 00 81 FA FF FF 00 00",
+            "expect 0F B7 91 ?? ?? ?? ??",
+            "read u32 3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: movzx edx, word ptr [rcx+disp32] inside Inventory::GetHolder (45)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Extracted from disp32 of lea rdx,[rdi+disp32] at -0x1E before the string \"CharacterInfo의 _mercenaryInfo를 읽어들이는데 실패했다.\" in CharacterInfo::ReadBinary (1107) and confirmed in Inventory::GetHolder (45) on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

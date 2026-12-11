@@ -3714,6 +3714,167 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6512,
+      "name": "pa::WinAppLauncher::vftable",
+      "kind": "vtable",
+      "description": "Primary offset-0 vtable of pa::WinAppLauncher (RTTI .?AVWinAppLauncher@pa@@). Slot 9 (+0x48) holds pa::WinApp::Slot9 (3383). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVWinAppLauncher@pa@@",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: RTTI complete-object-locator lookup for .?AVWinAppLauncher@pa@@"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "RTTI lookup for .?AVWinAppLauncher@pa@@ on 1.0.0.4014, verified at slot 9 (+0x48) matching pa::WinApp::Slot9 (3383).",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6529,
+      "name": "PackFileResourceMap::FormatPazPath",
+      "kind": "function",
+      "description": "Formats the archive path string \"%s/%s/%d.paz\" for a pack-file resource map entry (rcx = PackFileResourceMap*, rdx = StringStorage* out, r8d = group index, r9d = paz archive index). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "str %s/%s/%d.paz",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: sole function loading the \"%s/%s/%d.paz\" format string"
+        },
+        {
+          "pattern": "48 8B C4 48 89 58 08 48 89 50 10 55 56 57 41 54 41 55 41 56 41 57 48 81 EC 50 01 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: prologue fallback without func_start for PackFileResourceMap::FormatPazPath"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Sole function loading the \"%s/%s/%d.paz\" string, resolved via str + func_start on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6530,
+      "name": "Crypto::ChaCha20_ctr32",
+      "kind": "function",
+      "description": "OpenSSL ChaCha20_ctr32 entry point (Win64 ABI wrapper dispatching via CPU-feature mask to AVX-512, AVX2, SSSE3, or scalar ChaCha20 with \"expand 32-byte k\" constants at +0xA0). Win64 arguments: rcx = uint8_t* out, rdx = const uint8_t* in, r8 = size_t len, r9 = const uint32_t key[8], [rsp+0x28] = const uint32_t counter[4]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 89 7C 24 08 48 89 74 24 10 48 89 E0 48 89 CF 48 89 D6 4C 89 C2 4C 89 C9 4C 8B 44 24 28 48 83 FA 00 0F 84 ?? ?? ?? ?? 4C 8B 15 ?? ?? ?? ?? 49 0F BA E2 30 0F 82 ?? ?? ?? ?? 4D 85 D2 0F 88 ?? ?? ?? ?? 41 F7 C2 00 02 00 00",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: Win64 ChaCha20_ctr32 dispatch prologue"
+        },
+        {
+          "pattern": "B8 65 78 70 61 BB 6E 64 20 33 B9 32 2D 62 79 BA 74 65 20 6B",
+          "ops": [
+            "add -0xa0",
+            "expect 48 89 7C 24 08 48 89 74 24 10 48 89 E0"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: ChaCha20 \"expand 32-byte k\" constant loads at +0xA0 from entry"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Win64 ChaCha20_ctr32 dispatch wrapper identified by its AVX-512/AVX2 feature dispatch prologue and \"expand 32-byte k\" constant block at +0xA0 on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6533,
+      "name": "PackFileResourceMap::Exists_AfterFindEntryIndex",
+      "kind": "code",
+      "description": "Return-address instruction (48 83 C4 38, add rsp, 0x38; ret) immediately following call PackFileResourceMap::FindEntryIndex (3414) inside the package-exists wrapper. Used by hooks on 3414 to identify existence checks via _ReturnAddress(). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 83 EC 38 48 8B 49 20 45 33 C9 45 33 C0 48 C7 44 24 20 00 00 00 00 E8 ?? ?? ?? ?? 48 83 C4 38 C3",
+          "ops": [
+            "add 0x1c",
+            "expect 48 83 C4 38 C3"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: epilogue instruction after call to PackFileResourceMap::FindEntryIndex (3414) in package-exists wrapper"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Unique package-exists wrapper calling PackFileResourceMap::FindEntryIndex (3414) with 0/0/0 arguments, matched at the epilogue instruction immediately after the call on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6534,
+      "name": "PackFileResourceMap::ReadInfo_AfterFindEntryIndex",
+      "kind": "code",
+      "description": "Return-address instruction (84 C0, test al, al) immediately following call PackFileResourceMap::FindEntryIndex (3414) inside Unclassified::KCFunctionC (5116). Used by hooks on 3414 to identify package metadata-read calls via _ReturnAddress(). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 8B C4 48 89 68 08 48 89 70 10 48",
+          "ops": [
+            "func_start",
+            "find_in_func 4C 8D 44 24 70 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 44 0F B6 7C 24 70",
+            "add 0xa",
+            "expect 84 C0 0F 84"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: test al,al immediately after call to PackFileResourceMap::FindEntryIndex (3414) inside Unclassified::KCFunctionC (5116)"
+        },
+        {
+          "pattern": "4C 8D 44 24 70 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 44 0F B6 7C 24 70 48 8B",
+          "ops": [
+            "add 0xa",
+            "expect 84 C0 0F 84"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: local fallback without func_start or find_in_func for 3414 return site in 5116"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside Unclassified::KCFunctionC (5116), func_start + find_in_func locates test al,al immediately following the call to PackFileResourceMap::FindEntryIndex (3414) on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

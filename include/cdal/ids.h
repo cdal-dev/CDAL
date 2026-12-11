@@ -5376,5 +5376,36 @@
 #define CDAL_ID_TrocTrUpdateRegenerateServerStatRepeatTimer_UpdateActors_ListActorLoad 6509u /* code */
 #define CDAL_ID_TrocTrUpdateRegenerateServerStatRepeatTimer_UpdateActors_ApplyByKeyCall 6510u /* code */
 #define CDAL_ID_StatChange_ApplyByKey_TerminalApplyStatDeltaCall 6511u /* code */
+#define CDAL_ID_pa_WinAppLauncher_vftable 6512u /* vtable */
+#define CDAL_ID_pa_SceneObjectClient_vftable 6513u /* vtable */
+#define CDAL_ID_pa_CameraManager_vftable 6514u /* vtable */
+#define CDAL_ID_pa_PlayerCameraComponent_vftable 6515u /* vtable */
+#define CDAL_ID_pa_gameClientScript_PlayerCameraSpringArmScript_vftable 6516u /* vtable */
+#define CDAL_ID_pa_CustomizationSaveData_vftable 6517u /* vtable */
+#define CDAL_ID_pa_ServerCharacterControlActorComponent_vftable 6518u /* vtable */
+#define CDAL_ID_pa_ServerEquipSlotActorComponent_vftable 6519u /* vtable */
+#define CDAL_ID_TextureReferenceTarget_vftable 6520u /* vtable */
+#define CDAL_ID_MaterialVectorParameter_vftable 6521u /* vtable */
+#define CDAL_ID_MaterialTextureParameter_vftable 6522u /* vtable */
+#define CDAL_ID_GfxResourceDevice_vftable 6523u /* vtable */
+#define CDAL_ID_GfxTexture_vftable 6524u /* vtable */
+#define CDAL_ID_GfxRenderTexture_vftable 6525u /* vtable */
+#define CDAL_ID_MercenaryInfo_Lookup 6526u /* function */
+#define CDAL_ID_CharacterCustomizationController_EnsureParamArray 6527u /* function */
+#define CDAL_ID_CharacterCustomizationController_EnsureParamArray_NativeBody 6528u /* function */
+#define CDAL_ID_PackFileResourceMap_FormatPazPath 6529u /* function */
+#define CDAL_ID_Crypto_ChaCha20_ctr32 6530u /* function */
+#define CDAL_ID_BarberShop_SaveCustomization_AfterAssignRecord 6531u /* code */
+#define CDAL_ID_PlayerCameraComponentScript_UpdateCameraPose_ReturnSite 6532u /* code */
+#define CDAL_ID_PackFileResourceMap_Exists_AfterFindEntryIndex 6533u /* code */
+#define CDAL_ID_PackFileResourceMap_ReadInfo_AfterFindEntryIndex 6534u /* code */
+#define CDAL_ID_CharacterInfo_EquipInfo 6535u /* offset */
+#define CDAL_ID_CharacterInfo_MercenaryInfo 6536u /* offset */
+#define CDAL_ID_ItemDye_DyeTableEntries 6537u /* offset */
+#define CDAL_ID_SceneObject_LocalTransform 6538u /* offset */
+#define CDAL_ID_ItemGroupInfo_Lookup 6539u /* function */
+#define CDAL_ID_StringInfo_Lookup 6540u /* function */
+#define CDAL_ID_EquipTypeInfo_Lookup 6541u /* function */
+#define CDAL_ID_PartPrefabDyeSlotInfo_Lookup 6542u /* function */
 
 #endif /* CDAL_IDS_H */

@@ -333,6 +333,7 @@
 ---| '"BarberShop::BuildCustomizationEntries_Site"'
 ---| '"BarberShop::BuildCustomizationEntries_Site2"'
 ---| '"BarberShop::BuildCustomizationEntries_Site3"'
+---| '"BarberShop::SaveCustomization_AfterAssignRecord"'
 ---| '"BarberShop::UpdateScopedActor"'
 ---| '"BarberShopUi::GetCategoryText"'
 ---| '"BasicsResourceLoader::HasMatchingChild"'
@@ -425,6 +426,8 @@
 ---| '"CharacterCustomizationController::ApplyPendingPartChanges_Call"'
 ---| '"CharacterCustomizationController::ApplyPendingPartChanges_Read"'
 ---| '"CharacterCustomizationController::CollectPendingPartChanges"'
+---| '"CharacterCustomizationController::EnsureParamArray"'
+---| '"CharacterCustomizationController::EnsureParamArray_NativeBody"'
 ---| '"CharacterCustomizationController::EnsurePartIndexArray"'
 ---| '"CharacterCustomizationController::NormalizeDecoration"'
 ---| '"CharacterCustomizationController::QueueMeshChange"'
@@ -438,12 +441,14 @@
 ---| '"CharacterFriendlyKnowledgeData::ReadBinary"'
 ---| '"CharacterGroupInfo::ReadBinary"'
 ---| '"CharacterGroupInfoManager::sInstance"'
+---| '"CharacterInfo::EquipInfo"'
 ---| '"CharacterInfo::FindCurrencyPrice"'
 ---| '"CharacterInfo::GetByKey"'
 ---| '"CharacterInfo::GetByRow"'
 ---| '"CharacterInfo::GetPriceList"'
 ---| '"CharacterInfo::GetTrapFoodData"'
 ---| '"CharacterInfo::IsFarmAnimal"'
+---| '"CharacterInfo::MercenaryInfo"'
 ---| '"CharacterInfo::ReadBinary"'
 ---| '"CharacterInfo::ReadBinary_Read"'
 ---| '"CharacterInfo::ReadBinary_Read2"'
@@ -1476,6 +1481,7 @@
 ---| '"Crafting::SelectedMaterialLimitCompare"'
 ---| '"CreateServerActorDesc_InstantGimmick::Ctor"'
 ---| '"CreateServerActorDesc_InstantGimmick::Dtor"'
+---| '"Crypto::ChaCha20_ctr32"'
 ---| '"CurrentTargetChangedAck::SerializeAndSubmit"'
 ---| '"CustomProgress::FloatValueCopyA"'
 ---| '"CustomProgress::FloatValueCopyB"'
@@ -1627,6 +1633,7 @@
 ---| '"EquipSlotInfo::GetByRow"'
 ---| '"EquipSlotInfo::GetByRowValue"'
 ---| '"EquipTypeInfo::GetByRow"'
+---| '"EquipTypeInfo::Lookup"'
 ---| '"EquipTypeInfo::ReadBinary"'
 ---| '"EquipTypeInfoManager::ValidateRows"'
 ---| '"EquipTypeInfoManager::sEmptyRow"'
@@ -1884,6 +1891,9 @@
 ---| '"GameVersionDataInfoManager::sInstance"'
 ---| '"GetListSkillCoolTimeFetchResultSet::Apply"'
 ---| '"GetListSubLevelFetchResultSet::Apply"'
+---| '"GfxRenderTexture::vftable"'
+---| '"GfxResourceDevice::vftable"'
+---| '"GfxTexture::vftable"'
 ---| '"GimmickActor::HasPipeExit"'
 ---| '"GimmickActor::IsRootLocked"'
 ---| '"GimmickAliasData::ReadBinary"'
@@ -2209,11 +2219,13 @@
 ---| '"ItemDye::Copy_FieldCopyStart"'
 ---| '"ItemDye::Copy_VectorCopy"'
 ---| '"ItemDye::Copy_VectorFieldCopy"'
+---| '"ItemDye::DyeTableEntries"'
 ---| '"ItemDye::EquipSlotLookup"'
 ---| '"ItemDye::ProcessEquippedItem"'
 ---| '"ItemDye::ProcessEquippedItem_Callee"'
 ---| '"ItemGroupInfo::GetByRow"'
 ---| '"ItemGroupInfo::GetByRowValue"'
+---| '"ItemGroupInfo::Lookup"'
 ---| '"ItemGroupInfo::sInstance"'
 ---| '"ItemGroupInfoManager::ValidateRows"'
 ---| '"ItemInfo::CategoryRow"'
@@ -2382,6 +2394,8 @@
 ---| '"MaterialParameters::UpdateVectorTriples_CachedValue"'
 ---| '"MaterialParameters::UpdateVectorTriples_GlobalStore"'
 ---| '"MaterialRelationInfoManager::sInstance"'
+---| '"MaterialTextureParameter::vftable"'
+---| '"MaterialVectorParameter::vftable"'
 ---| '"Memory::AllocateAligned"'
 ---| '"Memory::AllocateAligned_Shared"'
 ---| '"Memory::AllocateClientHeap"'
@@ -2409,6 +2423,7 @@
 ---| '"MercenaryGroupInfoManager::sInstance"'
 ---| '"MercenaryInfo::GetByRow"'
 ---| '"MercenaryInfo::GetByRowValue"'
+---| '"MercenaryInfo::Lookup"'
 ---| '"MercenaryInfoManager::CacheRequiredRows"'
 ---| '"MercenaryInfoManager::sInstance"'
 ---| '"MercenaryQuickSlotUi::SwapCheck_ResultBranch"'
@@ -2516,11 +2531,14 @@
 ---| '"PAFrameBatchMaterialChange::ApplyFloatParameter_Site"'
 ---| '"PAFrameBatchMaterialChange::ApplyFloatParameter_Site2"'
 ---| '"PAFrameBatchMaterialChange::ApplyFloatParameter_Site3"'
+---| '"PackFileResourceMap::Exists_AfterFindEntryIndex"'
 ---| '"PackFileResourceMap::FindEntry"'
 ---| '"PackFileResourceMap::FindEntryIndex"'
+---| '"PackFileResourceMap::FormatPazPath"'
 ---| '"PackFileResourceMap::LoadResourceMetadata"'
 ---| '"PackFileResourceMap::LoadResourceMetadata_Call"'
 ---| '"PackFileResourceMap::LoadResourceMetadata_LookupFallback"'
+---| '"PackFileResourceMap::ReadInfo_AfterFindEntryIndex"'
 ---| '"PackageFileWrapperCache::Clear"'
 ---| '"PackageFileWrapperCache::DestroyEntry"'
 ---| '"PackageFileWrapperCache::FindInlineValue"'
@@ -2536,6 +2554,7 @@
 ---| '"PartPrefabDyeSlotInfo::CopySubMeshRecord_VectorCopy"'
 ---| '"PartPrefabDyeSlotInfo::GetByRow"'
 ---| '"PartPrefabDyeSlotInfo::GetByRowValue"'
+---| '"PartPrefabDyeSlotInfo::Lookup"'
 ---| '"PartPrefabDyeSlotInfo::ReadDefinition"'
 ---| '"PartPrefabDyeSlotInfo::ReadSubMeshList"'
 ---| '"PartPrefabDyeSlotInfo::SubMeshAppend"'
@@ -2624,6 +2643,7 @@
 ---| '"PlayerCameraComponent::Script"'
 ---| '"PlayerCameraComponentScript::Slot5"'
 ---| '"PlayerCameraComponentScript::UpdateCameraPose"'
+---| '"PlayerCameraComponentScript::UpdateCameraPose_ReturnSite"'
 ---| '"PlayerCameraMode::Slot4"'
 ---| '"PlayerCameraPreset::Parse"'
 ---| '"PlayerCameraTPSMode::Slot2"'
@@ -2834,6 +2854,7 @@
 ---| '"SaveSerializer::SerializeAndCommit"'
 ---| '"SceneNode::GetMeshComponent"'
 ---| '"SceneObject::FindByKey128"'
+---| '"SceneObject::LocalTransform"'
 ---| '"SceneObject::PrepareDispatchAndCollectKeys"'
 ---| '"SceneObject::SetCustomRenderPassTree"'
 ---| '"SceneObject::SetCustomRenderPassTree_Read"'
@@ -3117,6 +3138,7 @@
 ---| '"StringInfo::GetByRow"'
 ---| '"StringInfo::GetByRowValue"'
 ---| '"StringInfo::GetByRow_Body"'
+---| '"StringInfo::Lookup"'
 ---| '"StringInfo::ReadBinary"'
 ---| '"StringInfoManager::sInstance"'
 ---| '"StringKeyedMap::FindValue"'
@@ -3162,6 +3184,7 @@
 ---| '"TerritoryInfoManager::sInstance"'
 ---| '"TextureD3D12::ConfigureResource"'
 ---| '"TextureHeaderCollection::LookupByPath"'
+---| '"TextureReferenceTarget::vftable"'
 ---| '"TimeScaleControllers::ApplyDefinitionTransition"'
 ---| '"TimeScalePreset::Parse"'
 ---| '"TimeScaleRegistry::InitGlobals"'
@@ -4473,6 +4496,7 @@
 ---| '"pa::Attacher::Slot1"'
 ---| '"pa::CameraManager::Slot1"'
 ---| '"pa::CameraManager::Slot1_AfterSlotLoop"'
+---| '"pa::CameraManager::vftable"'
 ---| '"pa::CharacterCustomizationController::Slot0"'
 ---| '"pa::CharacterCustomizationController::Slot1"'
 ---| '"pa::CharacterCustomizationController::vftable"'
@@ -4622,6 +4646,7 @@
 ---| '"pa::ConditionData_GetDifficultyOption::vftable"'
 ---| '"pa::ConditionInfoManager::vftable"'
 ---| '"pa::CreateServerActorDesc_InstantGimmick::Slot3"'
+---| '"pa::CustomizationSaveData::vftable"'
 ---| '"pa::DamageBuffData::vftable"'
 ---| '"pa::DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX_0::vftable"'
 ---| '"pa::DriverMovementMethod::Slot1_Helper_ScaleCall_A"'
@@ -4706,6 +4731,7 @@
 ---| '"pa::OrContentsLogicFunction::Slot1"'
 ---| '"pa::PhotoCamera::vftable"'
 ---| '"pa::PlatformAchievementInfoManager::vftable"'
+---| '"pa::PlayerCameraComponent::vftable"'
 ---| '"pa::PointClimbMovementMethod::Slot7"'
 ---| '"pa::PushFriendlyBehavior::updateToDb_ResultCall"'
 ---| '"pa::QuestGaugeInfoManager::vftable"'
@@ -4723,6 +4749,7 @@
 ---| '"pa::SceneObjectClient::Construct"'
 ---| '"pa::SceneObjectClient::Construct_Site"'
 ---| '"pa::SceneObjectClient::DeletingDestructor_VtableLoad"'
+---| '"pa::SceneObjectClient::vftable"'
 ---| '"pa::ScopeAttacherBase::vftable"'
 ---| '"pa::ServerActorManager::Slot5"'
 ---| '"pa::ServerActorManager::Slot6"'
@@ -4730,6 +4757,7 @@
 ---| '"pa::ServerAiActorComponent::Slot74_Callee"'
 ---| '"pa::ServerCharacterControlActorComponent::Slot13_Callee_Call"'
 ---| '"pa::ServerCharacterControlActorComponent::Slot13_Callee_Call2"'
+---| '"pa::ServerCharacterControlActorComponent::vftable"'
 ---| '"pa::ServerChildOnlyInGameActor::vftable"'
 ---| '"pa::ServerContentsMiscActorComponent::Constructor"'
 ---| '"pa::ServerContentsMiscActorComponent::Slot10"'
@@ -4738,6 +4766,7 @@
 ---| '"pa::ServerContentsMiscActorComponent::Slot59_Callee_Call"'
 ---| '"pa::ServerDockingActorComponent::Slot42"'
 ---| '"pa::ServerEquipSlotActorComponent::Slot46"'
+---| '"pa::ServerEquipSlotActorComponent::vftable"'
 ---| '"pa::ServerFactionManager::Slot21_Callee_Branch"'
 ---| '"pa::ServerFactionManager::Slot21_Callee_Site"'
 ---| '"pa::ServerField::Slot0"'
@@ -4905,6 +4934,7 @@
 ---| '"pa::VaryStaticStatBuffData::Slot0"'
 ---| '"pa::WinApp::Slot9"'
 ---| '"pa::WinApp::Slot9_Callee"'
+---| '"pa::WinAppLauncher::vftable"'
 ---| '"pa::engineScript::PoseModifierManipulatorIK::ApplyArguments"'
 ---| '"pa::engineScript::PoseModifierManipulatorIK::Update"'
 ---| '"pa::engineScript::PoseModifierManipulatorIK::Update_Check"'
@@ -5006,6 +5036,7 @@
 ---| '"pa::gameClientScript::PlayerCameraCinematicLockOnMode::vftable"'
 ---| '"pa::gameClientScript::PlayerCameraComponentScript::vftable"'
 ---| '"pa::gameClientScript::PlayerCameraMode::vftable"'
+---| '"pa::gameClientScript::PlayerCameraSpringArmScript::vftable"'
 ---| '"pa::gameClientScript::PlayerCameraTPSMode::vftable"'
 ---| '"pa::gameClientScript::PlayerCameraTwoTargetLockOnMode::vftable"'
 ---| '"pa::gameClientScript::ScriptFunctions_GimmickFrameEvent::Slot65_Site"'
@@ -5663,6 +5694,7 @@ local ids = {
     ["BarberShop::BuildCustomizationEntries_Site"] = "BarberShop::BuildCustomizationEntries_Site",
     ["BarberShop::BuildCustomizationEntries_Site2"] = "BarberShop::BuildCustomizationEntries_Site2",
     ["BarberShop::BuildCustomizationEntries_Site3"] = "BarberShop::BuildCustomizationEntries_Site3",
+    ["BarberShop::SaveCustomization_AfterAssignRecord"] = "BarberShop::SaveCustomization_AfterAssignRecord",
     ["BarberShop::UpdateScopedActor"] = "BarberShop::UpdateScopedActor",
     ["BarberShopUi::GetCategoryText"] = "BarberShopUi::GetCategoryText",
     ["BasicsResourceLoader::HasMatchingChild"] = "BasicsResourceLoader::HasMatchingChild",
@@ -5755,6 +5787,8 @@ local ids = {
     ["CharacterCustomizationController::ApplyPendingPartChanges_Call"] = "CharacterCustomizationController::ApplyPendingPartChanges_Call",
     ["CharacterCustomizationController::ApplyPendingPartChanges_Read"] = "CharacterCustomizationController::ApplyPendingPartChanges_Read",
     ["CharacterCustomizationController::CollectPendingPartChanges"] = "CharacterCustomizationController::CollectPendingPartChanges",
+    ["CharacterCustomizationController::EnsureParamArray"] = "CharacterCustomizationController::EnsureParamArray",
+    ["CharacterCustomizationController::EnsureParamArray_NativeBody"] = "CharacterCustomizationController::EnsureParamArray_NativeBody",
     ["CharacterCustomizationController::EnsurePartIndexArray"] = "CharacterCustomizationController::EnsurePartIndexArray",
     ["CharacterCustomizationController::NormalizeDecoration"] = "CharacterCustomizationController::NormalizeDecoration",
     ["CharacterCustomizationController::QueueMeshChange"] = "CharacterCustomizationController::QueueMeshChange",
@@ -5768,12 +5802,14 @@ local ids = {
     ["CharacterFriendlyKnowledgeData::ReadBinary"] = "CharacterFriendlyKnowledgeData::ReadBinary",
     ["CharacterGroupInfo::ReadBinary"] = "CharacterGroupInfo::ReadBinary",
     ["CharacterGroupInfoManager::sInstance"] = "CharacterGroupInfoManager::sInstance",
+    ["CharacterInfo::EquipInfo"] = "CharacterInfo::EquipInfo",
     ["CharacterInfo::FindCurrencyPrice"] = "CharacterInfo::FindCurrencyPrice",
     ["CharacterInfo::GetByKey"] = "CharacterInfo::GetByKey",
     ["CharacterInfo::GetByRow"] = "CharacterInfo::GetByRow",
     ["CharacterInfo::GetPriceList"] = "CharacterInfo::GetPriceList",
     ["CharacterInfo::GetTrapFoodData"] = "CharacterInfo::GetTrapFoodData",
     ["CharacterInfo::IsFarmAnimal"] = "CharacterInfo::IsFarmAnimal",
+    ["CharacterInfo::MercenaryInfo"] = "CharacterInfo::MercenaryInfo",
     ["CharacterInfo::ReadBinary"] = "CharacterInfo::ReadBinary",
     ["CharacterInfo::ReadBinary_Read"] = "CharacterInfo::ReadBinary_Read",
     ["CharacterInfo::ReadBinary_Read2"] = "CharacterInfo::ReadBinary_Read2",
@@ -6806,6 +6842,7 @@ local ids = {
     ["Crafting::SelectedMaterialLimitCompare"] = "Crafting::SelectedMaterialLimitCompare",
     ["CreateServerActorDesc_InstantGimmick::Ctor"] = "CreateServerActorDesc_InstantGimmick::Ctor",
     ["CreateServerActorDesc_InstantGimmick::Dtor"] = "CreateServerActorDesc_InstantGimmick::Dtor",
+    ["Crypto::ChaCha20_ctr32"] = "Crypto::ChaCha20_ctr32",
     ["CurrentTargetChangedAck::SerializeAndSubmit"] = "CurrentTargetChangedAck::SerializeAndSubmit",
     ["CustomProgress::FloatValueCopyA"] = "CustomProgress::FloatValueCopyA",
     ["CustomProgress::FloatValueCopyB"] = "CustomProgress::FloatValueCopyB",
@@ -6957,6 +6994,7 @@ local ids = {
     ["EquipSlotInfo::GetByRow"] = "EquipSlotInfo::GetByRow",
     ["EquipSlotInfo::GetByRowValue"] = "EquipSlotInfo::GetByRowValue",
     ["EquipTypeInfo::GetByRow"] = "EquipTypeInfo::GetByRow",
+    ["EquipTypeInfo::Lookup"] = "EquipTypeInfo::Lookup",
     ["EquipTypeInfo::ReadBinary"] = "EquipTypeInfo::ReadBinary",
     ["EquipTypeInfoManager::ValidateRows"] = "EquipTypeInfoManager::ValidateRows",
     ["EquipTypeInfoManager::sEmptyRow"] = "EquipTypeInfoManager::sEmptyRow",
@@ -7214,6 +7252,9 @@ local ids = {
     ["GameVersionDataInfoManager::sInstance"] = "GameVersionDataInfoManager::sInstance",
     ["GetListSkillCoolTimeFetchResultSet::Apply"] = "GetListSkillCoolTimeFetchResultSet::Apply",
     ["GetListSubLevelFetchResultSet::Apply"] = "GetListSubLevelFetchResultSet::Apply",
+    ["GfxRenderTexture::vftable"] = "GfxRenderTexture::vftable",
+    ["GfxResourceDevice::vftable"] = "GfxResourceDevice::vftable",
+    ["GfxTexture::vftable"] = "GfxTexture::vftable",
     ["GimmickActor::HasPipeExit"] = "GimmickActor::HasPipeExit",
     ["GimmickActor::IsRootLocked"] = "GimmickActor::IsRootLocked",
     ["GimmickAliasData::ReadBinary"] = "GimmickAliasData::ReadBinary",
@@ -7539,11 +7580,13 @@ local ids = {
     ["ItemDye::Copy_FieldCopyStart"] = "ItemDye::Copy_FieldCopyStart",
     ["ItemDye::Copy_VectorCopy"] = "ItemDye::Copy_VectorCopy",
     ["ItemDye::Copy_VectorFieldCopy"] = "ItemDye::Copy_VectorFieldCopy",
+    ["ItemDye::DyeTableEntries"] = "ItemDye::DyeTableEntries",
     ["ItemDye::EquipSlotLookup"] = "ItemDye::EquipSlotLookup",
     ["ItemDye::ProcessEquippedItem"] = "ItemDye::ProcessEquippedItem",
     ["ItemDye::ProcessEquippedItem_Callee"] = "ItemDye::ProcessEquippedItem_Callee",
     ["ItemGroupInfo::GetByRow"] = "ItemGroupInfo::GetByRow",
     ["ItemGroupInfo::GetByRowValue"] = "ItemGroupInfo::GetByRowValue",
+    ["ItemGroupInfo::Lookup"] = "ItemGroupInfo::Lookup",
     ["ItemGroupInfo::sInstance"] = "ItemGroupInfo::sInstance",
     ["ItemGroupInfoManager::ValidateRows"] = "ItemGroupInfoManager::ValidateRows",
     ["ItemInfo::CategoryRow"] = "ItemInfo::CategoryRow",
@@ -7712,6 +7755,8 @@ local ids = {
     ["MaterialParameters::UpdateVectorTriples_CachedValue"] = "MaterialParameters::UpdateVectorTriples_CachedValue",
     ["MaterialParameters::UpdateVectorTriples_GlobalStore"] = "MaterialParameters::UpdateVectorTriples_GlobalStore",
     ["MaterialRelationInfoManager::sInstance"] = "MaterialRelationInfoManager::sInstance",
+    ["MaterialTextureParameter::vftable"] = "MaterialTextureParameter::vftable",
+    ["MaterialVectorParameter::vftable"] = "MaterialVectorParameter::vftable",
     ["Memory::AllocateAligned"] = "Memory::AllocateAligned",
     ["Memory::AllocateAligned_Shared"] = "Memory::AllocateAligned_Shared",
     ["Memory::AllocateClientHeap"] = "Memory::AllocateClientHeap",
@@ -7739,6 +7784,7 @@ local ids = {
     ["MercenaryGroupInfoManager::sInstance"] = "MercenaryGroupInfoManager::sInstance",
     ["MercenaryInfo::GetByRow"] = "MercenaryInfo::GetByRow",
     ["MercenaryInfo::GetByRowValue"] = "MercenaryInfo::GetByRowValue",
+    ["MercenaryInfo::Lookup"] = "MercenaryInfo::Lookup",
     ["MercenaryInfoManager::CacheRequiredRows"] = "MercenaryInfoManager::CacheRequiredRows",
     ["MercenaryInfoManager::sInstance"] = "MercenaryInfoManager::sInstance",
     ["MercenaryQuickSlotUi::SwapCheck_ResultBranch"] = "MercenaryQuickSlotUi::SwapCheck_ResultBranch",
@@ -7846,11 +7892,14 @@ local ids = {
     ["PAFrameBatchMaterialChange::ApplyFloatParameter_Site"] = "PAFrameBatchMaterialChange::ApplyFloatParameter_Site",
     ["PAFrameBatchMaterialChange::ApplyFloatParameter_Site2"] = "PAFrameBatchMaterialChange::ApplyFloatParameter_Site2",
     ["PAFrameBatchMaterialChange::ApplyFloatParameter_Site3"] = "PAFrameBatchMaterialChange::ApplyFloatParameter_Site3",
+    ["PackFileResourceMap::Exists_AfterFindEntryIndex"] = "PackFileResourceMap::Exists_AfterFindEntryIndex",
     ["PackFileResourceMap::FindEntry"] = "PackFileResourceMap::FindEntry",
     ["PackFileResourceMap::FindEntryIndex"] = "PackFileResourceMap::FindEntryIndex",
+    ["PackFileResourceMap::FormatPazPath"] = "PackFileResourceMap::FormatPazPath",
     ["PackFileResourceMap::LoadResourceMetadata"] = "PackFileResourceMap::LoadResourceMetadata",
     ["PackFileResourceMap::LoadResourceMetadata_Call"] = "PackFileResourceMap::LoadResourceMetadata_Call",
     ["PackFileResourceMap::LoadResourceMetadata_LookupFallback"] = "PackFileResourceMap::LoadResourceMetadata_LookupFallback",
+    ["PackFileResourceMap::ReadInfo_AfterFindEntryIndex"] = "PackFileResourceMap::ReadInfo_AfterFindEntryIndex",
     ["PackageFileWrapperCache::Clear"] = "PackageFileWrapperCache::Clear",
     ["PackageFileWrapperCache::DestroyEntry"] = "PackageFileWrapperCache::DestroyEntry",
     ["PackageFileWrapperCache::FindInlineValue"] = "PackageFileWrapperCache::FindInlineValue",
@@ -7866,6 +7915,7 @@ local ids = {
     ["PartPrefabDyeSlotInfo::CopySubMeshRecord_VectorCopy"] = "PartPrefabDyeSlotInfo::CopySubMeshRecord_VectorCopy",
     ["PartPrefabDyeSlotInfo::GetByRow"] = "PartPrefabDyeSlotInfo::GetByRow",
     ["PartPrefabDyeSlotInfo::GetByRowValue"] = "PartPrefabDyeSlotInfo::GetByRowValue",
+    ["PartPrefabDyeSlotInfo::Lookup"] = "PartPrefabDyeSlotInfo::Lookup",
     ["PartPrefabDyeSlotInfo::ReadDefinition"] = "PartPrefabDyeSlotInfo::ReadDefinition",
     ["PartPrefabDyeSlotInfo::ReadSubMeshList"] = "PartPrefabDyeSlotInfo::ReadSubMeshList",
     ["PartPrefabDyeSlotInfo::SubMeshAppend"] = "PartPrefabDyeSlotInfo::SubMeshAppend",
@@ -7954,6 +8004,7 @@ local ids = {
     ["PlayerCameraComponent::Script"] = "PlayerCameraComponent::Script",
     ["PlayerCameraComponentScript::Slot5"] = "PlayerCameraComponentScript::Slot5",
     ["PlayerCameraComponentScript::UpdateCameraPose"] = "PlayerCameraComponentScript::UpdateCameraPose",
+    ["PlayerCameraComponentScript::UpdateCameraPose_ReturnSite"] = "PlayerCameraComponentScript::UpdateCameraPose_ReturnSite",
     ["PlayerCameraMode::Slot4"] = "PlayerCameraMode::Slot4",
     ["PlayerCameraPreset::Parse"] = "PlayerCameraPreset::Parse",
     ["PlayerCameraTPSMode::Slot2"] = "PlayerCameraTPSMode::Slot2",
@@ -8164,6 +8215,7 @@ local ids = {
     ["SaveSerializer::SerializeAndCommit"] = "SaveSerializer::SerializeAndCommit",
     ["SceneNode::GetMeshComponent"] = "SceneNode::GetMeshComponent",
     ["SceneObject::FindByKey128"] = "SceneObject::FindByKey128",
+    ["SceneObject::LocalTransform"] = "SceneObject::LocalTransform",
     ["SceneObject::PrepareDispatchAndCollectKeys"] = "SceneObject::PrepareDispatchAndCollectKeys",
     ["SceneObject::SetCustomRenderPassTree"] = "SceneObject::SetCustomRenderPassTree",
     ["SceneObject::SetCustomRenderPassTree_Read"] = "SceneObject::SetCustomRenderPassTree_Read",
@@ -8447,6 +8499,7 @@ local ids = {
     ["StringInfo::GetByRow"] = "StringInfo::GetByRow",
     ["StringInfo::GetByRowValue"] = "StringInfo::GetByRowValue",
     ["StringInfo::GetByRow_Body"] = "StringInfo::GetByRow_Body",
+    ["StringInfo::Lookup"] = "StringInfo::Lookup",
     ["StringInfo::ReadBinary"] = "StringInfo::ReadBinary",
     ["StringInfoManager::sInstance"] = "StringInfoManager::sInstance",
     ["StringKeyedMap::FindValue"] = "StringKeyedMap::FindValue",
@@ -8492,6 +8545,7 @@ local ids = {
     ["TerritoryInfoManager::sInstance"] = "TerritoryInfoManager::sInstance",
     ["TextureD3D12::ConfigureResource"] = "TextureD3D12::ConfigureResource",
     ["TextureHeaderCollection::LookupByPath"] = "TextureHeaderCollection::LookupByPath",
+    ["TextureReferenceTarget::vftable"] = "TextureReferenceTarget::vftable",
     ["TimeScaleControllers::ApplyDefinitionTransition"] = "TimeScaleControllers::ApplyDefinitionTransition",
     ["TimeScalePreset::Parse"] = "TimeScalePreset::Parse",
     ["TimeScaleRegistry::InitGlobals"] = "TimeScaleRegistry::InitGlobals",
@@ -9803,6 +9857,7 @@ local ids = {
     ["pa::Attacher::Slot1"] = "pa::Attacher::Slot1",
     ["pa::CameraManager::Slot1"] = "pa::CameraManager::Slot1",
     ["pa::CameraManager::Slot1_AfterSlotLoop"] = "pa::CameraManager::Slot1_AfterSlotLoop",
+    ["pa::CameraManager::vftable"] = "pa::CameraManager::vftable",
     ["pa::CharacterCustomizationController::Slot0"] = "pa::CharacterCustomizationController::Slot0",
     ["pa::CharacterCustomizationController::Slot1"] = "pa::CharacterCustomizationController::Slot1",
     ["pa::CharacterCustomizationController::vftable"] = "pa::CharacterCustomizationController::vftable",
@@ -9952,6 +10007,7 @@ local ids = {
     ["pa::ConditionData_GetDifficultyOption::vftable"] = "pa::ConditionData_GetDifficultyOption::vftable",
     ["pa::ConditionInfoManager::vftable"] = "pa::ConditionInfoManager::vftable",
     ["pa::CreateServerActorDesc_InstantGimmick::Slot3"] = "pa::CreateServerActorDesc_InstantGimmick::Slot3",
+    ["pa::CustomizationSaveData::vftable"] = "pa::CustomizationSaveData::vftable",
     ["pa::DamageBuffData::vftable"] = "pa::DamageBuffData::vftable",
     ["pa::DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX_0::vftable"] = "pa::DontUseThisAlwaysAttacherExceptSpecialProgrammerXXXXXX_0::vftable",
     ["pa::DriverMovementMethod::Slot1_Helper_ScaleCall_A"] = "pa::DriverMovementMethod::Slot1_Helper_ScaleCall_A",
@@ -10036,6 +10092,7 @@ local ids = {
     ["pa::OrContentsLogicFunction::Slot1"] = "pa::OrContentsLogicFunction::Slot1",
     ["pa::PhotoCamera::vftable"] = "pa::PhotoCamera::vftable",
     ["pa::PlatformAchievementInfoManager::vftable"] = "pa::PlatformAchievementInfoManager::vftable",
+    ["pa::PlayerCameraComponent::vftable"] = "pa::PlayerCameraComponent::vftable",
     ["pa::PointClimbMovementMethod::Slot7"] = "pa::PointClimbMovementMethod::Slot7",
     ["pa::PushFriendlyBehavior::updateToDb_ResultCall"] = "pa::PushFriendlyBehavior::updateToDb_ResultCall",
     ["pa::QuestGaugeInfoManager::vftable"] = "pa::QuestGaugeInfoManager::vftable",
@@ -10053,6 +10110,7 @@ local ids = {
     ["pa::SceneObjectClient::Construct"] = "pa::SceneObjectClient::Construct",
     ["pa::SceneObjectClient::Construct_Site"] = "pa::SceneObjectClient::Construct_Site",
     ["pa::SceneObjectClient::DeletingDestructor_VtableLoad"] = "pa::SceneObjectClient::DeletingDestructor_VtableLoad",
+    ["pa::SceneObjectClient::vftable"] = "pa::SceneObjectClient::vftable",
     ["pa::ScopeAttacherBase::vftable"] = "pa::ScopeAttacherBase::vftable",
     ["pa::ServerActorManager::Slot5"] = "pa::ServerActorManager::Slot5",
     ["pa::ServerActorManager::Slot6"] = "pa::ServerActorManager::Slot6",
@@ -10060,6 +10118,7 @@ local ids = {
     ["pa::ServerAiActorComponent::Slot74_Callee"] = "pa::ServerAiActorComponent::Slot74_Callee",
     ["pa::ServerCharacterControlActorComponent::Slot13_Callee_Call"] = "pa::ServerCharacterControlActorComponent::Slot13_Callee_Call",
     ["pa::ServerCharacterControlActorComponent::Slot13_Callee_Call2"] = "pa::ServerCharacterControlActorComponent::Slot13_Callee_Call2",
+    ["pa::ServerCharacterControlActorComponent::vftable"] = "pa::ServerCharacterControlActorComponent::vftable",
     ["pa::ServerChildOnlyInGameActor::vftable"] = "pa::ServerChildOnlyInGameActor::vftable",
     ["pa::ServerContentsMiscActorComponent::Constructor"] = "pa::ServerContentsMiscActorComponent::Constructor",
     ["pa::ServerContentsMiscActorComponent::Slot10"] = "pa::ServerContentsMiscActorComponent::Slot10",
@@ -10068,6 +10127,7 @@ local ids = {
     ["pa::ServerContentsMiscActorComponent::Slot59_Callee_Call"] = "pa::ServerContentsMiscActorComponent::Slot59_Callee_Call",
     ["pa::ServerDockingActorComponent::Slot42"] = "pa::ServerDockingActorComponent::Slot42",
     ["pa::ServerEquipSlotActorComponent::Slot46"] = "pa::ServerEquipSlotActorComponent::Slot46",
+    ["pa::ServerEquipSlotActorComponent::vftable"] = "pa::ServerEquipSlotActorComponent::vftable",
     ["pa::ServerFactionManager::Slot21_Callee_Branch"] = "pa::ServerFactionManager::Slot21_Callee_Branch",
     ["pa::ServerFactionManager::Slot21_Callee_Site"] = "pa::ServerFactionManager::Slot21_Callee_Site",
     ["pa::ServerField::Slot0"] = "pa::ServerField::Slot0",
@@ -10235,6 +10295,7 @@ local ids = {
     ["pa::VaryStaticStatBuffData::Slot0"] = "pa::VaryStaticStatBuffData::Slot0",
     ["pa::WinApp::Slot9"] = "pa::WinApp::Slot9",
     ["pa::WinApp::Slot9_Callee"] = "pa::WinApp::Slot9_Callee",
+    ["pa::WinAppLauncher::vftable"] = "pa::WinAppLauncher::vftable",
     ["pa::engineScript::PoseModifierManipulatorIK::ApplyArguments"] = "pa::engineScript::PoseModifierManipulatorIK::ApplyArguments",
     ["pa::engineScript::PoseModifierManipulatorIK::Update"] = "pa::engineScript::PoseModifierManipulatorIK::Update",
     ["pa::engineScript::PoseModifierManipulatorIK::Update_Check"] = "pa::engineScript::PoseModifierManipulatorIK::Update_Check",
@@ -10336,6 +10397,7 @@ local ids = {
     ["pa::gameClientScript::PlayerCameraCinematicLockOnMode::vftable"] = "pa::gameClientScript::PlayerCameraCinematicLockOnMode::vftable",
     ["pa::gameClientScript::PlayerCameraComponentScript::vftable"] = "pa::gameClientScript::PlayerCameraComponentScript::vftable",
     ["pa::gameClientScript::PlayerCameraMode::vftable"] = "pa::gameClientScript::PlayerCameraMode::vftable",
+    ["pa::gameClientScript::PlayerCameraSpringArmScript::vftable"] = "pa::gameClientScript::PlayerCameraSpringArmScript::vftable",
     ["pa::gameClientScript::PlayerCameraTPSMode::vftable"] = "pa::gameClientScript::PlayerCameraTPSMode::vftable",
     ["pa::gameClientScript::PlayerCameraTwoTargetLockOnMode::vftable"] = "pa::gameClientScript::PlayerCameraTwoTargetLockOnMode::vftable",
     ["pa::gameClientScript::ScriptFunctions_GimmickFrameEvent::Slot65_Site"] = "pa::gameClientScript::ScriptFunctions_GimmickFrameEvent::Slot65_Site",

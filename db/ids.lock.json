@@ -21496,6 +21496,130 @@
     "6511": {
       "name": "StatChange::ApplyByKey_TerminalApplyStatDeltaCall",
       "kind": "code"
+    },
+    "6512": {
+      "name": "pa::WinAppLauncher::vftable",
+      "kind": "vtable"
+    },
+    "6513": {
+      "name": "pa::SceneObjectClient::vftable",
+      "kind": "vtable"
+    },
+    "6514": {
+      "name": "pa::CameraManager::vftable",
+      "kind": "vtable"
+    },
+    "6515": {
+      "name": "pa::PlayerCameraComponent::vftable",
+      "kind": "vtable"
+    },
+    "6516": {
+      "name": "pa::gameClientScript::PlayerCameraSpringArmScript::vftable",
+      "kind": "vtable"
+    },
+    "6517": {
+      "name": "pa::CustomizationSaveData::vftable",
+      "kind": "vtable"
+    },
+    "6518": {
+      "name": "pa::ServerCharacterControlActorComponent::vftable",
+      "kind": "vtable"
+    },
+    "6519": {
+      "name": "pa::ServerEquipSlotActorComponent::vftable",
+      "kind": "vtable"
+    },
+    "6520": {
+      "name": "TextureReferenceTarget::vftable",
+      "kind": "vtable"
+    },
+    "6521": {
+      "name": "MaterialVectorParameter::vftable",
+      "kind": "vtable"
+    },
+    "6522": {
+      "name": "MaterialTextureParameter::vftable",
+      "kind": "vtable"
+    },
+    "6523": {
+      "name": "GfxResourceDevice::vftable",
+      "kind": "vtable"
+    },
+    "6524": {
+      "name": "GfxTexture::vftable",
+      "kind": "vtable"
+    },
+    "6525": {
+      "name": "GfxRenderTexture::vftable",
+      "kind": "vtable"
+    },
+    "6526": {
+      "name": "MercenaryInfo::Lookup",
+      "kind": "function"
+    },
+    "6527": {
+      "name": "CharacterCustomizationController::EnsureParamArray",
+      "kind": "function"
+    },
+    "6528": {
+      "name": "CharacterCustomizationController::EnsureParamArray_NativeBody",
+      "kind": "function"
+    },
+    "6529": {
+      "name": "PackFileResourceMap::FormatPazPath",
+      "kind": "function"
+    },
+    "6530": {
+      "name": "Crypto::ChaCha20_ctr32",
+      "kind": "function"
+    },
+    "6531": {
+      "name": "BarberShop::SaveCustomization_AfterAssignRecord",
+      "kind": "code"
+    },
+    "6532": {
+      "name": "PlayerCameraComponentScript::UpdateCameraPose_ReturnSite",
+      "kind": "code"
+    },
+    "6533": {
+      "name": "PackFileResourceMap::Exists_AfterFindEntryIndex",
+      "kind": "code"
+    },
+    "6534": {
+      "name": "PackFileResourceMap::ReadInfo_AfterFindEntryIndex",
+      "kind": "code"
+    },
+    "6535": {
+      "name": "CharacterInfo::EquipInfo",
+      "kind": "offset"
+    },
+    "6536": {
+      "name": "CharacterInfo::MercenaryInfo",
+      "kind": "offset"
+    },
+    "6537": {
+      "name": "ItemDye::DyeTableEntries",
+      "kind": "offset"
+    },
+    "6538": {
+      "name": "SceneObject::LocalTransform",
+      "kind": "offset"
+    },
+    "6539": {
+      "name": "ItemGroupInfo::Lookup",
+      "kind": "function"
+    },
+    "6540": {
+      "name": "StringInfo::Lookup",
+      "kind": "function"
+    },
+    "6541": {
+      "name": "EquipTypeInfo::Lookup",
+      "kind": "function"
+    },
+    "6542": {
+      "name": "PartPrefabDyeSlotInfo::Lookup",
+      "kind": "function"
     }
   }
 }

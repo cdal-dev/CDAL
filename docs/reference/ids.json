@@ -89,7 +89,7 @@
    "build": "1.0.0.4014",
    "pe_timestamp": "0x6B1B65C1",
    "size_of_image": "0x1349D000",
-   "values": 5120
+   "values": 5151
   }
  ],
  "ids": [
@@ -450628,6 +450628,1841 @@
     },
     "1.0.0.4014": {
      "value": "0x2D8896D",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6512,
+   "name": "pa::WinAppLauncher::vftable",
+   "cpp": "cdal::ids::pa::WinAppLauncher::vftable",
+   "c": "CDAL_ID_pa_WinAppLauncher_vftable",
+   "kind": "vtable",
+   "area": "engine",
+   "retired": false,
+   "description": "Primary offset-0 vtable of pa::WinAppLauncher (RTTI .?AVWinAppLauncher@pa@@). Slot 9 (+0x48) holds pa::WinApp::Slot9 (3383). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "RTTI lookup for .?AVWinAppLauncher@pa@@ on 1.0.0.4014, verified at slot 9 (+0x48) matching pa::WinApp::Slot9 (3383).",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "rtti .?AVWinAppLauncher@pa@@",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x5B5F7F8",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6513,
+   "name": "pa::SceneObjectClient::vftable",
+   "cpp": "cdal::ids::pa::SceneObjectClient::vftable",
+   "c": "CDAL_ID_pa_SceneObjectClient_vftable",
+   "kind": "vtable",
+   "area": "render",
+   "retired": false,
+   "description": "Primary offset-0 vtable of pa::SceneObjectClient, written to [this+0x00] by pa::SceneObjectClient::Construct (3435) and pa::SceneObjectClient::DeletingDestructor_VtableLoad (3436). Secondary interface vtables sit at [this+0x28] and [this+0x40]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Primary vtable RIP-loaded at +0x13 in pa::SceneObjectClient::Construct (3435) and in pa::SceneObjectClient::DeletingDestructor_VtableLoad (3436) on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 8B D9 E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 48 8D 05 ?? ?? ?? ?? 48 89 43 28",
+     "ops": [
+      "add 0x13",
+      "expect 48 8D 05",
+      "rip 3 7"
+     ]
+    },
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ?? 48 89 41 28 48 8D 05 ?? ?? ?? ?? 48 89 41 40 48 8B 89 08 01 00 00 33 ED",
+     "ops": [
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x5B6B110",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6514,
+   "name": "pa::CameraManager::vftable",
+   "cpp": "cdal::ids::pa::CameraManager::vftable",
+   "c": "CDAL_ID_pa_CameraManager_vftable",
+   "kind": "vtable",
+   "area": "camera",
+   "retired": false,
+   "description": "Primary offset-0 vtable of pa::CameraManager (stored at [WorldSystem::sInstance+0x18]). Slot 1 (+0x08) is pa::CameraManager::Slot1 (4885); written to [rcx] in its destructor before reading [rcx+0x1A0]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Destructor storing vtable at [rcx] before reading [rcx+0x1A0], verified by slot 1 (+0x08) matching pa::CameraManager::Slot1 (4885) on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "55 56 57 48 83 EC 20 48 8B F9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 99 A0 01 00 00 BD 0E 02 00 00 48 85 DB",
+     "ops": [
+      "add 0x0a",
+      "expect 48 8D 05",
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x5BB1838",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6515,
+   "name": "pa::PlayerCameraComponent::vftable",
+   "cpp": "cdal::ids::pa::PlayerCameraComponent::vftable",
+   "c": "CDAL_ID_pa_PlayerCameraComponent_vftable",
+   "kind": "vtable",
+   "area": "camera",
+   "retired": false,
+   "description": "Primary offset-0 vtable of pa::PlayerCameraComponent. Constructor writes this vtable to [rdi], secondary vtable to [rdi+0x28], clears PlayerCameraComponent::Script (777, +0x370), and initializes float defaults (3.0f, 45.0f, 32.0f, 3.0f) at +0x388..+0x394. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "PlayerCameraComponent constructor writing primary vtable at [rdi], secondary vtable at [rdi+0x28], zeroing +0x370 (Script, 777), and storing float defaults 3.0f/45.0f on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 48 8D 05 ?? ?? ?? ?? 48 89 47 28 31 ED 48 89 AF ?? 03 00 00 48 89 AF ?? 03 00 00 48 89 AF ?? 03 00 00 C7 87 ?? 03 00 00 00 00 40 40 C7 87 ?? 03 00 00 00 00 34 42",
+     "ops": [
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x5BEE518",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6516,
+   "name": "pa::gameClientScript::PlayerCameraSpringArmScript::vftable",
+   "cpp": "cdal::ids::pa::gameClientScript::PlayerCameraSpringArmScript::vftable",
+   "c": "CDAL_ID_pa_gameClientScript_PlayerCameraSpringArmScript_vftable",
+   "kind": "vtable",
+   "area": "camera",
+   "retired": false,
+   "description": "Primary offset-0 vtable of pa::gameClientScript::PlayerCameraSpringArmScript (RTTI .?AVPlayerCameraSpringArmScript@gameClientScript@pa@@). Sibling of pa::gameClientScript::PlayerCameraTPSMode::vftable (3351). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "RTTI lookup for .?AVPlayerCameraSpringArmScript@gameClientScript@pa@@ on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "rtti .?AVPlayerCameraSpringArmScript@gameClientScript@pa@@",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x5CF04D8",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6517,
+   "name": "pa::CustomizationSaveData::vftable",
+   "cpp": "cdal::ids::pa::CustomizationSaveData::vftable",
+   "c": "CDAL_ID_pa_CustomizationSaveData_vftable",
+   "kind": "vtable",
+   "area": "character_appearance",
+   "retired": false,
+   "description": "Primary offset-0 vtable of pa::CustomizationSaveData, written to [rcx] in its constructor immediately before initializing the _meshData field container at [rcx+0x28]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Constructor storing vtable at [rcx] immediately before initializing [rcx+0x28] and loading \"_meshData\" on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 71 28 48 89 1E 48 89 5E 08 48 89 4E 10 89 5E 18 41 B9 FF FF 02 00 41 B8 01 00 00 00",
+     "ops": [
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x5E786D8",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6518,
+   "name": "pa::ServerCharacterControlActorComponent::vftable",
+   "cpp": "cdal::ids::pa::ServerCharacterControlActorComponent::vftable",
+   "c": "CDAL_ID_pa_ServerCharacterControlActorComponent_vftable",
+   "kind": "vtable",
+   "area": "actor",
+   "retired": false,
+   "description": "Primary offset-0 vtable of pa::ServerCharacterControlActorComponent (server mirror of pa::ClientCharacterControlActorComponent::vftable, 81). Slot 13 (+0x68) calls Unclassified::CharacterActionComponentTryStart_Stub (6099); constructor writes this vtable to [rdi] and clears [rdi+0xB8]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Constructor storing vtable at [rdi] before zeroing [rdi+0xB8], verified by slot 13 (+0x68) calling Unclassified::CharacterActionComponentTryStart_Stub (6099) on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 45 31 F6 4C 89 B7 B8 00 00 00 48 8D 35 ?? ?? ?? ?? 48 89 74 24 58",
+     "ops": [
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x60DE988",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6519,
+   "name": "pa::ServerEquipSlotActorComponent::vftable",
+   "cpp": "cdal::ids::pa::ServerEquipSlotActorComponent::vftable",
+   "c": "CDAL_ID_pa_ServerEquipSlotActorComponent_vftable",
+   "kind": "vtable",
+   "area": "actor",
+   "retired": false,
+   "description": "Primary offset-0 vtable of pa::ServerEquipSlotActorComponent (server mirror of pa::ClientEquipSlotActorComponent::vftable, 61). Slot 46 (+0x170) is pa::ServerEquipSlotActorComponent::Slot46 (5686); constructor writes this vtable to [rdi] and initializes fields at +0x1F8..+0x210. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Constructor storing vtable at [rdi] before initializing +0x1F8..+0x210, verified by slot 46 (+0x170) matching pa::ServerEquipSlotActorComponent::Slot46 (5686) on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 48 89 9F F8 01 00 00 89 9F 00 02 00 00 48 C7 87 04 02 00 00 FF FF FF FF 48 89 9F 10 02 00 00",
+     "ops": [
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x60E1F88",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6520,
+   "name": "TextureReferenceTarget::vftable",
+   "cpp": "cdal::ids::TextureReferenceTarget::vftable",
+   "c": "CDAL_ID_TextureReferenceTarget_vftable",
+   "kind": "vtable",
+   "area": "render",
+   "retired": false,
+   "description": "Primary vtable of the texture-reference target wrapper object referenced from material texture slots (non-RTTI class; constructor stores this vtable at [rsi]). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Constructor storing primary vtable via lea rax,[rip+disp32]; mov [rsi],rax; mov [rsi],rax on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 06 48 89 06 EB 03 48",
+     "ops": [
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x61E1AE8",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6521,
+   "name": "MaterialVectorParameter::vftable",
+   "cpp": "cdal::ids::MaterialVectorParameter::vftable",
+   "c": "CDAL_ID_MaterialVectorParameter_vftable",
+   "kind": "vtable",
+   "area": "render",
+   "retired": false,
+   "description": "Primary vtable of the material vector/color parameter entry object in a material slot's parameter array (non-RTTI class; constructed inline via lea rax, [rip+disp32]; mov [rsp+0x78], rax). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique inline construction storing primary vtable via lea rax,[rip+disp32]; mov [rsp+0x78],rax on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 44 24 78 8B 05 ?? ??",
+     "ops": [
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x62CAA50",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6522,
+   "name": "MaterialTextureParameter::vftable",
+   "cpp": "cdal::ids::MaterialTextureParameter::vftable",
+   "c": "CDAL_ID_MaterialTextureParameter_vftable",
+   "kind": "vtable",
+   "area": "render",
+   "retired": false,
+   "description": "Primary vtable of the material texture parameter entry object in a material slot's parameter array (non-RTTI class; constructed via lea rax, [rip+disp32]; mov [rbp-0x79], rax). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique construction storing primary vtable via lea rax,[rip+disp32]; mov [rbp-0x79],rax before initializing texture target pointer on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 45 87 48 8D 45 B7 48 89 45 17 4C",
+     "ops": [
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x62C7AD0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6523,
+   "name": "GfxResourceDevice::vftable",
+   "cpp": "cdal::ids::GfxResourceDevice::vftable",
+   "c": "CDAL_ID_GfxResourceDevice_vftable",
+   "kind": "vtable",
+   "area": "render",
+   "retired": false,
+   "description": "Primary vtable of the graphics resource device object held at [GfxRenderTexture+0x08] (non-RTTI class; constructor stores this vtable at [rcx] before reading [rcx+0x940]). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Constructor storing primary vtable via lea rax,[rip+disp32]; mov [rcx],rax; mov rcx,[rcx+0x940] on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 89 40 09 00",
+     "ops": [
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x63109D0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6524,
+   "name": "GfxTexture::vftable",
+   "cpp": "cdal::ids::GfxTexture::vftable",
+   "c": "CDAL_ID_GfxTexture_vftable",
+   "kind": "vtable",
+   "area": "render",
+   "retired": false,
+   "description": "Primary vtable of the graphics texture object created by Unclassified::GfxResourceFactory_CreateTexture (3382). Slot 8 (+0x40) is Unclassified::GfxTexture_Create (3381), and slot 15 (+0x78) allocates and constructs the GfxRenderTexture stored at [this+0x30]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Primary vtable stored at [rdi] inside Unclassified::GfxResourceFactory_CreateTexture (3382), verified by slot 8 (+0x40) matching Unclassified::GfxTexture_Create (3381) on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 48 89 3E 48 85 FF",
+     "ops": [
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x63205C8",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6525,
+   "name": "GfxRenderTexture::vftable",
+   "cpp": "cdal::ids::GfxRenderTexture::vftable",
+   "c": "CDAL_ID_GfxRenderTexture_vftable",
+   "kind": "vtable",
+   "area": "render",
+   "retired": false,
+   "description": "Primary vtable of the 0x130-byte render-texture object stored at [GfxTexture+0x30], created by GfxTexture::vftable (6524) slot 15 (+0x78). Holds back-link to owning GfxTexture at +0x10 and GPU resource pointer at +0x100. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Primary vtable stored at [rbx] inside GfxTexture::vftable (6524) slot 15 (+0x78) right before zeroing +0x100..+0x128 on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 03 33 C0 48 89 83 00 01 00 00 48 89 83 18 01 00 00 48 89 83 20 01 00 00 88 83 28 01 00 00",
+     "ops": [
+      "rip 3 7"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x6320488",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6526,
+   "name": "MercenaryInfo::Lookup",
+   "cpp": "cdal::ids::MercenaryInfo::Lookup",
+   "c": "CDAL_ID_MercenaryInfo_Lookup",
+   "kind": "function",
+   "area": "table_lookups",
+   "retired": false,
+   "description": "Looks up a MercenaryInfo row pointer by 16-bit row key (rcx = MercenaryInfoManager* from MercenaryInfoManager::sInstance 4255, edx = uint16_t row key; returns MercenaryInfo* in rax or null). Called directly by Inventory::GetHolder (45) with [characterInfo + CharacterInfo::MercenaryInfo]. Sibling of ItemInfo::Lookup (6341). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside Inventory::GetHolder (45), func_start + find_in_func locates the call immediately following mov rcx, [MercenaryInfoManager::sInstance] (4255) on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "40 53 48 83 EC 20 48 8B 41 68 48 8B D9 48 8B 0D ?? ?? ?? ?? 48 8B 50 20 0F B7 52 30 E8 ?? ?? ?? ??",
+     "ops": [
+      "func_start",
+      "find_in_func 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B6 41 21",
+      "add 7",
+      "expect E8",
+      "rip 1 5"
+     ]
+    },
+    {
+     "pattern": "E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 0F B6 41 2E 40",
+     "ops": [
+      "rip 1 5"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x3F1DC0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6527,
+   "name": "CharacterCustomizationController::EnsureParamArray",
+   "cpp": "cdal::ids::CharacterCustomizationController::EnsureParamArray",
+   "c": "CDAL_ID_CharacterCustomizationController_EnsureParamArray",
+   "kind": "function",
+   "area": "character_appearance",
+   "retired": false,
+   "description": "Entry jump thunk (E9 to CharacterCustomizationController::EnsureParamArray_NativeBody, 6528) called at +0x1D inside CharacterCustomizationController::SetDecoration (800). Ensures the 250-byte customization parameter array at [controller+0xB0] is initialized (rcx = CharacterCustomizationController*; returns bool in al). Sibling of CharacterCustomizationController::EnsurePartIndexArray (3367). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "First call target at +0x1D inside CharacterCustomizationController::SetDecoration (800) on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 10 48 89 6C 24 18 44 88 4C 24 20 56 48 83 EC 40 41 0F B6 E8 48 8B F1 8B DA E8 ?? ?? ?? ?? 84 C0 0F 84",
+     "ops": [
+      "add 0x1d",
+      "expect E8",
+      "rip 1 5"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x882F30",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6528,
+   "name": "CharacterCustomizationController::EnsureParamArray_NativeBody",
+   "cpp": "cdal::ids::CharacterCustomizationController::EnsureParamArray_NativeBody",
+   "c": "CDAL_ID_CharacterCustomizationController_EnsureParamArray_NativeBody",
+   "kind": "function",
+   "area": "character_appearance",
+   "retired": false,
+   "description": "Protected-section native body reached through the E9 jump at CharacterCustomizationController::EnsureParamArray (6527). Checks [rcx+0x130] (appearance decoration table) and lazily allocates/populates the 250-byte parameter buffer at [rcx+0xB0]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Target of the E9 jump thunk at CharacterCustomizationController::EnsureParamArray (6527), called at +0x1D inside CharacterCustomizationController::SetDecoration (800) on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 10 48 89 6C 24 18 44 88 4C 24 20 56 48 83 EC 40 41 0F B6 E8 48 8B F1 8B DA E8 ?? ?? ?? ?? 84 C0 0F 84",
+     "ops": [
+      "add 0x1d",
+      "expect E8",
+      "rip 1 5",
+      "expect E9",
+      "rip 1 5"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x8FAE3E0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6529,
+   "name": "PackFileResourceMap::FormatPazPath",
+   "cpp": "cdal::ids::PackFileResourceMap::FormatPazPath",
+   "c": "CDAL_ID_PackFileResourceMap_FormatPazPath",
+   "kind": "function",
+   "area": "engine",
+   "retired": false,
+   "description": "Formats the archive path string \"%s/%s/%d.paz\" for a pack-file resource map entry (rcx = PackFileResourceMap*, rdx = StringStorage* out, r8d = group index, r9d = paz archive index). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Sole function loading the \"%s/%s/%d.paz\" string, resolved via str + func_start on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str %s/%s/%d.paz",
+     "ops": [
+      "func_start"
+     ]
+    },
+    {
+     "pattern": "48 8B C4 48 89 58 08 48 89 50 10 55 56 57 41 54 41 55 41 56 41 57 48 81 EC 50 01 00",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x164DE10",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6530,
+   "name": "Crypto::ChaCha20_ctr32",
+   "cpp": "cdal::ids::Crypto::ChaCha20_ctr32",
+   "c": "CDAL_ID_Crypto_ChaCha20_ctr32",
+   "kind": "function",
+   "area": "engine",
+   "retired": false,
+   "description": "OpenSSL ChaCha20_ctr32 entry point (Win64 ABI wrapper dispatching via CPU-feature mask to AVX-512, AVX2, SSSE3, or scalar ChaCha20 with \"expand 32-byte k\" constants at +0xA0). Win64 arguments: rcx = uint8_t* out, rdx = const uint8_t* in, r8 = size_t len, r9 = const uint32_t key[8], [rsp+0x28] = const uint32_t counter[4]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Win64 ChaCha20_ctr32 dispatch wrapper identified by its AVX-512/AVX2 feature dispatch prologue and \"expand 32-byte k\" constant block at +0xA0 on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 7C 24 08 48 89 74 24 10 48 89 E0 48 89 CF 48 89 D6 4C 89 C2 4C 89 C9 4C 8B 44 24 28 48 83 FA 00 0F 84 ?? ?? ?? ?? 4C 8B 15 ?? ?? ?? ?? 49 0F BA E2 30 0F 82 ?? ?? ?? ?? 4D 85 D2 0F 88 ?? ?? ?? ?? 41 F7 C2 00 02 00 00",
+     "ops": []
+    },
+    {
+     "pattern": "B8 65 78 70 61 BB 6E 64 20 33 B9 32 2D 62 79 BA 74 65 20 6B",
+     "ops": [
+      "add -0xa0",
+      "expect 48 89 7C 24 08 48 89 74 24 10 48 89 E0"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0xF7C0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6531,
+   "name": "BarberShop::SaveCustomization_AfterAssignRecord",
+   "cpp": "cdal::ids::BarberShop::SaveCustomization_AfterAssignRecord",
+   "c": "CDAL_ID_BarberShop_SaveCustomization_AfterAssignRecord",
+   "kind": "code",
+   "area": "character_appearance",
+   "retired": false,
+   "description": "Return-address instruction (45 33 C9, xor r9d, r9d) immediately following call CharacterCustomizationData::AssignFromRecord (3371) and preceding call pa::CommonStatusActorComponent::ApplyCharacterCustomization (4076) in the server barber save handler. Used by hooks on 3371 to identify barber saves via _ReturnAddress(). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "hooks on 3371 to identify barber saves via _ReturnAddress(). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Site inside the server barber save handler immediately after call CharacterCustomizationData::AssignFromRecord (3371) and before call pa::CommonStatusActorComponent::ApplyCharacterCustomization (4076) on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8D 4D 10 E8 ?? ?? ?? ?? 90 48 8B 95 90 00 00 00 48 8D 4D 10 E8 ?? ?? ?? ?? 45 33 C9 4C 8D 45 10 48 8D 95 98 00 00 00",
+     "ops": [
+      "add 0x1a",
+      "expect 45 33 C9 4C 8D 45 10"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x2D7F5A8",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6532,
+   "name": "PlayerCameraComponentScript::UpdateCameraPose_ReturnSite",
+   "cpp": "cdal::ids::PlayerCameraComponentScript::UpdateCameraPose_ReturnSite",
+   "c": "CDAL_ID_PlayerCameraComponentScript_UpdateCameraPose_ReturnSite",
+   "kind": "code",
+   "area": "camera",
+   "retired": false,
+   "description": "Return-address instruction (48 8B 5C 24 60, mov rbx, [rsp+0x60]) immediately following call PlayerCameraComponentScript::UpdateCameraPose (3368). Used by hooks on 3368 to identify the main player camera pose caller via _ReturnAddress(). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "hooks on 3368 to identify the main player camera pose caller via _ReturnAddress(). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Caller site passing [rsp+0x30] and [rsp+0x20] into call PlayerCameraComponentScript::UpdateCameraPose (3368), landing on mov rbx,[rsp+0x60] immediately after the call on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 03 4C 8D 4C 24 30 C5 FA 10 53 0C C5 FA 10 4B 08 48 8B CF 48 89 44 24 20 E8 ?? ?? ?? ?? 48 8B 5C 24 60 66 C7 87 00 02 00 00",
+     "ops": [
+      "add 0x1f",
+      "expect 48 8B 5C 24 60"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x1476B91",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6533,
+   "name": "PackFileResourceMap::Exists_AfterFindEntryIndex",
+   "cpp": "cdal::ids::PackFileResourceMap::Exists_AfterFindEntryIndex",
+   "c": "CDAL_ID_PackFileResourceMap_Exists_AfterFindEntryIndex",
+   "kind": "code",
+   "area": "engine",
+   "retired": false,
+   "description": "Return-address instruction (48 83 C4 38, add rsp, 0x38; ret) immediately following call PackFileResourceMap::FindEntryIndex (3414) inside the package-exists wrapper. Used by hooks on 3414 to identify existence checks via _ReturnAddress(). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "hooks on 3414 to identify existence checks via _ReturnAddress(). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Unique package-exists wrapper calling PackFileResourceMap::FindEntryIndex (3414) with 0/0/0 arguments, matched at the epilogue instruction immediately after the call on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 83 EC 38 48 8B 49 20 45 33 C9 45 33 C0 48 C7 44 24 20 00 00 00 00 E8 ?? ?? ?? ?? 48 83 C4 38 C3",
+     "ops": [
+      "add 0x1c",
+      "expect 48 83 C4 38 C3"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x167DE9C",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6534,
+   "name": "PackFileResourceMap::ReadInfo_AfterFindEntryIndex",
+   "cpp": "cdal::ids::PackFileResourceMap::ReadInfo_AfterFindEntryIndex",
+   "c": "CDAL_ID_PackFileResourceMap_ReadInfo_AfterFindEntryIndex",
+   "kind": "code",
+   "area": "engine",
+   "retired": false,
+   "description": "Return-address instruction (84 C0, test al, al) immediately following call PackFileResourceMap::FindEntryIndex (3414) inside Unclassified::KCFunctionC (5116). Used by hooks on 3414 to identify package metadata-read calls via _ReturnAddress(). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "hooks on 3414 to identify package metadata-read calls via _ReturnAddress(). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside Unclassified::KCFunctionC (5116), func_start + find_in_func locates test al,al immediately following the call to PackFileResourceMap::FindEntryIndex (3414) on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B C4 48 89 68 08 48 89 70 10 48",
+     "ops": [
+      "func_start",
+      "find_in_func 4C 8D 44 24 70 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 44 0F B6 7C 24 70",
+      "add 0xa",
+      "expect 84 C0 0F 84"
+     ]
+    },
+    {
+     "pattern": "4C 8D 44 24 70 E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 44 0F B6 7C 24 70 48 8B",
+     "ops": [
+      "add 0xa",
+      "expect 84 C0 0F 84"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x167DEFA",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6535,
+   "name": "CharacterInfo::EquipInfo",
+   "cpp": "cdal::ids::CharacterInfo::EquipInfo",
+   "c": "CDAL_ID_CharacterInfo_EquipInfo",
+   "kind": "offset",
+   "area": "actor",
+   "retired": false,
+   "description": "Byte offset of the 16-bit _equipInfo row key inside a CharacterInfo row (moved from 0x9C on 1.0.0.3840/1.0.0.3850 to 0x9E on 1.0.0.3999 and 1.0.0.4014). Extracted from lea rdx, [rdi + disp32] immediately before \"CharacterInfo의 _equipInfo를 읽어들이는데 실패했다.\" in CharacterInfo::ReadBinary (1107). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Extracted from disp32 of lea rdx,[rdi+disp32] at -0x1E before the string \"CharacterInfo의 _equipInfo를 읽어들이는데 실패했다.\" in CharacterInfo::ReadBinary (1107) on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str CharacterInfo의 _equipInfo를 읽어들이는데 실패했다.",
+     "ops": [
+      "add -0x1e",
+      "expect 48 8D 97 ?? ?? ?? ?? 48 8B CB E8",
+      "read u32 3"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x9E",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6536,
+   "name": "CharacterInfo::MercenaryInfo",
+   "cpp": "cdal::ids::CharacterInfo::MercenaryInfo",
+   "c": "CDAL_ID_CharacterInfo_MercenaryInfo",
+   "kind": "offset",
+   "area": "actor",
+   "retired": false,
+   "description": "Byte offset of the 16-bit _mercenaryInfo row key inside a CharacterInfo row (moved from 0xA4 on 1.0.0.3840/1.0.0.3850 to 0xA6 on 1.0.0.3999 and 1.0.0.4014). Extracted from lea rdx, [rdi + disp32] before \"CharacterInfo의 _mercenaryInfo를 읽어들이는데 실패했다.\" in CharacterInfo::ReadBinary (1107), and matched by movzx edx, word ptr [rcx + disp32] in Inventory::GetHolder (45). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Extracted from disp32 of lea rdx,[rdi+disp32] at -0x1E before the string \"CharacterInfo의 _mercenaryInfo를 읽어들이는데 실패했다.\" in CharacterInfo::ReadBinary (1107) and confirmed in Inventory::GetHolder (45) on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str CharacterInfo의 _mercenaryInfo를 읽어들이는데 실패했다.",
+     "ops": [
+      "add -0x1e",
+      "expect 48 8D 97 ?? ?? ?? ?? 48 8B CB E8",
+      "read u32 3"
+     ]
+    },
+    {
+     "pattern": "40 53 48 83 EC 20 48 8B 41 68 48 8B D9 48 8B 0D ?? ?? ?? ?? 48 8B 50 20 0F B7 52 30 E8 ?? ?? ?? ??",
+     "ops": [
+      "func_start",
+      "find_in_func 0F B7 91 ?? ?? 00 00 81 FA FF FF 00 00",
+      "expect 0F B7 91 ?? ?? ?? ??",
+      "read u32 3"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0xA6",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6537,
+   "name": "ItemDye::DyeTableEntries",
+   "cpp": "cdal::ids::ItemDye::DyeTableEntries",
+   "c": "CDAL_ID_ItemDye_DyeTableEntries",
+   "kind": "offset",
+   "area": "inventory_dye",
+   "retired": false,
+   "description": "Byte offset of the dye-entry array header (pointer, followed by 32-bit length at +0x08) inside the dye table object updated by ItemDye::ApplyDyeListByEquipSlot (821). Moved from 0x160 on 1.0.0.3840/1.0.0.3850 to 0x150 on 1.0.0.3999 and 1.0.0.4014. Extracted from lea rdx, [rdi + disp32] right before ItemDye::ApplyDyeListByEquipSlot_RecordSwap (2171). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Inside ItemDye::ApplyDyeListByEquipSlot (821), func_start + find_in_func reads disp32 of lea rdx,[rdi+disp32] right before ItemDye::ApplyDyeListByEquipSlot_RecordSwap (2171) on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "4C 89 44 24 18 48 89 54 24 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 83 EC 68 49 8B F0",
+     "ops": [
+      "func_start",
+      "find_in_func 48 8D 97 ?? ?? 00 00 48 8D 45 D0 48 3B C2",
+      "expect 48 8D 97 ?? ?? ?? ?? 48 8D 45 D0",
+      "read u32 3"
+     ]
+    },
+    {
+     "pattern": "48 8D 97 ?? ?? 00 00 48 8D 45 D0 48 3B C2 74 ?? 4C 8B 32 48 8B 45 D0",
+     "ops": [
+      "expect 48 8D 97 ?? ?? ?? ?? 48 8D 45 D0",
+      "read u32 3"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x150",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6538,
+   "name": "SceneObject::LocalTransform",
+   "cpp": "cdal::ids::SceneObject::LocalTransform",
+   "c": "CDAL_ID_SceneObject_LocalTransform",
+   "kind": "offset",
+   "area": "render",
+   "retired": false,
+   "description": "Byte offset of the 0x2C-byte local transform block (vmovups ymmword ptr [rcx + disp32], ymm1) written inside Unclassified::SceneObject_SetLocalTransform_NativeBody (3386). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+   "credit": {
+    "found_by": "mod",
+    "patterns": [
+     "Kaehotic Creations - Chromatic Character"
+    ]
+   },
+   "game_code": {
+    "signature": 0,
+    "how": "Extracted from disp32 of vmovups ymmword ptr [rcx+disp32],ymm1 at +0x1F inside Unclassified::SceneObject_SetLocalTransform_NativeBody (3386) on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 50 C5 FC 10 0A C5 FB 10 42 20 8B 42 28 41 0F B6 F1 C5 FC 11 89 ?? ?? ?? ?? C5 FB 11 81",
+     "ops": [
+      "add 0x1f",
+      "expect C5 FC 11 89 ?? ?? ?? ??",
+      "read u32 4"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x1C0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6539,
+   "name": "ItemGroupInfo::Lookup",
+   "cpp": "cdal::ids::ItemGroupInfo::Lookup",
+   "c": "CDAL_ID_ItemGroupInfo_Lookup",
+   "kind": "function",
+   "area": "table_lookups",
+   "retired": false,
+   "description": "Looks up an ItemGroupInfo definition row by zero-extended 32-bit row ordinal on 2.06+ builds (rcx = ItemGroupInfoManager* from ItemGroupInfo::sInstance 1226, edx = uint32_t row ordinal in 0..0xFFFF; bounds-checks EDX against [rcx+0x20], indexes 0x30-byte entries at [rcx+0x18], lazily loads missing rows, and returns ItemGroupInfo* in rax or null). Sibling of ItemInfo::Lookup (6341) and MercenaryInfo::Lookup (6526). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character.",
+   "game_code": {
+    "signature": 0,
+    "how": "Inside ItemGroupInfoManager::ValidateRows (4395), func_start + find_in_func locates the call immediately following mov rcx, [ItemGroupInfo::sInstance] (1226) on 1.0.0.4014; 126 of 126 immediate callers after loading ItemGroupInfo::sInstance target 0x3F1490.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "str [ItemGroupInfo] 코드에서 무조건쓰는 VisioneMemoryKey가 없습니다.\n\nKey : %#",
+     "ops": [
+      "func_start",
+      "find_in_func 44 0F B7 EB 41 8B D5 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 80 79 0C 00",
+      "add 14",
+      "expect E8",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+     ]
+    },
+    {
+     "pattern": "44 0F B7 EB 41 8B D5 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 80 79 0C 00",
+     "ops": [
+      "add 14",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x3F1490",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6540,
+   "name": "StringInfo::Lookup",
+   "cpp": "cdal::ids::StringInfo::Lookup",
+   "c": "CDAL_ID_StringInfo_Lookup",
+   "kind": "function",
+   "area": "table_lookups",
+   "retired": false,
+   "description": "Looks up a StringInfo definition row by zero-extended 32-bit row ordinal on 2.06+ builds (rcx = StringInfoManager* from StringInfoManager::sInstance 111, edx = uint32_t row ordinal in 0..0xFFFF; bounds-checks EDX against [rcx+0x20], indexes 0x30-byte entries at [rcx+0x18], lazily loads missing rows, and returns StringInfo* in rax or null). Called directly by StringInfo::GetByRow (112) and sibling of ItemInfo::Lookup (6341) and MercenaryInfo::Lookup (6526). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character.",
+   "game_code": {
+    "signature": 0,
+    "how": "StringInfo::GetByRow (112) loads StringInfoManager::sInstance (111) at +0x07 and immediately calls StringInfo::Lookup (0x3F15E0) at +0x0E on 1.0.0.4014; 611 of 611 immediate callers after loading StringInfoManager::sInstance target 0x3F15E0.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8D 8D ?? ?? ?? ?? E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 48 8D 8B EA 00 00 00 E8 ?? ?? ?? ?? 48 8B C8 E8 ?? ?? ?? ?? 48 8D 95 ?? ?? ?? ?? 48 8B C8",
+     "ops": [
+      "add 27",
+      "call",
+      "expect 48 83 EC 28 0F B7 11 48 8B 0D ?? ?? ?? ?? E8",
+      "add 14",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+     ]
+    },
+    {
+     "pattern": "0F B7 51 4E 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 8B 01 89 45 14 44 89 7D 1C",
+     "ops": [
+      "add 11",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+     ]
+    },
+    {
+     "pattern": "41 0F B7 57 04 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 1D ?? ?? ?? ?? 48 85 C0 48 0F 45 D8 8B 1B 41 8B 17",
+     "ops": [
+      "add 12",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x3F15E0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6541,
+   "name": "EquipTypeInfo::Lookup",
+   "cpp": "cdal::ids::EquipTypeInfo::Lookup",
+   "c": "CDAL_ID_EquipTypeInfo_Lookup",
+   "kind": "function",
+   "area": "table_lookups",
+   "retired": false,
+   "description": "Looks up an EquipTypeInfo definition row by zero-extended 32-bit row ordinal on 2.06+ builds (rcx = EquipTypeInfoManager* from EquipTypeInfoManager::sInstance 99, edx = uint32_t row ordinal in 0..0xFFFF; bounds-checks EDX against [rcx+0x20], indexes 0x30-byte entries at [rcx+0x18], lazily loads missing rows, and returns EquipTypeInfo* in rax or null). Called directly by EquipTypeInfo::GetByRow (3391) and sibling of ItemInfo::Lookup (6341). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character.",
+   "game_code": {
+    "signature": 0,
+    "how": "79 of 79 immediate callers after loading EquipTypeInfoManager::sInstance (99) target 0x579BF0 on 1.0.0.4014, including EquipTypeInfo::GetByRow (3391) at +0x0E.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "0F B7 95 D8 00 00 00 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 8B 01 89 45 20 80 BF 20 02 00",
+     "ops": [
+      "add 14",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+     ]
+    },
+    {
+     "pattern": "0F B7 51 4A 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 83 79 18 00 0F 84",
+     "ops": [
+      "add 11",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x579BF0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6542,
+   "name": "PartPrefabDyeSlotInfo::Lookup",
+   "cpp": "cdal::ids::PartPrefabDyeSlotInfo::Lookup",
+   "c": "CDAL_ID_PartPrefabDyeSlotInfo_Lookup",
+   "kind": "function",
+   "area": "table_lookups",
+   "retired": false,
+   "description": "Looks up a PartPrefabDyeSlotInfo definition row by zero-extended 32-bit row ordinal on 2.06+ builds (rcx = PartPrefabDyeSlotInfoManager* from PartPrefabDyeSlotInfoManager::sInstance 4674, edx = uint32_t row ordinal in 0..0xFFFF; bounds-checks EDX against [rcx+0x20], indexes 0x30-byte entries at [rcx+0x18], lazily loads missing rows, and returns PartPrefabDyeSlotInfo* in rax or null). Sibling of ItemInfo::Lookup (6341) and EquipTypeInfo::Lookup (6541). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character.",
+   "game_code": {
+    "signature": 0,
+    "how": "21 of 21 immediate callers after loading PartPrefabDyeSlotInfoManager::sInstance (4674) target 0x928A40 on 1.0.0.4014.",
+    "checked_builds": [
+     "1.0.0.4014"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "41 8B D4 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 48 8B 69 10 49 03 EE 44 0F B6",
+     "ops": [
+      "add 10",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+     ]
+    },
+    {
+     "pattern": "41 8B D7 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 4C 8B 49 10 4C 03 CE 33 C0 40",
+     "ops": [
+      "add 10",
+      "rip 1 5",
+      "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 8B EA 48 8B F1 3B 51 20"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": null,
+    "1.0.0.4014": {
+     "value": "0x928A40",
      "status": "resolved"
     }
    }

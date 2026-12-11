@@ -695,6 +695,119 @@
         ],
         "agreed_runs": 2
       }
+    },
+    {
+      "id": 6514,
+      "name": "pa::CameraManager::vftable",
+      "kind": "vtable",
+      "description": "Primary offset-0 vtable of pa::CameraManager (stored at [WorldSystem::sInstance+0x18]). Slot 1 (+0x08) is pa::CameraManager::Slot1 (4885); written to [rcx] in its destructor before reading [rcx+0x1A0]. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "55 56 57 48 83 EC 20 48 8B F9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 99 A0 01 00 00 BD 0E 02 00 00 48 85 DB",
+          "ops": [
+            "add 0x0a",
+            "expect 48 8D 05",
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: destructor storing CameraManager vtable at [rcx] before releasing [rcx+0x1A0]"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Destructor storing vtable at [rcx] before reading [rcx+0x1A0], verified by slot 1 (+0x08) matching pa::CameraManager::Slot1 (4885) on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6515,
+      "name": "pa::PlayerCameraComponent::vftable",
+      "kind": "vtable",
+      "description": "Primary offset-0 vtable of pa::PlayerCameraComponent. Constructor writes this vtable to [rdi], secondary vtable to [rdi+0x28], clears PlayerCameraComponent::Script (777, +0x370), and initializes float defaults (3.0f, 45.0f, 32.0f, 3.0f) at +0x388..+0x394. Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 48 8D 05 ?? ?? ?? ?? 48 89 47 28 31 ED 48 89 AF ?? 03 00 00 48 89 AF ?? 03 00 00 48 89 AF ?? 03 00 00 C7 87 ?? 03 00 00 00 00 40 40 C7 87 ?? 03 00 00 00 00 34 42",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: PlayerCameraComponent constructor storing primary vtable at [rdi] before zeroing Script (+0x370) and float defaults"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "PlayerCameraComponent constructor writing primary vtable at [rdi], secondary vtable at [rdi+0x28], zeroing +0x370 (Script, 777), and storing float defaults 3.0f/45.0f on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6516,
+      "name": "pa::gameClientScript::PlayerCameraSpringArmScript::vftable",
+      "kind": "vtable",
+      "description": "Primary offset-0 vtable of pa::gameClientScript::PlayerCameraSpringArmScript (RTTI .?AVPlayerCameraSpringArmScript@gameClientScript@pa@@). Sibling of pa::gameClientScript::PlayerCameraTPSMode::vftable (3351). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "rtti .?AVPlayerCameraSpringArmScript@gameClientScript@pa@@",
+          "ops": [],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: RTTI complete-object-locator lookup for .?AVPlayerCameraSpringArmScript@gameClientScript@pa@@"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "RTTI lookup for .?AVPlayerCameraSpringArmScript@gameClientScript@pa@@ on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6532,
+      "name": "PlayerCameraComponentScript::UpdateCameraPose_ReturnSite",
+      "kind": "code",
+      "description": "Return-address instruction (48 8B 5C 24 60, mov rbx, [rsp+0x60]) immediately following call PlayerCameraComponentScript::UpdateCameraPose (3368). Used by hooks on 3368 to identify the main player camera pose caller via _ReturnAddress(). Checked offline by disassembly on 1.0.0.4014; no in-game validation. Used by Kaehotic Creations - Chromatic Character (byte pattern).",
+      "seen_in": "1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "48 8B 03 4C 8D 4C 24 30 C5 FA 10 53 0C C5 FA 10 4B 08 48 8B CF 48 89 44 24 20 E8 ?? ?? ?? ?? 48 8B 5C 24 60 66 C7 87 00 02 00 00",
+          "ops": [
+            "add 0x1f",
+            "expect 48 8B 5C 24 60"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.4014: instruction immediately after call to PlayerCameraComponentScript::UpdateCameraPose (3368)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Caller site passing [rsp+0x30] and [rsp+0x20] into call PlayerCameraComponentScript::UpdateCameraPose (3368), landing on mov rbx,[rsp+0x60] immediately after the call on 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }
