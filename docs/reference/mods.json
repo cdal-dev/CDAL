@@ -288,14 +288,14 @@
    "steam_build_id": "27311695",
    "pe_timestamp": "0x6B1B65C1",
    "ids": {
-    "found": 5104,
+    "found": 5105,
     "total": 5130,
     "gone": 197,
     "held": 1,
-    "lost": 26,
+    "lost": 25,
     "lost_why": {
      "held": 0,
-     "quarantined": 26,
+     "quarantined": 25,
      "changed_meaning": 0,
      "removed": 0,
      "not_found": 0
@@ -7422,21 +7422,8 @@
      "off": []
     },
     "1.0.0.4014": {
-     "status": "partly",
-     "off": [
-      {
-       "feature": "Mount Health diagnostic",
-       "missing": [
-        "Actor::GetVehicleKey"
-       ]
-      },
-      {
-       "feature": "Ship healing",
-       "missing": [
-        "Actor::GetVehicleKey"
-       ]
-      }
-     ]
+     "status": "ok",
+     "off": []
     }
    }
   },
