@@ -3251,6 +3251,13 @@
       "Actor::Components",
       "ActorComponents::Status",
       "CommonStatusActorComponent::StatContainer",
+      "Actor::Key",
+      "StatusComponent::StatEntries",
+      "StatEntry::Current",
+      "StatEntry::Max",
+      "StatEntry::Overcap",
+      "Actor::ControlToken",
+      "Actor::LocalControlFlag",
       "pa::ClientUserActor::vftable",
       "pa::ClientChildOnlyInGameActor::vftable",
       "pa::ClientNormalInGameActor::vftable",
@@ -3269,6 +3276,7 @@
       "UseResourceStat::IsRegen",
       "UseResourceStat::VaryStatAmount",
       "Actor::AcquireRiderBySeat",
+      "StatEntry::Stride",
       "StatusComponent::ApplySkillOwnerAndDriverResources",
       "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
       "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
@@ -3287,7 +3295,8 @@
      "name": "Mount Health settlement return",
      "ids": [
       "StatusComponent::ApplyHpDelta",
-      "StatusComponent::ApplyHpDelta_Prepared"
+      "StatusComponent::ApplyHpDelta_Prepared",
+      "StatusComponent::ApplyHpDelta_AfterMutationCall"
      ]
     },
     {
@@ -3299,7 +3308,10 @@
       "StatEntry::ApplyDelta",
       "StatEntry::GetValueAt",
       "StatEntry::SetCurrentBody",
+      "StatEntry::ApplyDelta_AfterSetCurrent",
+      "StatusComponent::ApplyStatDelta_ApplyHpCall",
       "StatusComponent::ApplyHpDelta_Prepared",
+      "StatusComponent::ApplyHpDelta_AfterMutationCall",
       "StatusComponent::ApplySpiritDelta"
      ]
     },
@@ -3310,6 +3322,7 @@
       "StatChange::ApplyByKey",
       "GameClock::GetMilliseconds",
       "StatusComponent::ApplyKeyedDelta",
+      "StatusComponent::ApplyKeyedDelta_ApplySpiritCall",
       "StatusComponent::ApplyStatDelta",
       "StatusInfo::sTable"
      ]
@@ -3329,7 +3342,21 @@
       "CharacterStaticStatus::Table",
       "CharacterStaticStatus::Lookup",
       "ConditionData_CheckActionSkillKey::Evaluate",
-      "Actor::IsGrounded"
+      "Actor::IsGrounded",
+      "Actor::Key",
+      "CommonStatusActorComponent::DeadFlag",
+      "CommonStatusActorComponent::CharacterInfoRow",
+      "WorldSystem::ActorManager",
+      "ClientUserActor::ControlledActorOffset",
+      "Actor::ControlToken",
+      "Actor::LocalControlFlag",
+      "GroundedPhysics::SupportObject",
+      "GroundedPhysics::ContactObject",
+      "GroundedSupport::SupportPresent",
+      "GroundedSupport::ActiveSupportId",
+      "GroundedSupport::AlternateSupport",
+      "GroundedContact::Touching",
+      "GroundedContact::State"
      ]
     },
     {
@@ -3348,10 +3375,34 @@
       "Inventory::InsertIntoHolder",
       "ItemInfo::Lookup",
       "ItemInfoManager::sInstance",
+      "ItemInfo::MaxStackCount",
+      "InventoryItem::Stride",
+      "InventoryItem::Row",
+      "InventoryItem::Amount",
+      "ItemPushInventory::DestinationActor",
+      "ItemPushInventory::InputGroups",
+      "ItemPushInventory::InputGroupCount",
+      "ItemPushInventory::PlannedRecordCount",
+      "ItemPushInventory::Mode",
+      "ItemPopInventory::SourceActor",
+      "ItemPopInventory::SourceRecords",
+      "ItemPopInventory::SourceRecordCount",
+      "MoveItemBehavior_InventoryToOtherInventory::PopSubobject",
+      "MoveItemBehavior_InventoryToOtherInventory::PushSubobject",
+      "StandaloneStorageTransfer::PopFromPush",
+      "InventoryInsertInputGroup::Stride",
+      "InventoryInsertInputGroup::Items",
+      "InventoryInsertInputGroup::ItemCount",
       "InventoryTransfer::ApplyNonType2Branch",
       "InventoryOperation::RemoveSlotRecords",
       "InventoryTransfer::ApplyInsertRecords",
-      "InventoryBucket::WriteOrMergeItem"
+      "InventoryBucket::WriteOrMergeItem",
+      "InventoryTransfer::ApplyNonType2Branch_PlanCall",
+      "InventoryTransfer::ApplyNonType2Branch_MoveDispatchCall",
+      "InventoryTransfer::DispatchStorageItemMove_PlanCall",
+      "pa::ItemPushInventory::vftable",
+      "pa::ItemPopInventory::vftable",
+      "pa::MoveItemBehavior_InventoryToOtherInventory::vftable"
      ]
     },
     {
@@ -3366,9 +3417,16 @@
      "name": "Bug catch and shop delivery contexts",
      "ids": [
       "InventoryReceipt::PrepareCheckedTransaction",
+      "InventoryReceipt::PrepareCheckedTransaction_PlanCall",
+      "InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall",
+      "InventoryReceipt::PushOperation",
+      "InventoryReceipt::PopOperation",
       "LootCatch::ProcessCatchReceipt",
+      "LootCatch::ProcessCatchReceipt_CheckedReceiptCall",
       "Shop::ProcessReorderReceipt",
+      "Shop::ProcessReorderReceipt_CheckedReceiptCall",
       "Shop::ProcessBuyReceipt",
+      "Shop::ProcessBuyReceipt_CheckedReceiptCall",
       "LootCatch::QuantityReady",
       "Inventory::InsertIntoHolder",
       "InventoryTransfer::PrepareInsertRecords"
@@ -3379,6 +3437,12 @@
      "ids": [
       "RetailShop::ExecuteBuy",
       "RetailShop::SubmitPurchase",
+      "RetailShop::SubmitPurchase_CheckedReceiptCall",
+      "RetailShop::SubmitPurchase_CommitCall",
+      "RetailShop::ExecuteBuy_SubmitCall",
+      "RetailShop::ExecuteBuy_VendorStockCall",
+      "RetailShop::CommitPurchase_DebitCall",
+      "RetailShop::CommitPurchase_DeliveryCall",
       "InventoryReceipt::PrepareCheckedTransaction",
       "RetailShop::CommitPurchase",
       "RetailShop::UpdateVendorStock",
@@ -3392,15 +3456,22 @@
       "DirectShop::DispatchBuy",
       "RetailShop::SubmitPurchase",
       "RetailShop::UpdateVendorStock",
-      "pa::ServerGimmickActorComponent::Slot99_Callee"
+      "pa::ServerGimmickActorComponent::Slot99_Callee",
+      "DirectShop::DispatchBuy_WrappedRetailCall",
+      "DirectShop::DispatchBuy_WrappedRetailStockCall",
+      "pa::ServerGimmickActorComponent::Slot99_Callee_SubmitCall"
      ]
     },
     {
      "name": "World-timer item gain",
      "ids": [
       "WorldPickup::ProcessTimerReceipt",
+      "WorldPickup::ProcessTimerReceipt_CheckedReceiptCall",
+      "WorldPickup::ProcessTimerReceipt_CommitCall",
       "InventoryReceipt::PrepareCheckedTransaction",
       "RetailShop::CommitPurchase",
+      "RetailShop::CommitPurchase_DebitCall",
+      "RetailShop::CommitPurchase_DeliveryCall",
       "InventoryOperation::RemoveSlotRecords",
       "InventoryTransfer::ApplyInsertRecords"
      ]
@@ -3413,7 +3484,13 @@
       "DirectShop::ExecuteBuy",
       "DirectShop::DispatchBuy",
       "InventoryTransfer::PrepareInsertRecords",
-      "InventoryTransfer::ApplyInsertRecords"
+      "InventoryTransfer::ApplyInsertRecords",
+      "DirectShop::ExecuteReorder_PrepareCall",
+      "DirectShop::ExecuteReorder_DeliveryCall",
+      "DirectShop::DispatchReorder_ExecuteCall",
+      "DirectShop::ExecuteBuy_PrepareCall",
+      "DirectShop::ExecuteBuy_DeliveryCall",
+      "DirectShop::DispatchBuy_ExecuteCall"
      ]
     },
     {
@@ -3424,6 +3501,7 @@
       "StatDefinitions::StaminaSelector",
       "StatEntry::ApplyDelta",
       "StatEntry::SetCurrentBody",
+      "StatEntry::Stride",
       "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
       "Actor::AcquireRiderBySeat",
       "StatusComponent::ApplyHpDelta_Prepared",
@@ -3436,13 +3514,16 @@
      "ids": [
       "StatEntry::ApplyDelta",
       "StatEntry::SetCurrentBody",
-      "StatEntry::SetCurrentBody_BeforeBoundedStore"
+      "StatEntry::SetCurrentBody_BeforeBoundedStore",
+      "StatEntry::ApplyDelta_UnchangedEpilogue",
+      "StatEntry::SetCurrentBody_ResultEpilogue"
      ]
     },
     {
      "name": "Native Spirit debit gauge feedback",
      "ids": [
-      "StatusComponent::ApplyKeyedDelta"
+      "StatusComponent::ApplyKeyedDelta",
+      "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
      ]
     },
     {
@@ -3467,6 +3548,7 @@
       "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
       "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
       "StatEntry::SetCurrentBody_BeforeBoundedStore",
+      "StatEntry::ApplyDelta_AfterSetCurrent",
       "StatusComponent::ApplySpiritDelta"
      ]
     },
@@ -3483,6 +3565,8 @@
      "ids": [
       "StatusComponent::GetStatEntry",
       "StatusComponent::GetStatEntry_Hook",
+      "StatusComponent::StatEntries",
+      "StatEntry::Stride",
       "StatDefinitions::ClientRoot",
       "StatDefinitions::ServerRoot",
       "StatDefinitions::HpSelector",
@@ -3497,9 +3581,13 @@
      "ids": [
       "StatusComponent::GetStatEntry",
       "StatusComponent::GetStatEntry_Hook",
+      "StatusComponent::StatEntries",
+      "StatEntry::Stride",
       "StatDefinitions::ClientRoot",
       "StatDefinitions::ServerRoot",
       "StatDefinitions::StaminaSelector",
+      "StatusInfoManager::ValidateAndCacheRows",
+      "StatusInfoManager::ValidateAndCacheRows_StaminaSelectorFailStore",
       "StatEntry::GetValueAt",
       "StatEntry::EvaluatedRateCoefficient_Hook",
       "StatEntry::ApplyDelta",
@@ -3511,9 +3599,13 @@
      "ids": [
       "StatusComponent::GetStatEntry",
       "StatusComponent::GetStatEntry_Hook",
+      "StatusComponent::StatEntries",
+      "StatEntry::Stride",
       "StatDefinitions::ClientRoot",
       "StatDefinitions::ServerRoot",
       "StatDefinitions::SpiritSelector",
+      "StatusInfoManager::ValidateAndCacheRows",
+      "StatusInfoManager::ValidateAndCacheRows_SpiritSelectorFailStore",
       "StatEntry::GetValueAt",
       "StatEntry::EvaluatedRateCoefficient_Hook",
       "StatEntry::ApplyDelta",
@@ -3592,6 +3684,7 @@
       "StatEntry::ApplyDelta",
       "StatEntry::GetValueAt",
       "StatEntry::SetCurrentBody",
+      "StatEntry::ApplyDelta_AfterSetCurrent",
       "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
       "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
       "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
@@ -3620,6 +3713,7 @@
       "CommonStatusActorComponent::DeadFlag",
       "CommonStatusActorComponent::CharacterInfoRow",
       "StatusComponent::StatEntries",
+      "StatEntry::Stride",
       "StatEntry::Current",
       "StatEntry::Max",
       "StatEntry::Floor",
@@ -3688,9 +3782,17 @@
      "status": "broken",
      "off": [
       {
+       "feature": "Current actor ownership",
+       "missing": [
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag"
+       ]
+      },
+      {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
         "Actor::AcquireRiderBySeat",
+        "StatEntry::Stride",
         "StatusComponent::ApplySkillOwnerAndDriverResources",
         "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
         "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
@@ -3707,20 +3809,25 @@
       {
        "feature": "Mount Health settlement return",
        "missing": [
-        "StatusComponent::ApplyHpDelta_Prepared"
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall"
        ]
       },
       {
        "feature": "Incoming damage, outgoing damage and resistance",
        "missing": [
+        "StatEntry::ApplyDelta_AfterSetCurrent",
+        "StatusComponent::ApplyStatDelta_ApplyHpCall",
         "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
        "feature": "Grounded Force Palm server update debit",
        "missing": [
-        "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute"
+        "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -3735,7 +3842,16 @@
         "CharacterStaticStatus::Table",
         "CharacterStaticStatus::Lookup",
         "ConditionData_CheckActionSkillKey::Evaluate",
-        "Actor::IsGrounded"
+        "Actor::IsGrounded",
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag",
+        "GroundedPhysics::SupportObject",
+        "GroundedPhysics::ContactObject",
+        "GroundedSupport::SupportPresent",
+        "GroundedSupport::ActiveSupportId",
+        "GroundedSupport::AlternateSupport",
+        "GroundedContact::Touching",
+        "GroundedContact::State"
        ]
       },
       {
@@ -3751,8 +3867,28 @@
         "InventoryTransfer::PrepareInsertRecords",
         "Inventory::PlanAndInsertItems",
         "ItemInfo::Lookup",
+        "ItemPushInventory::DestinationActor",
+        "ItemPushInventory::InputGroups",
+        "ItemPushInventory::InputGroupCount",
+        "ItemPushInventory::PlannedRecordCount",
+        "ItemPushInventory::Mode",
+        "ItemPopInventory::SourceActor",
+        "ItemPopInventory::SourceRecords",
+        "ItemPopInventory::SourceRecordCount",
+        "MoveItemBehavior_InventoryToOtherInventory::PopSubobject",
+        "MoveItemBehavior_InventoryToOtherInventory::PushSubobject",
+        "StandaloneStorageTransfer::PopFromPush",
+        "InventoryInsertInputGroup::Stride",
+        "InventoryInsertInputGroup::Items",
+        "InventoryInsertInputGroup::ItemCount",
         "InventoryTransfer::ApplyNonType2Branch",
-        "InventoryTransfer::ApplyInsertRecords"
+        "InventoryTransfer::ApplyInsertRecords",
+        "InventoryTransfer::ApplyNonType2Branch_PlanCall",
+        "InventoryTransfer::ApplyNonType2Branch_MoveDispatchCall",
+        "InventoryTransfer::DispatchStorageItemMove_PlanCall",
+        "pa::ItemPushInventory::vftable",
+        "pa::ItemPopInventory::vftable",
+        "pa::MoveItemBehavior_InventoryToOtherInventory::vftable"
        ]
       },
       {
@@ -3765,9 +3901,16 @@
        "feature": "Bug catch and shop delivery contexts",
        "missing": [
         "InventoryReceipt::PrepareCheckedTransaction",
+        "InventoryReceipt::PrepareCheckedTransaction_PlanCall",
+        "InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall",
+        "InventoryReceipt::PushOperation",
+        "InventoryReceipt::PopOperation",
         "LootCatch::ProcessCatchReceipt",
+        "LootCatch::ProcessCatchReceipt_CheckedReceiptCall",
         "Shop::ProcessReorderReceipt",
+        "Shop::ProcessReorderReceipt_CheckedReceiptCall",
         "Shop::ProcessBuyReceipt",
+        "Shop::ProcessBuyReceipt_CheckedReceiptCall",
         "InventoryTransfer::PrepareInsertRecords"
        ]
       },
@@ -3776,6 +3919,12 @@
        "missing": [
         "RetailShop::ExecuteBuy",
         "RetailShop::SubmitPurchase",
+        "RetailShop::SubmitPurchase_CheckedReceiptCall",
+        "RetailShop::SubmitPurchase_CommitCall",
+        "RetailShop::ExecuteBuy_SubmitCall",
+        "RetailShop::ExecuteBuy_VendorStockCall",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall",
         "InventoryReceipt::PrepareCheckedTransaction",
         "RetailShop::CommitPurchase",
         "RetailShop::UpdateVendorStock",
@@ -3788,15 +3937,22 @@
         "DirectShop::DispatchBuy",
         "RetailShop::SubmitPurchase",
         "RetailShop::UpdateVendorStock",
-        "pa::ServerGimmickActorComponent::Slot99_Callee"
+        "pa::ServerGimmickActorComponent::Slot99_Callee",
+        "DirectShop::DispatchBuy_WrappedRetailCall",
+        "DirectShop::DispatchBuy_WrappedRetailStockCall",
+        "pa::ServerGimmickActorComponent::Slot99_Callee_SubmitCall"
        ]
       },
       {
        "feature": "World-timer item gain",
        "missing": [
         "WorldPickup::ProcessTimerReceipt",
+        "WorldPickup::ProcessTimerReceipt_CheckedReceiptCall",
+        "WorldPickup::ProcessTimerReceipt_CommitCall",
         "InventoryReceipt::PrepareCheckedTransaction",
         "RetailShop::CommitPurchase",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall",
         "InventoryTransfer::ApplyInsertRecords"
        ]
       },
@@ -3808,12 +3964,19 @@
         "DirectShop::ExecuteBuy",
         "DirectShop::DispatchBuy",
         "InventoryTransfer::PrepareInsertRecords",
-        "InventoryTransfer::ApplyInsertRecords"
+        "InventoryTransfer::ApplyInsertRecords",
+        "DirectShop::ExecuteReorder_PrepareCall",
+        "DirectShop::ExecuteReorder_DeliveryCall",
+        "DirectShop::DispatchReorder_ExecuteCall",
+        "DirectShop::ExecuteBuy_PrepareCall",
+        "DirectShop::ExecuteBuy_DeliveryCall",
+        "DirectShop::DispatchBuy_ExecuteCall"
        ]
       },
       {
        "feature": "Mount and special mount INI controls",
        "missing": [
+        "StatEntry::Stride",
         "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
         "Actor::AcquireRiderBySeat",
         "StatusComponent::ApplyHpDelta_Prepared",
@@ -3824,7 +3987,15 @@
       {
        "feature": "Mount resource settlement returns",
        "missing": [
-        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_UnchangedEpilogue",
+        "StatEntry::SetCurrentBody_ResultEpilogue"
+       ]
+      },
+      {
+       "feature": "Native Spirit debit gauge feedback",
+       "missing": [
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -3842,6 +4013,7 @@
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
         "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
@@ -3854,9 +4026,26 @@
        ]
       },
       {
+       "feature": "Health native recovery",
+       "missing": [
+        "StatEntry::Stride"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatEntry::Stride",
+        "StatusInfoManager::ValidateAndCacheRows",
+        "StatusInfoManager::ValidateAndCacheRows_StaminaSelectorFailStore"
+       ]
+      },
+      {
        "feature": "Spirit native rate and delta",
        "missing": [
-        "StatDefinitions::SpiritSelector"
+        "StatEntry::Stride",
+        "StatDefinitions::SpiritSelector",
+        "StatusInfoManager::ValidateAndCacheRows",
+        "StatusInfoManager::ValidateAndCacheRows_SpiritSelectorFailStore"
        ]
       },
       {
@@ -3892,6 +4081,7 @@
         "Actor::AcquireRiderBySeat",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
         "StatEntry::Floor",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
@@ -3904,6 +4094,7 @@
       {
        "feature": "Oxygen",
        "missing": [
+        "StatEntry::Stride",
         "StatEntry::Floor",
         "StatusInfo::RegenerateType",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
@@ -3937,9 +4128,17 @@
      "status": "broken",
      "off": [
       {
+       "feature": "Current actor ownership",
+       "missing": [
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag"
+       ]
+      },
+      {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
         "Actor::AcquireRiderBySeat",
+        "StatEntry::Stride",
         "StatusComponent::ApplySkillOwnerAndDriverResources",
         "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
         "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
@@ -3956,13 +4155,17 @@
       {
        "feature": "Mount Health settlement return",
        "missing": [
-        "StatusComponent::ApplyHpDelta_Prepared"
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall"
        ]
       },
       {
        "feature": "Incoming damage, outgoing damage and resistance",
        "missing": [
+        "StatEntry::ApplyDelta_AfterSetCurrent",
+        "StatusComponent::ApplyStatDelta_ApplyHpCall",
         "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
@@ -3970,7 +4173,8 @@
        "feature": "Grounded Force Palm server update debit",
        "missing": [
         "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
-        "StatChange::ApplyByKey"
+        "StatChange::ApplyByKey",
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -3985,7 +4189,16 @@
         "CharacterStaticStatus::Table",
         "CharacterStaticStatus::Lookup",
         "ConditionData_CheckActionSkillKey::Evaluate",
-        "Actor::IsGrounded"
+        "Actor::IsGrounded",
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag",
+        "GroundedPhysics::SupportObject",
+        "GroundedPhysics::ContactObject",
+        "GroundedSupport::SupportPresent",
+        "GroundedSupport::ActiveSupportId",
+        "GroundedSupport::AlternateSupport",
+        "GroundedContact::Touching",
+        "GroundedContact::State"
        ]
       },
       {
@@ -4001,7 +4214,27 @@
         "InventoryTransfer::PrepareInsertRecords",
         "Inventory::PlanAndInsertItems",
         "ItemInfo::Lookup",
-        "InventoryTransfer::ApplyInsertRecords"
+        "ItemPushInventory::DestinationActor",
+        "ItemPushInventory::InputGroups",
+        "ItemPushInventory::InputGroupCount",
+        "ItemPushInventory::PlannedRecordCount",
+        "ItemPushInventory::Mode",
+        "ItemPopInventory::SourceActor",
+        "ItemPopInventory::SourceRecords",
+        "ItemPopInventory::SourceRecordCount",
+        "MoveItemBehavior_InventoryToOtherInventory::PopSubobject",
+        "MoveItemBehavior_InventoryToOtherInventory::PushSubobject",
+        "StandaloneStorageTransfer::PopFromPush",
+        "InventoryInsertInputGroup::Stride",
+        "InventoryInsertInputGroup::Items",
+        "InventoryInsertInputGroup::ItemCount",
+        "InventoryTransfer::ApplyInsertRecords",
+        "InventoryTransfer::ApplyNonType2Branch_PlanCall",
+        "InventoryTransfer::ApplyNonType2Branch_MoveDispatchCall",
+        "InventoryTransfer::DispatchStorageItemMove_PlanCall",
+        "pa::ItemPushInventory::vftable",
+        "pa::ItemPopInventory::vftable",
+        "pa::MoveItemBehavior_InventoryToOtherInventory::vftable"
        ]
       },
       {
@@ -4014,9 +4247,16 @@
        "feature": "Bug catch and shop delivery contexts",
        "missing": [
         "InventoryReceipt::PrepareCheckedTransaction",
+        "InventoryReceipt::PrepareCheckedTransaction_PlanCall",
+        "InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall",
+        "InventoryReceipt::PushOperation",
+        "InventoryReceipt::PopOperation",
         "LootCatch::ProcessCatchReceipt",
+        "LootCatch::ProcessCatchReceipt_CheckedReceiptCall",
         "Shop::ProcessReorderReceipt",
+        "Shop::ProcessReorderReceipt_CheckedReceiptCall",
         "Shop::ProcessBuyReceipt",
+        "Shop::ProcessBuyReceipt_CheckedReceiptCall",
         "InventoryTransfer::PrepareInsertRecords"
        ]
       },
@@ -4025,6 +4265,12 @@
        "missing": [
         "RetailShop::ExecuteBuy",
         "RetailShop::SubmitPurchase",
+        "RetailShop::SubmitPurchase_CheckedReceiptCall",
+        "RetailShop::SubmitPurchase_CommitCall",
+        "RetailShop::ExecuteBuy_SubmitCall",
+        "RetailShop::ExecuteBuy_VendorStockCall",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall",
         "InventoryReceipt::PrepareCheckedTransaction",
         "RetailShop::CommitPurchase",
         "RetailShop::UpdateVendorStock",
@@ -4037,15 +4283,22 @@
         "DirectShop::DispatchBuy",
         "RetailShop::SubmitPurchase",
         "RetailShop::UpdateVendorStock",
-        "pa::ServerGimmickActorComponent::Slot99_Callee"
+        "pa::ServerGimmickActorComponent::Slot99_Callee",
+        "DirectShop::DispatchBuy_WrappedRetailCall",
+        "DirectShop::DispatchBuy_WrappedRetailStockCall",
+        "pa::ServerGimmickActorComponent::Slot99_Callee_SubmitCall"
        ]
       },
       {
        "feature": "World-timer item gain",
        "missing": [
         "WorldPickup::ProcessTimerReceipt",
+        "WorldPickup::ProcessTimerReceipt_CheckedReceiptCall",
+        "WorldPickup::ProcessTimerReceipt_CommitCall",
         "InventoryReceipt::PrepareCheckedTransaction",
         "RetailShop::CommitPurchase",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall",
         "InventoryTransfer::ApplyInsertRecords"
        ]
       },
@@ -4057,12 +4310,19 @@
         "DirectShop::ExecuteBuy",
         "DirectShop::DispatchBuy",
         "InventoryTransfer::PrepareInsertRecords",
-        "InventoryTransfer::ApplyInsertRecords"
+        "InventoryTransfer::ApplyInsertRecords",
+        "DirectShop::ExecuteReorder_PrepareCall",
+        "DirectShop::ExecuteReorder_DeliveryCall",
+        "DirectShop::DispatchReorder_ExecuteCall",
+        "DirectShop::ExecuteBuy_PrepareCall",
+        "DirectShop::ExecuteBuy_DeliveryCall",
+        "DirectShop::DispatchBuy_ExecuteCall"
        ]
       },
       {
        "feature": "Mount and special mount INI controls",
        "missing": [
+        "StatEntry::Stride",
         "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
         "Actor::AcquireRiderBySeat",
         "StatusComponent::ApplyHpDelta_Prepared",
@@ -4073,7 +4333,15 @@
       {
        "feature": "Mount resource settlement returns",
        "missing": [
-        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_UnchangedEpilogue",
+        "StatEntry::SetCurrentBody_ResultEpilogue"
+       ]
+      },
+      {
+       "feature": "Native Spirit debit gauge feedback",
+       "missing": [
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -4091,6 +4359,7 @@
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
         "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
@@ -4103,9 +4372,26 @@
        ]
       },
       {
+       "feature": "Health native recovery",
+       "missing": [
+        "StatEntry::Stride"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatEntry::Stride",
+        "StatusInfoManager::ValidateAndCacheRows",
+        "StatusInfoManager::ValidateAndCacheRows_StaminaSelectorFailStore"
+       ]
+      },
+      {
        "feature": "Spirit native rate and delta",
        "missing": [
-        "StatDefinitions::SpiritSelector"
+        "StatEntry::Stride",
+        "StatDefinitions::SpiritSelector",
+        "StatusInfoManager::ValidateAndCacheRows",
+        "StatusInfoManager::ValidateAndCacheRows_SpiritSelectorFailStore"
        ]
       },
       {
@@ -4141,6 +4427,7 @@
         "Actor::AcquireRiderBySeat",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
         "StatEntry::Floor",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
@@ -4153,6 +4440,7 @@
       {
        "feature": "Oxygen",
        "missing": [
+        "StatEntry::Stride",
         "StatEntry::Floor",
         "StatusInfo::RegenerateType",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
@@ -4186,9 +4474,17 @@
      "status": "broken",
      "off": [
       {
+       "feature": "Current actor ownership",
+       "missing": [
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag"
+       ]
+      },
+      {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
         "Actor::AcquireRiderBySeat",
+        "StatEntry::Stride",
         "StatusComponent::ApplySkillOwnerAndDriverResources",
         "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
         "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
@@ -4205,13 +4501,17 @@
       {
        "feature": "Mount Health settlement return",
        "missing": [
-        "StatusComponent::ApplyHpDelta_Prepared"
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall"
        ]
       },
       {
        "feature": "Incoming damage, outgoing damage and resistance",
        "missing": [
+        "StatEntry::ApplyDelta_AfterSetCurrent",
+        "StatusComponent::ApplyStatDelta_ApplyHpCall",
         "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
@@ -4219,7 +4519,8 @@
        "feature": "Grounded Force Palm server update debit",
        "missing": [
         "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
-        "StatChange::ApplyByKey"
+        "StatChange::ApplyByKey",
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -4234,7 +4535,16 @@
         "CharacterStaticStatus::Table",
         "CharacterStaticStatus::Lookup",
         "ConditionData_CheckActionSkillKey::Evaluate",
-        "Actor::IsGrounded"
+        "Actor::IsGrounded",
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag",
+        "GroundedPhysics::SupportObject",
+        "GroundedPhysics::ContactObject",
+        "GroundedSupport::SupportPresent",
+        "GroundedSupport::ActiveSupportId",
+        "GroundedSupport::AlternateSupport",
+        "GroundedContact::Touching",
+        "GroundedContact::State"
        ]
       },
       {
@@ -4250,7 +4560,27 @@
         "InventoryTransfer::PrepareInsertRecords",
         "Inventory::PlanAndInsertItems",
         "ItemInfo::Lookup",
-        "InventoryTransfer::ApplyInsertRecords"
+        "ItemPushInventory::DestinationActor",
+        "ItemPushInventory::InputGroups",
+        "ItemPushInventory::InputGroupCount",
+        "ItemPushInventory::PlannedRecordCount",
+        "ItemPushInventory::Mode",
+        "ItemPopInventory::SourceActor",
+        "ItemPopInventory::SourceRecords",
+        "ItemPopInventory::SourceRecordCount",
+        "MoveItemBehavior_InventoryToOtherInventory::PopSubobject",
+        "MoveItemBehavior_InventoryToOtherInventory::PushSubobject",
+        "StandaloneStorageTransfer::PopFromPush",
+        "InventoryInsertInputGroup::Stride",
+        "InventoryInsertInputGroup::Items",
+        "InventoryInsertInputGroup::ItemCount",
+        "InventoryTransfer::ApplyInsertRecords",
+        "InventoryTransfer::ApplyNonType2Branch_PlanCall",
+        "InventoryTransfer::ApplyNonType2Branch_MoveDispatchCall",
+        "InventoryTransfer::DispatchStorageItemMove_PlanCall",
+        "pa::ItemPushInventory::vftable",
+        "pa::ItemPopInventory::vftable",
+        "pa::MoveItemBehavior_InventoryToOtherInventory::vftable"
        ]
       },
       {
@@ -4263,9 +4593,16 @@
        "feature": "Bug catch and shop delivery contexts",
        "missing": [
         "InventoryReceipt::PrepareCheckedTransaction",
+        "InventoryReceipt::PrepareCheckedTransaction_PlanCall",
+        "InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall",
+        "InventoryReceipt::PushOperation",
+        "InventoryReceipt::PopOperation",
         "LootCatch::ProcessCatchReceipt",
+        "LootCatch::ProcessCatchReceipt_CheckedReceiptCall",
         "Shop::ProcessReorderReceipt",
+        "Shop::ProcessReorderReceipt_CheckedReceiptCall",
         "Shop::ProcessBuyReceipt",
+        "Shop::ProcessBuyReceipt_CheckedReceiptCall",
         "InventoryTransfer::PrepareInsertRecords"
        ]
       },
@@ -4274,6 +4611,12 @@
        "missing": [
         "RetailShop::ExecuteBuy",
         "RetailShop::SubmitPurchase",
+        "RetailShop::SubmitPurchase_CheckedReceiptCall",
+        "RetailShop::SubmitPurchase_CommitCall",
+        "RetailShop::ExecuteBuy_SubmitCall",
+        "RetailShop::ExecuteBuy_VendorStockCall",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall",
         "InventoryReceipt::PrepareCheckedTransaction",
         "RetailShop::CommitPurchase",
         "RetailShop::UpdateVendorStock",
@@ -4286,15 +4629,22 @@
         "DirectShop::DispatchBuy",
         "RetailShop::SubmitPurchase",
         "RetailShop::UpdateVendorStock",
-        "pa::ServerGimmickActorComponent::Slot99_Callee"
+        "pa::ServerGimmickActorComponent::Slot99_Callee",
+        "DirectShop::DispatchBuy_WrappedRetailCall",
+        "DirectShop::DispatchBuy_WrappedRetailStockCall",
+        "pa::ServerGimmickActorComponent::Slot99_Callee_SubmitCall"
        ]
       },
       {
        "feature": "World-timer item gain",
        "missing": [
         "WorldPickup::ProcessTimerReceipt",
+        "WorldPickup::ProcessTimerReceipt_CheckedReceiptCall",
+        "WorldPickup::ProcessTimerReceipt_CommitCall",
         "InventoryReceipt::PrepareCheckedTransaction",
         "RetailShop::CommitPurchase",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall",
         "InventoryTransfer::ApplyInsertRecords"
        ]
       },
@@ -4306,12 +4656,19 @@
         "DirectShop::ExecuteBuy",
         "DirectShop::DispatchBuy",
         "InventoryTransfer::PrepareInsertRecords",
-        "InventoryTransfer::ApplyInsertRecords"
+        "InventoryTransfer::ApplyInsertRecords",
+        "DirectShop::ExecuteReorder_PrepareCall",
+        "DirectShop::ExecuteReorder_DeliveryCall",
+        "DirectShop::DispatchReorder_ExecuteCall",
+        "DirectShop::ExecuteBuy_PrepareCall",
+        "DirectShop::ExecuteBuy_DeliveryCall",
+        "DirectShop::DispatchBuy_ExecuteCall"
        ]
       },
       {
        "feature": "Mount and special mount INI controls",
        "missing": [
+        "StatEntry::Stride",
         "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
         "Actor::AcquireRiderBySeat",
         "StatusComponent::ApplyHpDelta_Prepared",
@@ -4322,7 +4679,15 @@
       {
        "feature": "Mount resource settlement returns",
        "missing": [
-        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_UnchangedEpilogue",
+        "StatEntry::SetCurrentBody_ResultEpilogue"
+       ]
+      },
+      {
+       "feature": "Native Spirit debit gauge feedback",
+       "missing": [
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -4340,6 +4705,7 @@
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
         "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
@@ -4352,9 +4718,26 @@
        ]
       },
       {
+       "feature": "Health native recovery",
+       "missing": [
+        "StatEntry::Stride"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatEntry::Stride",
+        "StatusInfoManager::ValidateAndCacheRows",
+        "StatusInfoManager::ValidateAndCacheRows_StaminaSelectorFailStore"
+       ]
+      },
+      {
        "feature": "Spirit native rate and delta",
        "missing": [
-        "StatDefinitions::SpiritSelector"
+        "StatEntry::Stride",
+        "StatDefinitions::SpiritSelector",
+        "StatusInfoManager::ValidateAndCacheRows",
+        "StatusInfoManager::ValidateAndCacheRows_SpiritSelectorFailStore"
        ]
       },
       {
@@ -4390,6 +4773,7 @@
         "Actor::AcquireRiderBySeat",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
         "StatEntry::Floor",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
@@ -4402,6 +4786,7 @@
       {
        "feature": "Oxygen",
        "missing": [
+        "StatEntry::Stride",
         "StatEntry::Floor",
         "StatusInfo::RegenerateType",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
@@ -4435,9 +4820,17 @@
      "status": "broken",
      "off": [
       {
+       "feature": "Current actor ownership",
+       "missing": [
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag"
+       ]
+      },
+      {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
         "Actor::AcquireRiderBySeat",
+        "StatEntry::Stride",
         "StatusComponent::ApplySkillOwnerAndDriverResources",
         "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
         "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
@@ -4454,13 +4847,17 @@
       {
        "feature": "Mount Health settlement return",
        "missing": [
-        "StatusComponent::ApplyHpDelta_Prepared"
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall"
        ]
       },
       {
        "feature": "Incoming damage, outgoing damage and resistance",
        "missing": [
+        "StatEntry::ApplyDelta_AfterSetCurrent",
+        "StatusComponent::ApplyStatDelta_ApplyHpCall",
         "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
@@ -4468,7 +4865,8 @@
        "feature": "Grounded Force Palm server update debit",
        "missing": [
         "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
-        "StatChange::ApplyByKey"
+        "StatChange::ApplyByKey",
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -4483,7 +4881,16 @@
         "CharacterStaticStatus::Table",
         "CharacterStaticStatus::Lookup",
         "ConditionData_CheckActionSkillKey::Evaluate",
-        "Actor::IsGrounded"
+        "Actor::IsGrounded",
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag",
+        "GroundedPhysics::SupportObject",
+        "GroundedPhysics::ContactObject",
+        "GroundedSupport::SupportPresent",
+        "GroundedSupport::ActiveSupportId",
+        "GroundedSupport::AlternateSupport",
+        "GroundedContact::Touching",
+        "GroundedContact::State"
        ]
       },
       {
@@ -4499,7 +4906,27 @@
         "InventoryTransfer::PrepareInsertRecords",
         "Inventory::PlanAndInsertItems",
         "ItemInfo::Lookup",
-        "InventoryTransfer::ApplyInsertRecords"
+        "ItemPushInventory::DestinationActor",
+        "ItemPushInventory::InputGroups",
+        "ItemPushInventory::InputGroupCount",
+        "ItemPushInventory::PlannedRecordCount",
+        "ItemPushInventory::Mode",
+        "ItemPopInventory::SourceActor",
+        "ItemPopInventory::SourceRecords",
+        "ItemPopInventory::SourceRecordCount",
+        "MoveItemBehavior_InventoryToOtherInventory::PopSubobject",
+        "MoveItemBehavior_InventoryToOtherInventory::PushSubobject",
+        "StandaloneStorageTransfer::PopFromPush",
+        "InventoryInsertInputGroup::Stride",
+        "InventoryInsertInputGroup::Items",
+        "InventoryInsertInputGroup::ItemCount",
+        "InventoryTransfer::ApplyInsertRecords",
+        "InventoryTransfer::ApplyNonType2Branch_PlanCall",
+        "InventoryTransfer::ApplyNonType2Branch_MoveDispatchCall",
+        "InventoryTransfer::DispatchStorageItemMove_PlanCall",
+        "pa::ItemPushInventory::vftable",
+        "pa::ItemPopInventory::vftable",
+        "pa::MoveItemBehavior_InventoryToOtherInventory::vftable"
        ]
       },
       {
@@ -4512,9 +4939,16 @@
        "feature": "Bug catch and shop delivery contexts",
        "missing": [
         "InventoryReceipt::PrepareCheckedTransaction",
+        "InventoryReceipt::PrepareCheckedTransaction_PlanCall",
+        "InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall",
+        "InventoryReceipt::PushOperation",
+        "InventoryReceipt::PopOperation",
         "LootCatch::ProcessCatchReceipt",
+        "LootCatch::ProcessCatchReceipt_CheckedReceiptCall",
         "Shop::ProcessReorderReceipt",
+        "Shop::ProcessReorderReceipt_CheckedReceiptCall",
         "Shop::ProcessBuyReceipt",
+        "Shop::ProcessBuyReceipt_CheckedReceiptCall",
         "InventoryTransfer::PrepareInsertRecords"
        ]
       },
@@ -4523,6 +4957,12 @@
        "missing": [
         "RetailShop::ExecuteBuy",
         "RetailShop::SubmitPurchase",
+        "RetailShop::SubmitPurchase_CheckedReceiptCall",
+        "RetailShop::SubmitPurchase_CommitCall",
+        "RetailShop::ExecuteBuy_SubmitCall",
+        "RetailShop::ExecuteBuy_VendorStockCall",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall",
         "InventoryReceipt::PrepareCheckedTransaction",
         "RetailShop::CommitPurchase",
         "RetailShop::UpdateVendorStock",
@@ -4535,15 +4975,22 @@
         "DirectShop::DispatchBuy",
         "RetailShop::SubmitPurchase",
         "RetailShop::UpdateVendorStock",
-        "pa::ServerGimmickActorComponent::Slot99_Callee"
+        "pa::ServerGimmickActorComponent::Slot99_Callee",
+        "DirectShop::DispatchBuy_WrappedRetailCall",
+        "DirectShop::DispatchBuy_WrappedRetailStockCall",
+        "pa::ServerGimmickActorComponent::Slot99_Callee_SubmitCall"
        ]
       },
       {
        "feature": "World-timer item gain",
        "missing": [
         "WorldPickup::ProcessTimerReceipt",
+        "WorldPickup::ProcessTimerReceipt_CheckedReceiptCall",
+        "WorldPickup::ProcessTimerReceipt_CommitCall",
         "InventoryReceipt::PrepareCheckedTransaction",
         "RetailShop::CommitPurchase",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall",
         "InventoryTransfer::ApplyInsertRecords"
        ]
       },
@@ -4555,12 +5002,19 @@
         "DirectShop::ExecuteBuy",
         "DirectShop::DispatchBuy",
         "InventoryTransfer::PrepareInsertRecords",
-        "InventoryTransfer::ApplyInsertRecords"
+        "InventoryTransfer::ApplyInsertRecords",
+        "DirectShop::ExecuteReorder_PrepareCall",
+        "DirectShop::ExecuteReorder_DeliveryCall",
+        "DirectShop::DispatchReorder_ExecuteCall",
+        "DirectShop::ExecuteBuy_PrepareCall",
+        "DirectShop::ExecuteBuy_DeliveryCall",
+        "DirectShop::DispatchBuy_ExecuteCall"
        ]
       },
       {
        "feature": "Mount and special mount INI controls",
        "missing": [
+        "StatEntry::Stride",
         "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
         "Actor::AcquireRiderBySeat",
         "StatusComponent::ApplyHpDelta_Prepared",
@@ -4571,7 +5025,15 @@
       {
        "feature": "Mount resource settlement returns",
        "missing": [
-        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_UnchangedEpilogue",
+        "StatEntry::SetCurrentBody_ResultEpilogue"
+       ]
+      },
+      {
+       "feature": "Native Spirit debit gauge feedback",
+       "missing": [
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -4589,6 +5051,7 @@
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
         "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
@@ -4601,9 +5064,26 @@
        ]
       },
       {
+       "feature": "Health native recovery",
+       "missing": [
+        "StatEntry::Stride"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatEntry::Stride",
+        "StatusInfoManager::ValidateAndCacheRows",
+        "StatusInfoManager::ValidateAndCacheRows_StaminaSelectorFailStore"
+       ]
+      },
+      {
        "feature": "Spirit native rate and delta",
        "missing": [
-        "StatDefinitions::SpiritSelector"
+        "StatEntry::Stride",
+        "StatDefinitions::SpiritSelector",
+        "StatusInfoManager::ValidateAndCacheRows",
+        "StatusInfoManager::ValidateAndCacheRows_SpiritSelectorFailStore"
        ]
       },
       {
@@ -4639,6 +5119,7 @@
         "Actor::AcquireRiderBySeat",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
         "StatEntry::Floor",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
@@ -4651,6 +5132,7 @@
       {
        "feature": "Oxygen",
        "missing": [
+        "StatEntry::Stride",
         "StatEntry::Floor",
         "StatusInfo::RegenerateType",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
@@ -4684,9 +5166,17 @@
      "status": "broken",
      "off": [
       {
+       "feature": "Current actor ownership",
+       "missing": [
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag"
+       ]
+      },
+      {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
         "Actor::AcquireRiderBySeat",
+        "StatEntry::Stride",
         "StatusComponent::ApplySkillOwnerAndDriverResources",
         "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
         "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
@@ -4703,13 +5193,17 @@
       {
        "feature": "Mount Health settlement return",
        "missing": [
-        "StatusComponent::ApplyHpDelta_Prepared"
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall"
        ]
       },
       {
        "feature": "Incoming damage, outgoing damage and resistance",
        "missing": [
+        "StatEntry::ApplyDelta_AfterSetCurrent",
+        "StatusComponent::ApplyStatDelta_ApplyHpCall",
         "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
@@ -4717,7 +5211,8 @@
        "feature": "Grounded Force Palm server update debit",
        "missing": [
         "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
-        "StatChange::ApplyByKey"
+        "StatChange::ApplyByKey",
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -4732,7 +5227,16 @@
         "CharacterStaticStatus::Table",
         "CharacterStaticStatus::Lookup",
         "ConditionData_CheckActionSkillKey::Evaluate",
-        "Actor::IsGrounded"
+        "Actor::IsGrounded",
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag",
+        "GroundedPhysics::SupportObject",
+        "GroundedPhysics::ContactObject",
+        "GroundedSupport::SupportPresent",
+        "GroundedSupport::ActiveSupportId",
+        "GroundedSupport::AlternateSupport",
+        "GroundedContact::Touching",
+        "GroundedContact::State"
        ]
       },
       {
@@ -4747,7 +5251,27 @@
         "InventoryTransfer::DispatchStorageItemMove",
         "InventoryTransfer::PrepareInsertRecords",
         "Inventory::PlanAndInsertItems",
-        "ItemInfo::Lookup"
+        "ItemInfo::Lookup",
+        "ItemPushInventory::DestinationActor",
+        "ItemPushInventory::InputGroups",
+        "ItemPushInventory::InputGroupCount",
+        "ItemPushInventory::PlannedRecordCount",
+        "ItemPushInventory::Mode",
+        "ItemPopInventory::SourceActor",
+        "ItemPopInventory::SourceRecords",
+        "ItemPopInventory::SourceRecordCount",
+        "MoveItemBehavior_InventoryToOtherInventory::PopSubobject",
+        "MoveItemBehavior_InventoryToOtherInventory::PushSubobject",
+        "StandaloneStorageTransfer::PopFromPush",
+        "InventoryInsertInputGroup::Stride",
+        "InventoryInsertInputGroup::Items",
+        "InventoryInsertInputGroup::ItemCount",
+        "InventoryTransfer::ApplyNonType2Branch_PlanCall",
+        "InventoryTransfer::ApplyNonType2Branch_MoveDispatchCall",
+        "InventoryTransfer::DispatchStorageItemMove_PlanCall",
+        "pa::ItemPushInventory::vftable",
+        "pa::ItemPopInventory::vftable",
+        "pa::MoveItemBehavior_InventoryToOtherInventory::vftable"
        ]
       },
       {
@@ -4760,9 +5284,16 @@
        "feature": "Bug catch and shop delivery contexts",
        "missing": [
         "InventoryReceipt::PrepareCheckedTransaction",
+        "InventoryReceipt::PrepareCheckedTransaction_PlanCall",
+        "InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall",
+        "InventoryReceipt::PushOperation",
+        "InventoryReceipt::PopOperation",
         "LootCatch::ProcessCatchReceipt",
+        "LootCatch::ProcessCatchReceipt_CheckedReceiptCall",
         "Shop::ProcessReorderReceipt",
+        "Shop::ProcessReorderReceipt_CheckedReceiptCall",
         "Shop::ProcessBuyReceipt",
+        "Shop::ProcessBuyReceipt_CheckedReceiptCall",
         "InventoryTransfer::PrepareInsertRecords"
        ]
       },
@@ -4771,6 +5302,12 @@
        "missing": [
         "RetailShop::ExecuteBuy",
         "RetailShop::SubmitPurchase",
+        "RetailShop::SubmitPurchase_CheckedReceiptCall",
+        "RetailShop::SubmitPurchase_CommitCall",
+        "RetailShop::ExecuteBuy_SubmitCall",
+        "RetailShop::ExecuteBuy_VendorStockCall",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall",
         "InventoryReceipt::PrepareCheckedTransaction",
         "RetailShop::CommitPurchase",
         "RetailShop::UpdateVendorStock"
@@ -4782,15 +5319,22 @@
         "DirectShop::DispatchBuy",
         "RetailShop::SubmitPurchase",
         "RetailShop::UpdateVendorStock",
-        "pa::ServerGimmickActorComponent::Slot99_Callee"
+        "pa::ServerGimmickActorComponent::Slot99_Callee",
+        "DirectShop::DispatchBuy_WrappedRetailCall",
+        "DirectShop::DispatchBuy_WrappedRetailStockCall",
+        "pa::ServerGimmickActorComponent::Slot99_Callee_SubmitCall"
        ]
       },
       {
        "feature": "World-timer item gain",
        "missing": [
         "WorldPickup::ProcessTimerReceipt",
+        "WorldPickup::ProcessTimerReceipt_CheckedReceiptCall",
+        "WorldPickup::ProcessTimerReceipt_CommitCall",
         "InventoryReceipt::PrepareCheckedTransaction",
-        "RetailShop::CommitPurchase"
+        "RetailShop::CommitPurchase",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall"
        ]
       },
       {
@@ -4800,12 +5344,19 @@
         "DirectShop::DispatchReorder",
         "DirectShop::ExecuteBuy",
         "DirectShop::DispatchBuy",
-        "InventoryTransfer::PrepareInsertRecords"
+        "InventoryTransfer::PrepareInsertRecords",
+        "DirectShop::ExecuteReorder_PrepareCall",
+        "DirectShop::ExecuteReorder_DeliveryCall",
+        "DirectShop::DispatchReorder_ExecuteCall",
+        "DirectShop::ExecuteBuy_PrepareCall",
+        "DirectShop::ExecuteBuy_DeliveryCall",
+        "DirectShop::DispatchBuy_ExecuteCall"
        ]
       },
       {
        "feature": "Mount and special mount INI controls",
        "missing": [
+        "StatEntry::Stride",
         "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
         "Actor::AcquireRiderBySeat",
         "StatusComponent::ApplyHpDelta_Prepared",
@@ -4816,7 +5367,15 @@
       {
        "feature": "Mount resource settlement returns",
        "missing": [
-        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_UnchangedEpilogue",
+        "StatEntry::SetCurrentBody_ResultEpilogue"
+       ]
+      },
+      {
+       "feature": "Native Spirit debit gauge feedback",
+       "missing": [
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -4834,6 +5393,7 @@
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
         "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
@@ -4846,9 +5406,26 @@
        ]
       },
       {
+       "feature": "Health native recovery",
+       "missing": [
+        "StatEntry::Stride"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatEntry::Stride",
+        "StatusInfoManager::ValidateAndCacheRows",
+        "StatusInfoManager::ValidateAndCacheRows_StaminaSelectorFailStore"
+       ]
+      },
+      {
        "feature": "Spirit native rate and delta",
        "missing": [
-        "StatDefinitions::SpiritSelector"
+        "StatEntry::Stride",
+        "StatDefinitions::SpiritSelector",
+        "StatusInfoManager::ValidateAndCacheRows",
+        "StatusInfoManager::ValidateAndCacheRows_SpiritSelectorFailStore"
        ]
       },
       {
@@ -4884,6 +5461,7 @@
         "Actor::AcquireRiderBySeat",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
         "StatEntry::Floor",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
@@ -4896,6 +5474,7 @@
       {
        "feature": "Oxygen",
        "missing": [
+        "StatEntry::Stride",
         "StatEntry::Floor",
         "StatusInfo::RegenerateType",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
@@ -4929,9 +5508,17 @@
      "status": "broken",
      "off": [
       {
+       "feature": "Current actor ownership",
+       "missing": [
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag"
+       ]
+      },
+      {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
         "Actor::AcquireRiderBySeat",
+        "StatEntry::Stride",
         "StatusComponent::ApplySkillOwnerAndDriverResources",
         "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
         "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
@@ -4948,13 +5535,17 @@
       {
        "feature": "Mount Health settlement return",
        "missing": [
-        "StatusComponent::ApplyHpDelta_Prepared"
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall"
        ]
       },
       {
        "feature": "Incoming damage, outgoing damage and resistance",
        "missing": [
+        "StatEntry::ApplyDelta_AfterSetCurrent",
+        "StatusComponent::ApplyStatDelta_ApplyHpCall",
         "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
@@ -4962,7 +5553,8 @@
        "feature": "Grounded Force Palm server update debit",
        "missing": [
         "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
-        "StatChange::ApplyByKey"
+        "StatChange::ApplyByKey",
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -4977,7 +5569,16 @@
         "CharacterStaticStatus::Table",
         "CharacterStaticStatus::Lookup",
         "ConditionData_CheckActionSkillKey::Evaluate",
-        "Actor::IsGrounded"
+        "Actor::IsGrounded",
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag",
+        "GroundedPhysics::SupportObject",
+        "GroundedPhysics::ContactObject",
+        "GroundedSupport::SupportPresent",
+        "GroundedSupport::ActiveSupportId",
+        "GroundedSupport::AlternateSupport",
+        "GroundedContact::Touching",
+        "GroundedContact::State"
        ]
       },
       {
@@ -4992,7 +5593,27 @@
         "InventoryTransfer::DispatchStorageItemMove",
         "InventoryTransfer::PrepareInsertRecords",
         "Inventory::PlanAndInsertItems",
-        "ItemInfo::Lookup"
+        "ItemInfo::Lookup",
+        "ItemPushInventory::DestinationActor",
+        "ItemPushInventory::InputGroups",
+        "ItemPushInventory::InputGroupCount",
+        "ItemPushInventory::PlannedRecordCount",
+        "ItemPushInventory::Mode",
+        "ItemPopInventory::SourceActor",
+        "ItemPopInventory::SourceRecords",
+        "ItemPopInventory::SourceRecordCount",
+        "MoveItemBehavior_InventoryToOtherInventory::PopSubobject",
+        "MoveItemBehavior_InventoryToOtherInventory::PushSubobject",
+        "StandaloneStorageTransfer::PopFromPush",
+        "InventoryInsertInputGroup::Stride",
+        "InventoryInsertInputGroup::Items",
+        "InventoryInsertInputGroup::ItemCount",
+        "InventoryTransfer::ApplyNonType2Branch_PlanCall",
+        "InventoryTransfer::ApplyNonType2Branch_MoveDispatchCall",
+        "InventoryTransfer::DispatchStorageItemMove_PlanCall",
+        "pa::ItemPushInventory::vftable",
+        "pa::ItemPopInventory::vftable",
+        "pa::MoveItemBehavior_InventoryToOtherInventory::vftable"
        ]
       },
       {
@@ -5005,9 +5626,16 @@
        "feature": "Bug catch and shop delivery contexts",
        "missing": [
         "InventoryReceipt::PrepareCheckedTransaction",
+        "InventoryReceipt::PrepareCheckedTransaction_PlanCall",
+        "InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall",
+        "InventoryReceipt::PushOperation",
+        "InventoryReceipt::PopOperation",
         "LootCatch::ProcessCatchReceipt",
+        "LootCatch::ProcessCatchReceipt_CheckedReceiptCall",
         "Shop::ProcessReorderReceipt",
+        "Shop::ProcessReorderReceipt_CheckedReceiptCall",
         "Shop::ProcessBuyReceipt",
+        "Shop::ProcessBuyReceipt_CheckedReceiptCall",
         "InventoryTransfer::PrepareInsertRecords"
        ]
       },
@@ -5016,6 +5644,12 @@
        "missing": [
         "RetailShop::ExecuteBuy",
         "RetailShop::SubmitPurchase",
+        "RetailShop::SubmitPurchase_CheckedReceiptCall",
+        "RetailShop::SubmitPurchase_CommitCall",
+        "RetailShop::ExecuteBuy_SubmitCall",
+        "RetailShop::ExecuteBuy_VendorStockCall",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall",
         "InventoryReceipt::PrepareCheckedTransaction",
         "RetailShop::CommitPurchase",
         "RetailShop::UpdateVendorStock"
@@ -5027,15 +5661,22 @@
         "DirectShop::DispatchBuy",
         "RetailShop::SubmitPurchase",
         "RetailShop::UpdateVendorStock",
-        "pa::ServerGimmickActorComponent::Slot99_Callee"
+        "pa::ServerGimmickActorComponent::Slot99_Callee",
+        "DirectShop::DispatchBuy_WrappedRetailCall",
+        "DirectShop::DispatchBuy_WrappedRetailStockCall",
+        "pa::ServerGimmickActorComponent::Slot99_Callee_SubmitCall"
        ]
       },
       {
        "feature": "World-timer item gain",
        "missing": [
         "WorldPickup::ProcessTimerReceipt",
+        "WorldPickup::ProcessTimerReceipt_CheckedReceiptCall",
+        "WorldPickup::ProcessTimerReceipt_CommitCall",
         "InventoryReceipt::PrepareCheckedTransaction",
-        "RetailShop::CommitPurchase"
+        "RetailShop::CommitPurchase",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall"
        ]
       },
       {
@@ -5045,12 +5686,19 @@
         "DirectShop::DispatchReorder",
         "DirectShop::ExecuteBuy",
         "DirectShop::DispatchBuy",
-        "InventoryTransfer::PrepareInsertRecords"
+        "InventoryTransfer::PrepareInsertRecords",
+        "DirectShop::ExecuteReorder_PrepareCall",
+        "DirectShop::ExecuteReorder_DeliveryCall",
+        "DirectShop::DispatchReorder_ExecuteCall",
+        "DirectShop::ExecuteBuy_PrepareCall",
+        "DirectShop::ExecuteBuy_DeliveryCall",
+        "DirectShop::DispatchBuy_ExecuteCall"
        ]
       },
       {
        "feature": "Mount and special mount INI controls",
        "missing": [
+        "StatEntry::Stride",
         "ClientFrameEventCallMercenaryReservedSlot::Slot1_AfterSpawn",
         "Actor::AcquireRiderBySeat",
         "StatusComponent::ApplyHpDelta_Prepared",
@@ -5061,7 +5709,15 @@
       {
        "feature": "Mount resource settlement returns",
        "missing": [
-        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_UnchangedEpilogue",
+        "StatEntry::SetCurrentBody_ResultEpilogue"
+       ]
+      },
+      {
+       "feature": "Native Spirit debit gauge feedback",
+       "missing": [
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -5079,6 +5735,7 @@
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
         "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
@@ -5091,9 +5748,26 @@
        ]
       },
       {
+       "feature": "Health native recovery",
+       "missing": [
+        "StatEntry::Stride"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatEntry::Stride",
+        "StatusInfoManager::ValidateAndCacheRows",
+        "StatusInfoManager::ValidateAndCacheRows_StaminaSelectorFailStore"
+       ]
+      },
+      {
        "feature": "Spirit native rate and delta",
        "missing": [
-        "StatDefinitions::SpiritSelector"
+        "StatEntry::Stride",
+        "StatDefinitions::SpiritSelector",
+        "StatusInfoManager::ValidateAndCacheRows",
+        "StatusInfoManager::ValidateAndCacheRows_SpiritSelectorFailStore"
        ]
       },
       {
@@ -5129,6 +5803,7 @@
         "Actor::AcquireRiderBySeat",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
         "StatEntry::Floor",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
@@ -5141,6 +5816,7 @@
       {
        "feature": "Oxygen",
        "missing": [
+        "StatEntry::Stride",
         "StatEntry::Floor",
         "StatusInfo::RegenerateType",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
@@ -5174,9 +5850,17 @@
      "status": "broken",
      "off": [
       {
+       "feature": "Current actor ownership",
+       "missing": [
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag"
+       ]
+      },
+      {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
         "Actor::AcquireRiderBySeat",
+        "StatEntry::Stride",
         "StatusComponent::ApplySkillOwnerAndDriverResources",
         "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
         "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
@@ -5193,20 +5877,25 @@
       {
        "feature": "Mount Health settlement return",
        "missing": [
-        "StatusComponent::ApplyHpDelta_Prepared"
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall"
        ]
       },
       {
        "feature": "Incoming damage, outgoing damage and resistance",
        "missing": [
+        "StatEntry::ApplyDelta_AfterSetCurrent",
+        "StatusComponent::ApplyStatDelta_ApplyHpCall",
         "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
        "feature": "Grounded Force Palm server update debit",
        "missing": [
-        "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute"
+        "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -5221,7 +5910,16 @@
         "CharacterStaticStatus::Table",
         "CharacterStaticStatus::Lookup",
         "ConditionData_CheckActionSkillKey::Evaluate",
-        "Actor::IsGrounded"
+        "Actor::IsGrounded",
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag",
+        "GroundedPhysics::SupportObject",
+        "GroundedPhysics::ContactObject",
+        "GroundedSupport::SupportPresent",
+        "GroundedSupport::ActiveSupportId",
+        "GroundedSupport::AlternateSupport",
+        "GroundedContact::Touching",
+        "GroundedContact::State"
        ]
       },
       {
@@ -5236,7 +5934,27 @@
         "InventoryTransfer::DispatchStorageItemMove",
         "InventoryTransfer::PrepareInsertRecords",
         "Inventory::PlanAndInsertItems",
-        "ItemInfo::Lookup"
+        "ItemInfo::Lookup",
+        "ItemPushInventory::DestinationActor",
+        "ItemPushInventory::InputGroups",
+        "ItemPushInventory::InputGroupCount",
+        "ItemPushInventory::PlannedRecordCount",
+        "ItemPushInventory::Mode",
+        "ItemPopInventory::SourceActor",
+        "ItemPopInventory::SourceRecords",
+        "ItemPopInventory::SourceRecordCount",
+        "MoveItemBehavior_InventoryToOtherInventory::PopSubobject",
+        "MoveItemBehavior_InventoryToOtherInventory::PushSubobject",
+        "StandaloneStorageTransfer::PopFromPush",
+        "InventoryInsertInputGroup::Stride",
+        "InventoryInsertInputGroup::Items",
+        "InventoryInsertInputGroup::ItemCount",
+        "InventoryTransfer::ApplyNonType2Branch_PlanCall",
+        "InventoryTransfer::ApplyNonType2Branch_MoveDispatchCall",
+        "InventoryTransfer::DispatchStorageItemMove_PlanCall",
+        "pa::ItemPushInventory::vftable",
+        "pa::ItemPopInventory::vftable",
+        "pa::MoveItemBehavior_InventoryToOtherInventory::vftable"
        ]
       },
       {
@@ -5249,9 +5967,16 @@
        "feature": "Bug catch and shop delivery contexts",
        "missing": [
         "InventoryReceipt::PrepareCheckedTransaction",
+        "InventoryReceipt::PrepareCheckedTransaction_PlanCall",
+        "InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall",
+        "InventoryReceipt::PushOperation",
+        "InventoryReceipt::PopOperation",
         "LootCatch::ProcessCatchReceipt",
+        "LootCatch::ProcessCatchReceipt_CheckedReceiptCall",
         "Shop::ProcessReorderReceipt",
+        "Shop::ProcessReorderReceipt_CheckedReceiptCall",
         "Shop::ProcessBuyReceipt",
+        "Shop::ProcessBuyReceipt_CheckedReceiptCall",
         "InventoryTransfer::PrepareInsertRecords"
        ]
       },
@@ -5260,6 +5985,12 @@
        "missing": [
         "RetailShop::ExecuteBuy",
         "RetailShop::SubmitPurchase",
+        "RetailShop::SubmitPurchase_CheckedReceiptCall",
+        "RetailShop::SubmitPurchase_CommitCall",
+        "RetailShop::ExecuteBuy_SubmitCall",
+        "RetailShop::ExecuteBuy_VendorStockCall",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall",
         "InventoryReceipt::PrepareCheckedTransaction",
         "RetailShop::CommitPurchase",
         "RetailShop::UpdateVendorStock"
@@ -5270,15 +6001,22 @@
        "missing": [
         "DirectShop::DispatchBuy",
         "RetailShop::SubmitPurchase",
-        "RetailShop::UpdateVendorStock"
+        "RetailShop::UpdateVendorStock",
+        "DirectShop::DispatchBuy_WrappedRetailCall",
+        "DirectShop::DispatchBuy_WrappedRetailStockCall",
+        "pa::ServerGimmickActorComponent::Slot99_Callee_SubmitCall"
        ]
       },
       {
        "feature": "World-timer item gain",
        "missing": [
         "WorldPickup::ProcessTimerReceipt",
+        "WorldPickup::ProcessTimerReceipt_CheckedReceiptCall",
+        "WorldPickup::ProcessTimerReceipt_CommitCall",
         "InventoryReceipt::PrepareCheckedTransaction",
-        "RetailShop::CommitPurchase"
+        "RetailShop::CommitPurchase",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall"
        ]
       },
       {
@@ -5288,12 +6026,19 @@
         "DirectShop::DispatchReorder",
         "DirectShop::ExecuteBuy",
         "DirectShop::DispatchBuy",
-        "InventoryTransfer::PrepareInsertRecords"
+        "InventoryTransfer::PrepareInsertRecords",
+        "DirectShop::ExecuteReorder_PrepareCall",
+        "DirectShop::ExecuteReorder_DeliveryCall",
+        "DirectShop::DispatchReorder_ExecuteCall",
+        "DirectShop::ExecuteBuy_PrepareCall",
+        "DirectShop::ExecuteBuy_DeliveryCall",
+        "DirectShop::DispatchBuy_ExecuteCall"
        ]
       },
       {
        "feature": "Mount and special mount INI controls",
        "missing": [
+        "StatEntry::Stride",
         "Actor::AcquireRiderBySeat",
         "StatusComponent::ApplyHpDelta_Prepared",
         "StatEntry::SetCurrentBody_BoundedWrite",
@@ -5303,7 +6048,15 @@
       {
        "feature": "Mount resource settlement returns",
        "missing": [
-        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_UnchangedEpilogue",
+        "StatEntry::SetCurrentBody_ResultEpilogue"
+       ]
+      },
+      {
+       "feature": "Native Spirit debit gauge feedback",
+       "missing": [
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -5321,6 +6074,7 @@
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
         "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
@@ -5333,9 +6087,26 @@
        ]
       },
       {
+       "feature": "Health native recovery",
+       "missing": [
+        "StatEntry::Stride"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatEntry::Stride",
+        "StatusInfoManager::ValidateAndCacheRows",
+        "StatusInfoManager::ValidateAndCacheRows_StaminaSelectorFailStore"
+       ]
+      },
+      {
        "feature": "Spirit native rate and delta",
        "missing": [
-        "StatDefinitions::SpiritSelector"
+        "StatEntry::Stride",
+        "StatDefinitions::SpiritSelector",
+        "StatusInfoManager::ValidateAndCacheRows",
+        "StatusInfoManager::ValidateAndCacheRows_SpiritSelectorFailStore"
        ]
       },
       {
@@ -5363,6 +6134,7 @@
         "Actor::AcquireRiderBySeat",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
         "StatEntry::Floor",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
@@ -5375,6 +6147,7 @@
       {
        "feature": "Oxygen",
        "missing": [
+        "StatEntry::Stride",
         "StatEntry::Floor",
         "StatusInfo::RegenerateType",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
@@ -5408,9 +6181,17 @@
      "status": "broken",
      "off": [
       {
+       "feature": "Current actor ownership",
+       "missing": [
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag"
+       ]
+      },
+      {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
         "Actor::AcquireRiderBySeat",
+        "StatEntry::Stride",
         "StatusComponent::ApplySkillOwnerAndDriverResources",
         "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
         "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
@@ -5427,20 +6208,25 @@
       {
        "feature": "Mount Health settlement return",
        "missing": [
-        "StatusComponent::ApplyHpDelta_Prepared"
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall"
        ]
       },
       {
        "feature": "Incoming damage, outgoing damage and resistance",
        "missing": [
+        "StatEntry::ApplyDelta_AfterSetCurrent",
+        "StatusComponent::ApplyStatDelta_ApplyHpCall",
         "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
       {
        "feature": "Grounded Force Palm server update debit",
        "missing": [
-        "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute"
+        "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -5455,7 +6241,16 @@
         "CharacterStaticStatus::Table",
         "CharacterStaticStatus::Lookup",
         "ConditionData_CheckActionSkillKey::Evaluate",
-        "Actor::IsGrounded"
+        "Actor::IsGrounded",
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag",
+        "GroundedPhysics::SupportObject",
+        "GroundedPhysics::ContactObject",
+        "GroundedSupport::SupportPresent",
+        "GroundedSupport::ActiveSupportId",
+        "GroundedSupport::AlternateSupport",
+        "GroundedContact::Touching",
+        "GroundedContact::State"
        ]
       },
       {
@@ -5470,7 +6265,27 @@
         "InventoryTransfer::DispatchStorageItemMove",
         "InventoryTransfer::PrepareInsertRecords",
         "Inventory::PlanAndInsertItems",
-        "ItemInfo::Lookup"
+        "ItemInfo::Lookup",
+        "ItemPushInventory::DestinationActor",
+        "ItemPushInventory::InputGroups",
+        "ItemPushInventory::InputGroupCount",
+        "ItemPushInventory::PlannedRecordCount",
+        "ItemPushInventory::Mode",
+        "ItemPopInventory::SourceActor",
+        "ItemPopInventory::SourceRecords",
+        "ItemPopInventory::SourceRecordCount",
+        "MoveItemBehavior_InventoryToOtherInventory::PopSubobject",
+        "MoveItemBehavior_InventoryToOtherInventory::PushSubobject",
+        "StandaloneStorageTransfer::PopFromPush",
+        "InventoryInsertInputGroup::Stride",
+        "InventoryInsertInputGroup::Items",
+        "InventoryInsertInputGroup::ItemCount",
+        "InventoryTransfer::ApplyNonType2Branch_PlanCall",
+        "InventoryTransfer::ApplyNonType2Branch_MoveDispatchCall",
+        "InventoryTransfer::DispatchStorageItemMove_PlanCall",
+        "pa::ItemPushInventory::vftable",
+        "pa::ItemPopInventory::vftable",
+        "pa::MoveItemBehavior_InventoryToOtherInventory::vftable"
        ]
       },
       {
@@ -5483,9 +6298,16 @@
        "feature": "Bug catch and shop delivery contexts",
        "missing": [
         "InventoryReceipt::PrepareCheckedTransaction",
+        "InventoryReceipt::PrepareCheckedTransaction_PlanCall",
+        "InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall",
+        "InventoryReceipt::PushOperation",
+        "InventoryReceipt::PopOperation",
         "LootCatch::ProcessCatchReceipt",
+        "LootCatch::ProcessCatchReceipt_CheckedReceiptCall",
         "Shop::ProcessReorderReceipt",
+        "Shop::ProcessReorderReceipt_CheckedReceiptCall",
         "Shop::ProcessBuyReceipt",
+        "Shop::ProcessBuyReceipt_CheckedReceiptCall",
         "InventoryTransfer::PrepareInsertRecords"
        ]
       },
@@ -5494,6 +6316,12 @@
        "missing": [
         "RetailShop::ExecuteBuy",
         "RetailShop::SubmitPurchase",
+        "RetailShop::SubmitPurchase_CheckedReceiptCall",
+        "RetailShop::SubmitPurchase_CommitCall",
+        "RetailShop::ExecuteBuy_SubmitCall",
+        "RetailShop::ExecuteBuy_VendorStockCall",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall",
         "InventoryReceipt::PrepareCheckedTransaction",
         "RetailShop::CommitPurchase",
         "RetailShop::UpdateVendorStock"
@@ -5504,15 +6332,22 @@
        "missing": [
         "DirectShop::DispatchBuy",
         "RetailShop::SubmitPurchase",
-        "RetailShop::UpdateVendorStock"
+        "RetailShop::UpdateVendorStock",
+        "DirectShop::DispatchBuy_WrappedRetailCall",
+        "DirectShop::DispatchBuy_WrappedRetailStockCall",
+        "pa::ServerGimmickActorComponent::Slot99_Callee_SubmitCall"
        ]
       },
       {
        "feature": "World-timer item gain",
        "missing": [
         "WorldPickup::ProcessTimerReceipt",
+        "WorldPickup::ProcessTimerReceipt_CheckedReceiptCall",
+        "WorldPickup::ProcessTimerReceipt_CommitCall",
         "InventoryReceipt::PrepareCheckedTransaction",
-        "RetailShop::CommitPurchase"
+        "RetailShop::CommitPurchase",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall"
        ]
       },
       {
@@ -5522,12 +6357,19 @@
         "DirectShop::DispatchReorder",
         "DirectShop::ExecuteBuy",
         "DirectShop::DispatchBuy",
-        "InventoryTransfer::PrepareInsertRecords"
+        "InventoryTransfer::PrepareInsertRecords",
+        "DirectShop::ExecuteReorder_PrepareCall",
+        "DirectShop::ExecuteReorder_DeliveryCall",
+        "DirectShop::DispatchReorder_ExecuteCall",
+        "DirectShop::ExecuteBuy_PrepareCall",
+        "DirectShop::ExecuteBuy_DeliveryCall",
+        "DirectShop::DispatchBuy_ExecuteCall"
        ]
       },
       {
        "feature": "Mount and special mount INI controls",
        "missing": [
+        "StatEntry::Stride",
         "Actor::AcquireRiderBySeat",
         "StatusComponent::ApplyHpDelta_Prepared",
         "StatEntry::SetCurrentBody_BoundedWrite",
@@ -5537,7 +6379,15 @@
       {
        "feature": "Mount resource settlement returns",
        "missing": [
-        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_UnchangedEpilogue",
+        "StatEntry::SetCurrentBody_ResultEpilogue"
+       ]
+      },
+      {
+       "feature": "Native Spirit debit gauge feedback",
+       "missing": [
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -5555,6 +6405,7 @@
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
         "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
@@ -5567,9 +6418,26 @@
        ]
       },
       {
+       "feature": "Health native recovery",
+       "missing": [
+        "StatEntry::Stride"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatEntry::Stride",
+        "StatusInfoManager::ValidateAndCacheRows",
+        "StatusInfoManager::ValidateAndCacheRows_StaminaSelectorFailStore"
+       ]
+      },
+      {
        "feature": "Spirit native rate and delta",
        "missing": [
-        "StatDefinitions::SpiritSelector"
+        "StatEntry::Stride",
+        "StatDefinitions::SpiritSelector",
+        "StatusInfoManager::ValidateAndCacheRows",
+        "StatusInfoManager::ValidateAndCacheRows_SpiritSelectorFailStore"
        ]
       },
       {
@@ -5597,6 +6465,7 @@
         "Actor::AcquireRiderBySeat",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
         "StatEntry::Floor",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
@@ -5609,6 +6478,7 @@
       {
        "feature": "Oxygen",
        "missing": [
+        "StatEntry::Stride",
         "StatEntry::Floor",
         "StatusInfo::RegenerateType",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
@@ -5642,8 +6512,16 @@
      "status": "broken",
      "off": [
       {
+       "feature": "Current actor ownership",
+       "missing": [
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag"
+       ]
+      },
+      {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
+        "StatEntry::Stride",
         "StatusComponent::ApplySkillOwnerAndDriverResources",
         "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
         "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
@@ -5659,14 +6537,24 @@
       {
        "feature": "Mount Health settlement return",
        "missing": [
-        "StatusComponent::ApplyHpDelta_Prepared"
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall"
        ]
       },
       {
        "feature": "Incoming damage, outgoing damage and resistance",
        "missing": [
+        "StatEntry::ApplyDelta_AfterSetCurrent",
+        "StatusComponent::ApplyStatDelta_ApplyHpCall",
         "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall",
         "StatusComponent::ApplySpiritDelta"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm server update debit",
+       "missing": [
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -5680,7 +6568,16 @@
         "CharacterInfo::ReadStaticStatusForActor",
         "CharacterStaticStatus::Table",
         "CharacterStaticStatus::Lookup",
-        "Actor::IsGrounded"
+        "Actor::IsGrounded",
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag",
+        "GroundedPhysics::SupportObject",
+        "GroundedPhysics::ContactObject",
+        "GroundedSupport::SupportPresent",
+        "GroundedSupport::ActiveSupportId",
+        "GroundedSupport::AlternateSupport",
+        "GroundedContact::Touching",
+        "GroundedContact::State"
        ]
       },
       {
@@ -5695,7 +6592,27 @@
         "InventoryTransfer::DispatchStorageItemMove",
         "InventoryTransfer::PrepareInsertRecords",
         "Inventory::PlanAndInsertItems",
-        "ItemInfo::Lookup"
+        "ItemInfo::Lookup",
+        "ItemPushInventory::DestinationActor",
+        "ItemPushInventory::InputGroups",
+        "ItemPushInventory::InputGroupCount",
+        "ItemPushInventory::PlannedRecordCount",
+        "ItemPushInventory::Mode",
+        "ItemPopInventory::SourceActor",
+        "ItemPopInventory::SourceRecords",
+        "ItemPopInventory::SourceRecordCount",
+        "MoveItemBehavior_InventoryToOtherInventory::PopSubobject",
+        "MoveItemBehavior_InventoryToOtherInventory::PushSubobject",
+        "StandaloneStorageTransfer::PopFromPush",
+        "InventoryInsertInputGroup::Stride",
+        "InventoryInsertInputGroup::Items",
+        "InventoryInsertInputGroup::ItemCount",
+        "InventoryTransfer::ApplyNonType2Branch_PlanCall",
+        "InventoryTransfer::ApplyNonType2Branch_MoveDispatchCall",
+        "InventoryTransfer::DispatchStorageItemMove_PlanCall",
+        "pa::ItemPushInventory::vftable",
+        "pa::ItemPopInventory::vftable",
+        "pa::MoveItemBehavior_InventoryToOtherInventory::vftable"
        ]
       },
       {
@@ -5708,9 +6625,16 @@
        "feature": "Bug catch and shop delivery contexts",
        "missing": [
         "InventoryReceipt::PrepareCheckedTransaction",
+        "InventoryReceipt::PrepareCheckedTransaction_PlanCall",
+        "InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall",
+        "InventoryReceipt::PushOperation",
+        "InventoryReceipt::PopOperation",
         "LootCatch::ProcessCatchReceipt",
+        "LootCatch::ProcessCatchReceipt_CheckedReceiptCall",
         "Shop::ProcessReorderReceipt",
+        "Shop::ProcessReorderReceipt_CheckedReceiptCall",
         "Shop::ProcessBuyReceipt",
+        "Shop::ProcessBuyReceipt_CheckedReceiptCall",
         "InventoryTransfer::PrepareInsertRecords"
        ]
       },
@@ -5719,6 +6643,12 @@
        "missing": [
         "RetailShop::ExecuteBuy",
         "RetailShop::SubmitPurchase",
+        "RetailShop::SubmitPurchase_CheckedReceiptCall",
+        "RetailShop::SubmitPurchase_CommitCall",
+        "RetailShop::ExecuteBuy_SubmitCall",
+        "RetailShop::ExecuteBuy_VendorStockCall",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall",
         "InventoryReceipt::PrepareCheckedTransaction",
         "RetailShop::CommitPurchase",
         "RetailShop::UpdateVendorStock"
@@ -5729,15 +6659,22 @@
        "missing": [
         "DirectShop::DispatchBuy",
         "RetailShop::SubmitPurchase",
-        "RetailShop::UpdateVendorStock"
+        "RetailShop::UpdateVendorStock",
+        "DirectShop::DispatchBuy_WrappedRetailCall",
+        "DirectShop::DispatchBuy_WrappedRetailStockCall",
+        "pa::ServerGimmickActorComponent::Slot99_Callee_SubmitCall"
        ]
       },
       {
        "feature": "World-timer item gain",
        "missing": [
         "WorldPickup::ProcessTimerReceipt",
+        "WorldPickup::ProcessTimerReceipt_CheckedReceiptCall",
+        "WorldPickup::ProcessTimerReceipt_CommitCall",
         "InventoryReceipt::PrepareCheckedTransaction",
-        "RetailShop::CommitPurchase"
+        "RetailShop::CommitPurchase",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall"
        ]
       },
       {
@@ -5747,12 +6684,19 @@
         "DirectShop::DispatchReorder",
         "DirectShop::ExecuteBuy",
         "DirectShop::DispatchBuy",
-        "InventoryTransfer::PrepareInsertRecords"
+        "InventoryTransfer::PrepareInsertRecords",
+        "DirectShop::ExecuteReorder_PrepareCall",
+        "DirectShop::ExecuteReorder_DeliveryCall",
+        "DirectShop::DispatchReorder_ExecuteCall",
+        "DirectShop::ExecuteBuy_PrepareCall",
+        "DirectShop::ExecuteBuy_DeliveryCall",
+        "DirectShop::DispatchBuy_ExecuteCall"
        ]
       },
       {
        "feature": "Mount and special mount INI controls",
        "missing": [
+        "StatEntry::Stride",
         "StatusComponent::ApplyHpDelta_Prepared",
         "StatEntry::SetCurrentBody_BoundedWrite",
         "StatEntry::SetCurrentBody_BeforeBoundedStore"
@@ -5761,7 +6705,15 @@
       {
        "feature": "Mount resource settlement returns",
        "missing": [
-        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_UnchangedEpilogue",
+        "StatEntry::SetCurrentBody_ResultEpilogue"
+       ]
+      },
+      {
+       "feature": "Native Spirit debit gauge feedback",
+       "missing": [
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -5779,6 +6731,7 @@
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
         "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
@@ -5791,9 +6744,24 @@
        ]
       },
       {
+       "feature": "Health native recovery",
+       "missing": [
+        "StatEntry::Stride"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatEntry::Stride",
+        "StatusInfoManager::ValidateAndCacheRows_StaminaSelectorFailStore"
+       ]
+      },
+      {
        "feature": "Spirit native rate and delta",
        "missing": [
-        "StatDefinitions::SpiritSelector"
+        "StatEntry::Stride",
+        "StatDefinitions::SpiritSelector",
+        "StatusInfoManager::ValidateAndCacheRows_SpiritSelectorFailStore"
        ]
       },
       {
@@ -5817,6 +6785,7 @@
        "feature": "Mount Health diagnostic",
        "missing": [
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
@@ -5829,6 +6798,7 @@
       {
        "feature": "Oxygen",
        "missing": [
+        "StatEntry::Stride",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36",
         "UiStatusGauge::SyncStatValue",
         "pa::ServerStatusActorComponent::vftable",
@@ -5857,8 +6827,16 @@
      "status": "broken",
      "off": [
       {
+       "feature": "Current actor ownership",
+       "missing": [
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag"
+       ]
+      },
+      {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
+        "StatEntry::Stride",
         "StatusComponent::ApplySkillOwnerAndDriverResources",
         "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
         "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
@@ -5874,14 +6852,24 @@
       {
        "feature": "Mount Health settlement return",
        "missing": [
-        "StatusComponent::ApplyHpDelta_Prepared"
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall"
        ]
       },
       {
        "feature": "Incoming damage, outgoing damage and resistance",
        "missing": [
+        "StatEntry::ApplyDelta_AfterSetCurrent",
+        "StatusComponent::ApplyStatDelta_ApplyHpCall",
         "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall",
         "StatusComponent::ApplySpiritDelta"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm server update debit",
+       "missing": [
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -5894,7 +6882,16 @@
         "CharacterInfo::ReadStaticStatusForActor",
         "CharacterStaticStatus::Table",
         "CharacterStaticStatus::Lookup",
-        "Actor::IsGrounded"
+        "Actor::IsGrounded",
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag",
+        "GroundedPhysics::SupportObject",
+        "GroundedPhysics::ContactObject",
+        "GroundedSupport::SupportPresent",
+        "GroundedSupport::ActiveSupportId",
+        "GroundedSupport::AlternateSupport",
+        "GroundedContact::Touching",
+        "GroundedContact::State"
        ]
       },
       {
@@ -5902,7 +6899,27 @@
        "missing": [
         "InventoryTransfer::DispatchStorageItemMove",
         "InventoryTransfer::PrepareInsertRecords",
-        "ItemInfo::Lookup"
+        "ItemInfo::Lookup",
+        "ItemPushInventory::DestinationActor",
+        "ItemPushInventory::InputGroups",
+        "ItemPushInventory::InputGroupCount",
+        "ItemPushInventory::PlannedRecordCount",
+        "ItemPushInventory::Mode",
+        "ItemPopInventory::SourceActor",
+        "ItemPopInventory::SourceRecords",
+        "ItemPopInventory::SourceRecordCount",
+        "MoveItemBehavior_InventoryToOtherInventory::PopSubobject",
+        "MoveItemBehavior_InventoryToOtherInventory::PushSubobject",
+        "StandaloneStorageTransfer::PopFromPush",
+        "InventoryInsertInputGroup::Stride",
+        "InventoryInsertInputGroup::Items",
+        "InventoryInsertInputGroup::ItemCount",
+        "InventoryTransfer::ApplyNonType2Branch_PlanCall",
+        "InventoryTransfer::ApplyNonType2Branch_MoveDispatchCall",
+        "InventoryTransfer::DispatchStorageItemMove_PlanCall",
+        "pa::ItemPushInventory::vftable",
+        "pa::ItemPopInventory::vftable",
+        "pa::MoveItemBehavior_InventoryToOtherInventory::vftable"
        ]
       },
       {
@@ -5915,9 +6932,16 @@
        "feature": "Bug catch and shop delivery contexts",
        "missing": [
         "InventoryReceipt::PrepareCheckedTransaction",
+        "InventoryReceipt::PrepareCheckedTransaction_PlanCall",
+        "InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall",
+        "InventoryReceipt::PushOperation",
+        "InventoryReceipt::PopOperation",
         "LootCatch::ProcessCatchReceipt",
+        "LootCatch::ProcessCatchReceipt_CheckedReceiptCall",
         "Shop::ProcessReorderReceipt",
+        "Shop::ProcessReorderReceipt_CheckedReceiptCall",
         "Shop::ProcessBuyReceipt",
+        "Shop::ProcessBuyReceipt_CheckedReceiptCall",
         "InventoryTransfer::PrepareInsertRecords"
        ]
       },
@@ -5926,6 +6950,12 @@
        "missing": [
         "RetailShop::ExecuteBuy",
         "RetailShop::SubmitPurchase",
+        "RetailShop::SubmitPurchase_CheckedReceiptCall",
+        "RetailShop::SubmitPurchase_CommitCall",
+        "RetailShop::ExecuteBuy_SubmitCall",
+        "RetailShop::ExecuteBuy_VendorStockCall",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall",
         "InventoryReceipt::PrepareCheckedTransaction",
         "RetailShop::CommitPurchase",
         "RetailShop::UpdateVendorStock"
@@ -5936,15 +6966,22 @@
        "missing": [
         "DirectShop::DispatchBuy",
         "RetailShop::SubmitPurchase",
-        "RetailShop::UpdateVendorStock"
+        "RetailShop::UpdateVendorStock",
+        "DirectShop::DispatchBuy_WrappedRetailCall",
+        "DirectShop::DispatchBuy_WrappedRetailStockCall",
+        "pa::ServerGimmickActorComponent::Slot99_Callee_SubmitCall"
        ]
       },
       {
        "feature": "World-timer item gain",
        "missing": [
         "WorldPickup::ProcessTimerReceipt",
+        "WorldPickup::ProcessTimerReceipt_CheckedReceiptCall",
+        "WorldPickup::ProcessTimerReceipt_CommitCall",
         "InventoryReceipt::PrepareCheckedTransaction",
-        "RetailShop::CommitPurchase"
+        "RetailShop::CommitPurchase",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall"
        ]
       },
       {
@@ -5954,12 +6991,19 @@
         "DirectShop::DispatchReorder",
         "DirectShop::ExecuteBuy",
         "DirectShop::DispatchBuy",
-        "InventoryTransfer::PrepareInsertRecords"
+        "InventoryTransfer::PrepareInsertRecords",
+        "DirectShop::ExecuteReorder_PrepareCall",
+        "DirectShop::ExecuteReorder_DeliveryCall",
+        "DirectShop::DispatchReorder_ExecuteCall",
+        "DirectShop::ExecuteBuy_PrepareCall",
+        "DirectShop::ExecuteBuy_DeliveryCall",
+        "DirectShop::DispatchBuy_ExecuteCall"
        ]
       },
       {
        "feature": "Mount and special mount INI controls",
        "missing": [
+        "StatEntry::Stride",
         "StatusComponent::ApplyHpDelta_Prepared",
         "StatEntry::SetCurrentBody_BoundedWrite",
         "StatEntry::SetCurrentBody_BeforeBoundedStore"
@@ -5968,7 +7012,15 @@
       {
        "feature": "Mount resource settlement returns",
        "missing": [
-        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_UnchangedEpilogue",
+        "StatEntry::SetCurrentBody_ResultEpilogue"
+       ]
+      },
+      {
+       "feature": "Native Spirit debit gauge feedback",
+       "missing": [
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -5985,6 +7037,7 @@
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
         "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
@@ -5993,6 +7046,26 @@
        "missing": [
         "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
         "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate"
+       ]
+      },
+      {
+       "feature": "Health native recovery",
+       "missing": [
+        "StatEntry::Stride"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatEntry::Stride",
+        "StatusInfoManager::ValidateAndCacheRows_StaminaSelectorFailStore"
+       ]
+      },
+      {
+       "feature": "Spirit native rate and delta",
+       "missing": [
+        "StatEntry::Stride",
+        "StatusInfoManager::ValidateAndCacheRows_SpiritSelectorFailStore"
        ]
       },
       {
@@ -6007,6 +7080,7 @@
       {
        "feature": "Mount Health diagnostic",
        "missing": [
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
@@ -6019,6 +7093,7 @@
       {
        "feature": "Oxygen",
        "missing": [
+        "StatEntry::Stride",
         "UiStatusGauge::SyncStatValue",
         "pa::ServerStatusActorComponent::vftable",
         "ServerStatusActorComponent::UpdateBoundaryTransitionSkills",
@@ -6045,8 +7120,16 @@
      "status": "broken",
      "off": [
       {
+       "feature": "Current actor ownership",
+       "missing": [
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag"
+       ]
+      },
+      {
        "feature": "A.T.A.G. mount and driver resource diagnostic",
        "missing": [
+        "StatEntry::Stride",
         "StatusComponent::ApplySkillOwnerAndDriverResources",
         "StatusComponent::ApplySkillOwnerAndDriverResources_OwnerCall",
         "StatusComponent::ApplySkillOwnerAndDriverResources_DriverCall"
@@ -6062,14 +7145,24 @@
       {
        "feature": "Mount Health settlement return",
        "missing": [
-        "StatusComponent::ApplyHpDelta_Prepared"
+        "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall"
        ]
       },
       {
        "feature": "Incoming damage, outgoing damage and resistance",
        "missing": [
+        "StatEntry::ApplyDelta_AfterSetCurrent",
+        "StatusComponent::ApplyStatDelta_ApplyHpCall",
         "StatusComponent::ApplyHpDelta_Prepared",
+        "StatusComponent::ApplyHpDelta_AfterMutationCall",
         "StatusComponent::ApplySpiritDelta"
+       ]
+      },
+      {
+       "feature": "Grounded Force Palm server update debit",
+       "missing": [
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -6082,7 +7175,16 @@
         "CharacterInfo::ReadStaticStatusForActor",
         "CharacterStaticStatus::Table",
         "CharacterStaticStatus::Lookup",
-        "Actor::IsGrounded"
+        "Actor::IsGrounded",
+        "Actor::ControlToken",
+        "Actor::LocalControlFlag",
+        "GroundedPhysics::SupportObject",
+        "GroundedPhysics::ContactObject",
+        "GroundedSupport::SupportPresent",
+        "GroundedSupport::ActiveSupportId",
+        "GroundedSupport::AlternateSupport",
+        "GroundedContact::Touching",
+        "GroundedContact::State"
        ]
       },
       {
@@ -6090,7 +7192,27 @@
        "missing": [
         "InventoryTransfer::DispatchStorageItemMove",
         "InventoryTransfer::PrepareInsertRecords",
-        "ItemInfo::Lookup"
+        "ItemInfo::Lookup",
+        "ItemPushInventory::DestinationActor",
+        "ItemPushInventory::InputGroups",
+        "ItemPushInventory::InputGroupCount",
+        "ItemPushInventory::PlannedRecordCount",
+        "ItemPushInventory::Mode",
+        "ItemPopInventory::SourceActor",
+        "ItemPopInventory::SourceRecords",
+        "ItemPopInventory::SourceRecordCount",
+        "MoveItemBehavior_InventoryToOtherInventory::PopSubobject",
+        "MoveItemBehavior_InventoryToOtherInventory::PushSubobject",
+        "StandaloneStorageTransfer::PopFromPush",
+        "InventoryInsertInputGroup::Stride",
+        "InventoryInsertInputGroup::Items",
+        "InventoryInsertInputGroup::ItemCount",
+        "InventoryTransfer::ApplyNonType2Branch_PlanCall",
+        "InventoryTransfer::ApplyNonType2Branch_MoveDispatchCall",
+        "InventoryTransfer::DispatchStorageItemMove_PlanCall",
+        "pa::ItemPushInventory::vftable",
+        "pa::ItemPopInventory::vftable",
+        "pa::MoveItemBehavior_InventoryToOtherInventory::vftable"
        ]
       },
       {
@@ -6103,9 +7225,16 @@
        "feature": "Bug catch and shop delivery contexts",
        "missing": [
         "InventoryReceipt::PrepareCheckedTransaction",
+        "InventoryReceipt::PrepareCheckedTransaction_PlanCall",
+        "InventoryReceipt::PrepareCheckedTransaction_RemovePlanCall",
+        "InventoryReceipt::PushOperation",
+        "InventoryReceipt::PopOperation",
         "LootCatch::ProcessCatchReceipt",
+        "LootCatch::ProcessCatchReceipt_CheckedReceiptCall",
         "Shop::ProcessReorderReceipt",
+        "Shop::ProcessReorderReceipt_CheckedReceiptCall",
         "Shop::ProcessBuyReceipt",
+        "Shop::ProcessBuyReceipt_CheckedReceiptCall",
         "InventoryTransfer::PrepareInsertRecords"
        ]
       },
@@ -6114,6 +7243,12 @@
        "missing": [
         "RetailShop::ExecuteBuy",
         "RetailShop::SubmitPurchase",
+        "RetailShop::SubmitPurchase_CheckedReceiptCall",
+        "RetailShop::SubmitPurchase_CommitCall",
+        "RetailShop::ExecuteBuy_SubmitCall",
+        "RetailShop::ExecuteBuy_VendorStockCall",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall",
         "InventoryReceipt::PrepareCheckedTransaction",
         "RetailShop::CommitPurchase",
         "RetailShop::UpdateVendorStock"
@@ -6124,15 +7259,22 @@
        "missing": [
         "DirectShop::DispatchBuy",
         "RetailShop::SubmitPurchase",
-        "RetailShop::UpdateVendorStock"
+        "RetailShop::UpdateVendorStock",
+        "DirectShop::DispatchBuy_WrappedRetailCall",
+        "DirectShop::DispatchBuy_WrappedRetailStockCall",
+        "pa::ServerGimmickActorComponent::Slot99_Callee_SubmitCall"
        ]
       },
       {
        "feature": "World-timer item gain",
        "missing": [
         "WorldPickup::ProcessTimerReceipt",
+        "WorldPickup::ProcessTimerReceipt_CheckedReceiptCall",
+        "WorldPickup::ProcessTimerReceipt_CommitCall",
         "InventoryReceipt::PrepareCheckedTransaction",
-        "RetailShop::CommitPurchase"
+        "RetailShop::CommitPurchase",
+        "RetailShop::CommitPurchase_DebitCall",
+        "RetailShop::CommitPurchase_DeliveryCall"
        ]
       },
       {
@@ -6142,12 +7284,19 @@
         "DirectShop::DispatchReorder",
         "DirectShop::ExecuteBuy",
         "DirectShop::DispatchBuy",
-        "InventoryTransfer::PrepareInsertRecords"
+        "InventoryTransfer::PrepareInsertRecords",
+        "DirectShop::ExecuteReorder_PrepareCall",
+        "DirectShop::ExecuteReorder_DeliveryCall",
+        "DirectShop::DispatchReorder_ExecuteCall",
+        "DirectShop::ExecuteBuy_PrepareCall",
+        "DirectShop::ExecuteBuy_DeliveryCall",
+        "DirectShop::DispatchBuy_ExecuteCall"
        ]
       },
       {
        "feature": "Mount and special mount INI controls",
        "missing": [
+        "StatEntry::Stride",
         "StatusComponent::ApplyHpDelta_Prepared",
         "StatEntry::SetCurrentBody_BoundedWrite",
         "StatEntry::SetCurrentBody_BeforeBoundedStore"
@@ -6156,7 +7305,15 @@
       {
        "feature": "Mount resource settlement returns",
        "missing": [
-        "StatEntry::SetCurrentBody_BeforeBoundedStore"
+        "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_UnchangedEpilogue",
+        "StatEntry::SetCurrentBody_ResultEpilogue"
+       ]
+      },
+      {
+       "feature": "Native Spirit debit gauge feedback",
+       "missing": [
+        "StatusComponent::ApplyKeyedDelta_ApplySpiritCall"
        ]
       },
       {
@@ -6173,6 +7330,7 @@
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicit",
         "pa::uiCommonScript::UIGamePlayControlCommon_StatGauge::RefreshValues_GaugeExplicitAlternate",
         "StatEntry::SetCurrentBody_BeforeBoundedStore",
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "StatusComponent::ApplySpiritDelta"
        ]
       },
@@ -6181,6 +7339,26 @@
        "missing": [
         "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge",
         "UIGamePlayControlRootStatusGauge::UpdateSpiritActionGauge_RefreshGate"
+       ]
+      },
+      {
+       "feature": "Health native recovery",
+       "missing": [
+        "StatEntry::Stride"
+       ]
+      },
+      {
+       "feature": "Stamina native rate and delta",
+       "missing": [
+        "StatEntry::Stride",
+        "StatusInfoManager::ValidateAndCacheRows_StaminaSelectorFailStore"
+       ]
+      },
+      {
+       "feature": "Spirit native rate and delta",
+       "missing": [
+        "StatEntry::Stride",
+        "StatusInfoManager::ValidateAndCacheRows_SpiritSelectorFailStore"
        ]
       },
       {
@@ -6195,6 +7373,7 @@
       {
        "feature": "Mount Health diagnostic",
        "missing": [
+        "StatEntry::ApplyDelta_AfterSetCurrent",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_MountedActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_UnriddenActor",
         "pa::uiCommonScript::UIGamePlayControlRootStatusGauge::Slot36_VehicleInfo",
@@ -6207,6 +7386,7 @@
       {
        "feature": "Oxygen",
        "missing": [
+        "StatEntry::Stride",
         "UiStatusGauge::SyncStatValue",
         "pa::ServerStatusActorComponent::vftable",
         "ServerStatusActorComponent::UpdateBoundaryTransitionSkills",
