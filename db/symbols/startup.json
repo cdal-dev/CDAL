@@ -1571,7 +1571,7 @@
       "name": "LoadingManager::AfterCompletionBroadcast",
       "kind": "code",
       "found_by": "cdal",
-      "description": "Instruction after Update sets CompletionProperty true, following progress=0x18 and the manager+0x70 callback drain. Manager is RDI on 2976, R13 on 3392/3424/3446/3460. Native cleanup and blocking-actor removal still follow. Observe only: neither this site nor the property establishes WORLD_READY or ordering after BSX SAVE_LOADED. Checked on all five builds. On 1.0.0.3663 and 1.0.0.3732 the instruction after the broadcast is mov rax,[r13+0x1C0] (was +0xD0), still 0xB0B bytes into LoadingManager::Update (two independent offline runs, 2026-11-20); the callback drain moved from +0x70 to +0x130. On 1.0.0.3840 the broadcast is at +0xA44 of LoadingManager::Update (was +0xB0B) and the manager is in RDI, not R13: lea rcx, [CompletionProperty]; call setter; mov rax, [rdi+0x1C0]; cmp byte [rax+0x30], 4, as before. A mid hook here must read the manager from RDI on 1.0.0.3840. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 LoadingManager::Update no longer broadcasts CompletionProperty; LoadingManager::Finish (245, 6 callers) calls the setter at 0x8DE285 with the manager in RBX and reads [rbx+0x1C8] at 0x8DE297, so this ID is changed-meaning (unavailable) on 1.0.0.3999.",
+      "description": "Instruction after Update sets CompletionProperty true, following progress=0x18 and the manager+0x70 callback drain. Manager is RDI on 2976, R13 on 3392/3424/3446/3460. Native cleanup and blocking-actor removal still follow. Observe only: neither this site nor the property establishes WORLD_READY or ordering after BSX SAVE_LOADED. Checked on all five builds. On 1.0.0.3663 and 1.0.0.3732 the instruction after the broadcast is mov rax,[r13+0x1C0] (was +0xD0), still 0xB0B bytes into LoadingManager::Update (two independent offline runs, 2026-11-20); the callback drain moved from +0x70 to +0x130. On 1.0.0.3840 the broadcast is at +0xA44 of LoadingManager::Update (was +0xB0B) and the manager is in RDI, not R13: lea rcx, [CompletionProperty]; call setter; mov rax, [rdi+0x1C0]; cmp byte [rax+0x30], 4, as before. A mid hook here must read the manager from RDI on 1.0.0.3840. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 LoadingManager::Update no longer broadcasts CompletionProperty; LoadingManager::Finish (245, 6 callers) calls the setter at 0x8DE285 with the manager in RBX and reads [rbx+0x1C8] at 0x8DE297, so this ID is changed-meaning (unavailable) on 1.0.0.3999. From 1.0.0.3999 on, use LoadingManager::Finish_AfterCompletionBroadcast (6431).",
       "seen_in": "1.0.0.2976",
       "signatures": [
         {
@@ -1924,6 +1924,36 @@
           "1.0.0.3999"
         ],
         "agreed_runs": 2
+      }
+    },
+    {
+      "id": 6431,
+      "name": "LoadingManager::Finish_AfterCompletionBroadcast",
+      "kind": "code",
+      "description": "Code ID, 1.0.0.3999 and later: mov rax, qword ptr [rbx + 0x1c8] inside LoadingManager::Finish (245, 6 callers) immediately after the CompletionProperty=1 broadcast call (0x8DE285) and test bpl, bpl guard (0x8DE292), preceding cmp byte ptr [rax+0x30], 4 and the [rbx+0x178] callback drain. Replaces LoadingManager::AfterCompletionBroadcast (247) on 1.0.0.3999 with RBX holding LoadingManager* and +0x1C8 instead of +0x1C0. Checked offline by two independent runs (REA MCP 6.9.0 and cdal disasm / capstone) on 1.0.0.3999 (0x8DE297); not yet hook-tested in game.",
+      "seen_in": "1.0.0.3999",
+      "signatures": [
+        {
+          "pattern": "C6 44 24 78 01 48 8D 54 24 78 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 45 33 F6 BE FF FF FF FF 40 84 ED 74 3B 48 8B 83 C8 01 00 00 80 78 30 04",
+          "ops": [
+            "add 0x23",
+            "expect 48 8B 83 C8 01 00 00 80 78 30 04"
+          ],
+          "source": "CDAL, from the game's own code on 1.0.0.3999 (two independent offline runs agreed)"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "mov rax, [rbx+0x1C8] inside LoadingManager::Finish (245) after setting CompletionProperty=1 and checking test bpl, bpl.",
+        "checked_builds": [
+          "1.0.0.3999"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "rea",
+          "cdal disasm",
+          "capstone"
+        ]
       }
     }
   ]

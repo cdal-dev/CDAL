@@ -222,9 +222,11 @@
 ---| '"Appearance::ApplyEquipmentPartUpdate_Read"'
 ---| '"Appearance::ApplyEquipmentPartUpdate_Site"'
 ---| '"Appearance::ApplyMaterialKeyBindings"'
+---| '"Appearance::ApplyMaterialKeyBindings_CountCmp"'
 ---| '"Appearance::ApplyMaterialKeyBindings_Read"'
 ---| '"Appearance::ApplyMaterialKeyBindings_Read2"'
 ---| '"Appearance::ApplyMaterialKeyBindings_Read3"'
+---| '"Appearance::ApplyMaterialKeyBindings_Read_R12"'
 ---| '"Appearance::ApplyMaterialKeyBindings_Site"'
 ---| '"Appearance::AttachPart"'
 ---| '"Appearance::BuildEquipmentParts"'
@@ -2279,6 +2281,7 @@
 ---| '"LoadingManager::CompletionProperty"'
 ---| '"LoadingManager::CompletionPropertyValue"'
 ---| '"LoadingManager::Finish"'
+---| '"LoadingManager::Finish_AfterCompletionBroadcast"'
 ---| '"LoadingManager::Finish_StateWrite"'
 ---| '"LoadingManager::Finish_StateWrite_Store"'
 ---| '"LoadingManager::Finish_StateWrite_StoreRbx"'
@@ -3505,6 +3508,7 @@
 ---| '"Unclassified::CharacterControlSlotRecordPairApply"'
 ---| '"Unclassified::CharacterControlSlotRecordPairCommit"'
 ---| '"Unclassified::CharacterControlStateSet_TransitionSkip"'
+---| '"Unclassified::CharacterControlStateSet_TransitionSkip_Dil"'
 ---| '"Unclassified::CharacterInfoScaledEffectLookup"'
 ---| '"Unclassified::CharacterSceneEventHandlerB_UpdateSceneCall"'
 ---| '"Unclassified::CharacterSceneEventHandlerB_UpdateScene_Callee"'
@@ -3946,6 +3950,7 @@
 ---| '"Unclassified::ScaleDefaultsInit_Store"'
 ---| '"Unclassified::ScaledFloatSetter_Callback"'
 ---| '"Unclassified::ScaledFloatStoreSite"'
+---| '"Unclassified::ScaledFloatStoreSite_R11"'
 ---| '"Unclassified::SceneFlushQueue_DrawBatchLoopCall"'
 ---| '"Unclassified::SceneObject_SetLocalTransform_NativeBody"'
 ---| '"Unclassified::SceneResolveQueues_FinalizeLoopCall"'
@@ -5469,9 +5474,11 @@ local ids = {
     ["Appearance::ApplyEquipmentPartUpdate_Read"] = "Appearance::ApplyEquipmentPartUpdate_Read",
     ["Appearance::ApplyEquipmentPartUpdate_Site"] = "Appearance::ApplyEquipmentPartUpdate_Site",
     ["Appearance::ApplyMaterialKeyBindings"] = "Appearance::ApplyMaterialKeyBindings",
+    ["Appearance::ApplyMaterialKeyBindings_CountCmp"] = "Appearance::ApplyMaterialKeyBindings_CountCmp",
     ["Appearance::ApplyMaterialKeyBindings_Read"] = "Appearance::ApplyMaterialKeyBindings_Read",
     ["Appearance::ApplyMaterialKeyBindings_Read2"] = "Appearance::ApplyMaterialKeyBindings_Read2",
     ["Appearance::ApplyMaterialKeyBindings_Read3"] = "Appearance::ApplyMaterialKeyBindings_Read3",
+    ["Appearance::ApplyMaterialKeyBindings_Read_R12"] = "Appearance::ApplyMaterialKeyBindings_Read_R12",
     ["Appearance::ApplyMaterialKeyBindings_Site"] = "Appearance::ApplyMaterialKeyBindings_Site",
     ["Appearance::AttachPart"] = "Appearance::AttachPart",
     ["Appearance::BuildEquipmentParts"] = "Appearance::BuildEquipmentParts",
@@ -7526,6 +7533,7 @@ local ids = {
     ["LoadingManager::CompletionProperty"] = "LoadingManager::CompletionProperty",
     ["LoadingManager::CompletionPropertyValue"] = "LoadingManager::CompletionPropertyValue",
     ["LoadingManager::Finish"] = "LoadingManager::Finish",
+    ["LoadingManager::Finish_AfterCompletionBroadcast"] = "LoadingManager::Finish_AfterCompletionBroadcast",
     ["LoadingManager::Finish_StateWrite"] = "LoadingManager::Finish_StateWrite",
     ["LoadingManager::Finish_StateWrite_Store"] = "LoadingManager::Finish_StateWrite_Store",
     ["LoadingManager::Finish_StateWrite_StoreRbx"] = "LoadingManager::Finish_StateWrite_StoreRbx",
@@ -8752,6 +8760,7 @@ local ids = {
     ["Unclassified::CharacterControlSlotRecordPairApply"] = "Unclassified::CharacterControlSlotRecordPairApply",
     ["Unclassified::CharacterControlSlotRecordPairCommit"] = "Unclassified::CharacterControlSlotRecordPairCommit",
     ["Unclassified::CharacterControlStateSet_TransitionSkip"] = "Unclassified::CharacterControlStateSet_TransitionSkip",
+    ["Unclassified::CharacterControlStateSet_TransitionSkip_Dil"] = "Unclassified::CharacterControlStateSet_TransitionSkip_Dil",
     ["Unclassified::CharacterInfoScaledEffectLookup"] = "Unclassified::CharacterInfoScaledEffectLookup",
     ["Unclassified::CharacterSceneEventHandlerB_UpdateSceneCall"] = "Unclassified::CharacterSceneEventHandlerB_UpdateSceneCall",
     ["Unclassified::CharacterSceneEventHandlerB_UpdateScene_Callee"] = "Unclassified::CharacterSceneEventHandlerB_UpdateScene_Callee",
@@ -9193,6 +9202,7 @@ local ids = {
     ["Unclassified::ScaleDefaultsInit_Store"] = "Unclassified::ScaleDefaultsInit_Store",
     ["Unclassified::ScaledFloatSetter_Callback"] = "Unclassified::ScaledFloatSetter_Callback",
     ["Unclassified::ScaledFloatStoreSite"] = "Unclassified::ScaledFloatStoreSite",
+    ["Unclassified::ScaledFloatStoreSite_R11"] = "Unclassified::ScaledFloatStoreSite_R11",
     ["Unclassified::SceneFlushQueue_DrawBatchLoopCall"] = "Unclassified::SceneFlushQueue_DrawBatchLoopCall",
     ["Unclassified::SceneObject_SetLocalTransform_NativeBody"] = "Unclassified::SceneObject_SetLocalTransform_NativeBody",
     ["Unclassified::SceneResolveQueues_FinalizeLoopCall"] = "Unclassified::SceneResolveQueues_FinalizeLoopCall",

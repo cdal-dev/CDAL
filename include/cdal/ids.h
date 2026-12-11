@@ -5293,5 +5293,10 @@
 #define CDAL_ID_BuffInfo_Lookup 6426u /* function */
 #define CDAL_ID_SubLevelDefinition_Lookup 6427u /* function */
 #define CDAL_ID_EquipGroupInfo_Lookup 6428u /* function */
+#define CDAL_ID_Unclassified_ScaledFloatStoreSite_R11 6429u /* code */
+#define CDAL_ID_Unclassified_CharacterControlStateSet_TransitionSkip_Dil 6430u /* code */
+#define CDAL_ID_LoadingManager_Finish_AfterCompletionBroadcast 6431u /* code */
+#define CDAL_ID_Appearance_ApplyMaterialKeyBindings_Read_R12 6432u /* code */
+#define CDAL_ID_Appearance_ApplyMaterialKeyBindings_CountCmp 6433u /* code */
 
 #endif /* CDAL_IDS_H */

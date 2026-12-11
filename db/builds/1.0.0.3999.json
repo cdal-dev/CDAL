@@ -20158,6 +20158,26 @@
     "6428": {
       "value": "0x57E0A0",
       "status": "resolved"
+    },
+    "6429": {
+      "value": "0x3464495",
+      "status": "resolved"
+    },
+    "6430": {
+      "value": "0xC19E13",
+      "status": "resolved"
+    },
+    "6431": {
+      "value": "0x8DE297",
+      "status": "resolved"
+    },
+    "6432": {
+      "value": "0xC2CA8D",
+      "status": "resolved"
+    },
+    "6433": {
+      "value": "0xC2CA91",
+      "status": "resolved"
     }
   },
   "unavailable": {
@@ -20358,8 +20378,6 @@
     "5203": "changed meaning on 1.0.0.3999: Conditional jump condition and instruction size changed (6-byte jl skip -> 2-byte jge enter) with swapped targets (PF-120).",
     "5205": "changed meaning on 1.0.0.3999: Conditional jump sense inverted (jl skip -> jge enter) with swapped targets (PF-120).",
     "5573": "held: MSVC ICF-folded onto 0x2ED94F0 (shared with 5574 ServerActorManager::FindUserActorScope) on 1.0.0.3999; collapsed_addresses rejects shared value",
-    "5813": "changed meaning on 1.0.0.3999: pending bool shifted from dl to dil (rdx holds an object pointer at 0xC19E13)",
-    "5872": "changed meaning on 1.0.0.3999: vmovss target register shifted from [r12+0x88] to [r11+0x88] at 0x3464495",
     "6138": "changed meaning on 1.0.0.3999: UiCommandQueue::EnqueueNamedPanel (0x783620) reads a 5th stack arg [rsp+0x90] (entry_RSP+0x28; nonzero with !open writes cmd 0x12 instead of 0xD), uses 0x28-byte nodes, and moved r9b to esi. Use UiCommandQueue::EnqueueNamedPanel5 (6392)",
     "6319": "changed meaning on 1.0.0.3999: LightRenderBuffers::PackBegin_Mid (0x3E89E8D) holds LightRenderBuffers* in RBX instead of RSI and adds a third light count at [rbx+0x60]. Use LightRenderBuffers::PackBeginRbx_Mid (6393)",
     "6320": "changed meaning on 1.0.0.3999: LightRenderBuffers::AltPackBegin_Mid (0x3E884DA) holds LightRenderBuffers* in RDI instead of RSI, adds [rdi+0x60], and reads array base [rdi+0xA8]. Use LightRenderBuffers::AltPackBeginRdi_Mid (6394)"
@@ -20471,6 +20489,50 @@
       },
       "checked": false,
       "reason": "Finish terminal progress store moved manager register from RDI to RBX (PF-120)"
+    },
+    "5813": {
+      "target": 6430,
+      "kind": "reg_alias",
+      "params": {
+        "aliases": [
+          {
+            "old": "rdx",
+            "new": "rdi"
+          },
+          {
+            "old": "rdi",
+            "new": "rsi"
+          },
+          {
+            "old": "r14",
+            "new": "r15"
+          },
+          {
+            "old": "rsi",
+            "new": "r14"
+          },
+          {
+            "old": "r8",
+            "new": "rdx"
+          }
+        ]
+      },
+      "checked": false,
+      "reason": "1.0.0.3999 Unclassified::CharacterControlStateSet_TransitionSkip_Dil (6430) permuted pending bool (dl -> dil), newState (edi -> esi), this (r14 -> r15), sub-object (rsi -> r14), and held object (r8 -> rdx) while keeping cl, al, ebp, and r9b unchanged (PF-120)."
+    },
+    "5872": {
+      "target": 6429,
+      "kind": "reg_alias",
+      "params": {
+        "aliases": [
+          {
+            "old": "r12",
+            "new": "r11"
+          }
+        ]
+      },
+      "checked": false,
+      "reason": "1.0.0.3999 Unclassified::ScaledFloatStoreSite_R11 (6429) stores the scaled float to [r11+0x88] instead of [r12+0x88] with identical surrounding registers (PF-120)."
     },
     "6090": {
       "target": 6422,

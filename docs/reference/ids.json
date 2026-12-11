@@ -71,19 +71,19 @@
    "build": "1.0.0.3840",
    "pe_timestamp": "0x6B07E5E9",
    "size_of_image": "0x13D05000",
-   "values": 4945
+   "values": 4947
   },
   {
    "build": "1.0.0.3850",
    "pe_timestamp": "0x6B0D18E9",
    "size_of_image": "0x142F3000",
-   "values": 5052
+   "values": 5054
   },
   {
    "build": "1.0.0.3999",
    "pe_timestamp": "0x6B196C20",
    "size_of_image": "0x13BA7000",
-   "values": 5037
+   "values": 5042
   }
  ],
  "ids": [
@@ -24280,7 +24280,7 @@
    "kind": "code",
    "area": "startup",
    "retired": false,
-   "description": "Instruction after Update sets CompletionProperty true, following progress=0x18 and the manager+0x70 callback drain. Manager is RDI on 2976, R13 on 3392/3424/3446/3460. Native cleanup and blocking-actor removal still follow. Observe only: neither this site nor the property establishes WORLD_READY or ordering after BSX SAVE_LOADED. Checked on all five builds. On 1.0.0.3663 and 1.0.0.3732 the instruction after the broadcast is mov rax,[r13+0x1C0] (was +0xD0), still 0xB0B bytes into LoadingManager::Update (two independent offline runs, 2026-11-20); the callback drain moved from +0x70 to +0x130. On 1.0.0.3840 the broadcast is at +0xA44 of LoadingManager::Update (was +0xB0B) and the manager is in RDI, not R13: lea rcx, [CompletionProperty]; call setter; mov rax, [rdi+0x1C0]; cmp byte [rax+0x30], 4, as before. A mid hook here must read the manager from RDI on 1.0.0.3840. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 LoadingManager::Update no longer broadcasts CompletionProperty; LoadingManager::Finish (245, 6 callers) calls the setter at 0x8DE285 with the manager in RBX and reads [rbx+0x1C8] at 0x8DE297, so this ID is changed-meaning (unavailable) on 1.0.0.3999.",
+   "description": "Instruction after Update sets CompletionProperty true, following progress=0x18 and the manager+0x70 callback drain. Manager is RDI on 2976, R13 on 3392/3424/3446/3460. Native cleanup and blocking-actor removal still follow. Observe only: neither this site nor the property establishes WORLD_READY or ordering after BSX SAVE_LOADED. Checked on all five builds. On 1.0.0.3663 and 1.0.0.3732 the instruction after the broadcast is mov rax,[r13+0x1C0] (was +0xD0), still 0xB0B bytes into LoadingManager::Update (two independent offline runs, 2026-11-20); the callback drain moved from +0x70 to +0x130. On 1.0.0.3840 the broadcast is at +0xA44 of LoadingManager::Update (was +0xB0B) and the manager is in RDI, not R13: lea rcx, [CompletionProperty]; call setter; mov rax, [rdi+0x1C0]; cmp byte [rax+0x30], 4, as before. A mid hook here must read the manager from RDI on 1.0.0.3840. Checked offline on 1.0.0.3840 against 1.0.0.3732 (2026-11-27); no in-game validation. On 1.0.0.3999 LoadingManager::Update no longer broadcasts CompletionProperty; LoadingManager::Finish (245, 6 callers) calls the setter at 0x8DE285 with the manager in RBX and reads [rbx+0x1C8] at 0x8DE297, so this ID is changed-meaning (unavailable) on 1.0.0.3999. From 1.0.0.3999 on, use LoadingManager::Finish_AfterCompletionBroadcast (6431).",
    "credit": {
     "found_by": "cdal"
    },
@@ -82150,7 +82150,7 @@
    "kind": "code",
    "area": "movement_mapping",
    "retired": false,
-   "description": "Pre-call setup in NormalMovementMethod::UpdateWorker (ID 1125), checked offline on 2976/3392/3424/3446/3460/3462/3479. This is the 7-byte lea r9,[r13+0x104] on 2976 and lea r9,[r14+0x104] on later builds. RDI holds the worker receiver; R13 or R14 respectively holds its third entry argument. The following instructions pass the local 0x68-byte record at RBP-0x50 in R8 and the receiver in RCX to a helper; XMM1 holds the float read from the second entry argument+0x6C on 2976 or +0x70 on later builds. The helper clears the byte at R9 and can set it while updating the record. A mid hook runs before the lea and observes the native call setup; changing the destination or patching the instruction affects this calculation for all callers. The flag's meaning, record fields, ownership and calling context are not established. No in-game validation. On 1.0.0.3840 the instruction is lea r9,[r14+0x114] (displacement was 0x104): the third entry argument's field moved by 0x10. Same call setup otherwise. On 1.0.0.3999 the lea r9, [r14+0x114] setup instruction in NormalMovementMethod::UpdateWorker (0xC6AE70) was removed because Unclassified::MovementRecordUpdateHelper (0xC6A750) dropped its 4th uint8_t* R9 parameter; 0xC6B09C proceeds straight from lea r8, [rbp-0x40] to mov rcx, rdi and call 0xc6a750.",
+   "description": "Pre-call setup in NormalMovementMethod::UpdateWorker (ID 1125), checked offline on 2976/3392/3424/3446/3460/3462/3479. This is the 7-byte lea r9,[r13+0x104] on 2976 and lea r9,[r14+0x104] on later builds. RDI holds the worker receiver; R13 or R14 respectively holds its third entry argument. The following instructions pass the local 0x68-byte record at RBP-0x50 in R8 and the receiver in RCX to a helper; XMM1 holds the float read from the second entry argument+0x6C on 2976 or +0x70 on later builds. The helper clears the byte at R9 and can set it while updating the record. A mid hook runs before the lea and observes the native call setup; changing the destination or patching the instruction affects this calculation for all callers. The flag's meaning, record fields, ownership and calling context are not established. No in-game validation. On 1.0.0.3840 the instruction is lea r9,[r14+0x114] (displacement was 0x104): the third entry argument's field moved by 0x10. Same call setup otherwise. On 1.0.0.3999 the lea r9, [r14+0x114] setup instruction in NormalMovementMethod::UpdateWorker (0xC6AE70) was removed because Unclassified::MovementRecordUpdateHelper (0xC6A750) dropped its 4th uint8_t* R9 parameter; 0xC6B09C proceeds straight from lea r8, [rbp-0x40] to mov rcx, rdi and call 0xc6a750. From 1.0.0.3999 on, use NormalMovementMethod::UpdateMovementRecordCall (1913).",
    "credit": {
     "found_by": "mod",
     "mod_scan": [
@@ -322172,7 +322172,7 @@
    "kind": "code",
    "area": "mod_gaps",
    "retired": false,
-   "description": "The instruction at +0x1A4 in Appearance::ApplyMaterialKeyBindings (ID 4069) on 1.0.0.3663: mov r13, qword ptr [rbx + 0x70]. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.",
+   "description": "The instruction at +0x1A4 in Appearance::ApplyMaterialKeyBindings (ID 4069) on 1.0.0.3663: mov r13, qword ptr [rbx + 0x70]. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. From 1.0.0.3840 on, use Appearance::ApplyMaterialKeyBindings_Read_R12 (6432).",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -322234,7 +322234,7 @@
    "kind": "code",
    "area": "mod_gaps",
    "retired": false,
-   "description": "The instruction at +0x1A8 in Appearance::ApplyMaterialKeyBindings (ID 4069) on 1.0.0.3663: mov r12d, dword ptr [r13 + 0x18]. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation.",
+   "description": "The instruction at +0x1A8 in Appearance::ApplyMaterialKeyBindings (ID 4069) on 1.0.0.3663: mov r12d, dword ptr [r13 + 0x18]. Used by Outfit Manager (byte pattern; name generated from the surrounding code (existing IDs, vtable slots, named callers, strings), not reviewed site by site). Address-only: the name comes from the surrounding code and the mod's use; no prototype, register contract, calling thread or safe use is established. Values on 1.0.0.3663 (latest builds only). No in-game validation. From 1.0.0.3840 on, use Appearance::ApplyMaterialKeyBindings_CountCmp (6433).",
    "credit": {
     "found_by": "mod",
     "patterns": [
@@ -381611,7 +381611,7 @@
    "kind": "code",
    "area": "mod_gaps",
    "retired": false,
-   "description": "Site inside the state-setter function at 0xBB06E0 (3663 0xBAFC90): RCX = this, DL = new state (edi), R8B = flag (ebp); the old state is byte [rcx+0xDA] (r9b); an equal state returns early. At 0xBB07C0 the 6-byte 'jne rel32' (0F 85) is taken when both (old-1) <= 1 and (new-1) <= 1 (a switch between states 1 and 2): it exits to 0xBB0B3F. At that point cl = (old-1)<=1, al = (new-1)<=1, dl = a pending bool; the preceding je 0xBB08E1 handles old state not in {1,2}. Not established: state names, the owning class (the receiver is unknown), threads. Used by Press Play (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 the function is at 0xBFA3A0 and the branch at 0xBFA480. The code is unchanged except the struct field the old state byte is read from: movzx r9d,[rcx+0xDA] became [rcx+0xE2], and the field read through [rax+0x1A8] became +0x1B0. On 1.0.0.3999 the mid-hook site at 0xC19E13 (in 0xC19D30) shifted the pending bool register from dl to dil while rdx holds an object pointer, breaking the documented mid-hook contract.",
+   "description": "Site inside the state-setter function at 0xBB06E0 (3663 0xBAFC90): RCX = this, DL = new state (edi), R8B = flag (ebp); the old state is byte [rcx+0xDA] (r9b); an equal state returns early. At 0xBB07C0 the 6-byte 'jne rel32' (0F 85) is taken when both (old-1) <= 1 and (new-1) <= 1 (a switch between states 1 and 2): it exits to 0xBB0B3F. At that point cl = (old-1)<=1, al = (new-1)<=1, dl = a pending bool; the preceding je 0xBB08E1 handles old state not in {1,2}. Not established: state names, the owning class (the receiver is unknown), threads. Used by Press Play (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3840 the function is at 0xBFA3A0 and the branch at 0xBFA480. The code is unchanged except the struct field the old state byte is read from: movzx r9d,[rcx+0xDA] became [rcx+0xE2], and the field read through [rax+0x1A8] became +0x1B0. On 1.0.0.3999 the mid-hook site at 0xC19E13 (in 0xC19D30) shifted the pending bool register from dl to dil while rdx holds an object pointer, breaking the documented mid-hook contract. From 1.0.0.3999 on, use Unclassified::CharacterControlStateSet_TransitionSkip_Dil (6430).",
    "credit": {
     "found_by": "mod",
     "unnamed": true
@@ -381664,10 +381664,16 @@
      "value": "0xBFA480",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "changed-meaning"
+    "1.0.0.3999": {
+     "value": "0x0",
+     "status": "adapted",
+     "adapter": {
+      "target_id": 6430,
+      "target_name": "Unclassified::CharacterControlStateSet_TransitionSkip_Dil",
+      "kind": "reg_alias",
+      "checked": false
+     }
+    }
    }
   },
   {
@@ -386000,7 +386006,7 @@
    "kind": "code",
    "area": "mod_gaps",
    "retired": false,
-   "description": "Address-only. In function 0x32EFEA0 (3663 0x32EB950; one caller 0x32FD7D0+0xEE; no string, no RTTI). The place is `vmovss [r12+0x88], xmm0`, storing (a float loaded from an object field +0x18) * float [rsp+0x114] into the record at R12+0x88; the next instructions convert the double at [R10+0x170] to float into [R12+0x98], then divide it by [R14+0x1F4]. Not established: what the function is, what the record is. Used by Bullet-time or Slow-motion mod (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999 the vmovss store at 0x3464495 uses [r11+0x88] instead of the documented [r12+0x88] (with [rsp+0x10C] instead of [rsp+0x114]), shifting the mid-hook register contract.",
+   "description": "Address-only. In function 0x32EFEA0 (3663 0x32EB950; one caller 0x32FD7D0+0xEE; no string, no RTTI). The place is `vmovss [r12+0x88], xmm0`, storing (a float loaded from an object field +0x18) * float [rsp+0x114] into the record at R12+0x88; the next instructions convert the double at [R10+0x170] to float into [R12+0x98], then divide it by [R14+0x1F4]. Not established: what the function is, what the record is. Used by Bullet-time or Slow-motion mod (the mod hooks it, seen on 1.0.0.3732). Two independent research runs followed it from the game's code with REA's Ghidra tools and agreed on the address on 1.0.0.3663 and 1.0.0.3732. Address-only where the name says Unclassified: no calling thread or safe use is established. Values on 1.0.0.3663, 1.0.0.3732. No in-game validation. On 1.0.0.3999 the vmovss store at 0x3464495 uses [r11+0x88] instead of the documented [r12+0x88] (with [rsp+0x10C] instead of [rsp+0x114]), shifting the mid-hook register contract. From 1.0.0.3999 on, use Unclassified::ScaledFloatStoreSite_R11 (6429).",
    "credit": {
     "found_by": "mod",
     "unnamed": true
@@ -386053,10 +386059,16 @@
      "value": "0x3445F59",
      "status": "resolved"
     },
-    "1.0.0.3999": null
-   },
-   "why_none": {
-    "1.0.0.3999": "changed-meaning"
+    "1.0.0.3999": {
+     "value": "0x0",
+     "status": "adapted",
+     "adapter": {
+      "target_id": 6429,
+      "target_name": "Unclassified::ScaledFloatStoreSite_R11",
+      "kind": "reg_alias",
+      "checked": false
+     }
+    }
    }
   },
   {
@@ -423552,6 +423564,274 @@
     },
     "1.0.0.3999": {
      "value": "0x57E0A0",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6429,
+   "name": "Unclassified::ScaledFloatStoreSite_R11",
+   "cpp": "cdal::ids::Unclassified::ScaledFloatStoreSite_R11",
+   "c": "CDAL_ID_Unclassified_ScaledFloatStoreSite_R11",
+   "kind": "code",
+   "area": "mod_gaps",
+   "retired": false,
+   "description": "Code ID, 1.0.0.3999 and later: vmovss dword ptr [r11 + 0x88], xmm0 at +0x3235 of function 0x3461260 (1 caller 0x346ECD0+0xEE; no string, no RTTI), storing (object float +0x18/+0x1C) * float [rsp+0x10C] into the record at R11+0x88. The following instructions convert [R10+0x170] to float in [R11+0x98] and divide by [R14+0x1F4]. Replaces Unclassified::ScaledFloatStoreSite (5872) with base register R12 shifted to R11 (PF-120). Checked offline by two independent runs (REA MCP 6.9.0 and cdal disasm / capstone) on 1.0.0.3999 (0x3464495); not yet hook-tested in game. Address-only where the name says Unclassified: no calling thread or safe use is established.",
+   "game_code": {
+    "signature": 0,
+    "how": "Direct match on vmovss [r11+0x88], xmm0 followed by [r10+0x170] conversion, [r11+0x98] store, and [r14+0x1F4] division in 0x3461260.",
+    "checked_builds": [
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "rea",
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "C4 C1 7A 11 83 88 00 00 00 C4 C1 7B 10 8A 70 01 00 00 C5 F9 5A C9 C4 C1 7A 11 8B 98 00 00 00 C4 C1 72 5E 86 F4 01 00 00",
+     "ops": []
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x3464495",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6430,
+   "name": "Unclassified::CharacterControlStateSet_TransitionSkip_Dil",
+   "cpp": "cdal::ids::Unclassified::CharacterControlStateSet_TransitionSkip_Dil",
+   "c": "CDAL_ID_Unclassified_CharacterControlStateSet_TransitionSkip_Dil",
+   "kind": "code",
+   "area": "mod_gaps",
+   "retired": false,
+   "description": "Code ID, 1.0.0.3999 and later: 6-byte jne 0xC1A196 (0F 85) at +0xE3 of function 0xC19D30 (taken when (old-1)<=1 in CL and (new-1)<=1 in AL). Replaces Unclassified::CharacterControlStateSet_TransitionSkip (5813) on 1.0.0.3999 with permuted registers: DIL = pending bool (was DL), ESI/SIL = newState (was EDI/DIL), R15 = this (was R14), R14 = sub-object [rax+0x130] (was RSI), and RDX = held object (was R8), while CL, AL, EBP/BPL, and R9B keep their meanings (PF-120). Checked offline by two independent runs (REA MCP 6.9.0 and cdal disasm / capstone) on 1.0.0.3999 (0xC19E13); not yet hook-tested in game. Address-only where the name says Unclassified: no calling thread or safe use is established.",
+   "game_code": {
+    "signature": 0,
+    "how": "jne rel32 after mov/xor dil pending-bool setup and setbe cl / setbe al state checks in 0xC19D30.",
+    "checked_builds": [
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "rea",
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "40 B7 01 EB 03 40 32 FF 41 FE C9 41 80 F9 01 0F 96 C1 8D 46 FF 3C 01 0F 96 C0 84 C9 0F 84 ?? ?? ?? ?? 84 C0 0F 85 ?? ?? ?? ?? 48 85 D2 74",
+     "ops": [
+      "add 0x24",
+      "expect 0F 85 ?? ?? ?? ?? 48 85 D2 74"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0xC19E13",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6431,
+   "name": "LoadingManager::Finish_AfterCompletionBroadcast",
+   "cpp": "cdal::ids::LoadingManager::Finish_AfterCompletionBroadcast",
+   "c": "CDAL_ID_LoadingManager_Finish_AfterCompletionBroadcast",
+   "kind": "code",
+   "area": "startup",
+   "retired": false,
+   "description": "Code ID, 1.0.0.3999 and later: mov rax, qword ptr [rbx + 0x1c8] inside LoadingManager::Finish (245, 6 callers) immediately after the CompletionProperty=1 broadcast call (0x8DE285) and test bpl, bpl guard (0x8DE292), preceding cmp byte ptr [rax+0x30], 4 and the [rbx+0x178] callback drain. Replaces LoadingManager::AfterCompletionBroadcast (247) on 1.0.0.3999 with RBX holding LoadingManager* and +0x1C8 instead of +0x1C0. Checked offline by two independent runs (REA MCP 6.9.0 and cdal disasm / capstone) on 1.0.0.3999 (0x8DE297); not yet hook-tested in game.",
+   "game_code": {
+    "signature": 0,
+    "how": "mov rax, [rbx+0x1C8] inside LoadingManager::Finish (245) after setting CompletionProperty=1 and checking test bpl, bpl.",
+    "checked_builds": [
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "rea",
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "C6 44 24 78 01 48 8D 54 24 78 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 45 33 F6 BE FF FF FF FF 40 84 ED 74 3B 48 8B 83 C8 01 00 00 80 78 30 04",
+     "ops": [
+      "add 0x23",
+      "expect 48 8B 83 C8 01 00 00 80 78 30 04"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": null,
+    "1.0.0.3850": null,
+    "1.0.0.3999": {
+     "value": "0x8DE297",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6432,
+   "name": "Appearance::ApplyMaterialKeyBindings_Read_R12",
+   "cpp": "cdal::ids::Appearance::ApplyMaterialKeyBindings_Read_R12",
+   "c": "CDAL_ID_Appearance_ApplyMaterialKeyBindings_Read_R12",
+   "kind": "code",
+   "area": "mod_gaps",
+   "retired": false,
+   "description": "Code ID, 1.0.0.3840 and later: mov r12, qword ptr [rbx + 0x70] (+0x21D in Appearance::ApplyMaterialKeyBindings, ID 4069), inside the first binding block guarded by [rbp+0xF0] and test r15d, r15d. Replaces Appearance::ApplyMaterialKeyBindings_Read (4995) after pointer register shifted from R13 to R12. Checked offline by two independent runs on 1.0.0.3840 (0xC0D0ED), 1.0.0.3850 (0xC0D0ED), and 1.0.0.3999 (0xC2CA8D); not yet hook-tested in game.",
+   "game_code": {
+    "signature": 0,
+    "how": "mov r12, qword ptr [rbx+0x70] at +0x21D in Appearance::ApplyMaterialKeyBindings (4069) guarded by [rbp+0xF0] and test r15d, r15d.",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "rea",
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 85 F0 00 00 00 83 38 00 74 33 4C 8B 63 70 41 83 7C 24 18 00 74 27 45 85 FF 74 22 45 8B C7",
+     "ops": [
+      "add 0xC",
+      "expect 4C 8B 63 70 41 83 7C 24 18 00"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0xC0D0ED",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0xC0D0ED",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0xC2CA8D",
+     "status": "resolved"
+    }
+   }
+  },
+  {
+   "id": 6433,
+   "name": "Appearance::ApplyMaterialKeyBindings_CountCmp",
+   "cpp": "cdal::ids::Appearance::ApplyMaterialKeyBindings_CountCmp",
+   "c": "CDAL_ID_Appearance_ApplyMaterialKeyBindings_CountCmp",
+   "kind": "code",
+   "area": "mod_gaps",
+   "retired": false,
+   "description": "Code ID, 1.0.0.3840 and later: cmp dword ptr [r12 + 0x18], 0 (+0x221 in Appearance::ApplyMaterialKeyBindings, ID 4069), immediately after Appearance::ApplyMaterialKeyBindings_Read_R12 (6432). Replaces Appearance::ApplyMaterialKeyBindings_Read2 (4996) where mov r12d, [r13+0x18] became an inline memory comparison without loading a register. Checked offline by two independent runs on 1.0.0.3840 (0xC0D0F1), 1.0.0.3850 (0xC0D0F1), and 1.0.0.3999 (0xC2CA91); not yet hook-tested in game.",
+   "game_code": {
+    "signature": 0,
+    "how": "cmp dword ptr [r12+0x18], 0 at +0x221 in Appearance::ApplyMaterialKeyBindings (4069) immediately after Appearance::ApplyMaterialKeyBindings_Read_R12 (6432).",
+    "checked_builds": [
+     "1.0.0.3840",
+     "1.0.0.3850",
+     "1.0.0.3999"
+    ],
+    "agreed_runs": 2,
+    "tools": [
+     "rea",
+     "cdal disasm",
+     "capstone"
+    ]
+   },
+   "signatures": [
+    {
+     "pattern": "48 8B 85 F0 00 00 00 83 38 00 74 33 4C 8B 63 70 41 83 7C 24 18 00 74 27 45 85 FF 74 22 45 8B C7",
+     "ops": [
+      "add 0x10",
+      "expect 41 83 7C 24 18 00 74 27 45 85 FF"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": null,
+    "1.0.0.3392": null,
+    "1.0.0.3424": null,
+    "1.0.0.3446": null,
+    "1.0.0.3460": null,
+    "1.0.0.3462": null,
+    "1.0.0.3479": null,
+    "1.0.0.3527": null,
+    "1.0.0.3576": null,
+    "1.0.0.3663": null,
+    "1.0.0.3732": null,
+    "1.0.0.3840": {
+     "value": "0xC0D0F1",
+     "status": "resolved"
+    },
+    "1.0.0.3850": {
+     "value": "0xC0D0F1",
+     "status": "resolved"
+    },
+    "1.0.0.3999": {
+     "value": "0xC2CA91",
      "status": "resolved"
     }
    }
