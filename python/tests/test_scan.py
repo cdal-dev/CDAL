@@ -237,3 +237,30 @@ def test_suggest_frees_its_indexes_when_it_fails(tmp_path, fixture_exe, monkeypa
     with pytest.raises(RuntimeError):
         cli.main(["--db", str(root), "suggest", str(new), "--previous-image", str(ref), "--build", "fixture-2.0"])
     assert byteindex._active == []
+
+
+def test_stale_native_resolver_re_resolves_unknown_recipe_ops_in_python(tmp_path, fixture_exe, monkeypatch):
+    from cdal_tools import sourcedb
+    from cdal_tools.pattern import Resolution
+
+    root = tmp_path / "db"
+    fixture.write_source_db(root)
+    db = sourcedb.load(root)
+    img = pe.load_image(fixture_exe)
+    syms = [s for s in sorted(db.symbols, key=lambda s: s.id) if not s.retired and s.signatures]
+
+    def fake_native_run(resolver, image, db_arg, img_arg=None, **kw):
+        res = {}
+        for s in syms:
+            if s.id == 4:
+                res[s.id] = [Resolution(False, error="bad recipe op ' find_ptr'")]
+            else:
+                res[s.id] = [Resolution(True, value=0x1111, matches=1) for _ in s.signatures]
+        return res
+
+    monkeypatch.setattr(native, "run", fake_native_run)
+    logs: list[str] = []
+    got = scan.signature_results(db, img, fixture_exe, syms, native=tmp_path / "stale-cdal-resolve.exe", log=logs.append)
+    assert got[4][0].ok and got[4][0].value == 0x1300
+    assert got[101][0].ok and got[101][0].value == 0x1111  # untouched native result
+    assert any("rebuild cdal-resolve" in line for line in logs)

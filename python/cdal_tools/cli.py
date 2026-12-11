@@ -197,8 +197,10 @@ def _write_build(db: sourcedb.SourceDB, name: str, img_ts: int, img_size: int, v
     """Writes `values` into db/builds/<name>.json. A re-resolve keeps the stored values of IDs that failed now;
     `replace` (cdal patch-analyze) stores exactly `values`, and `quarantined` (ID -> why) replaces the build's
     quarantined list. IDs the build before it (`previous`, else the one with the highest older PE timestamp)
-    records as changed meaning or removed carry over into `unavailable` (sourcedb.carried_unavailable), and its
-    quarantines labelled held carry over into `quarantined` (sourcedb.carried_held), while they have no value here."""
+    records as changed meaning or removed carry over into `unavailable` (sourcedb.carried_unavailable), its
+    quarantines labelled held carry over into `quarantined` (sourcedb.carried_held), and when `adapters` is
+    not supplied its contract adapters (sourcedb.carried_adapters) are provisionally quarantined for review
+    until `patch-analyze` audits their targets and carries or drops them."""
     path = db.root / "builds" / f"{name}.json"
     existing = {}
     if path.exists():
@@ -266,6 +268,15 @@ def _write_build(db: sourcedb.SourceDB, name: str, img_ts: int, img_size: int, v
         if s is not None and not s.retired and str(sid) not in new_values and str(sid) not in unavailable \
                 and sid not in held and str(sid) not in kept_adapters:
             q.setdefault(str(sid), why)
+    # An ID adapted on the build before cannot become plain "not-found" on a fresh resolve or report import
+    # (dropped_decisions): provisionally quarantine it for review until patch-analyze audits its target and
+    # either carries the adapter forward or keeps it quarantined.
+    if before is not None and adapters is None:
+        for sid, spec in sourcedb.carried_adapters(before).items():
+            s = by_id.get(sid)
+            if s is not None and not s.retired and str(sid) not in new_values and str(sid) not in unavailable \
+                    and sid not in held and str(sid) not in kept_adapters:
+                q.setdefault(str(sid), f"adapter target {spec.get('target')} awaiting audit on {name}")
     q = dict(sorted(q.items(), key=lambda kv: int(kv[0])))
     for sid, why in sourcedb.carried_unavailable(before).items():
         s = by_id.get(sid)

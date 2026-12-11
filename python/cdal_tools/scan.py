@@ -217,7 +217,22 @@ def signature_results(db, img: pe.Image, path: str | Path | None, symbols, allow
         try:
             got = native_mod.run(native, path, db, img, allow_hooked=allow_hooked,
                                  progress_file=progress.file if progress else None, log=log)
-            return {s.id: got[s.id] for s in symbols}
+            out = {s.id: list(got[s.id]) for s in symbols}
+            stale_sigs = [(s, i) for s in symbols for i, r in enumerate(out[s.id])
+                          if not r.ok and r.error.startswith("bad recipe op")]
+            if stale_sigs:
+                stale_ids = sorted({s.id for s, _ in stale_sigs})
+                log(f"warning: {native} rejected recipe ops in {len(stale_ids)} ID(s) (rebuild cdal-resolve); "
+                    f"re-resolving those {len(stale_sigs)} signature(s) in Python")
+                prefetch_strings(img, [s.signatures[i].pattern for s, i in stale_sigs])
+                for s, i in stale_sigs:
+                    g = s.signatures[i]
+                    try:
+                        ops = parse_ops(g.ops)
+                    except PatternError:
+                        continue
+                    out[s.id][i] = resolve_signature(img, g.pattern, ops, g.index, allow_hooked=allow_hooked)
+            return out
         except native_mod.NativeError as e:
             log(f"warning: {e}; using the Python scanner")
     jobs = [(s.id, [(g.pattern, g.ops, g.index) for g in s.signatures]) for s in symbols]

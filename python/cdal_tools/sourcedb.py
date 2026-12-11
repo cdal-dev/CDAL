@@ -661,8 +661,8 @@ MISSING_WORDS = {"held": "held for BSX", "quarantined": "quarantined (under revi
                  "changed-meaning": "changed meaning", "removed": "removed by the game", "not-found": "not found"}
 
 
-# Reasons patch-analyze writes for a quarantined ID (repair.py): the ID is still under review.
-_REVIEW_PREFIXES = ("no signature matches", "flagged by the audit", "auto-repair reverted")
+# Reasons patch-analyze or resolve writes for a quarantined ID (repair.py, cli.py): the ID is still under review.
+_REVIEW_PREFIXES = ("no signature matches", "flagged by the audit", "auto-repair reverted", "adapter target ")
 
 
 def quarantine_reason(text) -> str:

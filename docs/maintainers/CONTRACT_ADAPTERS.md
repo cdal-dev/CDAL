@@ -253,7 +253,7 @@ Each 32-byte `AdapterRecord` is fixed-width and requires zero string allocations
 ### Patch-day automation and safety gates
 
 1. **Players (100% automatic):** Players never approve adapters, toggle INI options, or see prompts. Once `cdal.dll` supports adapters, running `Update CDAL.cmd` (or `Keep CDAL updated.cmd`) updates the `.cdal` database and keeps ID-clean mods working automatically.
-2. **Future game patches for existing adapters (Wave 1, 100% automatic):** When `cdal resolve` / `patch-analyze` processes a new build, existing `"adapters"` entries from the previous build carry forward automatically into the new build file if and only if:
+2. **Future game patches for existing adapters (Wave 1, 100% automatic):** When `cdal resolve` writes a new build file before analysis, previous `"adapters"` entries are provisionally quarantined (`adapter target <id> awaiting audit`) so validation passes without emitting unaudited adapters. When `patch-analyze` then processes the build, existing `"adapters"` entries from the previous build carry forward automatically into the new build file if and only if:
    - the target ID resolved cleanly on the new build,
    - the value audit reports zero findings, doubt, or layout/prototype drift on the target ID, and
    - `expect`-guarded signatures pass (`same-code`, protector-only rewrite, or clean similarity audit).

@@ -7,7 +7,7 @@ import struct
 
 import pytest
 
-from cdal_tools import audit, binfmt, catalog, mods, repair, site, site_hub, sourcedb, suggest
+from cdal_tools import audit, binfmt, catalog, cli, mods, repair, site, site_hub, sourcedb, suggest
 
 
 def _entry(eid: int, name: str, kind: str = "function", status: str = "missing", value: int = 0) -> binfmt.Entry:
@@ -444,3 +444,63 @@ def test_replaced_pairs_includes_adapted_targets_for_dual_id_mods(tmp_path: Path
     per = mods.build_statuses(db, mods.load(db))["fastload"]
     assert per["1.0.0.3850"]["status"] == "ok" and per["1.0.0.3850"]["off"] == []
     assert per["1.0.0.3999"]["status"] == "ok" and per["1.0.0.3999"]["off"] == []
+
+
+def test_write_build_provisionally_quarantines_carried_adapters_before_patch_analyze(tmp_path: Path, monkeypatch):
+    """Patch day runs `cdal resolve --build` before `cdal patch-analyze`. A fresh resolve must provisionally
+    quarantine adapters from the previous build so `sourcedb.validate()` passes before Wave 1 audits them."""
+    root = _make_source_db(tmp_path, _sample_adapters())
+    # Step 1: simulate `cdal resolve --build 1.0.0.4014` (target 6323 missing, 6322 and 6325 resolved).
+    bf = cli._write_build(
+        sourcedb.load(root),
+        "1.0.0.4014",
+        1776000000,
+        0x10000000,
+        {44: 0x1010, 6322: 0x901000, 6325: 0x903000},
+        {"source": "cdal resolve"},
+    )
+    after_resolve = json.loads(bf.read_text(encoding="utf-8"))
+    assert "adapters" not in after_resolve
+    assert sorted(after_resolve.get("quarantined", {})) == ["39", "43", "5665"]
+    for sid in ("39", "43", "5665"):
+        assert "awaiting audit" in after_resolve["quarantined"][sid]
+        assert sourcedb.quarantine_reason(after_resolve["quarantined"][sid]) == "quarantined"
+    # Validation must pass immediately so previous-match-meta, patch-analyze, and gen do not abort.
+    assert sourcedb.validate(sourcedb.load(root)) == []
+
+    # Step 2: simulate `cdal patch-analyze` reading that already-written build file and match_meta.
+    def fake_audit(db, values, img, prev, prev_img, **kw):
+        return audit.AuditResult(prev.build, True)
+
+    monkeypatch.setattr(repair, "resolve_symbol", lambda sym, img, funcs, allow_hooked=True: (None, "", []))
+    monkeypatch.setattr(audit, "audit", fake_audit)
+    monkeypatch.setattr(suggest, "suggest", lambda *a, **kw: [])
+    shared = SimpleNamespace(new_codemap=None, md=None)
+    img = SimpleNamespace(timestamp=1776000000, size_of_image=0x10000000)
+    old_img = SimpleNamespace(timestamp=1775647855, size_of_image=0x10000000)
+    a = repair.analyze(
+        root, img, old_img, "1.0.0.4014", apply_safe=True, quarantine=True,
+        match_meta={"ids": {}}, log=lambda s: None, shared=shared,
+    )
+    after_analyze = json.loads(bf.read_text(encoding="utf-8"))
+    assert set(a.adapters) == {39, 5665}
+    assert sorted(after_analyze.get("adapters", {})) == ["39", "5665"]
+    assert all(not spec.get("checked") for spec in after_analyze["adapters"].values())
+    assert list(after_analyze.get("quarantined", {})) == ["43", "6323"]
+    assert "adapter target 6323 needs review" in after_analyze["quarantined"]["43"]
+    assert sourcedb.validate(sourcedb.load(root)) == []
+
+    # Step 3: a subsequent re-resolve preserves carried adapters (with checked=False) and existing quarantines.
+    cli._write_build(
+        sourcedb.load(root),
+        "1.0.0.4014",
+        1776000000,
+        0x10000000,
+        {44: 0x1010, 6322: 0x901000, 6325: 0x903000},
+        {"source": "cdal resolve"},
+    )
+    after_reresolve = json.loads(bf.read_text(encoding="utf-8"))
+    assert sorted(after_reresolve.get("adapters", {})) == ["39", "5665"]
+    assert list(after_reresolve.get("quarantined", {})) == ["43", "6323"]
+    assert "adapter target 6323 needs review" in after_reresolve["quarantined"]["43"]
+    assert sourcedb.validate(sourcedb.load(root)) == []
