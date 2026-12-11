@@ -288,14 +288,14 @@
    "steam_build_id": "27311695",
    "pe_timestamp": "0x6B1B65C1",
    "ids": {
-    "found": 5105,
+    "found": 5108,
     "total": 5130,
     "gone": 197,
     "held": 1,
-    "lost": 25,
+    "lost": 22,
     "lost_why": {
      "held": 0,
-     "quarantined": 25,
+     "quarantined": 22,
      "changed_meaning": 0,
      "removed": 0,
      "not_found": 0
@@ -601,9 +601,7 @@
       {
        "feature": "Fast startup, save and travel loading",
        "missing": [
-        "SaveGame::LoadSlot",
-        "SaveGame::LoadSlot_QueueCall",
-        "SaveGame::LoadSlot_QueueRequestOutCall"
+        "SaveGame::LoadSlot"
        ]
       }
      ],
@@ -2924,8 +2922,7 @@
       {
        "feature": "Ragdoll motors, collisions and Havok powers",
        "missing": [
-        "ClientTransformSyncActorComponent::RequestFall",
-        "Ragdoll::UseBakedDiePose"
+        "ClientTransformSyncActorComponent::RequestFall"
        ]
       }
      ]

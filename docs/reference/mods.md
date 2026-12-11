@@ -134,5 +134,5 @@ A `?` means the author hasn't given the pack's numbers yet: `cdal enroll --pack 
 
 ## Off on `1.0.0.4014`
 
-- ❌ **Crimson FastLoad**: Fast startup, save and travel loading (no value for `SaveGame::LoadSlot`, `SaveGame::LoadSlot_QueueCall`, `SaveGame::LoadSlot_QueueRequestOutCall`)
-- ⚠️ **Havok Physics - Ragdoll - Destruction and Blood Control**: Ragdoll motors, collisions and Havok powers (no value for `ClientTransformSyncActorComponent::RequestFall`, `Ragdoll::UseBakedDiePose`)
+- ❌ **Crimson FastLoad**: Fast startup, save and travel loading (no value for `SaveGame::LoadSlot`)
+- ⚠️ **Havok Physics - Ragdoll - Destruction and Blood Control**: Ragdoll motors, collisions and Havok powers (no value for `ClientTransformSyncActorComponent::RequestFall`)

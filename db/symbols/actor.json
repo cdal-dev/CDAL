@@ -597,6 +597,14 @@
             "rip 3 7"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: constructor vtable store without RTTI (slot 2 writes CharacterInfoManager::sInstance 52)"
+        },
+        {
+          "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 31 C9 48 89 8B 80 00 00 00 89 8B 88 00 00 00 C7 83 8C 00 00 00 FF FF FF FF",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL repair for 1.0.0.4014, from the game's code alone: the same constructor's vtable store, shortened to the field-clearing prefix (the later field stores changed); unique on 1.0.0.4014, not unique on 1.0.0.3999 where the longer signature resolves"
         }
       ],
       "game_code": {

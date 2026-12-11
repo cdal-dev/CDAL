@@ -89,7 +89,7 @@
    "build": "1.0.0.4014",
    "pe_timestamp": "0x6B1B65C1",
    "size_of_image": "0x1349D000",
-   "values": 5096
+   "values": 5099
   }
  ],
  "ids": [
@@ -6921,6 +6921,13 @@
       "add 19",
       "rip 3 7"
      ]
+    },
+    {
+     "pattern": "48 89 4C 24 08 53 48 83 EC 20 48 89 CB E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 03 31 C9 48 89 8B 80 00 00 00 89 8B 88 00 00 00 C7 83 8C 00 00 00 FF FF FF FF",
+     "ops": [
+      "add 19",
+      "rip 3 7"
+     ]
     }
    ],
    "builds": {
@@ -6980,10 +6987,10 @@
      "value": "0x5ECCEE8",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x5D9DBE0",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -427806,6 +427813,12 @@
       "add 33",
       "rip 3 9"
      ]
+    },
+    {
+     "pattern": "44 38 3D ?? ?? ?? ?? 0F 85 ?? ?? ?? ?? 45 84 F6 0F 84",
+     "ops": [
+      "rip 3 7"
+     ]
     }
    ],
    "builds": {
@@ -427829,10 +427842,10 @@
      "value": "0x6FD2338",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x6FD2338",
+     "status": "resolved"
+    }
    }
   },
   {
@@ -436629,6 +436642,12 @@
      "ops": [
       "add 15"
      ]
+    },
+    {
+     "pattern": "48 8B 4B 58 E8 ?? ?? ?? ?? 8B 85 ?? ?? ?? ?? 85 C0",
+     "ops": [
+      "add 4"
+     ]
     }
    ],
    "builds": {
@@ -436649,10 +436668,10 @@
      "value": "0x94A1353",
      "status": "resolved"
     },
-    "1.0.0.4014": null
-   },
-   "why_none": {
-    "1.0.0.4014": "quarantined"
+    "1.0.0.4014": {
+     "value": "0x93E1939",
+     "status": "resolved"
+    }
    }
   },
   {

@@ -126,6 +126,13 @@
             "rip 3 9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-03): static pa::GlobalVariableBool initializer for hash 0x90F92E90 storing default 1"
+        },
+        {
+          "pattern": "44 38 3D ?? ?? ?? ?? 0F 85 ?? ?? ?? ?? 45 84 F6 0F 84",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL, from the game's code on 1.0.0.4014 (diff-query): the 'die' baked-pose gate cmp [flag], r15b at +0x2C8 of pa::ClientFrameEventSetRagdollPreset::Slot1 (ID 4057), byte-identical on 1.0.0.3999 and 1.0.0.4014; one match each; the initializer's hash constant is no longer a plain immediate"
         }
       ],
       "game_code": {

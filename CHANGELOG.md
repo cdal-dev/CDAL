@@ -4,6 +4,7 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- Repaired 3 Tier-0 IDs on `1.0.0.4014` (`pa::CharacterInfoManager::vftable` `65`, `Ragdoll::UseBakedDiePose` `6184`, and `SaveGame::LoadSlot_QueueRequestOutCall` `6323`), bringing `1.0.0.4014` to 5099 stored values and leaving 22 IDs quarantined under review.
 - Restored `Actor::GetVehicleKey` (`3494`, `0x1A52C80`) on `1.0.0.4014` (`cdal-dev/CDAL#23`) with a jump-table-wildcarded signature verified across `1.0.0.3840`, `1.0.0.3850`, `1.0.0.3999`, and `1.0.0.4014`, restoring **Player Status Modifier (Updated)** to `200/200` on `1.0.0.4014`.
 - Added a read-only baseline gate check (`validate` and gate tests) plus an `origin/main`-ahead hint to `tools/auto-repair-ai.py` pre-flight ([PF-125](docs/pitfalls/README.md#pf-125-auto-repair-ai-burned-claude-batches-on-a-base-branch-whose-baseline-gate-tests-already-failed)) so Wave 2 fails fast before starting `diff-query` or invoking Claude when the repair branch itself is already failing a gate check.
 - Added 5 mod-requested `code` IDs (`6507`-`6511`, `cdal-dev/CDAL#20`) for **Player Status Modifier (Updated)**, resolved across `1.0.0.3840`, `1.0.0.3850`, `1.0.0.3999`, and `1.0.0.4014`: `TrocTrUpdateRegenerateServerStatRepeatTimer::ExecuteBody_WorkerCall` (`6507`), `UpdateActors_GetMillisecondsCall` (`6508`), `UpdateActors_ListActorLoad` (`6509`), `UpdateActors_ApplyByKeyCall` (`6510`), and `StatChange::ApplyByKey_TerminalApplyStatDeltaCall` (`6511`).

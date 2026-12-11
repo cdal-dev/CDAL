@@ -210,6 +210,10 @@
       "value": "0x5BA7A08",
       "status": "resolved"
     },
+    "65": {
+      "value": "0x5D9DBE0",
+      "status": "resolved"
+    },
     "66": {
       "value": "0x7027298",
       "status": "resolved"
@@ -19102,6 +19106,10 @@
       "value": "0xF54C820",
       "status": "resolved"
     },
+    "6184": {
+      "value": "0x6FD2338",
+      "status": "resolved"
+    },
     "6185": {
       "value": "0x705DC18",
       "status": "resolved"
@@ -19640,6 +19648,10 @@
     },
     "6322": {
       "value": "0x8D8FB0",
+      "status": "resolved"
+    },
+    "6323": {
+      "value": "0x93E1939",
       "status": "resolved"
     },
     "6324": {
@@ -20597,7 +20609,6 @@
   "quarantined": {
     "41": "flagged by the audit: accesses entry-RSP stack slot(s) 0x28 beyond stack_argument_count (0)",
     "43": "adapter target 6323 needs review on 1.0.0.4014",
-    "65": "no signature matches on this build",
     "298": "no signature matches on this build",
     "2013": "no signature matches on this build",
     "3512": "no signature matches on this build",
@@ -20618,9 +20629,7 @@
     "4817": "no signature matches on this build",
     "5573": "held: MSVC ICF-folded onto 0x2ED94F0 (shared with 5574 ServerActorManager::FindUserActorScope) on 1.0.0.3999; collapsed_addresses rejects shared value",
     "5782": "flagged by the audit: its layout changed: +0x20 read 1 times by the old function, not by the new one",
-    "6184": "no signature matches on this build",
-    "6212": "no signature matches on this build",
-    "6323": "no signature matches on this build"
+    "6212": "no signature matches on this build"
   },
   "adapters": {
     "39": {

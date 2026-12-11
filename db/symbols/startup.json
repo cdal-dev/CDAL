@@ -1912,6 +1912,13 @@
             "add 15"
           ],
           "source": "1.0.0.3999, from the game's code: lea r8 (request), lea rdx (result_out), mov rcx,[rbx+0x58], call, then the result test"
+        },
+        {
+          "pattern": "48 8B 4B 58 E8 ?? ?? ?? ?? 8B 85 ?? ?? ?? ?? 85 C0",
+          "ops": [
+            "add 4"
+          ],
+          "source": "CDAL, from the game's code on 1.0.0.4014 (diff-query): mov rcx,[rbx+0x58], call QueueRequestOut, then mov eax,[rbp+0x100]/test eax; the earlier lea r8/lea rdx prefix moved; gives 0x94A1353 on 1.0.0.3999 and 0x93E1939 on 1.0.0.4014 (one match each)"
         }
       ],
       "game_code": {
