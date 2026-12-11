@@ -1951,6 +1951,234 @@
           "capstone"
         ]
       }
+    },
+    {
+      "id": 6507,
+      "name": "TrocTrUpdateRegenerateServerStatRepeatTimer::ExecuteBody_WorkerCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) at +0x39 inside the protected native body reached through the E9 jump thunk TrocTrUpdateRegenerateServerStatRepeatTimer::Execute (3602). Calls the actor-iteration regeneration worker (0xE5C6E40 on 1.0.0.3840, 0xEDF2E80 on 1.0.0.3850, 0xE5ED5B0 on 1.0.0.3999, 0xE124C20 on 1.0.0.4014; sole direct caller in the binary). Resides in a protected executable section (.reloc on 1.0.0.3840, .sxdata on 1.0.0.3850, .trace on 1.0.0.3999, .ecode on 1.0.0.4014). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#20).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999, 1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "str eTrUpdateRegenerateServerStatRepeatTimer",
+          "ops": [
+            "add 0x1A",
+            "expect 48 8D 05 ?? ?? ?? ?? 48 89 05",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect E9",
+            "rip 1 5",
+            "find_in_func 48 8D 54 24 48 C7 05 ?? ?? ?? ?? 0A 00 00 00 E8",
+            "add 0xF",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014: call to actor-iteration regeneration worker inside TrocTrUpdateRegenerateServerStatRepeatTimer::Execute (3602) body"
+        },
+        {
+          "pattern": "str eTrUpdateRegenerateServerStatRepeatTimer",
+          "ops": [
+            "add 0x1A",
+            "expect 48 8D 05 ?? ?? ?? ?? 48 89 05",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect E9",
+            "rip 1 5",
+            "add 0x39",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014: fallback without find_in_func via timer registration string and +0x39 call inside 3602 body"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Follows eTrUpdateRegenerateServerStatRepeatTimer registration to vtable slot 2 (3602 E9 thunk), follows the jump into the protected body, and uses find_in_func to locate the sole call (at +0x39) to the actor-iteration regeneration worker across 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6508,
+      "name": "TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_GetMillisecondsCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) at +0x2B inside the actor-iteration regeneration worker called from ExecuteBody_WorkerCall (6507; UpdateActors is a descriptive contract name, not a recovered RTTI method name). Invokes GameClock::GetMilliseconds (333) and immediately copies the returned timestamp into r15 (mov r15, rax), then computes elapsed milliseconds r12 = r15 - s_lastRegenTime. Resides in a protected executable section (.reloc/.sxdata/.trace/.ecode). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#20).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999, 1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "str Status Regenerate State Update\uc5d0 \uc2e4\ud328\ud588\uc2b5\ub2c8\ub2e4.",
+          "ops": [
+            "func_start",
+            "find_in_func B8 98 00 01 00 E8 ?? ?? ?? ?? 48 29 C4 49 89 D6 E8 ?? ?? ?? ?? 49 89 C7",
+            "add 0x10",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014: call to GameClock::GetMilliseconds (333) inside the regeneration worker"
+        },
+        {
+          "pattern": "B8 98 00 01 00 E8 ?? ?? ?? ?? 48 29 C4 49 89 D6 E8 ?? ?? ?? ?? 49 89 C7 65 48 8B 0C 25 58 00 00 00",
+          "ops": [
+            "add 0x10",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014: local fallback byte pattern without func_start or find_in_func for GameClock::GetMilliseconds (333) call in regeneration worker"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the sole function referencing 'Status Regenerate State Update\uc5d0 \uc2e4\ud328\ud588\uc2b5\ub2c8\ub2e4.' (called from 6507), func_start + find_in_func locates the call to GameClock::GetMilliseconds (333) immediately before mov r15, rax across 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6509,
+      "name": "TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_ListActorLoad",
+      "kind": "code",
+      "description": "4-byte mov rdi, qword ptr [rsi+8] instruction (48 8B 7E 08) at the per-actor loop head (+0x110) inside the actor-iteration regeneration worker called from ExecuteBody_WorkerCall (6507; UpdateActors is a descriptive contract name). Loads each queued actor pointer into rdi. Resides in a protected executable section (.reloc/.sxdata/.trace/.ecode); the protector injects variable-length dead/canary instructions immediately after this 4-byte instruction on most builds (12 bytes on 1.0.0.3840, 7 bytes on 1.0.0.3850, 0 bytes on 1.0.0.3999, 14 bytes on 1.0.0.4014), so verify only the 4-byte instruction and treat this site as a passive anchor rather than a 5-byte mid-hook target. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#20).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999, 1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "str Status Regenerate State Update\uc5d0 \uc2e4\ud328\ud588\uc2b5\ub2c8\ub2e4.",
+          "ops": [
+            "func_start",
+            "find_in_func 48 8B 7E 08",
+            "expect 48 8B 7E 08"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014: per-actor mov rdi, [rsi+8] load inside the regeneration worker"
+        },
+        {
+          "pattern": "str eTrUpdateRegenerateServerStatRepeatTimer",
+          "ops": [
+            "add 0x1A",
+            "expect 48 8D 05 ?? ?? ?? ?? 48 89 05",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect E9",
+            "rip 1 5",
+            "add 0x39",
+            "call",
+            "add 0x110",
+            "expect 48 8B 7E 08"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014: fallback without func_start or find_in_func via 3602 body call to worker +0x110"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the sole function referencing 'Status Regenerate State Update\uc5d0 \uc2e4\ud328\ud588\uc2b5\ub2c8\ub2e4.' (called from 6507), func_start + find_in_func locates the unique mov rdi, qword ptr [rsi+8] (48 8B 7E 08) at the loop head (+0x110) across 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6510,
+      "name": "TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_ApplyByKeyCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) inside the actor-iteration regeneration worker (+0x1A4 on 1.0.0.3840, +0x19F on 1.0.0.3850, +0x198 on 1.0.0.3999, +0x1A6 on 1.0.0.4014; offset varies with protector canary injection after +0x110) invoking StatChange::ApplyByKey (2314; sole direct caller in the binary). Arguments passed: rcx = [[rdi+0x68]+0x20] (ServerStatusActorComponent*), rdx = &[rsp+0x100E0] (local uint32_t result), r8 = r15 (current GameClock::GetMilliseconds timestamp), r9 = r12 (elapsed milliseconds since the previous pass, not the timer context). Continuation at call+5 is mov eax, dword ptr [rax]; test eax, eax; je +0x3B (8B 00 85 C0 74 3B). Resides in a protected executable section (.reloc/.sxdata/.trace/.ecode). Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#20).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999, 1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "str Status Regenerate State Update\uc5d0 \uc2e4\ud328\ud588\uc2b5\ub2c8\ub2e4.",
+          "ops": [
+            "func_start",
+            "find_in_func 48 8B 4F 68 4D 89 E1 4D 89 F8 48 8D 94 24 E0 00 01 00 48 8B 49 20 E8 ?? ?? ?? ?? 8B 00 85 C0 74 3B",
+            "add 0x16",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014: call to StatChange::ApplyByKey (2314) inside the regeneration worker"
+        },
+        {
+          "pattern": "48 8B 4F 68 4D 89 E1 4D 89 F8 48 8D 94 24 E0 00 01 00 48 8B 49 20 E8 ?? ?? ?? ?? 8B 00 85 C0 74 3B",
+          "ops": [
+            "add 0x16",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014: local fallback byte pattern without func_start or find_in_func for StatChange::ApplyByKey (2314) call"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside the sole function referencing 'Status Regenerate State Update\uc5d0 \uc2e4\ud328\ud588\uc2b5\ub2c8\ub2e4.' (called from 6507), func_start + find_in_func locates the argument setup, call to StatChange::ApplyByKey (2314), and mov eax,[rax]; test eax,eax; je +0x3B continuation across 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
+    },
+    {
+      "id": 6511,
+      "name": "StatChange::ApplyByKey_TerminalApplyStatDeltaCall",
+      "kind": "code",
+      "description": "5-byte call rel32 instruction (E8) at +0x5BD inside StatChange::ApplyByKey (2314) on its terminal per-stat regeneration loop path, invoking StatusComponent::ApplyStatDelta (10) with rcx = [r12] (StatContainer at [component+0x18]), edx = word ptr [r15] (status key), r8 = timestamp ([rbp+0x80]), r9 = scaled delta (rbx), [rsp+0x20] = owner actor ([component+0x08]), and reason byte [rsp+0x38] = 0x0E (distinct from the earlier call to ApplyStatDelta at +0x2E9 using reason byte 0x06 on the StaminaSelector path). Followed immediately by jmp to the loop tail. Checked offline by disassembly on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014; no in-game validation. Used by Player Status Modifier (Updated) (byte pattern; requested in cdal-dev/CDAL#20).",
+      "seen_in": "1.0.0.3840, 1.0.0.3850, 1.0.0.3999, 1.0.0.4014",
+      "signatures": [
+        {
+          "pattern": "41 57 48 8D 68 ?? 48 81 EC ?? ?? ?? ?? C5 F8 29 70 ?? C5 F8 29 78 ?? 49 8B D9 49 8B F0 4C 8B F1",
+          "ops": [
+            "func_start",
+            "find_in_func C6 44 24 40 0A C6 44 24 38 0E C6 44 24 30 00 C6 44 24 28 00 49 8B 46 08 48 89 44 24 20 4C 8B CB 48 8B B5 80 00 00 00 4C 8B C6 41 0F B7 17 49 8B 0C 24 E8",
+            "add 0x32",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014: terminal-path call to StatusComponent::ApplyStatDelta (10) inside StatChange::ApplyByKey (2314)"
+        },
+        {
+          "pattern": "C6 44 24 40 0A C6 44 24 38 0E C6 44 24 30 00 C6 44 24 28 00 49 8B 46 08 48 89 44 24 20 4C 8B CB 48 8B B5 80 00 00 00 4C 8B C6 41 0F B7 17 49 8B 0C 24 E8 ?? ?? ?? ?? E9",
+          "ops": [
+            "add 0x32",
+            "expect E8"
+          ],
+          "source": "CDAL, from the game's code alone on 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014: local fallback byte pattern without func_start or find_in_func for terminal StatusComponent::ApplyStatDelta (10) call in 2314"
+        }
+      ],
+      "game_code": {
+        "signature": 0,
+        "how": "Inside StatChange::ApplyByKey (2314), func_start + find_in_func locates the terminal-path call to StatusComponent::ApplyStatDelta (10) at +0x5BD (reason byte [rsp+0x38]=0x0E, followed by jmp to the loop tail) across 1.0.0.3840, 1.0.0.3850, 1.0.0.3999 and 1.0.0.4014.",
+        "checked_builds": [
+          "1.0.0.3840",
+          "1.0.0.3850",
+          "1.0.0.3999",
+          "1.0.0.4014"
+        ],
+        "agreed_runs": 2,
+        "tools": [
+          "cdal disasm",
+          "capstone"
+        ]
+      }
     }
   ]
 }

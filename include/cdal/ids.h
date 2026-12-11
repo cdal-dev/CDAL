@@ -5371,5 +5371,10 @@
 #define CDAL_ID_pa_GlobalVariableFloat_Instance_2B0F7180_CtorValueStore 6504u /* code */
 #define CDAL_ID_ClientRemoteCatchActorComponent_UpdateSpatialState_QueryFilterStore 6505u /* code */
 #define CDAL_ID_ClientRemoteCatchActorComponent_UpdateRequestMode1_QueryFilterStore 6506u /* code */
+#define CDAL_ID_TrocTrUpdateRegenerateServerStatRepeatTimer_ExecuteBody_WorkerCall 6507u /* code */
+#define CDAL_ID_TrocTrUpdateRegenerateServerStatRepeatTimer_UpdateActors_GetMillisecondsCall 6508u /* code */
+#define CDAL_ID_TrocTrUpdateRegenerateServerStatRepeatTimer_UpdateActors_ListActorLoad 6509u /* code */
+#define CDAL_ID_TrocTrUpdateRegenerateServerStatRepeatTimer_UpdateActors_ApplyByKeyCall 6510u /* code */
+#define CDAL_ID_StatChange_ApplyByKey_TerminalApplyStatDeltaCall 6511u /* code */
 
 #endif /* CDAL_IDS_H */

@@ -2998,6 +2998,7 @@
 ---| '"StageInfo_Weather::ReadBinary"'
 ---| '"StandaloneStorageTransfer::PopFromPush"'
 ---| '"StatChange::ApplyByKey"'
+---| '"StatChange::ApplyByKey_TerminalApplyStatDeltaCall"'
 ---| '"StatChangeInfoManager::sInstance"'
 ---| '"StatChangeRangeDataList::ReadBinary"'
 ---| '"StatDefinitions::ClientRoot"'
@@ -3287,6 +3288,10 @@
 ---| '"TrocTrUpdateDataDefinedRegenerateOnceTimer::Execute"'
 ---| '"TrocTrUpdateQuestGaugeAck::Slot2"'
 ---| '"TrocTrUpdateRegenerateServerStatRepeatTimer::Execute"'
+---| '"TrocTrUpdateRegenerateServerStatRepeatTimer::ExecuteBody_WorkerCall"'
+---| '"TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_ApplyByKeyCall"'
+---| '"TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_GetMillisecondsCall"'
+---| '"TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_ListActorLoad"'
 ---| '"TrocTrUseItemReq::Receive"'
 ---| '"TrocTrUseItemReq::Receive_Read"'
 ---| '"TrocTrUseItemReserveSlotReq::Descriptor"'
@@ -8323,6 +8328,7 @@ local ids = {
     ["StageInfo_Weather::ReadBinary"] = "StageInfo_Weather::ReadBinary",
     ["StandaloneStorageTransfer::PopFromPush"] = "StandaloneStorageTransfer::PopFromPush",
     ["StatChange::ApplyByKey"] = "StatChange::ApplyByKey",
+    ["StatChange::ApplyByKey_TerminalApplyStatDeltaCall"] = "StatChange::ApplyByKey_TerminalApplyStatDeltaCall",
     ["StatChangeInfoManager::sInstance"] = "StatChangeInfoManager::sInstance",
     ["StatChangeRangeDataList::ReadBinary"] = "StatChangeRangeDataList::ReadBinary",
     ["StatDefinitions::ClientRoot"] = "StatDefinitions::ClientRoot",
@@ -8612,6 +8618,10 @@ local ids = {
     ["TrocTrUpdateDataDefinedRegenerateOnceTimer::Execute"] = "TrocTrUpdateDataDefinedRegenerateOnceTimer::Execute",
     ["TrocTrUpdateQuestGaugeAck::Slot2"] = "TrocTrUpdateQuestGaugeAck::Slot2",
     ["TrocTrUpdateRegenerateServerStatRepeatTimer::Execute"] = "TrocTrUpdateRegenerateServerStatRepeatTimer::Execute",
+    ["TrocTrUpdateRegenerateServerStatRepeatTimer::ExecuteBody_WorkerCall"] = "TrocTrUpdateRegenerateServerStatRepeatTimer::ExecuteBody_WorkerCall",
+    ["TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_ApplyByKeyCall"] = "TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_ApplyByKeyCall",
+    ["TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_GetMillisecondsCall"] = "TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_GetMillisecondsCall",
+    ["TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_ListActorLoad"] = "TrocTrUpdateRegenerateServerStatRepeatTimer::UpdateActors_ListActorLoad",
     ["TrocTrUseItemReq::Receive"] = "TrocTrUseItemReq::Receive",
     ["TrocTrUseItemReq::Receive_Read"] = "TrocTrUseItemReq::Receive_Read",
     ["TrocTrUseItemReserveSlotReq::Descriptor"] = "TrocTrUseItemReserveSlotReq::Descriptor",
