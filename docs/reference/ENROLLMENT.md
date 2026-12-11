@@ -7,7 +7,7 @@ Reference for `db/mods/<key>.json`, the file that enrolls a mod. Most authors ne
 - [CDAL & BSX Hub](https://cdal-dev.github.io/status/) (**Enrolled Mods** tab) shows opt-in enrolled mods with their declared feature counts, ID counts, and build status.
 - [mods.md](mods.md) shows the mod's status on every game build CDAL knows, and a **coverage** table: how many of the mod's addresses are CDAL IDs, how many are in its own site pack, and the share that keeps working after a game update.
 - The CDAL Discord server's **mod status board** in #mod-status shows every enrolled mod with ✅, ⚠️ or ❌ for the current game build, or ❔ while CDAL has no result for that build. On patch day it updates when the new build's data is merged into CDAL, the same moment the data is published for players.
-- With your Discord user ID in the file, the bot mentions you when your own mod's status changes. Nobody else is pinged, and nothing else mentions you.
+- With your Discord user ID in the file, the bot sends you a DM when your own mod's status changes (or mentions you in #mod-status if your DMs are closed). Nobody else is pinged, and nothing else messages or mentions you.
 - The pull request that adds a new game build lists every enrolled mod that loses a feature, so the maintainer knows which broken IDs matter most.
 
 ## How the status is worked out
@@ -79,7 +79,7 @@ CDAL-ENROLL-1:{"key":"my-mod","name":"My Mod","author":"myname","features":[{"na
 
 - `name`: as players know the mod. `author`: your name or handle, as on Nexus Mods. Neither may contain a backtick or any of `* _ ~ | [ ] < > @ # \`, because they are shown in Discord.
 - `nexus` (optional): the mod's page, linked from the board.
-- `discord` (optional): your Discord **user ID**, only if you want to be mentioned when your mod's status changes. To get it: Discord, **User Settings**, **Advanced**, turn on **Developer Mode**; then right-click your name and **Copy User ID**. It is 17 to 20 digits, not your user name.
+- `discord` (optional): your Discord **user ID**, only if you want a DM (or a mention in #mod-status if your DMs are closed) when your mod's status changes. To get it: Discord, **User Settings**, **Advanced**, turn on **Developer Mode**; then right-click your name and **Copy User ID**. It is 17 to 20 digits, not your user name.
 - `features`: what players would notice is missing. `name` is shown on the board, so use words players know ("Fast travel", not `hook_travel`). List every CDAL ID the feature passes to `require()`. Add `"core": true` to a feature without which the mod is pointless; `--core "Fast travel"` does the same from the command line.
 - `site_pack` (optional): `true` when the mod also uses its own site pack. `--source` sets it when it sees `cdal::Pack` or `cdal_pack_open`.
 - `public_ids` (optional): `true` when the author opts in to show this mod's name next to its declared CDAL IDs on the Hub's **Game Builds & IDs** explorer (`game-builds.html`, visible to visitors who enable **Show public mod tags**). Pass `--public-ids` / `--no-public-ids` to `cdal enroll` (or `--public-ids` to `cdal-studio enroll`), or tick the optional checkbox on the GitHub enrollment form. Defaults to off (`false`, omitted from the JSON).
