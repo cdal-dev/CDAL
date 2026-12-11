@@ -6,6 +6,7 @@
   "steam_build_id": "26636972",
   "resolved_at": "2026-11-13",
   "source": "cdal resolve",
+  "bsx_checked": "startup log 2026-11-16 (FRAME and SAVE_LOAD) and two agreeing offline runs 2026-11-20 covering all required BSX IDs and 2.05 definition-table layout (bsx/STATUS.md)",
   "values": {
     "1": {
       "value": "0x72451C0",

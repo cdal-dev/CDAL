@@ -4,6 +4,8 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- Recorded `bsx_checked` on `1.0.0.3663` (`2.05.00`), `1.0.0.3732` (`2.05.01`), and `1.0.0.3840` (`2.06.00`) in `db/builds/*.json` and `bsx/STATUS.md`, so all 15 known game builds report BSX **Checked** in `mods.md`, `mods.json`, and the CDAL & BSX Hub.
+
 ## 0.9.1
 
 CDAL 0.9.1 (Public Beta, with CDAL Studio 0.9.1, BSX / BSX Lua / BSX Overlay 0.7.1 Public Alpha, and `dps_meter` 2.3.0) delivers full **`1.0.0.4014` (`2.07.01`)** database support (`5,120` resolved values, `10` contract adapters, `6/6` enrolled mods working, `bsx_checked` signed off in game), `BSX.Lua` and `dps_meter` fixes for `1.0.0.4014` (`PF-126`, `PF-127`), `Awaiting BSX check` (`⏳`) reporting on unchecked builds (`PF-128`), and **148 new IDs** (`6395`-`6542`) with `10` runtime contract adapters across `1.0.0.3999` and `1.0.0.4014`.

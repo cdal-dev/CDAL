@@ -9,6 +9,7 @@
   "steam_build_id": "26776744",
   "resolved_at": "2026-11-19",
   "source": "cdal resolve",
+  "bsx_checked": "in game, 2026-11-24 and 2026-11-25 (all 12 checked_ids verified offline, automated BSX 0.3.2 / BSX Lua / DX12 Overlay / CoSave / Lua API 4-7 runs and hand-played api_gauntlet live sweep; bsx/STATUS.md)",
   "values": {
     "1": {
       "value": "0x724B350",

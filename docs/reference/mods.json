@@ -195,7 +195,7 @@
    "game_version": "2.05.00",
    "steam_build_id": "26636972",
    "pe_timestamp": "0x6AF5D198",
-   "bsx_checked": false,
+   "bsx_checked": true,
    "ids": {
     "found": 4907,
     "total": 5304,
@@ -216,7 +216,7 @@
    "game_version": "2.05.01",
    "steam_build_id": "26776744",
    "pe_timestamp": "0x6AFDC0CF",
-   "bsx_checked": false,
+   "bsx_checked": true,
    "ids": {
     "found": 4907,
     "total": 5303,
@@ -237,7 +237,7 @@
    "game_version": "2.06.00",
    "steam_build_id": "26949954",
    "pe_timestamp": "0x6B07E5E9",
-   "bsx_checked": false,
+   "bsx_checked": true,
    "ids": {
     "found": 5025,
     "total": 5176,
@@ -2644,8 +2644,7 @@
         "pa::ServerTransformSyncActorComponent::vftable"
        ]
       }
-     ],
-     "bsx_unchecked": true
+     ]
     },
     "1.0.0.3732": {
      "status": "broken",
@@ -2786,8 +2785,7 @@
         "pa::ServerTransformSyncActorComponent::vftable"
        ]
       }
-     ],
-     "bsx_unchecked": true
+     ]
     },
     "1.0.0.3840": {
      "status": "broken",
@@ -2921,8 +2919,7 @@
         "pa::ServerTransformSyncActorComponent::vftable"
        ]
       }
-     ],
-     "bsx_unchecked": true
+     ]
     },
     "1.0.0.3850": {
      "status": "ok",
@@ -3216,18 +3213,15 @@
     },
     "1.0.0.3663": {
      "status": "ok",
-     "off": [],
-     "bsx_unchecked": true
+     "off": []
     },
     "1.0.0.3732": {
      "status": "ok",
-     "off": [],
-     "bsx_unchecked": true
+     "off": []
     },
     "1.0.0.3840": {
      "status": "ok",
-     "off": [],
-     "bsx_unchecked": true
+     "off": []
     },
     "1.0.0.3850": {
      "status": "ok",

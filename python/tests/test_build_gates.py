@@ -324,12 +324,14 @@ def test_bsx_checked_flag_follows_the_build_file(tmp_path):
     db = sourcedb.load(REPO / "db")
     keep = {"1.0.0.3576", "1.0.0.3732"}
     db.builds = [b for b in db.builds if b.build in keep]
+    unchecked = next(b for b in db.builds if b.build == "1.0.0.3732")
+    assert unchecked.meta.get("bsx_checked")
+    unchecked.meta.pop("bsx_checked", None)
     flags = {}
     for path in sourcedb.compile_all(db, tmp_path):
         f = binfmt.read(path.read_bytes())
         flags[f.build] = f.flags
     assert flags["1.0.0.3576"] & binfmt.FLAG_BSX_CHECKED
-    # 2.05 builds stay unchecked until an in-game session sets bsx_checked.
     assert not flags["1.0.0.3732"] & binfmt.FLAG_BSX_CHECKED
     assert all(flags[b] & binfmt.FLAG_HAS_VALUES for b in keep)
 

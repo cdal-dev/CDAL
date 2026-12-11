@@ -9,6 +9,7 @@
   "exe_size": 327148952,
   "game_version": "2.06.00",
   "game_version_from": "game files",
+  "bsx_checked": "in game, 2026-11-28 and 2026-11-30 (all 12 checked_ids verified offline, bsx-lab api8-live-verify2 PASS with 0 crashes/errors, BSX Overlay, combat_overhaul_kit, Lua API 8, and 2.06 definition tables; bsx/STATUS.md)",
   "values": {
     "1": {
       "value": "0x73F0D50",
