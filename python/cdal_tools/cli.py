@@ -2193,7 +2193,7 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--json", help="also write the report as JSON here")
     q.add_argument("--public", action="store_true",
                    help="also write db/nexus-patch.json: totals and the mods that got worse, by name and Nexus link, "
-                        "without mods whose author opted out; the Discord bot posts it to #author-news once merged")
+                        "without mods whose author opted out; the Discord bot reads its totals for #mod-status once merged")
     q.set_defaults(fn=cmd_nexus_patch_report)
 
     p = sub.add_parser("enroll", help="add a mod to the enrolled mods (db/mods/<key>.json) that the Discord "
