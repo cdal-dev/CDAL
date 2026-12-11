@@ -450,13 +450,33 @@ def test_preflight_fails_before_anything_starts(repo, monkeypatch, extra, monkey
 
 
 def test_an_environment_failure_is_not_retried(repo, monkeypatch):
-    monkeypatch.setattr(ar, "CHECKS", [("tests", ["-c", "import sys; sys.exit('ModuleNotFoundError: No module "
-                                                  "named pytest')"], ".")])
+    # Pre-flight's baseline check runs before any Claude call; simulate an environment failure during batch 1's gate.
+    calls_file = str(repo["tmp"] / "calls.json")
+    script = (f"import pathlib, sys; "
+              f"sys.exit('ModuleNotFoundError: No module named pytest' if pathlib.Path({calls_file!r}).exists() else 0)")
+    monkeypatch.setattr(ar, "CHECKS", [("tests", ["-c", script], ".")])
     assert run(repo, "good", "--batch-size", "2") == ar.EXIT_FAILED
     assert len(calls(repo)) == 1                       # no retry, and no second batch
     log = log_text(repo)
     assert "not retried" in log and "stopped at batch 1: the gate could not run here" in log
     assert (repo["tmp"] / "local" / "CDAL" / "auto-repair-failed-1.0.0.2-batch1.patch").exists()
+
+
+def test_preflight_stops_when_baseline_gate_tests_already_fail(repo, monkeypatch):
+    # Put repair/1.0.0.2 behind origin/main and fail the baseline gate check on the unmodified worktree.
+    sh(repo["work"], "push", "--quiet", "origin", "HEAD:refs/heads/repair/1.0.0.2")
+    (repo["work"] / "README.md").write_text("updated on main\n")
+    sh(repo["work"], "add", "README.md")
+    sh(repo["work"], "commit", "--quiet", "-m", "advance main")
+    sh(repo["work"], "push", "--quiet", "origin", "main")
+    monkeypatch.setattr(ar, "CHECKS", [("tests", ["-c", "import sys; sys.exit('FAILED test_build_gates')"], ".")])
+    assert run(repo, "good") == ar.EXIT_FAILED
+    log = log_text(repo)
+    assert "pre-flight failed, nothing was started" in log
+    assert "merge main into repair/1.0.0.2 first" in log
+    assert "baseline gate tests failed on HEAD" in log and "FAILED test_build_gates" in log
+    assert calls(repo) == [] and "diff-query ready" not in log and "resolving both images" not in log
+    assert "cdal-auto-repair" not in sh(repo["work"], "worktree", "list")
 
 
 def test_gen_output_never_counts_against_the_retry(repo, monkeypatch):
