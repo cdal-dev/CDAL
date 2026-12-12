@@ -189,6 +189,7 @@ local function apply_slot(slot_id, slot_key)
     set_status('status.not_saved', { slot_key = slot_key })
     return
   end
+  if not game.appearance.apply_preset then return set_status('status.read_only') end
   local ok, err = game.appearance.apply_preset(preset)
   if ok then
     set_status('status.applied', {
@@ -223,6 +224,7 @@ local function build_panel()
   panel:button(T('btn.refresh'), function() refresh_appearance_summary() end)
   panel:same_line()
   panel:button(T('btn.reset'), function()
+    if not game.appearance.clear_part_overrides then return set_status('status.read_only') end
     local ok, err = game.appearance.clear_part_overrides()
     if ok then
       set_status('status.cleared')

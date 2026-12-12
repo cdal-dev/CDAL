@@ -1,4 +1,5 @@
 {
+  "status.read_only": "وضع القراءة فقط: وافق على تغييرات السكربت في BSX Overlay",
   "_mod_name": "استوديو المظهر",
   "ui.title": "استوديو المظهر",
   "status.waiting_init": "استوديو المظهر: بانتظار world_ready...",

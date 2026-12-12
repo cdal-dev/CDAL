@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 1ae16d1b -->
+<!-- translated from STUDIO.md @ a9f59b9d -->
 # CDAL Studio: porta o empieza un mod en una sola ventana
 
 > Esta página se tradujo automáticamente. La [versión en inglés](../STUDIO.md) es la referencia; avisa de un error en #porting-help en el Discord de CDAL. Las páginas enlazadas están en inglés, salvo las marcadas en español.
@@ -56,7 +56,7 @@ Studio se abre en **modo básico**. Muestra solo lo que la mayoría de los autor
 2. **Portar** es Mapa sin los detalles: cuántas de las direcciones del juego que usa tu mod están en CDAL, cada dirección que ha **desaparecido del juego** o que **aún no está en CDAL**, con su archivo y su línea, **Buscar y pedir ID** para las que aún no están en CDAL, y **Siguiente: portarlo**.
 3. **Comprobar** muestra solo las líneas que necesitan tu atención; las que pasan se pliegan en una sola línea con **Mostrarlos**. Debajo, **Compilar** y **Ponerlo en el juego** compilan el port y lo copian en `bin64` ([Compilarlo y ponerlo en el juego](#compilarlo-y-ponerlo-en-el-juego)).
 4. **Inscribir** lee las funciones de las llamadas a `require()` de tu código, con el nombre de cualquier `cdal::Feature` (o del plan de Portar antes de portar), muestra el estado en tu build del juego y ofrece **Copiar el código de inscripción y abrir Discord**: el código de una línea va a tu portapapeles para #mod-status. **usa el formulario de GitHub** es la otra vía ([ENROLL.md](ENROLL.md), en español). El ID de usuario de Discord, opcional, está en **Más opciones**; pasa el ratón por encima para ver cómo encontrar el tuyo.
-5. **Editor Lua** (en Herramientas) abre el editor de BSX Lua, Visual Flow y el editor de paquetes de ajustes también en modo básico.
+5. **Editor Lua** (en Herramientas) abre el editor de BSX Lua, Visual Flow y el editor de paquetes de ajustes también en modo básico. Los hooks generados requieren la aprobación de Changes. Si un hook no está disponible, consulta el registro del script. Vuelve a compilar los flujos existentes para incluir esta comprobación.
 6. **Última ejecución** (en Herramientas) inspecciona localmente desde `bin64` la última sesión de CDAL o sesiones archivadas, notas de fallo o bloqueo, funciones desactivadas, ASI duplicados, hooks externos y registros también en modo básico.
 
 El **modo avanzado** muestra todo lo de abajo: los cinco pasos, el explorador de ID, el registro en directo, el Inspector, los recuentos del análisis, las tarjetas de funciones con **Añadir ID**, el plan, el C++ por función, el informe del análisis, **Guardar el plan en la carpeta del mod**, el JSON de inscripción y el estado en cada build del juego. Actívalo con **Modo avanzado** al pie de la barra lateral o en Ajustes; Studio recuerda la elección. Ambos modos analizan igual.

@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Salt okunur mod: BSX Overlay üzerinden betik değişikliklerini onaylayın",
   "_mod_name": "API 7 Vitrini",
   "ui.title": "API 7 Vitrini",
   "ui.header": "BSX Lua API 7 ve UI/4 Vitrini",

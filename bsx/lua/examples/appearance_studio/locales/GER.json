@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Nur-Lesen-Modus: Skriptänderungen im BSX Overlay freigeben",
   "_mod_name": "Aussehen-Studio",
   "ui.title": "Aussehen-Studio",
   "status.waiting_init": "Aussehen-Studio: Warte auf world_ready...",

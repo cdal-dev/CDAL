@@ -97,6 +97,8 @@ if(CDAL_BUILD_TESTS)
     add_test(NAME bsx_lua_run_mock_world_controller COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/world_controller" --mock-world --fast --seconds 1)
     set_tests_properties(bsx_lua_run_mock_world_controller PROPERTIES TIMEOUT 20
         PASS_REGULAR_EXPRESSION "world_controller \\(World Controller\\): on")
+    add_test(NAME bsx_lua_panel_examples COMMAND "${lj_build}/src/luajit.exe"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/panel_examples.lua" "${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME bsx_lua_run_mock_hud_overlay COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/hud_overlay" --mock-world --fast --seconds 1)
     set_tests_properties(bsx_lua_run_mock_hud_overlay PROPERTIES TIMEOUT 20
         PASS_REGULAR_EXPRESSION "hud_overlay \\(HUD Overlay\\): on")

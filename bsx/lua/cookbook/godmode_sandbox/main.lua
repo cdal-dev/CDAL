@@ -87,14 +87,25 @@ local function toast_msg(msg, level)
     end
 end
 
-local function safe_call(fn, ...)
-    if type(fn) ~= "function" then return false end
-    local ok, res = pcall(fn, ...)
-    return ok and res ~= false
+-- cfg stores preferences. A declined setter must not make those look active.
+local failures = {}
+local function safe_call(fn, value)
+    if type(fn) ~= "function" then return false, T("status.read_only") end
+    local ok, res, reason = pcall(fn, value)
+    if not ok then return false, tostring(res) end
+    if not res then return false, reason or T("status.read_only") end
+    return true
 end
 
 local function update_status(override_key)
     if not status_lbl then return end
+    local _, failure = next(failures)
+    if not world_ready or failure then
+        last_status_key = nil
+        local msg = world_ready and failure or T("status.waiting_world")
+        panel:set_text(status_lbl, clamp_text(msg))
+        return
+    end
     if override_key and override_key ~= "" then
         last_status_key = override_key
         panel:set_text(status_lbl, clamp_text(T(override_key)))
@@ -119,14 +130,19 @@ local function update_status(override_key)
 end
 
 local function apply_setting(tbl_name, fn_name, val, skip_if_vanilla, is_vanilla)
-    if skip_if_vanilla and is_vanilla then return end
+    if skip_if_vanilla and is_vanilla then return true end
+    if not world_ready then return false, T("status.waiting_world") end
     local tbl = game and game[tbl_name]
     local fn = tbl and tbl[fn_name]
-    if fn then safe_call(fn, val) end
+    local ok, reason = safe_call(fn, val)
+    failures[fn_name] = reason
+    if not skip_if_vanilla then update_status() end
+    return ok, reason
 end
 
 local function apply_non_default()
     if not world_ready then return end
+    failures = {}
     apply_setting("gameplay", "set_damage_taken", 0.0, true, not cfg.god_mode)
     apply_setting("gameplay", "set_stamina_cost_scale", 0.0, true, not cfg.infinite_stamina)
     apply_setting("gameplay", "set_mp_cost_scale", 0.0, true, not cfg.infinite_mp)
@@ -149,28 +165,24 @@ local function apply_non_default()
 end
 
 local function restore_vanilla()
-    if game.gameplay then
-        safe_call(game.gameplay.set_damage_taken, 1.0)
-        safe_call(game.gameplay.set_stamina_cost_scale, 1.0)
-        safe_call(game.gameplay.set_mp_cost_scale, 1.0)
-        safe_call(game.gameplay.set_no_fall_damage, false)
-        safe_call(game.gameplay.set_durability_wear, 1.0)
-        safe_call(game.gameplay.set_ammo_saving, false)
-        safe_call(game.gameplay.set_infinite_items, 0)
-        safe_call(game.gameplay.set_no_timewrap_cooldown, false)
-        safe_call(game.gameplay.set_flight_freedom, false)
-        safe_call(game.gameplay.set_stealth, false)
-        safe_call(game.gameplay.set_no_wanted, false)
-        safe_call(game.gameplay.set_craft_cost_scale, 1.0)
-        safe_call(game.gameplay.set_shop_price_scale, 1.0)
-        safe_call(game.gameplay.set_skill_xp_multiplier, 1.0)
-    end
-    if game.movement then
-        safe_call(game.movement.set_free_fly, false)
-        safe_call(game.movement.set_fly_speed, 25.0)
-        safe_call(game.movement.set_speed, 1.0)
-        safe_call(game.movement.set_jump_scale, 1.0)
-    end
+    apply_setting("gameplay", "set_damage_taken", 1.0, true, false)
+    apply_setting("gameplay", "set_stamina_cost_scale", 1.0, true, false)
+    apply_setting("gameplay", "set_mp_cost_scale", 1.0, true, false)
+    apply_setting("gameplay", "set_no_fall_damage", false, true, false)
+    apply_setting("gameplay", "set_durability_wear", 1.0, true, false)
+    apply_setting("gameplay", "set_ammo_saving", false, true, false)
+    apply_setting("gameplay", "set_infinite_items", 0, true, false)
+    apply_setting("gameplay", "set_no_timewrap_cooldown", false, true, false)
+    apply_setting("gameplay", "set_flight_freedom", false, true, false)
+    apply_setting("gameplay", "set_stealth", false, true, false)
+    apply_setting("gameplay", "set_no_wanted", false, true, false)
+    apply_setting("gameplay", "set_craft_cost_scale", 1.0, true, false)
+    apply_setting("gameplay", "set_shop_price_scale", 1.0, true, false)
+    apply_setting("gameplay", "set_skill_xp_multiplier", 1.0, true, false)
+    apply_setting("movement", "set_free_fly", false, true, false)
+    apply_setting("movement", "set_fly_speed", 25.0, true, false)
+    apply_setting("movement", "set_speed", 1.0, true, false)
+    apply_setting("movement", "set_jump_scale", 1.0, true, false)
 end
 
 local function sync_ui()
@@ -196,18 +208,31 @@ local function sync_ui()
     syncing_ui = false
 end
 
-local function toggle_free_fly()
-    cfg.free_fly = not cfg.free_fly
-    if cfg.free_fly and not cfg.no_fall_damage then
-        cfg.no_fall_damage = true
-        set_cfg("NoFallDamage", true, false)
-        apply_setting("gameplay", "set_no_fall_damage", true, false, false)
+local function set_free_fly(enabled)
+    local ok, reason = apply_setting("movement", "set_free_fly", enabled, false, false)
+    if not ok then
+        sync_ui()
+        toast_msg(reason, "warn")
+        return
     end
-    set_cfg("FreeFly", cfg.free_fly, true)
-    apply_setting("movement", "set_free_fly", cfg.free_fly, false, false)
+    cfg.free_fly = enabled
+    if enabled and not cfg.no_fall_damage then
+        local protected, why = apply_setting("gameplay", "set_no_fall_damage", true, false, false)
+        if protected then
+            cfg.no_fall_damage = true
+            set_cfg("NoFallDamage", true, false)
+        else
+            toast_msg(why, "warn")
+        end
+    end
+    set_cfg("FreeFly", enabled, true)
     sync_ui()
     update_status()
-    toast_msg(cfg.free_fly and T("toast.free_fly_on") or T("toast.free_fly_off"), cfg.free_fly and "ok" or "info")
+    toast_msg(enabled and T("toast.free_fly_on") or T("toast.free_fly_off"), enabled and "ok" or "info")
+end
+
+local function toggle_free_fly()
+    set_free_fly(not cfg.free_fly)
 end
 
 local function rebind_fly_hotkey(new_key, persist)
@@ -252,72 +277,55 @@ local function build_ui()
         cfg.god_mode = (v == true)
         set_cfg("GodMode", cfg.god_mode, true)
         apply_setting("gameplay", "set_damage_taken", cfg.god_mode and 0.0 or 1.0, false, false)
-        update_status()
     end)
     w.infinite_stamina = panel:checkbox(T("cb.inf_stamina"), cfg.infinite_stamina, function(v)
         if syncing_ui then return end
         cfg.infinite_stamina = (v == true)
         set_cfg("InfiniteStamina", cfg.infinite_stamina, true)
         apply_setting("gameplay", "set_stamina_cost_scale", cfg.infinite_stamina and 0.0 or 1.0, false, false)
-        update_status()
     end)
     w.infinite_mp = panel:checkbox(T("cb.inf_mp"), cfg.infinite_mp, function(v)
         if syncing_ui then return end
         cfg.infinite_mp = (v == true)
         set_cfg("InfiniteMP", cfg.infinite_mp, true)
         apply_setting("gameplay", "set_mp_cost_scale", cfg.infinite_mp and 0.0 or 1.0, false, false)
-        update_status()
     end)
     w.no_fall_damage = panel:checkbox(T("cb.no_fall"), cfg.no_fall_damage, function(v)
         if syncing_ui then return end
         cfg.no_fall_damage = (v == true)
         set_cfg("NoFallDamage", cfg.no_fall_damage, true)
         apply_setting("gameplay", "set_no_fall_damage", cfg.no_fall_damage, false, false)
-        update_status()
     end)
     w.unbreakable_gear = panel:checkbox(T("cb.unbreakable"), cfg.unbreakable_gear, function(v)
         if syncing_ui then return end
         cfg.unbreakable_gear = (v == true)
         set_cfg("UnbreakableGear", cfg.unbreakable_gear, true)
         apply_setting("gameplay", "set_durability_wear", cfg.unbreakable_gear and 0.0 or 1.0, false, false)
-        update_status()
     end)
     w.infinite_ammo = panel:checkbox(T("cb.inf_ammo"), cfg.infinite_ammo, function(v)
         if syncing_ui then return end
         cfg.infinite_ammo = (v == true)
         set_cfg("InfiniteAmmo", cfg.infinite_ammo, true)
         apply_setting("gameplay", "set_ammo_saving", cfg.infinite_ammo, false, false)
-        update_status()
     end)
     w.infinite_items = panel:combo(T("combo.inf_items"), T.list(INF_ITEMS_KEYS), cfg.infinite_items + 1, function(idx)
         if syncing_ui then return end
         cfg.infinite_items = math.max(0, math.min(2, math.floor(idx - 1)))
         set_cfg("InfiniteItems", cfg.infinite_items, true)
         apply_setting("gameplay", "set_infinite_items", cfg.infinite_items, false, false)
-        update_status()
     end)
     w.no_timewrap_cd = panel:checkbox(T("cb.no_timewrap_cd"), cfg.no_timewrap_cd, function(v)
         if syncing_ui then return end
         cfg.no_timewrap_cd = (v == true)
         set_cfg("NoTimeWrapCooldown", cfg.no_timewrap_cd, true)
         apply_setting("gameplay", "set_no_timewrap_cooldown", cfg.no_timewrap_cd, false, false)
-        update_status()
     end)
 
     panel:separator()
     panel:text(T("sec.movement"))
     w.free_fly = panel:checkbox(T("cb.free_fly"), cfg.free_fly, function(v)
         if syncing_ui then return end
-        cfg.free_fly = (v == true)
-        if cfg.free_fly and not cfg.no_fall_damage then
-            cfg.no_fall_damage = true
-            set_cfg("NoFallDamage", true, false)
-            apply_setting("gameplay", "set_no_fall_damage", true, false, false)
-            sync_ui()
-        end
-        set_cfg("FreeFly", cfg.free_fly, true)
-        apply_setting("movement", "set_free_fly", cfg.free_fly, false, false)
-        update_status()
+        set_free_fly(v == true)
     end)
     w.fly_hotkey = panel:hotkey(T("hk.free_fly"), cfg.fly_hotkey, function(new_key)
         rebind_fly_hotkey(new_key, true)
@@ -345,7 +353,6 @@ local function build_ui()
         cfg.flight_freedom = (v == true)
         set_cfg("FlightFreedom", cfg.flight_freedom, true)
         apply_setting("gameplay", "set_flight_freedom", cfg.flight_freedom, false, false)
-        update_status()
     end)
 
     panel:separator()
@@ -355,14 +362,12 @@ local function build_ui()
         cfg.stealth = (v == true)
         set_cfg("Stealth", cfg.stealth, true)
         apply_setting("gameplay", "set_stealth", cfg.stealth, false, false)
-        update_status()
     end)
     w.no_wanted = panel:checkbox(T("cb.no_wanted"), cfg.no_wanted, function(v)
         if syncing_ui then return end
         cfg.no_wanted = (v == true)
         set_cfg("NoWanted", cfg.no_wanted, true)
         apply_setting("gameplay", "set_no_wanted", cfg.no_wanted, false, false)
-        update_status()
     end)
     w.craft_cost_scale = panel:slider(T("slider.craft_cost"), 0.0, 1.0, cfg.craft_cost_scale, function(v)
         if syncing_ui then return end
@@ -425,8 +430,14 @@ local function build_ui()
 
         sync_ui()
         restore_vanilla()
-        update_status("status.reset")
-        toast_msg(T("toast.reset"), "info")
+        local _, failure = next(failures)
+        if world_ready and not failure then
+            update_status("status.reset")
+            toast_msg(T("toast.reset"), "info")
+        else
+            update_status()
+            toast_msg(failure or T("status.waiting_world"), "warn")
+        end
     end)
 end
 
@@ -440,6 +451,17 @@ lang_handle = bsx.on("language_changed", function()
 end)
 
 bsx.every(350, flush_settings)
+
+local function leave_world()
+    world_ready = false
+    update_status()
+end
+bsx.on("title_screen", leave_world)
+bsx.on("load_request", leave_world)
+bsx.on("save_load", function(e)
+    -- A late subscription replays the save without a matching world_ready.
+    if not (e and e.replayed) then leave_world() end
+end)
 
 bsx.on("world_ready", function()
     world_ready = true

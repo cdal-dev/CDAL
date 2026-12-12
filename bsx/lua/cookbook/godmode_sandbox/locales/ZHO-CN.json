@@ -1,4 +1,5 @@
 {
+  "status.read_only": "只读模式: 请在 BSX Overlay 中批准脚本更改",
   "_mod_name": "上帝模式与沙盒",
   "panel.title": "上帝模式与沙盒",
   "combo.inf_off": "关闭 (原版)",

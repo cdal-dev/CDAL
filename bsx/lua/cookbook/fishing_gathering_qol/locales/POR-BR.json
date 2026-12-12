@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Modo somente leitura: aprove as alterações do script no BSX Overlay",
   "_mod_name": "QoL de profissões e coleta",
   "panel.title": "QoL de profissões e montarias",
   "status.initial": "Pescas na sessão: 0",

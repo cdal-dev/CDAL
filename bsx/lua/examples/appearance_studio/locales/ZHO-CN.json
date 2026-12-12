@@ -1,4 +1,5 @@
 {
+  "status.read_only": "只读模式: 请在 BSX Overlay 中批准脚本更改",
   "_mod_name": "外观工坊",
   "ui.title": "外观工坊",
   "status.waiting_init": "外观工坊: 正在等待 world_ready...",

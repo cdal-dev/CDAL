@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Modo somente leitura: aprove as alterações do script no BSX Overlay",
   "_mod_name": "Vitrine API 7",
   "ui.title": "Vitrine API 7",
   "ui.header": "Vitrine BSX Lua API 7 e UI/4",

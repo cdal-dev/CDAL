@@ -1,4 +1,5 @@
 {
+  "status.read_only": "只读模式: 请在 BSX Overlay 中批准脚本更改",
   "_mod_name": "自适应 HUD 工坊",
   "ui.title": "自适应 HUD 工坊",
   "status.ready_hint": "自适应 HUD 已就绪 (F10)",

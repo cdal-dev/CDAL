@@ -1,4 +1,5 @@
 {
+  "status.read_only": "읽기 전용 모드: BSX Overlay에서 스크립트 변경을 승인하세요",
   "_mod_name": "갓 모드 및 샌드박스",
   "panel.title": "갓 모드 및 샌드박스",
   "combo.inf_off": "끄기 (기본)",

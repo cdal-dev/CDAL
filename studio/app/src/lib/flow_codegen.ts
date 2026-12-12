@@ -389,7 +389,7 @@ function renderActionLines(
         `priority = ${Math.round(finiteNum(a.priority, 0))}`,
       ];
       if (a.channel === "on_damage" && a.target) opts.unshift(`target = ${luaQuote(a.target)}`);
-      const call = `game.hooks.add(${luaQuote(a.channel)}, { ${opts.join(", ")} })`;
+      const call = `add_hook(${luaQuote(a.channel)}, { ${opts.join(", ")} })`;
       if (hookHandlesVar) {
         return [`${indent}local _h = ${call}`, `${indent}if _h then ${hookHandlesVar}[#${hookHandlesVar} + 1] = _h end`];
       }
@@ -955,6 +955,7 @@ export function compileFlow(doc: FlowDocument): CompiledFlowResult {
   }
 
   const activeRules = doc.rules.filter((r) => r.enabled);
+  const usesHooks = activeRules.some((r) => r.trigger.kind === "on_hook" || r.actions.some((a) => a.kind === "add_hook"));
   const usesVfx = activeRules.some((r) => r.actions.some(actionUsesVfx));
   const usesAutoEat = activeRules.some((r) => r.actions.some((a) => a.kind === "auto_eat_check"));
   const usesGodmode = activeRules.some((r) => r.actions.some((a) => a.kind === "toggle_godmode"));
@@ -1009,6 +1010,20 @@ export function compileFlow(doc: FlowDocument): CompiledFlowResult {
   }
   lines.push("}");
   lines.push("local active_hooks = {}");
+  if (usesHooks) {
+    lines.push("local _hook_warning = nil");
+    lines.push("local function add_hook(channel, opts)");
+    lines.push("  local handle, reason");
+    lines.push("  if game.hooks and game.hooks.add then");
+    lines.push("    handle, reason = game.hooks.add(channel, opts)");
+    lines.push("  else");
+    lines.push("    reason = 'Approve Changes in BSX Overlay to enable hooks'");
+    lines.push("  end");
+    lines.push("  if reason and reason ~= _hook_warning then bsx.log(reason) end");
+    lines.push("  _hook_warning = reason");
+    lines.push("  return handle");
+    lines.push("end");
+  }
   if (usesVfx) {
     lines.push("local _vfx_handles = {}");
     lines.push("local _last_vfx = nil");
@@ -1466,10 +1481,15 @@ export function compileFlow(doc: FlowDocument): CompiledFlowResult {
         const hv = `_managed_hook_${idx + 1}`;
         lines.push(`    local want_${idx + 1} = ${hr.condFnName}()`);
         lines.push(`    if want_${idx + 1} and not ${hv} then`);
-        lines.push(`      ${hv} = game.hooks.add(${luaQuote(hr.channel)}, ${hr.optsExpr})`);
+        lines.push(`      ${hv} = add_hook(${luaQuote(hr.channel)}, ${hr.optsExpr})`);
         lines.push(`    elseif (not want_${idx + 1}) and ${hv} then`);
-        lines.push(`      ${hv}:remove()`);
-        lines.push(`      ${hv} = nil`);
+        lines.push(`      local removed, reason = ${hv}:remove()`);
+        lines.push(`      if removed or not reason then`);
+        lines.push(`        ${hv} = nil`);
+        lines.push(`      elseif reason ~= _hook_warning then`);
+        lines.push(`        bsx.log(reason)`);
+        lines.push(`      end`);
+        lines.push(`      _hook_warning = reason`);
         lines.push(`    end`);
       });
       lines.push("  end");

@@ -47,7 +47,10 @@ try {
   assert.deepEqual(c1.uses, ["player", "snapshots", "ui", "server_commands"]);
   assert.equal(c1.warnings.length, 0);
   assert.ok(c1.lua.includes("bsx.ui.panel('Smart Town Sprint')"));
-  assert.ok(c1.lua.includes("game.hooks.add('on_move_speed'"));
+  assert.ok(c1.lua.includes("if game.hooks and game.hooks.add then"));
+  assert.ok(c1.lua.includes("_managed_hook_1 = add_hook('on_move_speed'"));
+  assert.ok(c1.lua.includes("local removed, reason = _managed_hook_1:remove()"));
+  assert.ok(c1.lua.includes("if removed or not reason then\n        _managed_hook_1 = nil"));
 
   // 2. Notification/read-only flow does NOT demand changes=true or server_commands.
   const toastOnly = {

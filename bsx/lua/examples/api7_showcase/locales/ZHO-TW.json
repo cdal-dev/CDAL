@@ -1,4 +1,5 @@
 {
+  "status.read_only": "唯讀模式: 請在 BSX Overlay 中核准腳本變更",
   "_mod_name": "API 7 展示",
   "ui.title": "API 7 展示",
   "ui.header": "BSX Lua API 7 與 UI/4 展示",

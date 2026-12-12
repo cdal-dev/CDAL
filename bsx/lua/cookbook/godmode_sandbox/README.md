@@ -7,3 +7,5 @@ Simple, overlap-free trainer panel for BSX Lua API 8 (`changes: true`, `[Lua] Se
 - **Stealth, Crime & Economy:** Stealth, No Bounty/Wanted, Craft Cost Scale (`0..1`), Shop Price Scale (`0..2`), Skill XP Multiplier (`0.5..20`), and 1-click **Reset All to Vanilla**.
 
 Turning off toggles or clicking **Reset All to Vanilla** (or pausing/unloading in BSX Overlay) cleanly restores vanilla values.
+
+After you reload the script in a running world, the panel stays available. Loading another save pauses changes until that world is ready.

@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Modo solo lectura: aprueba cambios del script en BSX Overlay",
   "_mod_name": "Explorador del mundo (API 6)",
   "ui.title": "Explorador del mundo (API 6)",
   "tbl.items": "Ítems",

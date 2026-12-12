@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Read-only mode: approve script changes in BSX Overlay",
   "_mod_name": "Cozy Life-Skill QoL",
   "panel.title": "Life-Skill & Mount QoL",
   "status.initial": "Session fishing catches: 0",

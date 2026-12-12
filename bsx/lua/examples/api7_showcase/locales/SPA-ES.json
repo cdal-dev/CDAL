@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Modo solo lectura: aprueba los cambios del script en BSX Overlay",
   "_mod_name": "Muestra API 7",
   "ui.title": "Muestra API 7",
   "ui.header": "Muestra BSX Lua API 7 y UI/4",

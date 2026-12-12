@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Salt okunur mod: BSX Overlay üzerinden betik değişikliklerini onaylayın",
   "_mod_name": "Uyarlanabilir HUD Stüdyosu",
   "ui.title": "Uyarlanabilir HUD Stüdyosu",
   "status.ready_hint": "Uyarlanabilir HUD hazır (F10)",

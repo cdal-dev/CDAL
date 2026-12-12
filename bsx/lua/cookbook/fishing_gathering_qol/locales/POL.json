@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Tryb tylko do odczytu: zatwierdź zmiany skryptu w BSX Overlay",
   "_mod_name": "Udogodnienia profesji życiowych",
   "panel.title": "QoL profesji i wierzchowców",
   "status.initial": "Złowione ryby w sesji: 0",

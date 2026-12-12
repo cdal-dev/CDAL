@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Modalità sola lettura: approva le modifiche dello script in BSX Overlay",
   "_mod_name": "QoL professioni rilassante",
   "panel.title": "QoL professioni e cavalcature",
   "status.initial": "Pesche sessione: 0",

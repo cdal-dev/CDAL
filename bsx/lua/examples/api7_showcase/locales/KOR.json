@@ -1,4 +1,5 @@
 {
+  "status.read_only": "읽기 전용 모드: BSX Overlay에서 스크립트 변경을 승인하세요",
   "_mod_name": "API 7 쇼케이스",
   "ui.title": "API 7 쇼케이스",
   "ui.header": "BSX Lua API 7 및 UI/4 쇼케이스",

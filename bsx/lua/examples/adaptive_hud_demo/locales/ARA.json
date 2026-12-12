@@ -1,4 +1,5 @@
 {
+  "status.read_only": "وضع القراءة فقط: وافق على تغييرات السكربت في BSX Overlay",
   "_mod_name": "استوديو HUD التكيفي",
   "ui.title": "استوديو HUD التكيفي",
   "status.ready_hint": "HUD التكيفي جاهز (F10)",

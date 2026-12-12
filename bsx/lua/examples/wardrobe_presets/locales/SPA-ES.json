@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Modo solo lectura: aprueba los cambios del script en BSX Overlay",
   "_mod_name": "Preajustes de vestuario",
   "ui.title": "Preajustes de vestuario",
   "slot.1": "Ranura 1 (Ciudad)",

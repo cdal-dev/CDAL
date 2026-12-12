@@ -1,4 +1,5 @@
 {
+  "status.read_only": "読取専用モード: BSX Overlayでスクリプト変更を承認してください",
   "_mod_name": "衣装プリセット",
   "ui.title": "衣装プリセット",
   "slot.1": "枠 1 (街)",

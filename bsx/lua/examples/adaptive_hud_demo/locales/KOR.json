@@ -1,4 +1,5 @@
 {
+  "status.read_only": "읽기 전용 모드: BSX Overlay에서 스크립트 변경을 승인하세요",
   "_mod_name": "적응형 HUD 스튜디오",
   "ui.title": "적응형 HUD 스튜디오",
   "status.ready_hint": "적응형 HUD 준비됨 (F10)",

@@ -242,15 +242,15 @@ end
 
 local function format_hooks_text()
   local status_parts = {}
-  if state.cool_hook_on then
-    if cool_handle then
+  if state.cool_hook_on or state.cool_err then
+    if cool_handle and not state.cool_err then
       status_parts[#status_parts + 1] = T('hooks.cool_val', { mult = string.format('%.2f', state.cool_mult) })
     else
       status_parts[#status_parts + 1] = T('hooks.cool_err', { err = tostring(state.cool_err) })
     end
   end
-  if state.loot_hook_on then
-    if loot_handle then
+  if state.loot_hook_on or state.loot_err then
+    if loot_handle and not state.loot_err then
       status_parts[#status_parts + 1] = T('hooks.loot_val', { mult = string.format('%.2f', state.loot_mult) })
     else
       status_parts[#status_parts + 1] = T('hooks.loot_err', { err = tostring(state.loot_err) })
@@ -259,26 +259,36 @@ local function format_hooks_text()
   return clamp_text(#status_parts > 0 and table.concat(status_parts, ', ') or T('hooks.idle'), 118)
 end
 
-local function sync_hooks()
-  if cool_handle then
-    cool_handle:remove()
-    cool_handle = nil
+local function sync_hook(handle, enabled, channel, mult)
+  if not enabled then
+    if handle then
+      local removed, err = handle:remove()
+      if not removed and err then return handle, err end
+    end
+    return nil
   end
-  if loot_handle then
-    loot_handle:remove()
-    loot_handle = nil
+  if handle then
+    local _, err = handle:set({ mult = mult })
+    return handle, err
   end
-  state.cool_err = nil
-  state.loot_err = nil
-  if state.cool_hook_on then
-    local h, err = game.hooks.add('on_item_cooldown', { mult = state.cool_mult })
-    cool_handle = h
-    state.cool_err = err
+  if not (game.hooks and game.hooks.add) then return nil, T('status.read_only') end
+  return game.hooks.add(channel, { mult = mult })
+end
+
+local retry_pending = false
+local function sync_hooks(retry)
+  if not retry or not state.cool_hook_on then
+    cool_handle, state.cool_err = sync_hook(cool_handle, state.cool_hook_on, 'on_item_cooldown', state.cool_mult)
   end
-  if state.loot_hook_on then
-    local h, err = game.hooks.add('on_loot_drop', { mult = state.loot_mult })
-    loot_handle = h
-    state.loot_err = err
+  if not retry or not state.loot_hook_on then
+    loot_handle, state.loot_err = sync_hook(loot_handle, state.loot_hook_on, 'on_loot_drop', state.loot_mult)
+  end
+  if not retry_pending and ((cool_handle and not state.cool_hook_on) or (loot_handle and not state.loot_hook_on)) then
+    retry_pending = true
+    bsx.after(1000, function()
+      retry_pending = false
+      sync_hooks(true)
+    end)
   end
   if panel and hooks_lbl then
     panel:set_text(hooks_lbl, format_hooks_text())

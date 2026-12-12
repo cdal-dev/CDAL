@@ -7,12 +7,38 @@ local world_ready = false
 local logged_ready = false
 local last_draw_ok = true
 
+local toggle_handle, toggle_key
+local function toggle()
+    local next_v = not mcm.get("Enabled")
+    mcm.set("Enabled", next_v)
+    bsx.ui.toast(T(next_v and "toast.enabled" or "toast.disabled"), { level = next_v and "ok" or "info" })
+end
+
+local function bind_toggle(key)
+    key = key or ""
+    if key == toggle_key then return end
+    local next_handle
+    if key ~= "" and key ~= "none" then
+        local ok, handle, reason = pcall(bsx.hotkey, key, toggle)
+        if not ok or not handle then
+            bsx.log("hud_overlay: " .. tostring(reason or handle))
+            -- set() calls on_change again. The equality check above ends the rollback.
+            toggle_key = toggle_key or ""
+            mcm.set("ToggleKey", toggle_key)
+            return
+        end
+        next_handle = handle
+    end
+    if toggle_handle then toggle_handle:off() end
+    toggle_handle, toggle_key = next_handle, key
+end
+
 local function build_menu()
     mcm = bsx.ui.mcm(function()
         return { title = T("ui.title"), section = "Overlay" }, {
             { type = "section", label = T("sec.master"), open = true },
             { type = "checkbox", key = "Enabled", label = T("opt.enabled"), default = true },
-            { type = "hotkey", key = "ToggleKey", label = T("opt.toggle_key"), default = "F9", on_change = function() end },
+            { type = "hotkey", key = "ToggleKey", label = T("opt.toggle_key"), default = "F9", on_change = bind_toggle },
             { type = "section", label = T("sec.layers"), open = true },
             { type = "checkbox", key = "ShowReticle", label = T("opt.reticle"), default = true },
             { type = "checkbox", key = "ShowMarkers", label = T("opt.markers"), default = true },
@@ -58,23 +84,10 @@ local function render_overlay()
 
     if mcm.get("ShowReticle") then
         local rad = math.max(4, math.min(40, math.floor(tonumber(mcm.get("ReticleRadius")) or 10)))
-        local cx, cy = 960, 540
-        local cam = game.camera.pose()
-        local pos = game.position()
-        if cam and cam.valid then
-            local proj = game.camera.world_to_screen(
-                cam.x + cam.fwd_x * 20,
-                cam.y + cam.fwd_y * 20,
-                cam.z + cam.fwd_z * 20)
-            if proj and proj.visible then
-                cx, cy = proj.x, proj.y
-            end
-        elseif pos then
-            local proj = game.camera.world_to_screen(pos.x, pos.y + 1.5, pos.z)
-            if proj and proj.visible then
-                cx, cy = proj.x, proj.y
-            end
-        end
+        local view = bsx.ui.mouse()
+        local vw, vh = view and view.viewport_w, view and view.viewport_h
+        local cx = (vw and vw > 0) and vw * 0.5 or 960
+        local cy = (vh and vh > 0) and vh * 0.5 or 540
         bsx.draw.circle(cx, cy, rad, color, false, 1.5)
         bsx.draw.line(cx - rad - 4, cy, cx - 3, cy, color, 1.5)
         bsx.draw.line(cx + 3, cy, cx + rad + 4, cy, color, 1.5)
@@ -83,7 +96,7 @@ local function render_overlay()
     if mcm.get("ShowMarkers") then
         local limit = math.max(1, math.min(24, math.floor(tonumber(mcm.get("MaxActors")) or 6)))
         local actors = game.actors()
-        local me = game.position()
+        local me = game.player_position()
         if type(actors) == "table" then
             local drawn = 0
             for i = 1, #actors do
@@ -127,11 +140,7 @@ bsx.on("language_changed", function()
     pcall(render_overlay)
 end)
 
-bsx.hotkey(mcm.get("ToggleKey") or "F9", function()
-    local next_v = not mcm.get("Enabled")
-    mcm.set("Enabled", next_v)
-    bsx.ui.toast(T(next_v and "toast.enabled" or "toast.disabled"), { level = next_v and "ok" or "info" })
-end)
+bind_toggle(mcm.get("ToggleKey") or "F9")
 
 bsx.on("world_ready", function()
     world_ready = true

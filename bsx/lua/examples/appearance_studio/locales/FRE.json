@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Mode lecture seule : approuvez les changements dans BSX Overlay",
   "_mod_name": "Studio d'apparence",
   "ui.title": "Studio d'apparence",
   "status.waiting_init": "Studio d'apparence : attente de world_ready...",

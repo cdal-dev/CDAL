@@ -1,4 +1,5 @@
 {
+  "status.read_only": "読取専用モード: BSX Overlayでスクリプト変更を承認してください",
   "_mod_name": "外見スタジオ",
   "ui.title": "外見スタジオ",
   "status.waiting_init": "外見スタジオ: world_ready を待機中...",

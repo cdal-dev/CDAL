@@ -1,5 +1,4 @@
--- Diagnostic only: the four scope-dependent reads still refuse. No raw memory
--- fallback, guessed coordinates, alive flag, or stored-current HP substitute.
+-- Report availability and timing only. Never log borrowed actor tokens or gameplay values.
 local frame, generation, busy, next_run = 0, 0, false, 0
 local function log(message) bsx.log("where_am_i: " .. message) end
 local function player_read(fn)
@@ -11,7 +10,7 @@ local steps = {
     {"position", function() return player_read(game.position) end},
     {"nearest_five", function()
         -- The bound is a candidate limit, not proof that registry order is distance
-        -- order. Without an owned actor snapshot, report the refusal only.
+        -- order. Report only whether the snapshot was available.
         return game.actors(256)
     end},
     {"hp", function()
@@ -30,7 +29,7 @@ local function step(index, token)
         local elapsed = (os.clock() - before) * 1000
         local status = not ok and ("error: " .. tostring(value)) or
             value == nil and ("unavailable: " .. tostring(reason)) or
-            "unexpected result; diagnostic needs review"
+            "available"
         log(string.format("%s elapsed_ms=%.3f frame=%d %s", steps[index][1], elapsed, frame, status))
         if index < #steps then step(index + 1, token) else busy = false end
     end)

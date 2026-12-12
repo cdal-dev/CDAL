@@ -5,6 +5,18 @@ local cfg = {
   ['enabled'] = bsx.config.bool('MCM', 'enabled', true),
 }
 local active_hooks = {}
+local _hook_warning = nil
+local function add_hook(channel, opts)
+  local handle, reason
+  if game.hooks and game.hooks.add then
+    handle, reason = game.hooks.add(channel, opts)
+  else
+    reason = 'Approve Changes in BSX Overlay to enable hooks'
+  end
+  if reason and reason ~= _hook_warning then bsx.log(reason) end
+  _hook_warning = reason
+  return handle
+end
 
 local panel = bsx.ui.panel('{{NAME}}')
 if panel then
@@ -33,10 +45,15 @@ bsx.on('frame', function()
     _last_hook_poll = now
     local want_1 = check_rule_1_welcome_speed_boost_in_town()
     if want_1 and not _managed_hook_1 then
-      _managed_hook_1 = game.hooks.add('on_move_speed', { mult = 1.350, add = 0.000, priority = 0 })
+      _managed_hook_1 = add_hook('on_move_speed', { mult = 1.350, add = 0.000, priority = 0 })
     elseif (not want_1) and _managed_hook_1 then
-      _managed_hook_1:remove()
-      _managed_hook_1 = nil
+      local removed, reason = _managed_hook_1:remove()
+      if removed or not reason then
+        _managed_hook_1 = nil
+      elseif reason ~= _hook_warning then
+        bsx.log(reason)
+      end
+      _hook_warning = reason
     end
   end
 end)

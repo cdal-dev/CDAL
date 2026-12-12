@@ -1,4 +1,5 @@
 {
+  "status.read_only": "只读模式: 请在 BSX Overlay 中批准脚本更改",
   "_mod_name": "惬意生活技能优化",
   "panel.title": "生活技能与坐骑优化",
   "status.initial": "本次会话钓鱼收获: 0",

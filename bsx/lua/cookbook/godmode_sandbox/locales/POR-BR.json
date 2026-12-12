@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Modo somente leitura: aprove as alterações do script no BSX Overlay",
   "_mod_name": "Modo Deus e Sandbox",
   "panel.title": "Modo Deus e Sandbox",
   "combo.inf_off": "Desativado (Original)",

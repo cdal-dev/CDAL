@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Modalità sola lettura: approva le modifiche dello script in BSX Overlay",
   "_mod_name": "Esploratore del Mondo (API 6)",
   "ui.title": "Esploratore del Mondo (API 6)",
   "tbl.items": "Oggetti",

@@ -1,4 +1,5 @@
 {
+  "status.read_only": "وضع القراءة فقط: وافق على تغييرات السكربت في BSX Overlay",
   "_mod_name": "مستكشف العالم (API 6)",
   "ui.title": "مستكشف العالم (API 6)",
   "tbl.items": "العناصر",

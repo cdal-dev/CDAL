@@ -1,4 +1,5 @@
 {
+  "status.read_only": "読取専用モード: BSX Overlayでスクリプト変更を承認してください",
   "_mod_name": "ゴッドモード＆サンドボックス",
   "panel.title": "ゴッドモード＆サンドボックス",
   "combo.inf_off": "OFF (バニラ)",

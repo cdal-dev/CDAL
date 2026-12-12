@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Nur-Lesen-Modus: Skriptänderungen im BSX Overlay freigeben",
   "_mod_name": "Adaptives HUD-Studio",
   "ui.title": "Adaptives HUD-Studio",
   "status.ready_hint": "Adaptives HUD bereit (F10)",

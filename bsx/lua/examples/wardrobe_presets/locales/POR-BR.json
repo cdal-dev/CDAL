@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Modo somente leitura: aprove as alterações do script no BSX Overlay",
   "_mod_name": "Predefinições de Guarda-Roupa",
   "ui.title": "Predefinições de Guarda-Roupa",
   "slot.1": "Espaço 1 (Cidade)",

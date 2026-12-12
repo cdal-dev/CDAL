@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Nur-Lesen-Modus: Skriptänderungen im BSX Overlay freigeben",
   "_mod_name": "Entspannte Lebensberuf-QoL",
   "panel.title": "Lebensberufe & Reittier-QoL",
   "status.initial": "Sitzungs-Fischfänge: 0",

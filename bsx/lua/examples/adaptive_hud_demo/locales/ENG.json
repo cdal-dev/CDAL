@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Read-only mode: approve script changes in BSX Overlay",
   "_mod_name": "Adaptive HUD Studio",
   "ui.title": "Adaptive HUD Studio",
   "status.ready_hint": "Adaptive HUD ready (F10)",

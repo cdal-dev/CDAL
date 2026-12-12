@@ -1,4 +1,5 @@
 {
+  "status.read_only": "読取専用モード: BSX Overlayでスクリプト変更を承認してください",
   "_mod_name": "ワールドエクスプローラー (API 6)",
   "ui.title": "ワールドエクスプローラー (API 6)",
   "tbl.items": "アイテム",

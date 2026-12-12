@@ -249,6 +249,8 @@ See [Request-event sanity checks](EVENTS.md#request-event-sanity-checks) in the 
 
 ### Key events and hotkeys (API 3)
 
+[HUD Overlay](lua/examples/hud_overlay) replaces its hotkey when the player edits the binding.
+
 See [Key events and hotkeys (API 3)](EVENTS.md#key-events-and-hotkeys-api-3) in the events reference.
 
 ### Other API helpers

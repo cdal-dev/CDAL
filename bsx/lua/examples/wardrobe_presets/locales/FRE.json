@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Mode lecture seule : approuvez les changements dans BSX Overlay",
   "_mod_name": "Préréglages de garde-robe",
   "ui.title": "Préréglages de garde-robe",
   "slot.1": "Empl. 1 (Ville)",

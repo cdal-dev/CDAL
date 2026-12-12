@@ -294,6 +294,11 @@ local function refresh_parts(silent)
     end
 end
 
+local function change_part(fn, ...)
+    if not fn then return nil, T("status.read_only") end
+    return fn(...)
+end
+
 local function apply_group_hide(group, hide_on)
     if not world_ready then
         update_quick_summary()
@@ -306,9 +311,12 @@ local function apply_group_hide(group, hide_on)
         local e = parts_list[i]
         if e.key and match_terms(e.name, group.terms) then
             matched = matched + 1
-            if game.appearance.set_part_visibility(e.key, mode) then
-                changed = changed + 1
+            local ok, why = change_part(game.appearance.set_part_visibility, e.key, mode)
+            if not ok then
+                refresh_parts(true)
+                return set_status("status.override_blocked", { why = tostring(why) })
             end
+            changed = changed + 1
         end
     end
     refresh_parts(true)
@@ -328,7 +336,7 @@ local function apply_selected_part(mode)
     if not e or not e.key then
         return set_status("status.select_part_first")
     end
-    local ok, why = game.appearance.set_part_visibility(e.key, mode)
+    local ok, why = change_part(game.appearance.set_part_visibility, e.key, mode)
     if ok then
         local nm = (type(e.name) == "string" and #e.name > 0) and e.name or ("key " .. tostring(e.key))
         set_status("status.part_mode", { name = nm, mode_val = mode })
@@ -411,7 +419,7 @@ local function build_panel()
     panel:same_line()
     panel:button(T("btn.clear_overrides"), function()
         if not world_ready then return set_status("status.waiting") end
-        local ok, why = game.appearance.clear_part_overrides()
+        local ok, why = change_part(game.appearance.clear_part_overrides)
         if ok then
             set_status("status.cleared_hides")
             toast_msg(T("toast.cleared_hides"), "info")
@@ -494,15 +502,20 @@ local function build_panel()
         local rok, raw = pcall(bsx.fs.read, path)
         local flat = (rok and type(raw) == "string") and json_decode_flat(raw) or nil
         if not flat then return set_status("status.preset_not_found", { idx = preset_idx }) end
-        game.appearance.clear_part_overrides()
+        if not game.appearance.set_part_visibility then return set_status("status.read_only") end
+        local cleared, reason = change_part(game.appearance.clear_part_overrides)
+        if not cleared then return set_status("status.clear_blocked", { why = tostring(reason) }) end
         local applied = 0
         for k, v in pairs(flat) do
             if string.sub(k, 1, 2) == "p_" then
                 local key = tonumber(string.sub(k, 3))
                 if key and key >= 1 and (v == 0 or v == 1) then
-                    if game.appearance.set_part_visibility(math.floor(key), v) then
-                        applied = applied + 1
+                    local ok, why = game.appearance.set_part_visibility(math.floor(key), v)
+                    if not ok then
+                        refresh_parts(true)
+                        return set_status("status.override_blocked", { why = tostring(why) })
                     end
+                    applied = applied + 1
                 end
             end
         end

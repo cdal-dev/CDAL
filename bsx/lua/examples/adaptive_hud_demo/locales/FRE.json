@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Mode lecture seule : approuvez les changements dans BSX Overlay",
   "_mod_name": "Studio HUD adaptatif",
   "ui.title": "Studio HUD adaptatif",
   "status.ready_hint": "HUD adaptatif prêt (F10)",

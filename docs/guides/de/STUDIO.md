@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ 1ae16d1b -->
+<!-- translated from STUDIO.md @ a9f59b9d -->
 # CDAL Studio: einen Mod in einem Fenster portieren oder neu beginnen
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../STUDIO.md); melde Fehler in #porting-help auf dem CDAL-Discord. Die verlinkten Seiten sind auf Englisch, außer die als deutsch markierten.
@@ -56,7 +56,7 @@ Studio startet im **einfachen Modus**. Er zeigt nur, was die meisten Autoren bra
 2. **Portieren** ist Karte ohne die Details: wie viele der Spieladressen, die dein Mod nutzt, in CDAL sind, jede Adresse, die **aus dem Spiel verschwunden** oder **noch nicht in CDAL** ist, mit ihrer Datei und Zeile, **IDs finden und anfragen** für die, die noch nicht in CDAL sind, und **Als Nächstes: portieren**.
 3. **Prüfen** zeigt nur die Zeilen, die dich brauchen; die bestandenen klappen zu einer Zeile mit **Anzeigen** zusammen. Darunter bauen **Bauen** und **Ins Spiel legen** den Port und kopieren ihn nach `bin64` ([Bauen und ins Spiel legen](#bauen-und-ins-spiel-legen)).
 4. **Anmelden** liest die Funktionen aus den `require()`-Aufrufen in deinem Quellcode, benannt nach einem `cdal::Feature` (oder vor dem Portieren aus dem Plan von Portieren), zeigt den Status auf deinem Spiel-Build und **Anmeldecode kopieren und Discord öffnen**: Der einzeilige Code kommt in deine Zwischenablage, für #mod-status. **nutze das GitHub-Formular** ist der andere Weg ([ENROLL.md](ENROLL.md), deutsch). Die optionale Discord-Benutzer-ID steht unter **Weitere Optionen**; fahr mit der Maus darüber, um zu sehen, wie du deine findest.
-5. **Lua-Scripter** (unter Tools) öffnet den BSX-Lua-Editor, den Visual-Flow-Builder und den Tweak-Paket-Editor auch im einfachen Modus.
+5. **Lua-Scripter** (unter Tools) öffnet den BSX-Lua-Editor, den Visual-Flow-Builder und den Tweak-Paket-Editor auch im einfachen Modus. Für generierte Hooks brauchst du die Freigabe für Changes. Wenn ein Hook nicht verfügbar ist, sieh im Skriptprotokoll nach. Kompiliere bestehende Flows erneut, damit auch sie die Freigabe prüfen.
 6. **Letzter Spielstart** (unter Tools) prüft die letzte oder eine archivierte CDAL-Sitzung, Absturz- oder Hänger-Hinweise, deaktivierte Funktionen, doppelte ASIs, fremde Hooks und Protokollauszüge lokal aus `bin64` auch im einfachen Modus.
 
 Der **Erweiterte Modus** zeigt alles unten Beschriebene: alle fünf Schritte, den ID-Browser, das Live-Log, den Inspektor, die Zahlen des Scans, die Funktionskarten mit **ID hinzufügen**, den Plan, den C++-Code pro Funktion, den Scan-Bericht, **Plan im Ordner des Mods speichern**, das Anmelde-JSON und den Status auf jedem Spiel-Build. Schalte ihn mit **Erweiterter Modus** unten in der Seitenleiste oder in den Einstellungen ein; Studio merkt sich die Wahl. Beide Modi scannen gleich.

@@ -1,4 +1,5 @@
 {
+  "status.read_only": "읽기 전용 모드: BSX Overlay에서 스크립트 변경을 승인하세요",
   "_mod_name": "쾌적한 생활 스킬 QoL",
   "panel.title": "생활 스킬 및 탈것 QoL",
   "status.initial": "이번 세션 낚시 횟수: 0",

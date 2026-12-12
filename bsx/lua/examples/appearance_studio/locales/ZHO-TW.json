@@ -1,4 +1,5 @@
 {
+  "status.read_only": "唯讀模式: 請在 BSX Overlay 中核准腳本變更",
   "_mod_name": "外觀工作室",
   "ui.title": "外觀工作室",
   "status.waiting_init": "外觀工作室: 正在等待 world_ready...",

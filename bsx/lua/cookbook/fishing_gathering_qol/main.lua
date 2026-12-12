@@ -17,30 +17,38 @@ local function format_catch_status()
     })
 end
 
+local function apply(setter, value)
+    local ok, reason
+    if setter then ok, reason = setter(value) end
+    if not ok then
+        bsx.ui.toast(reason or T("status.read_only"), { level = "warn" })
+    end
+end
+
 local function build_panel()
     lbl = p:text(format_catch_status())
 
     p:slider(T("slider.fish_mult"), 1, 20, game.fishing.catch_multiplier() or 1, function(v)
-        game.fishing.set_catch_multiplier(math.floor(v))
+        apply(game.fishing.set_catch_multiplier, math.floor(v))
     end)
     p:slider(T("slider.bug_mult"), 1, 20, game.fishing.bug_catch_multiplier() or 1, function(v)
-        game.fishing.set_bug_catch_multiplier(math.floor(v))
+        apply(game.fishing.set_bug_catch_multiplier, math.floor(v))
     end)
     p:slider(T("slider.trap_scale"), 0.5, 5.0, game.fishing.trap_chance_scale() or 1.0, function(v)
-        game.fishing.set_trap_chance_scale(v)
+        apply(game.fishing.set_trap_chance_scale, v)
     end)
     p:slider(T("slider.gather_mult"), 1, 10, game.gameplay.gather_multiplier() or 1, function(v)
-        game.gameplay.set_gather_multiplier(math.floor(v))
+        apply(game.gameplay.set_gather_multiplier, math.floor(v))
     end)
     local ih = game.gameplay.interact_hold()
     p:checkbox(T("check.instant_interact"), type(ih) == "number" and ih <= 0.01, function(on)
-        game.gameplay.set_interact_hold(on and 0.0 or nil)
+        apply(game.gameplay.set_interact_hold, on and 0.0 or nil)
     end)
     p:checkbox(T("check.dragon_anywhere"), game.mounts.dragon_anywhere() or false, function(on)
-        game.mounts.set_dragon_anywhere(on)
+        apply(game.mounts.set_dragon_anywhere, on)
     end)
     p:checkbox(T("check.lock_stamina"), game.mounts.display_stamina_lock() or false, function(on)
-        game.mounts.set_display_stamina_lock(on)
+        apply(game.mounts.set_display_stamina_lock, on)
     end)
 end
 

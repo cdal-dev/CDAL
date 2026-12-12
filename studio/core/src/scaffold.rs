@@ -1274,7 +1274,11 @@ mod tests {
         let vf_lua = std::fs::read_to_string(Path::new(&vf.folder).join("main.lua")).unwrap();
         let vf_script = std::fs::read_to_string(Path::new(&vf.folder).join("script.json")).unwrap();
         let vf_readme = std::fs::read_to_string(Path::new(&vf.folder).join("README.md")).unwrap();
-        assert!(vf_flow.contains("on_move_speed") && vf_lua.contains("game.hooks.add('on_move_speed'"));
+        assert!(vf_flow.contains("on_move_speed"));
+        assert!(vf_lua.contains("if game.hooks and game.hooks.add then"));
+        assert!(vf_lua.contains("game.hooks.add(channel, opts)"));
+        assert!(vf_lua.contains("_managed_hook_1 = add_hook('on_move_speed'"));
+        assert!(!vf_lua.contains("game.hooks.add('on_move_speed'"));
         assert!(
             !vf_flow.contains("{{")
                 && !vf_lua.contains("{{")

@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Nur-Lesen-Modus: Skriptänderungen im BSX Overlay freigeben",
   "_mod_name": "Gottmodus & Sandbox",
   "panel.title": "Gottmodus & Sandbox",
   "combo.inf_off": "Aus (Standard)",

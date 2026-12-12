@@ -347,7 +347,7 @@ The default 50 ms callback budget (`TimeBudgetMs=50`) tracks Lua thread CPU time
 
 With a working set that fits the cache, queries scale with distinct regions touched, rather than fields, array slots or name characters. Inventory preflights each bucket's whole array; name reads preflight a region at a time and stop at NUL without touching the next region. Repeated `mem.read_*` calls over equipment or stat arrays share the same region checks. Crossing a region boundary needs another query; eviction needs a fresh check. Bounds, ID declarations, change detection and error results still apply. Write checks always query current protections separately.
 
-Split larger diagnostics with `bsx.after(0, next_step)`, which runs on a later frame. The smoke example uses deferred helper groups and queues `smoke: step <group> elapsed_ms=<ms> frame=<n>` using sandbox `os.clock()`. It reacquires game pointers in each step and drains queued results under the ten-line/second log quota. `examples/where_am_i` provides a safe-tier diagnostic for `game.player_position`, `game.actors`, `game.stats.read`, and `game.in_cutscene` when `[Lua] SnapshotProvider=1` is enabled (the default).
+Split larger diagnostics with `bsx.after(0, next_step)`, which runs on a later frame. The smoke example uses deferred helper groups and queues `smoke: step <group> elapsed_ms=<ms> frame=<n>` using sandbox `os.clock()`. It reacquires game pointers in each step and drains queued results under the ten-line/second log quota. `examples/where_am_i` reports availability and timing for `game.position(player)`, `game.actors`, `game.stats.read` and `game.in_cutscene`. A `false` cutscene result counts as a successful read.
 
 ### Avoiding callback timeouts and catalog limits
 

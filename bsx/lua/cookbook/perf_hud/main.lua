@@ -56,9 +56,9 @@ end
 
 local function measure_width(text, scale)
     if bsx.draw and bsx.draw.measure_text then
-        local ok, w = pcall(bsx.draw.measure_text, text, scale or 1.0)
-        if ok and type(w) == "number" and w > 0 then
-            return w
+        local ok, size = pcall(bsx.draw.measure_text, text, scale or 1.0)
+        if ok and size and size.w and size.w > 0 then
+            return size.w
         end
     end
     return (#text * 8) * (scale or 1.0)

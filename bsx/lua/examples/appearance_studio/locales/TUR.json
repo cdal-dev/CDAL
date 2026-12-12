@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Salt okunur mod: BSX Overlay üzerinden betik değişikliklerini onaylayın",
   "_mod_name": "Görünüm Stüdyosu",
   "ui.title": "Görünüm Stüdyosu",
   "status.waiting_init": "Görünüm Stüdyosu: world_ready bekleniyor...",

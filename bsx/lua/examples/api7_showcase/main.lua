@@ -105,13 +105,31 @@ local function refresh_world_snapshot()
   end
 end
 
-local function sync_wind_hook()
-  if wind_hook then
-    wind_hook:remove()
-    wind_hook = nil
-  end
+local retry_wind = false
+local function sync_wind_hook(retry)
+  local ok, reason
   if state.wind_hook_on then
-    wind_hook = game.hooks.add('on_wind', { mult = state.wind_mult, add = 0.0, priority = 0 })
+    if wind_hook then
+      ok, reason = wind_hook:set({ mult = state.wind_mult })
+    elseif game.hooks and game.hooks.add then
+      wind_hook, reason = game.hooks.add('on_wind', { mult = state.wind_mult, add = 0.0, priority = 0 })
+      ok = wind_hook
+    end
+  elseif wind_hook then
+    ok, reason = wind_hook:remove()
+    if ok or not reason then wind_hook = nil; return end
+    if not retry_wind then
+      retry_wind = true
+      bsx.after(1000, function()
+        retry_wind = false
+        if wind_hook and not state.wind_hook_on then sync_wind_hook(true) end
+      end)
+    end
+  else
+    return
+  end
+  if not ok and not retry then
+    bsx.ui.toast(clamp_text(reason or T('status.read_only'), 159), { level = 'warn' })
   end
 end
 

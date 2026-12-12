@@ -1,4 +1,5 @@
 {
+  "status.read_only": "只读模式: 请在 BSX Overlay 中批准脚本更改",
   "_mod_name": "衣橱预设",
   "ui.title": "衣橱预设",
   "slot.1": "栏位 1 (城镇)",

@@ -1,4 +1,5 @@
 {
+  "status.read_only": "وضع القراءة فقط: وافق على تغييرات السكربت في BSX Overlay",
   "_mod_name": "عرض API 7",
   "ui.title": "عرض API 7",
   "ui.header": "عرض BSX Lua API 7 و UI/4",

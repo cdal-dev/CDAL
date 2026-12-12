@@ -79,15 +79,21 @@ local function apply_all()
         refresh_status("extra.wait_world", nil, nil)
         return
     end
-    local err_msg = nil
+    if not game.ui.set_letterbox or not game.ui.set_hud_element then
+        return refresh_status("status.read_only")
+    end
     local ok, err = game.ui.set_letterbox(state.letterbox_enabled, state.letterbox_scale)
-    if not ok then err_msg = err end
-    game.ui.set_hud_element("MinimapView", not state.hide_minimap)
-    game.ui.set_hud_element("StatusGaugeView", not state.hide_gauges)
-    game.ui.set_hud_element("ItemQuickSlotView2", not state.hide_quickslot)
-    game.ui.set_hud_element("CrossHairAutoTargetingView", not state.hide_crosshair)
-    game.ui.set_hud_element("HudView", not state.hide_hud)
-    refresh_status(nil, nil, err_msg)
+    if not ok then return refresh_status(nil, nil, err) end
+    for _, view in ipairs({
+        {"MinimapView", state.hide_minimap}, {"StatusGaugeView", state.hide_gauges},
+        {"ItemQuickSlotView2", state.hide_quickslot}, {"CrossHairAutoTargetingView", state.hide_crosshair},
+        {"HudView", state.hide_hud},
+    }) do
+        ok, err = game.ui.set_hud_element(view[1], not view[2])
+        if not ok then return refresh_status(nil, nil, err) end
+    end
+    refresh_status(nil)
+    return true
 end
 
 local function sync_widgets()
@@ -101,6 +107,13 @@ local function sync_widgets()
 end
 
 local function reset_defaults()
+    if not is_world_ready() then return refresh_status("extra.wait_world") end
+    if not game.ui.clear_hud_overrides or not game.ui.set_letterbox then
+        return refresh_status("status.read_only")
+    end
+    local ok, err = game.ui.clear_hud_overrides()
+    if ok then ok, err = game.ui.set_letterbox(true, 1.0) end
+    if not ok then return refresh_status(nil, nil, err) end
     state.letterbox_enabled = true
     state.letterbox_scale = 1.0
     state.hide_minimap = false
@@ -108,10 +121,6 @@ local function reset_defaults()
     state.hide_quickslot = false
     state.hide_crosshair = false
     state.hide_hud = false
-    if is_world_ready() then
-        game.ui.clear_hud_overrides()
-        game.ui.set_letterbox(true, 1.0)
-    end
     sync_widgets()
     refresh_status("extra.reset_native", nil, nil)
 end
@@ -132,9 +141,9 @@ local function build_panel()
         state.hide_quickslot = true
         state.hide_crosshair = true
         state.hide_hud = false
-        apply_all()
+        local ok = apply_all()
         sync_widgets()
-        refresh_status("extra.minimal_applied", nil, nil)
+        if ok then refresh_status("extra.minimal_applied") end
     end)
     panel:same_line()
     panel:button(T("btn.hide_all"), function()
@@ -143,9 +152,9 @@ local function build_panel()
         state.hide_quickslot = true
         state.hide_crosshair = true
         state.hide_hud = true
-        apply_all()
+        local ok = apply_all()
         sync_widgets()
-        refresh_status("extra.all_hidden", nil, nil)
+        if ok then refresh_status("extra.all_hidden") end
     end)
     panel:same_line()
     panel:button(T("btn.reset_native"), reset_defaults)
@@ -237,9 +246,9 @@ if is_world_ready() then
 end
 
 bsx.every(1000, function()
-    refresh_status(nil, nil, nil)
+    refresh_status(false)
 end)
 
 function on_unload()
-    game.ui.clear_hud_overrides()
+    if game.ui.clear_hud_overrides then game.ui.clear_hud_overrides() end
 end

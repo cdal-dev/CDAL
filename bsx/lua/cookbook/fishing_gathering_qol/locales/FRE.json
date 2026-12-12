@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Mode lecture seule : approuvez les changements dans BSX Overlay",
   "_mod_name": "Confort métiers et récolte",
   "panel.title": "Métiers et montures QoL",
   "status.initial": "Prises de pêche (session) : 0",

@@ -1,4 +1,5 @@
 {
+  "status.read_only": "Modo solo lectura: aprueba cambios del script en BSX Overlay",
   "_mod_name": "Estudio de apariencia",
   "ui.title": "Estudio de apariencia",
   "status.waiting_init": "Estudio de apariencia: esperando world_ready...",
