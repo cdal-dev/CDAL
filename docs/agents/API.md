@@ -89,6 +89,10 @@ C++17 for `cdal.hpp` and `hooks.hpp`. All functions are thread-safe after `init(
 
 ## IDs and kinds
 
+The [build table](../reference/ids.md#builds) counts both stored values and contract adapters in coverage. An adapted ID has no direct address in the build file. Use CDAL's lookup API and check the result. A [discovery candidate](ID_FINDING.md#finding-new-ids-no-mod-uses-yet) has no API contract.
+
+An offset found only by scanning can satisfy a feature lookup. It cannot satisfy a stored layout requirement in `cdal_build_supports`. See the [inventory flag example](../pitfalls/README.md#pf-133-two-inventory-flags-resolved-to-neighboring-fields).
+
 [Helmet visibility IDs 600-608](../research/APPEARANCE.md) are offline native mappings on all five builds. Only the part-visibility evaluator has a complete prototype; descriptor/priority sites do not authorize Lua calls. `game.appearance.hide_helmet(enabled)` is a future policy contract and remains unavailable until its native rebuild and restoration gates are proven.
 
 Input IDs 400-414 map game functions, the dispatch-owner slot, the action-context vtable and two offset fields; see [native input contracts](../research/INPUT_SYSTEM.md#call-and-ownership-contracts). HandleMessage (402) takes five arguments, with lParam at entry RSP+0x28; PollXInput (404) takes RCX/XMM1/R8D/R9. The other mapped functions take one to four register arguments. These IDs add no CDAL/BSX C ABI function or Lua binding. AcceptEvents does not clear action caches, and MoveBlocked only zeros movement. Thread/lifetime and release handling remain live-test requirements.

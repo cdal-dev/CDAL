@@ -22,6 +22,15 @@
             "expect 48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 55 41 54 41 55 41 56 41 57"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "4C 8D 0D ?? ?? ?? ?? 4D 8B 40 08 48 8B D3 48 8B 89 20 01 00 00 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -254,16 +263,32 @@
             "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B F1 48 8B 9A 28 08 00 00"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "wstr [수배 타입 체크] WantedCrime(WantedCrimeType)",
+          "ops": [
+            "expect 48 8D 05 ?? ?? ?? ?? C3",
+            "find_ptr",
+            "ptr 8",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ??"
+          ],
+          "source": "CDAL, from the game's editor text and condition table. Checked the description getter and the target entry against the neighboring slots."
         }
       ],
       "game_code": {
-        "signature": 1,
-        "how": "Primary RTTI slot 21 of pa::ConditionData_WantedCrime reads the actor from RDX+0x828 and obtains the actor-related u16 under a native scope. It calls a helper and compares AL with the condition byte at RCX-entry+0x18, returning 0 or 1 on comparison and 2 on the early failure paths.",
+        "signature": 2,
+        "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Primary RTTI slot 21 of pa::ConditionData_WantedCrime reads the actor from RDX+0x828 and obtains the actor-related u16 under a native scope. It calls a helper and compares AL with the condition byte at RCX-entry+0x18, returning 0 or 1 on comparison and 2 on the early failure paths.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal rtti",
+          "cdal resolve",
+          "Capstone"
+        ]
       }
     },
     {
@@ -339,6 +364,14 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 41 8B 5F 60 44 88 65 ?? C5 FA 11 7D ??",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -372,6 +405,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 8D 44 24 ?? 48 89 44 24 ?? 4C 8D 4C 24 ?? 4C 8D 44 24 ?? E8 ?? ?? ?? ?? 90",
+          "ops": [
+            "add 20",
+            "rip 1 5",
+            "expect 4C 8B DC 49 89 5B 08"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -405,6 +447,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "49 8B 48 68 45 33 C0 48 8D 55 ?? 48 8B 89 90 00 00 00 E8 ?? ?? ?? ?? 45 33 C0",
+          "ops": [
+            "add 18",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 44 88 44 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -446,6 +497,14 @@
             "expect 48 89 5C 24 08 48 89 74 24 10"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B F0 48 8B 7C 24 ?? 8B D5 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -701,6 +760,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 8B 35 ?? ?? ?? ?? 48 85 C0 4C 0F 45 F0 49 83 C6 18 8B D3 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -745,6 +812,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "66 39 45 ?? 74 ?? 0F B7 55 ?? 3B D0 74 ?? 40 80 FF 05 74 ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -815,6 +890,15 @@
             "expect 48 89 74 24 20 57"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 85 C0 4C 0F 45 C0 44 0F B6 CF 45 8B 00 48 8D 55 ?? 49 8B CE E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 40 55 57 48 83 EC ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -859,6 +943,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? 48 8D 54 24 ?? 88 44 24 ?? BB FF FF 00 00 40 88 6C 24 ??",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {

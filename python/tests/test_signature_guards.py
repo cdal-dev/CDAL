@@ -16,6 +16,42 @@ import json
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+
+
+def test_auto_repaired_offsets_leave_the_field_free_to_move():
+    """PF-133 also applies to direct byte patterns, including the optional second recipe."""
+    from cdal_tools import repair, sourcedb
+
+    fields = {"ActorComponents::Ai", "StatusComponent::ComboDamageBonus", "StatDefinitions::HpSelector"}
+    for sym in sourcedb.load(REPO / "db").symbols:
+        if sym.retired or sym.kind != "offset":
+            continue
+        for g in sym.signatures:
+            if sym.name in fields or "auto-repair" in (g.source or "").lower():
+                assert not repair.pins_offset(g.pattern, g.ops), (sym.name, g.pattern)
+
+
+def test_inventory_flags_use_distinct_named_byte_reads():
+    """PF-133: a pinned read silently followed the wrong member after the row shrank."""
+    from cdal_tools import pattern, sourcedb
+
+    db = sourcedb.load(REPO / "db")
+    by_name = db.by_name()
+    members = ("IsBlocked", "IsPushableItemOnlyOne", "IsMoveableInventory", "NeedSaveSlotCount", "PushableCheckType")
+    fields = [by_name["InventoryInfo::" + name] for name in members]
+    for member, sym in zip(members, fields):
+        proof = sourcedb.game_code_signature(sym)
+        assert proof.pattern.startswith("str InventoryInfo의 _" + member[0].lower() + member[1:])
+        assert proof.ops[-1] == "read u8 3" and proof.ops[-2].startswith("expect 48 8D 57 ?? 48 8B 03 41 B8 01")
+        assert pattern.signature_guarded(proof)
+    for build in db.builds:
+        stored = [build.values[s.id].value for s in fields if s.id in build.values]
+        assert len(stored) == len(set(stored)), build.build
+        if build.build in ("1.0.0.3576", "1.0.0.3999", "1.0.0.4014"):
+            start = 10 if build.build == "1.0.0.3576" else 8
+            assert stored == list(range(start, start + 5))
+
+
 MOVES = ("add", "ptr", "rip", "call", "func_start", "find_ptr")
 PINNED_MOVES = (*MOVES, "find_in_func")
 CHECKS = ("expect", "find_in_func")

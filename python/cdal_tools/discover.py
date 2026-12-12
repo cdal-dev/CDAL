@@ -18,6 +18,7 @@ docs/agents/ID_FINDING.md: read the code, name the contract, sign it on two buil
 from __future__ import annotations
 
 import re
+import struct
 from collections import defaultdict
 from dataclasses import dataclass, field
 
@@ -46,6 +47,8 @@ class Condition:
     evaluate: int | None = None      # the class's Evaluate (vtable slot 21, +0xA8)
     protected: bool = False          # Evaluate starts with a jump into the protector's code
     calls: list[int] = field(default_factory=list)   # direct calls only this condition (or one other) makes
+    evaluate_candidate: int | None = None  # stripped RTTI: evidence from adjacent vtables only
+    evaluate_id: str | None = None         # exact ID at Evaluate or its candidate, never the text user's ID
 
 
 @dataclass
@@ -92,13 +95,65 @@ def covered_functions(owners: gamestrings.Owners, db) -> set[int]:
 EVALUATE_SLOT = 21   # pa::ConditionData has 21 slots; a condition class adds Evaluate as slot 21 (+0xA8)
 
 
+def _unique_data_slots(img: pe.Image, targets: set[int]) -> dict[int, int]:
+    """Map each function to its sole aligned data pointer. Ambiguous pointers stay out."""
+    import numpy as np
+    from .pattern import header_base
+
+    if not targets:
+        return {}
+    base = header_base(img)
+    addresses = np.array([base + t for t in targets], dtype="<u8")
+    slots = {}
+    repeated = set()
+    for lo, hi in img.data_ranges():
+        lo = (lo + 7) & ~7
+        if lo >= hi:
+            continue
+        data = np.frombuffer(img.data, dtype="<u8", offset=lo, count=(hi - lo) // 8)
+        for i in np.flatnonzero(np.isin(data, addresses)).tolist():
+            target = int(data[i]) - base
+            if target in slots:
+                repeated.add(target)
+            slots[target] = lo + 8 * i
+    return {f: slot for f, slot in slots.items() if f not in repeated}
+
+
+def _evaluate_candidates(img: pe.Image, getters: set[int]) -> dict[int, int]:
+    """Research leads for builds without RTTI. A description getter can also end a 21-slot table.
+    Require a second table with the same inherited methods exactly 22 slots after the first.
+    Otherwise the following pointer could be the next class's destructor (PF-129)."""
+    from .pattern import header_base
+
+    if not getters:
+        return {}
+    base = header_base(img)
+    code = img.scan_ranges()
+    ranges = img.data_ranges()
+    candidates = {}
+    # Slots 3..12 are shared by sibling conditions. Compare pointers within this image only.
+    stride = EVALUATE_SLOT + 1
+    window = struct.Struct(f"<{stride + 13}Q")
+    for getter, slot in _unique_data_slots(img, getters).items():
+        start = slot - 8 * (EVALUATE_SLOT - 1)
+        if not any(lo <= start and start + window.size <= hi for lo, hi in ranges):
+            continue
+        table = window.unpack_from(img.data, start)
+        if not all(any(lo <= ptr - base < hi for lo, hi in code) for ptr in table):
+            continue
+        family = table[3:13]
+        if len(set(family)) < 2 or family != table[stride + 3:stride + 13]:
+            continue
+        candidates[getter] = table[EVALUATE_SLOT] - base
+    unique = _unique_data_slots(img, set(candidates.values()))
+    return {g: f for g, f in candidates.items() if f in unique}
+
+
 def condition_evaluates(img: pe.Image, classes) -> dict[str, tuple[int, bool, list[int]]]:
     """{class name: (Evaluate, protected?, its direct calls)} for every pa::ConditionData_* class with an
     Evaluate slot. Evaluate(condition, context) reads the actor at context+0x828 and returns 0 when the
     condition holds, 1 when it doesn't and 2 when it can't tell (ID 1012's contract). The calls are where
     the game's own predicate is (ConditionData_CheckBattle calls the actor's in-battle test)."""
-    import struct
-
     try:
         import capstone
     except ImportError:
@@ -146,6 +201,7 @@ def run(img: pe.Image, db=None, top: int = 200) -> Report:
                 t.covered.add(f)
 
     conditions = []
+    getters = set()
     for s in strings:
         if s.encoding != "utf-16-le":
             continue
@@ -158,6 +214,10 @@ def run(img: pe.Image, db=None, top: int = 200) -> Report:
         for a in s.refs[:1]:
             d = owners.describe(a)
             getter, classes, ident = d["function"], d["classes"], d["id"]
+            # Only a leaf getter returning the referenced string itself (lea rax,[rip+disp32]; ret).
+            if (not classes and getter == a and len(s.refs) == 1
+                    and img.data[a:a+3] == b"\x48\x8d\x05" and img.data[a+7:a+8] == b"\xc3"):
+                getters.add(a)
         conditions.append(Condition(m.group(1), m.group(2).strip(), s.text, getter, classes, ident))
     from . import rtti
     evals = condition_evaluates(img, rtti.dump(img))
@@ -165,12 +225,18 @@ def run(img: pe.Image, db=None, top: int = 200) -> Report:
     for _, _, calls in evals.values():
         for t in set(calls):
             used[t] += 1
+    candidates = _evaluate_candidates(img, getters)
     for c in conditions:
         name = c.classes[0].rsplit(" slot ", 1)[0] if c.classes else ""
         if name in evals:
             a, prot, calls = evals[name]
             c.evaluate, c.protected = a, prot
             c.calls = list(dict.fromkeys(t for t in calls if used[t] <= 2))
+        elif c.getter in candidates:
+            c.evaluate_candidate = candidates[c.getter]
+        entry = c.evaluate if c.evaluate is not None else c.evaluate_candidate
+        if entry is not None:
+            c.evaluate_id = owners.names.get(entry)
 
     n_classes = n_with = n_slots = n_slots_with = 0
     by_class: dict[str, list[int]] = defaultdict(list)
@@ -228,20 +294,34 @@ def markdown(r: Report, topics: int = 60, conditions: int = 80) -> str:
     named = [c for c in r.conditions]
     with_id = sum(1 for c in named if c.id)
     out += ["", "## Named condition functions", "",
-            f"{len(named)} UTF-16 descriptions name a condition function; {with_id} of the functions that use the "
-            "text have a CDAL ID. "
-            "Each class's Evaluate is vtable slot 21 (+0xA8): Evaluate(condition, context) reads the actor at "
+            f"{len(named)} UTF-16 descriptions name a condition function. For {with_id} descriptions, the "
+            "function using the text has a CDAL ID. "
+            "Where present, Evaluate occupies vtable slot 21 (+0xA8). Evaluate(condition, context) reads the actor at "
             "context+0x828 and returns 0 when the condition holds, 1 when it doesn't, 2 when it can't tell. "
             "\"Own calls\" are the functions only this condition (or one other) calls: usually the game's own "
             "test (ConditionData_CheckBattle calls the actor's in-battle test). \"protected\" means Evaluate "
-            "jumps into the protector's code, so read it in a dump.", "",
-            "| Name | Arguments | Class | Evaluate | Own calls | What it checks |", "|---|---|---|---|---|---|"]
+            "jumps into the protector's code, so read it in a dump.", ""]
+    inferred = [c for c in named if c.evaluate_candidate is not None]
+    if inferred:
+        gaps = [c for c in inferred if not c.evaluate_id]
+        out += [f"{len(inferred)} descriptions have a candidate from adjacent tables without RTTI. "
+                f"An existing ID matches {len(inferred) - len(gaps)} entries. Check the function and its contract on both builds "
+                "before proposing an ID.", ""]
+        if gaps:
+            out += ["| Description name | Evaluate candidate without an ID |", "|---|---|"]
+            out += [f"| `{c.name}` | `0x{c.evaluate_candidate:X}` |" for c in gaps]
+            out.append("")
+    out += ["| Name | Arguments | Class | Evaluate | ID at entry | Own calls | What it checks |",
+            "|---|---|---|---|---|---|---|"]
     for c in named[:conditions]:
         cls = c.classes[0].rsplit(" slot ", 1)[0] if c.classes else ""
         ev = "" if c.evaluate is None else f"0x{c.evaluate:X}" + (" protected" if c.protected else "")
+        if c.evaluate_candidate is not None:
+            ev = f"0x{c.evaluate_candidate:X} candidate"
         calls = ", ".join(f"0x{t:X}" for t in c.calls[:3])
         desc = c.text.split("]")[0].lstrip("[")
-        out.append(f"| `{c.name}` | {_cut(c.arguments, 40)} | {_cut(cls, 60)} | {ev} | {calls} | {_cut(desc, 80)} |")
+        out.append(f"| `{c.name}` | {_cut(c.arguments, 40)} | {_cut(cls, 60)} | {ev} | "
+                   f"{_cut(c.evaluate_id or '')} | {calls} | {_cut(desc, 80)} |")
     if len(named) > conditions:
         out.append(f"\n... {len(named) - conditions} more in the JSON.")
     out += ["", "## Candidates", "", "Functions with no ID whose messages name a topic, best first.", "",
@@ -265,6 +345,8 @@ def to_json(r: Report) -> dict:
         "conditions": [{"name": c.name, "arguments": c.arguments, "text": c.text,
                         "text_user": None if c.getter is None else f"0x{c.getter:X}", "classes": c.classes, "id": c.id,
                         "evaluate": None if c.evaluate is None else f"0x{c.evaluate:X}", "protected": c.protected,
+                        "evaluate_candidate": None if c.evaluate_candidate is None else f"0x{c.evaluate_candidate:X}",
+                        "evaluate_id": c.evaluate_id,
                         "own_calls": [f"0x{t:X}" for t in c.calls]}
                        for c in r.conditions],
         "candidates": [{"function": f"0x{c.function:X}", "topics": c.topics, "korean": c.korean,

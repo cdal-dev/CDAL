@@ -1,8 +1,9 @@
 import json
+import struct
 
 import pytest
 
-from cdal_tools import cli, discover, fixture, gamestrings, match, pe
+from cdal_tools import cli, discover, fixture, gamestrings, match, pe, sourcedb
 
 F = fixture.MATCH_FUNCTIONS
 KOREAN = fixture.MATCH_KOREAN
@@ -106,3 +107,50 @@ def test_discover_reports_topics_and_candidates(tmp_path):
     md = discover.markdown(r)
     assert "`InventoryInfo`" in md and "## Named condition functions" in md
     assert discover.to_json(r)["candidates"][0]["function"] == f"0x{F['Root'][0]:X}"
+
+
+def _condition_image(*, slots=22, duplicate=None, leaf=True, changed=False):
+    """Two sibling tables without RTTI. A 21-slot table ends with the text getter."""
+    data = bytearray(fixture.build_match_image(False))
+    text = "[전투중인지 체크] CheckBattle()".encode("utf-16-le") + b"\0\0"
+    s = fixture.MATCH_STRING[0]
+    data[s:s + len(text)] = text
+    getter, evaluate = F["Root"][0], F["Big"][0]
+    data[getter:getter + 8] = b"\x48\x8d\x05" + struct.pack("<i", s - getter - 7) + (b"\xc3" if leaf else b"\x90")
+    shared = [F["Small"][0], F["Inner"][0]] * 10
+    following = shared.copy()
+    if slots == 21:
+        following[0] = evaluate  # Unique destructor at the exact position of a tempting false positive.
+    if changed:
+        following[5] = following[4]
+    entries = (shared + [getter, evaluate])[:slots] + following
+    if duplicate is not None:
+        entries.append(entries[duplicate])
+    for i, addr in enumerate(entries):
+        struct.pack_into("<Q", data, 0x2100 + 8 * i, fixture.IMAGE_BASE + addr)
+    return pe.map_image(bytes(data))
+
+
+def test_discover_separates_stripped_condition_candidates_from_rtti_and_getter_ids(tmp_path):
+    img = _condition_image()
+    db = sourcedb.SourceDB(tmp_path, [sourcedb.Symbol(1, "Test::Getter", "function"),
+                                    sourcedb.Symbol(2, "Test::Evaluate", "function")],
+                           [sourcedb.Build("test", img.timestamp, img.size_of_image,
+                                           {1: sourcedb.BuildValue(F["Root"][0])}, {})], {})
+    report = discover.run(img, db)
+    (c,) = discover.to_json(report)["conditions"]
+    assert c["id"] == "ID 1 Test::Getter"
+    assert c["evaluate"] is None and c["evaluate_candidate"] == "0x1300" and c["evaluate_id"] is None
+    assert "| `CheckBattle` | `0x1300` |" in discover.markdown(report, conditions=0)
+    db.builds[0].values[2] = sourcedb.BuildValue(F["Big"][0])
+    report = discover.run(img, db)
+    assert report.conditions[0].evaluate_id == "ID 2 Test::Evaluate"
+    assert "Evaluate candidate without an ID" not in discover.markdown(report)
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"slots": 21}, {"duplicate": 20}, {"duplicate": 21}, {"leaf": False}, {"changed": True},
+])
+def test_discover_rejects_ambiguous_or_nonmatching_condition_tables(kwargs):
+    (c,) = discover.run(_condition_image(**kwargs)).conditions
+    assert c.evaluate is None and c.evaluate_candidate is None and c.evaluate_id is None

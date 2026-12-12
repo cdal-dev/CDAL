@@ -207,9 +207,11 @@ retain that separation. There is no claim of main-thread affinity here.
 
 ## New IDs and five-build decal paths
 
+The table below records the five original builds. For 690 on 1.0.0.3999 and 1.0.0.4014 the comparison in ApplyStatDelta and the word load in ApplyHpDelta both use +0x80. The [ID catalog](../reference/ids.md) records the intervening layout changes.
+
 Names were checked against the existing catalog before allocation. Only
-**690-695** are added; **696-699 remain unallocated**. Every new signature has
-one executable-section match per image and resolves to its stored value.
+**690-695** were added in this study. **696-699 remained unallocated**. Each original
+signature had one executable-section match per image and resolved to its stored value.
 All values are `resolved`, not gameplay-verified. Full descriptions and recipes
 are in `db/symbols/damage_health.json` and the generated [catalog](../reference/ids.md).
 No new function has prototype metadata: the complete construction/input/return

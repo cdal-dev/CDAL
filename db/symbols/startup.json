@@ -754,16 +754,27 @@
             "expect E8 ?? ?? ?? ??"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
+        },
+        {
+          "pattern": "C6 44 24 ?? 02 48 8B 46 08 8B 48 60 48 C1 E1 20 0F B7 84 24 ?? ?? ?? ?? 48 0B C8",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 84 24 ?? ?? ?? ?? 85 C0 74 ??"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
-        "signature": 3,
-        "how": "Anchored from the stored address (rtti): Call to the load-request filler 0x8812F0 (which copies a load-request struct) in ClientGimmickActorComponent vtable slot 68 (+0x220), at +0xE7. Anchored by RTTI slot + add; expect E8. Which of the 21 callers of the filler are 'travel' is by the stored choice; I did not independently prove travel semantics.",
+        "signature": 4,
+        "how": "Anchor run from the earlier build. Identify the containing function by a separate range and require one match for the masked instruction sequence in it. Independent matching of the complete normalized function placed the same instruction. Earlier check (1.0.0.3663, 1.0.0.3732). Anchored from the stored address (rtti): Call to the load-request filler 0x8812F0 (which copies a load-request struct) in ClientGimmickActorComponent vtable slot 68 (+0x220), at +0xE7. Anchored by RTTI slot + add; expect E8. Which of the 21 callers of the filler are 'travel' is by the stored choice; I did not independently prove travel semantics.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "Capstone",
+          "cdal resolve"
+        ]
       }
     },
     {
@@ -803,16 +814,27 @@
             "expect E8 ?? ?? ?? ??"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 90 4C 89 6C 24 ?? 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 90 EB ?? 33 C0",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 8B 85 ?? ?? ?? ?? 85 C0 74 ?? 89 07"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
-        "signature": 3,
-        "how": "Anchored from the stored address (rtti): Same filler call in ClientGimmickActorComponent slot 69 (+0x228) at +0x6A2. RTTI slot + add.",
+        "signature": 4,
+        "how": "Anchor run from the earlier build. Identify the containing function by a separate range and require one match for the masked instruction sequence in it. Independent matching of the complete normalized function placed the same instruction. Earlier check (1.0.0.3663, 1.0.0.3732). Anchored from the stored address (rtti): Same filler call in ClientGimmickActorComponent slot 69 (+0x228) at +0x6A2. RTTI slot + add.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "Capstone",
+          "cdal resolve"
+        ]
       }
     },
     {
@@ -858,16 +880,27 @@
             "expect E8 ?? ?? ?? ??"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
+        },
+        {
+          "pattern": "90 C6 44 24 ?? 00 4C 89 74 24 ?? 48 8D 05 ?? ?? ?? ?? 48 89 44 24 ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 90 48 8D 4C 24 ?? E8 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
-        "signature": 3,
-        "how": "Anchored from the stored address (rtti): Filler call in 0xAA25E0, reached from UIGamePlayControlRootWorldMap slot 18 (+0x90) -> call at +0x72 (AA0BF0) -> call at +0x4FB (AA25E0) -> +0x272. World-map UI supports the travel meaning. RTTI + call chain with rip.",
+        "signature": 4,
+        "how": "Anchor run from the earlier build. Identify the containing function by a separate range and require one match for the masked instruction sequence in it. Independent matching of the complete normalized function placed the same instruction. Earlier check (1.0.0.3663, 1.0.0.3732). Anchored from the stored address (rtti): Filler call in 0xAA25E0, reached from UIGamePlayControlRootWorldMap slot 18 (+0x90) -> call at +0x72 (AA0BF0) -> call at +0x4FB (AA25E0) -> +0x272. World-map UI supports the travel meaning. RTTI + call chain with rip.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "Capstone",
+          "cdal resolve"
+        ]
       }
     },
     {
@@ -1053,6 +1086,13 @@
             "add 0x15"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the request filled on the frame, then the helper call with the manager in R13; matches once on 1.0.0.3840 and not on 1.0.0.3663 or 1.0.0.3732"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B FA 48 8B F1 80 7A 18 05",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 48 8B 5C 24 ?? 48 8B 6C 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
@@ -1107,16 +1147,27 @@
             "expect E8 ?? ?? ?? ??"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a rtti anchor for the stored address, checked by a second review (2026-11-21)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 44 89 4C 24 ?? 44 89 44 24 ?? 55 56 57 41 56 41 57 48 8D AC 24 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 83 38 00 75 ?? C6 85 ?? ?? ?? ?? 01"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
-        "signature": 3,
-        "how": "Anchored from the stored address (rtti): Filler call in 0xBDDAE0 (+0x1C8), reached from UIGamePlayControlRootWorldMap slot 118 (+0x3B0) -> call +0x106 (74E470) -> call +0x1CC (BDDAE0). RTTI + call chain.",
+        "signature": 4,
+        "how": "Anchor run from the earlier build. Identify the containing function by a separate range and require one match for the masked instruction sequence in it. Independent matching of the complete normalized function placed the same instruction. Earlier check (1.0.0.3663, 1.0.0.3732). Anchored from the stored address (rtti): Filler call in 0xBDDAE0 (+0x1C8), reached from UIGamePlayControlRootWorldMap slot 118 (+0x3B0) -> call +0x106 (74E470) -> call +0x1CC (BDDAE0). RTTI + call chain.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "Capstone",
+          "cdal resolve"
+        ]
       }
     },
     {
@@ -1480,6 +1531,14 @@
           "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 88 54 24 ?? 57 48 83 EC ?? 0F B6 F2 48 8B F9 48 8D 4C 24 ?? FF 15",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B CF E8 ?? ?? ?? ?? 44 3A B7 54 02 00 00 0F 84 ?? ?? ?? ??",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "prototype": {
@@ -1561,6 +1620,13 @@
             "rip 3 7"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: inside LoadingManager::Finish (245) passing CompletionProperty in RCX"
+        },
+        {
+          "pattern": "48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 49 8D 95 48 01 00 00 49 8D 8C 24 48 01 00 00",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1836,6 +1902,13 @@
           "pattern": "48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 48 8B DA 48 8B F9 48 8D 95 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B 85 ?? ?? ?? ?? 85 C0 0F 85 ?? ?? ?? ?? 4C 8D 87",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "4C 8D 86 58 01 00 00 4C 8D 2D ?? ?? ?? ?? 4C 89 6C 24 ?? 4C 8D 0D ?? ?? ?? ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -1848,7 +1921,7 @@
         "agreed_runs": 2
       }
     },
-    {
+{
       "id": 6322,
       "name": "LoadingManager::QueueRequestOut",
       "kind": "function",
@@ -1867,6 +1940,15 @@
             "call"
           ],
           "source": "1.0.0.3999, from the game's code: the call in SaveGame::LoadSlot (ID 6323's site)"
+        },
+        {
+          "pattern": "C6 44 24 ?? 00 4C 8D 44 24 ?? 48 8D 95 ?? ?? ?? ?? 48 8B 4F 58 E8 ?? ?? ?? ?? 8B 85 ?? ?? ?? ?? 85 C0 74 ?? 89 03",
+          "ops": [
+            "add 21",
+            "call",
+            "expect 48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57"
+          ],
+          "source": "CDAL, from the game's code on 1.0.0.3999 and 1.0.0.4014 (PF-132). Another caller passes a stack request in R8, a result in RDX and the manager from [RDI+0x58] in RCX. Follow its call and verify the function entry."
         }
       ],
       "prototype": {
@@ -1904,7 +1986,7 @@
         "agreed_runs": 2
       }
     },
-    {
+{
       "id": 6323,
       "name": "SaveGame::LoadSlot_QueueRequestOutCall",
       "kind": "code",
@@ -1925,18 +2007,28 @@
             "add 4"
           ],
           "source": "CDAL, from the game's code on 1.0.0.4014 (diff-query): mov rcx,[rbx+0x58], call QueueRequestOut, then mov eax,[rbp+0x100]/test eax; the earlier lea r8/lea rdx prefix moved; gives 0x94A1353 on 1.0.0.3999 and 0x93E1939 on 1.0.0.4014 (one match each)"
+        },
+        {
+          "pattern": "B8 06 00 00 00 B9 08 00 00 00 80 7C 24 ?? 00 0F 45 C1 88 44 24 ?? C6 45 ?? 01",
+          "ops": [
+            "find_in_func 48 8D 95 ?? ?? ?? ?? 48 8B 4B 58 E8 ?? ?? ?? ?? 8B 85 ?? ?? ?? ?? 85 C0",
+            "add 11"
+          ],
+          "source": "CDAL, from the game's code on 1.0.0.3999 and 1.0.0.4014 (PF-132). LoadSlot selects stage 6 or 8 with CMOVNE. The result address, manager from [RBX+0x58] and result test identify one call to QueueRequestOut inside that function, even when the request address expression changes."
         }
       ],
       "game_code": {
-        "signature": 0,
-        "how": "The LoadSlot body forms the stack request (stage 6 or 8 by cmovne), loads R8 with its address through the protector's constant, RDX with the result slot and RCX with [RBX+0x58] immediately before this five-byte call, then reads the result dword and tests it.",
-        "tools": [
-          "cdal diff-query"
-        ],
+        "signature": 2,
+        "how": "LoadSlot selects stage 6 or 8 with CMOVNE. The result address, manager from [RBX+0x58] and result test identify one call to QueueRequestOut inside that function, even when the request address expression changes. Earlier check (1.0.0.3999). The LoadSlot body forms the stack request (stage 6 or 8 by cmovne), loads R8 with its address through the protector's constant, RDX with the result slot and RCX with [RBX+0x58] immediately before this five-byte call, then reads the result dword and tests it.",
         "checked_builds": [
-          "1.0.0.3999"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "cdal resolve",
+          "Capstone"
+        ]
       }
     },
     {

@@ -936,8 +936,8 @@ def _background_notice(latest_game: dict | None, patch: dict | None) -> str:
 
 
 def _ids_breakdown(stats: dict) -> str:
-    """The KPI card's line under found / total when IDs don't exist on the newest build: how many the game
-    replaced or removed and how many are held for BSX there, and how many CDAL catalogs across all builds. The text
+    """The KPI card's line under found / total shows how many IDs the game replaced or removed, how many
+    are deliberately held, and how many CDAL catalogs across all builds. The text
     is the status page's English one (site_locales/en.json: ids_breakdown, ids_part_gone, ids_part_held)."""
     ids = stats.get("newest_ids") or {}
     if not ids.get("gone") and not ids.get("held"):

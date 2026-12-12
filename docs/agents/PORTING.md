@@ -422,7 +422,9 @@ Sort each address with the author first:
 
 A mod can use both, and can move an address from its pack to a CDAL ID later.
 
-Before you request one, check whether the game has it under a name CDAL doesn't use yet: `python -m cdal_tools strings <exe> <english word> <korean word>` lists every string the game's code uses with the function, class and CDAL ID there, and `python -m cdal_tools discover <exe>` lists the game's named condition tests (in combat, in a safe zone, wanted level) with their functions. [ID_FINDING.md](ID_FINDING.md) has the steps and a list of Korean words to search.
+Before you request one, run `python -m cdal_tools strings <exe> <english word> <korean word>` to see which functions, classes and IDs use those strings. For condition tests, run `python -m cdal_tools discover <exe>` and check the ID at the Evaluate entry separately from the description getter. Treat a candidate without RTTI as a research lead only. [ID_FINDING.md](ID_FINDING.md#finding-new-ids-no-mod-uses-yet) explains how to check it.
+
+When two fields use the same read instruction, match the field name and width before choosing an offset ID. An old displacement can now select a neighbor ([PF-133](../pitfalls/README.md#pf-133-two-inventory-flags-resolved-to-neighboring-fields)).
 
 ### 9a. Request a CDAL ID
 

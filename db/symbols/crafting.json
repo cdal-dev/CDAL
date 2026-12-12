@@ -32,6 +32,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 90 4C 89 74 24 ?? C7 44 24 ?? 02 00 00 00 0F B7 D3 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 22",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): CraftToolGroupInfoManager vtable slot 2 is mov [rip+X],rcx (set instance) and the next function stores 0 (clear); the CraftToolInfo loader reads the same qword to look up group rows.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -115,6 +123,15 @@
             "expect 48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 55 41 54"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8D 54 24 ?? 49 8B CE E8 ?? ?? ?? ?? 84 C0 75 ?? 8B 05 ?? ?? ?? ?? 41 89 07",
+          "ops": [
+            "add 8",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called once per candidate recipe by the recipe-finder function; [R8] else [R8+8] gets its count zeroed, input view is {ptr, +8 count} of 0x20-byte records (shl 5), output vector grown with element size 0x20.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -147,6 +164,13 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21); moved to func_start by cdal migrate-signatures, checked on 3 builds"
+        },
+        {
+          "pattern": "4C 8D 45 ?? 48 8B D1 48 8D 4D ?? E8 ?? ?? ?? ?? 90 48 8B 03 41 B8 04 00 00 00",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Binary reader (rcx) fills the MultiChangeInfo (rdx); each read failure uses the Korean 'MultiChangeInfo의 ... 읽어들이는데 실패했다.' strings and the function returns AL 0, AL 1 on success.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -425,6 +449,14 @@
             "rip 2 6"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): a caller that loads the manager global before the table lookup"
+        },
+        {
+          "pattern": "48 8B 00 48 8B 48 08 48 8B 59 78 41 0F B7 16 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??",
+          "ops": [
+            "add 15",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): CraftToolInfoManager vtable slot 2 is mov [rip+X],rcx; ret and slot 3 stores 0 to the same global; X is the sInstance qword.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -847,6 +879,14 @@
             "rip 2 6"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): a caller that loads the manager global before the table lookup"
+        },
+        {
+          "pattern": "48 8B 01 B2 01 FF 50 20 8B D3 41 3B DC 0F 84 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {"signature": 1, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): MultiChangeInfoManager vtable slot 2 is mov [rip+X],rcx; ret and slot 3 clears it.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -880,6 +920,13 @@
             "expect 40 53 48 83 EC 20 48 81 C1 D0 00 00 00"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "83 78 08 00 74 ?? 48 8B CB E8 ?? ?? ?? ?? 0F B7 40 08 66 FF C8 98 48 83 C4 ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The function registered (lea rdx before the register call) next to the script name 'getMaxEnchantLevel' on UIGamePlayControlCommon_ItemEnchant: add rcx,0xD0 gives the item row, a word at +0x4A equal to 0xFFFF returns 0, otherwise it returns int16(count-1) via cwde.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

@@ -76,6 +76,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "75 ?? 41 0F B7 90 A6 00 00 00 41 3B D6 0F 84 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -121,6 +129,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "55 56 57 41 56 41 57 48 83 EC ?? 41 8B F8 44 8B CA 48 8B E9 4C 8B 15 ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -172,6 +188,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "3C 03 0F 84 ?? ?? ?? ?? 3C 05 0F 84 ?? ?? ?? ?? 0F B7 13 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -215,6 +239,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 48 38 0F B7 51 20 41 3B D5 75 ?? 0F B7 DF EB ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 18",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -270,6 +302,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 45 ?? 48 89 45 ?? 44 0F B7 33 41 8B D6 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??",
+          "ops": [
+            "add 15",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -313,6 +353,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B CF E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 41 8B D4 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -355,6 +403,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 79 28 48 8B D9 48 85 FF 0F 84 ?? ?? ?? ?? 0F B7 17 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -398,6 +454,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "0F 84 ?? ?? ?? ?? 33 FF 40 38 7D ?? 0F 84 ?? ?? ?? ?? 41 8B D6 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -441,6 +505,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 09 E8 ?? ?? ?? ?? 84 C0 74 ?? 4C 8B 15 ?? ?? ?? ?? 41 83 7A 5C 00 74 ??",
+          "ops": [
+            "add 12",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -546,6 +618,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 8D 2D ?? ?? ?? ?? 80 7B 24 00 0F 85 ?? ?? ?? ?? 0F B7 13 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -581,6 +661,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "BE FF FF FF FF 48 8B DA 3B FE 74 ?? 48 8B 0D ?? ?? ?? ?? 8B D7 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 12",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -638,6 +726,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "0F B7 90 A2 02 00 00 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ??",
+          "ops": [
+            "add 7",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -695,6 +791,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "66 89 BC 24 ?? ?? 00 00 0F B7 C7 48 8B 0D ?? ?? ?? ?? 0F B7 D0 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 11",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -790,6 +894,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 3B E8 0F 84 ?? ?? ?? ?? 0F 1F 00 41 0F B7 55 00 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 17",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -844,6 +956,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 89 64 24 ?? 0F B7 91 70 03 00 00 3B D3 0F 84 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -880,6 +1000,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 84 24 ?? ?? ?? ?? 48 85 C0 74 ?? C6 00 00 8B D3 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 18",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -932,6 +1060,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 89 AD ?? ?? ?? ?? 49 8B FF 4C 89 BD ?? ?? ?? ?? 8B D6 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -975,6 +1111,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 C7 C7 FF FF FF FF 4C 89 7C 24 ?? 4C 89 7C 24 ?? 8B D6 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1010,6 +1154,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 8D 34 C6 49 3B F6 74 ?? 0F 1F 40 00 48 8B 3E 41 8B D7 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1053,6 +1205,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "90 48 8B 7D ?? C6 87 83 01 00 00 01 0F B7 97 18 01 00 00 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1088,6 +1248,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 42 10 C5 78 2F 4C 01 08 0F 87 ?? ?? ?? ?? 0F B7 53 28 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1139,6 +1307,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? 44 0F B7 F2 41 8B D6 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1174,6 +1349,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 8B 15 ?? ?? ?? ?? 41 83 7A 5C 00 74 ?? 45 8B 4A 58 45 85 C9 74 ?? 33 D2 8B C1",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1209,6 +1391,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 45 ?? 4E 89 04 C8 44 89 55 ?? 44 89 5D ?? 41 8B D4 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1244,6 +1434,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "66 89 44 24 ?? C6 44 24 ?? 01 C6 85 ?? ?? ?? ?? 02 8B D6 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1293,6 +1491,14 @@
             "rip 2 6"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): a caller that loads the manager global before the table lookup"
+        },
+        {
+          "pattern": "48 0F 45 C8 8B 93 8C 03 00 00 48 8B 81 C8 00 00 00 0F B7 14 90 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1327,6 +1533,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "8B 05 ?? ?? ?? ?? 89 87 F0 00 00 00 0F B7 97 FC 00 00 00 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1382,6 +1596,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? 8B D3 C5 F8 57 C0 C4 E1 FB 2A C5 C5 FB 5E D3 C5 F8 57 C0",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1480,6 +1701,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "57 48 83 EC ?? 0F B7 DA 48 89 CE 48 8B 0D ?? ?? ?? ?? 89 DA E8 ?? ?? ?? ??",
+          "ops": [
+            "add 11",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1526,6 +1755,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "80 BF 11 01 00 00 00 75 ?? 40 32 FF EB ?? 0F B7 97 00 01 00 00 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1569,6 +1806,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "90 80 7C 24 ?? 00 74 ?? 48 8B 83 88 00 00 00 0F B7 50 08 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1614,6 +1859,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "E9 ?? ?? ?? ?? 48 8B 4D ?? 8B 49 18 4C 8B 1D ?? ?? ?? ?? 41 83 7B 5C 00 74 ??",
+          "ops": [
+            "add 12",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1655,6 +1908,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "41 8B D0 66 89 44 24 ?? E8 ?? ?? ?? ?? 0F B7 54 24 ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 18",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1698,6 +1959,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "72 ?? 48 8D 95 ?? ?? ?? ?? 48 8B CE E8 ?? ?? ?? ?? 0F B7 10 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1741,6 +2010,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 59 20 0F B7 5B 30 48 8B 85 ?? ?? ?? ?? 0F B7 50 58 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1785,6 +2062,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "C4 C1 30 14 C3 C5 FB 11 44 24 ?? C5 7A 11 74 24 ?? 0F B7 17 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1828,6 +2113,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "45 33 D2 EB ?? 45 8B CA 4C 8B 1D ?? ?? ?? ?? 41 83 7B 5C 00 74 ?? 41 8B 4B 58",
+          "ops": [
+            "add 8",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1871,6 +2164,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "0F B7 FB 45 3B 75 20 73 ?? 66 41 3B DE 66 41 0F 45 FE 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 18",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1914,6 +2215,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B A9 D8 00 00 00 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 35 ?? ?? ?? ??",
+          "ops": [
+            "add 7",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1957,6 +2266,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 85 C0 48 0F 45 C8 48 8B 41 68 C5 FA 10 70 08 0F B7 16 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2001,6 +2318,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? 0F B7 D3 48 0F 45 F8 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2044,6 +2368,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 89 75 ?? 48 C7 45 ?? 00 00 00 00 41 8B 95 B0 00 00 00 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2087,6 +2419,13 @@
             "rip 2 6"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): a caller that loads the manager global before the table lookup"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? 89 84 24 ?? ?? ?? ?? 48 83 C1 58 48 8B 84 24 ?? ?? ?? ??",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2131,6 +2470,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "0F B7 13 41 B8 FF FF 00 00 41 3B D0 0F 84 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 18",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2175,6 +2522,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 3B 4E 40 77 ?? 0F B7 7E 48 48 8B 0D ?? ?? ?? ?? 66 3B C7 8B D5 66 0F 42 F8",
+          "ops": [
+            "add 10",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2219,6 +2574,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "C5 EA 5E C9 C5 FA 10 05 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 41 8B D5 C5 FA 5E C9",
+          "ops": [
+            "add 12",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2263,6 +2626,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "66 89 04 4E FF C7 89 7D ?? 44 8B 75 ?? EB ?? 41 0F B7 55 00 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2309,6 +2680,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "49 3B FF 0F 84 ?? ?? ?? ?? 0F 1F 44 00 00 0F B7 37 8B D6 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2355,6 +2734,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "90 66 44 89 B4 24 ?? ?? 00 00 8B 0F 4C 8B 1D ?? ?? ?? ?? 41 83 7B 5C 00 74 ??",
+          "ops": [
+            "add 12",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2399,6 +2786,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 83 C4 ?? 41 5F 41 5E 41 5D 41 5C 5F 5E 5D C3 41 8B D7 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2443,6 +2838,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 85 C0 48 0F 45 D0 8B 52 18 48 8B CF E8 ?? ?? ?? ?? 8B D3 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2486,6 +2889,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 85 C0 48 0F 45 C8 38 59 0C 75 ?? 0F B7 97 08 01 00 00 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2532,6 +2943,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 8B 1D ?? ?? ?? ?? 45 39 7B 5C 74 ?? 44 0F B7 0C 78 41 8B 4B 58 85 C9 74 ??",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2576,6 +2994,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "44 8B 02 45 85 C0 0F 84 ?? ?? ?? ?? 4C 8B 1D ?? ?? ?? ?? 45 33 FF 45 39 7B 5C",
+          "ops": [
+            "add 12",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2620,6 +3046,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "0F B7 45 ?? 41 3B C6 74 ?? 48 8B 15 ?? ?? ?? ?? 3B 42 20 73 ?? 48 8D 0C 40",
+          "ops": [
+            "add 9",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2709,6 +3143,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 0F 45 C8 0F B7 57 24 83 79 1C 00 48 8B 0D ?? ?? ?? ?? 75 ?? E8 ?? ?? ?? ??",
+          "ops": [
+            "add 12",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2753,6 +3195,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "C5 F8 11 45 ?? 4C 89 7D ?? 48 C7 45 ?? 00 00 00 00 8B D3 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2797,6 +3247,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "76 ?? 0F 1F 40 00 8B CE 49 8B 86 40 02 00 00 0F B7 14 48 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2841,6 +3299,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 8B 15 ?? ?? ?? ?? 41 83 7A 5C 00 74 ?? 41 8B 4A 58 44 0F B6 44 24 ?? 85 C9",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2885,6 +3350,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 66 44 39 71 0A",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2936,6 +3408,14 @@
             "rip 2 6"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: PartPrefabDyeTexturePalleteInfoManager lookup load with +0x58/+0x5C/+0x68/+0x70 hash fields"
+        },
+        {
+          "pattern": "48 85 C0 48 0F 45 C8 8B 69 18 85 ED 74 ?? 48 8B DF 8B D6 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -2980,6 +3460,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "40 32 F6 8B D3 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 41 8B D4 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3024,6 +3512,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 0F B7 92 A4 00 00 00 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3068,6 +3564,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 8B 1D ?? ?? ?? ?? 45 39 4B 5C 74 ?? 41 8B 4B 58 85 C9 74 ?? 33 D2 41 8B C2",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3110,6 +3613,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B CE E8 ?? ?? ?? ?? 48 8D 53 08 48 85 DB",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3154,6 +3664,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? C5 EA 5E CF C5 FA 2C C1 C5 F8 2F F2 44 8D 60 FF 44 0F 46 E0",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3198,6 +3715,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "0F 85 ?? ?? ?? ?? 39 7C 24 ?? 75 ?? 45 85 E4 74 ?? 8B D3 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3240,6 +3765,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "8B 01 48 8B CF 89 44 24 ?? 48 8B 07 FF 50 08 0F B7 53 20 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3284,6 +3817,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "66 90 BB FF FF FF FF 3B 7E 20 73 ?? 3B FB 0F 45 DF 8B D3 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3330,6 +3871,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 8B 3D ?? ?? ?? ?? 45 39 4F 5C 74 ?? 41 8B 4F 58 85 C9 74 ?? 33 D2 41 8B C2",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3411,6 +3959,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "C7 07 00 00 00 00 81 FA FF FF 00 00 0F 84 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 18",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3455,6 +4011,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 85 C0 48 0F 45 C8 83 79 18 00 0F 84 ?? ?? ?? ?? 8B D7 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3499,6 +4063,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 89 7C 24 ?? 41 BF 01 00 00 00 66 0F 1F 44 00 00 8B 17 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3544,6 +4116,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "0F 1F 40 00 44 8B 4B 28 4C 8B 1D ?? ?? ?? ?? 41 83 7B 5C 00 0F 84 ?? ?? ?? ??",
+          "ops": [
+            "add 8",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3588,6 +4168,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "57 41 54 41 55 41 56 41 57 48 83 EC ?? 0F B7 FA 48 8B F1 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3632,6 +4220,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 85 ?? ?? ?? ?? 48 85 C0 74 ?? C6 00 00 41 0F B7 56 0E 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3676,6 +4272,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 39 BF 28 04 00 00 0F 84 ?? ?? ?? ?? 0F B7 97 7A 03 00 00 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3720,6 +4324,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 00 0F B7 14 50 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 7",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3764,6 +4376,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? 0F B7 14 06 E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ?? 48 85 C0",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3808,6 +4427,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? 8B D6 84 C0 49 0F 44 DE E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ??",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3852,6 +4478,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "B1 01 EB ?? B1 02 41 8B D1 80 F9 01 48 8B 0D ?? ?? ?? ?? 75 ?? E8 ?? ?? ?? ??",
+          "ops": [
+            "add 12",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3896,6 +4530,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 8B 0D ?? ?? ?? ?? 41 39 59 5C 74 ?? 44 0F B7 B4 24 ?? ?? ?? ?? 41 8B 49 58",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3942,6 +4583,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "45 85 E4 0F 84 ?? ?? ?? ?? 33 DB 44 8B F3 EB ?? 33 DB 41 8B D7 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -3987,6 +4636,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? 41 0F B7 D4 41 89 36 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4032,6 +4688,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "44 89 64 24 ?? 49 FF C5 4C 89 6C 24 ?? 0F B7 5C 24 ?? 8B D3 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4085,6 +4749,14 @@
             "rip 2 6"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: CategoryInfoManager lookup load"
+        },
+        {
+          "pattern": "66 3B 79 0E 75 ?? 66 3B 79 0C 0F 85 ?? ?? ?? ?? 41 8B D6 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4129,6 +4801,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 85 C0 48 0F 45 C8 80 79 09 00 0F 85 ?? ?? ?? ?? 41 8B D6 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4173,6 +4853,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? 0F B7 D7 48 0F 45 E8 E8 ?? ?? ?? ?? 4C 8B 1D ?? ?? ?? ??",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4219,6 +4906,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 81 EC ?? ?? ?? ?? 48 8B DA 48 8B F9 45 33 F6 0F B7 51 50 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4263,6 +4958,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 0F 45 F8 48 8B CF E8 ?? ?? ?? ?? 32 C0 E9 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4309,6 +5012,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 0F 45 C8 66 39 71 26 74 ?? 8B D3 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??",
+          "ops": [
+            "add 12",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4353,6 +5064,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 85 FF 0F 84 ?? ?? ?? ?? 48 C7 45 ?? 00 00 00 00",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4399,6 +5117,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 85 C0 48 0F 45 C8 31 FF",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4443,6 +5168,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 85 C0 48 0F 45 C8 8B 47 30 0F B6 49 52 0F A3 C8 73 ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4524,6 +5257,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 8B 0D ?? ?? ?? ?? 41 83 79 5C 00 74 ?? 41 8B 49 58 85 C9 74 ?? 33 D2 44 8B 45 ??",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4570,6 +5310,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 35 ?? ?? ?? ?? 48 85 C0 48 0F 45 F0 8B 46 18",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4615,6 +5362,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "3B 5F 20 73 ?? 3B DA 0F 45 D3 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? FF C3 3B DE",
+          "ops": [
+            "add 10",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4659,6 +5414,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? 32 DB 0F B7 E8 8B D5 E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4741,6 +5503,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "41 0F B7 C5 41 3B 5E 20 73 ?? 66 44 3B EB 66 0F 45 C3 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 18",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4857,6 +5627,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "74 ?? 0F B7 94 24 ?? ?? ?? ?? B8 FF FF 00 00 3B D0 74 ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4901,6 +5679,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "44 8B 45 ?? 84 C0 75 ?? 4C 8B 1D ?? ?? ?? ?? 41 83 7B 5C 00 74 ?? 41 8B 4B 58",
+          "ops": [
+            "add 8",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4947,6 +5733,13 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "4C 8B 15 ?? ?? ?? ?? 45 39 42 5C 0F 84 ?? ?? ?? ?? 41 8B 4A 58 85 C9 74 ??",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -4991,6 +5784,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "45 8B 00 48 89 44 24 ?? E8 ?? ?? ?? ?? 8B 9C 24 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {

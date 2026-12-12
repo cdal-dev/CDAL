@@ -81,6 +81,13 @@
             "add -0x3901"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 08 85 C9 74 ?? 41 89 4D 00 E9 ?? ?? ?? ?? 33 C0 0F BA E8 00",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {

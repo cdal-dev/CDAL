@@ -113,6 +113,13 @@
             "add 8"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "75 ?? C6 81 22 02 00 00 01 E9 ?? ?? ?? ?? 48 8B 89 B8 01 00 00 48 85 C9 74 ??",
+          "ops": [
+            "find_in_func C5 C8 57 F6 C5 F8 2F C6"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
@@ -185,6 +192,14 @@
           "pattern": "rtti .?AVUIGamePlayControl_Common_KeyGuideButton@pa@@",
           "ops": [],
           "source": "CDAL d8 interaction mapping: unique resolution and disassembly on the supplied 2976/3392 memory images and 3424/3446/3460 executables; docs/research/INTERACTION.md. InstantInteract 178 v1.8 is a historical lead, not a matching patch on these images."
+        },
+        {
+          "pattern": "57 48 83 EC ?? 8B EA 48 8B F9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 E8 01 00 00",
+          "ops": [
+            "add 10",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
       "game_code": {

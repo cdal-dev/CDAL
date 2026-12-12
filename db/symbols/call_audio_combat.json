@@ -76,6 +76,13 @@
             "add 0x10"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): signature 2 with the loop counter register left open (R15B on 1.0.0.3732, R14B on 1.0.0.3840)"
+        },
+        {
+          "pattern": "48 8B C4 48 89 58 10 44 88 48 20 48 89 48 08 55 56 57 41 54 41 55 41 56 41 57 48 8D A8 98 FD FF FF",
+          "ops": [
+            "find_in_func C5 F8 2F CB 0F 86 ?? ?? ?? ?? 40 FE C6"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {"signature": 4, "how": "The vcomiss xmm1, xmm3 of the squared planar distance with the squared range, after the three vmulss and the vaddss.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
@@ -102,6 +109,13 @@
             "add 0x7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 8B 12 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 90 48 8B 93 D0 00 00 00 8B CF 40 84 FF",
+          "ops": [
+            "find_in_func 48 8B 58 40 48 8B 43 08"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {"signature": 1, "how": "RTTI identifies pa::ServerActor vtable slot 71 (+0x238), whose predicate saves DL and loads RAX from [RCX+0x68] immediately before the target MOV RBX,[RAX+0x40]. The function uses the saved selector to test one or all of three dword counters through [RBX+0xD0] and returns a boolean.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

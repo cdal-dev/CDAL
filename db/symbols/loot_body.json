@@ -63,6 +63,14 @@
             "rip 2 6"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): a caller that loads the manager global before the table lookup"
+        },
+        {
+          "pattern": "FF 50 10 C6 45 ?? 00 EB ?? 8B 0B 4C 8B 15 ?? ?? ?? ?? 41 83 7A 5C 00 74 ??",
+          "ops": [
+            "add 11",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {

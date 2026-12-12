@@ -42,6 +42,14 @@
             "rip 3 7"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: constructor vtable store without RTTI"
+        },
+        {
+          "pattern": "56 57 41 56 48 81 EC ?? ?? ?? ?? 48 89 CF E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
       "game_code": {
@@ -179,6 +187,14 @@
           "pattern": "40 53 48 83 EC ?? C7 01 FF FF 00 00 48 8B D9 8B 42 08 89 41 08 8B 42 04 89 41 04 48 83 C1 0C",
           "ops": [],
           "source": "CDAL game-code prologue fallback (1.0.0.3840, 1.0.0.3850)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 49 8B 4E 68 48 8D 54 24 ?? 48 89 54 24 ?? 4C 8B C0 49 8B 57 08",
+          "ops": [
+            "rip 1 5",
+            "expect 40 53 48 83 EC ?? C7 01 FF FF 00 00"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {

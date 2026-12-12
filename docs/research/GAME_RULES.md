@@ -268,6 +268,8 @@ Action, targeting, crowd-control, contactable-state and quest-dialogue tests.
 | 3615 | `TrocTrVaryExpandedInventorySlotAck::Execute` | function |
 | 3616 | `TrocTrVaryExpandedNoSaveInventorySlotAck::Execute` | function |
 
+The five adjacent `InventoryInfo` fields (3610–3614) each have a separate loader diagnostic. Follow the named diagnostic and verify the one-byte read when the row changes. Two former positions now name different fields ([PF-133](../pitfalls/README.md#pf-133-two-inventory-flags-resolved-to-neighboring-fields)).
+
 ### Mounts and vehicles (13)
 
 | ID | Name | Kind |
@@ -747,6 +749,8 @@ Action, targeting, crowd-control, contactable-state and quest-dialogue tests.
 | 3964 | `CommonVaryDefenceValueBuffProcessor::Apply` | function |
 | 3965 | `StatusComponent::AddMaterialCriticalRate` | function |
 | 3966 | `StatusComponent::ComboDamageBonus` | offset |
+
+On 1.0.0.3999 and 1.0.0.4014 the removal and application paths of 3960 both update the dword at +0xE8. The contribution now comes from +0x98. Both signatures allow these displacements to move independently ([PF-133](../pitfalls/README.md#pf-133-two-inventory-flags-resolved-to-neighboring-fields)).
 
 ### Camera and photo mode (18)
 

@@ -133,18 +133,28 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code on 1.0.0.4014 (diff-query): the 'die' baked-pose gate cmp [flag], r15b at +0x2C8 of pa::ClientFrameEventSetRagdollPreset::Slot1 (ID 4057), byte-identical on 1.0.0.3999 and 1.0.0.4014; one match each; the initializer's hash constant is no longer a plain immediate"
+        },
+        {
+          "pattern": "44 8B 05 ?? ?? ?? ?? 41 81 F0 D8 A7 D5 B4 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90",
+          "ops": [
+            "find_in_func 66 C7 05 ?? ?? ?? ?? 01 01 48 8D 3D",
+            "rip 3 9"
+          ],
+          "source": "CDAL, from the game's code on 1.0.0.4014 (PF-132). The initializer computes the registration hash as 0x242C8948 XOR 0xB4D5A7D8 = 0x90F92E90. The word store sets the bool at object+0x38, in agreement with the separate frame-event reader."
         }
       ],
       "game_code": {
-        "signature": 0,
-        "how": "Static initializer registers pa::GlobalVariableBool with hash 0x90F92E90 and writes default 1 (0x0101) to this value field; its runtime reader is the \"die\" baked-pose gate at +0x2C8 in pa::ClientFrameEventSetRagdollPreset::Slot1 (ID 4057).",
+        "signature": 1,
+        "how": "The byte compared with R15B in the die-pose branch of ClientFrameEventSetRagdollPreset slot 1 (4057) is the same +0x38 field initialized to 0x0101 for hash 0x90F92E90. The registration uses a literal on 1.0.0.3999 and computes the hash on 1.0.0.4014.",
         "checked_builds": [
-          "1.0.0.3850"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 1,
+        "agreed_runs": 2,
         "tools": [
-          "capstone",
-          "cdal resolve"
+          "cdal strings",
+          "cdal resolve",
+          "Capstone"
         ]
       }
     },
@@ -551,6 +561,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): RIP-relative LEA loading static PhysicsWorld wrapper object in RagdollController freeze activation block"
+        },
+        {
+          "pattern": "48 83 F8 FF 0F 84 ?? ?? ?? ?? 48 8D 05 ?? ?? ?? ?? 48 89 45 ?? C6 45 ?? 00",
+          "ops": [
+            "add 10",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {"signature": 1, "how": "Static PhysicsWorld object loaded via RIP-relative LEA at 0x38EC824 before acquiring the world scope and calling setBodyActivationControl (vtable +0x178).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
@@ -755,6 +773,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): CharacterStaticStatus table pointer load inside ConditionData_CheckBossBattle::Evaluate"
+        },
+        {
+          "pattern": "C6 44 24 ?? 00 48 8B 4D ?? 48 85 C9 74 ?? C6 01 00 8B D0 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {"signature": 1, "how": "Global pointer loaded at +0x137 inside RTTI-anchored ConditionData_CheckBossBattle::Evaluate (vtable +0xA8) before calling CharacterStaticStatus::Lookup.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
@@ -807,6 +833,14 @@
           "pattern": "rtti .?AVServerStatusActorComponent@pa@@",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): primary RTTI vtable of pa::ServerStatusActorComponent"
+        },
+        {
+          "pattern": "57 48 83 EC ?? 89 D6 48 89 CB 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B B9 20 05 00 00",
+          "ops": [
+            "add 10",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
       "game_code": {"signature": 1, "how": "Primary RTTI vtable of pa::ServerStatusActorComponent.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
@@ -887,6 +921,13 @@
             "expect 48 89 5C 24 08 48 89 74 24 10"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): vtable slot +0x200 of pa::ServerTransformSyncActorComponent"
+        },
+        {
+          "pattern": "48 8B 01 45 8B 80 90 00 00 00 48 8D 54 24 ?? FF 50 20 90 80 7C 24 ?? 00 74 ?? 48 8D 35 ?? ?? ?? ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {"signature": 1, "how": "Vtable slot +0x200 of RTTI-identified pa::ServerTransformSyncActorComponent, wrapping ProcessFall (ID 6211).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
@@ -912,11 +953,18 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): direct callee of ServerTransformSyncActorComponent::RequestFall (ID 6210)"
+        },
+        {
+          "pattern": "C5 78 29 48 A8 48 8B FA 48 8B F1 45 33 F6 48 8D 54 24 ?? E8 ?? ?? ?? ?? 90",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {"signature": 1, "how": "Direct call at +0x15 inside RTTI-anchored ServerTransformSyncActorComponent::RequestFall (vtable +0x200).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
     },
-    {
+{
       "id": 6212,
       "name": "ClientTransformSyncActorComponent::RequestFall",
       "kind": "function",
@@ -950,9 +998,19 @@
             "expect E9 ?? ?? ?? ??"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.4014: ClientTransformSyncActorComponent constructor vtable store (same unique anchor as ID 64) -> vtable slot +0x200; disambiguates client from server (6210) and matches once on 1.0.0.3999 (0xB9E970) and 1.0.0.4014 (0xB9EA40)"
+        },
+        {
+          "pattern": "48 8B 79 08 48 8B 87 88 00 00 00 80 78 01 07 0F 84 ?? ?? ?? ?? 48 8B 47 68 48 8B 48 40 48 8B 41 60 F6 40 10 01",
+          "ops": [
+            "func_start",
+            "find_ptr",
+            "ptr -8",
+            "expect E9 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's code on 1.0.0.3999 and 1.0.0.4014 (PF-132). The actor type and state checks in slot 65 identify its unique table pointer. The preceding slot (+0x200) holds the RequestFall jump stub, independently located by the component constructor."
         }
       ],
-      "game_code": {"signature": 1, "how": "Vtable slot +0x200 of RTTI-identified pa::ClientTransformSyncActorComponent.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
+      "game_code": {"signature": 3, "how": "The actor type and state checks in slot 65 identify its unique table pointer. The preceding slot (+0x200) holds the RequestFall jump stub, independently located by the component constructor. Earlier check (1.0.0.3850). Vtable slot +0x200 of RTTI-identified pa::ClientTransformSyncActorComponent.", "checked_builds": ["1.0.0.3999", "1.0.0.4014"], "agreed_runs": 2, "tools": ["cdal resolve", "Capstone"]}
     },
     {
       "id": 6213,
@@ -975,6 +1033,14 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): actor scope cleanup call inside TrocTrProcessFallReq::Execute"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 45 33 E4 41 80 BD EC 00 00 00 00 0F 84 ?? ?? ?? ?? 48 8B 5E 08",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {"signature": 1, "how": "Scope cleanup call at +0x340 inside RTTI-anchored TrocTrProcessFallReq::Execute (vtable +0x10) releasing the FindCharacterScope output.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["capstone", "cdal resolve"]}
@@ -1209,6 +1275,14 @@
           "pattern": "rtti .?AVFieldAttacherForActor@pa@@",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): MSVC RTTI .?AVFieldAttacherForActor@pa@@"
+        },
+        {
+          "pattern": "FF C0 89 41 10 48 8B 06 C6 40 16 01 BF 01 00 00 00 89 7D ?? 48 8D 05 ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
       "game_code": {"signature": 1, "how": "Primary RTTI vtable for pa::FieldAttacherForActor (.?AVFieldAttacherForActor@pa@@).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["rtti", "cdal resolve"]}
@@ -1234,6 +1308,14 @@
           "pattern": "rtti .?AVServerTransformSyncActorComponent@pa@@",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): MSVC RTTI .?AVServerTransformSyncActorComponent@pa@@"
+        },
+        {
+          "pattern": "57 48 83 EC ?? 89 D6 48 89 CB 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 F8 05 00 00",
+          "ops": [
+            "add 10",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
       "game_code": {"signature": 1, "how": "Primary RTTI vtable for pa::ServerTransformSyncActorComponent (.?AVServerTransformSyncActorComponent@pa@@).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 1, "tools": ["rtti", "cdal resolve"]}
@@ -2406,6 +2488,13 @@
             "expect 40 53 48 83 EC 40 48 8B 41 30"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): vtable slot +0x280 of pa::ClientCharacterControlActorComponent"
+        },
+        {
+          "pattern": "74 ?? C5 FA 10 05 ?? ?? ?? ?? 48 83 C4 ?? 5B C3 48 8B 89 88 00 00 00 0F B6 C2",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {"signature": 1, "how": "Vtable slot 80 (+0x280) of RTTI-identified pa::ClientCharacterControlActorComponent invoked by UpdateActionTime (0x2670A90).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm", "cdal resolve"]}
@@ -2430,6 +2519,13 @@
             "expect 48 83 EC 38 4C 8B 81 88 00 00 00"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): vtable slot +0x280 of pa::ServerCharacterControlActorComponent"
+        },
+        {
+          "pattern": "48 8B 94 C1 88 00 00 00 74 ?? 49 83 78 08 00 74 ?? 49 8B 40 10 48 85 C0 74 ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {"signature": 1, "how": "Vtable slot 80 (+0x280) of RTTI-identified pa::ServerCharacterControlActorComponent invoked by UpdateActionTime (0x2670A90).", "checked_builds": ["1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm", "cdal resolve"]}
@@ -2454,6 +2550,13 @@
             "expect 40 53 48 83 EC 20 48 8B 44 24 50 48 8B DA 4D 8B 40 08"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): vtable slot +0x08 of pa::ClientFrameEventCameraLockOn"
+        },
+        {
+          "pattern": "48 8B 89 F8 00 00 00 E8 ?? ?? ?? ?? 48 8B C3 C7 03 00 00 00 00 48 83 C4 ?? 5B",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {"signature": 1, "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventCameraLockOn.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm", "cdal resolve"]}
@@ -2519,6 +2622,13 @@
             "expect 48 8B C4 48 89 58 08 48 89 70 10 48 89 78 18 4C 89 60 20"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3850 (2026-12-04): vtable slot +0x08 of pa::ClientFrameEventFollowTargetCameraEffect"
+        },
+        {
+          "pattern": "48 8B FA 49 8B 48 08 4C 8D 35 ?? ?? ?? ?? 4C 89 75 ?? 4C 8D 3D ?? ?? ?? ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {"signature": 1, "how": "Vtable slot 1 (+0x08) of RTTI-identified pa::ClientFrameEventFollowTargetCameraEffect.", "checked_builds": ["1.0.0.3850"], "agreed_runs": 2, "tools": ["capstone", "cdal disasm", "cdal resolve"]}

@@ -32,6 +32,14 @@
             "expect 40 53 48 83 EC 20 48 8B D9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 44 39 60 08 0F 84 ?? ?? ?? ?? 48 8B 5E 50 8B 46 58 4C 6B F0 68",
+          "ops": [
+            "rip 1 5",
+            "expect 40 53 48 83 EC ?? 48 8B D9"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -68,6 +76,14 @@
           "pattern": "48 89 5C 24 08 48 89 74 24 18 48 89 7C 24 20 66 89 54 24 10 41 56 48 83 EC 20",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 84 C0 74 ?? 48 8B 8E 28 08 00 00 E8 ?? ?? ?? ?? 48 85 C0 74 ??",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -493,6 +509,13 @@
           "pattern": "48 8B 83 10 02 00 00 48 85 C0 75 ?? 48 8B 4C 24 30 48 8B 01 B2 01 FF 50 20 32 C0",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 49 8B F8 0F B6 F2 48 8B D9 48 8B 41 08",
+          "ops": [
+            "find_in_func 48 8B 83 40 02 00 00"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
@@ -681,6 +704,13 @@
             "rip 2 6"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): a caller that loads the manager global before the table lookup"
+        },
+        {
+          "pattern": "48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 45 33 F6 4C 89 74 24 ?? 4C 89 74 24 ??",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -740,6 +770,15 @@
             "expect 44 88 44 24 ?? 48 89 54 24 ?? 55 53 56 57 41 54"
           ],
           "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "48 C7 44 24 ?? 00 00 00 00 41 B0 01 48 8D 54 24 ?? 49 8B CE E8 ?? ?? ?? ?? 90",
+          "ops": [
+            "add 20",
+            "rip 1 5",
+            "expect 44 88 44 24 ?? 48 89 54 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -793,6 +832,13 @@
             "expect 40 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC"
           ],
           "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "48 8B 49 50 E8 ?? ?? ?? ?? 90 48 8D 15 ?? ?? ?? ?? 48 89 55 ?? 48 8B 48 08",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -846,6 +892,15 @@
           "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 55 57 41 54 41 56 41 57 48 8B EC 48 83 EC ?? 41 0F B7 D9",
           "ops": [],
           "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "45 0F B7 C6 48 8D 94 24 ?? ?? ?? ?? 48 8B 89 68 01 00 00 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -893,6 +948,15 @@
           "pattern": "4C 89 44 24 ?? 48 89 54 24 ?? 53 56 57 41 54 41 55 41 56 41 57 48 81 EC ?? ?? ?? ?? 45 0F B7 F9",
           "ops": [],
           "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "66 89 5C 24 ?? 44 0F B7 CF 4C 8B 44 24 ?? 48 8D 55 ?? 48 8B C8 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 4C 89 44 24 ?? 48 89 54 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -1221,6 +1285,13 @@
           "pattern": "48 89 5C 24 08 4C 89 44 24 18 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 49 8B F0 48 8B C2 48 8B D9 48 8B 7A 10",
           "ops": [],
           "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "48 89 7D ?? 45 33 E4 4C 89 64 24 ?? 4C 89 64 24 ?? 49 8D 50 20 4C 8D 4C 24 ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -1314,6 +1385,14 @@
             "expect 48 89 5C 24 08 4C 89 44 24 18 55 56 57 41 54 41 55 41 56 41 57"
           ],
           "source": "Contributed by NicolasKol (xBios), from the game's code alone (static disassembly of 1.0.0.3840 and 1.0.0.3850); unique on both builds"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 44 24 ?? 48 8D 45 ?? 48 8B 5D ??",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 4C 89 44 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {

@@ -2172,11 +2172,17 @@ def test_found_of_total_says_what_is_gone_or_held_and_how_many_are_cataloged(sit
     assert "\u2014" not in html + index
     for lang in site.LANGUAGES:
         assert "ids-breakdown" in site.render(data, lang), lang
-    # held for BSX joins the line with a middle dot
-    b.meta["bsx_held"] = [int(k) for k in [str(s.id) for s in site_db.symbols if not s.retired
-                                           and s.id not in b.values and str(s.id) != gone[0]][:1]]
+    # The combined count includes a hold for a shared address as well as a BSX hold.
+    held = next(s.id for s in site_db.symbols if not s.retired and s.id not in b.values and str(s.id) != gone[0])
+    b.meta["quarantined"] = {str(held): "held: shared address"}
+    bsx = site_db.by_name()["Test::Direct"].id
+    del b.values[bsx]
+    b.meta["bsx_held"] = [bsx]
     data = site.build_data(site_db)
-    assert "1 replaced or removed · 1 held for BSX on" in site.render(data)
+    assert data["patch"]["ids"]["held"] == 2
+    assert "1 replaced or removed · 2 held on" in site.render(data)
+    hub, _ = site_hub.build_site_files(data, {}, [], root=Path(__file__).resolve().parents[2])
+    assert "1 replaced or removed &middot; 2 held on" in hub["index.html"]
 
 
 def test_docs_page_and_js(site_db, tmp_path):

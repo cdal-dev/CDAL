@@ -272,6 +272,13 @@
           "pattern": "40 55 56 57 41 56 48 83 EC ?? 49 8B F1 49 8B F8 4C 8B F2 4D 85 C9 74",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "80 78 08 06 75 ?? 0F B6 A8 98 00 00 00 40 80 FD 03 75 ?? 48 85 FF 75 ?? 40 B5 03",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -320,6 +327,13 @@
             "expect 66 89 54 24 10 53 48 83 EC 20 49 8B D8 E8"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "66 39 41 4A 74 ?? 48 8B 87 08 01 00 00 4C 8D 05 ?? ?? ?? ?? 8B 97 10 01 00 00",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {"signature": 3, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI slot 4 of ItemUseData_InventoryBuff: base check call, then cmp word [item+0x4A],0xFFFF and cmp qword [item+0x10],1.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

@@ -432,6 +432,13 @@
             "add 0x7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
+        },
+        {
+          "pattern": "C5 F8 10 4F 60 C5 F8 11 4C 01 60 C5 FB 10 47 70 C5 FB 11 44 01 70 FF 43 08",
+          "ops": [
+            "find_in_func C5 FC 11 50 20 C5 FC 11 58 40"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {

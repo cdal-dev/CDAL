@@ -24,6 +24,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 2 builds"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 89 2E 48 8B C6 48 8B 5C 24 ?? 48 8B 6C 24 ?? 48 83 C4 ?? 41 5E",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 55 56"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {"signature": 1, "how": "In both builds, primary vtable slot 2 of pa::CommonUpdateShareValueBuffProcessor and slots 86 and 87 of pa::ServerCharacterControlActorComponent directly call this .pdata function start. It acquires a referenced lock in mode 0, compares non-null R8 against [RCX+0x18], looks up the stack-supplied key through [RCX+0x58], dispatches byte, integer or float wrappers through value vtable offsets +0xC8/+0xD0, and writes status through the original RDX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

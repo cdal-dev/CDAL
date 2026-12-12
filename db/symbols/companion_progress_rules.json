@@ -312,6 +312,14 @@
             "rip 2 6"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): a caller that loads the manager global before the table lookup"
+        },
+        {
+          "pattern": "90 0F B7 D3 48 8B CE E8 ?? ?? ?? ?? 48 89 44 24 ?? 8B D7 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -409,16 +417,27 @@
             "expect 3B 71 ?? 0F 8D"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3840: an independent RE pass, checked again with diff-query on 1.0.0.3732 and 1.0.0.3840 (2026-11-28)"
+        },
+        {
+          "pattern": "48 8B C7 48 C1 E8 3F 48 03 F8 48 3B 7D ?? 0F 8F ?? ?? ?? ?? 66 0F 1F 44 00 00",
+          "ops": [
+            "find_in_func 3B 71 24 0F 8D ?? ?? ?? ?? 8B 45 ??"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
-        "signature": 1,
-        "how": "Anchored from the stored address (bytes): On 3663 at 0x2440316: lea rcx,[rbp+0x50]; call 0x4FF810 (GetByOrdinal); then at 0x244031F cmp esi,[rax+0x28]; jge. RAX is the returned definition, ESI the current sublevel counter (inc esi later in the loop), and the maximum is at row+0x28 as stated. Located inside function 0x2440110 (large loop that calls the getter repeatedly). Signature is the call-site byte pattern followed by add 5 to reach the cmp. Unique on both builds. Note: the description's R8W/EBX origin was not verified.",
+        "signature": 3,
+        "how": "Anchor run from the earlier build. Identify the containing function by a separate range and require one match for the masked instruction sequence in it. Independent matching of the complete normalized function placed the same instruction. Earlier check (1.0.0.3663, 1.0.0.3732). Anchored from the stored address (bytes): On 3663 at 0x2440316: lea rcx,[rbp+0x50]; call 0x4FF810 (GetByOrdinal); then at 0x244031F cmp esi,[rax+0x28]; jge. RAX is the returned definition, ESI the current sublevel counter (inc esi later in the loop), and the maximum is at row+0x28 as stated. Located inside function 0x2440110 (large loop that calls the getter repeatedly). Signature is the call-site byte pattern followed by add 5 to reach the cmp. Unique on both builds. Note: the description's R8W/EBX origin was not verified.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "Capstone",
+          "cdal resolve"
+        ]
       }
     },
     {

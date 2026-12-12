@@ -60,6 +60,7 @@ Many mods on Nexus were first written for game build 1.0.0.2976, before the DLC.
 |---|---|---|
 | `TodEngine::sInstance` (135) | Misidentified: the address is an inline lock object | `Engine::sInstance` (178). Dereference it once and check for null; drop the old slot-8 and `+0x2F8` assumptions |
 | `Appearance::BatchEquip` (164) | Misidentified: the address is a straight-path helper | `Appearance::ApplyEquipmentBatch` (179). Check and forward its arguments before you change a hook |
+| IDs 6048 and 6049 | Misidentified functions. CDAL withdrew both stored values and signatures. | [Request the intended site](REQUEST_IDS.md) |
 | `StatusComponent::GetStatEntry_Access` (139) | Same computation since the DLC, but the index is in rcx, not rdx | `StatusComponent::GetStatEntry_IndexAccess` (750), or `StatusComponent::GetStatEntry_Hook` (11) for the entry address |
 | `ConditionInfo::GetByRow` (115) | The lookup takes the row by value in edx, with no pointer wrapper | `ConditionInfo::GetByRowValue` (751) |
 | `Friendly::SetNpcRecord` (170), `Friendly::SetPetRecord` (171) | The writers copy 0x78-byte records with the key at +0x60; the pet writer takes its key in dx and the record in r8 | `Friendly::SetNpcRecord78` (752), `Friendly::SetPetRecord78` (753). Where trust sits inside the record is not established yet |

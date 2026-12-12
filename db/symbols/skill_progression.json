@@ -36,6 +36,14 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 00 85 C0 0F 85 ?? ?? ?? ?? 44 8B AD ?? ?? ?? ?? 41 83 FD 03",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -74,6 +82,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "4C 89 64 24 ?? 4D 89 F0 4C 89 F9 E8 ?? ?? ?? ?? 8B 00 85 C0 74 ?? 89 03 EB ??",
+          "ops": [
+            "add 11",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 4C 89 4C 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -108,6 +125,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 89 44 24 ?? 4C 8D 4D ?? 4C 8D 45 ?? 48 8D 55 ?? 48 8B 49 28 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -294,6 +320,13 @@
           "pattern": "rtti .?AVClientKnowledgeActorComponent@pa@@",
           "ops": [],
           "source": "d11-skillmap: unique recipe and native disassembly checked on five authorized images; docs/research/SKILL_PROGRESSION.md. Offline mapping only."
+        },
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B 89 58 01 00 00 31 F6 48 85 C9 74 ?? 48 8B 01",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
       "game_code": {
@@ -358,6 +391,13 @@
           "pattern": "rtti .?AVServerSubLevelActorComponent@pa@@",
           "ops": [],
           "source": "d11-skillmap: unique recipe and native disassembly checked on five authorized images; docs/research/SKILL_PROGRESSION.md. Offline mapping only."
+        },
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 07 48 C7 47 48 00 00 00 00 89 5F 50 48 C7 47 54 FF FF FF FF",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
       "game_code": {
@@ -397,6 +437,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
+        },
+        {
+          "pattern": "48 89 75 ?? 48 8D 55 ?? 48 8D 4D ?? E8 ?? ?? ?? ?? 90 48 8D 55 ?? E8 ?? ?? ?? ??",
+          "ops": [
+            "add 22",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 54 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -536,16 +585,29 @@
             "expect 48 89 5C 24 ?? 48 8B 81 88 00 00 00 41 89 D0 80 78 01 01"
           ],
           "source": "ConditionData_GetCurrentSubLevel vtable slot 21 jumps to its evaluator, which calls the sub-level getter just before and ebx, -2; test-sig gives 0xB5AF9D0 on 1.0.0.3840 and 0xBA8DD60 on 1.0.0.3850"
+        },
+        {
+          "pattern": "48 8B 15 ?? ?? ?? ?? 48 85 C0 48 0F 45 D0 8B 12 48 89 F9 E8 ?? ?? ?? ?? 89 C7",
+          "ops": [
+            "add 19",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 8B 81 88 00 00 00"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
-        "signature": 3,
-        "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Hash-keyed lookup: requires byte [[rcx+0x88]+1]==1 and byte [rcx+0x96]!=0, searches container at [[rcx+0x68]+0x28] by key edx, returns dword [payload+0x10] (lea +8 then +8), else 0. On 3663 the body is the same with obfuscated 'cmp [r10+0x1c],0'. Found through its call site, identical on both builds.",
+        "signature": 5,
+        "how": "Anchor run from the earlier build. Follow the call from a separate caller and check the target prologue. Independent matching of the complete normalized function placed the same entry. Earlier check (1.0.0.3663, 1.0.0.3732). Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): Hash-keyed lookup: requires byte [[rcx+0x88]+1]==1 and byte [rcx+0x96]!=0, searches container at [[rcx+0x68]+0x28] by key edx, returns dword [payload+0x10] (lea +8 then +8), else 0. On 3663 the body is the same with obfuscated 'cmp [r10+0x1c],0'. Found through its call site, identical on both builds.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "Capstone",
+          "cdal resolve"
+        ]
       }
     },
     {
@@ -690,6 +752,13 @@
             "expect 39 78 24"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "41 39 49 04 74 ?? 41 FF C0 45 3B C3 72 ?? EB ?? 49 83 C1 08 74 ?? 41 8B 79 08",
+          "ops": [
+            "find_in_func 39 79 20 0F 8D ?? ?? ?? ?? 48 8B 7D ??"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
@@ -730,6 +799,14 @@
             "expect 66 89 54 24 10 53"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 84 C0 75 ?? 8B 05 ?? ?? ?? ?? 89 07 48 8B 4D ?? 48 8B 01 B2 01",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -772,6 +849,13 @@
             "expect 0F B6 42 44"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? 48 8B D9 41 83 F8 01 75 ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "find_in_func 0F B6 42 44 83 E8 01"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
@@ -853,6 +937,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 79 18 41 8B D5 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 1D ?? ?? ?? ??",
+          "ops": [
+            "add 7",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1101,6 +1193,15 @@
             "expect 4C 89 4C 24 20 44 89 44 24 18"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 85 C0 48 0F 45 C8 4C 8B 4D ?? 44 8B C7 49 8B D6 E8 ?? ?? ?? ?? 84 C0 74 ??",
+          "ops": [
+            "add 17",
+            "rip 1 5",
+            "expect 4C 89 4C 24 ?? 44 89 44 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -1148,6 +1249,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "66 39 42 0C 75 ?? 66 39 42 04 0F 84 ?? ?? ?? ?? 41 8B D7 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {

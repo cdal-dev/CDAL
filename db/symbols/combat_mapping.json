@@ -425,6 +425,13 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "C5 78 29 90 78 FF FF FF C5 78 29 98 68 FF FF FF 45 0F B6 E0 48 8B F2 4C 8B F1",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -465,6 +472,13 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "4C 0F 45 3D ?? ?? ?? ?? 33 C9 FF 15 ?? ?? ?? ?? 4C 03 F8 48 8B 86 88 00 00 00",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -558,6 +572,15 @@
           "pattern": "48 89 5C 24 ?? 55 56 57 41 56 41 57 48 8B EC 48 81 EC ?? ?? ?? ?? C5 F8 29 7C 24",
           "ops": [],
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
+        },
+        {
+          "pattern": "48 8D 94 24 ?? ?? ?? ?? 48 89 D9 E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 44 24 ??",
+          "ops": [
+            "add 11",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 55 56"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -681,6 +704,13 @@
           "pattern": "48 89 74 24 ?? 55 57 41 56 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 48 8B FA 49 8B 40 18",
           "ops": [],
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
+        },
+        {
+          "pattern": "49 8B 30 44 8B C1 48 8D 55 ?? 48 8B 0D ?? ?? ?? ?? 48 8B 09 E8 ?? ?? ?? ?? 90",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {

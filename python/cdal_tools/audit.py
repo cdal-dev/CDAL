@@ -22,6 +22,8 @@ and whose code the matcher matched with little change (`layout_warnings`).
 from __future__ import annotations
 
 import bisect
+import hashlib
+import json
 import struct
 from dataclasses import dataclass, field
 
@@ -123,6 +125,7 @@ class AuditResult:
     # Parts of the audit that were asked for and couldn't run (no numpy for the second opinion, no match
     # metadata for the signature checks). Each one blocks, so an audit that didn't finish can't pass.
     incomplete: list[str] = field(default_factory=list)
+    signature_coverage: dict | None = None  # match data for stored IDs only, including offsets (PF-132)
 
     @property
     def security_changes(self) -> list[str]:
@@ -150,7 +153,7 @@ class AuditResult:
         return {"previous_build": self.previous_build, "compared": self.compared, "checked": self.checked,
                 "same": self.same, "mismatches": len(self.findings), "security_changes": self.security_changes,
                 "blockers": self.blockers, "note": self.note, "incomplete": self.incomplete, "security": self.security,
-                "previous_security": self.previous_security,
+                "previous_security": self.previous_security, "signature_coverage": self.signature_coverage,
                 "findings": [{"id": f.id, "name": f.name, "kind": f.kind,
                               "previous": None if f.previous is None else f"0x{f.previous:X}",
                               "value": f"0x{f.value:X}", "why": f.why, "notes": f.notes,
@@ -355,6 +358,27 @@ def rechecked(sym, build: str) -> bool:
     return names_build(" ".join([sym.description or ""] + [g.source or "" for g in sym.signatures]), build)
 
 
+def offset_collisions(ids, values, prev) -> dict[int, str]:
+    """Two formerly distinct members of the same type now read the same offset (PF-133).
+    Offset IDs also describe constants and unions, so preserve aliases that already existed."""
+    groups = {}
+    for sid, value in values.items():
+        sym = ids.get(sid)
+        if not sym or sym.kind != "offset" or sid not in prev.values:
+            continue
+        owner = sym.name.rpartition("::")[0]
+        if owner:
+            groups.setdefault((owner, value), []).append(sid)
+    findings = {}
+    for (owner, value), group in groups.items():
+        if len({prev.values[i].value for i in group}) < 2:
+            continue
+        for sid in group:
+            others = ", ".join(str(i) for i in sorted(group) if i != sid)
+            findings[sid] = f"distinct {owner} offsets now coincide at {value:#x} (also ID {others})"
+    return findings
+
+
 def audit(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Image, prev: sourcedb.Build | None,
           prev_img: pe.Image | None, log=print, second_opinion: bool = False, build: str | None = None,
           layout: bool = True, match_meta: dict | None = None, signature_checks: bool = False,
@@ -388,6 +412,7 @@ def audit(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Image, prev: so
                     "each value lands was checked.")
     new_view = _View(img, md, shared.new_codemap if shared is not None else None)
     old_view = _View(prev_img, md, shared.old_codemap if shared is not None else None) if prev_img is not None else None
+    collisions = offset_collisions(ids, values, prev) if prev else {}
     log(f"values: each of {len(values)} against the previous build")
     for sid in sorted(values):
         sym = ids.get(sid)
@@ -402,12 +427,14 @@ def audit(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Image, prev: so
             why, notes = _differences(old, facts, ORDER), _differences(old, facts, NOTE_KEYS)
         else:
             why, notes = _absolute(facts, sym.kind), []
+        if sid in collisions:
+            why.append(collisions[sid])
         f = Finding(sid, sym.name, sym.kind, pv, v, why, notes, rechecked=bool(build) and rechecked(sym, build))
         if why and pv is not None and old_view is not None and sym.kind == "vtable" \
                 and _vtable_only_resized(old, facts, why):
             f.cleared = list(why)  # listed only once the second opinion ran and has no doubt (corroborate())
         if (sym.kind == "code" and "instruction" in facts and facts["instruction"] is None and not why
-                and INSIDE_ON_PURPOSE not in (sym.description or "")):
+                and INSIDE_ON_PURPOSE not in (sym.description or "").lower()):
             # Inside an instruction on both builds: nothing changed, so it is no finding, but a mid hook there
             # would cut an instruction in two (docs/pitfalls/README.md, PF-040).
             res.inside_instruction.append(f)
@@ -446,6 +473,13 @@ def audit(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Image, prev: so
             res.incomplete.append("no signature match data: run `cdal resolve --match-meta` and pass it to the audit")
         else:
             log("signatures: slot signatures in changed vtables, and IDs that lost their other signatures")
+            res.signature_coverage = signature_coverage(ids, values, match_meta, prev, prev_match_meta)
+            for key, reason in (("missing_metadata", "missing or stale signature results"),
+                                ("conflicts", "signature results disagree with stored values")):
+                affected = res.signature_coverage[key]
+                if affected:
+                    res.incomplete.append(f"{reason} for {len(affected)} IDs ({', '.join(map(str, affected[:10]))}). "
+                                          "Run resolve --match-meta again with this database and image")
             flagged = {f.id for f in res.findings}
             for f in signature_findings(db, values, img, prev, prev_img, match_meta, build, prev_match_meta,
                                         views=(old_view, new_view), shared=shared):
@@ -604,19 +638,99 @@ def tier0_names(db: sourcedb.SourceDB) -> set[str]:
     return repair.tier0_names(db)
 
 
+def signature_digest(sym) -> str:
+    """Indices in match metadata are meaningful only for this exact list of recipes in this order."""
+    data = [(g.pattern, g.ops, g.index) for g in sym.signatures]
+    return hashlib.sha256(json.dumps(data, separators=(",", ":")).encode()).hexdigest()
+
+
+def match_entry(sym, results) -> dict:
+    return {"signatures": len(results), "recipes": signature_digest(sym),
+            "matched": [i for i, r in enumerate(results) if r.ok],
+            "values": {str(i): f"0x{r.value:X}" for i, r in enumerate(results) if r.ok}}
+
+
+def _current_recipes(sym, entry: dict) -> bool:
+    return (entry.get("signatures", len(sym.signatures)) == len(sym.signatures)
+            and ("recipes" not in entry or entry["recipes"] == signature_digest(sym)))
+
+
+def _agreeing(sym, entry: dict, value: int) -> list[int]:
+    matches = entry.get("values")
+    if not isinstance(matches, dict):
+        return []
+    try:
+        # Count a recipe only once, even if a report contains both "1" and "01".
+        return [i for i in range(len(sym.signatures))
+                if str(i) in matches and int(matches[str(i)], 0) == value]
+    except (TypeError, ValueError):
+        return []
+
+
+def signature_coverage(ids, values, match_meta, prev, prev_match_meta) -> dict:
+    """Track resolution depth independently of the placement checks. Compare only stored values,
+    never a withheld ID or a match on a different value. A count is not proof of independence."""
+    meta = match_meta.get("ids", match_meta)
+    old = prev_match_meta.get("ids", prev_match_meta) if prev_match_meta is not None else None
+    result = {k: [] for k in ("fallback", "single", "single_fallback", "unguarded_single_fallback",
+                              "missing_metadata", "conflicts")}
+    result["lost_backup"] = [] if old is not None else None
+    result["lost_proof"] = [] if old is not None else None
+    for sid, v in sorted(values.items()):
+        sym = ids.get(sid)
+        if not sym or sym.retired or not sym.signatures:
+            continue
+        m = meta.get(str(sid))
+        if not m or not _current_recipes(sym, m):
+            result["missing_metadata"].append(sid)
+            continue
+        agree = _agreeing(sym, m, v)
+        if not agree or len(agree) != len(m["values"]):
+            result["conflicts"].append(sid)
+            continue
+        proof = (sym.game_code or {}).get("signature")
+        missed = proof is not None and proof not in agree
+        if missed:
+            result["fallback"].append(sid)
+        if len(agree) == 1:
+            result["single"].append(sid)
+            if missed:
+                result["single_fallback"].append(sid)
+                if not _guarded(sym.signatures[agree[0]]):
+                    result["unguarded_single_fallback"].append(sid)
+        if old is not None and sid in prev.values and str(sid) in old:
+            pm = old[str(sid)]
+            before = _agreeing(sym, pm, prev.values[sid].value)
+            if len(agree) == 1 and len(before) > 1:
+                result["lost_backup"].append(sid)
+            # Repairs can prepend signatures between the two audits, shifting the proof index.
+            if missed and _current_recipes(sym, pm) and proof in before:
+                result["lost_proof"].append(sid)
+    return result
+
+
+def _supplemental(g) -> bool:
+    """A second code window or an editor getter can find a function without checking its layout.
+    Preserve the stricter review when a patch leaves only this route (PF-132)."""
+    return (g.source or "").startswith("CDAL secondary signature") or (
+        g.pattern.startswith("wstr ") and "find_ptr" in g.ops)
+
+
 def resolved_firmly(sym, value: int, match_meta: dict | None) -> bool:
-    """`cdal resolve --match-meta` found `value` for `sym` through two or more of its signatures, or through a
-    `str`/`rtti` anchor whose recipe checks the place (`find_in_func` or `expect`)."""
+    """Require two distinct patterns or a checked str/rtti anchor. Supplemental signatures
+    do not establish the layout. All matches must agree with the stored value."""
     from .pattern import is_rtti, is_str
 
     if not match_meta:
         return False
     m = match_meta.get("ids", match_meta).get(str(sym.id))
-    if not m:
+    if not m or not _current_recipes(sym, m):
         return False
-    agree = [int(i) for i, x in (m.get("values") or {}).items()
-             if int(x, 0) == value and int(i) < len(sym.signatures)]
-    if len(agree) >= 2:
+    agree = _agreeing(sym, m, value)
+    if not agree or len(agree) != len(m["values"]):
+        return False
+    agree = [i for i in agree if not _supplemental(sym.signatures[i])]
+    if len({sym.signatures[i].pattern for i in agree}) >= 2:
         return True
     for i in agree:
         g = sym.signatures[i]
@@ -638,8 +752,8 @@ def corroborate(res: AuditResult, db: sourcedb.SourceDB, values: dict[int, int],
       enrolled mods) and has no `contract.offsets` goes to `res.layout_warnings` when either (Patch Day v2.2)
       (a) the matcher puts it at the same function at high or medium confidence, with code that is the same, a
           protector rewrite, or at least LAYOUT_SIMILAR alike with sizes within LAYOUT_SIZE_RATIO, or
-      (b) its own signatures place it firmly (`match_meta`, from `cdal resolve --match-meta`): two or more agree on
-          the value, or one that agrees is a `str`/`rtti` anchor checked by `find_in_func` or `expect`
+      (b) its own signatures place it firmly (resolved_firmly, excluding supplemental matches):
+          two distinct patterns agree or one is a `str`/`rtti` anchor checked by `find_in_func` or `expect`
           (resolved_firmly).
 
     Everything else stays blocking: every offset, code and data drift, every tier-0 one and every one with a
@@ -746,6 +860,8 @@ def signature_findings(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Im
     2. It rests on one unguarded signature (_guarded()) where the previous build had two or more agreeing, and,
        for a function or code ID, the code changed beyond the protector's noise: the others broke and nothing
        confirms the one left. Data and vtable IDs have no code to compare, so for them the count alone decides.
+       Losing all but a supplemental route always needs review, including for offsets (PF-132).
+    A game-code proof must also work on each build it explicitly names.
 
     `match_meta` is `cdal resolve --match-meta`'s output for this image; `prev_match_meta` the same for the
     previous build's image, which saves re-resolving its signatures there.
@@ -788,11 +904,18 @@ def signature_findings(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Im
     data_checks: list[tuple[Finding, str, int, int]] = []  # placed_by_matcher for data IDs, after one shared scan
     for sid in sorted(values):
         sym, m = ids.get(sid), meta.get(str(sid))
-        if sym is None or m is None or sym.kind == "offset":
+        if sym is None or m is None or not _current_recipes(sym, m):
             continue
         v = values[sid]
-        agree = [int(i) for i, x in (m.get("values") or {}).items() if int(x, 0) == v and int(i) < len(sym.signatures)]
-        if not agree:
+        agree = _agreeing(sym, m, v)
+        proof = sym.game_code or {}
+        if build in proof.get("checked_builds", []) and proof.get("signature") not in agree:
+            pv = prev.values.get(sid)
+            out.append(Finding(sid, sym.name, sym.kind, pv.value if pv else None, v,
+                               [f"game_code.signature does not reproduce the value on its checked build {build}"]))
+            continue
+        backup_only = len(agree) == 1 and _supplemental(sym.signatures[agree[0]])
+        if not agree or (sym.kind == "offset" and not backup_only):
             continue
         why, cleared = [], []
         data_check = None
@@ -809,19 +932,20 @@ def signature_findings(db: sourcedb.SourceDB, values: dict[int, int], img: pe.Im
                         cleared.append(w)
         pv = prev.values.get(sid)
         if len(agree) == 1 and pv is not None and len(sym.signatures) > 1 \
-                and not _guarded(sym.signatures[agree[0]]) \
-                and (sym.kind not in ("function", "code") or changed(sym.kind, pv.value, v)):
+                and (backup_only or not _guarded(sym.signatures[agree[0]])) \
+                and (backup_only or sym.kind not in ("function", "code") or changed(sym.kind, pv.value, v)):
             pm = prev_meta.get(str(sid)) if prev_meta is not None else None
-            if pm is not None:
-                before = sum(1 for x in (pm.get("values") or {}).values() if int(x, 0) == pv.value)
+            if pm is not None and _current_recipes(sym, pm):
+                before = len(_agreeing(sym, pm, pv.value))
             else:
                 before = sum(1 for g in sym.signatures
                              if (r := resolve_signature(prev_img, g.pattern, parse_ops(g.ops), g.index,
                                                         allow_hooked=False)).ok and r.value == pv.value)
             if before >= 2:
-                w = f"signature count dropped from {before} to 1 unguarded signature"
+                label = "supplemental" if backup_only else "unguarded"
+                w = f"signature count dropped from {before} to 1 {label} signature"
                 why.append(w)
-                if shared is not None and sym.kind in ("function", "code", "data"):
+                if not backup_only and shared is not None and sym.kind in ("function", "code", "data"):
                     if not views:
                         _shared_views(shared, views)
                     if sym.kind == "data":
@@ -1040,6 +1164,22 @@ def stack_slot_findings(db: sourcedb.SourceDB, values: dict[int, int], prev: sou
     return out
 
 
+def coverage_lines(sc: dict | None) -> list[str]:
+    if sc is None:
+        return []
+    out = [f"- {len(sc['fallback'])} IDs needed a fallback. {len(sc['single_fallback'])} of these "
+           f"had one matching signature, {len(sc['unguarded_single_fallback'])} without a guard."]
+    if sc["lost_backup"] is None:
+        out.append("- Supply the previous match data to compare signature coverage.")
+    else:
+        for key, label in (("lost_backup", "Dropped to a single match"),
+                           ("lost_proof", "Newly missed the game-code signature")):
+            if sc[key]:
+                out.append(f"- {label} ({len(sc[key])}) " + ", ".join(map(str, sc[key][:30]))
+                           + (" … (full list in JSON)" if len(sc[key]) > 30 else ""))
+    return out + [""]
+
+
 def markdown(build: str, res: AuditResult) -> str:
     out = ["### Value audit", ""]
     if res.compared:
@@ -1057,6 +1197,7 @@ def markdown(build: str, res: AuditResult) -> str:
             + (f", {len(res.layout)} with a layout to re-read" if res.layout_checked else "")
             + (f", {len(res.relaxed) + len(res.layout_warnings)} listed only because the second opinion backs them up"
                if res.relaxed or res.layout_warnings else ""), ""]
+    out += coverage_lines(res.signature_coverage)
     if res.findings:
         todo = res.not_rechecked
         out += ["These resolved, but something about them changed. Check each one in a disassembler before "

@@ -62,6 +62,13 @@
           "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 56 41 57 48 83 EC ?? 49 8B E9 48 8B F2 BF ?? ?? ?? ?? 45 33 FF 4C 8B 74 24 ?? 4D 85 C0 0F 84 ?? ?? ?? ?? 49 8B C8 E8 ?? ?? ?? ?? 48 8B D8 80 78 08 73 0F 85 ?? ?? ?? ?? 49 8D 56 08 4D 85 F6",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "49 F7 D8 49 8B 46 68 48 8B 48 20 8B 93 98 00 00 00 48 8B 49 18 E8 ?? ?? ?? ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -102,6 +109,13 @@
           "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 56 41 57 48 83 EC ?? 49 8B E9 48 8B F2 BF ?? ?? ?? ?? 45 33 FF 4C 8B 74 24 ?? 4D 85 C0 0F 84 ?? ?? ?? ?? 49 8B C8 E8 ?? ?? ?? ?? 48 8B D8 80 78 08 6C 0F 85 ?? ?? ?? ?? 49 8D 56 08 4D 85 F6",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "48 8B 51 18 8B 83 98 00 00 00 29 82 E8 00 00 00 48 8B 5C 24 ?? 48 8B 03 33 D2",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -176,6 +190,13 @@
           "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B 74 24 ?? 49 8B F9 48 8B DA 4D 85 C0 74 ?? 49 8B C8 E8 ?? ?? ?? ?? 48 8B D0 80 78 08 69 75",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "49 F7 D8 0F B7 92 98 00 00 00 48 8B 48 20 48 8B 49 18 E8 ?? ?? ?? ?? 48 85 FF",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -216,6 +237,13 @@
           "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B 74 24 ?? 49 8B F9 48 8B DA 4D 85 C0 74 ?? 49 8B C8 E8 ?? ?? ?? ?? 80 78 08 71 75 ?? 48 8B 4E",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "33 D2 44 8B 88 9C 00 00 00 44 0F B7 80 98 00 00 00 48 8B 49 20 E8 ?? ?? ?? ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -256,6 +284,13 @@
           "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 54 41 55 41 56 41 57 48 83 EC ?? 49 8B E9 49 8B D8 48 8B F2 BF ?? ?? ?? ?? 45 33 E4 4C 8B AC",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "4C 8B F0 80 78 08 1D 0F 85 ?? ?? ?? ?? 44 0F B7 FF 0F B6 8B 08 01 00 00 80 F9 2C",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -302,7 +337,7 @@
         "agreed_runs": 2
       }
     },
-    {
+{
       "id": 3966,
       "name": "StatusComponent::ComboDamageBonus",
       "kind": "offset",
@@ -311,11 +346,11 @@
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
-          "pattern": "29 82 E8 00 00 00 48 8B 5C 24 ?? 48 8B 03",
+          "pattern": "49 8B 46 68 48 8B 48 20 48 8B 51 18 8B 83 ?? ?? ?? ?? 29 82 ?? ?? ?? ?? 48 8B 5C 24 ?? 48 8B 03",
           "ops": [
-            "read u32 2"
+            "read u32 20"
           ],
-          "source": "cdal auto-repair, 1.0.0.3999"
+          "source": "CDAL, from the game's code on 1.0.0.3999 and 1.0.0.4014 (PF-133). Read the accumulator displacement of the subtraction in the combo processor after the three stat container loads."
         },
         {
           "pattern": "rtti .?AVCommonAddDamageBonusFromComboBuffProcessor@pa@@",
@@ -328,14 +363,14 @@
           "source": "Found from the game's code alone (strings, RTTI, vtables and disassembly); two independent research runs agreed; checked by resolving on 1.0.0.3576 and 1.0.0.3663"
         },
         {
-          "pattern": "8B 83 90 00 00 00 29 82 E8 00 00 00",
+          "pattern": "49 8B 46 68 48 8B 48 20 48 8B 51 18 8B 83 ?? ?? ?? ?? 01 82 ?? ?? ?? ?? 48 8B 5C 24 ?? 48 8B 03",
           "ops": [
-            "read u32 8"
+            "read u32 20"
           ],
-          "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+          "source": "CDAL, from the game's code on 1.0.0.3999 and 1.0.0.4014 (PF-133). Read the accumulator displacement of the addition in the combo processor. Leave the contribution source free to move too."
         }
       ],
-      "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The combo-damage processor does sub/add dword [stat container+0xE8] with data +0x90.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 0, "how": "In CommonAddDamageBonusFromComboBuffProcessor::Apply (3960), the two type 0x6C paths load a contribution at +0x98. Both follow actor+0x68, +0x20, +0x18 and update the dword at +0xE8. The removal path subtracts it and the application path adds it. Earlier check (1.0.0.3663, 1.0.0.3732). Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The combo-damage processor does sub/add dword [stat container+0xE8] with data +0x90.", "checked_builds": ["1.0.0.3999", "1.0.0.4014"], "agreed_runs": 2, "tools": ["cdal resolve", "Capstone"]}
     }
   ]
 }

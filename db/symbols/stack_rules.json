@@ -72,6 +72,15 @@
             "read u8 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 89 74 24 ?? 57 48 83 EC ?? 0F BF F2 48 89 CF 0F B7 51 10 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "find_in_func 0F BF 59 ?? 48 8B 0D ?? ?? ?? ?? 01 C3",
+            "expect 0F BF 59 ?? 48 8B 0D ?? ?? ?? ?? 01 C3",
+            "read u8 3"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded field read."
         }
       ],
       "game_code": {"signature": 5, "how": "In both builds the InventoryInfo loader's Korean _defaultSlotCount error follows a two-byte read into [RDI+0x10]. The expansion routine at 0x266D900 (3663) and 0x266FDB0 (3732), called from the inventory expansion load path, sign-extends word [RAX+0x10] from the row lookup and adds the signed requested delta and the bucket's existing expansion.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -125,6 +134,15 @@
             "read u8 0x18"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 89 74 24 ?? 57 48 83 EC ?? 0F BF F2 48 89 CF 0F B7 51 10 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "find_in_func 0F BF 41 ?? 39 C3 66 0F 4C C3",
+            "expect 0F BF 41 ?? 39 C3 66 0F 4C C3",
+            "read u8 3"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded field read."
         }
       ],
       "game_code": {"signature": 4, "how": "In both builds the InventoryInfo loader's Korean _maxSlotCount error follows a two-byte read into [RDI+0x14]. The expansion routine at 0x266D900 (3663) and 0x266FDB0 (3732) sign-extends word [RAX+0x14] from the row lookup and takes the signed minimum of that limit and the requested new capacity before updating the bucket.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

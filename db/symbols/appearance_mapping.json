@@ -276,6 +276,13 @@
             "ptr 0x20"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "66 90 48 8B 4B 08 48 83 C1 40 48 8B D5 E8 ?? ?? ?? ?? 84 C0 75 ?? 48 83 C3 10",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -362,6 +369,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
+        },
+        {
+          "pattern": "48 89 45 ?? 44 0F B6 4D ?? 44 0F B6 45 ?? 41 0F B6 D6 49 8B CD E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -571,6 +587,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 0F 44 CF C6 44 24 ?? 00 41 B1 04 45 33 C0 48 8D 55 ?? 48 8B 09 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 22",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 44 88 4C 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -649,6 +674,13 @@
           "pattern": "48 8B C4 48 89 58 08 48 89 70 18 48 89 78 20 48 89 50 10 55 41 54 41 55 41 56 41 57 48 8D 68 A9",
           "ops": [],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: ClientFrameEventModelAttachmentSocket::Process entry"
+        },
+        {
+          "pattern": "48 81 EC ?? ?? ?? ?? C5 F8 29 70 C8 4D 8B E0 45 33 C9 41 8B F1 44 89 4D ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -681,6 +713,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "4C 8D 45 ?? 4C 89 E2 48 89 F9 E8 ?? ?? ?? ?? 44 0F B6 E0 8B 5D ?? 44 8B 7D ??",
+          "ops": [
+            "add 10",
+            "rip 1 5",
+            "expect 44 88 4C 24 ?? 4C 89 44 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {

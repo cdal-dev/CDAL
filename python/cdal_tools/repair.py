@@ -58,11 +58,6 @@ def resolve_symbol(sym: sourcedb.Symbol, img: pe.Image, funcs, allow_hooked: boo
     return None, why, results
 
 
-def _meta(results) -> dict:
-    return {"signatures": len(results), "matched": [i for i, r in enumerate(results) if r.ok],
-            "values": {str(i): f"0x{r.value:X}" for i, r in enumerate(results) if r.ok}}
-
-
 def resolve_all(db: sourcedb.SourceDB, img: pe.Image, ids=None, allow_hooked: bool = True, funcs=None,
                 native=None, log=_quiet):
     """values, failures (ID -> why) and `--match-meta` data for the active IDs with signatures (or `ids`).
@@ -81,7 +76,7 @@ def resolve_all(db: sourcedb.SourceDB, img: pe.Image, ids=None, allow_hooked: bo
                                    log=log)
     for s in syms:
         v, why, results = resolve_symbol(s, img, funcs, allow_hooked, results=by_id[s.id])
-        meta[str(s.id)] = _meta(results)
+        meta[str(s.id)] = audit.match_entry(s, results)
         if v is None:
             failed[s.id] = why
         else:
@@ -108,6 +103,30 @@ def collapsed_ids(db: sourcedb.SourceDB, values: dict[int, int], prev: sourcedb.
 
 # --- Which suggestions are safe ------------------------------------------------------------------------------
 
+def pins_offset(pattern: str, ops: list[str]) -> bool:
+    """Track fixed bytes at the cursor. A recipe that already fixes the value its own read
+    extracts cannot detect a moved field, even when the fixed bytes come from a later check."""
+    from .pattern import Pattern, is_rtti, is_str
+
+    fixed = set()
+    if not (is_rtti(pattern) or is_str(pattern)):
+        fixed.update(i for i, t in enumerate(Pattern.parse(pattern).tokens) if t is not None)
+    pos = 0
+    for op in parse_ops(ops):
+        if op.kind == "add":
+            pos += op.a
+        elif op.kind == "read":
+            start = pos + op.a
+            return all(i in fixed for i in range(start, start + op.width))
+        else:
+            if op.kind != "expect":
+                fixed.clear()
+                pos = 0
+            if op.kind in ("find_in_func", "expect"):
+                fixed.update(pos + i for i, t in enumerate(op.tokens) if t is not None)
+    return False
+
+
 def safe(s) -> str | None:
     """Why suggestion `s` (suggest.Suggestion) may be added without a person looking first, or None.
 
@@ -128,6 +147,9 @@ def safe(s) -> str | None:
     Medium and low matches never are: on 1.0.0.3840 they held all 286 suggestions a person had to reject."""
     if not s.pattern or s.value is None or s.collision:
         return None
+    if s.kind == "offset":
+        if pins_offset(s.pattern, s.ops) or (getattr(s, "func_pattern", "") and pins_offset(s.func_pattern, s.func_ops)):
+            return None  # PF-133: can silently match a different field now occupying the old position
     if s.status == "same-code":
         return "same code"
     if s.status != "matched":
@@ -652,6 +674,8 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
     res1 = audit.audit(db, values, new_img, prev, old_img, log=phases, second_opinion=True, build=build,
                        match_meta=meta, signature_checks=True, shared=shared, prev_match_meta=prev_match_meta)
     out.first_audit = res1
+    if res1.incomplete and (apply_safe or quarantine):
+        raise SystemExit("error: incomplete audit before repairs, nothing written: " + "; ".join(res1.incomplete))
     collapsed = collapsed_ids(db, values, prev)
     out.flagged = _flags(res1, collapsed)
     suspect = {sid for sid in _blocking(res1, collapsed) if sid in prev.values}
@@ -695,7 +719,7 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
         reverted: dict[int, str] = {}
         for e in edits:
             v, why, results = resolve_symbol(by_id2[e.id], new_img, shared.new_codemap, allow_hooked)
-            meta["ids"][str(e.id)] = _meta(results)
+            meta["ids"][str(e.id)] = audit.match_entry(by_id2[e.id], results)
             if v is None:
                 reverted[e.id] = f"after the repair it doesn't resolve ({why})"
             elif v != e.value:
@@ -709,6 +733,9 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
         res2 = audit.audit(db2, final, new_img, prev, old_img, log=phases, second_opinion=True, build=build,
                            match_meta=meta, signature_checks=True, shared=shared, prev_match_meta=prev_match_meta)
         out.second_audit = res2
+        if res2.incomplete:
+            write_edits(db_root, originals, [], build)
+            raise SystemExit("error: incomplete audit after repairs, edits reverted: " + "; ".join(res2.incomplete))
         flags2 = _flags(res2, collapsed2)
         for e in edits:
             if e.id not in reverted and e.id in flags2:
@@ -815,6 +842,7 @@ def markdown(a: Analysis) -> str:
                    f"{len(a.dropped_adapters)} dropped to quarantined")
     out += [f"- repair queue: {tiers[0]} for BSX and enrolled mods (tier 0), {tiers[1]} used by scanned Nexus mods "
             f"(tier 1), {tiers[2]} research only (tier 2)", ""]
+    out += audit.coverage_lines(getattr(last, "signature_coverage", None))
     if a.applied:
         out += ["### Auto-repaired", "", "| ID | Name | Value | Why it was safe |", "|---:|---|---|---|"]
         out += [f"| {e.id} | `{e.name}` | `0x{e.value:X}` | {e.why}"

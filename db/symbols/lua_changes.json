@@ -69,6 +69,13 @@
         {
           "pattern": "rtti .?AVClientStatusActorComponent@pa@@",
           "source": "CDAL d5 Lua changes: offline disassembly on 2976/3392/3424/3446/3460; see bsx/lua/CHANGES_CONTRACT.md."
+        },
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 D8 04 00 00 E8 ?? ?? ?? ?? 90",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
       "game_code": {

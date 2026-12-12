@@ -90,6 +90,13 @@
           "pattern": "40 53 48 83 EC ?? 49 8B 00 48 8B DA 4D 8B 40 18 48 8D 54 24 ?? 41 B1 01",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "45 8B 40 07 48 8B 89 50 01 00 00 E8 ?? ?? ?? ?? 48 8B C3 C7 03 00 00 00 00",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {

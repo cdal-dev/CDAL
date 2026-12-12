@@ -16,11 +16,11 @@ To list every condition on a build with its Evaluate and own calls:
 python -m cdal_tools discover <CrimsonDesert.exe> -o discover.md --json discover.json
 ```
 
-The `conditions` array in the JSON has the name, the arguments, the Korean description, the class, `evaluate`, `protected` and `own_calls` for each.
+The `conditions` array in the JSON has the name, arguments, Korean description and available class evidence. [Reading a discovery result](../agents/ID_FINDING.md#finding-new-ids-no-mod-uses-yet) explains how to distinguish a getter, an Evaluate ID and an unconfirmed candidate.
 
 ## IDs
 
-All use RTTI signatures (the class name and slot), checked by disassembly on 1.0.0.3576 and 1.0.0.3663. 3171-3219 come from two independent research runs per condition that agreed on the address and the contract; where they didn't, the test is named by address in the Evaluate's description and is not an ID yet. 3226-3243 are a fourth batch the same way (items, inventory, equipment, knowledge, experience, mercenaries, stealing, selling, royal supply, hacking), 3244-3264 a fifth (weapon drawn, town, party, marriage, gimmicks, reserve slots, fish, gifts, vehicles, time wrap, arrows, meditation, hired mercenaries), and 3265-3285 a sixth (playable state, sun direction, friendliness, magnets, bag docking, acquired items, faction nodes, operations, management facilities, festivals, battle orders, attack impulse, exclusive stages, aiming, attached gimmicks). 3220-3225 are game tests both runs found but read differently or only by the condition's name; an Opus second look read them in full and settled their contracts (3220's error numbers come from the game's own registered names, such as `eErrNoCantLootingItem`). None is checked in game yet, and none has a `prototype`. All of them are marked **Found by: CDAL** in [ids.md](../reference/ids.md): no mod's patterns, source, hooks or names led to any of them.
+All use RTTI signatures (the class name and slot), checked by disassembly on 1.0.0.3576 and 1.0.0.3663. For 3171-3219, two independent research runs per condition agreed on the address and contract. Where they disagreed about a helper, the original description recorded its address. Some of those helpers have since received IDs. 3226-3243 are a fourth batch the same way (items, inventory, equipment, knowledge, experience, mercenaries, stealing, selling, royal supply, hacking), 3244-3264 a fifth (weapon drawn, town, party, marriage, gimmicks, reserve slots, fish, gifts, vehicles, time wrap, arrows, meditation, hired mercenaries), and 3265-3285 a sixth (playable state, sun direction, friendliness, magnets, bag docking, acquired items, faction nodes, operations, management facilities, festivals, battle orders, attack impulse, exclusive stages, aiming, attached gimmicks). 3220-3225 are game tests both runs found but read differently or only by the condition's name; an Opus second look read them in full and settled their contracts (3220's error numbers come from the game's own registered names, such as `eErrNoCantLootingItem`). None is checked in game yet, and none has a `prototype`. All of them are marked **Found by: CDAL** in [ids.md](../reference/ids.md): no mod's patterns, source, hooks or names led to any of them.
 
 | ID | Name | What it is |
 |---|---|---|
@@ -64,13 +64,13 @@ All use RTTI signatures (the class name and slot), checked by disassembly on 1.0
 | 3204 | `ConditionData_CheckFactionWantedLevel::Evaluate` | `CheckFactionWantedLevel() <op> n`: calls 3205 |
 | 3205 | `WantedContainer::GetLevelById` | RCX the wanted container, EDX an id: AL level 0 to 5; 3175 calls it too |
 | 3206 | `ConditionData_CheckWantedNPC::Evaluate` | `CheckWantedNPC()`: whether the NPC has a bounty |
-| 3207 | `ConditionData_CheckMoneyForBuyingStock::Evaluate` | `CheckMoneyForBuyItem()`: enough money to buy the stock |
+| 3207 | `ConditionData_CheckMoneyForBuyingStock::Evaluate` | `CheckMoneyForBuyItem()` gets the price from 3528 or 3529 and compares it with the available amount at 3759 |
 | 3208 | `ConditionData_CheckFriendlyLevel::Evaluate` | `CheckFriendlyLevel(key) <op> n`: friendliness level, through 3209, 3222, 3223 |
 | 3209 | `Friendly::GetLevelFromValue` | RCX a friendliness value: AL a signed level -2 to 2; 13 callers |
 | 3210 | `ConditionData_CheckAffinityLevel::Evaluate` | `CheckAffinityLevel(key) <op> n`: affinity level, inline mapping |
 | 3211 | `ConditionData_IsTargetFriendlyWithOperator::Evaluate` | `IsTargetFriendlyWithOperator()`: calls 3212 |
 | 3212 | `CharacterRelation::IsFriend` | RCX a relation object, DX and R8W two character keys: AL 1 when friends |
-| 3213 | `ConditionData_CheckFactionRelation::Evaluate` | `CheckFactionAgreement(f1, f2, type)`: its test is protected code |
+| 3213 | `ConditionData_CheckFactionRelation::Evaluate` | `CheckFactionAgreement(f1, f2, type)` calls `CommonFactionManager::GetAgreementType` (3867) |
 | 3214 | `ConditionData_CheckPositionOwnerFaction::Evaluate` | `CheckPositionOwnerFaction(faction)`: the faction that owns the actor's position |
 | 3215 | `ConditionData_CheckFactionCategory::Evaluate` | `CheckFactionCategory(type)`: never returns 2 |
 | 3216 | `ConditionData_CheckPlayerHouse::Evaluate` | `CheckPlayerHouse(trigger, house)`: calls 3217 |
@@ -105,17 +105,17 @@ All use RTTI signatures (the class name and slot), checked by disassembly on 1.0
 | 3245 | `CommonEquipSlotActorComponent::IsWeaponOut` | The weapon-drawn test 3244 calls: RCX = [[actor+0x68]+0x38], AL 1 or 0 |
 | 3246 | `ConditionData_IsInTown::Evaluate` | `IsInTown()`: calls 3247, then an inline flag; never returns 2 |
 | 3247 | `Actor::IsInTown` | The town test 3246 calls: RCX the actor, AL 1 or 0; takes the read-lock scope itself |
-| 3248 | `ConditionData_IsInParty::Evaluate` | `IsInParty()`: its party query is not an ID yet; never returns 2 |
+| 3248 | `ConditionData_IsInParty::Evaluate` | `IsInParty()` calls `Actor::AcquirePartyScope` (3636) and never returns 2 |
 | 3249 | `ConditionData_CheckMaritalState::Evaluate` | `CheckMaritalState(CharacterKey, MaritalState)`: inline table lookups |
 | 3250 | `ConditionData_IsMarriageable::Evaluate` | `IsMarriageable()`: calls 3251 |
 | 3251 | `Character::IsMarriageable` | The marriage test 3250 calls: RCX = [[actor+0x68]+0x20], AL 1 or 0; two callers |
-| 3252 | `ConditionData_HasLivingTogether::Evaluate` | `HasLivingTogether()`: its lookup is not an ID yet |
+| 3252 | `ConditionData_HasLivingTogether::Evaluate` | On 3663 the lookup address matches code ID 5215. Its calling contract remains unverified. |
 | 3253 | `ConditionData_CheckGimmickTargetHackable::Evaluate` | `CheckGimmickTargetHackable(GimmickTargetType)`: inline; uses ID 823 |
 | 3254 | `ConditionData_CheckTargetGimmickUnlockable::Evaluate` | `CheckTargetGimmickUnlockable()`: context kind 5 or 2; inline |
 | 3255 | `ConditionData_ReserveSlotItemCount::Evaluate` | `ReserveSlotItemCount(slot) <op> n`: its slot lookup is protected code |
 | 3256 | `ConditionData_GetInventoryFishCount::Evaluate` | `GetInventoryFishCount() <op> n`: calls 3257 |
 | 3257 | `Inventory::GetFishCount` | The fish count 3256 calls: RCX the holder from ID 45, RAX the total of items whose ItemInfo+0x37 is 0x10 |
-| 3258 | `ConditionData_ExistGiftableItemToTarget::Evaluate` | `ExistGiftableItemToTarget()`: its collector is not an ID yet |
+| 3258 | `ConditionData_ExistGiftableItemToTarget::Evaluate` | Shares a gift-item collector with 3693. Code ID 5965 marks an instruction inside it. |
 | 3259 | `ConditionData_IsVehicleAllowedInEnteredRegion::Evaluate` | `IsVehicleAllowedInEnteredRegion(key)`: returns ID 1084's result; never returns 2 |
 | 3260 | `ConditionData_CheckVehicleAllowableHeight::Evaluate` | `CheckVehicleAllowableHeight()`: inline height compare |
 | 3261 | `ConditionData_CheckCanTimeWrap::Evaluate` | `CheckCanTimeWrap()`: calls ID 580 |
@@ -152,4 +152,26 @@ More condition Evaluates, and the `pa::AICondition_*` versions the AI uses (slot
 
 ## Adding more
 
-Pick a condition from the `discover` report, read its Evaluate and its own call with `disasm`, and add each as an ID with an RTTI signature (`rtti .?AVConditionData_<Name>@pa@@` with `ptr 0xA8`, then `add`, `expect` and `rip` to the call), as [ID_FINDING.md](../agents/ID_FINDING.md#from-a-candidate-to-an-id) says. Conditions the `discover` report names with an unprotected slot 21 that have no ID yet: `CheckAIReadyToNextTimeline`, `CheckForceFieldTargetType`, `CheckGimmickLinkSignalOn`, `CheckMiseensceneScheduleIndex`, `CheckQuestDialogCategory`, `IsManagementNeedsAttached`, `IsManagementNeedsTarget`; the rest are named only by another class or slot, or are protected. Other good next ones for mods: `CheckSameFormationGroup` (it has no class on 1.0.0.3576, so it waits until it can be checked on two builds), the party query 3248 calls (only one run found it), and the living-together lookup 3252 calls and the gift collector 3258 calls (both runs found these, but one run was unsure what each does). Tests still without an ID because their code is protected or shared too widely: the visibility test 3203 calls, the faction-relation test 3213 calls, CheckRide's target lookup, the affinity lookups 3210 calls, the item-amount function 3207 calls (its two price functions are now IDs 3528 and 3529), the item tests 3234, 3235 and 3238 call, the reserve-slot lookups 3243 and 3255 call, the meditation collector 3263 calls, the item lookup 3270 calls and the management lookup 3273 calls. 3266 and 3283 end on a virtual call, so their test has no fixed address. CheckSkillLevel's slot 21 is a stub that ignores its arguments, so it is not an ID.
+Check the [condition catalog](../reference/ids.md#condition_logic) for `ConditionData_<Name>::Evaluate` before following a `discover` lead. Later batches covered `CheckQuestDialogCategory` (3770), `CheckGimmickLinkSignalOn` (4008), `CheckAIReadyToNextTimeline` (4756), `CheckForceFieldTargetType` (4786), `CheckMiseensceneScheduleIndex` (4802), `IsManagementNeedsTarget` (4857) and `IsManagementNeedsAttached` (4859). `CheckSkillLevel` (4727) checks only for a component. It returns 0 when present and 2 when absent, without comparing skill levels.
+
+Both runs found the gift-item collector called by 3258 and 3693, but only one established what it does. Its contract needs independent confirmation before it gets a function ID.
+
+Other leads involve protected or widely shared code. These include the target lookup in 3199, visibility test in 3203, item-amount helper in 3207, affinity lookups in 3210, item tests in 3234, 3235 and 3238, reserve-slot lookups in 3243 and 3255, meditation collector in 3263, item lookup in 3270 and management lookup in 3273. The tests in 3266 and 3283 use virtual calls with no fixed target.
+
+Read both the Evaluate and its own calls with `disasm`. Follow [ID_FINDING.md](../agents/ID_FINDING.md#from-a-candidate-to-an-id) to check each candidate. Prefer RTTI slot 21 (`ptr 0xA8`) where available.
+
+### Candidates on builds without condition RTTI
+
+For 480 existing IDs, a separate check on 1.0.0.3999 and 1.0.0.4014 follows the unique table pointer to the UTF-16 description getter in slot 20 and verifies the target entry bytes. It reaches 313 Evaluate methods in slot 21 and 166 Parse methods in slot 14. ID 1922 is an exception. Its recorded Evaluate entry is in slot 1. Verify the individual contract before using a neighboring slot.
+
+On 1.0.0.3999 and 1.0.0.4014, the description getter and adjacent table check identified 274 candidate entries per build. 269 already have an ID at that entry. The five below have no ID at entry or inside the function on either build. A separate check using each UTF-16 description and a fallback byte pattern found the same function starts on both builds. These are offline research leads. The calling thread, object lifetimes and in-game behavior remain unverified.
+
+| Description name | 3999 RVA | 4014 RVA | Evidence in the function |
+|---|---|---|---|
+| `CanPackTradeItem` | `0x25FFEB0` | `0x25FFF80` | Reads the actor at context +0x828. A missing actor or invalid initial scope gives AL 2. Checks item records and a flag before returning 0 or 1. The flag's meaning is unresolved. |
+| `CheckSameFormationGroup` | `0x25FFD50` | `0x25FFE20` | Requires context kind 5 and two valid actors. Under the second actor's read lock, checks the first actor's key (+0x60) for membership and inverts the Boolean result. |
+| `CheckTargetToPushInventory_SummonedVehicle` | `0x25AEC10` | `0x25AECE0` | Requires kind 5, reads the actor pair at +0x828 and +0x830 and a condition word at +0x18. Tests eligibility and returns 0 for a zero helper result. |
+| `IsFrontVisible` | `0x25A34D0` | `0x25A35A0` | Uses kind 5 and both actors' transforms. Reads a direction byte at condition +0x18 and a view angle in degrees at +0x1C. |
+| `IsInCollisionWorldFilterLayer` | `0x2600250` | `0x2600320` | Requires a valid actor at context +0x828. Tests the layer bit against the mask at condition +0x18 and returns AL 0 on a match. |
+
+`CheckLevelLoadingComplete` ends at slot 20 on both builds. Its next pointer belongs to the following class's deleting destructor ([PF-129](../pitfalls/README.md#pf-129-a-condition-description-can-end-a-table)).

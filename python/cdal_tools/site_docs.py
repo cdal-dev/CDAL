@@ -819,17 +819,14 @@ def _render_blocks(
             while i < n and lines[i].strip() and "|" in lines[i] and not _FENCE_RE.match(lines[i]):
                 body_rows.append(_split_table_row(lines[i]))
                 i += 1
-            ths = "".join(
-                f'<th{f" style=\"text-align:{aligns[c]}\"" if aligns[c] else ""}>{inline(h)}</th>'
-                for c, h in enumerate(headers)
-            )
+            styles = [f' style="text-align:{a}"' if a else "" for a in aligns]
+            ths = "".join(f"<th{styles[c]}>{inline(h)}</th>" for c, h in enumerate(headers))
             trs: list[str] = []
             for row in body_rows:
                 tds = []
                 for c in range(len(headers)):
                     cell = row[c] if c < len(row) else ""
-                    al = f' style="text-align:{aligns[c]}"' if aligns[c] else ""
-                    tds.append(f"<td{al}>{inline(cell)}</td>")
+                    tds.append(f"<td{styles[c]}>{inline(cell)}</td>")
                 trs.append(f"<tr>{''.join(tds)}</tr>")
             out.append(
                 '<div class="tbl-wrap"><table>'

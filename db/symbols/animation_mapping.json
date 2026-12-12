@@ -61,6 +61,14 @@
             "expect 48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 48 83 EC ?? 48 8B 41 20"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 84 C0 0F 84 ?? ?? ?? ?? 48 8D 8B 00 02 00 00 48 8D 95 ?? ?? ?? ??",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 54 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {

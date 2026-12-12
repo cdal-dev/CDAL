@@ -4,6 +4,8 @@ The author path works in more languages than English: the status page, CDAL Stud
 
 ## What is translated
 
+For ID coverage, translate `held` as a deliberate hold. The same label covers a shared address and a BSX hold. Name BSX only where the source explicitly identifies it.
+
 | Surface | Translated | Stays English |
 |---|---|---|
 | Status page templates | Localized `site.render` / `site.render_builds` / `site.render_lua_api` helpers (`site_locales/`) while the published Hub (`cdal site`) currently renders in English | Mod names, author names, `status.json`, Hub pages |

@@ -36,6 +36,15 @@
             "expect 48 89 5C 24 ?? 57 48 83 EC ?? 65 48 8B 04 25 58 00 00 00 48 8B 38"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "45 84 F6 0F 84 ?? ?? ?? ?? 41 0F B6 C4 48 6B F0 78 49 8B 5D 00 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {

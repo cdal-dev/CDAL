@@ -124,6 +124,7 @@ def test_resolve_writes_match_metadata(tmp_path, fixture_exe):
     for sid, v in good.items():
         m = doc["ids"][str(sid)]
         assert m["signatures"] == 1 and m["matched"] == [0] and int(m["values"]["0"], 0) == v
+        assert m["recipes"] == audit.signature_digest(sourcedb.load(root).by_id()[sid])
 
 
 # --- rechecked_builds and contract ------------------------------------------------------------------------
@@ -180,6 +181,80 @@ class _B:
 
 def _sig_db(signatures):
     return sourcedb.SourceDB(None, [sourcedb.Symbol(7, "T::Slot", "function", signatures=signatures)], [], {})
+
+
+def test_only_new_same_owner_offset_collisions_need_a_review():
+    ids = {i: sourcedb.Symbol(i, name, "offset") for i, name in
+           enumerate(("A::X", "A::Y", "B::X", "A::Inner::X", "A::Alias", "A::New"), 1)}
+    before = _B({1: 12, 2: 14, 3: 16, 4: 18, 5: 12})
+    assert not audit.offset_collisions(ids, {1: 10, 2: 12, 3: 10, 4: 10, 5: 10, 6: 10}, before)
+    findings = audit.offset_collisions(ids, {1: 12, 2: 12, 3: 12, 4: 12, 6: 12}, before)
+    assert set(findings) == {1, 2}
+
+
+def test_coverage_separates_historical_misses_from_new_losses_including_offsets():
+    sigs = [sourcedb.Signature("48 89 01"), sourcedb.Signature("40 57")]
+    syms = {i: sourcedb.Symbol(i, f"T::F{i}", "offset" if i == 7 else "data", signatures=sigs,
+                              game_code={"signature": 0}) for i in range(5, 10)}
+    before = {"values": {"0": "0x100", "1": "0x100"}}
+    old_miss = {"values": {"1": "0x100"}}
+    old = {"ids": {"5": old_miss, "6": before, "7": before}}
+    curr = {str(i): {"values": {"1": "0x200"}} for i in syms}
+    curr["6"] = {"values": {"0": "0x200"}}
+    curr["8"] = {"values": {"0": "0xDEAD", "1": "0x200"}}
+    prev = _B({i: 0x100 for i in syms})
+    values = {i: 0x200 for i in (5, 6, 7, 8)}  # no stored 9, even though its pattern matched
+    c = audit.signature_coverage(syms, values, curr, prev, old)
+    assert c["lost_backup"] == [6, 7] and c["lost_proof"] == [7]
+    assert c["fallback"] == c["single_fallback"] == c["unguarded_single_fallback"] == [5, 7]
+    assert c["single"] == [5, 6, 7] and c["conflicts"] == [8]
+    assert audit.signature_coverage(syms, values, curr, prev, None)["lost_backup"] is None
+
+
+def test_stale_metadata_and_conflicting_results_cannot_clear_a_layout_check():
+    db = _sig_db([sourcedb.Signature("40 57"), sourcedb.Signature("48 89 01")])
+    sym = db.by_id()[7]
+    data = {"7": {"recipes": audit.signature_digest(sym), "values": {"0": "0x200", "1": "0x200"}}}
+    assert audit.resolved_firmly(sym, 0x200, data)
+    sym.signatures.reverse()
+    assert not audit.resolved_firmly(sym, 0x200, data)
+    assert audit.signature_coverage({7: sym}, {7: 0x200}, data, _B({}), None)["missing_metadata"] == [7]
+    sym.signatures.reverse()
+    data["7"]["values"]["1"] = "0x201"
+    assert not audit.resolved_firmly(sym, 0x200, data)
+    sym.signatures[1] = sym.signatures[0]
+    assert not audit.resolved_firmly(sym, 0x200, {"7": {"values": {"0": "0x200", "1": "0x200"}}})
+
+
+@pytest.mark.parametrize("kind,backup", [
+    ("function", sourcedb.Signature("E8 ?? ?? ?? ??", ["call", "expect 55"],
+                                   source="CDAL secondary signature from a separate call site.")),
+    ("function", sourcedb.Signature("wstr [field]", ["find_ptr", "ptr 8", "expect 55"])),
+    ("offset", sourcedb.Signature("80 79 ?? 00", ["read u8 2"], source="CDAL secondary signature.")),
+])
+def test_supplemental_route_alone_cannot_clear_review(kind, backup):
+    db = _sig_db([sourcedb.Signature("48 89 01"), backup])
+    db.symbols[0].kind = kind
+    before = {"7": {"values": {"0": "0x100", "1": "0x100"}}}
+    meta = {"7": {"values": {"1": "0x200"}}}
+    assert not audit.resolved_firmly(db.by_id()[7], 0x100, before)
+    assert not audit.resolved_firmly(db.by_id()[7], 0x200, meta)
+    found = audit.signature_findings(db, {7: 0x200}, object(), _B({7: 0x100}), object(), meta,
+                                     "future", before, shared=object())
+    assert found[0].why == ["signature count dropped from 2 to 1 supplemental signature"]
+    assert not found[0].cleared
+
+
+def test_a_missed_proof_blocks_on_its_declared_build_even_when_a_guarded_backup_matches():
+    db = _sig_db([sourcedb.Signature("40 57"), sourcedb.Signature("str Field", ["func_start"])])
+    db.symbols[0].game_code = {"signature": 0, "checked_builds": ["checked"]}
+    meta = {"7": {"values": {"1": "0x200"}}}
+    def run(build):
+        return audit.signature_findings(db, {7: 0x200}, object(), _B({7: 0x100}), object(), meta, build)
+    assert "checked build" in run("checked")[0].why[0]
+    assert run("later") == []
+    db.symbols[0].kind = "offset"
+    assert "checked build" in run("checked")[0].why[0]
 
 
 def test_a_slot_signature_alone_in_a_grown_vtable_blocks(monkeypatch):

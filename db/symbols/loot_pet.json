@@ -37,9 +37,19 @@
           "pattern": "48 89 5C 24 ?? 57 48 81 EC ?? ?? ?? ?? 48 8B F9 48 8B 82 28 08 00 00",
           "ops": [],
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
+        },
+        {
+          "pattern": "wstr [타겟이 Interaction 보유 여부 체크] HasInteraction()",
+          "ops": [
+            "expect 48 8D 05 ?? ?? ?? ?? C3",
+            "find_ptr",
+            "ptr 8",
+            "expect 48 89 5C 24 ?? 57 48 81 EC ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's editor text and condition table. Checked the description getter and the target entry against the neighboring slots."
         }
       ],
-      "game_code": {"signature": 2, "how": "On both builds, primary RTTI slot 20 of pa::ConditionData_HasInteraction returns the UTF-16 description \"[타겟이 Interaction 보유 여부 체크] HasInteraction()\", and slot 21 (+0xA8) points to the evaluator's .pdata function start. It saves RCX in RDI, reads the context pointer at [RDX+0x828], and compares u16 [RDI+0x18] with the word at +0x10 in each 0x38-byte list entry, returning 0 for a match, 1 for no match, or 2 for a null context pointer at that field.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 4, "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). On both builds, primary RTTI slot 20 of pa::ConditionData_HasInteraction returns the UTF-16 description \"[타겟이 Interaction 보유 여부 체크] HasInteraction()\", and slot 21 (+0xA8) points to the evaluator's .pdata function start. It saves RCX in RDI, reads the context pointer at [RDX+0x828], and compares u16 [RDI+0x18] with the word at +0x10 in each 0x38-byte list entry, returning 0 for a match, 1 for no match, or 2 for a null context pointer at that field.", "checked_builds": ["1.0.0.3999", "1.0.0.4014"], "agreed_runs": 2, "tools": ["cdal strings", "cdal rtti", "cdal resolve", "Capstone"]}
     },
     {
       "id": 1522,

@@ -55,6 +55,15 @@
             "func_start"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): slot 21 of the condition calls the core check; the deadline compare left open"
+        },
+        {
+          "pattern": "8B 45 ?? 89 45 ?? 49 8B 76 08 85 C0 74 ?? 49 8B CE E8 ?? ?? ?? ?? 84 C0 74 ??",
+          "ops": [
+            "add 17",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {"signature": 2, "how": "Slot 21 of pa::ConditionData_CheckCanTimeWrap calls this function right before movzx ebx, al; xor bl, 1; inside it, cmp rdx, [rbx+deadline] precedes the lock release.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}
@@ -105,6 +114,13 @@
             "add 7"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): signature 0 with the deadline's high byte left open"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? 48 8B D9 33 FF 48 89 7C 24 ?? 48 89 7C 24 ?? 89 7C 24 ??",
+          "ops": [
+            "find_in_func 48 8B 4C 24 ?? B2 01 48 8B 01"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {"signature": 2, "how": "The mov rcx, [rsp+0x50] right after cmp rdx, [rbx+deadline] in the core check that slot 21 of pa::ConditionData_CheckCanTimeWrap calls.", "checked_builds": ["1.0.0.3732", "1.0.0.3840"], "agreed_runs": 2}

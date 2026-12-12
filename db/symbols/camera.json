@@ -195,6 +195,13 @@
           "pattern": "40 53 48 83 EC ?? 48 8B DA 48 8D 54 24 ?? E8 ?? ?? ?? ?? C5 F8 57 C0 0F",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "C5 FA 58 48 1C 0F BF 48 2A C5 FA 11 0B C5 F8 57 C0 C5 FA 58 40 20 C5 F0 57 C9",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -315,6 +322,13 @@
           "pattern": "48 83 EC ?? C5 FB 10 12 C5 FA 10 62 08 C5 FA 10 2D ?? ?? ?? ?? C5 FB 11",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "48 83 C1 50 C5 EA 5E C5 C5 FA 2C C0 C5 F8 57 C0 66 89 41 28 98 C5 FA 2A C0",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {

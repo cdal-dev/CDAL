@@ -25,16 +25,27 @@
             "expect E8 6D CF FF FF"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a string anchor for the stored address, checked by a second review (2026-11-21)"
+        },
+        {
+          "pattern": "0F 84 ?? ?? ?? ?? 45 33 FF 41 8B DF 89 9D ?? ?? ?? ?? 48 8B CF E8 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 48 83 EB 01 75 ?? 48 8B B5 ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
-        "signature": 1,
-        "how": "Anchored from the stored address (string): Contract confirmed on both builds: at the target is a 5-byte E8 call; just before it 'mov rdx,rdi', 'lea r9,[rdi+0x50]', 'lea r8,[rdi+0xa0]' and 'vmovaps xmm0,xmm8' (low float from XMM8), inside a counted loop (sub rbx,1 / jne) in the function at 0x13BCDB0 (3663), whose only caller is 0x13BE2F0. 0x13BE2F0 is a callback whose address is taken three times by 0xD99C40, which uses the string '::pa::gameClientScript::updateMovementInternal_RopeSwing'. Signature: the lea of that string plus the following lea r9,[rip] of the callback (wildcarded disps), add 0x2",
+        "signature": 2,
+        "how": "Anchor run from the earlier build. Identify the containing function by a separate range and require one match for the masked instruction sequence in it. Independent matching of the complete normalized function placed the same instruction. Earlier check (1.0.0.3663, 1.0.0.3732). Anchored from the stored address (string): Contract confirmed on both builds: at the target is a 5-byte E8 call; just before it 'mov rdx,rdi', 'lea r9,[rdi+0x50]', 'lea r8,[rdi+0xa0]' and 'vmovaps xmm0,xmm8' (low float from XMM8), inside a counted loop (sub rbx,1 / jne) in the function at 0x13BCDB0 (3663), whose only caller is 0x13BE2F0. 0x13BE2F0 is a callback whose address is taken three times by 0xD99C40, which uses the string '::pa::gameClientScript::updateMovementInternal_RopeSwing'. Signature: the lea of that string plus the following lea r9,[rip] of the callback (wildcarded disps), add 0x2",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "Capstone",
+          "cdal resolve"
+        ]
       }
     },
     {

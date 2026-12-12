@@ -115,6 +115,13 @@
             "expect 49 8B 45 68"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor written by a review of a doubt about this ID (2026-11-21)"
+        },
+        {
+          "pattern": "48 8B C4 48 89 50 10 48 89 48 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 28 FD FF FF",
+          "ops": [
+            "find_in_func 49 8B 45 68 48 8B 50 20"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
@@ -435,6 +442,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976): the vtable store in a ClientEquipSlotActorComponent destructor"
+        },
+        {
+          "pattern": "57 48 83 EC ?? 48 8B D9 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 80 02 00 00",
+          "ops": [
+            "add 8",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
       "game_code": {
@@ -520,6 +535,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976): the vtable store in a ClientMercenaryClanActorComponent destructor"
+        },
+        {
+          "pattern": "57 41 56 48 83 EC ?? 89 D6 48 89 CB 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8B B9 30 01 00 00",
+          "ops": [
+            "add 12",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
       "game_code": {
@@ -566,6 +589,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from a cdal-dump of game 2.03.02 (exe 1.0.0.2976): the vtable store in a ClientTransformSyncActorComponent destructor"
+        },
+        {
+          "pattern": "57 48 83 EC ?? 89 D6 48 89 CB 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 D8 06 00 00",
+          "ops": [
+            "add 10",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
       "game_code": {
@@ -578,7 +609,7 @@
         "agreed_runs": 2
       }
     },
-    {
+{
       "id": 65,
       "name": "pa::CharacterInfoManager::vftable",
       "kind": "vtable",
@@ -606,16 +637,28 @@
             "add -64"
           ],
           "source": "CDAL, from the game's code on 1.0.0.4014: CharacterInfoManager::ValidateAndCacheRows (slot 8, +0x40) string anchor via find_ptr; unique on 1.0.0.3576, 1.0.0.3999, and 1.0.0.4014 (slot 2 writes CharacterInfoManager::sInstance 52)"
+        },
+        {
+          "pattern": "48 81 C1 00 01 00 00 E8 ?? ?? ?? ?? 90 48 8B BB F0 00 00 00 BD 0E 02 00 00 48 85 FF 74 ??",
+          "ops": [
+            "func_start",
+            "find_ptr"
+          ],
+          "source": "CDAL, from the game's code on 1.0.0.3999 and 1.0.0.4014 (PF-132). The manager's deleting destructor releases the +0x100 member and checks the +0xF0 pointer. Its unique table slot is slot zero. Slot 2 publishes CharacterInfoManager::sInstance (52)."
         }
       ],
       "game_code": {
-        "signature": 0,
-        "how": "The executable's MSVC type descriptor .?AVCharacterInfoManager@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
+        "signature": 3,
+        "how": "The manager's deleting destructor releases the +0x100 member and checks the +0xF0 pointer. Its unique table slot is slot zero. Slot 2 publishes CharacterInfoManager::sInstance (52). Earlier check (1.0.0.3663, 1.0.0.3732). The executable's MSVC type descriptor .?AVCharacterInfoManager@pa@@ leads through its offset-zero complete object locator to this primary vtable.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "cdal resolve",
+          "Capstone"
+        ]
       }
     },
     {
@@ -670,6 +713,14 @@
             "rip 2 6"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: constructor vtable store without RTTI (resolves on 1.0.0.3850 and 1.0.0.3999)"
+        },
+        {
+          "pattern": "53 48 83 EC ?? 48 89 CB 48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 20 02 00 00",
+          "ops": [
+            "add 8",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
       "game_code": {
@@ -699,6 +750,13 @@
         {
           "pattern": "rtti .?AVClientActorManager@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
+        },
+        {
+          "pattern": "48 8D 05 ?? ?? ?? ?? 48 89 01 48 81 C1 90 04 00 00 48 89 4C 24 ?? E8 ?? ?? ?? ??",
+          "ops": [
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
       "game_code": {
@@ -758,6 +816,14 @@
         {
           "pattern": "rtti .?AVCharacterCustomizationController@pa@@",
           "source": "CDAL: the class's RTTI type name, read from a cdal-dump of game 2.03.02 (exe 1.0.0.2976)"
+        },
+        {
+          "pattern": "49 89 D1 E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ?? 48 89 01 48 8D 05 ?? ?? ?? ??",
+          "ops": [
+            "add 9",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
       "game_code": {
@@ -900,6 +966,15 @@
             "expect 48 89 5C 24 ?? 4C 89 44 24 ?? 48 89 4C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "C6 44 24 ?? 01 48 89 5C 24 ?? 45 0F B7 CF 48 8D 55 ?? 48 8B CF E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 4C 89 44 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "prototype": {
@@ -983,16 +1058,27 @@
             "add 13"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"
+        },
+        {
+          "pattern": "C5 F8 77 E8 ?? ?? ?? ?? 8B 85 ?? ?? ?? ?? 85 C0 74 ?? 41 89 07 48 8D 4C 24 ??",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? 33 C0 41 89 07 48 8D 4C 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
-        "signature": 3,
-        "how": "Anchored from the stored address (bytes): The address is `call` to a 32 KB-frame serializer/sender (0xCB66A0 on 3663, 0xCB70F0 on 3732), made at the end of the request function 0x5DAE70. That function validates the actor, then fills result codes through r13. The callee uses pa::SerializerFixedMemory and message id 0xC4A, and has two callers. Sibling senders at 0xCB6860 and 0xCB69C0 follow the same shape and use the Troc* message family (pa::TrocTrTransferItemReq exists in RTTI). The code does not name 'CharacterTransfer', so the identity is not proven. The signature is the call plus its surround",
+        "signature": 4,
+        "how": "Anchor run from the earlier build. Identify the containing function by a separate range and require one match for the masked instruction sequence in it. Independent matching of the complete normalized function placed the same instruction. Earlier check (1.0.0.3663, 1.0.0.3732). Anchored from the stored address (bytes): The address is `call` to a 32 KB-frame serializer/sender (0xCB66A0 on 3663, 0xCB70F0 on 3732), made at the end of the request function 0x5DAE70. That function validates the actor, then fills result codes through r13. The callee uses pa::SerializerFixedMemory and message id 0xC4A, and has two callers. Sibling senders at 0xCB6860 and 0xCB69C0 follow the same shape and use the Troc* message family (pa::TrocTrTransferItemReq exists in RTTI). The code does not name 'CharacterTransfer', so the identity is not proven. The signature is the call plus its surround",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "Capstone",
+          "cdal resolve"
+        ]
       }
     },
     {
@@ -1224,6 +1310,14 @@
             "rip 4 8"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3732 and 1.0.0.3840 (auto-repair 2026-11-27), checked with test-sig on both builds"
+        },
+        {
+          "pattern": "48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 89 35 ?? ?? ?? ?? 48 8D 86 38 01 00 00",
+          "ops": [
+            "add 12",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1394,6 +1488,14 @@
           "pattern": "48 89 5C 24 ?? 48 89 4C 24 ?? 55 56 57 41 56 41 57 48 83 EC ?? 4C 8B F2 48 8B F1 45 33 FF 4C 89 39 48 8B 02 48 89 01 48 8D 2D ?? ?? ?? ?? 48 89 2A",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3732 and 1.0.0.3840 (auto-repair 2026-11-27), checked with test-sig on both builds"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? FF 43 08 48 8D 4D ?? E8 ?? ?? ?? ?? 49 83 C4 02 4C 89 64 24 ??",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 4C 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "prototype": {
@@ -1564,6 +1666,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "4C 8D 85 ?? ?? ?? ?? 41 0F B7 17 48 8B 89 40 01 00 00 C5 F8 77 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 55 56"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "seen_in": "1.0.0.3392",
@@ -1773,6 +1884,13 @@
             "add 0x3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "41 BD 9C 00 00 00 45 33 E4 44 38 A7 78 01 00 00 74 ?? 48 8B 05 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func 0F 85 ?? ?? ?? ?? 65 48 8B 04 25 58 00 00 00"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
@@ -2123,6 +2241,13 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 8B 12 48 8D 4C 24 ?? E8 ?? ?? ?? ?? 90 48 8B 93 D0 00 00 00 8B CF 40 84 FF",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "prototype": {
@@ -2270,6 +2395,13 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 8B 12 48 8D 8C 24 ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8B CF E8 ?? ?? ?? ?? 90",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -2342,6 +2474,14 @@
           "pattern": "48 8B C4 4C 89 48 20 48 89 50 10 53 56",
           "ops": [],
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B 8E C8 00 00 00 E8 ?? ?? ?? ?? 44 0F B6 E0 40 88 7C 24 ??",
+          "ops": [
+            "rip 1 5",
+            "expect 48 8B C4 4C 89 48 20"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -2404,18 +2544,18 @@
         "agreed_runs": 2
       }
     },
-    {
+{
       "id": 6286,
       "name": "ActorComponents::Ai",
       "kind": "offset",
       "description": "Pointer member inside the actor component table ([actor + Actor::Components]) holding pa::ClientAiActorComponent* (vtable ID 6285). Value 0x58 on 1.0.0.3840 and 1.0.0.3850, read directly by ClientFrameEventShowAIDialog slot 1 (mov rax, [rcx+0x68]; mov rcx, [rax+0x58]; call [vtable+0x2F0]) and ClientFrameEventAIEvent slot 1. Checked offline on 1.0.0.3840 and 1.0.0.3850; no in-game validation. Used by Parley - NPC Dialogue Framework (byte pattern).",
       "signatures": [
         {
-          "pattern": "48 8B 48 58 48 8B 01 FF 90 F0 02 00 00",
+          "pattern": "44 0F B7 42 0E 0F B7 52 0C 48 8B 41 68 48 8B 48 ?? 48 8B 01 FF 90 F0 02 00 00",
           "ops": [
-            "read u8 0x3"
+            "read u8 16"
           ],
-          "source": "cdal auto-repair, 1.0.0.3999"
+          "source": "CDAL, from the game's code on 1.0.0.3999 and 1.0.0.4014 (PF-133). ShowAIDialog reads the two dialog fields before loading the component pointer for slot 94."
         },
         {
           "pattern": "rtti .?AVClientFrameEventShowAIDialog@pa@@",
@@ -2437,19 +2577,26 @@
             "read u8 3"
           ],
           "source": "CDAL game-code RTTI/disasm fallback (1.0.0.3840, 1.0.0.3850)"
+        },
+        {
+          "pattern": "48 8B 47 68 48 8B 48 ?? 48 85 C9 74 ?? 41 80 7D 50 00 74 ?? 45 33 C9 4C 8D 84 24 ?? ?? ?? ?? 48 8D 54 24 ?? E8",
+          "ops": [
+            "read u8 7"
+          ],
+          "source": "CDAL, from the game's code on 1.0.0.3999 and 1.0.0.4014 (PF-133). AIEvent checks the component pointer for null before the path that calls EnqueueEvent."
         }
       ],
       "game_code": {
-        "signature": 1,
-        "how": "ClientFrameEventShowAIDialog primary slot 1 (+0x8) loads [rcx+0x68] (Actor::Components), then [rax+offset] for the AI actor component before calling slot 94 (+0x2F0); extracts 0x58 on 1.0.0.3840 and 1.0.0.3850.",
+        "signature": 0,
+        "how": "ShowAIDialog reads two dialog words and follows Actor::Components to the receiver of RequestDialogue (6287) at slot 94. AIEvent checks the pointer before calling EnqueueEvent (6288) at slot 51 of the same table (6285). Both read the component pointer at +0x58. Earlier check (1.0.0.3840, 1.0.0.3850). ClientFrameEventShowAIDialog primary slot 1 (+0x8) loads [rcx+0x68] (Actor::Components), then [rax+offset] for the AI actor component before calling slot 94 (+0x2F0); extracts 0x58 on 1.0.0.3840 and 1.0.0.3850.",
         "checked_builds": [
-          "1.0.0.3840",
-          "1.0.0.3850"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 1,
+        "agreed_runs": 2,
         "tools": [
-          "cdal rtti",
-          "cdal disasm"
+          "cdal resolve",
+          "Capstone"
         ]
       }
     },

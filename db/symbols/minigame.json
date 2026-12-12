@@ -69,6 +69,13 @@
             "add 0x2"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "44 88 85 ?? ?? ?? ?? 44 88 44 24 ?? 44 0F B6 44 C8 01 44 88 85 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func 8B CA 48 03 C9 49 8B 86 40 01 00 00"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {

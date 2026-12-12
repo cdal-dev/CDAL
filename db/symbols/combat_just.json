@@ -151,6 +151,13 @@
             "rip 4 8"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "C5 FA 59 0D ?? ?? ?? ?? C5 EA 5C D1 C5 78 2F C2 0F 97 C1 48 8B 85 ?? ?? ?? ??",
+          "ops": [
+            "rip 4 8"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {"signature": 5, "how": "The evaluator reads this float directly with a RIP-relative VMULSS to compute end - (end - start) * fraction, and the updater uses the same float to scale the copied-record limits. The initializer loads 0.5 and stores it here and at +4.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -294,6 +301,13 @@
             "rip 4 8"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "C5 FA 58 1D ?? ?? ?? ?? C4 C1 7A 10 0C 24 C4 C1 72 5C E6 C4 C1 7A 10 44 24 08",
+          "ops": [
+            "rip 4 8"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {"signature": 4, "how": "Both evaluator branches add the same RIP-relative float to XMM0 and square the resulting XMM3 for the comparison with squared horizontal distance. The initializer loads 2.5 and stores it at that exact address and at +4.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

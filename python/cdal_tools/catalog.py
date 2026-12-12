@@ -21,6 +21,9 @@ STATUS_WORDS = {
     "resolved": "found",  # found by signature or RTTI on this build
 }
 
+# A maintainer can hold an ID for reasons unrelated to BSX, such as a shared address.
+_MISSING_LABELS = {**MISSING_WORDS, "held": "held"}
+
 
 def docs_dir(db: SourceDB) -> Path:
     """docs/reference/, where the generated catalogs go, in the docs/ folder beside the db/ folder the database
@@ -84,16 +87,29 @@ def catalog_json(db: SourceDB) -> str:
             "signatures": [{"pattern": g.pattern, "ops": g.ops, **({"index": g.index} if g.index is not None else {})}
                            for g in s.signatures],
             "builds": per_build,
-            # Why the ID has no value on a build, where the database records one (held for BSX, changed meaning,
-            # removed); a null build without an entry here simply wasn't found.
+            # A null build without an entry here has no recorded reason.
             **({"why_none": why} if (why := {b.build: r for b in builds if not s.retired
                                              and (r := missing_reason(b, s.id)) not in (None, "not-found")}) else {}),
         })
     doc = {
         "comment": BANNER + " Values are RVAs (offsets from the start of CrimsonDesert.exe) for address kinds, "
-                   "the value itself for kind offset. status: verified = used by a released mod on that build or "
-                   "confirmed in game; resolved = found by signature or RTTI; adapted = served by a cdal.dll contract "
-                   "adapter targeting another ID (with adapter metadata); null = no value on that build; why_none says why where it's known (held = held off on purpose for BSX, changed-meaning = the game changed what the code does so mods need a new ID, removed = the game removed it). credit: who found it (found_by cdal = CDAL, from the game's own code alone; found_by mod = checked with other mods: patterns = mods or projects whose published pattern finds the same address, hooks = mods CDAL saw hook there in game, mod_scan = CDAL's scan of the addresses Nexus mods use, with the mods using it now, unnamed = a mod named only in the description; no credit = unlisted (opted-out author, successor, or early record); see credits.md). game_code: how the game's own code re-finds the address whoever found it (signature = index of CDAL's game-code signature, how = what in the code proves it, checked_builds, agreed_runs = independent runs that found the same address). signatures: the byte patterns CDAL scans for (ops: where in the match the ID points; \"rtti ...\" = found by class name), for matching a mod's own patterns.",
+                   "the value itself for kind offset. Each build lists the number of stored values, excluding "
+                   "adapters. An ID's status records how it is available (verified = used by a released mod on "
+                   "that build or confirmed in game, resolved = found by signature or RTTI, adapted = served by "
+                   "a cdal.dll contract adapter targeting another ID). null = no value on that build. "
+                   "why_none records the reason when known (held = deliberately withheld, including BSX holds, "
+                   "quarantined = under review, changed-meaning = the game changed what the code does so mods "
+                   "need a new ID, removed = the game removed it). credit records who found it (found_by cdal = "
+                   "CDAL, from the game's own code alone, found_by mod = checked with other mods). patterns lists "
+                   "mods or projects whose published pattern finds the same address. hooks lists mods CDAL saw hook "
+                   "there in game. mod_scan records CDAL's scan of addresses Nexus mods use and names the mods using "
+                   "it now. unnamed means a mod is named only in the description. No credit means unlisted "
+                   "(opted-out author, successor, or early record). See credits.md. game_code records checks against the game's "
+                   "own code (signature = zero-based index of the signature, how = evidence for the address, "
+                   "checked_builds = builds where that signature found the stored value, agreed_runs = independent "
+                   "runs that found the same address). signatures lists the patterns CDAL scans for so you can "
+                   "compare them with a mod's own patterns (ops = where in the match the ID points, "
+                   "\"rtti ...\" = found by class name).",
         "builds": [{"build": b.build, "pe_timestamp": f"0x{b.pe_timestamp:08X}",
                     "size_of_image": f"0x{b.size_of_image:X}", "values": len(b.values)} for b in builds],
         "ids": ids,
@@ -120,11 +136,11 @@ def catalog_md(db: SourceDB) -> str:
            "- **found** `0x…`: found by its signature or by RTTI on a dump of that build, not yet used by a "
            "released mod. Test it in game before you rely on it.",
            "- **adapted**: served by a `cdal.dll` contract adapter targeting the replacement ID listed beside it.",
-           "- **none**: no stored value on that build. When CDAL knows why, it says so: **held for BSX** (the "
-           "value is known but kept off on purpose until BSX is checked on that build), **changed meaning** (the game "
-           "changed what that code does, so a mod needs a new ID; see its description) or **removed by the game**. "
-           "A plain **none** means nothing matched yet. CDAL still tries the ID's signatures at run time, so "
-           "switch the feature off when `cdal::require()` fails. If you need it, see [Getting a new ID](../guides/MOD_AUTHORS.md#getting-a-new-id).",
+           "- **none** means the build has no stored value. Only a plain **none** can still resolve by scanning "
+           "on that build. CDAL [withholds signatures](FORMAT.md#withheld-ids) for **held** IDs (deliberately "
+           "withheld, including **held for BSX**), **quarantined** IDs (under review), and IDs that **changed "
+           "meaning** or were **removed by the game**. Switch the feature off when `cdal::require()` fails. "
+           "If you need a replacement, see [Getting a new ID](../guides/MOD_AUTHORS.md#getting-a-new-id).",
            "- **retired**: kept so the number is never reused. Don't use it; its description says what to use "
            "instead.", "",
            "The value is an RVA (offset from the start of `CrimsonDesert.exe`) for `function`, `code`, `data` and "
@@ -145,21 +161,29 @@ def catalog_md(db: SourceDB) -> str:
             "a named credit. [credits.md](credits.md) lists every mod and project with its IDs; "
             "[Recording who found an ID](../agents/ID_FINDING.md#recording-who-found-an-id) has the rules.", ""]
     proven = sum(proven_by_game_code(s) for s in live)
-    out += [f"**Game code** says how CDAL finds the address on its own, from the game's code, including IDs a mod helped find first: {proven} of "
-            f"the {len(live)} active IDs have a CDAL signature anchored in the game's code (a string, a class or a "
-            "unique instruction) that re-finds them on each new build without any mod. "
+    out += [f"**Game code** records how CDAL found {proven} of the {len(live)} active IDs from the game's own "
+            "code, including IDs a mod helped find first. Each record lists the builds where the cited signature "
+            "found the stored value. Check the build columns for availability on other builds. "
             "[Proving an ID from game code](../agents/ID_FINDING.md#proving-an-id-from-game-code) has the rules.",
             ""]
-    out += ["## Builds", "", "Lost: IDs the build before had a value for and this one doesn't, and why.", "",
-            "| Executable | Game version | IDs with a value | Verified | Lost |", "|---|---|---:|---:|---|"]
+    out += ["## Builds", "",
+            "**Coverage** counts active IDs with stored values or contract adapters. The total excludes held IDs "
+            "and those the game changed or removed. IDs under review or still missing count toward the total. "
+            "**Verified** counts stored values confirmed in game or used by a released mod. "
+            "**Lost** counts IDs that became unavailable since the previous build and gives the reasons.", "",
+            "| Executable | Game version | Coverage | Stored values | Adapted | Verified | Held | Changed or removed | Lost |",
+            "|---|---|---:|---:|---:|---:|---:|---:|---|"]
     from .mods import id_counts
 
     for b, ids in id_counts(db):
         game = b.meta.get("game_version", "")
-        verified = sum(1 for v in b.values.values() if v.status == "verified")
-        why = ", ".join(f"{n} {MISSING_WORDS[r.replace('_', '-')]}" for r, n in ids["lost_why"].items() if n)
+        adapted = ids.get("adapted", 0)
+        stored = ids["found"] - adapted
+        verified = sum(v.status == "verified" for s in live if (v := b.values.get(s.id)))
+        why = ", ".join(f"{n} {_MISSING_LABELS[r.replace('_', '-')]}" for r, n in ids["lost_why"].items() if n)
         lost = f"{ids['lost']} ({why})" if ids["lost"] else "0"
-        out.append(f"| `{b.build}` | {game} | {ids["found"]} of {ids["total"]}{f" ({gone} replaced or removed)" if (gone := ids["gone"]) else ""} | {verified} | {lost} |")
+        out.append(f"| `{b.build}` | {game} | {ids['found']} of {ids['total']} | {stored} | {adapted} | "
+                   f"{verified} | {ids['held']} | {ids['gone']} | {lost} |")
     out += ["", f"{len(symbols)} IDs in total, {len(symbols) - len(live)} of them retired.", ""]
 
     areas: dict[str, list[Symbol]] = {}
@@ -184,7 +208,10 @@ def catalog_md(db: SourceDB) -> str:
                     cells.append(f"**adapted** -> `{by_id[tid].name}` ({tid})")
                 else:
                     r = missing_reason(b, s.id)
-                    cells.append("none" if r == "not-found" else f"none: {MISSING_WORDS[r]}")
+                    if r == "held" and s.id in b.meta.get("bsx_held", []):
+                        cells.append("none: held for BSX")
+                    else:
+                        cells.append("none" if r == "not-found" else f"none: {_MISSING_LABELS[r]}")
             description = _cell(s.description)
             if s.prototype is not None:
                 description += f"<br>**Prototype:** `{prototype_text(s.prototype)}`"

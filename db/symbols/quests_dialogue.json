@@ -28,6 +28,13 @@
           "pattern": "48 89 5C 24 ?? 83 B9 ?? ?? ?? ?? FF 41 0F B6 D8 4C 8B D1 74 ?? 83 B9 ?? ?? ?? ?? FF 74 ?? 8B 42",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "C3 4C 8D 5A 60 48 8B 91 48 01 00 00 44 8B 89 50 01 00 00 49 C1 E1 07 4C 03 CA",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -101,6 +108,13 @@
           "pattern": "40 53 48 83 EC ?? 8B 12 48 8B D9 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 0D",
           "ops": [],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): the entry: the u32 ordinal read from [RDX], the quest table lookup"
+        },
+        {
+          "pattern": "4C 03 53 30 45 8B 1A 45 85 DB 74 ?? 45 39 4C D2 08 75 ?? 41 8B 4C D2 0C",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -140,6 +154,15 @@
           "pattern": "48 89 5C 24 08 66 89 54 24 10 57 48 83 EC 20 48 8B F9 0F B7 DA 48 8D 4C 24 38 E8 ?? ?? ?? ?? 48 8D 48 28 E8 ?? ?? ?? ??",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "0F B7 D3 49 8B CF E8 ?? ?? ?? ?? 84 C0 75 ?? 0F B7 D3 49 8B CF E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 57 48 83 EC ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Compares QuestInfo word +0x22 with the mission ordinal; equal -> jumps to quest started test (3802), else mission map lookup and byte +0x2C == 2 or 5.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -176,6 +199,15 @@
           "pattern": "40 53 48 83 EC 20 48 8B D9 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 0D ?? ?? ?? ?? 48 85 C0 4C 0F 45 C8 83 7B 24 00 74 48 8B 4B 20 85 C9 74 41 45 8B 09 33 D2 41 8B C1 F7 F1 44 8B D2 33 D2 49 C1 E2 08 4C 03 53 30 45 8B 1A 45 85 DB 74 22 90 45 39 4C D2 08 75 13 41 8B 4C D2 0C 48 8B 43 38 4C 8B 04 C8 45 39 48 04 74 0F FF C2 41 3B D3 72 DF 32 C0 48 83 C4 20 5B C3 49 83 C0 08 74 F2 41 0F B6 40 48 3C 02 74 04 3C 05 75",
           "ops": [],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: CommonQuestManager::HasStartedQuest with hash fields at +0x20/+0x24/+0x30/+0x38"
+        },
+        {
+          "pattern": "8B 1F 8B D3 49 8B CF E8 ?? ?? ?? ?? 84 C0 75 ?? 8B D3 49 8B CF E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 40 53 48 83 EC ?? 48 8B D9"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -220,6 +252,15 @@
           "pattern": "40 53 48 83 EC 20 48 8B D9 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 4C 8B 0D ?? ?? ?? ?? 48 85 C0 4C 0F 45 C8 83 7B 24 00 74 48 8B 4B 20 85 C9 74 41 45 8B 09 33 D2 41 8B C1 F7 F1 44 8B D2 33 D2 49 C1 E2 08 4C 03 53 30 45 8B 1A 45 85 DB 74 22 90 45 39 4C D2 08 75 13 41 8B 4C D2 0C 48 8B 43 38 4C 8B 04 C8 45 39 48 04 74 0F FF C2 41 3B D3 72 DF 32 C0 48 83 C4 20 5B C3 49 83 C0 08 74 F2 41 80 78 48 05 0F 94 C0 48 83",
           "ops": [],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: CommonQuestManager::IsQuestComplete with hash fields at +0x20/+0x24/+0x30/+0x38"
+        },
+        {
+          "pattern": "48 3B FE 74 ?? 0F 1F 80 00 00 00 00 8B 1F 8B D3 49 8B CF E8 ?? ?? ?? ?? 84 C0",
+          "ops": [
+            "add 19",
+            "rip 1 5",
+            "expect 40 53 48 83 EC ?? 48 8B D9"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -259,6 +300,15 @@
           "pattern": "48 89 5C 24 08 89 54 24 10 57 48 83 EC 20 48 8B D9 41 0F B6 F8 48 8D 4C 24 38 E8 ?? ?? ?? ?? 48 8B C8 E8 ?? ?? ?? ?? 84 C0",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "74 ?? 48 83 3A 00 75 ?? 45 33 C0 41 8B 17 48 8B 8D ?? ?? ?? ?? E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {"signature": 2, "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): Called by ConditionData_CompleteStage evaluate; filter R8B, byte +0x2C == 5 and, if filter nonzero, byte +0x2D == R8B.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

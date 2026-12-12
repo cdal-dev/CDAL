@@ -767,6 +767,14 @@
             "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 56 57 41 56"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 18 85 DB 75 ?? 0F B7 5D ?? 48 8B 85 ?? ?? ?? ?? 48 8B 48 18",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -830,6 +838,14 @@
           "pattern": "66 89 54 24 ?? 57 48 83 EC ?? 48 8B F9 48 85 C9 48 8D 4C 24 ?? 75 ?? E8 ?? ?? ?? ?? 48 83 78 ?? 01 0F 9F C0",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 84 C0 75 ?? 48 83 7F 10 01 0F 85 ?? ?? ?? ?? 41 B1 01 4C 8B C7",
+          "ops": [
+            "rip 1 5",
+            "expect 40 57 48 83 EC ?? 48 8B F9"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -1041,6 +1057,13 @@
         {
           "pattern": "48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 48 89 4C 24 08 55 41 54 41 55 41 56 41 57 48 8D 6C 24 80 48 81 EC ?? ?? ?? ?? 45 0F B7 F9 41 8B D8 4C 8B E2 4C 8B 69 08 33 C9 89 4C 24 5C",
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3576, 1.0.0.3663 and 1.0.0.3732 dumps"
+        },
+        {
+          "pattern": "48 8B 35 ?? ?? ?? ?? 48 85 C0 48 0F 45 F0 0F B7 76 12 49 8B 7D 38 0F B7 7F 50",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -1072,6 +1095,15 @@
         {
           "pattern": "48 89 5C 24 18 66 89 54 24 10 48 89 4C 24 08 55 56 57 41 54 41 55 41 56 41 57 48 8D 6C 24 90 48 81 EC 70 01 00 00 4D 8B F1",
           "source": "written from the game's code by two independent research runs (Claude) on 1.0.0.3732; checked on the 1.0.0.3576, 1.0.0.3663 and 1.0.0.3732 dumps"
+        },
+        {
+          "pattern": "4C 8B 81 20 02 00 00 0F B6 13 4D 8B CE 45 0F B7 80 82 00 00 00 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 66 89 54 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -1103,6 +1135,13 @@
             "expect 44 89 4C 24 20 4C 89 44 24 18 48 89 54 24 10 48 89 4C 24 08 55 53 56 57"
           ],
           "source": "written from the game's code by two independent research runs (Claude) on 1.0.0.3732; checked on the 1.0.0.3576, 1.0.0.3663 and 1.0.0.3732 dumps"
+        },
+        {
+          "pattern": "48 8B CF E8 ?? ?? ?? ?? 4C 8B E0 48 89 45 ?? 48 85 C0 75 ?? 8B 05 ?? ?? ?? ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -1138,6 +1177,13 @@
         {
           "pattern": "48 89 5C 24 08 48 89 74 24 10 48 89 7C 24 18 55 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 4D 8B E9 4C 8B F2 49 8B C9 E8 ?? ?? ?? ?? 48 85 C0 75 0E 8B 05 ?? ?? ?? ?? 41 89 06",
           "source": "written from the game's code by two independent research runs (Claude, with REA's Ghidra tools) on 1.0.0.3732; checked on the 1.0.0.3576, 1.0.0.3663 and 1.0.0.3732 dumps"
+        },
+        {
+          "pattern": "44 89 64 24 ?? 66 44 89 64 24 ?? 41 8B D4 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -1209,6 +1255,15 @@
             "expect 48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "4C 8D 8D ?? ?? ?? ?? 44 0F B7 C3 48 8D 95 ?? ?? ?? ?? 48 8B CF E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 55 56"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "prototype": {
@@ -1479,6 +1534,15 @@
             "call"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 8D 55 ?? 48 8B 89 B8 00 00 00 E8 ?? ?? ?? ?? 8B 5D ?? 85 DB 0F 84 ?? ?? ?? ?? 41 BC F5 03 00 00",
+          "ops": [
+            "add 11",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 4C 89 4C 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {

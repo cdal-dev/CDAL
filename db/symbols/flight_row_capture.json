@@ -25,6 +25,13 @@
             "add 0x1E"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 8D 0C D0 48 3B C1 74 ?? 48 39 18 74 ?? 48 83 C0 28 48 3B C1 75 ?? 44 89 3E",
+          "ops": [
+            "find_in_func 0F B7 50 24 4D 8B C6"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {"signature": 1, "how": "On both builds, pa::CommonMercenaryClanActorComponent vtable slot 41 calls the timed check, whose error paths use the globals registered as eErrNoInvalidMercenaryNo and eErrNoCallVehicleCoolTimeExist. The check calls the owned-mercenary map lookup with RCX = this+0x18 and RDX = MercenaryNo, and its non-null branch lands directly on MOVZX EDX, word ptr [RAX+0x24] with the returned row still in RAX.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

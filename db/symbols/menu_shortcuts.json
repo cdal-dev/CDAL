@@ -17,6 +17,14 @@
           "pattern": "48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 83 EC ?? 4D 8B E0 4C 8B FA",
           "ops": [],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: UiPanelManager::OpenNamedPanel entry"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B 8F C8 01 00 00 E8 ?? ?? ?? ?? 90 4C 89 7D ?? 48 8D 4D ??",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 54 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {"signature": 1, "how": "On both builds, the ChallengeMenuPanel2 branch in pa::uiCommonScript::UIGamePlayControlRootHud slot 115 calls the target at 0x1275A76 (3663) or 0x12775F6 (3732), passing the manager returned by virtual slot 35 in RCX, the panel-name literal in RDX, and a RIP-relative data pointer in R8. Both calls land at the exception-table function start (mov [rsp+8],rbx), whose body uses the receiver to look up MainMenuView2 and reads the supplied panel name as a byte string.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

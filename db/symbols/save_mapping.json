@@ -65,6 +65,14 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 8B 18 85 DB 74 ?? 8B 46 60 89 85 ?? ?? ?? ?? 48 8D 85 ?? ?? ?? ??",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 4C 89 44 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -162,6 +170,13 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "40 88 B5 ?? ?? ?? ?? 48 8B 85 ?? ?? ?? ?? 48 85 C0 74 ?? 40 88 30 49 8D 4C 24 28",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -201,6 +216,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "0F 1F 40 00 0F 1F 84 00 00 00 00 00 4C 8B 03 48 8B D7 49 8B CD E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 54 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -242,6 +266,13 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 85 C0 74 ?? 40 88 30 48 8D 4F 28 48 8B 81 88 00 00 00 48 85 C0 48 0F 45 C8",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -289,6 +320,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 2 builds"
+        },
+        {
+          "pattern": "90 EB ?? 41 B1 01 48 8D 55 ?? 48 8B 0D ?? ?? ?? ?? 48 8B 49 10 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -320,6 +360,14 @@
             "rip 2 6"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: constructor vtable store without RTTI (slot 5 is SaveDataFileHandler::WriteSlot 368; resolves on 1.0.0.3850 and 1.0.0.3999)"
+        },
+        {
+          "pattern": "48 8D 15 ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 4C 89 A3 38 01 00 00 48 8D 05 ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
       "game_code": {
@@ -578,6 +626,14 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B 74 24 ?? 84 C0 75 ?? 48 8D 05 ?? ?? ?? ?? 48 89 44 24 ??",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 55 56"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -613,6 +669,13 @@
             "add 0xB"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 85 C0 48 0F 45 F8 48 8D B5 ?? ?? ?? ?? 48 85 C9 48 0F 45 F1 45 33 FF 41 8B DF",
+          "ops": [
+            "find_in_func 84 C0 0F 85 ?? ?? ?? ?? B9 07 00 00 00"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
@@ -734,6 +797,15 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "84 C0 0F 84 ?? ?? ?? ?? 4D 8B CD 44 8B C3 48 8D 55 ?? 48 8B CE E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -882,6 +954,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "4C 89 6D ?? EB ?? 4D 8B CE 4C 8D 45 ?? 48 8D 55 ?? 48 8B 0E E8 ?? ?? ?? ??",
+          "ops": [
+            "add 20",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "prototype": {
@@ -1058,6 +1139,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "49 89 F8 48 8D 55 ?? 48 8B 0D ?? ?? ?? ?? 48 8B 49 10 E8 ?? ?? ?? ?? 8B 45 ??",
+          "ops": [
+            "add 18",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -1135,6 +1225,13 @@
           "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 56 41 57 48 83 EC ?? 48 8B FA 4D 8B 70 18 49",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "48 8B 35 ?? ?? ?? ?? 65 48 8B 04 25 58 00 00 00 48 8B 08 BA B0 01 00 00 8B 04 0A",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -1247,6 +1344,13 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "8B 4D ?? 4C 6B C9 78 49 01 C1 4C 39 C8 74 ?? 0F 1F 40 00 44 8B 00 41 83 F8 02",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -1290,16 +1394,31 @@
             "expect E9"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "str eTrGamePlaySaveDataRepeatTimer",
+          "ops": [
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? 48 8D 0D",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect E9"
+          ],
+          "source": "CDAL, from the game's code on 1.0.0.3999 and 1.0.0.4014 (PF-132). The eTrGamePlaySaveDataRepeatTimer registration installs a vtable. Its slot 2 is the dispatch jump whose body counts down, sets 10 around the sweep, then resets the same global."
         }
       ],
       "game_code": {
-        "signature": 2,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): RTTI slot 2 of TrocTrGamePlaySaveDataRepeatTimer; thunk body counts the counter down, else sets it to 10, calls the sweep and writes 0.",
+        "signature": 3,
+        "how": "The eTrGamePlaySaveDataRepeatTimer registration installs a vtable. Its slot 2 is the dispatch jump whose body counts down, sets 10 around the sweep, then resets the same global.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal resolve",
+          "Capstone"
+        ]
       }
     },
     {
@@ -1350,16 +1469,34 @@
             "rip 2 6"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.4014: TrocTrGamePlaySaveDataRepeatTimer::Dispatch (ID 3511) E9 thunk -> body +0x6 mov eax, [RepeatCountdown]; one match on 1.0.0.3999 and 1.0.0.4014 (0x70E8628)"
+        },
+        {
+          "pattern": "str eTrGamePlaySaveDataRepeatTimer",
+          "ops": [
+            "find_in_func 48 8D 05 ?? ?? ?? ?? 48 89 05 ?? ?? ?? ?? 48 8D 0D",
+            "rip 3 7",
+            "ptr 0x10",
+            "expect E9",
+            "rip 1 5",
+            "find_in_func C7 05 ?? ?? ?? ?? 0A 00 00 00 E8 ?? ?? ?? ?? 8B 44 24 ?? 89 03",
+            "rip 2 10"
+          ],
+          "source": "CDAL, from the game's code on 1.0.0.3999 and 1.0.0.4014 (PF-132). Follow eTrGamePlaySaveDataRepeatTimer registration through slot 2 and its dispatch jump. The handler sets this dword to 10 just before the save sweep. Its initial read, decrement store and reset to zero agree."
         }
       ],
       "game_code": {
-        "signature": 2,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): The dword the repeat timer body loads, decrements, and sets to 10 around the sweep.",
+        "signature": 4,
+        "how": "Follow eTrGamePlaySaveDataRepeatTimer registration through slot 2 and its dispatch jump. The handler sets this dword to 10 just before the save sweep. Its initial read, decrement store and reset to zero agree.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal resolve",
+          "Capstone"
+        ]
       }
     },
     {
@@ -1524,6 +1661,13 @@
           "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 81 EC ?? ?? ?? ?? 48 8B DA 4C 8B C9 83 BA",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "48 85 C0 74 ?? 40 88 28 48 8D 4A 28 48 8B 81 88 00 00 00 48 85 C0 48 0F 45 C8",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -1649,6 +1793,15 @@
             "read u8 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "41 F6 04 24 01 0F 85 ?? ?? ?? ?? 0F B6 8C 24 ?? ?? ?? ?? 85 C9 74 ?? 83 E9 01",
+          "ops": [
+            "find_in_func 80 79 ?? 00 0F 84 ?? ?? ?? ?? 4D 8B CC",
+            "expect 80 79 ?? 00 0F 84 ?? ?? ?? ?? 4D 8B CC",
+            "read u8 2"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded field read."
         }
       ],
       "game_code": {
@@ -1685,6 +1838,15 @@
             "expect 40 55 53 56 57"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 39 18 75 ?? 80 BF A4 01 00 00 00 75 ?? 48 8B CF E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 55 56"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -1860,6 +2022,13 @@
             "expect 48 89 5C 24 08 48 89 74 24 10 55 57"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "89 07 4C 89 65 ?? 4C 89 7D ?? E9 ?? ?? ?? ?? 48 8B 36 48 8B 86 A0 00 00 00",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {

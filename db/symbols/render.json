@@ -299,6 +299,14 @@
             "expect 48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ??"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 65 48 8B 04 25 58 00 00 00 4C 8B 28 B8 98 00 00 00 42 38 3C 28",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -375,6 +383,14 @@
             "expect 48 8B C4 48 89 58 ?? 48 89 48 ?? 55 56 57"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 80 BE 39 01 00 00 00 74 ?? 80 3D ?? ?? ?? ?? 00 75 ?? 48 8B D3",
+          "ops": [
+            "rip 1 5",
+            "expect 48 8B C4 48 89 58 10"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {

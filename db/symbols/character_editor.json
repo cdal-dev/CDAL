@@ -127,6 +127,15 @@
           "pattern": "48 89 5C 24 18 48 89 4C 24 08 55 56 57 48 83 EC 20 48 8B D9 33 ED 89 29 48 89 69 08 C7 41 10 FF FF FF FF E8 ?? ?? ?? ?? B9 FE 01 00 00 65 48 8B 04 25 58 00 00 00",
           "ops": [],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "48 85 F6 74 ?? 48 8B CE E8 ?? ?? ?? ?? 48 8B F8 48 3B BB 08 01 00 00 74 ??",
+          "ops": [
+            "add 8",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 4C 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -299,6 +308,14 @@
           "pattern": "48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 57 48 83 EC 20 48 8B EA 48 8D B1 B0 03 00 00 48 8B 1E 48 85 DB 0F 85 ?? ?? ?? ?? E8 ?? ?? ?? ?? BA FE 01 00 00",
           "ops": [],
           "source": "CDAL, written from the game's code alone (blind run, 2026-11-21)"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 4D 85 ED 74 ?? 48 8B 44 24 ?? 8B 40 60 41 89 45 18 49 89 5D 20",
+          "ops": [
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {

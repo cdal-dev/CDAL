@@ -29,6 +29,13 @@
             "find_in_func 4D 8B 96 30 02 00 00 49 3B D2 75 ?? 49 3B 8E 38 02 00 00"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 2 builds"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 55 56 57 41 54 41 55 41 56 41 57 48 83 EC ?? 48 8B EA 4C 8B F1",
+          "ops": [
+            "find_in_func 4D 8B 96 30 02 00 00"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {"signature": 3, "how": "On both builds, slot 17 of pa::uiCommonScript::UIGamePlayControlCommon_CustomStatusGuage calls the routine at slot-function +0x58, passing the display object from [RDI+0xC8] in RCX, which the callee saves in R14. At callee +0xAF9, MOV loads [R14+0x230] into R10, CMP compares it with the saved current value in RDX, and the next comparison checks the saved maximum in RCX against [R14+0x238], bypassing the display update at vtable offset +0x538 if both are unchanged.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

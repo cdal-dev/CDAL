@@ -38,6 +38,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 8D 44 24 ?? 48 89 44 24 ?? 48 8D 55 ?? 48 8B 8D ?? ?? ?? ?? E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 44 88 4C 24 ?? 55 53"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {"signature": 4, "how": "The lookup miss in pa::GameSplinePathTrailEventData's slot 101 callee reaches this entry at +0x6BD, passing the owner in RCX, the key in RDX, and the descriptor and float at entry RSP+0x28 and +0x30. The callee acquires the referenced lock in mode 0, constructs the record, increments the count at owner+0x2EC, and passes the 16-byte key's hash to the insertion helper for owner+0x2E0.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -75,6 +84,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 8B 88 C8 00 00 00 4C 8D 85 ?? ?? ?? ?? 48 8D 54 24 ?? 48 8B 09 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 22",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {"signature": 3, "how": "Slot 32 of pa::ClientSpecialModeActorComponent calls this entry at +0x2C2 with the registry owner in RCX, the decoded packed position in RDX, and the mask pointer in R8. The callee calls the clock and acquires the referenced lock in mode 0, walks collections at owner+0x2E0 and +0x300, tests the record's category byte at +0x3E8 against the mask and checks referenced-object state, then forwards the position to the update helper.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -100,7 +118,16 @@
           "pattern": "48 8B C4 48 89 50 10 48 89 48 08 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 28 FE FF FF",
           "source": "Written from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (2026-11-19); three independent runs agree on the address; unique on both builds"
         },
-        {"pattern": "rtti .?AVGameSplinePathTrailEventData@pa@@", "ops": ["ptr 0x328", "expect 48 83 EC ?? E8 ?? ?? ?? ?? 48 85 C0 74 ?? C6 80 F2 03 00 00 00", "add 0x4", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {"pattern": "rtti .?AVGameSplinePathTrailEventData@pa@@", "ops": ["ptr 0x328", "expect 48 83 EC ?? E8 ?? ?? ?? ?? 48 85 C0 74 ?? C6 80 F2 03 00 00 00", "add 0x4", "rip 1 5"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"},
+        {
+          "pattern": "48 8D 95 ?? ?? ?? ?? 48 8B 8D ?? ?? ?? ?? 48 8B 89 80 00 00 00 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 8B C4 48 89 50 10"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
+        }
       ],
       "game_code": {"signature": 3, "how": "Primary vtable slots 99 and 101 of pa::GameSplinePathTrailEventData both call this entry and test RAX before writing the returned record's +0x3F2 byte. The callee looks up a 16-byte key under a read lock at owner+0x2E0 and, on a miss, calls the insert routine and appends 12-byte elements at record+0x3D0 before returning the record, with null returned on failed prerequisites.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     }

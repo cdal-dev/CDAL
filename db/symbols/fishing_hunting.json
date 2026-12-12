@@ -103,6 +103,13 @@
           "pattern": "48 8B C4 4C 89 40 18 48 89 50 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? C5 F8 29 70 A8 C5 F8 29 78 98 C5 78 29 40 88 C5 78 29 88 ?? ?? ?? ?? C5 78 29 90 ?? ?? ?? ?? C5 78 29 98 ?? ?? ?? ?? C5 78 29 A0 ?? ?? ?? ?? ?? 8B ?? 4C 8B ?? 08 48 8D 55",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "48 89 45 ?? 48 8D 4D ?? E8 ?? ?? ?? ?? 45 33 ED 84 DB 74 ?? 44 89 2F 48 8B C7",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -389,6 +396,15 @@
             "read u8 23"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8B C4 4C 89 40 18 48 89 50 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 D8 F6 FF FF",
+          "ops": [
+            "find_in_func 48 03 70 ?? E8 ?? ?? ?? ?? 69 10 FD 43 03 00",
+            "expect 48 03 70 ?? E8 ?? ?? ?? ?? 69 10 FD 43 03 00",
+            "read u8 3"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded field read."
         }
       ],
       "game_code": {
@@ -735,6 +751,13 @@
             "rip 4 8"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "C5 FA 10 05 ?? ?? ?? ?? C5 7A 59 E0 48 8D 45 ?? 48 89 45 ?? 44 89 6D ??",
+          "ops": [
+            "rip 4 8"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {

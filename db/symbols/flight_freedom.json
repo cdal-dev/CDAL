@@ -40,6 +40,13 @@
             "expect 74 ?? 89 06"
           ],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: FlightFreedom::BlockedSummonBranch je after [rcx+0x1C0] check"
+        },
+        {
+          "pattern": "48 8B C4 48 89 58 08 48 89 70 10 48 89 78 18 55 41 54 41 55 41 56 41 57 48 8D A8 A8 FD FF FF",
+          "ops": [
+            "find_in_func 74 ?? 89 06 48 8D 05 ?? ?? ?? ?? 48 89 44 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {"signature": 1, "how": "The same summon validator passes its [rbp+0x278] local by address in RDX to the position check, which writes zero or the code registered as eErrNoInvalidPositionForAction. The validator reloads the local into EAX and the short JE immediately after test eax, eax continues on zero, while fall-through copies the error to the validator's output.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

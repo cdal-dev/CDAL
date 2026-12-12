@@ -75,6 +75,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 89 45 ?? C4 C1 7A 10 46 60 C5 FA 11 45 ?? 45 8B 56 04 4C 8B 1D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {"signature": 6, "how": "On both builds, RTTI identifies the pa::QuestGaugeInfoManager vtable, whose slot 4 passes the game string \"questgaugeinfo\" to its loader and whose slot 2 stores RCX in this global. The lookup (0x6BC660 on 3663, 0x6BC9D0 on 3732) takes a pointer to a u16 key in RCX, loads the manager once from the global, checks its u32 bound at +0x28 and indexes the array at +0x20 at 0x18-byte stride, using entry +0x08 for the cached row with a load path and fallback.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

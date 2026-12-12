@@ -226,6 +226,14 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 2 builds"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 48 8B 5D ?? 88 03 41 0F B7 17 49 8B CC E8 ?? ?? ?? ?? 88 43 01",
+          "ops": [
+            "rip 1 5",
+            "expect 40 53 48 83 EC ?? 48 8B D9"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {

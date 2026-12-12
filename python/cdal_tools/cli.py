@@ -337,8 +337,7 @@ def cmd_resolve(args) -> int:
         good = [r for r in results if r.ok]
         agree = len({r.value for r in good}) <= 1
         if args.match_meta:
-            meta_out[str(s.id)] = {"signatures": len(results), "matched": [i for i, r in enumerate(results) if r.ok],
-                                   "values": {str(i): f"0x{r.value:X}" for i, r in enumerate(results) if r.ok}}
+            meta_out[str(s.id)] = audit.match_entry(s, results)
         # A value in the wrong kind of place is wrong whatever the build (a data ID in code): refuse it.
         misplaced = audit.misplaced(img, funcs, s.kind, good[0].value) if good and agree else None
         if good and agree and not misplaced:
@@ -724,6 +723,10 @@ def cmd_audit(args) -> int:
     values = {sid: v.value for sid, v in new.values.items()}
     print(f"Auditing {len(values)} values of {new.build}" + (f" against {prev.build}" if prev else "") + "...")
     match_meta = json.loads(Path(args.match_meta).read_text(encoding="utf-8")) if args.match_meta else None
+    if write_checked and match_meta is None and not args.no_signature_checks:
+        from .repair import resolve_all
+
+        _, _, match_meta = resolve_all(db, img, ids=set(values), allow_hooked=False)
     res = audit.audit(db, values, img, prev, prev_img, second_opinion=not args.no_second_opinion, build=new.build,
                       layout=not args.no_layout, match_meta=match_meta,
                       signature_checks=not args.no_signature_checks,
@@ -731,6 +734,11 @@ def cmd_audit(args) -> int:
                       if args.previous_match_meta else None)
     for why in res.incomplete:
         print(f"  INCOMPLETE  {why}")
+    if write_checked and res.incomplete:
+        raise SystemExit("error: incomplete BSX checked-ID audit, nothing written: " + "; ".join(res.incomplete))
+    for line in audit.coverage_lines(res.signature_coverage):
+        if line:
+            print(line)
     checked_ids = bsx_events.checked_after_audit(db, values, prev, res)
     unchecked = [n for n in bsx_events.PROTOTYPE_IDS if n not in db.by_name() or db.by_name()[n].id not in checked_ids]
     if write_checked:

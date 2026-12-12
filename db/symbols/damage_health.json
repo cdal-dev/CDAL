@@ -1,6 +1,6 @@
 {
   "symbols": [
-    {
+{
       "id": 690,
       "name": "StatDefinitions::HpSelector",
       "kind": "offset",
@@ -9,11 +9,11 @@
       "seen_in": "1.0.0.2976, 1.0.0.3392, 1.0.0.3424, 1.0.0.3446, 1.0.0.3460",
       "signatures": [
         {
-          "pattern": "66 3B 99 80 00 00 00 75 ?? 48 8B 8C 24",
+          "pattern": "49 8B 00 48 8B 48 08 48 8B 59 10 0F B7 9B ?? ?? ?? ?? 0F B7 F3 49 8B 00 48 8B 48 08 4C 8B 79 10 45 0F B7 BF",
           "ops": [
-            "read u16 3"
+            "read u32 14"
           ],
-          "source": "CDAL auto-repair research for 1.0.0.3999: test-sig gives the new value on 1.0.0.3999 (unique) and the old value or a clean miss on 1.0.0.3850; disasm-pair shows the same code structure at the new address"
+          "source": "CDAL, from the game's code on 1.0.0.3999 and 1.0.0.4014 (PF-133). Read the displacement of the HP selector word load in ApplyHpDelta after following the definition holder. The comparison in ApplyStatDelta checks it independently."
         },
         {
           "pattern": "41 80 3C 10 00 48 0F 45 0D ?? ?? ?? ?? 48 8B 09 48 8B 51 08 48 8B 4A 10 66 3B 59 ?? 75 ??",
@@ -44,7 +44,7 @@
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
         }
       ],
-      "game_code": {"signature": 4, "how": "The stat-delta dispatch at 0x194D0F0 (3663) and 0x194EF80 (3732) saves entry DX in BX, selects a definition root through a thread-local byte, then follows +0, +8 and +0x10 from the selected root pointer. The word comparison with [RCX+0x78] gates the HP-specific delta call, whose body reads the same selector for mapped lookup.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
+      "game_code": {"signature": 0, "how": "The HP delta handler (385) selects the definition root and reads the word used for the HP lookup. Verify this against the BX comparison in ApplyStatDelta (10) before the call. Both instructions give +0x80. Earlier check (1.0.0.3663, 1.0.0.3732). The stat-delta dispatch at 0x194D0F0 (3663) and 0x194EF80 (3732) saves entry DX in BX, selects a definition root through a thread-local byte, then follows +0, +8 and +0x10 from the selected root pointer. The word comparison with [RCX+0x78] gates the HP-specific delta call, whose body reads the same selector for mapped lookup.", "checked_builds": ["1.0.0.3999", "1.0.0.4014"], "agreed_runs": 2, "tools": ["cdal resolve", "Capstone"]}
     },
     {
       "id": 691,
@@ -89,6 +89,13 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "44 8B 59 20 44 03 59 10 45 8D 53 01 44 8B 01 45 3B C2 0F 96 C1 45 38 6F 38",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {"signature": 1, "how": "ClientEffectActorComponent vtable slot 32 passes the list at owner+0xF8 in RCX, the owner in RDX, a 0x78-stride descriptor in R8 and a writable byte in R9, then tests AL. The callee can refuse on capacity, installs the pa::GameSkinnedDecalElement vtable on the allocation and copies descriptor qword +0x40 to element +0x80.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -113,6 +120,14 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 83 BE 28 01 00 00 00 74 ?? 48 8B 4E 08 48 8B 01 41 B0 01 B2 05",
+          "ops": [
+            "rip 1 5",
+            "expect 48 8B C4 48 89 58 08"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {"signature": 1, "how": "ClientEffectActorComponent vtable slot 31 passes its embedded list in RCX, the float step in XMM1, the owner actor in R8 and a fifth byte. The callee advances +0xBC and +0xC0, compares elapsed +0xBC with unsigned lifetime +0x80 divided by 1000, and handles fade updates, expired elements and renderer record cleanup.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -140,6 +155,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 8B 46 18 48 8D 0C C8 E8 ?? ?? ?? ?? FF 4E 20 EB ?? 49 8B D6 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 40 53 48 83 EC ?? 49 8B 88 80 00 00 00"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {"signature": 1, "how": "Both fade calls in the decal list update pass the actor in RDX and the element in R8. The callee pairs elapsed +0xBC/+0xC0 with the unsigned +0x80/+0x88 lifetimes divided by 1000, then uses element key +0xB8 to find the actor model record and write material scalars.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -164,6 +188,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "49 03 D6 4C 8B 04 06 4D 8B 00 E8 ?? ?? ?? ?? 49 81 C6 94 00 00 00 48 8D 76 08",
+          "ops": [
+            "add 10",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {"signature": 1, "how": "ClientGimmickActorComponent vtable slot 114 calls the routine with the destination map in RCX, the override descriptor in RDX and the insertion context in R8. Its descriptor +0x90 bit 0x20 branch reads float +0x54 and passes it through the map insertion helper for both the literal ParticleLifeTime and ParticleLifeTimeMax keys.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

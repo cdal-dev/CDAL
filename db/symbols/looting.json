@@ -34,6 +34,15 @@
           "pattern": "48 89 5C 24 10 48 89 74 24 18 48 89 7C 24 20 55 41 54 41 55 41 56 41 57 48 8D 6C 24 C0 48 81 EC 40 01 00 00 41 0F B7 D9 4D 8B E8 4C 8B E2 4C 8B F1",
           "ops": [],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: non-RTTI prologue signature (resolves on 1.0.0.3850 and 1.0.0.3999)"
+        },
+        {
+          "pattern": "45 0F B7 4C 24 10 4C 8B C6 48 8D 95 ?? ?? ?? ?? 48 8B CB E8 ?? ?? ?? ?? 8B 00",
+          "ops": [
+            "add 19",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -119,6 +128,13 @@
             "add -0x1c"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "33 F6 41 38 76 21 74 ?? 89 32 E9 ?? ?? ?? ?? 89 B5 ?? ?? ?? ?? 89 B5 ?? ?? ?? ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -246,6 +262,13 @@
           "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 41 56 48 83 EC ?? 4C 8B F2 49 8B 78 18",
           "ops": [],
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
+        },
+        {
+          "pattern": "48 8B 09 E8 ?? ?? ?? ?? 90 80 7C 24 ?? 00 75 ?? 33 F6 41 89 36 E9 ?? ?? ?? ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -291,6 +314,13 @@
           "pattern": "48 89 5C 24 08 48 89 54 24 10 55 56 57 41 54 41 55 41 56 41 57 48 8B EC 48 81 EC 80 00 00 00 49 8B 78 18 48 89 7D ?? 8B 4F 03",
           "ops": [],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: TrocTrInteractionRewardOnceTimer::Execute entry (resolves on 1.0.0.3850 and 1.0.0.3999)"
+        },
+        {
+          "pattern": "49 8B 00 4C 8B 40 68 49 8B 80 98 00 00 00 48 89 45 ?? 48 85 C0 0F 84 ?? ?? ?? ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -331,16 +361,32 @@
           "pattern": "48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ?? 55 41 54 41 55 41 56 41 57 48 8D 6C 24 ?? 48 81 EC ?? ?? ?? ?? 45 33 ED 44 89 6C 24",
           "ops": [],
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
+        },
+        {
+          "pattern": "wstr [Item이 Pet이 루팅할 수 있는 아이템인지 체크] IsPetLooting()",
+          "ops": [
+            "expect 48 8D 05 ?? ?? ?? ?? C3",
+            "find_ptr",
+            "ptr 8",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ?? 48 89 7C 24 ??"
+          ],
+          "source": "CDAL, from the game's editor text and condition table. Checked the description getter and the target entry against the neighboring slots."
         }
       ],
       "game_code": {
-        "signature": 1,
-        "how": "On both builds, slot 20 of pa::ConditionData_IsPetLooting references the Korean IsPetLooting() description for whether a pet can loot an item. Slot 21 at +0xA8 reads the native condition context and actors at context+0x828 and +0x830, checks actor kinds, and acquires and releases actor references and read scopes while evaluating.",
+        "signature": 3,
+        "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 21 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). On both builds, slot 20 of pa::ConditionData_IsPetLooting references the Korean IsPetLooting() description for whether a pet can loot an item. Slot 21 at +0xA8 reads the native condition context and actors at context+0x828 and +0x830, checks actor kinds, and acquires and releases actor references and read scopes while evaluating.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal rtti",
+          "cdal resolve",
+          "Capstone"
+        ]
       }
     },
     {
@@ -364,6 +410,15 @@
             "rip 1 5"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "4C 8D 0D ?? ?? ?? ?? 4D 8B 40 08 48 8B D3 48 8B 89 20 01 00 00 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 74 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -442,6 +497,15 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 2 builds"
+        },
+        {
+          "pattern": "E9 ?? ?? ?? ?? 4C 8D 4D ?? 4D 8B C7 E8 ?? ?? ?? ?? 44 8B 07 83 3D ?? ?? ?? ?? 00",
+          "ops": [
+            "add 12",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 4C 89 4C 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -474,6 +538,13 @@
             "func_start"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to func_start by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "75 ?? C7 03 00 00 00 00 48 8D 3D ?? ?? ?? ?? EB ?? 44 8B 47 07 48 8D 54 24 ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -550,6 +621,13 @@
           "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B F2 48 8B F9 49 8B 41 68 48 8B",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "E8 ?? ?? ?? ?? 90 48 8B 47 58 48 89 83 C0 01 00 00 48 8B 5C 24 ?? 48 8B 03",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -592,6 +670,13 @@
           "pattern": "48 89 83 C0 01 00 00 48 8B 5C 24 ?? 48 8B 03 33 D2",
           "ops": [],
           "source": "CDAL repair for 1.0.0.3999, from the game's code alone: mov [rbx+0x1C0], rax inside GimmickEventHandlerData_SetAdditionalCollectDropRate::Execute"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 48 83 EC ?? 48 8B F2 48 8B F9 49 8B 41 68",
+          "ops": [
+            "find_in_func 48 89 83 C0 01 00 00"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
@@ -872,6 +957,13 @@
           "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 56 41 57 48 83 EC ?? 49 8B D9 48 8B FA 45 33",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "80 78 08 02 49 0F 45 C7 8B B0 98 00 00 00 4C 8B B0 A0 00 00 00 48 85 DB 74 ??",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -964,6 +1056,15 @@
             "read u8 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "48 8D 4E 08 48 89 9C 24 ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8D 56 08 48 8B CF",
+          "ops": [
+            "find_in_func 48 8D 56 ?? 41 B8 02 00 00 00",
+            "expect 48 8D 56 ?? 41 B8 02 00 00 00",
+            "read u8 3"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded field read."
         }
       ],
       "game_code": {
@@ -1251,6 +1352,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "8B 79 20 33 C0 8B D8 85 FF 74 ?? 66 90 41 0F B7 54 24 52 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 19",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {

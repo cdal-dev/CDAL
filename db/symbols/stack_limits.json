@@ -567,6 +567,13 @@
             "expect 4C 8B DC 49 89 5B 10"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-21)"
+        },
+        {
+          "pattern": "49 8D 43 B8 49 89 43 A8 49 89 73 B0 49 8D 4B A8 E8 ?? ?? ?? ?? 49 8B 47 08",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -765,17 +772,17 @@
       "name": "InventoryInfo::IsBlocked",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "One-byte serialized InventoryInfo::_isBlocked field at definition +0xA. In existing ID 814, RDI is the output definition; the reader receives its field address and a byte count of one. Not established: downstream blocking rules, nonzero-value normalization, lifetime and safe writes. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840: _isBlocked is at +8 (the loader gained a 4-byte field at +4 and the byte fields moved down).",
+      "description": "One-byte serialized InventoryInfo::_isBlocked field at definition +0xA on 1.0.0.3576 and 1.0.0.3663. In existing ID 814, RDI is the output definition; the reader receives its field address and a byte count of one. Not established: downstream blocking rules, nonzero-value normalization, lifetime and safe writes. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840: _isBlocked is at +8 (the loader gained a 4-byte field at +4 and the byte fields moved down). On 1.0.0.3999 and 1.0.0.4014 the loader reads _isBlocked at +0x8 (PF-133).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
           "pattern": "str InventoryInfo의 _isBlocked를 읽어들이는데 실패했다.",
           "ops": [
             "add -0x17",
-            "expect 48 8D 57 ??",
+            "expect 48 8D 57 ?? 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0 75 ?? 48 8D 05",
             "read u8 3"
           ],
-          "source": "the game's loader: the lea rdx,[rdi+field] 0x17 bytes before the xref of the field's failure string, checked on 1.0.0.3732 and 1.0.0.3840"
+          "source": "CDAL, from the game's field-read diagnostic on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014 (PF-133). The byte offset is wildcarded."
         },
         {
           "pattern": "66 89 47 08 48 8D 57 0A 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0 75 ?? 48 8D 05",
@@ -795,13 +802,19 @@
         }
       ],
       "game_code": {
-        "signature": 2,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): InventoryInfo reader reads one byte into [rdi+0xA] and the failure string loaded next is 'InventoryInfo의 _isBlocked'.",
+        "signature": 0,
+        "how": "The InventoryInfo reader passes the address of _isBlocked in RDX and a width of one to slot +0x28. Its failure path loads the field-specific message. The displacement is read from the LEA.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3576",
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "Capstone",
+          "cdal resolve"
+        ]
       }
     },
     {
@@ -809,15 +822,17 @@
       "name": "InventoryInfo::IsMoveableInventory",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "One-byte InventoryInfo::_isMoveableInventory at definition +0xC. Existing ID 815 demonstrates one effect: nonzero skips inventory-key compatibility checks and proceeds to category-list acceptance checks. It does not bypass those remaining checks or directly prove that an inventory can be moved. Not established: other consumers, broader move permissions, lifetime and safe mutation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "One-byte InventoryInfo::_isMoveableInventory at definition +0xC on 1.0.0.3576 and 1.0.0.3663. Existing ID 815 demonstrates one effect: nonzero skips inventory-key compatibility checks and proceeds to category-list acceptance checks. It does not bypass those remaining checks or directly prove that an inventory can be moved. Not established: other consumers, broader move permissions, lifetime and safe mutation. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 and 1.0.0.4014 the loader reads _isMoveableInventory at +0xA (PF-133).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
-          "pattern": "48 8D 57 0C 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0 75 ?? 48 8D 05",
+          "pattern": "str InventoryInfo의 _isMoveableInventory를 읽어들이는데 실패했다.",
           "ops": [
+            "add -0x17",
+            "expect 48 8D 57 ?? 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0 75 ?? 48 8D 05",
             "read u8 3"
           ],
-          "source": "cdal auto-repair, 1.0.0.3840"
+          "source": "CDAL, from the game's field-read diagnostic on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014 (PF-133). The byte offset is wildcarded."
         },
         {
           "pattern": "66 89 47 08 48 8D 57 0A 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0 75 ?? 48 8D 05",
@@ -837,13 +852,19 @@
         }
       ],
       "game_code": {
-        "signature": 2,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): InventoryInfo reader reads one byte into [rdi+0xC] and the failure string loaded next is 'InventoryInfo의 _isMoveableInventory'.",
+        "signature": 0,
+        "how": "The InventoryInfo reader passes the address of _isMoveableInventory in RDX and a width of one to slot +0x28. Its failure path loads the field-specific message. The displacement is read from the LEA.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3576",
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "Capstone",
+          "cdal resolve"
+        ]
       }
     },
     {
@@ -851,15 +872,17 @@
       "name": "InventoryInfo::IsPushableItemOnlyOne",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "One-byte serialized InventoryInfo::_isPushableItemOnlyOne field at definition +0xB. The native name identifies the insertion-policy flag; the loader establishes its address and width. Not established: whether “only one” constrains quantity, item identity, occupied records or another insertion rule; consumers were not fully traced. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds.",
+      "description": "One-byte serialized InventoryInfo::_isPushableItemOnlyOne field at definition +0xB on 1.0.0.3576 and 1.0.0.3663. The native name identifies the insertion-policy flag; the loader establishes its address and width. Not established: whether “only one” constrains quantity, item identity, occupied records or another insertion rule; consumers were not fully traced. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. On 1.0.0.3999 and 1.0.0.4014 the loader reads _isPushableItemOnlyOne at +0x9 (PF-133).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
-          "pattern": "48 8D 57 0B 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0 75 ?? 48 8D 05",
+          "pattern": "str InventoryInfo의 _isPushableItemOnlyOne를 읽어들이는데 실패했다.",
           "ops": [
+            "add -0x17",
+            "expect 48 8D 57 ?? 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0 75 ?? 48 8D 05",
             "read u8 3"
           ],
-          "source": "cdal auto-repair, 1.0.0.3840"
+          "source": "CDAL, from the game's field-read diagnostic on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014 (PF-133). The byte offset is wildcarded."
         },
         {
           "pattern": "66 89 47 08 48 8D 57 0A 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0 75 ?? 48 8D 05",
@@ -879,13 +902,19 @@
         }
       ],
       "game_code": {
-        "signature": 2,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): InventoryInfo reader reads one byte into [rdi+0xB] and the failure string loaded next is 'InventoryInfo의 _isPushableItemOnlyOne'.",
+        "signature": 0,
+        "how": "The InventoryInfo reader passes the address of _isPushableItemOnlyOne in RDX and a width of one to slot +0x28. Its failure path loads the field-specific message. The displacement is read from the LEA.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3576",
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "Capstone",
+          "cdal resolve"
+        ]
       }
     },
     {
@@ -893,17 +922,17 @@
       "name": "InventoryInfo::NeedSaveSlotCount",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "One-byte serialized InventoryInfo::_needSaveSlotCount field at definition +0xD. This is a policy field named for saving slot counts; it is not itself a slot-count integer. Not established: which save paths consume it, when they sample it, and whether changing it affects existing saves. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840: _needSaveSlotCount is at +0xB.",
+      "description": "One-byte serialized InventoryInfo::_needSaveSlotCount field at definition +0xD on 1.0.0.3576 and 1.0.0.3663. This is a policy field named for saving slot counts; it is not itself a slot-count integer. Not established: which save paths consume it, when they sample it, and whether changing it affects existing saves. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840: _needSaveSlotCount is at +0xB. On 1.0.0.3999 and 1.0.0.4014 the loader reads _needSaveSlotCount at +0xB (PF-133).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
           "pattern": "str InventoryInfo의 _needSaveSlotCount를 읽어들이는데 실패했다.",
           "ops": [
             "add -0x17",
-            "expect 48 8D 57 ??",
+            "expect 48 8D 57 ?? 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0 75 ?? 48 8D 05",
             "read u8 3"
           ],
-          "source": "the game's loader: the lea rdx,[rdi+field] 0x17 bytes before the xref of the field's failure string, checked on 1.0.0.3732 and 1.0.0.3840"
+          "source": "CDAL, from the game's field-read diagnostic on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014 (PF-133). The byte offset is wildcarded."
         },
         {
           "pattern": "66 89 47 08 48 8D 57 0A 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0 75 ?? 48 8D 05",
@@ -923,13 +952,19 @@
         }
       ],
       "game_code": {
-        "signature": 2,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): InventoryInfo reader reads one byte into [rdi+0xD] and the failure string loaded next is 'InventoryInfo의 _needSaveSlotCount'.",
+        "signature": 0,
+        "how": "The InventoryInfo reader passes the address of _needSaveSlotCount in RDX and a width of one to slot +0x28. Its failure path loads the field-specific message. The displacement is read from the LEA.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3576",
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "Capstone",
+          "cdal resolve"
+        ]
       }
     },
     {
@@ -937,17 +972,17 @@
       "name": "InventoryInfo::PushableCheckType",
       "kind": "offset",
       "found_by": "cdal",
-      "description": "One-byte serialized InventoryInfo::_pushableCheckType field at definition +0xE. Its native name identifies an insertion-check selector. The loader reads it directly into the definition; it is separate from the following signed two-byte default capacity at +0x10. Not established: selector values, dispatch cases, complete acceptance behavior and safe writes. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840: _pushableCheckType is at +0xC.",
+      "description": "One-byte serialized InventoryInfo::_pushableCheckType field at definition +0xE on 1.0.0.3576 and 1.0.0.3663. Its native name identifies an insertion-check selector. The loader reads it directly into the definition; it is separate from the following signed two-byte default capacity at +0x10. Not established: selector values, dispatch cases, complete acceptance behavior and safe writes. Read on 1.0.0.3576 and 1.0.0.3663. Found from the game's code alone; two independent research runs gave the same address and contract (the second was given only the proposed name), and the signature resolves to these values on both builds. 1.0.0.3840: _pushableCheckType is at +0xC. On 1.0.0.3999 and 1.0.0.4014 the loader reads _pushableCheckType at +0xC (PF-133).",
       "seen_in": "1.0.0.3576, 1.0.0.3663",
       "signatures": [
         {
           "pattern": "str InventoryInfo의 _pushableCheckType를 읽어들이는데 실패했다.",
           "ops": [
             "add -0x17",
-            "expect 48 8D 57 ??",
+            "expect 48 8D 57 ?? 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0 75 ?? 48 8D 05",
             "read u8 3"
           ],
-          "source": "the game's loader: the lea rdx,[rdi+field] 0x17 bytes before the xref of the field's failure string, checked on 1.0.0.3732 and 1.0.0.3840"
+          "source": "CDAL, from the game's field-read diagnostic on 1.0.0.3576, 1.0.0.3999 and 1.0.0.4014 (PF-133). The byte offset is wildcarded."
         },
         {
           "pattern": "66 89 47 08 48 8D 57 0A 48 8B 03 41 B8 01 00 00 00 48 8B CB FF 50 28 84 C0 75 ?? 48 8D 05",
@@ -967,13 +1002,19 @@
         }
       ],
       "game_code": {
-        "signature": 2,
-        "how": "Blind run from the name, kind and contract alone (REA on 1.0.0.3732, the game code on 1.0.0.3663): InventoryInfo reader reads one byte into [rdi+0xE] and the failure string loaded next is 'InventoryInfo의 _pushableCheckType'.",
+        "signature": 0,
+        "how": "The InventoryInfo reader passes the address of _pushableCheckType in RDX and a width of one to slot +0x28. Its failure path loads the field-specific message. The displacement is read from the LEA.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3576",
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "Capstone",
+          "cdal resolve"
+        ]
       }
     },
     {

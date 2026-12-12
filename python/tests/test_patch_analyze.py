@@ -150,6 +150,25 @@ def test_safe_takes_only_strong_evidence():
     assert repair.safe(_sug(1, confidence="high", how="match", value=0x200)) is None  # no signature written
 
 
+def test_auto_repair_does_not_certify_an_offset_pinned_by_the_search_pattern():
+    def candidate(pat, ops):
+        return _sug(1, kind="offset", status="same-code", pattern=pat, value=12, ops=ops)
+
+    assert repair.safe(candidate("48 8D 57 0C", ["read u8 3"])) is None
+    assert repair.safe(candidate("90 48 8D 57 0C", ["add 1", "expect 48 8D 57 ??", "read u8 3"])) is None
+    assert repair.safe(candidate("48 8D 57 ??", ["expect 48 8D 57 0C", "read u8 3"])) is None
+    extra = candidate("48 8D 57 ??", ["read u8 3"])
+    extra.func_pattern = "str Loader"
+    extra.func_ops = ["func_start", "find_in_func 48 8D 57 0C 48 8B 03", "read u8 3"]
+    assert repair.safe(extra) is None
+    assert repair.pins_offset("str Field", ["add -4", "expect 48 8D 57 0C", "read u8 3"])
+    assert repair.pins_offset("48 8D 57 0C", ["call", "find_in_func 90 48 8D 57 0C", "add 1", "read u8 3"])
+    assert repair.safe(candidate("48 8D 57 ??", ["read u8 3"])) == "same code"
+    assert not repair.pins_offset("48 8D 57 0C", ["rip 3 7", "read u8 3"])
+    assert not repair.pins_offset("str Field", ["add -4", "expect 48 8D 57 ??", "read u8 3"])
+    assert not repair.pins_offset("B9 ?? ?? 00 00", ["read u32 1"])
+
+
 def test_apply_shifts_the_game_code_index(tmp_path):
     root = _db(tmp_path, SYMS)
     before = (root / "symbols" / "t.json").read_text(encoding="utf-8")
@@ -186,7 +205,7 @@ def _analysis_db(tmp_path):
     return root
 
 
-def _fake_run(monkeypatch, root, second_findings):
+def _fake_run(monkeypatch, root, second_findings, incomplete_at=None):
     """analyze() with resolve, audit and suggest stood in for: IDs 2, 3 and 4 broke, 1 still resolves."""
     calls = {"audits": 0}
     resolved = {1: 0x1100}
@@ -200,6 +219,8 @@ def _fake_run(monkeypatch, root, second_findings):
     def fake_audit(db, values, img, prev, prev_img, **kw):
         calls["audits"] += 1
         r = audit.AuditResult(prev.build, True)
+        if calls["audits"] == incomplete_at:
+            r.incomplete.append("stale signature results")
         if calls["audits"] == 2:
             r.findings = [audit.Finding(sid, f"T::F{sid}", "function", 0x1000 * sid, values[sid], [why])
                           for sid, why in second_findings.items() if sid in values]
@@ -226,6 +247,16 @@ def _fake_run(monkeypatch, root, second_findings):
     old_img = SimpleNamespace(timestamp=0x1, size_of_image=0x10000)
     return repair.analyze(root, img, old_img, "b1", apply_safe=True, quarantine=True, log=lambda s: None,
                           shared=shared)
+
+
+@pytest.mark.parametrize("stage", [1, 2])
+def test_incomplete_audit_leaves_no_repairs_or_build(tmp_path, monkeypatch, stage):
+    root = _analysis_db(tmp_path)
+    original = (root / "symbols" / "t.json").read_text(encoding="utf-8")
+    with pytest.raises(SystemExit, match="stale signature results"):
+        _fake_run(monkeypatch, root, {}, incomplete_at=stage)
+    assert (root / "symbols" / "t.json").read_text(encoding="utf-8") == original
+    assert not (root / "builds" / "b1.json").exists()
 
 
 def test_patch_analyze_reverts_a_repair_the_audit_flags(tmp_path, monkeypatch):

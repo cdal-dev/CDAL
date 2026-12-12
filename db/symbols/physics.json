@@ -160,6 +160,15 @@
             "expect 40 53 48 81 EC ?? ?? ?? ?? C5 FC 10 01 8B 41 28"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "89 45 ?? 48 8D 55 ?? 48 8B CF E8 ?? ?? ?? ?? C5 FB 10 70 1C 8B 40 24 89 45 ??",
+          "ops": [
+            "add 10",
+            "rip 1 5",
+            "expect 40 53 48 81 EC ?? ?? ?? ?? C5 FC 10 01"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "prototype": {
@@ -402,6 +411,13 @@
             "expect 48 89 5C 24 ?? 57 48 83 EC ?? 48 8B FA 48 8B D9 E8 ?? ?? ?? ?? 3C 01"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "C5 F8 10 47 20 C5 F8 11 83 A0 00 00 00 C5 F8 10 4F 30 C5 F8 11 8B B0 00 00 00",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {

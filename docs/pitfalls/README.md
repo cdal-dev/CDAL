@@ -156,6 +156,11 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-126](#pf-126-characterinfomanager-vtable-65-matched-another-manager-on-1004014-and-bsxdraw-persisted-across-loading-screens) | CharacterInfoManager vtable 65 matched another manager on 1.0.0.4014 and bsx.draw persisted across loading screens | value | fixed |
 | [PF-127](#pf-127-buildpushback-6256-shrank-to-6-args-and-postprocesstargethiteffects-6253-shifted-0x24-on-1003999-and-1004014) | BuildPushback 6256 shrank to 6 args and PostProcessTargetHitEffects 6253 shifted +0x24 on 1.0.0.3999 and 1.0.0.4014 | contract | fixed |
 | [PF-128](#pf-128-enrolled-bsx-lua-mods-showed-requirements-met-on-unchecked-builds) | Enrolled BSX Lua mods showed Requirements met on unchecked builds | tool | fixed |
+| [PF-129](#pf-129-a-condition-description-can-end-a-table) | A condition description can end a table | tool | fixed |
+| [PF-130](#pf-130-coverage-totals-hid-adapters-and-a-shared-address-hold) | Coverage totals hid adapters and a shared address hold | tool | fixed |
+| [PF-131](#pf-131-id-evidence-and-replacement-advice-outlived-their-builds) | ID evidence and replacement advice outlived their builds | contract | fixed |
+| [PF-132](#pf-132-stored-values-still-resolve-after-their-original-signatures-stop-matching) | Stored values still resolve after their original signatures stop matching | value | investigating |
+| [PF-133](#pf-133-two-inventory-flags-resolved-to-neighboring-fields) | Two inventory flags resolved to neighboring fields | layout | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -677,7 +682,7 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **What broke:** These `code` IDs land one or more bytes inside an instruction (for example the opcode byte after a REX prefix or an immediate/rel32 operand byte). Most came from a mod's byte pattern that patches an operand byte, so the mod works, but a CDAL mid hook at such an address cuts the instruction in two.
 - **Root cause:** Address-only IDs taken from a mod's pattern kept the exact byte offset the mod patches. The value audit originally compared each code ID's instruction only when its masked body changed, so stable mid-instruction IDs never showed up until the `Inside an instruction` check was added.
 - **Fix or workaround:** Workaround finalized on 2026-12-04: these 19 legacy IDs keep their exact operand addresses for existing byte-patch mods and cannot be safely used with CDAL `MidHook`. Re-audited all `code` IDs on `1.0.0.3850.exe` via `audit._View`: found all 18 original IDs plus `2777` (`pa::TrocTrMoveFieldAck::Slot2_Callee_Read` at `0xB802A6`, 1 byte inside `mov r9d, dword ptr [rip+disp32]`). Added the `"inside an instruction on purpose"` notice to `2777` so all 19 carry it verbatim.
-- **Check that catches it now:** the value audit's **Inside an instruction** list (`inside_instruction`, covered by `python/tests/test_tools.py`), plus `test_mid_instruction_code_ids_document_purpose` in `python/tests/test_signature_guards.py` locking all 19 intentional mid-instruction IDs.
+- **Check that catches it now:** the value audit's **Inside an instruction** list (`inside_instruction`, covered by `python/tests/test_tools.py`), plus `test_mid_instruction_code_ids_document_purpose` in `python/tests/test_signature_guards.py` locking all 19 intentional mid-instruction IDs. On 2026-12-12 the audit listed ten marked IDs again on 1.0.0.3999 and 1.0.0.4014 because their notices began with a capital I. The audit now matches the test's case-insensitive check. `test_audit_compares_moved_values_with_the_previous_build` also verifies that newly misaligned IDs still raise findings.
 - **Lessons:** A code ID names an instruction start unless a legacy patch requires an internal operand byte, in which case the description must explicitly mark `"inside an instruction on purpose"` and warn against `MidHook`.
 
 ### PF-041: Descriptions that name another instruction than the address
@@ -1056,8 +1061,8 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **IDs:** 6048, 6049
 - **What broke:** Two blind readings of Summon Your Horse agreed on an RVA; the lab had seen its hook at exactly four times that. Earlier readings of Companion Abyss Gear Unlock had the same: four places were recorded, two of them a quarter of the real ones. Both landed in the middle of an instruction, and two IDs (6048, 6049) were made for what stood there.
 - **Root cause:** The decompiler showed the module base as an `int` pointer, so `base + n` means `4 * n` bytes. Both readers used the same decompiler and copied `n`: they were blind to each other, but not independent of the tool.
-- **Fix or workaround:** The two places are gone and the two IDs are retired. The export drops a place of a fixed-address mod when the mod's files don't hold its number but hold two, four or eight times it (`compat.scaled_rvas`).
-- **Check that catches it now:** `python/tests/test_site.py::test_a_number_the_decompiler_scaled_is_no_place_of_the_mod`.
+- **Fix or workaround:** The two IDs were retired. A 2026-12-12 check found the compiler still emitted both fallback signatures and stored values on 1.0.0.3663 and 1.0.0.3732. Removed those signatures and values and kept the names and numbers reserved. The export drops a place of a fixed-address mod when the mod's files don't hold its number but hold two, four or eight times it (`compat.scaled_rvas`).
+- **Check that catches it now:** `python/tests/test_site.py::test_a_number_the_decompiler_scaled_is_no_place_of_the_mod` and `python/tests/test_tools.py::test_misidentified_ids_cannot_resolve_from_compiled_database`.
 - **Lessons:** Agreement says two readers saw the same thing, not that it is right. Check each number a reading gives against the file's bytes and, where there is one, the lab's record. A fixed address in the middle of an instruction is a sign of a misreading first.
 
 ### PF-068: Co-save load slot wiped when RootTitle::Tick ran after SaveGame::LoadSlot
@@ -1148,7 +1153,7 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **What broke:** Every definition table changed shape at once. The manager vtables shrank from 14 to 13 slots (the last slot, a row-to-string helper, went; slots 0 to 12 kept their places). The table's u32 row count moved from +0x28 to +0x20 and its entry array from +0x20 to +0x18, and each entry grew from 0x18 to 0x30 bytes, with the row pointer at entry +0x20 (was +0x08), an expiry at +0x28 and the internal name pointer at entry +0x08. Rows lost their 8-byte `_stringKey`: the u32 `_key` is now at row +0, a new u32 `_staticInfoIndex` at +4, and the fields after them moved down by 2 to 8 bytes (ItemInfo `_maxEndurance` +0xE to +0xA, StoreInfo by 2 to 8, SubLevelInfo `_maxLevel` +0x28 to +0x24, CraftToolGroupInfo `_ignoreReduceMaterialCountBuff` +0xB to +0x9; `MultiChangeInfo`, `DyeColorGroupInfo` and `PartPrefabDyeTexturePalleteInfo` shifted similarly). The u16* row lookups (ItemInfo, StoreInfo and BuffInfo `GetByRow`) are gone: callers pass the manager in RCX and the ordinal by value in EDX to a per-table lookup that returns null, and fall back to the empty row themselves. 870-odd signatures broke with it, and the repair queue's guesses were wrong for several offsets (3871 0xB0, 1627 0x48, 3826 0x48, 3834 0x37).
 - **Root cause:** A game change to the shared definition-table template, so every table and every row type moved together.
 - **Fix or workaround:** Added ID `6137` (`DefinitionEntry::InternalName` = `0x8` on `1.0.0.3840`), updated `5689`/`5690`/`452` (`0x18`/`0x20`/`0x0`) on `1.0.0.3840` with `0x30`-scaling `expect` guards, and updated BSX Lua (`RowShape` / `DefTableShape` across `read_helpers.inc`, `modules.cpp`, `host.cpp`, `cdal_adapter.cpp`, plus `bsx_events.missing_required` and `bsx_lua_tools.missing_ids`) to handle all three definition-table shapes and the shifted `2.06` row layouts. `cdal_adapter.cpp` also resolves loaded `ItemInfo` rows directly through `ItemInfoManager` (optional `95` fallback) and uses `1078` + `816` when `260` is absent. Automated live verification passed on `1.0.0.3840` (`2026-11-28`); hand-played checks remain tracked in `bsx/STATUS.md`.
-- **Check that catches it now:** DefinitionTable::RowEntries (5689) and DefinitionEntry::Row (5690) pin the 0x18-byte entry size in their signature, so they stopped resolving instead of giving a value BSX would misuse; the audit's vtable slot count and layout checks flagged the managers and readers. Since Patch Day v2.2, `cdal suggest` places a function whose `str` signature's `_stringKey` string is gone through another string only that function used (`str-sibling`), and a code site whose struct offsets moved through its instructions with the displacements masked (`masked`), both only when exactly one place fits. On 1.0.0.3840 that placed 38 readers whose rows lost `_stringKey` (they read `_staticInfoIndex` in its place); their descriptions say which field offsets the new code no longer reads, and `BankInfo::ReadBinary` (4166), which a Nexus mod uses, stays quarantined until its new offsets are checked.
+- **Check that catches it now:** A 2026-12-12 review corrected the nonexistent replacement name in 457. `test_catalog_replacement_names_match_their_numbers` checks the link to `DefinitionEntry::InternalName` (6137) and the other qualified replacement names. DefinitionTable::RowEntries (5689) and DefinitionEntry::Row (5690) pin the 0x18-byte entry size in their signature, so they stopped resolving instead of giving a value BSX would misuse; the audit's vtable slot count and layout checks flagged the managers and readers. Since Patch Day v2.2, `cdal suggest` places a function whose `str` signature's `_stringKey` string is gone through another string only that function used (`str-sibling`), and a code site whose struct offsets moved through its instructions with the displacements masked (`masked`), both only when exactly one place fits. On 1.0.0.3840 that placed 38 readers whose rows lost `_stringKey` (they read `_staticInfoIndex` in its place); their descriptions say which field offsets the new code no longer reads, and `BankInfo::ReadBinary` (4166), which a Nexus mod uses, stays quarantined until its new offsets are checked.
 - **Lessons:** When one row type's offsets move by the same amount, read every reader: the field failure messages (`<Class>의 _<field>를 읽어들이는데 실패했다.`) give each offset directly on both builds. A value that is right can still be wrong for a consumer that hardcodes a size next to it: hold it until the consumer reads that size too.
 
 ### PF-075: Offset signatures that read without checking the instruction
@@ -1852,3 +1857,68 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **Fix or workaround:** Added `bsx_checked` propagation in `python/cdal_tools/mods.py` (`bsx_unchecked: true` on BSX Lua scripts for unchecked builds while keeping `status` within `ok`/`partly`/`broken` for Discord-bot compatibility, `⏳` in `mods.md`, and `bsx_checked` per build in `mods.json`), exported `bsx_unchecked` and `bsx_checked` in `python/cdal_tools/site.py`, and updated `python/cdal_tools/site_hub.py` to show **Awaiting BSX check** for unchecked BSX Lua scripts, a **BSX checked** / **BSX awaiting check** badge on Overview, and a **BSX** column on `game-builds.html`; also signed off `bsx_checked` on `1.0.0.4014` (`db/builds/1.0.0.4014.json`, `bsx/STATUS.md`).
 - **Check that catches it now:** `test_enrolled_bsx_script_awaits_bsx_check_on_unchecked_build` (`python/tests/test_site.py`) and `test_enrolled_bsx_script_marks_unchecked_builds_in_mods_catalog` (`python/tests/test_tools.py`).
 - **Lessons:** Public compatibility views for BSX Lua mods must reflect BSX's runtime `bsx_checked` gate as well as CDAL ID availability, so players are never told a BSX mod is ready while `BSX.asi` still keeps its events off by default.
+
+### PF-129: A condition description can end a table
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-12, offline comparison of condition discovery with and without RTTI.
+- **Builds:** 1.0.0.3576, 1.0.0.3999, 1.0.0.4014
+- **IDs:** none
+- **What broke:** With the condition class names stripped, `discover` listed hundreds of descriptions without any Evaluate entries. Reading the pointer after the `CheckLevelLoadingComplete` getter would select a deleting destructor.
+- **Root cause:** Slot 20 can end a 21-slot table. In a packed array of tables the next pointer may start another class.
+- **Fix or workaround:** Report a separate candidate only for an unambiguous leaf getter and next target with executable slots and matching inherited slots in a sibling table 22 pointers away. Leave the RTTI fields untouched. The [condition map](../research/CONDITIONS.md#candidates-on-builds-without-condition-rtti) lists the five unassigned entries found on both builds.
+- **Check that catches it now:** `python/tests/test_gamestrings.py` covers a 21-slot table, duplicate pointers, non-leaf code, mismatched neighbors and a candidate already covered by an ID.
+- **Lessons:** Check the table boundary separately from the description and function address.
+
+### PF-130: Coverage totals hid adapters and a shared address hold
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-12, comparing the generated catalogs with fresh offline resolution.
+- **Builds:** 1.0.0.3999, 1.0.0.4014
+- **IDs:** 5573, 5574
+- **What broke:** The build table called 5,161 IDs on 1.0.0.4014 stored values. It omitted a hold from the breakdown. The catalog and Hub attributed the hold to BSX. The release notes also used the 5,120 values from 1.0.0.3999 for 1.0.0.4014. The v0.9.1 tag has 5,151 on 1.0.0.4014, including 31 additions that were recorded only on that build. Python 3.11 also failed to import the ID tools.
+- **Root cause:** Coverage includes ten adapters. The compiler folded two functions together and 5573 was held to avoid sharing 5574's address. The labels assumed every hold came from BSX. The roadmap counted 135 mod-requested IDs but omitted 13 successors from the total of 148 new IDs. Two nested format strings used syntax that older supported Python versions could not parse.
+- **Fix or workaround:** The [build table](../reference/ids.md#builds) splits coverage into stored values and adapters and counts holds explicitly. Only an explicit BSX hold gets the specific label. Simplified the catalog and table renderer to work on older Python versions.
+- **Check that catches it now:** `python/tests/test_catalog_coverage.py`, `test_found_of_total_says_what_is_gone_or_held_and_how_many_are_cataloged` and running `python -m cdal_tools validate --check-generated` with Python 3.11.
+- **Lessons:** A covered ID may have no stored address. A deliberate hold can have several causes.
+
+### PF-131: ID evidence and replacement advice outlived their builds
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-12, cross-checking the ID descriptions and designated signatures against build records.
+- **Builds:** 1.0.0.3576, 1.0.0.3663, 1.0.0.3732, 1.0.0.3840, 1.0.0.3850, 1.0.0.3999, 1.0.0.4014
+- **IDs:** 3140, 3213, 3248, 3252, 3636, 3867, 5215, 5262, 5437, 5682, 6164
+- **What broke:** ID 3140 directed authors to 5682 even after the earlier load sequence returned. The condition map still called existing IDs missing. ID 6164 claimed its RTTI recipe worked on 1.0.0.3999.
+- **Root cause:** Instructions and available RTTI changed across builds. The evidence for 6164 gained a cross-build prologue signature but still pointed at the old slot recipe.
+- **Fix or workaround:** Scoped 5682 to the two builds with the outer-object load. On 1.0.0.3999 and 1.0.0.4014 the site at 5437 +0x63B passes a nested object to 5262. Linked the existing condition IDs and selected the documented cross-build prologue for 6164 without changing the order of its recipes.
+- **Check that catches it now:** Compare `resolve --match-meta` with the zero-based `game_code.signature` index on each listed build. Check the call arguments in both builds before following a replacement.
+- **Lessons:** A successful fallback can hide a stale proof. Bound migration guidance to the builds where the contract was checked.
+
+### PF-132: Stored values still resolve after their original signatures stop matching
+
+- **Status:** investigating
+- **Kind:** value
+- **Reported:** 2026-12-12, offline signature and value audit.
+- **Builds:** 1.0.0.3999, 1.0.0.4014
+- **IDs:** 10, 65, 765, 2013, 2014, 2318, 3511, 3512, 4057, 4191, 4632, 4633, 6184, 6212, 6290, 6322, 6323
+- **What broke:** All 5,151 stored values matched on 1.0.0.4014. For 2,943 the designated game-code signature missed, leaving 2,670 with just one matching recipe. Three of the IDs that lost a second signature triggered strict audit findings. Two apparently stable offsets were wrong on both builds ([PF-133](#pf-133-two-inventory-flags-resolved-to-neighboring-fields)).
+- **Root cause:** 2,058 of the missed signatures used RTTI, much of which was stripped ([PF-120](#pf-120-queuerequest-took-a-result-pointer-and-frame-event-vtables-lost-their-rtti-names-on-1003999)). Another 745 used byte patterns and 140 used strings. These are historical signatures and their recorded checks predate the mismatch.
+- **Fix or workaround:** Slot 22 and its unique deletion thunk recover vtable 2013 independently of the manager factory (2014). The named repeat-timer registration finds dispatch 3511, whose store of 10 identifies 3512 separately from its first load. The initializer computing hash 0x90F92E90 on 4014 identifies 6184 independently of the comparison in 4057. The three strict findings cleared. Added 1,877 further signatures, including 480 condition description getters. Comparing both images found nine more IDs losing coverage. Added checked routes for those too. ID 2318 uses a function body anchor so a port scan of the entry still suggests 10 first. On 4014, 2,056 stored IDs still use fallbacks, including 776 with just one match and 155 of those without a guard.
+- **Check that catches it now:** Run the [value audit](../maintainers/MAINTAINING.md#the-value-audit) with fresh match data for both images. Its `signature_coverage` lists new losses, single matches and outstanding proof misses. A missed proof on a build it claims to cover blocks the audit.
+- **Lessons:** Coverage on a build and the number of independent ways to find an ID on the next patch answer different questions.
+
+### PF-133: Two inventory flags resolved to neighboring fields
+
+- **Status:** fixed
+- **Kind:** layout
+- **Reported:** 2026-12-12, independent checks of InventoryInfo field reads.
+- **Builds:** 1.0.0.3840, 1.0.0.3850, 1.0.0.3999, 1.0.0.4014
+- **IDs:** 690, 814, 815, 3610, 3611, 3612, 3613, 3614, 3966, 6286
+- **What broke:** The resolver reproduced the stored 0xC for IsMoveableInventory and 0xB for IsPushableItemOnlyOne. Those positions now belong to PushableCheckType and NeedSaveSlotCount.
+- **Root cause:** After the row change in [PF-074](#pf-074-game-build-1003840-changed-the-definition-table-and-row-layout), two automatic repairs searched for the old displacement and then read it back. The next fields used identical one-byte read instructions.
+- **Fix or workaround:** Use each field's own Korean error message and verify the one-byte read with the displacement wildcarded. Two independent inspections of the 3999 and 4014 loaders put 3611 at 0xA and 3612 at 0x9. The 3576 loader still gives 0xC and 0xB. Removed both conflicting stored values from 3840 and 3850 pending fresh images. The guarded recipes can still scan there. The same review found pinned reads for HpSelector (690), ComboDamageBonus (3966) and ActorComponents::Ai (6286). Two independent paths confirmed each stored value on both 3999 and 4014. Replaced the pinned reads so the displacements can move.
+- **Check that catches it now:** Patch analysis rejects auto-repairs that read back a value fully fixed in the byte pattern. The value audit flags formerly distinct offsets that coincide within one type. Database tests check all five fields together.
+- **Lessons:** Cross-check a field against its name and its neighbors. The same incorrect signature can match on several builds in succession.

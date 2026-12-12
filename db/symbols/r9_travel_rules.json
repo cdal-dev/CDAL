@@ -50,6 +50,13 @@
             "find_in_func 84 DB 74 22 48 8B 47 08 48 8B 48 68 C6 44 24 20 09 C5 E0 57 DB 41 B0 01"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? 48 89 CF 48 8B 59 08 48 8D 53 08 31 C0 48 85 DB",
+          "ops": [
+            "find_in_func 84 DB 74 ?? 48 8B 47 08"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {"signature": 1, "how": "ClientCharacterControlActorComponent slot 63 jumps to a body that sets BL from catch-component dwords +0x38 and +0x28. The TEST BL, BL and JE skip the call with reason 9, then the path restores RBX from [RSP+0x48] before tail-jumping with the client's [this+0xE0] pointer.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
@@ -94,6 +101,13 @@
             "find_in_func 85 FF 75 04 85 DB 74 3E 45 84 F6 74 09 F6 85 17 01 00 00 02"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20); moved to find_in_func by cdal migrate-signatures, checked on 10 builds"
+        },
+        {
+          "pattern": "48 89 5C 24 ?? 48 89 6C 24 ?? 48 89 74 24 ?? 57 41 56 41 57 48 83 EC ?? 48 8B F1 80 3A 00",
+          "ops": [
+            "find_in_func 85 FF 75 ?? 85 DB 74 ?? 45 84 F6"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {"signature": 1, "how": "CommonCatchActorComponent slot 40 loads EDI from this+0x38 and EBX from this+0x28, then TEST EDI, EDI leads to TEST EBX, EBX when EDI is zero. When both are zero the JE bypasses the first release call with reason 1, and the skip path reloads RBX before its next use and restores RDI in the epilogue.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

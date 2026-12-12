@@ -31,6 +31,13 @@
             "expect C5 F8 29 78 B8"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "C5 78 29 A8 68 FF FF FF C5 78 29 B0 58 FF FF FF 48 8B F9 48 8B 51 68 8B 42 6C",
+          "ops": [
+            "find_in_func C5 F8 29 78 B8 C5 78 29 40 A8"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {"signature": 3, "how": "The function that samples QueryPerformanceCounter and references UITimeScale_0 calls the same scalar getter twice (0x39191C0 on 3663, 0x391D710 on 3732), using its XMM0 results for the UI scale and smoothing. At entry +0x1F, vmovaps [rax-0x48],xmm7 follows the XMM6 save and precedes both getter calls and the later XMM saves, with RCX still holding the frame owner, RAX holding entry RSP and RSP lowered by 0x1D8.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}

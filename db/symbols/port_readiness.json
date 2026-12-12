@@ -43,6 +43,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "41 B4 01 41 0F B7 57 48 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ??",
+          "ops": [
+            "add 8",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -247,16 +255,29 @@
           "pattern": "48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 83 EC 30 48 8B 5A 70 4C 8D 7A 40",
           "ops": [],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732: a bytes anchor for the stored address, checked by a second review (2026-11-21)"
+        },
+        {
+          "pattern": "48 8B 40 08 48 85 C0 74 ?? 80 78 15 00 75 ?? 48 8B CF C5 F8 77 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 6C 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
-        "signature": 3,
-        "how": "Anchored from the stored address (bytes): Disassembly confirms a function whose inner loop (0x30F9DC1..DEA) copies 64 bytes per iteration with two ymm vmovups load/store pairs (shl rdx,6; +0x40 dest stride), over a list at [rdx+0x70] count [rdx+0x78]. Single caller (call at +0x3E1 of 0x30F9440 / 0x30FD970), which is itself only reachable through a callback table without RTTI and has no string, so no better anchor was found; signature is the 36-byte prologue (no rel32 in it), unique on both builds.",
+        "signature": 4,
+        "how": "Anchor run from the earlier build. Follow the call from a separate caller and check the target prologue. Independent matching of the complete normalized function placed the same entry. Earlier check (1.0.0.3663, 1.0.0.3732). Anchored from the stored address (bytes): Disassembly confirms a function whose inner loop (0x30F9DC1..DEA) copies 64 bytes per iteration with two ymm vmovups load/store pairs (shl rdx,6; +0x40 dest stride), over a list at [rdx+0x70] count [rdx+0x78]. Single caller (call at +0x3E1 of 0x30F9440 / 0x30FD970), which is itself only reachable through a callback table without RTTI and has no string, so no better anchor was found; signature is the 36-byte prologue (no rel32 in it), unique on both builds.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "Capstone",
+          "cdal resolve"
+        ]
       }
     },
     {
@@ -332,6 +353,15 @@
             "call"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "44 8B CB 44 8B C6 48 8D 94 24 ?? ?? ?? ?? 48 8B 89 B8 00 00 00 E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 44 89 4C 24 ?? 44 89 44 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -407,6 +437,13 @@
           "pattern": "48 89 5C 24 ?? 57 48 83 EC ?? 49 8B 78 18",
           "ops": [],
           "source": "cdal migrate-signatures, written on 1.0.0.3732 as the fallback for cdal.dll before 0.9"
+        },
+        {
+          "pattern": "B2 04 48 8B 49 40 E8 ?? ?? ?? ?? EB ?? 48 8B 0D ?? ?? ?? ?? 33 D2 48 8B 49 48",
+          "ops": [
+            "func_start"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function body and its unwind entry."
         }
       ],
       "game_code": {
@@ -438,6 +475,14 @@
         {
           "pattern": "rtti .?AVGlobalVariableFloat@pa@@",
           "source": "Codex mapping review 2026-11-03 (port review:global-float:rtti), re-resolved on eight builds"
+        },
+        {
+          "pattern": "33 D2 41 B8 22 85 A1 07 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 90 48 8D 05 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative vtable load."
         }
       ],
       "game_code": {
@@ -514,16 +559,27 @@
             "expect E8"
           ],
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732, starting from the stored 1.0.0.3732 address (anchor run 2026-11-23)"
+        },
+        {
+          "pattern": "48 8B C4 48 89 50 10 55 53 56 57 41 54 41 55 41 56 41 57 48 8D A8 E8 FE FF FF",
+          "ops": [
+            "find_in_func E8 ?? ?? ?? ?? C5 7A 10 55 ?? C5 7A 10 3D ?? ?? ?? ??"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
-        "signature": 3,
-        "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): The E8 call to 0xbff150 inside function 0xbff8b0 (3663: 0xbfee60), preceded by lea r9,[r14+0x104]; lea r8,[rbp-0x50]; mov rcx,rdi. The other caller (0xbfe720) sets up its arguments differently, so this pattern picks only this site. On 3663 the call targets the matching 0xbfe700.",
+        "signature": 4,
+        "how": "Anchor run from the earlier build. Identify the containing function by a separate range and require one match for the masked instruction sequence in it. Independent matching of the complete normalized function placed the same instruction. Earlier check (1.0.0.3663, 1.0.0.3732). Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): The E8 call to 0xbff150 inside function 0xbff8b0 (3663: 0xbfee60), preceded by lea r9,[r14+0x104]; lea r8,[rbp-0x50]; mov rcx,rdi. The other caller (0xbfe720) sets up its arguments differently, so this pattern picks only this site. On 3663 the call targets the matching 0xbfe700.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "Capstone",
+          "cdal resolve"
+        ]
       }
     },
     {
@@ -551,16 +607,29 @@
             "expect 48 8B C4 4C 89 48 20"
           ],
           "source": "CDAL, from the game's code on 1.0.0.3663 and 1.0.0.3732, starting from the stored 1.0.0.3732 address (anchor run 2026-11-23)"
+        },
+        {
+          "pattern": "C5 7A 11 5D ?? 48 89 5D ?? 4C 8D 45 ?? 48 8B CF E8 ?? ?? ?? ?? C5 7A 10 55 ??",
+          "ops": [
+            "add 16",
+            "rip 1 5",
+            "expect 48 8B C4 48 89 58 20"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
-        "signature": 2,
-        "how": "Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): A function with exactly two direct callers on each build: 3732 0xbfe720 (in 0xbfe570) and 0xbffaee (in 0xbff8b0); 3663 0xbfdcd0 and 0xbff09e. Its prologue saves xmm6-15 and calls 0x9b44d0 on [[rcx+0x18]+0xc8]. Prologue and opening are unique on both builds.",
+        "signature": 3,
+        "how": "Anchor run from the earlier build. Follow the call from a separate caller and check the target prologue. Independent matching of the complete normalized function placed the same entry. Earlier check (1.0.0.3663, 1.0.0.3732). Anchor run (the 1.0.0.3732 address was given, 1.0.0.3663 was found without it): A function with exactly two direct callers on each build: 3732 0xbfe720 (in 0xbfe570) and 0xbffaee (in 0xbff8b0); 3663 0xbfdcd0 and 0xbff09e. Its prologue saves xmm6-15 and calls 0x9b44d0 on [[rcx+0x18]+0xc8]. Prologue and opening are unique on both builds.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "Capstone",
+          "cdal resolve"
+        ]
       }
     },
     {
@@ -850,16 +919,32 @@
           "pattern": "BA ?? ?? ?? ?? 4C 8B C1 39 15 ?? ?? ?? ?? 0F 4C 15 ?? ?? ?? ?? 33 C0 85 D2 0F 48 D0 0F B6 41 14",
           "ops": [],
           "source": "CDAL prologue/body fallback from game code, verified unique on 1.0.0.3732, 1.0.0.3840, and 1.0.0.3850"
+        },
+        {
+          "pattern": "wstr [현재 DiffucultyOption 단계를 비료] GetDifficultyOption()>0",
+          "ops": [
+            "expect 48 8D 05 ?? ?? ?? ?? C3",
+            "find_ptr",
+            "ptr -0x98",
+            "expect BA 02 00 00 00 4C 8B C1 39 15 ?? ?? ?? ??"
+          ],
+          "source": "CDAL, from the game's editor text and condition table. Checked the description getter and the target entry against the neighboring slots."
         }
       ],
       "game_code": {
-        "signature": 1,
-        "how": "Primary ConditionData_GetDifficultyOption slot 1 loads EDX with 2 and uses CMP and CMOVL with the same RIP-relative dword before evaluating the comparison operation encoded on the condition object.",
+        "signature": 3,
+        "how": "The condition's UTF-16 description identifies its unique getter in slot 20. Follow its only table pointer to slot 1 and check that method's entry bytes. Earlier check (1.0.0.3663, 1.0.0.3732). Primary ConditionData_GetDifficultyOption slot 1 loads EDX with 2 and uses CMP and CMOVL with the same RIP-relative dword before evaluating the comparison operation encoded on the condition object.",
         "checked_builds": [
-          "1.0.0.3663",
-          "1.0.0.3732"
+          "1.0.0.3999",
+          "1.0.0.4014"
         ],
-        "agreed_runs": 2
+        "agreed_runs": 2,
+        "tools": [
+          "cdal strings",
+          "cdal rtti",
+          "cdal resolve",
+          "Capstone"
+        ]
       }
     },
     {
@@ -896,6 +981,14 @@
             "rip 2 6"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "8B CA 39 15 ?? ?? ?? ?? 0F 4C 0D ?? ?? ?? ?? 85 C9 BB 00 00 00 00 0F 48 CB",
+          "ops": [
+            "add 8",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -961,6 +1054,14 @@
             "rip 3 7"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 8D 51 40 4C 8D 4C 24 ?? 4C 8B C6 E8 ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8B 1D ?? ?? ?? ??",
+          "ops": [
+            "add 22",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {
@@ -1011,6 +1112,14 @@
             "rip 2 6"
           ],
           "source": "CDAL repair for 1.0.0.3840, from the game's code alone (2026-11-27): a caller that loads the manager global before the table lookup"
+        },
+        {
+          "pattern": "74 ?? 8B 93 CC 00 00 00 48 8B 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8B 15 ?? ?? ?? ??",
+          "ops": [
+            "add 8",
+            "rip 3 7"
+          ],
+          "source": "CDAL secondary signature from another RIP-relative reference to this global."
         }
       ],
       "game_code": {

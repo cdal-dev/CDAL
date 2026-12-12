@@ -522,12 +522,11 @@ def counts(statuses) -> dict[str, int]:
 
 
 def id_counts(db: SourceDB) -> list[tuple]:
-    """(build, {found, total, gone, held, lost}) for every build, oldest first. found: the live (not retired) CDAL IDs
-    with a value or contract adapter on it. total: the IDs that exist on that build, which are the live ones without those with a recorded
-    reason there: gone (a game update changed their meaning or removed them) and held (kept off for BSX). An ID added
-    later that simply has no value on an old build still counts in total: nothing matched yet. lost: how many had a
-    value on the build before and have none now. The status page (first page, references, Game builds), ids.md and
-    mods.json all read this, so they can't drift; the Discord bot shows found and total on its #mod-status posts."""
+    """Return each build and its coverage counts, oldest first. found counts active CDAL IDs with stored
+    values or contract adapters. total counts active IDs except gone (changed meaning or removed) and held
+    (deliberately withheld, including BSX holds). An ID added later with no value on an old build still counts
+    in total. lost counts IDs the previous build covered that this build no longer covers. The status page,
+    ids.md and mods.json all read these counts. The Discord bot shows found and total in #mod-status posts."""
     from .sourcedb import MISSING_REASONS, adapters_of, missing_reason
 
     live = {s.id for s in db.symbols if not s.retired}
@@ -541,8 +540,7 @@ def id_counts(db: SourceDB) -> list[tuple]:
         gone, held = sum(r in ("changed-meaning", "removed") for r in off), off.count("held")
         row = {"found": len(have), "total": len(live) - gone - held, "gone": gone, "held": held,
                "lost": len(lost),
-               # Why each lost ID has no value: held off on purpose for BSX, changed meaning (needs a new
-               # ID), removed by the game, or not found (yet).
+               # Count each lost ID under its recorded reason, including holds unrelated to BSX.
                "lost_why": {r.replace("-", "_"): why.count(r) for r in MISSING_REASONS}}
         if adapted:
             row["adapted"] = len(adapted)
@@ -563,14 +561,12 @@ def mods_json(db: SourceDB, mods: list[Mod]) -> str:
                    "naming the new ID for each missing one the game changed the meaning of (the mod must switch to "
                    "it). mod_update is true when every missing ID has one: those features come back only once the "
                    "author updates the mod, not with a CDAL data update. A feature that lists both an old ID and the "
-                   "one that took over from it needs only one of them. Each build "
-                   "has ids: found (live CDAL IDs with a value on it), total (the IDs that exist on it: the live ones without gone, "
-                   "which a game update changed or removed, and held, kept off for BSX) and lost (IDs the build before "
-                   "had a value for and this one doesn't), "
-                   "with lost_why splitting lost by reason: held (held off on purpose for BSX), quarantined (a patch "
-                   "day is still checking it; it has no value until a resolve stores one), changed_meaning "
-                   "(the game changed what the code does; mods need a new ID), removed (the game removed it) and "
-                   "not_found (nothing matched yet).",
+                   "one that took over from it needs only one of them. In each build's ids, found counts active "
+                   "CDAL IDs with stored values or contract adapters. When present, adapted counts the IDs served "
+                   "by adapters. total excludes gone (changed meaning or removed) and held (deliberately withheld, "
+                   "including BSX holds). lost counts IDs that became unavailable since the previous build. "
+                   "lost_why groups them by reason using held, quarantined (under review), changed_meaning "
+                   "(mods need a new ID), removed (the game removed it) and not_found (no match recorded).",
         "builds": [{"build": b.build, "game_version": b.meta.get("game_version"),
                     "steam_build_id": b.meta.get("steam_build_id"), "pe_timestamp": f"0x{b.pe_timestamp:08X}",
                     "bsx_checked": bool(b.meta.get("bsx_checked")), "ids": ids} for b, ids in id_counts(db)],

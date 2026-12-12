@@ -13,7 +13,15 @@
           "ops": [],
           "source": "d5-cosave-impl five-build offline disassembly; bsx/COSAVE.md"
         },
-        {"pattern": "rtti .?AVGamePlaySaveDataFileHandler_Steam@pa@@", "ops": ["ptr 0x20", "expect E9", "rip 1 5", "add 0x30", "expect B0 01 E9", "rip 3 7", "expect 4C 8D 9C 24 ?? ?? ?? ?? 49 8B 5B ?? 49 8B 73 ?? 4C 89 DC 41 5E 5F 5D C3", "add -0xD0", "expect 4C 8D 44 24 ?? 48 8B 45 ?? 48 85 C0 4C 0F 45 C0 48 89 F2 48 89 D9 E8 ?? ?? ?? ?? 0F B6 F8 44 89 76 08", "add 0x16", "rip 1 5", "expect 4C 89 44 24 ?? 48 89 4C 24 ?? 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 33 F6 4C 8B 3A 8B 42 08 49 8D 04 C7"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"}
+        {"pattern": "rtti .?AVGamePlaySaveDataFileHandler_Steam@pa@@", "ops": ["ptr 0x20", "expect E9", "rip 1 5", "add 0x30", "expect B0 01 E9", "rip 3 7", "expect 4C 8D 9C 24 ?? ?? ?? ?? 49 8B 5B ?? 49 8B 73 ?? 4C 89 DC 41 5E 5F 5D C3", "add -0xD0", "expect 4C 8D 44 24 ?? 48 8B 45 ?? 48 85 C0 4C 0F 45 C0 48 89 F2 48 89 D9 E8 ?? ?? ?? ?? 0F B6 F8 44 89 76 08", "add 0x16", "rip 1 5", "expect 4C 89 44 24 ?? 48 89 4C 24 ?? 55 53 56 57 41 54 41 55 41 56 41 57 48 8D AC 24 ?? ?? ?? ?? 48 81 EC ?? ?? ?? ?? 33 F6 4C 8B 3A 8B 42 08 49 8D 04 C7"], "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"},
+        {
+          "pattern": "E8 ?? ?? ?? ?? 0F B6 F8 44 89 76 08 48 8B 9D ?? ?? ?? ?? BE 0E 02 00 00 48 85 DB",
+          "ops": [
+            "rip 1 5",
+            "expect 4C 89 44 24 ?? 48 89 4C 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
+        }
       ],
       "game_code": {"signature": 1, "how": "On both builds, pa::GamePlaySaveDataFileHandler_Steam slot +0x20 reaches a wrapper whose direct call (0xD8647AA on 3663, 0xD1FF0C3 on 3732) passes the handler in RCX, the file-record pointer array in RDX, and the slot-directory C string in R8. The reader walks the pointer and count at RDX+0/+8, selects each inline name or its pointer at record+0x88, formats directory/name.save with the game's \"%#/%#%#\" and \".save\" strings, then opens the file, checks the 0x80-byte SAVE header, reads and decodes the payload, and returns AL=1 for success (including an empty array) or AL=0 on failure.", "checked_builds": ["1.0.0.3663", "1.0.0.3732"], "agreed_runs": 2}
     }

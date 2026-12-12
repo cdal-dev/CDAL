@@ -302,21 +302,38 @@ def test_repo_database_is_valid():
     assert sourcedb.validate(db) == []
 
 
+def test_catalog_replacement_names_match_their_numbers():
+    db = sourcedb.load(REPO / "db")
+    by_id = db.by_id()
+    # Author-facing "use Class::Member (id)" text also drives automatic mod migration advice.
+    for symbol in db.symbols:
+        if not symbol.retired:
+            for name, number in sourcedb._SUCCESSOR.findall(symbol.description):
+                if "::" in name:
+                    assert by_id[int(number)].name == name, symbol.name
+    old, new = by_id[457], by_id[6137]
+    assert sourcedb.replaced_pairs(db)[old.name] == (new.name,)
+    for build in db.builds:
+        if sourcedb.missing_reason(build, old.id) == "changed-meaning" and new.id in build.values:
+            assert sourcedb.replacement(build, old, by_id) is new
+
+
 def test_misidentified_ids_cannot_resolve_from_compiled_database(tmp_path):
     db = sourcedb.load(REPO / "db")
     # Retirement alone is catalog metadata: stored values and fallback recipes
     # must also be absent from both known-build and signatures-only runtime files.
-    for sid in (135, 164):
+    withdrawn = (135, 164, 6048, 6049)  # Misidentified objects and misread sites (PF-067).
+    for sid in withdrawn:
         assert db.by_id()[sid].retired
     for path in sourcedb.compile_all(db, tmp_path):
         entries = {e.id: e for e in binfmt.read(path.read_bytes()).entries}
-        for sid in (135, 164):
+        for sid in withdrawn:
             assert entries[sid].value == 0
             assert entries[sid].status == "missing"
             assert entries[sid].sigs == []
         for name in ("Engine::sInstance", "Appearance::ApplyEquipmentBatch"):
             replacement = next(e for e in entries.values() if e.name == name)
-            assert replacement.id not in (135, 164)
+            assert replacement.id not in withdrawn
             assert replacement.sigs
             if path.name in {f"cdal-1.0.0.{build}.cdal" for build in (2976, 3392, 3424)}:
                 assert replacement.value != 0
@@ -3074,6 +3091,15 @@ def test_audit_compares_moved_values_with_the_previous_build(tmp_path, capsys):
     text = out.read_text()
     assert text.startswith("### Value audit") and "| 7 | `Audit::sEmptyRow` | data |" in text
     assert "**Inside an instruction.**" in text and "| 11 | `Audit::CallsDirect_inside` |" in text
+    # PF-040. A sentence-initial notice covers stable operand sites only. Moving into an
+    # instruction on the new build must still produce a finding even with that notice.
+    marked = sourcedb.load(db)
+    for sid in (10, 11):
+        marked.by_id()[sid].description = "Inside an instruction on purpose: operand byte."
+    checked = audit.audit(marked, {i: new_values[i] for i in (10, 11)}, pe.load_image(new),
+                          marked.builds[0], pe.load_image(ref), log=lambda _: None)
+    assert checked.inside_instruction == []
+    assert [f.id for f in checked.findings] == [10]
     assert "**The exe's security flags changed** since fixture-1.0: CFG: off -> on; CET: on -> off." in text
 
     # The protector renames sections on every build: a new name alone is no finding.

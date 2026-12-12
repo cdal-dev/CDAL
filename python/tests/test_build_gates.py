@@ -235,6 +235,12 @@ def test_patch_audit_writes_checked_data_and_resolve_invalidates_it(tmp_path):
     assert json.loads(new_file.read_text())["checked_ids"] == [34]
     assert json.loads(report.read_text())["bsx_checked_ids"] == [34]
     before = new_file.read_bytes()
+    stale = tmp_path / "stale.json"
+    stale.write_text(json.dumps({"ids": {"34": {"signatures": 1, "recipes": "another recipe",
+                                              "values": {"0": "0x1300"}}}}))
+    with pytest.raises(SystemExit, match="stale signature results"):
+        cli.main(args + ["--match-meta", str(stale)])
+    assert new_file.read_bytes() == before
     args[3] = str(tmp_path / "old.exe")
     with pytest.raises(SystemExit, match="fingerprint mismatch"):
         cli.main(args)

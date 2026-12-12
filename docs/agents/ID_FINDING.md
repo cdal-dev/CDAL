@@ -78,6 +78,7 @@ Words with no Korean string hits (스태미나, 체력, 낚시, 요리, 은신):
 
 1. Run `discover <newest exe> -o discover.md --json discover.json` and read it. The tables are the places to start:
    - **Named condition functions.** About 420 UTF-16 descriptions name a condition the game's scripts test: `CheckBattle` (in combat), `IsInSafeZone`, `WantedLevel`, `IsLootable`, `CheckEquipType`. Each is a `pa::ConditionData_*` class whose vtable slot 21 (+0xA8) is `Evaluate(condition, context)`: it reads the actor at `context+0x828` and returns 0 when the condition holds, 1 when it doesn't and 2 when it can't tell. "Own calls" are the game functions only that condition calls, usually the game's own test (CheckBattle calls the actor's in-battle test). Rows marked "protected" jump into the protector's code; read those in a `.cddump`.
+   - **Evaluate candidates without RTTI.** When class names are stripped, `discover` also looks for a unique pointer to a leaf getter returning the UTF-16 description. It checks for executable pointers, a unique next target and matching inherited slots 3–12 in the following table exactly 22 slots away. A 21-slot table ends at the getter and its next pointer can be another class's destructor ([PF-129](../pitfalls/README.md#pf-129-a-condition-description-can-end-a-table)). Check the boundary and the code on both builds. In JSON, `id` belongs to the text user, `evaluate` comes from RTTI, `evaluate_candidate` is an unconfirmed lead and `evaluate_id` names an existing ID at either entry. A matching address alone cannot establish the contract.
    - **Topics.** Type and member names the Korean messages mention, with how many of their functions have no ID. A field name such as `_maxSlot` leads to the loader that reads it, and so to its struct offset.
    - **Candidates.** Functions with no ID whose messages name a topic, best first.
 2. Pick candidates a mod could use: a game rule (a cost, a limit, a timer), a state test (in combat, in a safe zone, riding), a manager singleton, a request to the server. Leave engine internals (rendering, Havok, sound) alone unless a mod asks.
@@ -136,11 +137,13 @@ The rules:
    - `Class::SlotN` is slot N of the class's RTTI vtable.
 
    For RTTI rules the record's signature is that slot (`rtti .?AVClass@pa@@` with `ptr <slot>` and an `expect` on the first bytes). Whichever rule or run found the address, `game_code.signature` must be the signature its `how` describes, so patch day re-finds the ID by that anchor and not by another of its signatures.
-4. **Patch day re-runs it.** `resolve` tries every signature; when an ID is found but its game-code signature broke, it prints a `WARN` line with the IDs and lists them as `game_code_broken` in `--json-summary`. Repair that signature in the same patch-day pull request, or say why not.
+4. **Patch day re-runs it.** `resolve` tries every signature and lists missed proofs as `game_code_broken` in `--json-summary`. Compare both images with the [value audit](../maintainers/MAINTAINING.md#the-value-audit). Check `lost_proof` and `lost_backup` first. A proof must work on every build in its `checked_builds`. Keep earlier evidence when adding a new route. Repair the signature in the same patch-day pull request, or record what still needs checking.
 
 ids.md shows the record as **Game code** on each row, ids.json has it as `game_code`, and the status page's references page counts the IDs that have one.
 
 ## From a candidate to an ID
+
+For an offset, identify the field independently of its position. Wildcard the bytes extracted by `read` in the pattern and in every `expect` or `find_in_func` covering them. Check adjacent fields too ([PF-133](../pitfalls/README.md#pf-133-two-inventory-flags-resolved-to-neighboring-fields)).
 
 1. **The contract.** What the address is (function start, an instruction inside one, a global, a vtable, an offset), which registers hold what at that point, what it returns, which builds you read it on. Say what is not established (threads, lifetime, safe to call). This becomes the description.
 2. **The signature**, in order of preference:

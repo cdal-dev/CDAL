@@ -1770,15 +1770,14 @@ def _of_total(T: _Text, ids: dict) -> str:
 
 
 def _gone(T: _Text, ids: dict) -> str:
-    """What stands beside a build's "found of total": the IDs that don't exist on it (mods.id_counts), or nothing."""
+    """Show any IDs excluded from a build's coverage total (mods.id_counts)."""
     return "".join(" " + T(key, n=T.num(ids[k])) for k, key in (("gone", "ids_gone"), ("held", "ids_held"))
                    if ids.get(k))
 
 
 def ids_breakdown(T: _Text, ids: dict, version: str) -> str:
-    """The line under the newest build's found of total when IDs don't exist on it (mods.id_counts): "120 replaced
-    or removed · 9 held for BSX on 2.06.00 (4,953 cataloged across all builds)", or nothing. total leaves those out,
-    so the cataloged count (every live ID) is total + gone + held. `version` is already HTML."""
+    """Explain exclusions from the build's coverage total, including all holds. The cataloged count
+    (every live ID) is total + gone + held. `version` is already HTML."""
     parts = [T(key, n=T.num(ids[k])) for k, key in (("gone", "ids_part_gone"), ("held", "ids_part_held"))
              if ids.get(k)]
     if not parts:

@@ -29,6 +29,15 @@
             "expect 48 89 5C 24 ?? 48 89 54 24 ?? 55 56 57 41 54 41 55 41 56 41 57"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "4C 0F 45 C0 49 81 C0 A0 00 00 00 45 0F B6 CE 48 8B D7 48 8B CB E8 ?? ?? ?? ??",
+          "ops": [
+            "add 21",
+            "rip 1 5",
+            "expect 48 89 5C 24 ?? 48 89 54 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate call site with a masked check of the target entry."
         }
       ],
       "game_code": {
@@ -193,6 +202,15 @@
             "read u8 0x1C"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "EB ?? 48 8D 57 12 48 8B CB E8 ?? ?? ?? ?? 84 C0 75 ?? 48 8D 0D ?? ?? ?? ?? 48 89 4C 24 ??",
+          "ops": [
+            "find_in_func 48 8D 57 ?? 48 8B 03 41 B8 01 00 00 00",
+            "expect 48 8D 57 ?? 48 8B 03 41 B8 01 00 00 00",
+            "read u8 3"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded field read."
         }
       ],
       "game_code": {
@@ -240,6 +258,15 @@
             "read u8 3"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "EB ?? 48 8D 57 12 48 8B CB E8 ?? ?? ?? ?? 84 C0 75 ?? 48 8D 0D ?? ?? ?? ?? 48 89 4C 24 ??",
+          "ops": [
+            "find_in_func 48 8D 57 ?? 48 8B 03 41 B8 08 00 00 00",
+            "expect 48 8D 57 ?? 48 8B 03 41 B8 08 00 00 00",
+            "read u8 3"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded field read."
         }
       ],
       "game_code": {

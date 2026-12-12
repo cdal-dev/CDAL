@@ -201,6 +201,13 @@
             "expect 48 8B 86 A0 00 00 00 48 85 C0 74 ?? 48 8B 68 28 0F B6 85 ?? ?? ?? ??"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "48 85 C0 74 ?? 48 8B 68 28 0F B6 85 ?? ?? ?? ?? 3C 04 73 ?? 2C 02 3C 01 76 ??",
+          "ops": [
+            "find_in_func 48 8B 86 A0 00 00 00"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
@@ -238,6 +245,13 @@
             "add 4"
           ],
           "source": "CDAL, from the game's code alone on 1.0.0.3663 and 1.0.0.3732 (game-code proof 2026-11-20)"
+        },
+        {
+          "pattern": "41 5E C3 48 8B 86 A0 00 00 00 48 85 C0 74 ?? 48 8B 68 28 0F B6 85 ?? ?? ?? ??",
+          "ops": [
+            "find_in_func 48 8B 5C 24 ?? 48 8B 6C 24 ??"
+          ],
+          "source": "CDAL secondary signature from a separate range in the function and one guarded instruction site."
         }
       ],
       "game_code": {
