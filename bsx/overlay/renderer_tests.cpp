@@ -72,8 +72,9 @@ struct Fixture {
     App a;
     Fake swap, replacement, buffer, queue, device, fence;
     Renderer r{a, nullptr};
-    Fixture() {
-        app = &a; a.renderer = &r; a.startup.complete();
+    explicit Fixture(bool ready = true) {
+        app = &a; a.renderer = &r;
+        if (ready) a.startup.complete();
         a.api.get_service = [](const char*) -> void* { return nullptr; };
         a.api.set_status = [](bsx_plugin*, const char*) {};
         swap.methods[8] = reinterpret_cast<void*>(native_present);
@@ -138,6 +139,24 @@ void present_tests() {
         }); } catch (const std::runtime_error&) { CHECK(fail); }
         CHECK(called && f.buffer.refs == 1 && f.swap.refs == 1);
     }
+}
+void discovery_step_tests() {
+    Fixture f(false);
+    using Step = Startup::Step;
+    // Simulate already installed factory methods. The deferred path must
+    // report the same progress without installing anything in this process.
+    const std::array<uintptr_t, 4> methods{1, 2, 3, 4};
+    f.r.create.address = methods[0]; f.r.create_hwnd.address = methods[1];
+    f.r.create_core.address = methods[2]; f.r.create_composition.address = methods[3];
+    f.r.pending_factory_methods.push_back(methods);
+    discover_renderer(f.a);
+    CHECK(f.a.startup.step == Step::creation);
+    f.r.retain_creation(f.swap.as<IDXGISwapChain1>(), f.queue.as<IUnknown>(), nullptr);
+    CHECK(f.a.startup.step == Step::later_frame);
+    f.r.pending_factory_methods.push_back(methods);
+    discover_renderer(f.a);
+    CHECK(f.a.startup.step == Step::later_frame && f.r.pending_creations[0].pointer);
+    CHECK(f.a.startup.pending() && f.swap.adds == 0 && f.queue.refs == 2);
 }
 void replacement_tests() {
     Fixture f; const auto hwnd = reinterpret_cast<HWND>(1234);
@@ -408,7 +427,7 @@ void font_rebuild_tests() {
 }
 int main() {
     try {
-        resize_tests(); present_tests(); replacement_tests(); forwarding_tests(); creation_tests(); hdr_tests(); font_rebuild_tests();
+        resize_tests(); present_tests(); discovery_step_tests(); replacement_tests(); forwarding_tests(); creation_tests(); hdr_tests(); font_rebuild_tests();
         std::cout << "PASS native forwarding: exact args/HRESULT, resize cleanup failure/throw/timeout, Present1 parameters, scoped buffer refs, replacement releases old chain, HDR classification and composite shaders\n";
         return 0;
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

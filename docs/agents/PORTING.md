@@ -605,13 +605,14 @@ The overlay keeps drawing when frame-generation providers are loaded. Optional s
 
 For an overlay on BSX, start with the optional
 [BSX Overlay](../../bsx/overlay/README.md). Keep plugin load free of DXGI/D3D calls
-and waits: schedule discovery with an independent deadline. Observe loaded DXGI
+and waits. Keep the [independent deadlines before and after the first FRAME](../../bsx/overlay/README.md#rendering-input-and-lifetime). Observe loaded DXGI
 factory exports, then read factory/swap-chain/queue vtables returned by the game's
 own calls. Do not create dummy graphics objects during startup. Use
 `FunctionHook::install_at` with the plugin name and priority 0; these are not game
 addresses and need no CDAL IDs. Check every hook
-result. Retain successful swap-chain creation outputs unchanged, then inspect
-them on the worker after a later FRAME. Capture the exact direct creation queue
+result. On successful creation, copy the swap-chain identity and method addresses.
+Retain only the supplied queue object. Inspect it on the worker after a later
+FRAME outside creation. Verify the exact direct creation queue
 and require a successful Present on that same chain before readiness. Do not hook
 ExecuteCommandLists or other D3D12Core methods; GPU setup waits for UI open.
 Creation HRESULTs/output must

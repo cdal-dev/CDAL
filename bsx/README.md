@@ -314,8 +314,10 @@ configured in `BSX.Overlay.dll.ini`) or set `[Overlay] StartOpen=1`. The window
 lists BSX/CDAL versions, database build, loaded/disabled plugins and their reasons
 and `set_status` text, Lua script states, and the last configured lines of `bsx.log`.
 
-Load schedules asynchronous DXGI/swap-chain discovery and returns without blocking
-game startup. F10 uses the shared `BSX.Hotkeys/1` service, and `[Overlay] Debug=1`
+Load schedules DXGI discovery without blocking game startup. If the overlay
+times out, check `bsx.log` for the last step reached and whether the first `FRAME`
+arrived. See the [discovery deadlines](overlay/README.md#rendering-input-and-lifetime).
+F10 uses the shared `BSX.Hotkeys/1` service, and `[Overlay] Debug=1`
 adds attached/foreground/focus HWNDs, input counters and create/resize lifetime
 diagnostics to `bsx.log`. Standalone rendering submits through CDAL hooks with
 owner `BSX.Overlay`, observes frame-generation requests on ID 76 without

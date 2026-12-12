@@ -44,7 +44,7 @@ bool start_reshade(App&, HMODULE) {
     check_thread(); SetEvent(entered);
     WaitForSingleObject(release_discovery, INFINITE); // fake wedged external call
     SetEvent(returned);
-    return mode == "reshade" || mode == "timeout";
+    return mode == "reshade" || mode == "timeout" || mode == "no_frame";
 }
 bool start_renderer(App& a, HMODULE) {
     check_thread(); ++renderer_calls;
@@ -117,21 +117,27 @@ int main(int argc, char** argv) {
         CHECK(caller_calls == 0 && renderer_calls == 0 && app->startup.pending());
         // This would block indefinitely if FRAME tried to join discovery or
         // take a lock held by it. No render/model work is permitted while pending.
-        frame_callback(BSX_EVENT_FRAME, nullptr, nullptr);
+        const bool no_frame = mode == "no_frame";
+        const bool blocked = mode == "timeout" || no_frame;
+        if (!no_frame) frame_callback(BSX_EVENT_FRAME, nullptr, nullptr);
         CHECK(frame_calls == 0);
-        if (mode == "timeout") {
+        if (blocked) {
             CHECK(WaitForSingleObject(status_event, 5000) == WAIT_OBJECT_0);
             CHECK(app->off && !app->startup.ready() && logged("discovery timeout"));
+            CHECK(logged(no_frame ? "before first FRAME" : "after first FRAME"));
+            CHECK(logged("checking ReShade add-on API"));
         }
         SetEvent(release_discovery);
         CHECK(WaitForSingleObject(returned, 5000) == WAIT_OBJECT_0);
-        // No FRAME callback is needed for the timeout to fire.
+        // A late worker return or another FRAME cannot undo cancellation.
         const auto until = Startup::Clock::now() + std::chrono::seconds(5);
         while (app->startup.pending() && Startup::Clock::now() < until) Sleep(10);
         CHECK(!app->startup.pending());
-        if (mode == "timeout" || mode == "no_dxgi") {
+        if (blocked || mode == "no_dxgi") {
             while ((!app->off || !logged("discovery timeout")) && Startup::Clock::now() < until) Sleep(10);
             CHECK(app->off && !app->startup.complete() && logged("discovery timeout"));
+            frame_callback(BSX_EVENT_FRAME, nullptr, nullptr);
+            CHECK(!app->startup.ready() && frame_calls == 0);
         } else if (mode == "failure") {
             CHECK(app->off && logged("fake DXGI discovery failed"));
         } else CHECK(app->startup.ready() && !app->off);
@@ -139,7 +145,7 @@ int main(int argc, char** argv) {
             CHECK(toggle); toggle(BSX_EVENT_KEY, nullptr, nullptr); CHECK(app->open);
             toggle(BSX_EVENT_KEY, nullptr, nullptr); CHECK(!app->open);
         }
-        if (mode == "timeout" || mode == "reshade") CHECK(renderer_calls == 0);
+        if (blocked || mode == "reshade") CHECK(renderer_calls == 0);
         if (mode == "success") {
             while (!logged("framegen observer") && Startup::Clock::now() < until) Sleep(1);
             CHECK(!app->off && logged("framegen observer"));

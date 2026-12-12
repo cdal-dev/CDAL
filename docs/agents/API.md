@@ -586,17 +586,19 @@ lifetime, but a disabled provider disappears from lookup.
 The [overlay implementation guide](../../bsx/overlay/README.md) documents
 FRAME-side UI construction, the frozen internal widget vocabulary, ReShade's
 exact ImGui 19191 function table and GPU/input compatibility notes.
-After the opt-in snapshot read, overlay load only schedules work. DXGI export
-and object discovery runs outside
-the load caller, on a worker/on observed creation calls, with a 30-second independent deadline;
-timeout keeps the overlay off and partial hooks forwarding. It creates no dummy
-graphics objects and does not change these service contracts.
+After opt-in, DXGI discovery runs off the plugin-load thread. An independent
+watchdog allows 120 seconds from load for the overlay's first `BSX_EVENT_FRAME`,
+then 30 seconds from that callback to finish discovery. Later callbacks do
+not extend the deadline. A timeout logs the phase and furthest step reached, keeps
+installed hooks forwarding and leaves the overlay off until restart. This
+changes no service contracts.
 
-D3D12Core/ExecuteCommandLists hooks are omitted. Creation callbacks
-only retain successful outputs unchanged; worker inspection waits for a later
-FRAME, readiness requires a successful Present on the exact captured chain, and
-GPU setup waits for UI open. Debug capture includes the queue method's full
-module path without hooking it.
+Standalone DX12 creates no dummy graphics objects and never hooks D3D12Core
+or ExecuteCommandLists. On successful creation, callbacks copy swap-chain
+identifiers and method addresses and retain only the supplied queue object.
+The worker inspects the queue after a later `FRAME` outside creation. Readiness
+requires a successful game `Present` on that same chain. GPU setup waits for
+UI open. Debug capture includes the queue method's full module path.
 
 The overlay flicker/input follow-up adds `[Overlay] Debug=1`, submission-slot fences,
 queued raw-mouse/keyboard input and a software cursor. Loaded frame-generation

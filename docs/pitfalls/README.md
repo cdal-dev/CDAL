@@ -174,6 +174,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-144](#pf-144-havok-controls-disagreed-with-runtime-settings-and-spawn-ownership) | Havok controls disagreed with runtime settings and spawn ownership | contract | fixed |
 | [PF-145](#pf-145-photo-studio-presets-and-overrides-could-outlive-their-session) | Photo Studio presets and overrides could outlive their session | contract | fixed |
 | [PF-146](#pf-146-lua-reload-and-pause-lost-track-of-script-work) | Lua reload and pause lost track of script work | contract | fixed |
+| [PF-147](#pf-147-bsx-overlay-timed-out-before-the-first-frame) | BSX Overlay timed out before the first FRAME | contract | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2108,3 +2109,16 @@ Recompose active hooks after restoring persistent tweaks, propagate refused sett
 - **Fix or workaround:** Collect all consumers from the previous manifests, stop the batch and restart in dependency order from the fresh manifests. Keep queued one-shot handles and references pending until resume, cancellation or teardown.
 - **Check that catches it now:** `bsx_lua_reload` exercises a three-script chain, removal, failure, cycles and recovery. `bsx_lua_lifecycle` pauses between deferral and dispatch and checks the callback fires once.
 - **Lessons:** Exercise transitions after work has been queued and verify both disabling and recovery across multiple levels of dependencies.
+
+### PF-147: BSX Overlay timed out before the first FRAME
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-12, a player supplied two BSX startup logs.
+- **Builds:** 1.0.0.4014 with BSX Overlay 0.7.1
+- **IDs:** none
+- **What broke:** With `[Overlay] Enabled=1`, the overlay switched off 30.004 seconds after loading. BSX bound key callbacks to the FRAME thread 6.643 seconds later. F10 could no longer open the overlay.
+- **Root cause:** The watchdog started at early plugin load. Standalone DX12 needs a FRAME after swap-chain creation before the worker can inspect the queue. A successful creation could already be waiting while the log still reported that creation was missing. The wrapper message alone could not establish whether Streamline forwarded the call.
+- **Fix or workaround:** Allow 120 seconds for the first accepted FRAME, then a fresh 30 seconds for discovery. The independent watchdog reports the phase and progress through creation, a later FRAME, queue inspection and Present. Keep the exact queue and successful Present requirements.
+- **Check that catches it now:** `bsx_overlay_discovery` replays the reported delay and checks both deadlines. `bsx_overlay_startup_no_frame` and `bsx_overlay_startup_timeout` exercise a blocked worker. `bsx_overlay_renderer` checks deferred factories and pending creations. A slow launch with [overlay diagnostics](../../bsx/overlay/README.md#frame-generation-and-diagnostics) still needs an in-game retest.
+- **Lessons:** Give slow launches a separate time budget when a required callback can arrive late. Track successful capture separately from permission to inspect it.

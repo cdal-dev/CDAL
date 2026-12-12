@@ -2,20 +2,36 @@
 #include "overlay.hpp"
 #include <cstdio>
 
-#ifndef BSX_OVERLAY_DISCOVERY_TIMEOUT_MS
-#define BSX_OVERLAY_DISCOVERY_TIMEOUT_MS 30000
-#endif
-
 namespace bsx::overlay {
 namespace {
+const char* describe(Startup::Step step) {
+    using Step = Startup::Step;
+    switch (step) {
+    case Step::queued: return "worker not started";
+    case Step::pinning: return "pinning overlay module";
+    case Step::subscribing: return "reading configuration/subscribing FRAME";
+    case Step::reshade: return "checking ReShade add-on API";
+    case Step::dxgi: return "waiting for dxgi.dll";
+    case Step::exports: return "installing DXGI export observers";
+    case Step::factory: return "waiting for game DXGI factory creation";
+    case Step::factory_hooks: return "installing observed factory hooks";
+    case Step::creation: return "waiting for game swap-chain creation";
+    case Step::later_frame: return "waiting for a later FRAME after swap-chain creation";
+    case Step::queue: return "waiting for a direct creation queue";
+    case Step::swap_hooks: return "installing deferred DXGI swap-chain hooks";
+    case Step::present: return "waiting for successful game Present";
+    }
+    return "unknown step";
+}
 DWORD WINAPI watch(void* context) {
     auto& a = *static_cast<App*>(context);
     while (a.startup.pending()) {
-        if (a.startup.expire(Startup::Clock::now(), std::chrono::milliseconds(BSX_OVERLAY_DISCOVERY_TIMEOUT_MS))) {
+        if (const char* phase = a.startup.expire(Startup::Clock::now())) {
             // No renderer mutex, unhook, COM release or join: discovery may be
             // stuck in a third-party call. Keep pinned call-through slots alive.
             char reason[256]{};
-            std::snprintf(reason, sizeof reason, "off: overlay discovery timeout (%s); restart to retry", a.startup.step.load());
+            std::snprintf(reason, sizeof reason, "off: overlay discovery timeout (%s, %s); restart to retry",
+                          phase, describe(a.startup.step.load()));
             try { a.disable(reason); } catch (...) { a.off = true; }
             break;
         }
@@ -25,15 +41,15 @@ DWORD WINAPI watch(void* context) {
 }
 void discover(void* context) {
     auto& a = *static_cast<App*>(context);
-    a.startup.step = "pinning overlay module";
+    a.startup.advance(Startup::Step::pinning);
     HMODULE module = nullptr;
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
             reinterpret_cast<LPCWSTR>(&discover), &module)) {
         a.disable("off: cannot pin overlay module"); return;
     }
     if (!a.startup.pending()) return;
-    a.log("Overlay startup queued; discovery runs off the plugin-load thread (30 s deadline).");
-    a.startup.step = "reading configuration/subscribing FRAME";
+    a.log("Overlay startup queued. Discovery runs off the plugin-load thread.");
+    a.startup.advance(Startup::Step::subscribing);
     a.config = configuration(a.api);
     apply_startup_overlay_language_compat(a.api, a.config.language, a.locale);
     a.keep_visible.store(a.config.keep_visible, std::memory_order_relaxed);
@@ -52,7 +68,7 @@ void discover(void* context) {
         a.disable("off: shared hotkeys unavailable; requires BSX API 3 and [BSX] Keys=1"); return;
     }
     if (!a.startup.pending()) return;
-    a.startup.step = "checking ReShade add-on API";
+    a.startup.advance(Startup::Step::reshade);
     a.reshade = start_reshade(a, module);
     if (!a.startup.pending()) return;
     if (a.reshade) {
@@ -62,7 +78,10 @@ void discover(void* context) {
         }
         return;
     }
-    a.api.set_status(a.api.self, "pending: asynchronous DXGI discovery (30 s deadline)");
+    char status[128]{};
+    std::snprintf(status, sizeof status, "pending: asynchronous DXGI discovery (%lld s for first FRAME, then %lld s)",
+                  a.startup.before_frame.count() / 1000, a.startup.after_frame.count() / 1000);
+    a.api.set_status(a.api.self, status);
     while (a.startup.pending()) {
         if (GetModuleHandleW(L"dxgi.dll")) {
             a.reshade = start_reshade(a, module);
@@ -109,6 +128,10 @@ DWORD WINAPI worker(void* context) {
 }
 }
 bool start_async(App& a) {
+#ifdef BSX_OVERLAY_DISCOVERY_TIMEOUT_MS
+    // The offline startup tests accelerate both phases before either thread starts.
+    a.startup.before_frame = a.startup.after_frame = std::chrono::milliseconds(BSX_OVERLAY_DISCOVERY_TIMEOUT_MS);
+#endif
     // CreateThread returns without waiting for either thread to enter its body.
     // Start the independent watchdog first; a blocked discovery cannot suppress it.
     HANDLE watchdog = CreateThread(nullptr, 0, watch, &a, 0, nullptr);

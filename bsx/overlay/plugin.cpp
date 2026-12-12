@@ -62,7 +62,7 @@ void App::frame() {
     if (frame_thread.load() != thread) return;
     // Count game FRAMEs even when UI work skips a busy renderer. Otherwise a
     // busy renderer itself would create a false presents/FRAME > 1 signal.
-    ++game_frames;
+    if (++game_frames == 1) startup.first_frame(Startup::Clock::now());
     creation.frame();
     if (!startup.ready()) return; // observation only while discovery is pending
     std::unique_lock<std::recursive_mutex> lock(mutex, std::try_to_lock);

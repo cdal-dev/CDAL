@@ -605,12 +605,17 @@ struct Renderer {
             YieldProcessor();
         }
         if (lock.owns_lock()) {
-            for (auto& pending : pending_creations) if (pending.pointer == copy.pointer || (hwnd && pending.window == hwnd)) {
+            const auto retain = [&](PendingCreation& pending) {
                 displaced = std::move(pending.object);
-                pending = std::move(copy); ++creation_epoch; return;
+                pending = std::move(copy);
+                ++creation_epoch;
+                if (a.startup.pending()) a.startup.advance(Startup::Step::later_frame);
+            };
+            for (auto& pending : pending_creations) if (pending.pointer == copy.pointer || (hwnd && pending.window == hwnd)) {
+                retain(pending); return;
             }
             for (auto& pending : pending_creations) if (!pending.pointer) {
-                pending = std::move(copy); ++creation_epoch; return;
+                retain(pending); return;
             }
             missed_creation = true;
             return;
@@ -646,7 +651,7 @@ struct Renderer {
     void presented(IDXGISwapChain* swap) {
         const auto key = identity(swap);
         witnesses.presented(key);
-        if (hooks_ready && witnesses.select(key) && a.startup.complete()) {
+        if (hooks_ready && a.startup.pending() && witnesses.select(key) && a.startup.complete()) {
             if (a.config.start_open) a.open = true;
             a.log("DX12 discovery complete: exact creation queue and successful game Present witnessed after FRAME; no D3D12Core hooks.");
             a.api.set_status(a.api.self, "on: DX12 creation queue/Present witnessed; waiting for UI");
@@ -1679,6 +1684,7 @@ HRESULT STDMETHODCALLTYPE resize1(IDXGISwapChain3* s, UINT count, UINT w, UINT h
 }
 void inspect_creation(const Renderer::PendingCreation& captured) {
     if (app->off || !captured.pointer || !captured.object) return;
+    app->startup.advance(Startup::Step::queue);
     try {
         auto& r = renderer();
         // This is the worker, never a creation/FRAME callback. Dropping a
@@ -1704,13 +1710,13 @@ void inspect_creation(const Renderer::PendingCreation& captured) {
         }
         if (_stricmp(present_module.c_str(), "dxgi.dll") != 0)
             app->log("Overlay: proxy Present observed; drawing on the witnessed creation queue; generated-frame composition is unverified.");
-        app->startup.step = "installing deferred DXGI swap-chain hooks";
+        app->startup.advance(Startup::Step::swap_hooks);
         if (!r.install(r.resize, captured.resize, resize, lock) ||
             !r.install(r.present, captured.present, present, lock) ||
             (captured.present1 && !r.install(r.present1, captured.present1, present1, lock))) return;
         lock.unlock();
         r.publish(captured, std::move(q));
-        app->startup.step = "waiting for successful game Present";
+        app->startup.advance(Startup::Step::present);
         app->log("CDAL DXGI swap-chain hooks installed after a later FRAME, owner BSX.Overlay, priority 0; no D3D12Core/queue hooks.");
     } catch (const std::exception& e) { app->disable(e.what()); }
     catch (...) { app->disable("off: DX12 queue capture failed"); }
@@ -1735,6 +1741,15 @@ HRESULT STDMETHODCALLTYPE create_composition(IDXGIFactory2* f, IUnknown* q, cons
         [&](auto* swap) { renderer().retain_creation(swap, q, nullptr); });
     observe_noexcept([&] { renderer().trace_create(hr, nullptr, out); }); return hr;
 }
+bool install_factory_hooks(Renderer& r, const std::array<uintptr_t, 4>& methods, std::unique_lock<std::mutex>& lock) {
+    r.a.startup.advance(Startup::Step::factory_hooks);
+    if (!r.install(r.create, methods[0], create, lock) ||
+        !r.install(r.create_hwnd, methods[1], create_hwnd, lock) ||
+        !r.install(r.create_core, methods[2], create_core, lock) ||
+        !r.install(r.create_composition, methods[3], create_composition, lock)) return false;
+    r.a.startup.advance(Startup::Step::creation);
+    return true;
+}
 void capture_factory(void* object) {
     if (!object || app->off) return;
     try {
@@ -1751,12 +1766,7 @@ void capture_factory(void* object) {
             return;
         }
         if (app->off) return;
-        app->startup.step = "installing observed factory hooks";
-        if (!r.install(r.create, methods[0], create, lock) ||
-            !r.install(r.create_hwnd, methods[1], create_hwnd, lock) ||
-            !r.install(r.create_core, methods[2], create_core, lock) ||
-            !r.install(r.create_composition, methods[3], create_composition, lock)) return;
-        app->startup.step = "waiting for game swap-chain creation";
+        install_factory_hooks(r, methods, lock);
     } catch (const std::exception& e) { app->disable(e.what()); }
     catch (...) { app->disable("off: DXGI factory observation failed"); }
 }
@@ -1798,11 +1808,7 @@ void discover_renderer(App& a) {
         try {
             std::unique_lock<std::mutex> lock(r->discovery_mutex);
             for (const auto& m : pending_factories) {
-                if (a.off) break;
-                if (!r->install(r->create, m[0], create, lock) ||
-                    !r->install(r->create_hwnd, m[1], create_hwnd, lock) ||
-                    !r->install(r->create_core, m[2], create_core, lock) ||
-                    !r->install(r->create_composition, m[3], create_composition, lock)) break;
+                if (a.off || !install_factory_hooks(*r, m, lock)) break;
             }
         } catch (const std::exception& e) { a.disable(e.what()); return; }
         catch (...) { a.disable("off: DXGI factory observation failed"); return; }
@@ -1821,7 +1827,7 @@ void discover_renderer(App& a) {
     }
 }
 bool start_renderer(App& a, HMODULE module) {
-    a.startup.step = "waiting for dxgi.dll";
+    a.startup.advance(Startup::Step::dxgi);
     HMODULE dxgi = nullptr;
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_PIN, L"dxgi.dll", &dxgi)) return false;
     if (!a.startup.pending()) return false;
@@ -1829,7 +1835,7 @@ bool start_renderer(App& a, HMODULE module) {
     auto& r = *a.renderer.load();
     try {
         std::unique_lock<std::mutex> lock(r.discovery_mutex);
-        a.startup.step = "installing DXGI export observers";
+        a.startup.advance(Startup::Step::exports);
         const auto address = [&](const char* name) {
             const auto p = GetProcAddress(dxgi, name);
             if (!p) throw std::runtime_error("off: DXGI factory export unavailable");
@@ -1838,7 +1844,7 @@ bool start_renderer(App& a, HMODULE module) {
         if (!r.install(r.factory, address("CreateDXGIFactory"), factory, lock) ||
             !r.install(r.factory1, address("CreateDXGIFactory1"), factory1, lock) ||
             !r.install(r.factory2, address("CreateDXGIFactory2"), factory2, lock)) return false;
-        a.startup.step = "waiting for game DXGI factory creation";
+        a.startup.advance(Startup::Step::factory);
         a.log("DXGI export observers installed asynchronously; no dummy window/device/swap chain created.");
         return true;
     } catch (const std::exception& e) { a.disable(e.what()); }

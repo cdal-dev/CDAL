@@ -122,12 +122,11 @@ still apply. No console IDs/packs are declared automatically.
 
 `bsx_plugin_load` first reads `Enabled` from the host's existing per-plugin INI
 snapshot. Without opt-in it logs the one off line and returns with no App or
-workers. With opt-in it copies the BSX interface and schedules discovery and an
-independent watchdog, then returns. Remaining configuration, FRAME subscription,
-module pinning, ReShade registration and hooks run off that caller. Apart from
-the opt-in read/off log, load makes no host callbacks or DXGI/D3D calls and never
-joins discovery. No dummy window, factory,
-device, queue or swap chain is created anywhere in discovery.
+workers. With opt-in it copies the BSX interface, registers available overlay
+services and schedules discovery and an independent watchdog. The worker reads
+the rendering settings, subscribes to `FRAME` and sets up ReShade or DXGI.
+Plugin load makes no DXGI/D3D calls and never joins discovery. Discovery
+creates no dummy window, factory, device, queue or swap chain.
 
 The standalone worker waits for an already-loaded `dxgi.dll` and hooks its
 `CreateDXGIFactory`, `CreateDXGIFactory1` and `CreateDXGIFactory2` exports. It does
@@ -148,17 +147,28 @@ possible limitation. No game presentation request is expanded to hide them.
 This FRAME milestone does not prove the game's private initialization finished;
 discovery creates no GPU resources. All hooks use
 CDAL `FunctionHook::install_at`, owner `BSX.Overlay`, priority 0. Original calls
-run outside discovery locks; factory observations skip instead of waiting.
-Different implementations of an already-hooked method disable this preview.
+run outside discovery locks. If the discovery lock is busy, the observer can
+queue factory methods for the worker to hook later.
 Nested Present/Present1 calls draw once.
 
-Discovery has a **30-second deadline from load**, including the later FRAME and
-a successful outer, non-test Present on the captured chain. Timeout logs `off: overlay discovery timeout
-(<step>); restart to retry` and switches off without requiring FRAME, joining
-a blocked worker, terminating a thread or releasing resources it might still
-use. A late result cannot re-enable it. Installed hooks remain pinned and forward
-calls; inactive discovery does not build UI. FRAME also skips a busy renderer
-lock. A timeout bounds our pending state, not the duration of a third-party call.
+The watchdog allows **120 seconds from plugin load** for the overlay to receive
+its first BSX `FRAME`. From that callback, the overlay has **30 seconds** to
+finish discovery. Later frames do not extend the deadline. If the first
+`FRAME` arrives 40 seconds after load, discovery has until 70 seconds after
+load. Neither limit is an INI setting.
+
+On timeout, look for `off: overlay discovery timeout` in `BSX/bsx.log`. The
+message says whether the first `FRAME` arrived and how far discovery got.
+On standalone DX12, distinguish waiting for swap-chain creation, waiting for a
+later `FRAME` after observing creation, and waiting for a successful outer,
+non-test `Present` on that chain. For more detail, see
+[diagnostics](#frame-generation-and-diagnostics).
+
+The watchdog can switch the overlay off even if no frames arrive or a worker
+blocks. It leaves in-flight calls and resources alone. Installed hooks stay
+pinned and forward calls. Late results cannot re-enable the overlay. Restart
+the game to retry. While discovery is pending or the renderer is busy, `FRAME`
+skips UI work.
 
 The early-plugin flag increases the chance of observing factory/swap-chain
 creation, but asynchronous setup can miss it. Pre-existing factories/chains,
@@ -227,8 +237,8 @@ changes also disable drawing.
 Proxy Present implementations use the same normal drawing fallback. When a
 wrapper DLL such as NVIDIA Streamline (`sl.interposer.dll`, which the game loads
 for DLSS) also implements a method the overlay already hooked in `dxgi.dll`,
-the overlay keeps the `dxgi.dll` hook, which the wrapper calls into, and logs
-the wrapper's name once. If no Present reaches the hook, discovery times out and
+the overlay keeps the `dxgi.dll` hook and logs the wrapper's name once. If no
+swap-chain creation or successful Present reaches the hooks, discovery times out and
 switches the overlay off. Any other second implementation refuses with
 `off: multiple DXGI/DX12 method implementations (<first module> and <second module>)`.
 
@@ -272,8 +282,14 @@ present callback without a verified composition/presentation queue contract woul
 interfere with the SDK's scene/UI composition ([AMD swap-chain integration](https://gpuopen.com/manuals/fsr_sdk/techniques/frame-interpolation-swap-chain/#ui-composition)).
 See [third-party notices](../../THIRD_PARTY_NOTICES.md).
 
-With `[Overlay] Debug=1`, standalone capture logs identify the observed swap
-pointer, COM identity, queue, HWND, Present address and implementation module.
+With `[Overlay] Debug=1`, `Overlay Debug: create forwarded` records a
+swap-chain creation call returning through a hook. Check its `hr` for failure.
+Look for `Overlay Debug: captured swap` after a later `FRAME` to confirm queue
+inspection and `DX12 discovery complete` to confirm readiness. A wrapper name
+such as `sl.interposer.dll` alone cannot establish that creation reached the hook.
+
+Standalone capture logs identify the observed swap pointer, COM identity,
+queue, HWND, Present address and implementation module.
 They also record the queue's ExecuteCommandLists address and full module path,
 as a read-only observation, to distinguish Agility from system D3D12Core.
 While hooked Presents continue, once per second it logs the actual interval and:

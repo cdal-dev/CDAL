@@ -101,7 +101,7 @@ Confirm [data delivery](docs/maintainers/MAINTAINING.md#verifying-a-data-release
 
 **Every report, author finding and game patch goes into [the pitfalls register](docs/pitfalls/README.md).** Search it first for the IDs, the build and the symptom; then add an entry, or update the one that matches, in the same pull request as the fix (or in its own pull request when there is no fix yet). Keep its fields and statuses; `python/tests/test_pitfalls.py` checks them.
 
-Read [docs/agents/MAINTAINER_NOTES.md](docs/agents/MAINTAINER_NOTES.md) before you change BSX, BSX Lua, the overlay, BSX gates or patch-day approval, or extend a research map. It holds the contracts and limits each area must keep, grouped by area. Put new notes there, not here.
+Read [docs/agents/MAINTAINER_NOTES.md](docs/agents/MAINTAINER_NOTES.md) before you change BSX, BSX Lua, the overlay, BSX gates or patch-day approval, or extend a research map. It holds the contracts and limits each area must keep, including the [overlay deadlines before and after the first FRAME](docs/agents/MAINTAINER_NOTES.md#bsx-overlay). Put new notes there, not here.
 
 Keep all audit and quarantine checks when using the [patch-day performance options](docs/maintainers/MAINTAINING.md#patch-analysis-in-one-process). Early research needs separate opt-in and review.
 

@@ -4,6 +4,7 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- Fixed [BSX Overlay](bsx/overlay/README.md#rendering-input-and-lifetime) switching off during slow launches. It now allows 120 seconds for the first BSX frame and another 30 seconds from that frame to finish discovery. Timeout messages show how far discovery got.
 - [Photo Studio Pose](bsx/lua/cookbook/photo_studio_pose/README.md) adds six starter scenes and a single reset for returning to gameplay. Fixed clipboard import, preset overwrites, camera bookmarks, weather and wind conflicts, stale pose and clock settings after switching saves while paused and world freeze persisting through Save INI. Imports now report rejected pose and speed changes before saving a copy. The overlay now explains missing approval and unavailable controls. The 15 languages include curated poses, expressions and archive filters.
 - BSX Lua API 9 can restore a Free Cam viewing direction with `game.camera.set_free_cam_pos` and reports the ServerCommands setting through `game.photo.availability()`. Loading a save or leaving the world now releases script input capture. Fixed an intermittent shutdown crash when a photo script shared the host with other scripts.
 - BSX Lua now reloads dependent scripts in order, preserves queued one-shot timers through pause and clears stale photo and camera state on world changes. Active gameplay hooks reapply when the world is ready and report rejected edits. Malformed `tweaks.json` structures fail before any settings change.

@@ -1,14 +1,58 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "discovery.hpp"
 #include "model.hpp"
+#include "startup.hpp"
 #include <future>
 #include <iostream>
 #include <stdexcept>
 #include <thread>
 using namespace bsx::overlay;
 #define CHECK(x) do { if (!(x)) throw std::runtime_error(#x); } while (false)
+static void deadline_tests() {
+    using namespace std::chrono_literals;
+    // Replay the slow launch without sleeping. A captured creation still
+    // needs a later FRAME before the worker can inspect it.
+    Startup slow;
+    CreationBoundary boundary;
+    const auto captured = boundary.stamp();
+    CHECK(!slow.expire(slow.began + 30004ms) && !boundary.may_inspect(captured));
+    slow.first_frame(slow.began + 36647ms);
+    boundary.frame();
+    CHECK(boundary.may_inspect(captured));
+    CHECK(!slow.expire(slow.began + 66646ms) && slow.complete(slow.began + 66646ms));
+    CHECK(!slow.expire(slow.began + 200s) && slow.ready());
+
+    // Later frames cannot postpone a missed Present, even during a fast boot.
+    Startup fast;
+    fast.first_frame(fast.began + 1s);
+    fast.first_frame(fast.began + 20s);
+    CHECK(!fast.expire(fast.began + 31s - 1ms));
+    CHECK(!fast.complete(fast.began + 31s)); // too late even between polls
+    CHECK(fast.expire(fast.began + 31s) && !fast.complete());
+
+    // The full second budget survives the original cap.
+    Startup stalled;
+    stalled.first_frame(stalled.began + 119s);
+    CHECK(!stalled.expire(stalled.began + 120s));
+    CHECK(!stalled.expire(stalled.began + 149s - 1ms));
+    CHECK(stalled.expire(stalled.began + 149s) && !stalled.complete());
+
+    Startup absent;
+    CHECK(!absent.expire(absent.began + 120s - 1ms));
+    absent.first_frame(absent.began + 120s); // at the cap, before the next poll
+    CHECK(!absent.complete(absent.began + 120s));
+    CHECK(absent.expire(absent.began + 120s));
+    absent.first_frame(absent.began + 121s);
+    CHECK(!absent.complete() && !absent.pending());
+
+    Startup reshade;
+    CHECK(reshade.complete(reshade.began + 1s)); // callback registration needs no FRAME
+    reshade.first_frame(reshade.began + 2s);
+    CHECK(!reshade.expire(reshade.began + 32s) && reshade.ready());
+}
 int main() {
     try {
+        deadline_tests();
         CreationBoundary boundary;
         int object = 7, other = 8; int* output = nullptr;
         unsigned calls = 0, observations = 0; uint64_t captured = 0;
