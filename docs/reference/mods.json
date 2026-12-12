@@ -629,6 +629,1071 @@
    }
   },
   {
+   "key": "crimson-frame",
+   "name": "Crimson Frame",
+   "author": "Ratrider",
+   "nexus": "https://www.nexusmods.com/crimsondesert/mods/4879",
+   "script": {
+    "version": "1.0.0",
+    "needs_plugins": [],
+    "packs": []
+   },
+   "features": [
+    {
+     "name": "Player snapshots, positions and overlay",
+     "core": true,
+     "ids": [
+      "WorldSystem::sInstance",
+      "WorldSystem::ActorManager",
+      "ClientActorManager::ControlledActor",
+      "ClientActorManager::FindActorScope",
+      "ClientActorScope::Release",
+      "ReadLockScope::Acquire",
+      "ClientActor::GetCutsceneHandle",
+      "ClientSequencerStageManager::GetCutsceneHandle",
+      "Actor::CallTransformSyncSlot40",
+      "ClientTransformSyncActorComponent::StageRef_Release",
+      "pa::ClientActorManager::vftable",
+      "pa::ClientChildOnlyInGameActor::vftable",
+      "Actor::Components",
+      "ActorComponents::CharacterControl",
+      "ActorComponents::TransformSync",
+      "pa::ClientTransformSyncActorComponent::vftable",
+      "CommonTransformSyncActorComponent::TransformSnapshot",
+      "ClientTransformSyncActorComponent::Owner",
+      "TransformSnapshot::RelativeFrame",
+      "ViewRenderer::sInstance",
+      "ViewRenderer::CameraPosition",
+      "ViewRenderer::ActiveCameraReference"
+     ]
+    },
+    {
+     "name": "Posing, expressions, LookAt, bone gizmo and IK",
+     "ids": [
+      "AnimPlayRequest::Reset",
+      "AnimPlayer::PlayLayerClip",
+      "AnimPlayer::PlayLayerClipQueued",
+      "AnimPlayer::SetLayerWeight",
+      "AnimPlayer::StopLayer",
+      "AnimPlayer::StopLayerAlt",
+      "AnimPlayer::Update",
+      "AnimationManager::LoadAnimationData",
+      "AnimationManager::gInstance",
+      "Appearance::DetachPrefab",
+      "Appearance::DetachTransitionProp",
+      "CharacterScene::LocalToModel",
+      "CharacterScene::UpdateBones",
+      "ClientFrameEventModelAttachmentSocket::Process",
+      "ClipNode::Seek",
+      "EaseTarget::UpdateEntries",
+      "EmotionAnimationSet::Lookup",
+      "EmotionAnimationSet::sEmptyHandle",
+      "EnginePath::ConstructNormalized",
+      "FaceMask::sSystem",
+      "Hash::Bytes32",
+      "LayerNode::GetClipNode",
+      "Model::EnsureAnimPlayer",
+      "Movement::SetPendingRotation",
+      "PoseModifierEyeAt::Update",
+      "PoseModifierLookAt::Update",
+      "RefCountedHandle::Release",
+      "StringStorage::Release",
+      "StringStorage::sEmptyString",
+      "Unclassified::CharacterSceneUpdateScene_Handler",
+      "Unclassified::SortedPairTableLookup",
+      "pa::ClientFrameEventPrefab::Slot1",
+      "pa::ClientTransformSyncActorComponent::SetPendingTransform",
+      "pa::IndexedStringA::Intern",
+      "pa::IndexedStringA::sTable"
+     ]
+    },
+    {
+     "name": "Studio lighting",
+     "ids": [
+      "LightRenderBuffers::AddLight",
+      "LightRenderBuffers::AltPackBeginRdi_Mid",
+      "LightRenderBuffers::AltPackBegin_Mid",
+      "LightRenderBuffers::PackBeginRbx_Mid",
+      "LightRenderBuffers::PackBegin_Mid"
+     ]
+    },
+    {
+     "name": "Cloth physics and world speed",
+     "ids": [
+      "Cloth::SplineStateUpdate",
+      "Cloth::WindFrameUpdate",
+      "FrameLoop::TimerData",
+      "FrameTimer::Mode",
+      "FrameTimer::Scale",
+      "FrameTimer::Update_AfterOptionalScale",
+      "Pbd::SchedulePasses",
+      "Pbd::UpdateAll",
+      "Pbd::UpdateFrameParams",
+      "Pbd::WriteSceneObjParams"
+     ]
+    },
+    {
+     "name": "Camera, Free Cam, DOF and UI state",
+     "ids": [
+      "ClientInputActorComponent::BlockFlags",
+      "ClientInputActorComponent::ControlGateBranch",
+      "ClientInputActorComponent::PlayerInputMode",
+      "ClientInputActorComponent::RefreshBlockFlags",
+      "ICamera::GetTransform",
+      "UiControl::DescriptorLink",
+      "UiControlDescriptor::RequestedTimeScale",
+      "UiControlManager::GetMenuTimeScale",
+      "ViewRenderer::ComposeCamera",
+      "ViewRenderer::ComposeCamera_FovBlendStore",
+      "ViewRenderer::ComposeCamera_FovStore",
+      "ViewRenderer::WriteCameraPose",
+      "pa::uiCommonScript::UIGamePlayControlRootWorldMap::vftable",
+      "pa::uiCommonScript::UIGamePlayControl_Root_MainMenu::vftable"
+     ]
+    },
+    {
+     "name": "Time, weather, wind, raycast and teleport",
+     "ids": [
+      "ActorScope::Release",
+      "ClientTransformSyncActorComponent::RequestPackedPosition",
+      "Climate::DustTermA",
+      "Climate::DustTermB",
+      "Climate::RainBase",
+      "Climate::SnowBase",
+      "FieldTime::GetTime",
+      "FieldTime::Tick",
+      "FieldTime::sClientTime",
+      "FieldTime::sServerTime",
+      "FrameTimer::PrimaryScaleStore",
+      "PhysicsQuery::CollectHitsByMode",
+      "PhysicsWorld::Instance",
+      "PhysicsWorld::Manager",
+      "PhysicsWorld::ReaderInstance",
+      "RenderManager::WeatherState",
+      "ServerActorManager::CharacterManagerRoot",
+      "ServerActorManager::FindCharacterScope",
+      "ServerTransformSyncActorComponent::Teleport",
+      "ServerTransformSyncActorComponent::TeleportWithDescriptor",
+      "TeleportInfo::DefaultCtor",
+      "UiPhaseManager::OwnerRoot",
+      "Unclassified::ShipRecallSiteA",
+      "Weather::Compose",
+      "Weather::GetDustIntensity",
+      "Weather::GetRainIntensity",
+      "Weather::GetSnowIntensity",
+      "Weather::GetWindPack",
+      "WeatherCloudSimulatorScriptComponent::Slot7",
+      "WeatherController::SetTriggerOverride",
+      "WeatherResource::Climate",
+      "WeatherSimulatorScriptComponent::Slot7",
+      "WeatherState::Resource",
+      "WorldSystem::RenderManager",
+      "pa::ServerTransformSyncActorComponent::vftable"
+     ]
+    }
+   ],
+   "builds": {
+    "1.0.0.2976": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Posing, expressions, LookAt, bone gizmo and IK",
+       "missing": [
+        "AnimPlayRequest::Reset",
+        "AnimPlayer::PlayLayerClip",
+        "AnimPlayer::PlayLayerClipQueued",
+        "AnimPlayer::SetLayerWeight",
+        "AnimPlayer::StopLayer",
+        "AnimPlayer::StopLayerAlt",
+        "AnimPlayer::Update",
+        "AnimationManager::LoadAnimationData",
+        "AnimationManager::gInstance",
+        "Appearance::DetachPrefab",
+        "Appearance::DetachTransitionProp",
+        "CharacterScene::LocalToModel",
+        "CharacterScene::UpdateBones",
+        "ClipNode::Seek",
+        "EmotionAnimationSet::Lookup",
+        "EmotionAnimationSet::sEmptyHandle",
+        "FaceMask::sSystem",
+        "LayerNode::GetClipNode",
+        "Model::EnsureAnimPlayer",
+        "Movement::SetPendingRotation",
+        "PoseModifierEyeAt::Update",
+        "PoseModifierLookAt::Update",
+        "StringStorage::Release",
+        "StringStorage::sEmptyString",
+        "Unclassified::CharacterSceneUpdateScene_Handler",
+        "Unclassified::SortedPairTableLookup",
+        "pa::ClientTransformSyncActorComponent::SetPendingTransform"
+       ]
+      },
+      {
+       "feature": "Studio lighting",
+       "missing": [
+        "LightRenderBuffers::AddLight",
+        "LightRenderBuffers::AltPackBeginRdi_Mid",
+        "LightRenderBuffers::AltPackBegin_Mid",
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::PackBegin_Mid"
+       ]
+      },
+      {
+       "feature": "Cloth physics and world speed",
+       "missing": [
+        "Cloth::SplineStateUpdate",
+        "Cloth::WindFrameUpdate",
+        "FrameTimer::Update_AfterOptionalScale",
+        "Pbd::SchedulePasses",
+        "Pbd::UpdateAll",
+        "Pbd::UpdateFrameParams",
+        "Pbd::WriteSceneObjParams"
+       ]
+      },
+      {
+       "feature": "Camera, Free Cam, DOF and UI state",
+       "missing": [
+        "ICamera::GetTransform",
+        "ViewRenderer::ComposeCamera_FovBlendStore",
+        "ViewRenderer::ComposeCamera_FovStore"
+       ]
+      },
+      {
+       "feature": "Time, weather, wind, raycast and teleport",
+       "missing": [
+        "ActorScope::Release",
+        "PhysicsQuery::CollectHitsByMode",
+        "PhysicsWorld::Instance",
+        "PhysicsWorld::Manager",
+        "PhysicsWorld::ReaderInstance",
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "Unclassified::ShipRecallSiteA",
+        "Weather::Compose",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3392": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Posing, expressions, LookAt, bone gizmo and IK",
+       "missing": [
+        "AnimPlayRequest::Reset",
+        "AnimPlayer::PlayLayerClip",
+        "AnimPlayer::PlayLayerClipQueued",
+        "AnimPlayer::SetLayerWeight",
+        "AnimPlayer::StopLayer",
+        "AnimPlayer::StopLayerAlt",
+        "AnimPlayer::Update",
+        "AnimationManager::LoadAnimationData",
+        "AnimationManager::gInstance",
+        "Appearance::DetachPrefab",
+        "Appearance::DetachTransitionProp",
+        "CharacterScene::LocalToModel",
+        "CharacterScene::UpdateBones",
+        "ClipNode::Seek",
+        "EmotionAnimationSet::Lookup",
+        "EmotionAnimationSet::sEmptyHandle",
+        "FaceMask::sSystem",
+        "LayerNode::GetClipNode",
+        "Model::EnsureAnimPlayer",
+        "Movement::SetPendingRotation",
+        "PoseModifierEyeAt::Update",
+        "PoseModifierLookAt::Update",
+        "StringStorage::Release",
+        "StringStorage::sEmptyString",
+        "Unclassified::CharacterSceneUpdateScene_Handler",
+        "Unclassified::SortedPairTableLookup",
+        "pa::ClientFrameEventPrefab::Slot1",
+        "pa::ClientTransformSyncActorComponent::SetPendingTransform"
+       ]
+      },
+      {
+       "feature": "Studio lighting",
+       "missing": [
+        "LightRenderBuffers::AddLight",
+        "LightRenderBuffers::AltPackBeginRdi_Mid",
+        "LightRenderBuffers::AltPackBegin_Mid",
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::PackBegin_Mid"
+       ]
+      },
+      {
+       "feature": "Cloth physics and world speed",
+       "missing": [
+        "Cloth::SplineStateUpdate",
+        "Cloth::WindFrameUpdate",
+        "FrameTimer::Update_AfterOptionalScale",
+        "Pbd::SchedulePasses",
+        "Pbd::UpdateAll",
+        "Pbd::UpdateFrameParams",
+        "Pbd::WriteSceneObjParams"
+       ]
+      },
+      {
+       "feature": "Camera, Free Cam, DOF and UI state",
+       "missing": [
+        "ICamera::GetTransform",
+        "ViewRenderer::ComposeCamera_FovBlendStore",
+        "ViewRenderer::ComposeCamera_FovStore"
+       ]
+      },
+      {
+       "feature": "Time, weather, wind, raycast and teleport",
+       "missing": [
+        "ActorScope::Release",
+        "PhysicsQuery::CollectHitsByMode",
+        "PhysicsWorld::Instance",
+        "PhysicsWorld::Manager",
+        "PhysicsWorld::ReaderInstance",
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "Unclassified::ShipRecallSiteA",
+        "Weather::Compose",
+        "WeatherCloudSimulatorScriptComponent::Slot7",
+        "WeatherSimulatorScriptComponent::Slot7",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3424": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Posing, expressions, LookAt, bone gizmo and IK",
+       "missing": [
+        "AnimPlayRequest::Reset",
+        "AnimPlayer::PlayLayerClip",
+        "AnimPlayer::PlayLayerClipQueued",
+        "AnimPlayer::SetLayerWeight",
+        "AnimPlayer::StopLayer",
+        "AnimPlayer::StopLayerAlt",
+        "AnimPlayer::Update",
+        "AnimationManager::LoadAnimationData",
+        "AnimationManager::gInstance",
+        "Appearance::DetachPrefab",
+        "Appearance::DetachTransitionProp",
+        "CharacterScene::LocalToModel",
+        "CharacterScene::UpdateBones",
+        "ClipNode::Seek",
+        "EmotionAnimationSet::Lookup",
+        "EmotionAnimationSet::sEmptyHandle",
+        "FaceMask::sSystem",
+        "LayerNode::GetClipNode",
+        "Model::EnsureAnimPlayer",
+        "Movement::SetPendingRotation",
+        "PoseModifierEyeAt::Update",
+        "PoseModifierLookAt::Update",
+        "StringStorage::Release",
+        "StringStorage::sEmptyString",
+        "Unclassified::CharacterSceneUpdateScene_Handler",
+        "Unclassified::SortedPairTableLookup",
+        "pa::ClientFrameEventPrefab::Slot1",
+        "pa::ClientTransformSyncActorComponent::SetPendingTransform"
+       ]
+      },
+      {
+       "feature": "Studio lighting",
+       "missing": [
+        "LightRenderBuffers::AddLight",
+        "LightRenderBuffers::AltPackBeginRdi_Mid",
+        "LightRenderBuffers::AltPackBegin_Mid",
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::PackBegin_Mid"
+       ]
+      },
+      {
+       "feature": "Cloth physics and world speed",
+       "missing": [
+        "Cloth::SplineStateUpdate",
+        "Cloth::WindFrameUpdate",
+        "FrameTimer::Update_AfterOptionalScale",
+        "Pbd::SchedulePasses",
+        "Pbd::UpdateAll",
+        "Pbd::UpdateFrameParams",
+        "Pbd::WriteSceneObjParams"
+       ]
+      },
+      {
+       "feature": "Camera, Free Cam, DOF and UI state",
+       "missing": [
+        "ICamera::GetTransform",
+        "ViewRenderer::ComposeCamera_FovBlendStore",
+        "ViewRenderer::ComposeCamera_FovStore"
+       ]
+      },
+      {
+       "feature": "Time, weather, wind, raycast and teleport",
+       "missing": [
+        "ActorScope::Release",
+        "PhysicsQuery::CollectHitsByMode",
+        "PhysicsWorld::Instance",
+        "PhysicsWorld::Manager",
+        "PhysicsWorld::ReaderInstance",
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "Unclassified::ShipRecallSiteA",
+        "Weather::Compose",
+        "WeatherCloudSimulatorScriptComponent::Slot7",
+        "WeatherSimulatorScriptComponent::Slot7",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3446": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Posing, expressions, LookAt, bone gizmo and IK",
+       "missing": [
+        "AnimPlayRequest::Reset",
+        "AnimPlayer::PlayLayerClip",
+        "AnimPlayer::PlayLayerClipQueued",
+        "AnimPlayer::SetLayerWeight",
+        "AnimPlayer::StopLayer",
+        "AnimPlayer::StopLayerAlt",
+        "AnimPlayer::Update",
+        "AnimationManager::LoadAnimationData",
+        "AnimationManager::gInstance",
+        "Appearance::DetachPrefab",
+        "Appearance::DetachTransitionProp",
+        "CharacterScene::LocalToModel",
+        "CharacterScene::UpdateBones",
+        "ClipNode::Seek",
+        "EmotionAnimationSet::Lookup",
+        "EmotionAnimationSet::sEmptyHandle",
+        "FaceMask::sSystem",
+        "LayerNode::GetClipNode",
+        "Model::EnsureAnimPlayer",
+        "Movement::SetPendingRotation",
+        "PoseModifierEyeAt::Update",
+        "PoseModifierLookAt::Update",
+        "StringStorage::Release",
+        "StringStorage::sEmptyString",
+        "Unclassified::CharacterSceneUpdateScene_Handler",
+        "Unclassified::SortedPairTableLookup",
+        "pa::ClientFrameEventPrefab::Slot1",
+        "pa::ClientTransformSyncActorComponent::SetPendingTransform"
+       ]
+      },
+      {
+       "feature": "Studio lighting",
+       "missing": [
+        "LightRenderBuffers::AddLight",
+        "LightRenderBuffers::AltPackBeginRdi_Mid",
+        "LightRenderBuffers::AltPackBegin_Mid",
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::PackBegin_Mid"
+       ]
+      },
+      {
+       "feature": "Cloth physics and world speed",
+       "missing": [
+        "Cloth::SplineStateUpdate",
+        "Cloth::WindFrameUpdate",
+        "FrameTimer::Update_AfterOptionalScale",
+        "Pbd::SchedulePasses",
+        "Pbd::UpdateAll",
+        "Pbd::UpdateFrameParams",
+        "Pbd::WriteSceneObjParams"
+       ]
+      },
+      {
+       "feature": "Camera, Free Cam, DOF and UI state",
+       "missing": [
+        "ICamera::GetTransform",
+        "ViewRenderer::ComposeCamera_FovBlendStore",
+        "ViewRenderer::ComposeCamera_FovStore"
+       ]
+      },
+      {
+       "feature": "Time, weather, wind, raycast and teleport",
+       "missing": [
+        "ActorScope::Release",
+        "PhysicsQuery::CollectHitsByMode",
+        "PhysicsWorld::Instance",
+        "PhysicsWorld::Manager",
+        "PhysicsWorld::ReaderInstance",
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "Unclassified::ShipRecallSiteA",
+        "Weather::Compose",
+        "WeatherCloudSimulatorScriptComponent::Slot7",
+        "WeatherSimulatorScriptComponent::Slot7",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3460": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Posing, expressions, LookAt, bone gizmo and IK",
+       "missing": [
+        "AnimPlayRequest::Reset",
+        "AnimPlayer::PlayLayerClip",
+        "AnimPlayer::PlayLayerClipQueued",
+        "AnimPlayer::SetLayerWeight",
+        "AnimPlayer::StopLayer",
+        "AnimPlayer::StopLayerAlt",
+        "AnimPlayer::Update",
+        "AnimationManager::LoadAnimationData",
+        "AnimationManager::gInstance",
+        "Appearance::DetachPrefab",
+        "Appearance::DetachTransitionProp",
+        "CharacterScene::LocalToModel",
+        "CharacterScene::UpdateBones",
+        "ClipNode::Seek",
+        "EmotionAnimationSet::Lookup",
+        "EmotionAnimationSet::sEmptyHandle",
+        "FaceMask::sSystem",
+        "LayerNode::GetClipNode",
+        "Model::EnsureAnimPlayer",
+        "Movement::SetPendingRotation",
+        "PoseModifierEyeAt::Update",
+        "PoseModifierLookAt::Update",
+        "StringStorage::Release",
+        "StringStorage::sEmptyString",
+        "Unclassified::CharacterSceneUpdateScene_Handler",
+        "Unclassified::SortedPairTableLookup",
+        "pa::ClientFrameEventPrefab::Slot1",
+        "pa::ClientTransformSyncActorComponent::SetPendingTransform"
+       ]
+      },
+      {
+       "feature": "Studio lighting",
+       "missing": [
+        "LightRenderBuffers::AddLight",
+        "LightRenderBuffers::AltPackBeginRdi_Mid",
+        "LightRenderBuffers::AltPackBegin_Mid",
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::PackBegin_Mid"
+       ]
+      },
+      {
+       "feature": "Cloth physics and world speed",
+       "missing": [
+        "Cloth::SplineStateUpdate",
+        "Cloth::WindFrameUpdate",
+        "FrameTimer::Update_AfterOptionalScale",
+        "Pbd::SchedulePasses",
+        "Pbd::UpdateAll",
+        "Pbd::UpdateFrameParams",
+        "Pbd::WriteSceneObjParams"
+       ]
+      },
+      {
+       "feature": "Camera, Free Cam, DOF and UI state",
+       "missing": [
+        "ICamera::GetTransform",
+        "ViewRenderer::ComposeCamera_FovBlendStore",
+        "ViewRenderer::ComposeCamera_FovStore"
+       ]
+      },
+      {
+       "feature": "Time, weather, wind, raycast and teleport",
+       "missing": [
+        "ActorScope::Release",
+        "PhysicsQuery::CollectHitsByMode",
+        "PhysicsWorld::Instance",
+        "PhysicsWorld::Manager",
+        "PhysicsWorld::ReaderInstance",
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "Unclassified::ShipRecallSiteA",
+        "Weather::Compose",
+        "WeatherCloudSimulatorScriptComponent::Slot7",
+        "WeatherSimulatorScriptComponent::Slot7",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3462": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Posing, expressions, LookAt, bone gizmo and IK",
+       "missing": [
+        "AnimPlayRequest::Reset",
+        "AnimPlayer::PlayLayerClip",
+        "AnimPlayer::PlayLayerClipQueued",
+        "AnimPlayer::SetLayerWeight",
+        "AnimPlayer::StopLayer",
+        "AnimPlayer::StopLayerAlt",
+        "AnimPlayer::Update",
+        "AnimationManager::LoadAnimationData",
+        "AnimationManager::gInstance",
+        "Appearance::DetachPrefab",
+        "Appearance::DetachTransitionProp",
+        "CharacterScene::LocalToModel",
+        "CharacterScene::UpdateBones",
+        "ClipNode::Seek",
+        "EmotionAnimationSet::Lookup",
+        "EmotionAnimationSet::sEmptyHandle",
+        "FaceMask::sSystem",
+        "LayerNode::GetClipNode",
+        "Model::EnsureAnimPlayer",
+        "Movement::SetPendingRotation",
+        "PoseModifierEyeAt::Update",
+        "PoseModifierLookAt::Update",
+        "StringStorage::Release",
+        "StringStorage::sEmptyString",
+        "Unclassified::CharacterSceneUpdateScene_Handler",
+        "Unclassified::SortedPairTableLookup",
+        "pa::ClientFrameEventPrefab::Slot1",
+        "pa::ClientTransformSyncActorComponent::SetPendingTransform"
+       ]
+      },
+      {
+       "feature": "Studio lighting",
+       "missing": [
+        "LightRenderBuffers::AddLight",
+        "LightRenderBuffers::AltPackBeginRdi_Mid",
+        "LightRenderBuffers::AltPackBegin_Mid",
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::PackBegin_Mid"
+       ]
+      },
+      {
+       "feature": "Cloth physics and world speed",
+       "missing": [
+        "Cloth::SplineStateUpdate",
+        "Cloth::WindFrameUpdate",
+        "FrameTimer::Update_AfterOptionalScale",
+        "Pbd::SchedulePasses",
+        "Pbd::UpdateAll",
+        "Pbd::UpdateFrameParams",
+        "Pbd::WriteSceneObjParams"
+       ]
+      },
+      {
+       "feature": "Camera, Free Cam, DOF and UI state",
+       "missing": [
+        "ICamera::GetTransform",
+        "ViewRenderer::ComposeCamera_FovBlendStore",
+        "ViewRenderer::ComposeCamera_FovStore"
+       ]
+      },
+      {
+       "feature": "Time, weather, wind, raycast and teleport",
+       "missing": [
+        "ActorScope::Release",
+        "PhysicsQuery::CollectHitsByMode",
+        "PhysicsWorld::Instance",
+        "PhysicsWorld::Manager",
+        "PhysicsWorld::ReaderInstance",
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "Unclassified::ShipRecallSiteA",
+        "Weather::Compose",
+        "WeatherCloudSimulatorScriptComponent::Slot7",
+        "WeatherSimulatorScriptComponent::Slot7",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3479": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Posing, expressions, LookAt, bone gizmo and IK",
+       "missing": [
+        "AnimPlayRequest::Reset",
+        "AnimPlayer::PlayLayerClip",
+        "AnimPlayer::PlayLayerClipQueued",
+        "AnimPlayer::SetLayerWeight",
+        "AnimPlayer::StopLayer",
+        "AnimPlayer::StopLayerAlt",
+        "AnimPlayer::Update",
+        "AnimationManager::LoadAnimationData",
+        "AnimationManager::gInstance",
+        "Appearance::DetachPrefab",
+        "Appearance::DetachTransitionProp",
+        "CharacterScene::LocalToModel",
+        "CharacterScene::UpdateBones",
+        "ClipNode::Seek",
+        "EmotionAnimationSet::Lookup",
+        "EmotionAnimationSet::sEmptyHandle",
+        "FaceMask::sSystem",
+        "LayerNode::GetClipNode",
+        "Model::EnsureAnimPlayer",
+        "Movement::SetPendingRotation",
+        "PoseModifierEyeAt::Update",
+        "PoseModifierLookAt::Update",
+        "StringStorage::Release",
+        "StringStorage::sEmptyString",
+        "Unclassified::CharacterSceneUpdateScene_Handler",
+        "Unclassified::SortedPairTableLookup",
+        "pa::ClientTransformSyncActorComponent::SetPendingTransform"
+       ]
+      },
+      {
+       "feature": "Studio lighting",
+       "missing": [
+        "LightRenderBuffers::AddLight",
+        "LightRenderBuffers::AltPackBeginRdi_Mid",
+        "LightRenderBuffers::AltPackBegin_Mid",
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::PackBegin_Mid"
+       ]
+      },
+      {
+       "feature": "Cloth physics and world speed",
+       "missing": [
+        "Cloth::SplineStateUpdate",
+        "Cloth::WindFrameUpdate",
+        "FrameTimer::Update_AfterOptionalScale",
+        "Pbd::SchedulePasses",
+        "Pbd::UpdateAll",
+        "Pbd::UpdateFrameParams",
+        "Pbd::WriteSceneObjParams"
+       ]
+      },
+      {
+       "feature": "Camera, Free Cam, DOF and UI state",
+       "missing": [
+        "ICamera::GetTransform"
+       ]
+      },
+      {
+       "feature": "Time, weather, wind, raycast and teleport",
+       "missing": [
+        "ActorScope::Release",
+        "PhysicsQuery::CollectHitsByMode",
+        "PhysicsWorld::Instance",
+        "PhysicsWorld::Manager",
+        "PhysicsWorld::ReaderInstance",
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "WeatherCloudSimulatorScriptComponent::Slot7",
+        "WeatherSimulatorScriptComponent::Slot7",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3527": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Posing, expressions, LookAt, bone gizmo and IK",
+       "missing": [
+        "AnimPlayRequest::Reset",
+        "AnimPlayer::PlayLayerClip",
+        "AnimPlayer::PlayLayerClipQueued",
+        "AnimPlayer::SetLayerWeight",
+        "AnimPlayer::StopLayer",
+        "AnimPlayer::StopLayerAlt",
+        "AnimPlayer::Update",
+        "AnimationManager::LoadAnimationData",
+        "AnimationManager::gInstance",
+        "Appearance::DetachPrefab",
+        "Appearance::DetachTransitionProp",
+        "CharacterScene::LocalToModel",
+        "CharacterScene::UpdateBones",
+        "ClipNode::Seek",
+        "EmotionAnimationSet::Lookup",
+        "EmotionAnimationSet::sEmptyHandle",
+        "FaceMask::sSystem",
+        "LayerNode::GetClipNode",
+        "Model::EnsureAnimPlayer",
+        "Movement::SetPendingRotation",
+        "PoseModifierEyeAt::Update",
+        "PoseModifierLookAt::Update",
+        "StringStorage::Release",
+        "StringStorage::sEmptyString",
+        "Unclassified::CharacterSceneUpdateScene_Handler",
+        "Unclassified::SortedPairTableLookup",
+        "pa::ClientTransformSyncActorComponent::SetPendingTransform"
+       ]
+      },
+      {
+       "feature": "Studio lighting",
+       "missing": [
+        "LightRenderBuffers::AddLight",
+        "LightRenderBuffers::AltPackBeginRdi_Mid",
+        "LightRenderBuffers::AltPackBegin_Mid",
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::PackBegin_Mid"
+       ]
+      },
+      {
+       "feature": "Cloth physics and world speed",
+       "missing": [
+        "Cloth::SplineStateUpdate",
+        "Cloth::WindFrameUpdate",
+        "FrameTimer::Update_AfterOptionalScale",
+        "Pbd::SchedulePasses",
+        "Pbd::UpdateAll",
+        "Pbd::UpdateFrameParams",
+        "Pbd::WriteSceneObjParams"
+       ]
+      },
+      {
+       "feature": "Camera, Free Cam, DOF and UI state",
+       "missing": [
+        "ICamera::GetTransform"
+       ]
+      },
+      {
+       "feature": "Time, weather, wind, raycast and teleport",
+       "missing": [
+        "ActorScope::Release",
+        "PhysicsQuery::CollectHitsByMode",
+        "PhysicsWorld::Instance",
+        "PhysicsWorld::Manager",
+        "PhysicsWorld::ReaderInstance",
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "WeatherCloudSimulatorScriptComponent::Slot7",
+        "WeatherSimulatorScriptComponent::Slot7",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3576": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Posing, expressions, LookAt, bone gizmo and IK",
+       "missing": [
+        "AnimPlayRequest::Reset",
+        "AnimPlayer::PlayLayerClip",
+        "AnimPlayer::PlayLayerClipQueued",
+        "AnimPlayer::SetLayerWeight",
+        "AnimPlayer::StopLayer",
+        "AnimPlayer::StopLayerAlt",
+        "AnimPlayer::Update",
+        "AnimationManager::LoadAnimationData",
+        "AnimationManager::gInstance",
+        "Appearance::DetachPrefab",
+        "Appearance::DetachTransitionProp",
+        "CharacterScene::LocalToModel",
+        "CharacterScene::UpdateBones",
+        "ClipNode::Seek",
+        "EmotionAnimationSet::Lookup",
+        "EmotionAnimationSet::sEmptyHandle",
+        "FaceMask::sSystem",
+        "LayerNode::GetClipNode",
+        "Model::EnsureAnimPlayer",
+        "Movement::SetPendingRotation",
+        "PoseModifierEyeAt::Update",
+        "PoseModifierLookAt::Update",
+        "StringStorage::Release",
+        "StringStorage::sEmptyString",
+        "Unclassified::CharacterSceneUpdateScene_Handler",
+        "Unclassified::SortedPairTableLookup",
+        "pa::ClientTransformSyncActorComponent::SetPendingTransform"
+       ]
+      },
+      {
+       "feature": "Studio lighting",
+       "missing": [
+        "LightRenderBuffers::AddLight",
+        "LightRenderBuffers::AltPackBeginRdi_Mid",
+        "LightRenderBuffers::AltPackBegin_Mid",
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::PackBegin_Mid"
+       ]
+      },
+      {
+       "feature": "Cloth physics and world speed",
+       "missing": [
+        "Cloth::SplineStateUpdate",
+        "Cloth::WindFrameUpdate",
+        "FrameTimer::Update_AfterOptionalScale",
+        "Pbd::SchedulePasses",
+        "Pbd::UpdateAll",
+        "Pbd::UpdateFrameParams",
+        "Pbd::WriteSceneObjParams"
+       ]
+      },
+      {
+       "feature": "Time, weather, wind, raycast and teleport",
+       "missing": [
+        "ActorScope::Release",
+        "PhysicsQuery::CollectHitsByMode",
+        "PhysicsWorld::Instance",
+        "PhysicsWorld::Manager",
+        "PhysicsWorld::ReaderInstance",
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3663": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Posing, expressions, LookAt, bone gizmo and IK",
+       "missing": [
+        "AnimPlayRequest::Reset",
+        "AnimPlayer::PlayLayerClip",
+        "AnimPlayer::PlayLayerClipQueued",
+        "AnimPlayer::SetLayerWeight",
+        "AnimPlayer::StopLayer",
+        "AnimPlayer::StopLayerAlt",
+        "AnimPlayer::Update",
+        "AnimationManager::LoadAnimationData",
+        "AnimationManager::gInstance",
+        "Appearance::DetachPrefab",
+        "Appearance::DetachTransitionProp",
+        "CharacterScene::LocalToModel",
+        "CharacterScene::UpdateBones",
+        "ClipNode::Seek",
+        "EmotionAnimationSet::Lookup",
+        "EmotionAnimationSet::sEmptyHandle",
+        "FaceMask::sSystem",
+        "LayerNode::GetClipNode",
+        "Model::EnsureAnimPlayer",
+        "Movement::SetPendingRotation",
+        "PoseModifierEyeAt::Update",
+        "PoseModifierLookAt::Update"
+       ]
+      },
+      {
+       "feature": "Studio lighting",
+       "missing": [
+        "LightRenderBuffers::AddLight",
+        "LightRenderBuffers::AltPackBeginRdi_Mid",
+        "LightRenderBuffers::AltPackBegin_Mid",
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::PackBegin_Mid"
+       ]
+      },
+      {
+       "feature": "Cloth physics and world speed",
+       "missing": [
+        "Cloth::SplineStateUpdate",
+        "Cloth::WindFrameUpdate",
+        "Pbd::SchedulePasses",
+        "Pbd::UpdateAll",
+        "Pbd::UpdateFrameParams",
+        "Pbd::WriteSceneObjParams"
+       ]
+      },
+      {
+       "feature": "Time, weather, wind, raycast and teleport",
+       "missing": [
+        "ActorScope::Release",
+        "PhysicsWorld::Instance",
+        "PhysicsWorld::Manager",
+        "PhysicsWorld::ReaderInstance",
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3732": {
+     "status": "broken",
+     "off": [
+      {
+       "feature": "Posing, expressions, LookAt, bone gizmo and IK",
+       "missing": [
+        "AnimPlayRequest::Reset",
+        "AnimPlayer::PlayLayerClip",
+        "AnimPlayer::PlayLayerClipQueued",
+        "AnimPlayer::SetLayerWeight",
+        "AnimPlayer::StopLayer",
+        "AnimPlayer::StopLayerAlt",
+        "AnimPlayer::Update",
+        "AnimationManager::LoadAnimationData",
+        "AnimationManager::gInstance",
+        "Appearance::DetachPrefab",
+        "Appearance::DetachTransitionProp",
+        "CharacterScene::LocalToModel",
+        "CharacterScene::UpdateBones",
+        "ClipNode::Seek",
+        "EmotionAnimationSet::Lookup",
+        "EmotionAnimationSet::sEmptyHandle",
+        "FaceMask::sSystem",
+        "LayerNode::GetClipNode",
+        "Model::EnsureAnimPlayer",
+        "Movement::SetPendingRotation",
+        "PoseModifierEyeAt::Update",
+        "PoseModifierLookAt::Update"
+       ]
+      },
+      {
+       "feature": "Studio lighting",
+       "missing": [
+        "LightRenderBuffers::AddLight",
+        "LightRenderBuffers::AltPackBeginRdi_Mid",
+        "LightRenderBuffers::AltPackBegin_Mid",
+        "LightRenderBuffers::PackBeginRbx_Mid",
+        "LightRenderBuffers::PackBegin_Mid"
+       ]
+      },
+      {
+       "feature": "Cloth physics and world speed",
+       "missing": [
+        "Cloth::SplineStateUpdate",
+        "Cloth::WindFrameUpdate",
+        "Pbd::SchedulePasses",
+        "Pbd::UpdateAll",
+        "Pbd::UpdateFrameParams",
+        "Pbd::WriteSceneObjParams"
+       ]
+      },
+      {
+       "feature": "Time, weather, wind, raycast and teleport",
+       "missing": [
+        "ActorScope::Release",
+        "PhysicsWorld::Instance",
+        "PhysicsWorld::Manager",
+        "PhysicsWorld::ReaderInstance",
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3840": {
+     "status": "partly",
+     "off": [
+      {
+       "feature": "Time, weather, wind, raycast and teleport",
+       "missing": [
+        "ActorScope::Release",
+        "PhysicsWorld::Instance",
+        "PhysicsWorld::Manager",
+        "PhysicsWorld::ReaderInstance",
+        "ServerTransformSyncActorComponent::Teleport",
+        "TeleportInfo::DefaultCtor",
+        "pa::ServerTransformSyncActorComponent::vftable"
+       ]
+      }
+     ]
+    },
+    "1.0.0.3850": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.3999": {
+     "status": "ok",
+     "off": []
+    },
+    "1.0.0.4014": {
+     "status": "ok",
+     "off": []
+    }
+   }
+  },
+  {
    "key": "havok-physics-ragdoll-blood",
    "name": "Havok Physics - Ragdoll - Destruction and Blood Control",
    "author": "Ratrider",
