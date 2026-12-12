@@ -37,6 +37,8 @@ param(
     [int]$MenuDelay = 120,       # seconds the in-memory check waits at most for the protector to settle (120 or more)
     [switch]$KeepMods,           # start the game with the ASI loader and ReShade in place
     [switch]$NoPullRequest,      # stop after writing and committing the build file
+    [switch]$Resume,             # reconcile PRs for the installed build, without launching the game
+    [string]$RunId,              # supplied by the watcher to identify this run
     [switch]$Force,              # run even if the database already has this exe
     [switch]$Check,              # only say whether the installed exe is new (exit 3 if so)
     [switch]$Rehearse,           # the whole run on the installed exe, pushing nothing
@@ -58,6 +60,8 @@ $repo = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot "patch-python.ps1")
 
 $a = @()
+if ($Resume) { $a += "--resume" }
+if ($RunId) { $a += @("--run-id", $RunId) }
 if ($GameDir) { $a += @("--game-dir", $GameDir) }
 if ($GameVersion) { $a += @("--game-version", $GameVersion) }
 $a += @("--menu-delay", $MenuDelay, "--check-timeout", $CheckTimeout)
@@ -70,7 +74,7 @@ $flags = [ordered]@{ "--keep-mods" = $KeepMods; "--no-pull-request" = $NoPullReq
 foreach ($k in $flags.Keys) { if ($flags[$k]) { $a += $k } }
 
 $modules = @("capstone", "numpy")
-if ($Check -and -not $Rehearse) { $modules = @() }
+if ($Resume -or ($Check -and -not $Rehearse)) { $modules = @() }
 elseif (-not ($NoPullRequest -or $Rehearse)) { $modules += "pytest" }
 $python = Find-PatchPython -Modules $modules
 $old = $env:PYTHONPATH

@@ -164,6 +164,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-134](#pf-134-enrolled-mod-regressions-hidden-by-missing-direct-values) | Enrolled mod regressions hidden by missing direct values | tool | fixed |
 | [PF-135](#pf-135-disk-resolution-made-a-new-dump-look-published) | Disk resolution made a new dump look published | tool | fixed |
 | [PF-136](#pf-136-incomplete-analysis-and-generation-outside-the-candidate) | Incomplete analysis and generation outside the candidate | tool | fixed |
+| [PF-137](#pf-137-an-interrupted-patch-could-leave-a-branch-without-a-pull-request) | An interrupted patch could leave a branch without a pull request | tool | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -1964,3 +1965,16 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **Fix or workaround:** Check prerequisites before launch, require complete evidence, run candidate tests before publication and restrict rehearsal outputs.
 - **Check that catches it now:** test_patch_replay.py runs two synthetic builds and checks failed scans, failed analysis, include paths and pack isolation.
 - **Lessons:** Test the complete pipeline with isolated inputs and verify side effects as well as exit codes.
+
+### PF-137: An interrupted patch could leave a branch without a pull request
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-12, during a patch-day automation review
+- **Builds:** All builds
+- **IDs:** none
+- **What broke:** A lost response during push, PR creation or merge could strand the build or make a successful merge look like a failed patch. The repair queue and draft text could disappear with the worktree. A failed poll could also leave the public status reporting failure after a successful retry.
+- **Root cause:** The next run treated the branch as proof of delivery. It had no persistent record of the expected commit, PRs or completed steps. Retrying the same PR skipped the status update whenever the saved description matched, even after an intervening failure.
+- **Fix or workaround:** Record the proposed tree and parent before committing, then save the commit, queue, permissions and PR text outside the worktree. Reconcile against GitHub before retrying. Check the fetched build before preparing repairs on main. Stop for review on a changed head, closed PR or uncertain repair launch. Let `patch-status.ps1` suppress duplicate updates by comparing the full status it last published.
+- **Check that catches it now:** python/tests/test_patch_delivery.py interrupts pushes, both PR creates, merge confirmation, fetch and worker launch. It checks pending and merged states separately. It also tests a failed poll followed by a successful poll of the same open PR.
+- **Lessons:** Read back the outcome of an ambiguous write. Bound remote calls and preserve both the analysis and the human decision.

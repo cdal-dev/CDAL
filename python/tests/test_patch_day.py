@@ -403,7 +403,7 @@ def test_publish_status_passes_the_repairs_fields(monkeypatch, tmp_path):
     seen = {}
     monkeypatch.setattr(pd.os, "name", "nt")
     monkeypatch.setattr(pd.subprocess, "run", lambda cmd, **kw: seen.update(kw["env"]) or
-                        type("R", (), {"stdout": ""})())
+                        type("R", (), {"stdout": "", "returncode": 0})())
     run = pd.Run.__new__(pd.Run)
     run.repo, run.build, run.steam_build = tmp_path, "1.0.0.3840", "1"
     run.publish_status("finished", "Wave 1 merged", {"repairs_open": True, "quarantined": 3, "tier0": 1, "tier1": 2})

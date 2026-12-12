@@ -4,6 +4,9 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- Patch day can resume an interrupted push or pull request with `-Resume`. It checks the recorded commit, remembers a successful build merge independently of repairs and leaves changed requests for review.
+- Patch day restores the public status on a successful retry after a failed check, even when the pull request has not changed.
+
 - Patch day now checks enrolled mods with the same adapter and replacement rules as the catalog. It distinguishes a fresh disk result from a known dump, checks dependencies before launch, scans the previous image during verification and requires complete analysis and candidate tests before opening a PR. Rehearsals skip registered packs and generation stays in the worktree.
 
 - Restored independent checks for IDs 2013, 3512 and 6184. Added alternate ways to find existing IDs, including 480 condition methods. On 1.0.0.4014 the number of stored IDs with only one matching fallback fell from 2,670 to 776. The [value audit](docs/maintainers/MAINTAINING.md#the-value-audit) now reports new losses separately and checks that each game-code proof still works on the builds it names.

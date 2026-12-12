@@ -42,8 +42,10 @@ import re
 import shutil
 import struct
 import subprocess
+import tempfile
 import sys
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -88,6 +90,8 @@ class Options:
     menu_delay: int = 120
     keep_mods: bool = False
     no_pull_request: bool = False
+    resume: bool = False
+    run_id: str | None = None
     force: bool = False
     check: bool = False
     rehearse: bool = False
@@ -842,6 +846,7 @@ def wave2_body(build: str, queue: list[dict], wave1_url: str | None, queue_name:
 class Run:
     def __init__(self, o: Options):
         self.o = o
+        o.run_id = o.run_id or uuid.uuid4().hex
         self.repo = Path(o.repo)
         self.state = _state_dir(o)
         self.status = Status(self.state, enabled=not o.check or o.rehearse)
@@ -850,7 +855,7 @@ class Run:
         self.wt: Path | None = None
         self.build: str | None = None
         self.steam_build: str | None = None
-        self.result: dict = {}
+        self.result: dict = {"run_id": o.run_id}
         self.logs: Path | None = None
 
     # -- running tools
@@ -905,15 +910,37 @@ class Run:
                         print(line, flush=True)
         return result.returncode
 
+    @staticmethod
+    def remote_call(cmd, *, retry_read=False, timeout=90, env=None):
+        """Retry reads only. A timeout on a write must be reconciled with GitHub first."""
+        for attempt in range(2 if retry_read else 1):
+            try:
+                # A child of git or gh can keep an inherited pipe open after the deadline on Windows.
+                with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+                    result = subprocess.run(cmd, stdout=out, stderr=err, timeout=timeout,
+                                            env={**os.environ, "GIT_TERMINAL_PROMPT": "0",
+                                                 "GH_PROMPT_DISABLED": "1", **(env or {})})
+                    out.seek(0)
+                    err.seek(0)
+                    result.stdout = out.read().decode("utf-8", "replace")
+                    result.stderr = err.read().decode("utf-8", "replace")
+            except subprocess.TimeoutExpired:
+                result = subprocess.CompletedProcess(cmd, 124, "", f"timed out after {timeout} seconds")
+            if result.returncode == 0 or not retry_read or attempt or (
+                    "ls-remote" in cmd and result.returncode == 2):
+                return result
+            time.sleep(2)
+
     def git(self, *args, cwd: Path | None = None, check: bool = False) -> subprocess.CompletedProcess:
-        r = subprocess.run(["git", "-C", str(cwd or self.repo), *args], capture_output=True, text=True,
-                           encoding="utf-8", errors="replace")
+        r = self.remote_call(["git", "-C", str(cwd or self.repo), *args],
+                             retry_read=args[0] in ("fetch", "ls-remote"), timeout=180)
         if check and r.returncode:
             raise Failure(f"git {' '.join(args[:2])} failed: {(r.stdout + r.stderr).strip()}")
         return r
 
-    def gh(self, *args) -> subprocess.CompletedProcess:
-        return subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    def gh(self, *args, timeout=None) -> subprocess.CompletedProcess:
+        return self.remote_call(["gh", *args], retry_read=args[:2] in (("pr", "list"), ("issue", "list")),
+                                timeout=timeout or (20 if args[:2] == ("pr", "view") else 90))
 
     # -- small steps
 
@@ -985,14 +1012,23 @@ class Run:
         self.say(f"Keeping a copy of this exe as {copy}, for repair suggestions after the next patch.")
         shutil.copy2(exe, copy)
 
-    def previous_image(self, prev: str | None, exe: Path) -> Path | None:
+    def previous_image(self, prev: str | None, fingerprints: set[tuple[int, int]]) -> Path | None:
         if not prev:
             return None
         if self.o.rehearse and prev == getattr(self, "fake_prev", None):
             return None  # the stand-in previous build is this exe: there is nothing to compare it with
-        for n in (f"{prev}.exe", f"{prev}.cddump", f"{prev.split('.')[-1]}.cddump"):
-            if (self.dumps / n).exists():
-                return self.dumps / n
+        originals = [self.dumps / f"{prev}.exe", self.dumps / f"{prev}.cddump",
+                     self.dumps / f"{prev.split('.')[-1]}.cddump"]
+        if (self.dumps / f"{prev}.prefer-dump").is_file():
+            originals = originals[1:] + originals[:1]
+        for candidate in originals:
+            if candidate.is_file():
+                try:
+                    if known_image(candidate, fingerprints):
+                        return candidate
+                except (ValueError, OSError, struct.error) as exc:
+                    self.say(f"Cannot read {candidate}: {exc}")
+                self.say(f"Skipping previous image {candidate} that does not match {prev}.")
         return None
 
     def update_packs(self, image: Path) -> None:
@@ -1033,13 +1069,12 @@ class Run:
         ps = (". $env:CDAL_TOOL; $w = Publish-PatchDayStatus -RepoDir $env:CDAL_REPO -Version $env:CDAL_VERSION "
               "-SteamBuild $env:CDAL_STEAM -State $env:CDAL_STATE -Detail $env:CDAL_DETAIL "
               "-Repairs $env:CDAL_REPAIRS; if ($w) { $w }")
-        r = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
-                           capture_output=True, text=True,
-                           env={**os.environ, "CDAL_TOOL": str(tool), "CDAL_REPO": str(self.repo),
+        r = self.remote_call(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                             env={"CDAL_TOOL": str(tool), "CDAL_REPO": str(self.repo),
                                 "CDAL_VERSION": self.build, "CDAL_STEAM": self.steam_build or "",
                                 "CDAL_STATE": state, "CDAL_DETAIL": detail[:500],
                                 "CDAL_REPAIRS": json.dumps(extra or {})})
-        why = r.stdout.strip()
+        why = r.stdout.strip() or (r.stderr.strip() or f"exit {r.returncode}" if r.returncode else "")
         if why:
             # Not say(), and not "[patch-day]": that is patch day's own line.
             print(f"[patch-status] Status page and Discord bot: {why}.", flush=True)
@@ -1098,8 +1133,11 @@ class Run:
         tests = {"Windows (maintainer's PC)", "Database and tooling"}
         deadline = time.monotonic() + self.o.check_timeout * 60
         while time.monotonic() < deadline:
-            time.sleep(30)
-            r = self.gh("pr", "view", url, "--json", "headRefOid,statusCheckRollup")
+            time.sleep(max(0, min(30, deadline - time.monotonic())))
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            r = self.gh("pr", "view", url, "--json", "headRefOid,statusCheckRollup", timeout=min(20, remaining))
             if r.returncode or not r.stdout.strip():
                 continue
             pr = json.loads(r.stdout)
@@ -1165,6 +1203,9 @@ class Run:
 
     def main(self) -> int:
         o = self.o
+        if o.resume and (o.check or o.no_pull_request or o.rehearse):
+            self.say("-Resume cannot be combined with -Check, -NoPullRequest or -Rehearse.")
+            return 2
         if o.rehearse:
             o.no_pull_request = True
         lock = Lock(self.state / "patch-day.lock")
@@ -1196,11 +1237,14 @@ class Run:
                 self.status.plan(self.status.running, "failed", msg[:300])
             self.status.step(f"Stopped: {msg}", "failed")
             print(f"[patch-day] Failed: {msg}", flush=True)
+            merged = self.result.get("wave1") == "merged"
+            if merged:
+                msg = f"Wave 1 merged. Repair delivery needs attention: {msg}"
             if self.result.get("published"):
-                self.publish_status("failed", msg)
+                self.publish_status("finished" if merged else "failed", msg)
             kept = self.archive_worktree()
             if full:
-                write_result(result_file, **{**self.result, "state": "failed",
+                write_result(result_file, **{**self.result, "state": "merged" if merged else "failed",
                                              "detail": msg + (f" The worktree is in {kept}." if kept else ""),
                                              "exit_code": 1})
             if not isinstance(e, Failure):
@@ -1224,14 +1268,17 @@ class Run:
         self.build = exe_version(exe)
         self.status.build = self.build or ""
         self.steam_build = steam_build_id(game_dir)
-        self.result = {"build": self.build, "steam_build": self.steam_build}
+        self.result = {"build": self.build, "steam_build": self.steam_build, "run_id": o.run_id}
         self.say(f"Installed: {exe}, version {self.build}, Steam build {self.steam_build}")
         if result_file:
             write_result(result_file, **self.result, state="running", detail="started")
-        self.make_worktree()
+        from . import patch_delivery as delivery
         slug = re.sub(r"\.git$", "", re.sub(r"^.*github\.com[:/]", "",
                                             self.git("remote", "get-url", "origin").stdout.strip()))
         build = self.build
+        if o.resume or (build and not o.check and not o.rehearse and not o.no_pull_request and delivery.ticket(self).exists()):
+            return delivery.deliver(self, slug)
+        self.make_worktree()
 
         # A rehearsal of a build the database has: its entry becomes a fake previous build (same values, a
         # fingerprint one second older), so the exe looks new. A build it hasn't got is rehearsed as the real
@@ -1271,8 +1318,10 @@ class Run:
         if not build:
             raise Failure("Cannot read the exe's file version; pass -Force after checking the exe.")
         branch = f"build/{build}"
-        if not o.rehearse and self.git("ls-remote", "--exit-code", "--heads", "origin", branch).returncode == 0:
-            raise Stop(f"Branch {branch} is already on GitHub: an update for this exe is in progress.")
+        if not o.rehearse and delivery.remote_head(self, branch):
+            self.result.update(pending=True, manual_review=True)
+            raise Stop(f"Branch {branch} exists without a local delivery record. Check its PR on the originating PC.",
+                       state="manual")
         # Freeze the base before resolve writes the proposed build. Lookup in the mutable db would
         # mistake our own disk result for an already released dump with an identical header.
         from . import sourcedb
@@ -1280,10 +1329,8 @@ class Run:
         fingerprints = {(b.pe_timestamp, b.size_of_image) for b in base.builds}
         before = max((b for b in base.builds if b.build != build), key=lambda b: b.pe_timestamp, default=None)
         prev = before.build if before else None
-        prev_image = self.previous_image(prev, exe)
+        prev_image = self.previous_image(prev, {(before.pe_timestamp, before.size_of_image)}) if before else None
         check_game = not o.dump and not o.no_verify and (not o.rehearse or o.verify or o.always_dump)
-        if prev_image and not known_image(prev_image, {(before.pe_timestamp, before.size_of_image)}):
-            raise Failure(f"Previous image {prev_image} does not match {prev}. Restore a clean copy.")
         self.result.update(base_commit=self.git("rev-parse", "HEAD", cwd=self.wt, check=True).stdout.strip(),
                            tool_commit=self.git("rev-parse", "HEAD", check=True).stdout.strip())
         self.preflight(prev_image, check_game)
@@ -1311,6 +1358,10 @@ class Run:
             rargs += ["--steam-build-id", self.steam_build]
         rargs += ["--exe", exe]
         self.dumps.mkdir(parents=True, exist_ok=True)
+
+        if o.auto_repair_ai and not o.no_pull_request:
+            prev_image = delivery.snapshot(self.dumps / "patch-inputs", prev_image)
+            exe = delivery.snapshot(self.dumps / "patch-inputs", exe)
 
         def resolve(image: Path, what: str) -> dict:
             if not had_build:
@@ -1390,6 +1441,8 @@ class Run:
                                     "memory." if source != "the exe on disk" else "In-game check: not run.")
         if s.get("previous_build") != prev:
             raise Failure("Previous build changed during resolve. Check the retained worktree.")
+        if o.auto_repair_ai and not o.no_pull_request and image != exe:
+            image = delivery.snapshot(self.dumps / "patch-inputs", image)
         self.result.update({"previous_build": prev, "resolved": s["resolved"]})
 
         # --- One process: audit, safe repairs, audit again, quarantine ---
@@ -1501,6 +1554,11 @@ class Run:
 
         # --- Commit on build/<build> ---
         self.save_exe_copy(exe)
+        preference = self.dumps / f"{build}.prefer-dump"
+        if image != exe:
+            preference.touch()
+        else:
+            preference.unlink(missing_ok=True)
         self.start_ghidra(prev)
         (self.dumps / report_name).write_text(full_text, encoding="utf-8")
         if meta.exists():
@@ -1521,65 +1579,17 @@ class Run:
         self.git("add", "-A", "--", "db", "docs", "include", "bsx/lua/ids.lua", cwd=wt, check=True)
         msg = (f"{title}\n\n{stored} values from {source} by cdal patch-day"
                + (f" (Steam build {self.steam_build})." if self.steam_build else "."))
-        self.git("commit", "--quiet", "-m", msg, cwd=wt, check=True)
-        self.status.plan("Commit and push build branch", "done" if o.no_pull_request else "running", branch)
+        self.status.plan("Commit and push build branch", "running", branch)
         if o.no_pull_request:
+            self.git("commit", "--quiet", "-m", msg, cwd=wt, check=True)
+            self.status.plan("Commit and push build branch", "done", branch)
             self.result.update({"state": "committed", "detail": f"Committed on the local branch {branch}. Push it "
                                                                 f"with: git push -u origin {branch}"})
             self.say(self.result["detail"])
             return 0
 
-        # --- Wave 1: push and open the build pull request ---
-        self.git("push", "--quiet", "-u", "origin", branch, cwd=wt, check=True)
-        self.status.plan("Commit and push build branch", "done", branch)
-        body = wave1_body(build, analysis, stored, prev_resolved, source, check_line, lua_note, blockers,
-                          o.auto_merge, issue, report_name, transitions)
-        body_file = wt / "pr-body.md"
-        body_file.write_text(body, encoding="utf-8")
-        if not shutil.which("gh"):
-            raise Failure(f"The branch {branch} is pushed, but the GitHub CLI (gh) isn't installed: open the pull "
-                          f"request on GitHub with the description in {body_file}.")
-        r = self.gh("pr", "create", "--repo", slug, "--base", "main", "--head", branch, "--title", title,
-                    "--body-file", str(body_file))
-        if r.returncode:
-            raise Failure(f"gh pr create failed ({r.stderr.strip()}); the branch is pushed, open the pull request "
-                          f"on GitHub with the description in {body_file}.")
-        url = r.stdout.strip().splitlines()[-1]
-        self.gh("pr", "edit", url, "--add-label", "game-update")
-        self.result.update({"pr_url": url, "state": "pr-open"})
-        self.status.plan("Pull request", "done", url)
-        self.say(f"Pull request: {url}")
-        merged = False
-        if o.auto_merge and not blockers:
-            head = self.git("rev-parse", "HEAD", cwd=wt).stdout.strip()
-            self.status.plan("Merge", "running", "waiting for CI")
-            if self.wait_checks(url, head):
-                if self.gh("pr", "merge", url, "--squash", "--match-head-commit", head).returncode == 0:
-                    merged = True
-                    self.status.plan("Merge", "done")
-                    self.result["state"] = "merged"
-                else:
-                    blockers = ["merging failed; merge it on GitHub"]
-            else:
-                blockers = ["CI failed or didn't finish"]
-        if not merged:
-            self.status.plan("Merge", "todo", "; ".join(blockers) if o.auto_merge else "the maintainer's")
-
-        # --- Wave 2: the repairs ---
-        repair_url = None
-        if queue:
-            repair_url = self.wave2(slug, build, branch, queue, queue_file, url, merged, prev, image, prev_image)
-        else:
-            self.status.plan("Repair queue (wave 2)", "skipped", "nothing quarantined or broken")
-        self.result["repair_pr_url"] = repair_url
-        detail = finished_detail(merged, o.auto_merge, blockers, url, stored, prev_resolved, queue, repair_url)
-        # Additive fields for the status page and the Discord bot; `state` keeps its three values.
-        extra = repairs_fields(self.result.get("quarantined") or 0, queue, repair_url)
-        self.result.update(extra)
-        self.result["detail"] = detail
-        self.say(detail)
-        self.publish_status("finished", detail, extra)
-        return 0
+        # Durable boundary. Retries after this point never resolve the game again.
+        return delivery.begin(self, slug, title, body, prev_resolved, blockers, queue, image, prev_image, msg)
 
     def resolve_dump(self, dump: Path, resolve) -> dict:
         """Resolves the dump. One that resolves under half the previous build's values was taken before the
@@ -1682,43 +1692,6 @@ class Run:
                                            else "dumped"))
         return out
 
-    def wave2(self, slug: str, build: str, branch: str, queue: list[dict], queue_file: Path, wave1_url: str,
-              merged: bool, prev: str | None, image: Path, prev_image: Path | None) -> str | None:
-        """repair/<build>: the queue saved, the branch pushed (one empty commit on the build's commit, or on main
-        once the build is merged), a draft pull request with the table, and the -AutoRepairAI hook."""
-        self.status.plan("Repair queue (wave 2)", "running", f"{len(queue)} IDs")
-        saved = self.dumps / f"repair-queue-{build}.json"
-        shutil.copy2(queue_file, saved)
-        rb = f"repair/{build}"
-        wt = self.wt
-        if merged:
-            self.git("fetch", "--quiet", "origin", "main", cwd=wt)
-            self.git("switch", "--quiet", "-C", rb, "origin/main", cwd=wt, check=True)
-            base = "main"
-        else:
-            self.git("switch", "--quiet", "-C", rb, cwd=wt, check=True)
-            base = branch
-        t = tier_counts(queue)
-        self.git("commit", "--quiet", "--allow-empty", "-m",
-                 f"Start repairs for {build}\n\n{len(queue)} IDs quarantined or missing: tier 0 {t[0]}, tier 1 {t[1]}, "
-                 f"tier 2 {t[2]}.", cwd=wt, check=True)
-        self.git("push", "--quiet", "-u", "origin", rb, cwd=wt, check=True)
-        body_file = wt / "repair-pr-body.md"
-        body_file.write_text(wave2_body(build, queue, wave1_url, saved.name), encoding="utf-8")
-        r = self.gh("pr", "create", "--repo", slug, "--draft", "--base", base, "--head", rb, "--title",
-                    wave2_title(build, queue), "--body-file", str(body_file))
-        url = r.stdout.strip().splitlines()[-1] if r.returncode == 0 and r.stdout.strip() else None
-        if url:
-            self.gh("pr", "edit", url, "--add-label", "game-update")
-            self.say(f"Repair pull request (draft): {url}")
-        else:
-            self.say(f"The branch {rb} is pushed, but gh pr create failed ({r.stderr.strip()}); the description is "
-                     f"in {body_file}.")
-        self.status.plan("Repair queue (wave 2)", "done" if url else "failed", url or rb)
-        if self.o.auto_repair_ai:
-            start_auto_repair_hook(self.state, saved, build, prev, rb, url, image, prev_image, self.repo, self.say)
-        return url
-
 
 def auto_repair_hook(state_dir: Path, repo: Path | None = None) -> Path | None:
     """The -AutoRepairAI hook, first found of: CDAL_AUTO_REPAIR_AI; auto-repair-ai.ps1 / .cmd / .py in
@@ -1775,7 +1748,8 @@ def start_auto_repair_hook(state_dir: Path, queue: Path, build: str, prev: str |
 def command(args) -> int:
     """`cdal patch-day`: see the module docstring."""
     o = Options(game_dir=args.game_dir, game_version=args.game_version, menu_delay=args.menu_delay,
-                keep_mods=args.keep_mods, no_pull_request=args.no_pull_request, force=args.force, check=args.check,
+                resume=args.resume, run_id=args.run_id, keep_mods=args.keep_mods, no_pull_request=args.no_pull_request,
+                force=args.force, check=args.check,
                 rehearse=args.rehearse, dump=args.dump, always_dump=args.always_dump, no_verify=args.no_verify,
                 verify=args.verify, ghidra=args.ghidra, no_ghidra=args.no_ghidra,
                 no_progress_window=args.no_progress_window,
@@ -1793,6 +1767,8 @@ def add_parser(sub) -> None:
                    "protector to settle (at least 120)")
     p.add_argument("--keep-mods", action="store_true", help="start the game with the ASI loader and ReShade in place")
     p.add_argument("--no-pull-request", action="store_true", help="stop after the commit on build/<build>")
+    p.add_argument("--resume", action="store_true", help="retry pending PR delivery for the installed build")
+    p.add_argument("--run-id", help="identifier used by patch watch to correlate its result")
     p.add_argument("--force", action="store_true", help="run even if the database already has this exe")
     p.add_argument("--check", action="store_true", help="only say whether the installed exe is new (exit 3 if so)")
     p.add_argument("--rehearse", action="store_true", help="the whole run on the installed exe, pushing nothing")
