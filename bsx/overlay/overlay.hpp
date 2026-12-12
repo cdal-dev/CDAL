@@ -9,6 +9,7 @@
 #include <Windows.h>
 #include <array>
 #include <atomic>
+#include <cfloat>
 #include <chrono>
 #include <mutex>
 #include <map>
@@ -159,8 +160,18 @@ struct App {
         return open.load(std::memory_order_relaxed) && !play_through.load(std::memory_order_relaxed);
     }
     std::atomic<bool> ui_hovered{false};
-    std::atomic<float> mouse_x{0.0f}, mouse_y{0.0f};
+    // ImGui's unavailable sentinel lets Lua use the OS cursor until the first sample.
+    std::atomic<float> mouse_x{-FLT_MAX}, mouse_y{-FLT_MAX};
     std::atomic<uint8_t> mouse_buttons{0};
+    void publish_pointer(float x, float y, const bool* down, bool hovered) noexcept {
+        const auto buttons = static_cast<uint8_t>((down[0] ? 1u : 0u) |
+                                                   (down[1] ? 2u : 0u) |
+                                                   (down[2] ? 4u : 0u));
+        ui_hovered.store(hovered, std::memory_order_relaxed);
+        mouse_x.store(x, std::memory_order_relaxed);
+        mouse_y.store(y, std::memory_order_relaxed);
+        mouse_buttons.store(buttons, std::memory_order_relaxed);
+    }
     std::atomic<bool> clear_input{false}, force_refresh{false};
     uint64_t toggle_registration = 0;
     Startup startup;

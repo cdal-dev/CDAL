@@ -173,4 +173,54 @@ void cosave_test(const fs::path& root) {
         CHECK(pcnt == 1);
         CHECK((pend[0].missing_caps_mask & BSX_LUA_CAP_COSAVE) != 0);
     }
+    // Both approval switches must update the first effective key in the
+    // original encoding, leaving duplicate keys and unrelated sections alone.
+    const auto core = cap_bsx_dir / "bsx.ini";
+    const auto read_core = [&] {
+        std::ifstream in(core, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    };
+    for (int encoding = 0; encoding != 3; ++encoding) {
+        const auto encode = [encoding](const std::string& body) {
+            if (encoding == 0) return body;
+            if (encoding == 1) return "\xEF\xBB\xBF" + body;
+            std::string bytes = "\xFF\xFE";
+            for (const char c : body) { bytes += c; bytes += '\0'; }
+            return bytes;
+        };
+        const auto config = [&](char flag) {
+            return encode(std::string("[bSx]\r\ncosave=") + flag + " ; keep\r\nCoSave=0\r\n[Other]\r\nCoSave=0\r\n"
+                "[ BSX ]\r\nUNCHECKEDbuild=" + flag + "#keep\r\nUncheckedBuild=0\r\n");
+        };
+        put(core, config('0'));
+        const auto plugins = cap_plug_dir.u8string();
+        Fake f;
+        f.api.plugin_dir_utf8 = plugins.c_str();
+        f.settings["Changes/uses_cosave"] = 1;
+        f.strings["Changes.SHA256/uses_cosave"] = cosave_sha;
+        {
+            Host host(f.api, cap_root);
+            CHECK(host.start());
+            f.frame(1);
+            auto* approvals = host.approval_v2_service();
+            uint8_t restart = 0;
+            char err[256]{};
+            CHECK(approvals->approve_and_enable_caps(approvals->context, "uses_cosave",
+                BSX_LUA_CAP_COSAVE | BSX_LUA_CAP_UNCHECKED_BUILD, &restart, err, sizeof err) == BSX_OK);
+            CHECK(restart == 1 && read_core() == config('1'));
+        }
+        Host after_restart(f.api, cap_root);
+        CHECK(after_restart.start());
+        f.frame(2);
+        auto* approval = after_restart.approval_v2_service();
+        CHECK(approval->list_pending(approval->context, nullptr, 0) == 0);
+        for (const auto& invalid : {std::string("\xFF\xFE["), std::string(65536, ';')}) {
+            put(core, invalid);
+            uint8_t restart = 0;
+            char err[256]{};
+            CHECK(approval->approve_and_enable_caps(approval->context, "uses_cosave",
+                BSX_LUA_CAP_COSAVE, &restart, err, sizeof err) == BSX_E_UNAVAILABLE);
+            CHECK(read_core() == invalid);
+        }
+    }
 }

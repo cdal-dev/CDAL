@@ -539,6 +539,27 @@ void ui_test(const fs::path& root) {
         CHECK(con && con->submit(con->context, ":reload hudmod", 14) == 1);
         fake.frame(2);
         CHECK(fake.logged("hud_ready:500"));
+
+        // Settings/1 cannot faithfully round-trip long fields. Omit those
+        // rows instead of turning prefixes into editable values or keys.
+        saved_in.close();
+        const std::string max_value(191, 'x');
+        const std::string max_key(63, 'K');
+        std::string extra;
+        for (unsigned i = 0; i < BSX_LUA_SETTINGS_MAX_ENTRIES; ++i)
+            extra += "Skip" + std::to_string(i) + "=" + max_value + "x\n";
+        extra += "Long=short\nLong=" + max_value + "x\n" +
+            max_key + "x=other\n" + max_key + "=" + max_value +
+            "\n[" + std::string(64, 'S') + "]\nHidden=yes\n";
+        const auto ini = dir / "hudmod/settings.ini";
+        put(ini, "\xEF\xBB\xBF[HUD]\nRefreshMs=250\n" + extra);
+        CHECK(setsvc->list_entries(setsvc->context, "hudmod", entries.data(), static_cast<uint32_t>(entries.size())) == 2);
+        CHECK(std::string(entries[0].section) == "HUD" && std::string(entries[0].key) == "RefreshMs");
+        CHECK(entries[1].key == max_key && entries[1].value == max_value);
+        CHECK(setsvc->set_entry(setsvc->context, "hudmod", "HUD", "RefreshMs", "500") == BSX_OK);
+        std::ifstream changed(ini, std::ios::binary);
+        const std::string after((std::istreambuf_iterator<char>(changed)), std::istreambuf_iterator<char>());
+        CHECK(after == "\xEF\xBB\xBF[HUD]\nRefreshMs=500\n" + extra);
     }
 
     // 6. Wave 13: bsx.json, sandboxed bsx.fs.*, multi-file require, UI/3 (color + tabs + 64 widgets + MCM color), Draw/2 font_scale.

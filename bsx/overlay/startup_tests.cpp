@@ -29,6 +29,7 @@ bool logged(const char* text) {
     return messages.find(text) != std::string::npos;
 }
 bsx_event_fn toggle = nullptr;
+bsx_overlay_state_service_v2* pointer_service = nullptr;
 bsx_hotkeys_service_v1 hotkeys{sizeof hotkeys, 1,
     [](bsx_plugin*, uint32_t key, uint32_t modifiers, bsx_event_fn fn, void*, const char*, uint64_t* token) {
         check_thread(); CHECK(key == 0x79 && modifiers == 0); toggle = fn; *token = 1; return BSX_OK;
@@ -71,6 +72,11 @@ int main(int argc, char** argv) {
         api.bsx_version = "test"; api.plugin_dir_utf8 = ".";
         api.log = [](bsx_plugin*, bsx_log_level, const char* text) { message(text); };
         api.set_status = [](bsx_plugin*, const char* text) { message(text); SetEvent(status_event); };
+        api.register_service = [](bsx_plugin*, const char* name, void* service) {
+            if (std::strcmp(name, BSX_OVERLAY_STATE_SERVICE_V2) == 0)
+                pointer_service = static_cast<bsx_overlay_state_service_v2*>(service);
+            return BSX_OK;
+        };
         api.get_service = [](const char* name) -> void* {
             check_thread(); return mode != "no_keys" && std::strcmp(name, BSX_HOTKEYS_SERVICE) == 0 ? &hotkeys : nullptr;
         };
@@ -143,7 +149,18 @@ int main(int argc, char** argv) {
         } else CHECK(app->startup.ready() && !app->off);
         if (app->startup.ready()) {
             CHECK(toggle); toggle(BSX_EVENT_KEY, nullptr, nullptr); CHECK(app->open);
+            CHECK(pointer_service && pointer_service->is_open(pointer_service->context));
+            float x = 0, y = 0;
+            uint8_t buttons = 0;
+            pointer_service->mouse_state(pointer_service->context, &x, &y, &buttons);
+            CHECK(x < -8192 && y < -8192 && buttons == 0);
+            const bool down[] = {true, false, true};
+            app->publish_pointer(31.5f, 92.0f, down, true);
+            pointer_service->mouse_state(pointer_service->context, &x, &y, &buttons);
+            CHECK(x == 31.5f && y == 92.0f && buttons == 5 && pointer_service->is_ui_hovered(pointer_service->context));
             toggle(BSX_EVENT_KEY, nullptr, nullptr); CHECK(!app->open);
+            pointer_service->mouse_state(pointer_service->context, &x, &y, &buttons);
+            CHECK(!buttons && !pointer_service->is_ui_hovered(pointer_service->context));
         }
         if (blocked || mode == "reshade") CHECK(renderer_calls == 0);
         if (mode == "success") {

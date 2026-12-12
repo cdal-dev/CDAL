@@ -8,7 +8,7 @@ configuration API leave it inert: one off log, no worker/watchdog, no
 subscriptions/hotkeys/WndProc, and no DXGI, FidelityFX or ID-76 hooks. This also
 gates ReShade registration. Restart after changing it.
 
-`BSX.Overlay.dll` is an optional, read-only status window and sandboxed Lua console.
+`BSX.Overlay.dll` is an optional status window, settings editor and sandboxed Lua console.
 It shows the running BSX version/API, CDAL version/database build, each discovered
 plugin's state/reason/`set_status` text, each Lua script's state/permission/reason,
 and a bounded tail of `BSX/bsx.log`. The optional frame-generation observer uses
@@ -70,6 +70,17 @@ existing FRAME event.
    default `Mods`) to choose which tab opens first; other
    values keep each flag off or default. Restart after changing these settings.
 5. The F10 overlay opens a `1080x680` sidebar workspace split across **Mods** (Master-Detail script selector with per-mod ON/OFF checkboxes, **All On** / **All Off** bulk pause/resume, localized display names when a script ships `"_mod_name"` in `locales/<CODE>.json`, truncated labels with full-name hover tooltips, metadata/approval/settings actions, collapsible MCM sections, and auto-switched **Panel** / **Info** / **Settings** sub-tabs), **Status** (sub-tabs for **Scripts**, **Plugins**, **Conflicts & Load Order**, and **Overlay** including the **Language** selector and the **Overlay Toggle Key** rebind button persisting `[Overlay] ToggleKey` losslessly to `BSX.Overlay.dll.ini` with rollback-safe hotkey registration), **Console** (`Lua console` with 32-entry Up/Down command history, `bsx.log('hi')`, `return 2 + 2` -> `4`, persistent state separate from installed scripts, and view-local **Clear**), **Log** (`bsx.log` filters **All** / **Warn/Error** / **Lua** with **Clear**), and **All View** (also selectable via `DefaultTab`), plus a compact `[CODE]` language shortcut button in the top tab bar that jumps directly to **Status -> Overlay**. Retained `bsx.ui.panel` windows registered by `lua_api: 4+` scripts render through `get_service("BSX.Lua.UI/5")` (falling back to `UI/4`/`UI/3`/`UI/2`/`UI/1`, up to 64 panels / 128 widgets per panel with per-panel `set_theme`, searchable categorized `listbox` up to 2048 entries, `set_next_width`, auto-unwound `push_color`/`pop_color`, live `input_text`, `same_line`, `progress`, `combo`, `hotkey`, `color`, tabs, `begin_child`/`end_child`, `begin_table`/`table_row`/`table_cell`/`end_table`, `tree`/`end_tree`, `drag_float`, `multiline`, `colored_text`, `tooltip`, and `section`/`end_section` across both DX12 and ReShade; overflow strings for `tooltip`, `text`, and `colored_text` up to 512 UTF-8 bytes and `combo`/`begin_table` item lists up to 2048 UTF-8 bytes are fetched via `copy_list_items`; right-labeled controls such as `combo`, `listbox` `Search`/`Category`, `slider`, `drag_float`, `input_text`, `multiline`, and `color` automatically fit within the available panel width so labels stay visible at the right border). The **Mods** view provides **Reload All** plus per-script **Reload**, **Pause** / **Resume**, **Filter mods**, and 1-click `[Approve Changes & Reload]` banners via `get_service("BSX.Lua.Approval/2")` / `BSX.Lua.Approval/1` (native scripts still require manual INI SHA-256 approval), while `BSX.Overlay.UI/1` ([ui.h](../include/bsx/ui.h)) renders native C/C++ plugin panels, `get_service("BSX.Lua.Toast/1")` draws click-through fading corner toasts, `get_service("BSX.Lua.Draw/4")` (falling back to `Draw/3`/`Draw/2`/`Draw/1`, up to 4096 foreground primitives including `triangle`, `image`, `measure_text`, `world_line`, `world_circle`, `world_sphere`, Windows/custom TrueType font slots (`sans`/`bold`/`impact`/`serif`/`mono`/`condensed`/`black`/`fantasy`/`cinematic`/`gothic`/`tactical`/`display`/`medieval`/`wide`/`clean`/`custom` via `BSX/fonts/custom.ttf`, falling back automatically to the active UI font when a stylized font lacks a glyph), and native `shadow`/`outline`/`heavy` styles, refreshed per Present) renders 2D/3D primitives even when the menu is closed, and `get_service("BSX.Lua.Textures/1")` decodes up to 512x512 RGBA8 images.
+
+### Editing a script in Mods
+
+Select a script by its display name. **Pause**, **Resume** and **Reload** follow its reported
+state even when its name contains a colon. In **INI Settings**, **Save & Reload** writes only
+the entries you changed. Longer keys or values that exceed the [settings service limits](../../docs/guides/INTEROP.md)
+stay in the file and can be edited directly in `settings.ini`.
+
+Restart the game after approving a change to `CoSave` in `BSX/bsx.ini`.
+In interactive mode, both DX12 and ReShade provide cursor position, buttons and hover
+state to scripts through `bsx.ui.mouse()`.
 
 ## Multi-language support, fonts and RTL
 

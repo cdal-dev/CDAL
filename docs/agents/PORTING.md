@@ -603,6 +603,8 @@ The enabled-path rules below apply only after that read. Restart to change it.
 
 The overlay keeps drawing when frame-generation providers are loaded. Optional shared ID-76/configure hooks and per-chain presents/FRAME observations select a warning when FG appears on; a successful incoming request is not proof of what a downstream hook forwards. No FFX descriptors are changed without a verified provider/composition contract. Preserve per-submission ImGui buffer fences and the window-to-FRAME input queue; WndProc must not wait on the renderer mutex. Use `[Overlay] Debug=1` and [frame generation and diagnostics](../../bsx/overlay/README.md#frame-generation-and-diagnostics) before claiming graphics/input compatibility. The software cursor does not authorize gameplay-context writes.
 
+When porting pointer controls, use `BSX.Overlay.State/2` for hover, position and buttons on DX12 and ReShade. See the [service guide](../guides/INTEROP.md).
+
 For an overlay on BSX, start with the optional
 [BSX Overlay](../../bsx/overlay/README.md). Keep plugin load free of DXGI/D3D calls
 and waits. Keep the [independent deadlines before and after the first FRAME](../../bsx/overlay/README.md#rendering-input-and-lifetime). Observe loaded DXGI

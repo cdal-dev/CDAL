@@ -455,11 +455,11 @@ extern "C" BSX_EXPORT int bsx_plugin_load(const bsx_interface* api) {
                 },
                 [](void* ctx) -> uint8_t {
                     auto* a = static_cast<App*>(ctx);
-                    return (a && !a->off && a->ui_hovered.load(std::memory_order_relaxed)) ? 1 : 0;
+                    return (a && !a->off && a->is_interactive() && a->ui_hovered.load(std::memory_order_relaxed)) ? 1 : 0;
                 },
                 [](void* ctx, float* out_x, float* out_y, uint8_t* out_buttons) {
                     auto* a = static_cast<App*>(ctx);
-                    if (!a || a->off) {
+                    if (!a || a->off || !a->is_interactive()) {
                         if (out_x) *out_x = 0.0f;
                         if (out_y) *out_y = 0.0f;
                         if (out_buttons) *out_buttons = 0;

@@ -94,6 +94,8 @@ snapshot, naming the nearest known key or expected type/range. `Delay` accepts
 defaults. Core BSX keys are case insensitive; plugin keys are case sensitive.
 INI files are UTF-8 (optional BOM), at most 64 KiB; core `bsx.ini` also retains
 BOM-marked UTF-16LE support. Use `;`/`#` comment lines.
+Language changes and overlay approvals for `CoSave` or `UncheckedBuild` preserve
+the encoding and update the first matching key in `bsx.ini` regardless of case.
 Malformed lines are warned. In `bsx.ini`, as with the Windows INI reader BSX used
 before, a value ends at the first `;` or `#` (so `Keys=0;off` means 0), and the
 first occurrence of a key wins, also across repeated `[BSX]` sections; a duplicate

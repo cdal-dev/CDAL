@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "host_internal.hpp"
+#include "../src/core_ini.hpp"
 #include "audio_module.hpp"
 #include "dev_bridge.hpp"
 #include <algorithm>
@@ -276,8 +277,6 @@ bool copy_event(uint32_t type, const void* data, Event& e) {
     return true;
 }
 }
-static bool read_ini_int_eq1(const std::filesystem::path& path, std::string_view target_section,
-                             std::string_view target_key) noexcept;
 
 static uint64_t query_thread_cpu_ns(void* raw_handle) noexcept {
 #ifdef _WIN32
@@ -1900,8 +1899,8 @@ void Runtime::load(Script& s) {
                 miss |= BSX_LUA_CAP_SNAPSHOT_PROVIDER;
             if ((req_mask & BSX_LUA_CAP_COSAVE) && api.plugin_dir_utf8 && api.plugin_dir_utf8[0]) {
                 const bool live_cosave = api.get_service && api.get_service(BSX_COSAVE_SERVICE) != nullptr;
-                const bool bsx_ini_cosave = read_ini_int_eq1(
-                    std::filesystem::u8path(api.plugin_dir_utf8).parent_path() / "bsx.ini", "BSX", "CoSave");
+                const bool bsx_ini_cosave = settings::read(
+                    std::filesystem::u8path(api.plugin_dir_utf8).parent_path() / "bsx.ini").get("BSX", "CoSave", 0) == 1;
                 const bool api_ini_cosave = api.config_int && api.config_int(api.self, "BSX", "CoSave", 0) == 1;
                 if (!live_cosave && !bsx_ini_cosave && !api_ini_cosave) {
                     miss |= BSX_LUA_CAP_COSAVE;
@@ -2140,8 +2139,9 @@ void Runtime::publish_status() {
     std::string details;
     std::vector<bsx_status_row_v1> rows;
     const auto append = [&](const Script& s) {
-        details += "[" + s.folder + "] " + s.manifest.name + ": " + s.display_state();
-        if (s.state == "on" && !s.changes_allowed && !s.native_allowed && s.changes_note.empty()) details += " (read-only)";
+        auto display = s.display_state();
+        if (s.state == "on" && !s.changes_allowed && !s.native_allowed && s.changes_note.empty()) display += " (read-only)";
+        details += "[" + s.folder + "] " + s.manifest.name + ": " + display;
         const auto diagnostics = "errors=" + std::to_string(s.error_count) +
             (s.last_error.empty() ? "" : "; last error: " + s.last_error);
         details += "; " + diagnostics + '\n';
@@ -2157,7 +2157,10 @@ void Runtime::publish_status() {
         copy(row.version, s.manifest.version);
         row.state = s.state == "on" ? BSX_PLUGIN_LOADED : BSX_PLUGIN_DISABLED;
         copy(row.reason, s.approval_lines.empty() ? s.display_state() : s.approval_lines);
-        copy(row.status, diagnostics + "; " + s.display_state());
+        // Keep the state (including [paused]) visible even with a long traceback.
+        const auto room = sizeof(row.status) - 1;
+        const auto prefix = s.state == "on" && room > display.size() + 2 ? room - display.size() - 2 : room;
+        copy(row.status, diagnostics.substr(0, prefix) + "; " + display);
         rows.push_back(row);
     };
     for (const auto& s : scripts) append(*s);
@@ -2532,60 +2535,6 @@ static std::string trim_ini_ws(std::string_view s) {
     while (!s.empty() && (s.back() == ' ' || s.back() == '\t' || s.back() == '\r')) s.remove_suffix(1);
     return std::string(s);
 }
-static bool ini_iequals(std::string_view a, std::string_view b) noexcept {
-    if (a.size() != b.size()) return false;
-    for (std::size_t i = 0; i < a.size(); ++i) {
-        if (std::tolower(static_cast<unsigned char>(a[i])) !=
-            std::tolower(static_cast<unsigned char>(b[i]))) {
-            return false;
-        }
-    }
-    return true;
-}
-static bool read_ini_int_eq1(const std::filesystem::path& path, std::string_view target_section,
-                             std::string_view target_key) noexcept {
-    try {
-        std::error_code ec;
-        if (!std::filesystem::is_regular_file(path, ec)) return false;
-        const auto sz = std::filesystem::file_size(path, ec);
-        if (ec || sz > 512u * 1024u) return false;
-        FILE* fp = nullptr;
-        if (_wfopen_s(&fp, path.c_str(), L"rb") != 0 || !fp) return false;
-        std::string bytes(static_cast<std::size_t>(sz), '\0');
-        const auto got = std::fread(bytes.data(), 1, bytes.size(), fp);
-        std::fclose(fp);
-        bytes.resize(got);
-        std::string_view view(bytes);
-        if (view.size() >= 3 && static_cast<unsigned char>(view[0]) == 0xEF &&
-            static_cast<unsigned char>(view[1]) == 0xBB && static_cast<unsigned char>(view[2]) == 0xBF) {
-            view.remove_prefix(3);
-        }
-        std::string cur_section;
-        while (!view.empty()) {
-            const auto nl = view.find('\n');
-            const auto line = trim_ini_ws(view.substr(0, nl));
-            view = (nl == view.npos) ? std::string_view{} : view.substr(nl + 1);
-            if (line.empty() || line.front() == ';' || line.front() == '#') continue;
-            if (line.front() == '[') {
-                if (line.back() == ']') cur_section = trim_ini_ws(std::string_view(line).substr(1, line.size() - 2));
-                continue;
-            }
-            const auto eq = line.find('=');
-            if (eq == line.npos) continue;
-            const auto k = trim_ini_ws(std::string_view(line).substr(0, eq));
-            if (!ini_iequals(cur_section, target_section) || !ini_iequals(k, target_key)) continue;
-            auto v = trim_ini_ws(std::string_view(line).substr(eq + 1));
-            for (const char ch : {';', '#'}) {
-                const auto cpos = v.find(ch);
-                if (cpos != std::string::npos) v = trim_ini_ws(std::string_view(v).substr(0, cpos));
-            }
-            char* endp = nullptr;
-            const long parsed = std::strtol(v.c_str(), &endp, 10);
-            return endp != v.c_str() && *endp == '\0' && parsed == 1;
-        }
-    } catch (...) {}
-    return false;
-}
 namespace {
 bool valid_script_folder_name(std::string_view folder) noexcept {
     return !folder.empty() && folder.find('/') == folder.npos &&
@@ -2593,6 +2542,8 @@ bool valid_script_folder_name(std::string_view folder) noexcept {
 }
 std::vector<std::tuple<std::string, std::string, std::string>> parse_ini_entries(std::string_view bytes) {
     std::vector<std::tuple<std::string, std::string, std::string>> rows;
+    std::map<std::pair<std::string, std::string>, std::size_t> indices;
+    if (bytes.substr(0, 3) == "\xEF\xBB\xBF") bytes.remove_prefix(3);
     std::string section;
     while (!bytes.empty()) {
         const auto nl = bytes.find('\n');
@@ -2607,14 +2558,18 @@ std::vector<std::tuple<std::string, std::string, std::string>> parse_ini_entries
         if (eq == line.npos) continue;
         const auto key = trim_ini_ws(line.substr(0, eq));
         const auto val = trim_ini_ws(line.substr(eq + 1));
-        if (key.empty()) continue;
-        bool replaced = false;
-        for (auto& [sec, k, v] : rows) {
-            if (sec == section && k == key) { v = val; replaced = true; break; }
-        }
-        if (!replaced && rows.size() < BSX_LUA_SETTINGS_MAX_ENTRIES)
-            rows.emplace_back(section, key, val);
+        if (!valid_ini_token(section, true, 63, false, true) ||
+            !valid_ini_token(key, false, 63, true, false)) continue;
+        const auto [it, added] = indices.emplace(std::make_pair(section, key), rows.size());
+        if (added) rows.emplace_back(section, key, val);
+        else std::get<2>(rows[it->second]) = val;
     }
+    // Match the last occurrence before checking the value. A long final value
+    // must not expose an older, short duplicate as an editable setting.
+    rows.erase(std::remove_if(rows.begin(), rows.end(), [](const auto& row) {
+        return !valid_ini_token(std::get<2>(row), true, 191, false, false);
+    }), rows.end());
+    if (rows.size() > BSX_LUA_SETTINGS_MAX_ENTRIES) rows.resize(BSX_LUA_SETTINGS_MAX_ENTRIES);
     return rows;
 }
 } // namespace
@@ -2632,6 +2587,8 @@ bool valid_ini_token(std::string_view s, bool allow_empty, std::size_t max_len, 
 
 std::string update_ini_entry(std::string_view bytes, std::string_view target_section,
                              std::string_view target_key, std::string_view target_value) {
+    const bool bom = bytes.substr(0, 3) == "\xEF\xBB\xBF";
+    if (bom) bytes.remove_prefix(3);
     const std::string nl = bytes.find("\r\n") != bytes.npos ? "\r\n" : "\n";
     struct Line { std::string raw; std::string trimmed; };
     std::vector<Line> lines;
@@ -2683,7 +2640,7 @@ std::string update_ini_entry(std::string_view bytes, std::string_view target_sec
         lines.push_back({sec_line, sec_line});
         lines.push_back({entry_line, entry_line});
     }
-    std::string out;
+    std::string out = bom ? "\xEF\xBB\xBF" : "";
     for (std::size_t i = 0; i < lines.size(); ++i) {
         out += lines[i].raw;
         out += nl;
@@ -2957,19 +2914,17 @@ void Runtime::init_approval_service() {
                         set_err("failed writing BSX.Lua.dll.ini approval entry");
                         return BSX_E_UNAVAILABLE;
                     }
-                    std::vector<std::tuple<std::string_view, std::string_view, std::string_view>> bsx_entries;
-                    if (enable_caps_mask & BSX_LUA_CAP_COSAVE) {
-                        bsx_entries.emplace_back("BSX", "CoSave", "1");
+                    std::vector<std::pair<std::string, std::string>> bsx_entries;
+                    if (enable_caps_mask & BSX_LUA_CAP_COSAVE) bsx_entries.emplace_back("CoSave", "1");
+                    if (enable_caps_mask & BSX_LUA_CAP_UNCHECKED_BUILD) bsx_entries.emplace_back("UncheckedBuild", "1");
+                    if (!bsx_entries.empty()) {
+                        std::lock_guard<std::mutex> ini_lock(r.ini_mutex);
+                        std::string err;
+                        if (!core_ini::save(plugin_dir.parent_path() / "bsx.ini", bsx_entries, err)) {
+                            set_err(err);
+                            return BSX_E_UNAVAILABLE;
+                        }
                         restart_needed = true;
-                    }
-                    if (enable_caps_mask & BSX_LUA_CAP_UNCHECKED_BUILD) {
-                        bsx_entries.emplace_back("BSX", "UncheckedBuild", "1");
-                        restart_needed = true;
-                    }
-                    if (!bsx_entries.empty() &&
-                        !update_ini_file_entries(r.ini_mutex, plugin_dir.parent_path() / "bsx.ini", bsx_entries)) {
-                        set_err("failed writing bsx.ini capability entry");
-                        return BSX_E_UNAVAILABLE;
                     }
                 } else {
                     if (enable_caps_mask & (BSX_LUA_CAP_COSAVE | BSX_LUA_CAP_UNCHECKED_BUILD)) {

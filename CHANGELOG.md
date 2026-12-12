@@ -42,6 +42,8 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 - Fixed Quick Freeze and saved waypoints crossing world changes, stale World Controller zoom after travel, bookmark filtering, failed saves and stale DPS. The camera test restores the previous settings and Load Profiler can clear history with CSV recording off.
 
 - Recorded `bsx_checked` on `1.0.0.3663` (`2.05.00`), `1.0.0.3732` (`2.05.01`), and `1.0.0.3840` (`2.06.00`) in `db/builds/*.json` and `bsx/STATUS.md`, so all 15 known game builds report BSX **Checked** in `mods.md`, `mods.json`, and the CDAL & BSX Hub.
+- BSX Overlay preserves the encoding and first matching keys in `bsx.ini` during capability approval. **Save & Reload** writes only edited settings and skips entries too large for the editor. ReShade reports mouse position, buttons and hover to Lua. Script names containing colons now keep the correct Pause, Resume or Reload action.
+
 - Fixed the BSX self-test checker for snapshot records and delayed save readiness. Actor capture stops at the trace limit. Native World HUD clears unavailable HP and keeps heal feedback visible.
 
 ## 0.9.1

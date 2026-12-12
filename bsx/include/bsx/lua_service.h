@@ -277,7 +277,8 @@ typedef struct bsx_lua_ui_service_v5 {
 /* get_service("BSX.Lua.Settings/1"). Thread-safe inspection and editing of
  * a loaded script's optional top-level settings.ini (not part of static hash).
  * list_entries returns up to capacity entries (total count may exceed cap;
- * clamp by BSX_LUA_SETTINGS_MAX_ENTRIES). set_entry updates or appends key=value
+ * clamp by BSX_LUA_SETTINGS_MAX_ENTRIES). Entries that cannot be edited
+ * losslessly in the fixed fields are omitted. set_entry updates or appends key=value
  * under [section] atomically while preserving comments and other keys. */
 #define BSX_LUA_SETTINGS_SERVICE "BSX.Lua.Settings/1"
 #define BSX_LUA_SETTINGS_VERSION 1u

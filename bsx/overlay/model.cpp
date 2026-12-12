@@ -776,8 +776,17 @@ std::vector<ScriptRow> parse_script_rows(std::string_view text) {
         if (rem.empty()) continue;
         ScriptRow row;
         row.folder = std::string(folder);
-        const size_t colon = rem.find(": ");
-        if (colon != std::string_view::npos && colon > 0 && rem.substr(0, colon) != "off") {
+        // Legacy console-only providers. Search backwards before diagnostics
+        // for an actual state, leaving ": " in the display name intact.
+        const auto summary = rem.substr(0, rem.find("; errors="));
+        size_t colon = summary.rfind(": ");
+        while (colon != summary.npos && colon > 0) {
+            const auto tail = summary.substr(colon + 2);
+            if (tail == "on" || tail.rfind("on (", 0) == 0 || tail.rfind("on [paused]", 0) == 0 ||
+                tail == "pending" || tail == "off" || tail.rfind("off: ", 0) == 0) break;
+            colon = summary.rfind(": ", colon - 1);
+        }
+        if (colon != std::string_view::npos && colon > 0) {
             row.name = std::string(rem.substr(0, colon));
             row.state = std::string(rem.substr(colon + 2));
         } else {
@@ -785,7 +794,7 @@ std::vector<ScriptRow> parse_script_rows(std::string_view text) {
             row.state = std::string(rem);
         }
         row.is_on = row.state == "on" || row.state.rfind("on ", 0) == 0 || row.state.rfind("on;", 0) == 0;
-        row.is_paused = row.state.find("[paused]") != std::string::npos;
+        row.is_paused = row.is_on && row.state.find(" [paused]") < row.state.find("; errors=");
         rows.push_back(std::move(row));
     }
     return rows;
@@ -1025,6 +1034,21 @@ Model snapshot(const bsx_interface& api, const Config& config, const std::string
                 bsx_status_row_v1 row{};
                 if (status->at(i, &row) != BSX_OK) continue;
                 m.plugins.push_back({row.name, row.version, row.state == BSX_PLUGIN_LOADED ? "on" : "off", row.reason, row.status});
+                // BSX.Status/1 appends BSX.Lua.Status/1 rows. Use its separate
+                // localized name and state even for names ending in ": on".
+                const std::string_view file(row.file);
+                constexpr std::string_view prefix = "scripts/";
+                if (file.rfind(prefix, 0) != 0) continue;
+                const std::string folder(file.substr(prefix.size()));
+                if (folder.empty() || folder == "<console>") continue;
+                const bool on = row.state == BSX_PLUGIN_LOADED;
+                std::string state = row.status[0] ? row.status : row.reason;
+                // The status service puts diagnostics first. Keep the script
+                // state first in the UI and ignore pause text in errors.
+                const auto sep = state.rfind(on ? "; on" : "; off:");
+                if (sep != state.npos) state = state.substr(sep + 2) + "; " + state.substr(0, sep);
+                const bool is_paused = on && state.find(" [paused]") < state.find("; errors=");
+                m.script_rows.push_back({folder, row.name[0] ? row.name : folder, state, on, is_paused});
             }
         } else m.plugins.push_back({tr(lang_idx, StrId::StatusPluginDetailsUnavail), "", "", tr(lang_idx, StrId::StatusPluginStatusNeedsLoader), ""});
         const auto* lua = console_service(api);
@@ -1032,7 +1056,7 @@ Model snapshot(const bsx_interface& api, const Config& config, const std::string
             // Bounded copies; the service may change between calls, so no size-query allocation.
             std::vector<char> buffer(128 * 1024);
             lua->scripts(lua->context, buffer.data(), buffer.size()); m.scripts = buffer.data();
-            m.script_rows = parse_script_rows(m.scripts);
+            if (m.script_rows.empty()) m.script_rows = parse_script_rows(m.scripts);
             lua->output(lua->context, buffer.data(), buffer.size()); m.output = buffer.data();
             m.console_available = true;
         } else m.scripts = tr(lang_idx, StrId::StatusLuaConsoleUnavail);

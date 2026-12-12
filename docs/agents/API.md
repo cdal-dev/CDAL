@@ -520,7 +520,7 @@ On native setter refusal, `game.hooks.add`, `handle:set` and `handle:enable` ret
   - `"BSX.Lua.Bus/1"` (`bsx_lua_bus_service_v1`): thread-safe JSON bridge (`emit_json`, `subscribe`, `poll`, `unsubscribe`) connecting C/C++ plugins or `.asi` mods (`bsx_get_service`) to `bsx.bus`.
   - `"BSX.Lua.Textures/1"` (`bsx_lua_textures_service_v1`): copies decoded up to 512x512 RGBA8 image textures registered via `bsx.draw.image(...)` for overlay rendering.
   - `"BSX.Lua.Toast/1"` (`bsx_lua_toast_service_v1`): thread-safe bounded corner toast notifications; `snapshot` prunes expired entries and copies up to `BSX_LUA_TOAST_MAX_ACTIVE` (8) active toasts.
-  - `"BSX.Lua.Settings/1"` (`bsx_lua_settings_service_v1`): thread-safe inspection and editing of a loaded script's optional `settings.ini` (`list_entries` up to 64 entries; `set_entry` updates or appends atomically while preserving comments).
+  - `"BSX.Lua.Settings/1"` (`bsx_lua_settings_service_v1`): thread-safe inspection and editing of a loaded script's optional `settings.ini` (`list_entries` skips fields too large for the [64-entry editor](../guides/INTEROP.md)). Call `set_entry` only for edited entries. It updates or appends atomically while preserving comments.
 - **DevBridge v1 (`\\.\pipe\BSX.Lua.DevBridge.v1`, `[Lua] DevMode=1`)**: JSON ops `ping`, `eval`, `status`, `reload`, `inspect`, `item_search`, `table_search`, `event_spy`, `tweaks_preview`, `tweaks_revert`, `hooks_override`, and `approve_script` all marshal onto the `FRAME` thread; CDAL Studio's MCP server exposes read-only `inspect_game` and `search_items`.
 
 ## Native equipment contracts (IDs 280-285)

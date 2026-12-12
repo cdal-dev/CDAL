@@ -461,6 +461,11 @@ void draw(reshade::api::effect_runtime* runtime) {
             };
             draw_script_primitives(*app, fg);
         }
+        // ReShade owns this ImGui context. Query the same frame and function
+        // table used for replay, after all interactive items have been drawn.
+        const bool hovered = menu_interactive && (table->IsWindowHovered(ImGuiHoveredFlags_AnyWindow) ||
+                                                   table->IsAnyItemHovered() || table->IsAnyItemActive());
+        app->publish_pointer(io.MousePos.x, io.MousePos.y, io.MouseDown, hovered);
     } catch (...) { app->disable("off: ReShade overlay callback exception"); }
 }
 void callback(reshade::api::effect_runtime* runtime) {

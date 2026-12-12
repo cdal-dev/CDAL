@@ -1553,13 +1553,7 @@ struct Renderer {
             const auto& io = ImGui::GetIO();
             const bool ui_hov = menu_interactive && (ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow) ||
                                                      ImGui::IsAnyItemHovered() || ImGui::IsAnyItemActive());
-            a.ui_hovered.store(ui_hov, std::memory_order_relaxed);
-            a.mouse_x.store(io.MousePos.x, std::memory_order_relaxed);
-            a.mouse_y.store(io.MousePos.y, std::memory_order_relaxed);
-            const uint8_t mb = static_cast<uint8_t>((io.MouseDown[0] ? 1u : 0u) |
-                                                    (io.MouseDown[1] ? 2u : 0u) |
-                                                    (io.MouseDown[2] ? 4u : 0u));
-            a.mouse_buttons.store(mb, std::memory_order_relaxed);
+            a.publish_pointer(io.MousePos.x, io.MousePos.y, io.MouseDown, ui_hov);
         }
         ImGui::Render(); draw_ready = menu_open || want_hud || want_toasts || want_draws;
     }

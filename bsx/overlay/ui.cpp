@@ -247,11 +247,16 @@ void handle_overlay_command(App& a, std::string_view cmd) {
         if (!a.settings_folder.empty() && a.pending_settings.empty()) {
             for (const auto& row : a.settings_rows) {
                 const auto it = a.settings_inputs.find(row.section + "\n" + row.key);
-                if (it != a.settings_inputs.end()) {
+                if (it != a.settings_inputs.end() && row.value != it->second.data()) {
                     a.pending_settings.push_back({a.settings_folder, row.section, row.key, it->second.data()});
                 }
             }
-            a.pending_settings_reload = true;
+            if (!a.pending_settings.empty()) {
+                a.pending_settings_reload = true;
+            } else if (a.pending_commands.size() < 32) {
+                a.pending_commands.push_back(":reload " + a.settings_folder);
+                a.settings_refresh_requested = true;
+            }
         }
         return;
     }

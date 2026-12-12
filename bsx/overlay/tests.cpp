@@ -194,6 +194,13 @@ int main(int argc, char** argv) {
             CHECK(rows[0].folder == "world_inspector" && rows[0].name == "World Inspector" && rows[0].is_on && !rows[0].is_paused);
             CHECK(rows[1].folder == "paused_mod" && rows[1].is_on && rows[1].is_paused);
             CHECK(rows[2].folder == "broken_mod" && !rows[2].is_on && !rows[2].is_paused);
+            const auto named = parse_script_rows(
+                "[camera] Camera: Studio: on (read-only: approval needed) [paused]; errors=0\n"
+                "[title] Title: on: off: missing ID; errors=1; last error: on [paused]\n"
+                "[off] off: on; errors=0; last error: on [paused]\n");
+            CHECK(named.size() == 3 && named[0].name == "Camera: Studio" && named[0].is_on && named[0].is_paused);
+            CHECK(named[1].name == "Title: on" && !named[1].is_on && !named[1].is_paused);
+            CHECK(named[2].name == "off" && named[2].is_on && !named[2].is_paused);
 
             struct V2Action { uint64_t panel, widget; uint32_t kind; int32_t ival; std::string txt; };
             static std::vector<V2Action> v2_seen;
@@ -1419,6 +1426,57 @@ int main(int argc, char** argv) {
             CHECK(sb.pending_commands[0] == ":pause long_mod");
             CHECK(sb.pending_commands[1] == ":resume paused_mod");
             CHECK(sb.pending_commands[2] == ":reload broken_mod");
+
+            static bsx_status_service_v1 lua_status{sizeof(lua_status), 1, []() -> uint32_t { return 4; },
+                [](uint32_t i, bsx_status_row_v1* row) -> bsx_result {
+                    if (i >= 4) return BSX_E_NOT_FOUND;
+                    *row = {};
+                    strcpy_s(row->file, i == 0 ? "scripts/cam" : i == 1 ? "scripts/pause" :
+                                        i == 2 ? "scripts/failed" : "scripts/<console>");
+                    strcpy_s(row->name, i == 0 ? "Camera: Studio" : i == 1 ? "Studio: off: pending" : "Camera: on");
+                    row->state = i == 2 ? BSX_PLUGIN_DISABLED : BSX_PLUGIN_LOADED;
+                    strcpy_s(row->status, i == 0 ? "errors=1; last error: [paused]; on" :
+                                          i == 1 ? "errors=0; on [paused] (read-only)" : "errors=1; off: invalid: on");
+                    return BSX_OK;
+                }};
+            auto sidebar_api = api;
+            sidebar_api.get_service = [](const char* name) -> void* {
+                if (std::strcmp(name, "BSX.Status/1") == 0) return &lua_status;
+                if (std::strcmp(name, "BSX.Lua.Console/1") == 0) return &console;
+                return nullptr;
+            };
+            sb.model = snapshot(sidebar_api, c, "test", "test");
+            CHECK(sb.model.script_rows.size() == 3);
+            CHECK(sb.model.script_rows[0].name == "Camera: Studio");
+            CHECK(sb.model.script_rows[1].name == "Studio: off: pending");
+            CHECK(sb.model.script_rows[1].state == "on [paused] (read-only); errors=0");
+            CHECK(sb.model.script_rows[2].name == "Camera: on");
+            sb.pending_commands.clear();
+            record_ui(sb);
+            replay_ui(sb, sb_widgets);
+            CHECK(sb.pending_commands.size() == 3 && sb.pending_commands[0] == ":pause cam");
+            CHECK(sb.pending_commands[1] == ":resume pause" && sb.pending_commands[2] == ":reload failed");
+
+            // A stale snapshot must never overwrite a setting that the user
+            // left alone. Saving without edits still requests a reload.
+            sb.pending_commands.clear();
+            toggle_chks = false;
+            sb.selected_mod_owner = sb.settings_folder = "cam";
+            sb.model.settings_available = true;
+            sb.settings_rows = {{"UI", "Title", "original"}, {"UI", "Flag", "0"}};
+            strcpy_s(sb.settings_inputs["UI\nTitle"].data(), 192, "original");
+            strcpy_s(sb.settings_inputs["UI\nFlag"].data(), 192, "1");
+            sb_widgets.button = [](const char* lbl) { return label_id(lbl) == "##settings_save"; };
+            record_ui(sb);
+            replay_ui(sb, sb_widgets);
+            CHECK(sb.pending_settings.size() == 1 && sb.pending_settings_reload);
+            CHECK(sb.pending_settings[0].key == "Flag" && sb.pending_settings[0].value == "1");
+            sb.pending_settings.clear();
+            sb.pending_settings_reload = false;
+            sb.settings_rows[1].value = "1";
+            record_ui(sb);
+            replay_ui(sb, sb_widgets);
+            CHECK(sb.pending_settings.empty() && sb.pending_commands.size() == 1 && sb.pending_commands[0] == ":reload cam");
         }
         {
             // Regression: unclosed sibling Section widgets inside a TabItem must unwind on
