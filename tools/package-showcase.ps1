@@ -35,7 +35,7 @@ $Showcase = @(
     @{ Id = "fishing_gathering_qol"; RelPath = "bsx\lua\cookbook\fishing_gathering_qol"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
     @{ Id = "auto_potion_lifesaver"; RelPath = "bsx\lua\cookbook\auto_potion_lifesaver"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
     @{ Id = "godmode_sandbox"; RelPath = "bsx\lua\cookbook\godmode_sandbox"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
-    @{ Id = "photo_studio_pose"; DisplayName = "Crimson Frame"; ZipSlug = "crimson-frame"; RelPath = "bsx\lua\cookbook\photo_studio_pose"; Version = "1.0.0"; Tier = "Changes + Overlay, optional ServerCommands"; Experimental = $false },
+    @{ Id = "crimson_frame"; DisplayName = "Crimson Frame"; ZipSlug = "crimson-frame"; RelPath = "bsx\lua\cookbook\crimson_frame"; Version = "1.0.0"; Tier = "Changes + Overlay, optional ServerCommands"; Experimental = $false },
     @{ Id = "spellcraft_enchants"; RelPath = "bsx\lua\cookbook\spellcraft_enchants"; Version = "4.0.0"; Tier = "Experimental Test (Changes + ServerCommands)"; Experimental = $true }
 )
 
@@ -61,7 +61,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 function Write-InstallGuide([string]$TargetPath, [hashtable]$Entry) {
     $warn = ""
-    if ($Entry.Id -eq "photo_studio_pose") {
+    if ($Entry.Id -eq "crimson_frame") {
         $warn = @"
 
 Enable the experimental BSX Overlay and approve Changes. You can pose
@@ -118,7 +118,7 @@ foreach ($entry in $Showcase) {
     $destMod = Join-Path $stage ("BSX\scripts\" + $entry.Id)
     try {
         New-Item -ItemType Directory -Force -Path $destMod | Out-Null
-        if ($entry.Id -eq "photo_studio_pose") {
+        if ($entry.Id -eq "crimson_frame") {
             # Only ship the static catalogs. Players store their own shots and presets in data.
             Copy-Item -Path (Join-Path $srcDir "*.lua") -Destination $destMod
             foreach ($name in @("locales", "script.json", "settings.ini", "README.md")) {

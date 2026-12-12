@@ -304,7 +304,7 @@
   "st.shot_ld": "Loaded camera shot #{slot}",
   "toast.shot_ld": "Loaded Shot #{slot}",
   "st.cfg_un": "config.save unavailable",
-  "st.ini_ok": "Saved [PhotoStudio] defaults to settings.ini",
+  "st.ini_ok": "Saved [CrimsonFrame] defaults to settings.ini",
   "toast.ini_ok": "Crimson Frame defaults saved",
   "st.ini_f": "INI save failed: {why}",
   "st.br_init": "Photo API: standalone | Pose Layer: closed | Pose: off",

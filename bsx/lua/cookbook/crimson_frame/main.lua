@@ -31,12 +31,12 @@ local function toast_msg(msg, level)
   end
 end
 
--- Camera & Environment persisted defaults ([PhotoStudio] only)
-local freecam_hotkey = config.string("PhotoStudio", "FreeCamHotkey", "f9")
-local freecam_speed = clamp(config.float("PhotoStudio", "FreeCamSpeed", 20.0), 1.0, 200.0)
-local fov_deg = clamp(config.float("PhotoStudio", "FovDeg", 65.0), 30.0, 140.0)
-local roll_deg = clamp(config.float("PhotoStudio", "RollDeg", 0.0), -180.0, 180.0)
-local world_speed = clamp(config.float("PhotoStudio", "WorldSpeed", 1.0), 0.0, 3.0)
+-- Camera & Environment persisted defaults ([CrimsonFrame] only)
+local freecam_hotkey = config.string("CrimsonFrame", "FreeCamHotkey", "f9")
+local freecam_speed = clamp(config.float("CrimsonFrame", "FreeCamSpeed", 20.0), 1.0, 200.0)
+local fov_deg = clamp(config.float("CrimsonFrame", "FovDeg", 65.0), 30.0, 140.0)
+local roll_deg = clamp(config.float("CrimsonFrame", "RollDeg", 0.0), -180.0, 180.0)
+local world_speed = clamp(config.float("CrimsonFrame", "WorldSpeed", 1.0), 0.0, 3.0)
 -- Freeze is transient, including when upgrading an INI saved while frozen.
 if world_speed < 0.005 then world_speed = 1.0 end
 local world_frozen = false
@@ -58,9 +58,9 @@ local function release_camera_and_speed()
   return not (release_fov or lua_world_speed_pushed), problem
 end
 local dof_mod, wind_mod
-local letterbox_enabled = config.bool("PhotoStudio", "LetterboxEnabled", false)
-local letterbox_aspect_idx = math.floor(clamp(config.int("PhotoStudio", "LetterboxAspect", 1), 1, 6))
-local letterbox_bar_pct = clamp(config.float("PhotoStudio", "LetterboxBarPct", 12.0), 0.0, 30.0)
+local letterbox_enabled = config.bool("CrimsonFrame", "LetterboxEnabled", false)
+local letterbox_aspect_idx = math.floor(clamp(config.int("CrimsonFrame", "LetterboxAspect", 1), 1, 6))
+local letterbox_bar_pct = clamp(config.float("CrimsonFrame", "LetterboxBarPct", 12.0), 0.0, 30.0)
 
 -- Live Photo Studio state (backed directly by native game.photo.* API)
 local sync_cat_idx, sync_pose_idx, sync_expr_idx, sync_look_idx = 0, 0, 0, 0
@@ -158,7 +158,7 @@ local function report_photo_error(tag, reason)
   local key = tostring(tag) .. ":" .. why
   if not photo_err_logged[key] then
     photo_err_logged[key] = true
-    bsx.log("photo_studio_pose [" .. tostring(tag) .. "] failed: " .. why)
+    bsx.log("crimson_frame [" .. tostring(tag) .. "] failed: " .. why)
   end
   set_status("[" .. tostring(tag) .. "] " .. why)
 end
@@ -439,7 +439,7 @@ local function apply_freecam(on, via_hotkey)
     local msg = T(freecam_active and "st.fc_on" or "st.fc_off")
     set_status(msg)
     if via_hotkey then toast_msg(msg, "info") end
-    bsx.log("photo_studio_pose: " .. msg)
+    bsx.log("crimson_frame: " .. msg)
   else
     freecam_active = false
     if W.freecam_cb then panel:set_value(W.freecam_cb, false) end
@@ -702,7 +702,7 @@ local function build_cam_tab(is_rebuild)
       FovDeg = fov_deg, RollDeg = roll_deg, WorldSpeed = world_frozen and 1.0 or world_speed, GizmoSensitivity = gizmo.sensitivity,
       LetterboxEnabled = letterbox_enabled, LetterboxAspect = letterbox_aspect_idx, LetterboxBarPct = letterbox_bar_pct,
     }
-    for k, v in pairs(cfg) do config.set("PhotoStudio", k, v) end
+    for k, v in pairs(cfg) do config.set("CrimsonFrame", k, v) end
     dof_mod.save_config(config)
     presets.save_config_keys(config)
     local ok, why = config.save()

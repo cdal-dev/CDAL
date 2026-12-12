@@ -143,16 +143,16 @@ if(CDAL_BUILD_TESTS)
     add_test(NAME bsx_lua_run_mock_zero_code_blood_physics_pack COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/zero_code_blood_physics_pack" --mock-world --fast --seconds 1)
     set_tests_properties(bsx_lua_run_mock_zero_code_blood_physics_pack PROPERTIES TIMEOUT 20
         PASS_REGULAR_EXPRESSION "zero_code_blood_physics_pack \\(Zero-Code Blood & Physics Pack\\): on")
-    add_test(NAME bsx_lua_run_mock_photo_studio_pose COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/cookbook/photo_studio_pose" --mock-world --fast --seconds 1)
+    add_test(NAME bsx_lua_run_mock_crimson_frame COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/cookbook/crimson_frame" --mock-world --fast --seconds 1)
     add_test(NAME bsx_lua_photo_studio_presets
         COMMAND "${lj_build}/src/luajit.exe" "${CMAKE_CURRENT_SOURCE_DIR}/tests/photo_studio_presets.lua"
-        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/cookbook/photo_studio_pose")
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/cookbook/crimson_frame")
     add_test(NAME bsx_lua_photo_studio_session
         COMMAND "${CMAKE_COMMAND}" "-DRUNNER=$<TARGET_FILE:bsx_lua_run>"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/photo_studio_session.cmake")
     set_tests_properties(bsx_lua_photo_studio_presets bsx_lua_photo_studio_session PROPERTIES TIMEOUT 20)
-    set_tests_properties(bsx_lua_run_mock_photo_studio_pose PROPERTIES TIMEOUT 20
-        PASS_REGULAR_EXPRESSION "photo_studio_pose \\(Crimson Frame\\): on")
+    set_tests_properties(bsx_lua_run_mock_crimson_frame PROPERTIES TIMEOUT 20
+        PASS_REGULAR_EXPRESSION "crimson_frame \\(Crimson Frame\\): on")
     add_executable(bsx_lua_tests tests/host_tests.cpp tests/policy_registers.asm)
     target_link_libraries(bsx_lua_tests PRIVATE bsx_lua_host bsx_luajit_static bsx_lua_policy_detours)
     target_compile_options(bsx_lua_tests PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${CDAL_WARNINGS}>" "$<$<COMPILE_LANGUAGE:CXX>:/bigobj>")

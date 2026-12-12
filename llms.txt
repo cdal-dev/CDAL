@@ -49,7 +49,7 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 
 ## BSX and BSX Lua
 
-- [Crimson Frame](bsx/lua/cookbook/photo_studio_pose/README.md) demonstrates approved Lua API 9 posing, camera bookmarks, preset sharing and reset across saves.
+- [Crimson Frame](bsx/lua/cookbook/crimson_frame/README.md) demonstrates approved Lua API 9 posing, camera bookmarks, preset sharing and reset across saves.
 - [Lua lifecycle](bsx/lua/README.md) covers paused timers, dependency reloads, pack validation and restoring gameplay hooks after a world change.
 
 - [bsx/README.md](bsx/README.md): BSX loader and events

@@ -1342,9 +1342,9 @@ void api4_flagship_examples(const fs::path& root) {
         on(host, 1);
         CHECK(fix.srv.damage_dealt > 1.0f && fix.srv.parry_window_scale > 1.0f);
     }
-    // Crimson Frame (photo_studio_pose): manifest, 4 panels, Free Cam, Roll, FOV, DOF presets, raycast teleport, bookmarks JSON, INI save.
+    // Crimson Frame (crimson_frame): manifest, 4 panels, Free Cam, Roll, FOV, DOF presets, raycast teleport, bookmarks JSON, INI save.
     {
-        const auto psp_dir = fs::u8path(BSX_LUA_EXAMPLES_DIR).parent_path() / "cookbook" / "photo_studio_pose";
+        const auto psp_dir = fs::u8path(BSX_LUA_EXAMPLES_DIR).parent_path() / "cookbook" / "crimson_frame";
         std::ifstream in(psp_dir / "script.json", std::ios::binary);
         CHECK(bool(in));
         const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
@@ -1355,10 +1355,10 @@ void api4_flagship_examples(const fs::path& root) {
         CHECK(std::find(m.ids.begin(), m.ids.end(), "ViewRenderer::sInstance") != m.ids.end());
     }
     {
-        const auto psp_src = fs::u8path(BSX_LUA_EXAMPLES_DIR).parent_path() / "cookbook" / "photo_studio_pose";
+        const auto psp_src = fs::u8path(BSX_LUA_EXAMPLES_DIR).parent_path() / "cookbook" / "crimson_frame";
         const auto dir = root / "photo-studio-pose";
         fs::create_directories(dir);
-        fs::copy(psp_src, dir / "photo_studio_pose", fs::copy_options::recursive);
+        fs::copy(psp_src, dir / "crimson_frame", fs::copy_options::recursive);
         // First launch, then two approved configurations without ServerCommands:
         // a build missing photo support, and a build with client-side posing.
         for (const int mode : {0, 1, 2}) {
@@ -1371,7 +1371,7 @@ void api4_flagship_examples(const fs::path& root) {
             Fake startup;
             ExampleHotkeys keys;
             keys.attach(startup);
-            if (mode != 0) approve(startup, dir, "photo_studio_pose");
+            if (mode != 0) approve(startup, dir, "crimson_frame");
             Host initial(startup.api, dir, startup_req, configured_limits(startup.api));
             CHECK(initial.start());
             startup.frame(1);
@@ -1404,7 +1404,7 @@ void api4_flagship_examples(const fs::path& root) {
         ExampleHotkeys hk;
         hk.attach(fake);
         fake.settings["ServerCommands"] = 1;
-        approve(fake, dir, "photo_studio_pose");
+        approve(fake, dir, "crimson_frame");
         auto photo_req = fix.requirements();
         photo_req.address = [](void*, std::string_view name) -> Address {
             static const uint32_t clock[8]{7, 9, 24, 17};
@@ -1471,7 +1471,7 @@ void api4_flagship_examples(const fs::path& root) {
         CHECK(fix.free_cam && fix.camera_roll_deg == 15.0f && fix.camera_fov == 82.0f &&
               fix.dof.override_active && fix.dof.enabled && fix.dof.focal_length == 85.0f &&
               fix.teleports.size() == 1 && fix.teleports[0].snap_ground);
-        CHECK(fs::exists(dir / "photo_studio_pose/data/bookmarks.json"));
+        CHECK(fs::exists(dir / "crimson_frame/data/bookmarks.json"));
 
         CHECK(svc5->submit_action(svc5->context, snap[0].panel_id, reset_view, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr, nullptr) == 1);
         fake.frame(4);
@@ -1489,7 +1489,7 @@ void api4_flagship_examples(const fs::path& root) {
         CHECK(svc5->submit_action(svc5->context, snap[2].panel_id, apply_env, BSX_LUA_UI_BUTTON, 0, 0, 0, nullptr, nullptr) == 1);
         fake.frame(6);
         CHECK(fix.times.size() == 1);
-        CHECK(HostTestAccess::set_paused(host, "photo_studio_pose", true));
+        CHECK(HostTestAccess::set_paused(host, "crimson_frame", true));
         bsx_save_load_event load{sizeof load, 5, 108, 0};
         fake.send(BSX_EVENT_SAVE_LOAD, &load);
         fake.frame(7);
@@ -1497,7 +1497,7 @@ void api4_flagship_examples(const fs::path& root) {
         fake.send(BSX_EVENT_WORLD_READY, &next_world);
         fake.frame(8);
         CHECK(fix.times.empty());
-        CHECK(HostTestAccess::set_paused(host, "photo_studio_pose", false));
+        CHECK(HostTestAccess::set_paused(host, "crimson_frame", false));
         fake.frame(9);
         CHECK(svc5->submit_action(svc5->context, snap[2].panel_id, reset_env, BSX_LUA_UI_BUTTON, 0, 0, 0, nullptr, nullptr) == 1);
         fake.frame(10);

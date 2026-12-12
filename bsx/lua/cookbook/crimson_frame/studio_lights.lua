@@ -91,7 +91,7 @@ local function log_photo_err(tag, why)
   if not S.err_logged[key] then
     S.err_logged[key] = true
     if S.bsx and S.bsx.log then
-      S.bsx.log("photo_studio_pose [" .. tostring(tag) .. "] failed: " .. msg)
+      S.bsx.log("crimson_frame [" .. tostring(tag) .. "] failed: " .. msg)
     end
   end
   toast(tostring(tag) .. ": " .. msg, "warn")

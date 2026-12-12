@@ -14,7 +14,7 @@ If you were asked to change CDAL itself instead, read [Working on CDAL itself](#
 
 BSX Lua runs Lua scripts as mods ([BSX integration guide](docs/guides/BSX_INTEGRATION.md), [its guide](bsx/lua/README.md), [your first Lua mod](bsx/lua/FIRST_MOD.md), [interop guide](docs/guides/INTEROP.md)), including Lua API 9, zero-code `data_only` `tweaks.json` packs, and Studio's Visual Flow Builder (`flow.json` -> `main.lua`). Standalone `.asi` mods and C/C++ BSX plugins can also query public BSX services through `bsx->get_service` or `BSX.asi`'s `bsx_get_service` export (`BSX.Locale/1`, `BSX.Lua.UI/5`, `BSX.Lua.Settings/1`, `BSX.World/1`, `BSX.Overlay.State/1`, `BSX.ExternalMenu.State/1`). `enroll --source <BSX script folder>` enrolls a script from its `script.json` ([ENROLLMENT.md](docs/reference/ENROLLMENT.md#enroll-a-bsx-lua-script)). For API 9, [Havok](bsx/lua/examples/havok_physics_ragdoll_blood/README.md) shows how to check each gameplay batch and keep Arena cleanup local to a script.
 
-For a complete Lua API 9 example with optional ServerCommands controls, follow [Crimson Frame](bsx/lua/cookbook/photo_studio_pose/README.md). Check approval before binding hotkeys and clear local pose and drag state when leaving a world.
+For a complete Lua API 9 example with optional ServerCommands controls, follow [Crimson Frame](bsx/lua/cookbook/crimson_frame/README.md). Check approval before binding hotkeys and clear local pose and drag state when leaving a world.
 
 Declare Lua dependencies in `requires` and check the result of each `game.hooks` edit. See [how reload and hook failures work](docs/guides/INTEROP.md).
 

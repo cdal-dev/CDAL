@@ -7,7 +7,7 @@ Pose Kliff, light the scene and frame a screenshot in the BSX overlay. The scrip
 ## Install
 
 1. Install CDAL, BSX, BSX Lua and BSX Overlay in the game's `bin64` folder. Use CDAL 0.9.1 with BSX 0.7.1 or later. The overlay is experimental and ships disabled.
-2. Extract the standalone ZIP into `bin64`. Check that you have `bin64/BSX/scripts/photo_studio_pose/script.json`. If installing from source, copy the whole `photo_studio_pose` folder into `bin64/BSX/scripts/` once.
+2. Extract the standalone ZIP into `bin64`. Check that you have `bin64/BSX/scripts/crimson_frame/script.json`. If installing from source, copy the whole `crimson_frame` folder into `bin64/BSX/scripts/` once.
 3. Run `bin64/BSX/Approve BSX scripts.cmd`. Approve **Changes** for Crimson Frame and enable the overlay. Keep `[Lua] SnapshotProvider=1`. If you want all the camera and world controls, also enable `[Lua] ServerCommands=1`. You can approve the script again in **F10 → Mods** after an update.
 4. Launch the game and load a save as Kliff. Press **F10** and select **Crimson Frame**. If the panel is missing, check `[Overlay] Enabled=1` in `BSX/plugins/BSX.Overlay.dll.ini` and review `BSX/bsx.log`.
 
@@ -47,4 +47,4 @@ The overlay supports all 15 BSX languages. The curated poses have translated nam
 
 ## Update or remove
 
-Back up `settings.ini`, `data/bookmarks.json`, `data/custom_poses.json` and `data/presets/` before updating. Keep the new `data/catalogs/` files. Approve the updated script. To uninstall, reset the studio, exit the game and remove only `BSX/scripts/photo_studio_pose/`.
+Back up `settings.ini`, `data/bookmarks.json`, `data/custom_poses.json` and `data/presets/` before updating. Keep the new `data/catalogs/` files. Approve the updated script. To uninstall, reset the studio, exit the game and remove only `BSX/scripts/crimson_frame/`.

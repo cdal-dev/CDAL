@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
--- Run with LuaJIT from cookbook/photo_studio_pose. The filesystem, clipboard
+-- Run with LuaJIT from cookbook/crimson_frame. The filesystem, clipboard
 -- and game are all in memory. Exercise the callbacks a player actually uses.
 local presets = require("studio_presets")
 local catalog = require("pose_catalog")

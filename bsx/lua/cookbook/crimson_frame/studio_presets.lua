@@ -191,27 +191,27 @@ end
 function M.load_config_keys(config)
   if not (config and config.bool and config.int and config.float and config.string) then return end
   local g = S.grid
-  g.enabled = config.bool("PhotoStudio", "GridEnabled", false)
-  g.fit_letterbox = config.bool("PhotoStudio", "GridFitLetterbox", true)
-  g.style_idx = math.floor(clamp(config.int("PhotoStudio", "GridStyle", 1), 1, #GRID_STYLES))
-  g.size = math.floor(clamp(config.int("PhotoStudio", "GridSize", 3), 2, 16) + 0.5)
-  g.square = config.bool("PhotoStudio", "GridSquare", false)
-  g.opacity = math.floor(clamp(config.int("PhotoStudio", "GridOpacity", 45), 5, 100) + 0.5)
-  g.thickness = round1(clamp(config.float("PhotoStudio", "GridThickness", 1.5), 1.0, 5.0))
-  g.color_hex = norm_rgb_hex(config.string("PhotoStudio", "GridColor", "#FFFFFF"))
+  g.enabled = config.bool("CrimsonFrame", "GridEnabled", false)
+  g.fit_letterbox = config.bool("CrimsonFrame", "GridFitLetterbox", true)
+  g.style_idx = math.floor(clamp(config.int("CrimsonFrame", "GridStyle", 1), 1, #GRID_STYLES))
+  g.size = math.floor(clamp(config.int("CrimsonFrame", "GridSize", 3), 2, 16) + 0.5)
+  g.square = config.bool("CrimsonFrame", "GridSquare", false)
+  g.opacity = math.floor(clamp(config.int("CrimsonFrame", "GridOpacity", 45), 5, 100) + 0.5)
+  g.thickness = round1(clamp(config.float("CrimsonFrame", "GridThickness", 1.5), 1.0, 5.0))
+  g.color_hex = norm_rgb_hex(config.string("CrimsonFrame", "GridColor", "#FFFFFF"))
 end
 
 function M.save_config_keys(config)
   if not (config and config.set) then return end
   local g = S.grid
-  config.set("PhotoStudio", "GridEnabled", g.enabled)
-  config.set("PhotoStudio", "GridFitLetterbox", g.fit_letterbox)
-  config.set("PhotoStudio", "GridStyle", g.style_idx)
-  config.set("PhotoStudio", "GridSize", g.size)
-  config.set("PhotoStudio", "GridSquare", g.square)
-  config.set("PhotoStudio", "GridOpacity", g.opacity)
-  config.set("PhotoStudio", "GridThickness", g.thickness)
-  config.set("PhotoStudio", "GridColor", g.color_hex)
+  config.set("CrimsonFrame", "GridEnabled", g.enabled)
+  config.set("CrimsonFrame", "GridFitLetterbox", g.fit_letterbox)
+  config.set("CrimsonFrame", "GridStyle", g.style_idx)
+  config.set("CrimsonFrame", "GridSize", g.size)
+  config.set("CrimsonFrame", "GridSquare", g.square)
+  config.set("CrimsonFrame", "GridOpacity", g.opacity)
+  config.set("CrimsonFrame", "GridThickness", g.thickness)
+  config.set("CrimsonFrame", "GridColor", g.color_hex)
 end
 
 function M.compute_frame_bounds(vw, vh, letterbox_rects, fit_lb)
@@ -358,7 +358,7 @@ end
 
 function M.is_valid_preset_table(tbl)
   if type(tbl) ~= "table" then return false end
-  if tbl.schema ~= nil and tbl.schema ~= "photo_studio_pose_preset" then return false end
+  if tbl.schema ~= nil and tbl.schema ~= "crimson_frame_preset" and tbl.schema ~= "photo_studio_pose_preset" then return false end
   -- Check the native byte limit before any other part of an import changes the scene.
   local pose = type(tbl.pose) == "table" and tbl.pose or tbl
   if pose.clip_path ~= nil and (type(pose.clip_path) ~= "string" or #pose.clip_path >= 240) then return false end
@@ -483,7 +483,7 @@ end
 
 function M.capture_scene(preset_name)
   local data = (S.ctx and S.ctx.capture_all) and S.ctx.capture_all() or {}
-  data.schema = "photo_studio_pose_preset"
+  data.schema = "crimson_frame_preset"
   data.v = 2
   data.name = M.sanitize_name(preset_name or S.name_text)
   data.grid = M.get_grid_state()
@@ -650,7 +650,7 @@ local function import_from_clipboard()
     return toast(tr("toast.pr_af", { why = tostring(aerr) }), "warn")
   end
   local to_save
-  if tbl.schema == "photo_studio_pose_preset" then
+  if tbl.schema == "crimson_frame_preset" or tbl.schema == "photo_studio_pose_preset" then
     tbl.name = safe
     tbl.v = tbl.v or 2
     to_save = tbl
@@ -840,11 +840,11 @@ function M.create_dof_env(deps)
   local game, catalog, config = deps.game, deps.catalog, deps.config
   local d = {
     override = false,
-    enabled = config.bool("PhotoStudio", "DofEnabled", false),
-    focus = clamp(config.float("PhotoStudio", "DofFocus", 5.0), 0.5, 250.0),
-    focal = clamp(config.float("PhotoStudio", "DofFocal", 35.0), 10.0, 200.0),
-    aperture = clamp(config.float("PhotoStudio", "DofAperture", 2.8), 1.0, 22.0),
-    bokeh = clamp(config.float("PhotoStudio", "DofBokeh", 4.0), 0.0, 16.0),
+    enabled = config.bool("CrimsonFrame", "DofEnabled", false),
+    focus = clamp(config.float("CrimsonFrame", "DofFocus", 5.0), 0.5, 250.0),
+    focal = clamp(config.float("CrimsonFrame", "DofFocal", 35.0), 10.0, 200.0),
+    aperture = clamp(config.float("CrimsonFrame", "DofAperture", 2.8), 1.0, 22.0),
+    bokeh = clamp(config.float("CrimsonFrame", "DofBokeh", 4.0), 0.0, 16.0),
     time_idx = 2, weather_idx = 1, env_applied = false,
   }
   local w = {}
@@ -1089,8 +1089,8 @@ function M.create_dof_env(deps)
       if e.applied == false then return reset_environment() end
     end,
     save_config = function(cfg)
-      cfg.set("PhotoStudio", "DofEnabled", d.enabled); cfg.set("PhotoStudio", "DofFocus", d.focus)
-      cfg.set("PhotoStudio", "DofFocal", d.focal); cfg.set("PhotoStudio", "DofAperture", d.aperture); cfg.set("PhotoStudio", "DofBokeh", d.bokeh)
+      cfg.set("CrimsonFrame", "DofEnabled", d.enabled); cfg.set("CrimsonFrame", "DofFocus", d.focus)
+      cfg.set("CrimsonFrame", "DofFocal", d.focal); cfg.set("CrimsonFrame", "DofAperture", d.aperture); cfg.set("CrimsonFrame", "DofBokeh", d.bokeh)
     end,
     on_world_leave = function()
       d.override = false; d.env_applied = false
@@ -1130,7 +1130,7 @@ function M.setup_wind_panel(wp, deps)
     local key = tostring(tag) .. ":" .. msg
     if not cloth_err_logged[key] then
       cloth_err_logged[key] = true
-      if deps.log then deps.log("photo_studio_pose [" .. tostring(tag) .. "] failed: " .. msg) end
+      if deps.log then deps.log("crimson_frame [" .. tostring(tag) .. "] failed: " .. msg) end
     end
     if w.status then wp:set_text(w.status, clamp_text("[" .. tostring(tag) .. "] " .. msg)) end
   end

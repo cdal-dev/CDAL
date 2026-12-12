@@ -6,7 +6,7 @@ local function make_scene(clip_idx, frame, expr, look, r, g, b)
   local joints = {}
   for i = 1, 19 do joints[i] = {0, 0, 0} end
   return {
-    schema = "photo_studio_pose_preset", v = 2,
+    schema = "crimson_frame_preset", v = 2,
     pose = {
       pack_id = "curated", cat_idx = p.cat_idx, pose_idx = p.pose_idx,
       clip_path = p.male_clip, pose_active = true, pose_paused = true,

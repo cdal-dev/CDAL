@@ -33,8 +33,8 @@ def test_bsx_c_abi_targets_do_not_include_cdal_hpp():
     )
 
 
-def test_photo_studio_pose_does_not_swallow_mutator_pcalls():
-    psp_dir = BSX_DIR / "lua" / "cookbook" / "photo_studio_pose"
+def test_crimson_frame_does_not_swallow_mutator_pcalls():
+    psp_dir = BSX_DIR / "lua" / "cookbook" / "crimson_frame"
     offenders: list[str] = []
     for path in sorted(psp_dir.glob("*.lua")):
         text = path.read_text(encoding="utf-8", errors="replace")
@@ -42,6 +42,6 @@ def test_photo_studio_pose_does_not_swallow_mutator_pcalls():
             line = text[: m.start()].count("\n") + 1
             offenders.append(f"{path.relative_to(REPO)}:{line}: {m.group(0).strip()}")
     assert not offenders, (
-        "photo_studio_pose mutator calls must inspect pcall (ok, res, why) instead of dropping errors:\n"
+        "crimson_frame mutator calls must inspect pcall (ok, res, why) instead of dropping errors:\n"
         + "\n".join(offenders)
     )

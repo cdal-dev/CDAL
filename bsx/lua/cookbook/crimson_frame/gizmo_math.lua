@@ -712,8 +712,8 @@ function M.create_controller(ctx)
       [2] = { active = false, pos = { 0, 0, 0 } }, [3] = { active = false, pos = { 0, 0, 0 } },
       [4] = { active = false, pos = { 0, 0, 0 } },
     },
-    hotkey = config.string("PhotoStudio", "GizmoHotkey", "f6"),
-    sensitivity = M.clamp(config.float("PhotoStudio", "GizmoSensitivity", 0.75), 0.10, 2.00),
+    hotkey = config.string("CrimsonFrame", "GizmoHotkey", "f6"),
+    sensitivity = M.clamp(config.float("CrimsonFrame", "GizmoSensitivity", 0.75), 0.10, 2.00),
   }
   for i = 1, 19 do G.bones[i] = { 0.0, 0.0, 0.0 } end
 

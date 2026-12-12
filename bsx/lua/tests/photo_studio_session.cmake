@@ -2,8 +2,8 @@
 # Run the shipped script and a small set of checks in the same sandbox.
 # Only the build-tree copy receives test code. The runner gives each run
 # an isolated data directory and no access to the game.
-set(source "${CMAKE_CURRENT_LIST_DIR}/../cookbook/photo_studio_pose")
-set(script "${CMAKE_CURRENT_BINARY_DIR}/test-data/photo-session/photo_studio_pose")
+set(source "${CMAKE_CURRENT_LIST_DIR}/../cookbook/crimson_frame")
+set(script "${CMAKE_CURRENT_BINARY_DIR}/test-data/photo-session/crimson_frame")
 file(MAKE_DIRECTORY "${script}")
 file(COPY "${source}/data/catalogs" DESTINATION "${script}/data")
 file(COPY "${source}/locales" "${source}/script.json" DESTINATION "${script}")

@@ -461,7 +461,7 @@ end)
     assert "i18n_load_in_callback" not in codes(rep_clean)
     assert "heavy_call_in_frame" not in codes(rep_clean)
 
-    for folder_name in ("photo_studio_pose", "fastload_qol", "dps_meter"):
+    for folder_name in ("crimson_frame", "fastload_qol", "dps_meter"):
         rep = check_repo(REPO / "bsx" / "lua" / "cookbook" / folder_name)
         assert rep["ok"], f"{folder_name}: {rep['issues']}"
         assert "i18n_load_in_callback" not in codes(rep), f"{folder_name}: {rep['issues']}"

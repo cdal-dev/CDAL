@@ -661,7 +661,7 @@ const FEATURED_EXAMPLES: &[(&str, &str)] = &[
     ("camera_gamepad_studio", "API 9 interactive TPS camera rig, FOV, turn speed, and right-stick gamepad curve/deadzone studio"),
     ("adaptive_hud_demo", "API 9 native HUD panel toggle, style class, float property, and letterbox controller"),
     ("havok_physics_ragdoll_blood", "API 9 4-tab Havok physics, destruction, active ragdolls, blood/gore, combat & profile manager"),
-    ("photo_studio_pose", "Crimson Frame: API 9 4-tab Photo Studio with 4,806 catalog entries, timeline scrub, 19-bone gizmo/IK, Studio Lights, wind/cloth, grid & presets"),
+    ("crimson_frame", "Crimson Frame: API 9 4-tab Photo Studio with 4,806 catalog entries, timeline scrub, 19-bone gizmo/IK, Studio Lights, wind/cloth, grid & presets"),
     ("zero_code_camera_pack", "Data-only tweaks.json v6 mod tuning TPS camera rig and right-stick gamepad feel with zero Lua"),
     ("zero_code_hud_pack", "Data-only tweaks.json v6 mod configuring letterbox and hidden native HUD panels"),
     ("zero_code_blood_physics_pack", "Data-only tweaks.json v6 mod for persistent blood decals, ground pools, ragdolls, and debris physics"),
@@ -2953,18 +2953,18 @@ Mock-world run only: simulated snapshot/server state. Verify in game too.\n";
     }
 
     #[test]
-    fn photo_studio_pose_gallery_clone_deploy_export_keeps_catalogs_and_locales() {
+    fn crimson_frame_gallery_clone_deploy_export_keeps_catalogs_and_locales() {
         let examples = list_gallery_examples(None);
         let psp = examples
             .iter()
-            .find(|e| e.id == "photo_studio_pose")
-            .expect("photo_studio_pose in gallery");
+            .find(|e| e.id == "crimson_frame")
+            .expect("crimson_frame in gallery");
         assert!(psp.summary.contains("4,806 catalog entries"));
 
         let root = temp_dir("psp-bundled-data");
         let work = root.join("work");
         fs::create_dir_all(&work).unwrap();
-        let created = clone_gallery_example(None, "photo_studio_pose", &work, "My Pose Studio", "AuthorY").unwrap();
+        let created = clone_gallery_example(None, "crimson_frame", &work, "My Pose Studio", "AuthorY").unwrap();
         let mod_dir = PathBuf::from(&created.folder);
         assert!(mod_dir.join("locales/ENG.json").is_file());
         assert!(mod_dir.join("data/catalogs/manifest.tsv").is_file());

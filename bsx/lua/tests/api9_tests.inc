@@ -3834,12 +3834,12 @@ void api9_tests(const fs::path& root) {
         }
     }
 
-    // 12D. photo_studio_pose must gate heavy frame work on world_ready and survive slow host calls under TimeBudgetMs=20.
+    // 12D. crimson_frame must gate heavy frame work on world_ready and survive slow host calls under TimeBudgetMs=20.
     {
         const auto psp_wd_dir = root / "v9_psp_watchdog";
         fs::create_directories(psp_wd_dir);
-        fs::copy(fs::u8path(BSX_LUA_EXAMPLES_DIR).parent_path() / "cookbook" / "photo_studio_pose",
-                 psp_wd_dir / "photo_studio_pose", fs::copy_options::recursive);
+        fs::copy(fs::u8path(BSX_LUA_EXAMPLES_DIR).parent_path() / "cookbook" / "crimson_frame",
+                 psp_wd_dir / "crimson_frame", fs::copy_options::recursive);
 
         struct PspCounters {
             int state_reads = 0;
@@ -3852,7 +3852,7 @@ void api9_tests(const fs::path& root) {
         psp_fake.settings["TimeBudgetMs"] = 20;
         psp_fake.settings["SnapshotProvider"] = 1;
         psp_fake.settings["ServerCommands"] = 1;
-        approve(psp_fake, psp_wd_dir, "photo_studio_pose");
+        approve(psp_fake, psp_wd_dir, "crimson_frame");
 
         Requirements psp_req{};
         psp_req.user = &psp_cnt;
