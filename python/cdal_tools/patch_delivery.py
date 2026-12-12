@@ -9,7 +9,7 @@ import shutil
 import time
 from pathlib import Path
 
-from . import patch_day as pd
+from . import patch_day as pd, patch_preview
 
 
 def ticket(run) -> Path:
@@ -54,6 +54,7 @@ def begin(run, slug, title, body, previous_resolved, blockers, queue, image, pre
     data = {"schema": 1, "repo": slug, "build": run.build, "head": head, "title": title, "body": body,
             "result": dict(run.result), "previous_resolved": previous_resolved, "blockers": blockers,
             "queue": queue, "auto_merge": run.o.auto_merge, "auto_repair_ai": run.o.auto_repair_ai,
+            "research_during_ci": run.o.research_during_ci,
             "image": str(image), "prev_image": str(prev_image)}
     if message:
         # Record the proposed tree before committing. A crash after git commit is recoverable
@@ -106,7 +107,18 @@ def deliver(run, slug, data=None):
         data["result"] = dict(state)
         pd._write_json(path, data)
 
+    def cancel_research():
+        token = data.pop("preview_dir", None)
+        if token:
+            state["preview"] = "discarded"
+            try:
+                patch_preview.cancel_preview(token)
+            except OSError as exc:
+                run.say(f"Cannot signal the worker ({exc}). Its proposals will not be used.")
+            data["auto_repair_ai"] = False
+
     def manual(why):
+        cancel_research()
         state.update(detail=why, manual_review=True, pending=True)
         data["auto_merge"] = False
         data["auto_repair_ai"] = False
@@ -163,6 +175,9 @@ def deliver(run, slug, data=None):
             run.say(f"Pull request: {url}")
         return url, pr["state"] == "MERGED"
 
+    if state.get("preview") == "starting":
+        state["preview"] = "manual"
+        manual("CI research launch was interrupted. Check the worker log before retrying.")
     save()
     url, merged = ensure_pr(branch, "main", data["title"], data["body"], data["head"], "pr_url")
     state["wave1"] = "merged" if merged else "pr-open"
@@ -175,8 +190,26 @@ def deliver(run, slug, data=None):
     if not merged and auto and not blockers and not data.get("ci_checked"):
         run.status.plan("Merge", "running", "waiting for CI")
         state["ci_started_at"] = pd.datetime.now().astimezone().isoformat(timespec="seconds")
+        if (queue and data.get("research_during_ci") and run.o.research_during_ci
+                and data["auto_repair_ai"] and run.o.auto_repair_ai and not state.get("preview")):
+            state["preview"] = "starting"
+            save()
+            restore_queue()
+            if any(not p.is_file() or digest(p) != p.stem for p in (image, prev_image)):
+                manual("A saved image changed before CI research. Review it manually.")
+            data["preview_dir"] = patch_preview.start_preview(run, data["head"], branch, saved, prev,
+                                                              image, prev_image)
+            state["preview"] = "started" if data["preview_dir"] else "skipped"
+            save()
         start = time.monotonic()
-        passed = run.wait_checks(url, data["head"])
+        try:
+            passed = run.wait_checks(url, data["head"])
+        except Exception:
+            cancel_research()
+            save()
+            raise
+        if not passed:
+            cancel_research()
         state["ci_seconds"] = round(time.monotonic() - start, 2)
         state["ci_finished_at"] = pd.datetime.now().astimezone().isoformat(timespec="seconds")
         data["ci_checked"] = True
@@ -189,6 +222,8 @@ def deliver(run, slug, data=None):
         if passed and not merged:
             r = run.gh("pr", "merge", url, "--squash", "--match-head-commit", data["head"])
             if r.returncode:
+                cancel_research()
+                save()
                 raise pd.Failure(f"Merge unconfirmed for {url}. Retry with -Resume.")
             merged = recheck()
         if merged:
@@ -203,6 +238,9 @@ def deliver(run, slug, data=None):
         save()
         run.say(state["detail"])
         return 0
+    if data.get("preview_dir") and not (merged and run.o.research_during_ci and run.o.auto_repair_ai):
+        cancel_research()
+        save()
     if queue:
         state["wave2"] = "pending"
         save()
@@ -246,7 +284,7 @@ def deliver(run, slug, data=None):
             state["repair_hook"] = "starting"
             save()  # never start a second paid job after an interrupted launch
             launched = pd.start_auto_repair_hook(run.state, saved, build, prev, repair, repair_url, image, prev_image,
-                                                 run.repo, run.say)
+                                                 run.repo, run.say, preview_dir=data.get("preview_dir"))
             state["repair_hook"] = "started" if launched else "manual"
             save()
             if not launched:
@@ -263,6 +301,8 @@ def deliver(run, slug, data=None):
                                 queue, repair_url)
     if state["wave2"] == "merged":
         detail += " Wave 2 merged."
+    if state.get("preview") == "discarded":
+        detail += " CI research discarded. Check the worker log before restarting manually."
     if state.get("repair_hook") == "manual":
         detail += " Check the repair worker log before starting it manually."
     extra = pd.repairs_fields(state.get("quarantined") or 0, queue, repair_url)

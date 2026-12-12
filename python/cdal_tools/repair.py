@@ -5,7 +5,7 @@ their functions and matched them again. `analyze` does it once (match.Shared) an
 
 1. resolve every ID on the new build (the values and which signatures matched);
 2. audit them against the previous build (PR 1's checks included: shifted vtable slots, dropped signatures);
-3. suggest a repair for each broken ID and each one the audit flags;
+3. suggest repairs for broken or flagged IDs (optionally just tier 0, deferring the others to the queue);
 4. with `apply_safe`, add the suggestions that are safe (`safe()`) as each ID's first signature, resolve those
    IDs again, check that no two IDs share an address, and audit everything again: every auto-repaired ID that
    the second audit has anything against (a finding, a doubt of any confidence, a layout drift, a collision,
@@ -509,6 +509,8 @@ class Analysis:
     resolved: int = 0
     broken: list[int] = field(default_factory=list)          # had a value on the previous build, none now
     flagged: dict[int, list[str]] = field(default_factory=dict)  # the first audit's reasons
+    deferred: list[int] = field(default_factory=list)  # tier 1/2 suggestions left to Wave 2
+    audit_reused: bool = False
     suggestions: list = field(default_factory=list)          # suggest.Suggestion
     applied: list[Edit] = field(default_factory=list)        # kept after the second audit
     reverted: dict[int, str] = field(default_factory=dict)   # auto-repaired, then taken back: why
@@ -523,6 +525,7 @@ class Analysis:
     carried: dict[int, str] = field(default_factory=dict)    # unavailable on the previous build, still no value
     adapters: dict[int, dict] = field(default_factory=dict)  # carried-forward contract adapters
     dropped_adapters: dict[int, str] = field(default_factory=dict)
+    timings: list[dict] = field(default_factory=list, compare=False)
 
     def to_json(self) -> dict:
         def sug(s):
@@ -534,6 +537,8 @@ class Analysis:
             return d
         return {"build": self.build, "previous_build": self.previous, "resolved": self.resolved,
                 "broken": self.broken, "flagged": {str(k): v for k, v in sorted(self.flagged.items())},
+                "deferred_suggestions": self.deferred, "audit_reused": self.audit_reused,
+                "timings": self.timings,
                 "suggestions": [sug(s) for s in self.suggestions],
                 "applied": [{"id": e.id, "name": e.name, "value": f"0x{e.value:X}", "why": e.why,
                              "signature": e.signature, "slot_fixes": e.slot_fixes,
@@ -603,12 +608,12 @@ def unindex_images(*imgs) -> None:
 def analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, previous: str | None = None,
             apply_safe: bool = False, quarantine: bool = False, allow_hooked: bool = True, log=print,
             shared=None, match_meta: dict | None = None, prev_match_meta: dict | None = None,
-            write_bsx_checks: bool = False) -> Analysis:
+            write_bsx_checks: bool = False, defer_suggestions: bool = False) -> Analysis:
     """See `_analyze`. The indexes it builds before the repair suggestions stay until the end of the run and are
     always dropped here."""
     try:
         return _analyze(db_root, new_img, old_img, build, previous, apply_safe, quarantine, allow_hooked, log,
-                        shared, match_meta, prev_match_meta, write_bsx_checks)
+                        shared, match_meta, prev_match_meta, write_bsx_checks, defer_suggestions)
     finally:
         unindex_images(new_img, old_img)
 
@@ -616,7 +621,7 @@ def analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pre
 def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, previous: str | None = None,
              apply_safe: bool = False, quarantine: bool = False, allow_hooked: bool = True, log=print,
              shared=None, match_meta: dict | None = None, prev_match_meta: dict | None = None,
-             write_bsx_checks: bool = False) -> Analysis:
+             write_bsx_checks: bool = False, defer_suggestions: bool = False) -> Analysis:
     """The whole run (the module's docstring). With `match_meta` (`cdal resolve --match-meta`'s output for this
     image) and a build file for `build`, the build file's values and that file are used instead of resolving
     every ID again; patch day has just resolved them. `prev_match_meta`, the same for the previous build's image,
@@ -670,9 +675,32 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
                         and sid not in unavailable and sid not in prev_adapters)
     log(f"{len(values)} resolved, {len(out.broken)} that {prev.build} had are broken")
 
+    # The images are immutable bytes in this process. Keep a snapshot of the other audit inputs
+    # (including the tier membership used by corroborate), so only unchanged evidence is reusable.
+    def evidence():
+        return (values.copy(), copy.deepcopy(meta), copy.deepcopy(prev_match_meta), tier0_names(db),
+                *[(img.data, img.timestamp, img.size_of_image, copy.deepcopy(img.sections))
+                  for img in (new_img, old_img)])
+
+    def have_recipes(report):
+        # Older reports omit digests, and a partial previous scan can still yield empty loss lists.
+        # Neither is enough to reuse an audit, even when the new-image coverage check passed.
+        entries = report.get("ids", report)
+        return all(entries.get(str(s.id), {}).get("recipes") == audit.signature_digest(s)
+                   for s in db.symbols if s.signatures and not s.retired)
+
+    before = evidence() if apply_safe and prev_match_meta is not None else None
+    def record(phase: str, started: float | None, status: str = "ran") -> None:
+        timing = {"phase": phase, "status": status,
+                  "seconds": round(time.monotonic() - started, 6) if started is not None else 0.0}
+        out.timings.append(timing)
+        log("timing " + json.dumps(timing))
+
     log("audit 1: the values against the previous build")
+    started = time.monotonic()
     res1 = audit.audit(db, values, new_img, prev, old_img, log=phases, second_opinion=True, build=build,
                        match_meta=meta, signature_checks=True, shared=shared, prev_match_meta=prev_match_meta)
+    record("first_audit", started)
     out.first_audit = res1
     if res1.incomplete and (apply_safe or quarantine):
         raise SystemExit("error: incomplete audit before repairs, nothing written: " + "; ".join(res1.incomplete))
@@ -701,11 +729,24 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
         more = f" (+{len(enrolled_targets) - 10} more)" if len(enrolled_targets) > 10 else ""
         log(f"enrolled-mod IDs broken or flagged ({len(enrolled_targets)}, prioritized first): {shown}{more}")
     trusted = {k: v for k, v in values.items() if k not in suspect}
-    if len(targets) >= INDEX_MIN:
+    if defer_suggestions:
+        top = tier0_names(db)
+        out.deferred = [sid for sid in targets if by_id[sid].name not in top]
+        targets = [sid for sid in targets if by_id[sid].name in top]
+        log(f"deferring {len(out.deferred)} lower-tier suggestions to wave 2, keeping {len(targets)} tier 0 targets")
+    # Preserve the cross-tier collision veto even when a lower-tier signature is deferred.
+    # No checks against other proposals are needed when there is no address to auto-apply.
+    collisions = ()
+    if apply_safe and out.deferred and any(by_id[i].kind != "offset" for i in targets):
+        collisions = tuple(i for i in out.deferred if by_id[i].kind != "offset")
+    started = time.monotonic() if targets else None
+    if len(targets) + len(collisions) >= INDEX_MIN:
         # On 1.0.0.3840 (1,428 targets) the unindexed writing and checking of signatures took most of an hour.
         index_images(new_img, old_img, log=log)
     out.suggestions = suggest.suggest(db, prev, old_img, new_img, build, targets, new_values=trusted,
-                                      progress=lambda s: log("  " + s), shared=shared)
+                                      progress=lambda s: log("  " + s), shared=shared,
+                                      collision_ids=collisions) if targets else []
+    record("suggestions", started, "ran" if targets else "skipped")
     log(f"{sum(1 for s in out.suggestions if s.pattern)}/{len(targets)} with a suggested signature, "
         f"{sum(1 for s in out.suggestions if safe(s))} safe")
 
@@ -729,10 +770,22 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
         for sid in reverted:
             final.pop(sid, None)
         collapsed2 = collapsed_ids(db2, final, prev)
-        log("audit 2: everything again, with the repairs")
-        res2 = audit.audit(db2, final, new_img, prev, old_img, log=phases, second_opinion=True, build=build,
-                           match_meta=meta, signature_checks=True, shared=shared, prev_match_meta=prev_match_meta)
-        out.second_audit = res2
+        coverage = res1.signature_coverage or {}
+        if (not edits and before is not None and res1.compared and res1.matched and res1.layout_checked
+                and res1.checked == len(final) and coverage.get("lost_backup") is not None
+                and coverage.get("lost_proof") is not None and db2 == db and before == evidence()
+                and have_recipes(meta) and have_recipes(prev_match_meta)):
+            log("audit 2 skipped: no edits and all evidence unchanged, using the complete first audit")
+            res2 = res1
+            out.audit_reused = True
+            record("second_audit", None, "reused")
+        else:
+            log("audit 2: everything again, with the repairs")
+            started = time.monotonic()
+            res2 = audit.audit(db2, final, new_img, prev, old_img, log=phases, second_opinion=True, build=build,
+                               match_meta=meta, signature_checks=True, shared=shared, prev_match_meta=prev_match_meta)
+            record("second_audit", started)
+            out.second_audit = res2
         if res2.incomplete:
             write_edits(db_root, originals, [], build)
             raise SystemExit("error: incomplete audit after repairs, edits reverted: " + "; ".join(res2.incomplete))
@@ -748,8 +801,11 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
         out.applied, out.reverted = kept, reverted
         out.flagged = {k: v for k, v in flags2.items() if k not in reverted}
         blocking_after = _blocking(res2, collapsed2) - set(reverted)
-        log(f"audit 2 done: kept {len(kept)}, reverted {len(reverted)}")
+        if not out.audit_reused:
+            log(f"audit 2 done: kept {len(kept)}, reverted {len(reverted)}")
         out.quarantined.update({sid: "auto-repair reverted: " + why for sid, why in reverted.items()})
+    else:
+        record("second_audit", None, "skipped")
     if quarantine:
         for sid in out.broken:
             if sid not in final and sid not in out.quarantined:
@@ -821,6 +877,9 @@ def _analyze(db_root: Path, new_img: pe.Image, old_img: pe.Image, build: str, pr
                      "suggestion": None if s is None or s.value is None else
                      {"value": f"0x{s.value:X}", "status": s.status, "confidence": s.confidence, "how": s.how,
                       "pattern": s.pattern, "ops": s.ops, "collision": s.collision, "note": s.note}}
+    for sid in out.deferred:
+        if sid in need:
+            need[sid]["suggestion_deferred"] = True
     out.queue = queue(db, need)
     return out
 
@@ -837,6 +896,10 @@ def markdown(a: Analysis) -> str:
            f"- {len(a.applied)} auto-repaired and kept, {len(a.reverted)} reverted, {len(a.quarantined)} quarantined"
            + (f", {kept} kept because the second opinion backs them up" if kept else ""),
            f"- {len(a.carried)} still unavailable as on {a.previous} (changed meaning or removed there, no value here)"]
+    if a.audit_reused:
+        out.append("- Reused the complete first audit because no repairs changed its inputs.")
+    if a.deferred:
+        out.append(f"- Deferred {len(a.deferred)} tier 1 and 2 suggestions to Wave 2. All values were audited.")
     if a.adapters or a.dropped_adapters:
         out.append(f"- {len(a.adapters)} contract adapters carried forward, "
                    f"{len(a.dropped_adapters)} dropped to quarantined")
@@ -873,7 +936,7 @@ def markdown(a: Analysis) -> str:
                 "|---:|---:|---|---|---:|---|---|"]
         for q in a.queue:
             s = q["suggestion"]
-            sug = f"`{s['value']}` {s['confidence'] or s['status']} ({s['how']})" if s else ""
+            sug = f"`{s['value']}` {s['confidence'] or s['status']} ({s['how']})" if s else ("deferred" if q.get("suggestion_deferred") else "")
             why = "; ".join(q["why"]).replace("|", "/")
             out.append(f"| {q['tier']} | {q['id']} | `{q['name']}` | {', '.join(q['users'])} | {q['nexus_mods']} | "
                        f"{why} | {sug} |")

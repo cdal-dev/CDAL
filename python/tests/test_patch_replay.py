@@ -82,6 +82,8 @@ def test_new_header_match_resolves_dump_and_audits_both_images(tmp_path, monkeyp
     run, calls = replay(tmp_path, monkeypatch, lose=lose)
     assert run.main() == 0
     assert run.result["state"] == "committed"
+    assert run.result["verification_seconds"] >= 0
+    assert {"first_audit", "suggestions", "second_audit"} <= {row["phase"] for row in run.result["timings"]}
     assert len([a for a in calls if a[0] == "resolve"]) == 3
     assert (run.wt / "patch-analysis.json").is_file()
     assert not run.close_issue.called

@@ -166,6 +166,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-136](#pf-136-incomplete-analysis-and-generation-outside-the-candidate) | Incomplete analysis and generation outside the candidate | tool | fixed |
 | [PF-137](#pf-137-an-interrupted-patch-could-leave-a-branch-without-a-pull-request) | An interrupted patch could leave a branch without a pull request | tool | fixed |
 | [PF-138](#pf-138-patch-watch-waited-for-a-background-window-and-forgot-open-updates) | Patch watch waited for a background window and forgot open updates | tool | fixed |
+| [PF-139](#pf-139-patch-day-repeated-unchanged-audits-and-delayed-tier-0-research) | Patch day repeated unchanged audits and delayed tier 0 research | tool | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -1992,3 +1993,16 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **Fix or workaround:** Reinstall the [patch watch](../maintainers/MAINTAINING.md#being-told-when-a-patch-lands). It checks every five minutes, verifies Steam readiness, waits for the direct child and matches its result by run ID. It resumes pending tickets, delays failed retries and treats contention as a deferral. Game jobs reserve a shared file before touching the game. Status writes require a valid commit. Patch day reserves the slot before either scan and closes the public status if a player starts the game during the disk scan.
 - **Check that catches it now:** `tests/powershell/watch.Tests.ps1` covers a real sleeping descendant, pending results, failed status writes and retries. `python/tests/test_patch_slot.py` and the Command Center guard tests cover shared reservations and job ownership. `python/tests/test_patch_resume_cli.py` checks that busy runs skip publication and scanning and that a later game launch clears the running status.
 - **Lessons:** Keep scheduler state independent of background windows. An open pull request needs another check.
+
+### PF-139: Patch day repeated unchanged audits and delayed tier 0 research
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-12, offline patch-day review.
+- **Builds:** all
+- **IDs:** none
+- **What broke:** Patch analysis repeated a full audit even when safe repairs wrote nothing. Every tier waited for all suggestions and the repair worker waited for the merge decision.
+- **Root cause:** The second audit depended only on the repair switch. The workflow treated read-only research and applying repairs as one step.
+- **Fix or workaround:** Reuse a complete first audit when all inputs match and there are no edits. Maintainers may defer lower-tier suggestions and opt into read-only tier 0 research on a pinned snapshot while CI runs. Check proposals again on the merged tree before using them.
+- **Check that catches it now:** `test_patch_analyze.py` covers changed inputs, quarantine and deferred suggestions. `test_auto_repair_ai.py` covers baseline failure, cancellation, stale inputs and the repair gate.
+- **Lessons:** Measure the work saved on both quiet and large patches. Keep the independent checks even when research starts earlier.

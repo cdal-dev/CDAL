@@ -105,19 +105,23 @@ def _sign(name: str, build: str, img: pe.Image, sites: list[dict], root: Path, l
 
 def suggest(db: sourcedb.SourceDB, old: sourcedb.Build, old_img: pe.Image, new_img: pe.Image,
             new_build: str, ids: list[int], log=_quiet, new_values: dict[int, int] | None = None,
-            functions: bool = True, progress=_quiet, shared=None) -> list[Suggestion]:
+            functions: bool = True, progress=_quiet, shared=None, collision_ids: tuple[int, ...] = ()) -> list[Suggestion]:
     """A suggestion for each of `ids` (IDs with a value in `old` and none on `new_img`, or one the audit
     doubts). The four passes of the module's docstring; `functions` False leaves out the three that need the
     function matcher (numpy), so only the bytes are looked for. `new_values` are the IDs that did resolve on
     the new build: the matcher takes them as known pairs, and a suggestion that gives another ID's value is
-    marked as a collision. `shared` (match.Shared) has both builds loaded already."""
+    marked as a collision. `shared` (match.Shared) has both builds loaded already. Place `collision_ids`
+    as well, but skip writing and checking their new signatures. These deferred addresses still veto a
+    tier 0 candidate landing on the same address."""
     if (old_img.timestamp, old_img.size_of_image) != (old.pe_timestamp, old.size_of_image):
         raise ValueError(f"the previous image is not build {old.build} (timestamp 0x{old_img.timestamp:08X}, "
                          f"SizeOfImage 0x{old_img.size_of_image:X})")
     by_id = db.by_id()
-    new_values = {k: v for k, v in (new_values or {}).items() if k not in set(ids)}
+    deferred = frozenset(collision_ids)
+    all_ids = dict.fromkeys([*ids, *collision_ids])
+    new_values = {k: v for k, v in (new_values or {}).items() if k not in all_ids}
     items = {sid: Suggestion(sid, by_id[sid].name, by_id[sid].kind, old.values[sid].value, "not-found")
-             for sid in ids}
+             for sid in all_ids}
     if functions and any(s.kind in _SITE_KIND for s in items.values()):
         from . import match
 
@@ -137,6 +141,7 @@ def suggest(db: sourcedb.SourceDB, old: sourcedb.Build, old_img: pe.Image, new_i
         todo = [s for s in todo if s.value is None]
         progress(f"pass 3: function matching for {len(todo)} IDs")
         placed += _by_functions(db, old, new_build, todo, new_values, shared, progress)
+        placed = [p for p in placed if p[0].id not in deferred]
         progress(f"writing and checking signatures for {len(placed)} places on {new_build}")
         _write_signatures(new_build, new_img, placed, shared, log)
         _func_signatures(new_img, placed, shared)
@@ -145,7 +150,7 @@ def suggest(db: sourcedb.SourceDB, old: sourcedb.Build, old_img: pe.Image, new_i
     rest = [sid for sid, s in items.items() if s.value is None]
     if rest:
         progress(f"pass 4: the old bytes around {len(rest)} IDs")
-        for s in _by_bytes(db, old, old_img, new_img, new_build, rest, log, shared):
+        for s in _by_bytes(db, old, old_img, new_img, new_build, rest, log, shared, deferred):
             s.how = "bytes" if s.value is not None else ""
             items[s.id] = s
     _collisions(db, list(items.values()), new_values, new_build)
@@ -604,7 +609,7 @@ def _collisions(db: sourcedb.SourceDB, items: list[Suggestion], new_values: dict
 
 
 def _by_bytes(db: sourcedb.SourceDB, old: sourcedb.Build, old_img: pe.Image, new_img: pe.Image,
-              new_build: str, ids: list[int], log, shared=None) -> list[Suggestion]:
+              new_build: str, ids: list[int], log, shared=None, deferred=frozenset()) -> list[Suggestion]:
     """Pass 4: each ID a site of a throwaway pack signed on the old build and resolved on the new one."""
     md = shared.md if shared is not None else None
     old_map = shared.old_codemap if shared is not None else None
@@ -660,7 +665,8 @@ def _by_bytes(db: sourcedb.SourceDB, old: sourcedb.Build, old_img: pe.Image, new
             if s.name not in found:
                 continue
             site, s.status = found[s.name]
-            new_sites.append({"name": s.name, "rva": hex(site), "kind": _SITE_KIND[s.kind]})
+            if sid not in deferred:
+                new_sites.append({"name": s.name, "rva": hex(site), "kind": _SITE_KIND[s.kind]})
             s.value = site
             if sid in reads:
                 op = reads[sid]

@@ -648,7 +648,7 @@ Approved Lua API 3+ exposes `game.request.use_item(external_bucket, index) -> tr
 
 `int cdal_build_supports(uint32_t id, int require_checked)` is appended to `cdal.h`. It returns 1 only for an initialized exact executable/database match and a stored resolved/verified ID (with an in-image RVA for address kinds). It never scans; a zero offset remains available. With nonzero `require_checked`, that ID must also be in the compiled database's checked-ID trailer. Old databases return false for this additional approval, not an error. `cdal::Library::build_supports(id, require_checked)` provides the same query. Existing APIs and `bsx.h` layouts retain their signatures.
 
-BSX uses this query with `cdal_build_matched()` and ordinary `require` checks for layout consumers. After/combat adapters additionally require per-build prototype approval. The human build name is not a feature gate. See [patch-day approval](../maintainers/MAINTAINING.md#enabling-bsx-gates-on-a-new-build) and [format compatibility](../reference/FORMAT.md#runtime-database-cdalcdal). This does not turn a resolved ID into permission to call it from Lua.
+BSX uses this query with `cdal_build_matched()` and ordinary `require` checks for layout consumers. After/combat adapters additionally require per-build prototype approval. Deferred suggestions and preliminary repair proposals grant no BSX approval. The human build name is not a feature gate. See [patch-day approval](../maintainers/MAINTAINING.md#enabling-bsx-gates-on-a-new-build) and [format compatibility](../reference/FORMAT.md#runtime-database-cdalcdal). This does not turn a resolved ID into permission to call it from Lua.
 
 ## Build flags (C API 7 / API 10)
 

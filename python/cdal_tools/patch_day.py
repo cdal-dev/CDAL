@@ -107,6 +107,8 @@ class Options:
     check_timeout: int = 45
     no_auto_repair: bool = False
     auto_repair_ai: bool = False
+    defer_suggestions: bool = False
+    research_during_ci: bool = False
     repo: Path = REPO
     state_dir: Path | None = None   # default: %LOCALAPPDATA%\CDAL
     temp: Path | None = None        # default: %TEMP%
@@ -964,6 +966,7 @@ class Run:
                           log=lp, quiet=quiet, env=env)
         if log:
             self.result.setdefault("timings", []).append({"phase": log, "command": args[0],
+                                                         "finished_at": datetime.now().astimezone().isoformat(),
                                                          "seconds": round(time.monotonic() - start, 2)})
             if quiet:
                 for line in result.stdout.splitlines():
@@ -1336,7 +1339,8 @@ class Run:
         self.build = exe_version(exe)
         self.status.build = self.build or ""
         self.steam_build = steam_build_id(game_dir)
-        self.result = {"build": self.build, "steam_build": self.steam_build, "run_id": o.run_id}
+        self.result = {"build": self.build, "steam_build": self.steam_build, "run_id": o.run_id,
+                       "detected_at": datetime.now().astimezone().isoformat()}
         self.say(f"Installed: {exe}, version {self.build}, Steam build {self.steam_build}")
         if result_file:
             write_result(result_file, **self.result, state="running", detail="started")
@@ -1480,7 +1484,11 @@ class Run:
             scan = pool.submit(self.previous_matches, prev_image, base) if prev_image else None
             if check_game:
                 with self.game_reservation.pop_all():  # release before waiting for the previous scan or CI
-                    got = self.check_game(exe, bin64)
+                    started = time.monotonic()
+                    try:
+                        got = self.check_game(exe, bin64)
+                    finally:
+                        self.result["verification_seconds"] = round(time.monotonic() - started, 2)
         if check_game:
             verified, verify_failed, check_line, dump = got["verified"], got["failed"], got["line"], got["dump"]
             if dump is not None:
@@ -1534,6 +1542,8 @@ class Run:
             a = ["patch-analyze", image, "--previous-image", prev_image, "--build", build, "--previous", prev,
                  "--quarantine", "--write-bsx-checks", "--queue-out", queue_file, "--report-out", amd, "--json", aj,
                  "--match-meta", meta]
+            if o.defer_suggestions:
+                a.append("--defer-suggestions")
             if not o.no_auto_repair:
                 a.append("--apply-safe")
             if not o.keep_mods:
@@ -1542,6 +1552,7 @@ class Run:
             if self.cdal(*a, log="analyze") == 0 and aj.exists():
                 analysis = json.loads(aj.read_text(encoding="utf-8"))
                 require_complete_analysis(analysis, build, prev)
+                self.result.setdefault("timings", []).extend(analysis.get("timings", []))
                 self.status.plan("Analyze, repair and quarantine", "done",
                                  f"{len(analysis['applied'])} repaired, {len(analysis['quarantined'])} quarantined")
             else:
@@ -1794,7 +1805,8 @@ def hook_env(queue: Path, build: str, prev: str | None, branch: str, pr: str | N
 
 
 def start_auto_repair_hook(state_dir: Path, queue: Path, build: str, prev: str | None, branch: str, pr: str | None,
-                           image: Path, prev_image: Path | None, repo: Path, say=print) -> bool:
+                           image: Path, prev_image: Path | None, repo: Path, say=print, *,
+                           preview_dir: str | None = None) -> bool:
     """Starts the hook in the background (patch day doesn't wait for it). It may push repairs to the repair
     branch; it never merges (the draft pull request is reviewed like any other)."""
     hook = auto_repair_hook(state_dir, repo=repo)
@@ -1811,8 +1823,15 @@ def start_auto_repair_hook(state_dir: Path, queue: Path, build: str, prev: str |
         cmd = [str(hook)]
     log = state_dir / f"auto-repair-ai-{build}.log"
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    env = {**os.environ, **hook_env(queue, build, prev, branch, pr, image, prev_image, repo)}
+    env.pop("CDAL_PREVIEW_DIR", None)
+    if preview_dir:
+        if hook != repo / "tools" / "auto-repair-ai.ps1":
+            say("The repair hook changed during CI. Check the preview before restarting manually.")
+            return False
+        env["CDAL_PREVIEW_DIR"] = preview_dir
     with open(log, "a", encoding="utf-8") as lf:
-        subprocess.Popen(cmd, env={**os.environ, **hook_env(queue, build, prev, branch, pr, image, prev_image, repo)},
+        subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL,
                          stdout=lf, stderr=subprocess.STDOUT, creationflags=flags, close_fds=True, cwd=str(repo))
     say(f"-AutoRepairAI: started {hook} on the repair queue (log: {log}).")
     return True
@@ -1827,7 +1846,8 @@ def command(args) -> int:
                 verify=args.verify, ghidra=args.ghidra, no_ghidra=args.no_ghidra,
                 no_progress_window=args.no_progress_window,
                 auto_merge=args.auto_merge, check_timeout=args.check_timeout, no_auto_repair=args.no_auto_repair,
-                auto_repair_ai=args.auto_repair_ai)
+                auto_repair_ai=args.auto_repair_ai, defer_suggestions=args.defer_suggestions,
+                research_during_ci=args.research_during_ci)
     return Run(o).main()
 
 
@@ -1859,6 +1879,9 @@ def add_parser(sub) -> None:
     p.add_argument("--check-timeout", type=int, default=45, help="minutes --auto-merge waits for CI")
     p.add_argument("--no-auto-repair", action="store_true", help="don't add patch-analyze's safe repairs "
                    "(broken and flagged IDs are still quarantined)")
+    p.add_argument("--defer-suggestions", action="store_true", help="defer tier 1 and 2 suggestions to Wave 2")
+    p.add_argument("--research-during-ci", action="store_true", help="with --auto-merge and --auto-repair-ai, "
+                   "research the first tier 0 batch read-only during CI (uses AI quota)")
     p.add_argument("--auto-repair-ai", action="store_true", help="start the maintainer's repair hook on the repair "
                    "queue (CDAL_AUTO_REPAIR_AI, %%LOCALAPPDATA%%\\CDAL\\auto-repair-ai.ps1, else the work repository's "
                    "tools\\auto-repair-ai.ps1); off by default")

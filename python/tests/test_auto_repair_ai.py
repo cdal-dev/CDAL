@@ -272,7 +272,7 @@ def repo(tmp_path, monkeypatch, pack_images):
     monkeypatch.setenv("TEMP", str(tmp_path / "temp"))
     (tmp_path / "temp").mkdir()
     for k in ("CDAL_BUILD", "CDAL_REPAIR_QUEUE", "CDAL_PREVIOUS_BUILD", "CDAL_REPAIR_BRANCH", "CDAL_REPAIR_PR",
-              "CDAL_NEW_IMAGE", "CDAL_PREVIOUS_IMAGE", "CDAL_REPO", "CDAL_NATIVE_RESOLVER"):
+              "CDAL_NEW_IMAGE", "CDAL_PREVIOUS_IMAGE", "CDAL_REPO", "CDAL_NATIVE_RESOLVER", "CDAL_PREVIEW_DIR"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(ar, "CHECKS", [("tests", ["-c", GUARD], ".")])
     monkeypatch.setattr(ar, "native_resolver", lambda repo: None)
@@ -797,3 +797,75 @@ def test_adapter_proposals_validate_render_and_never_touch_build_adapters(tmp_pa
     got = ar.eligible([{"id": 1, "tier": 0, "nexus_mods": 0}], db, b_new, 2, said.append)
     assert got == [] and "1 has a value" in said[0] and "0 classified" in said[0]
 
+
+
+def preview_args(repo, monkeypatch):
+    from cdal_tools import patch_preview
+
+    folder = repo["tmp"] / "preview"
+    folder.mkdir()
+    queue = repo["tmp"] / "queue.json"
+    queue.write_text(json.dumps({"build": NEW, "previous_build": OLD, "queue": [
+        {"id": sid, "tier": tier, "users": ["BSX"] if tier == 0 else []}
+        for sid, tier in ((1, 0), (2, 0), (6, 2))]}))
+    head = sh(repo["work"], "rev-parse", "HEAD").strip()
+    inputs = {k: patch_preview.digest(p) for k, p in
+              (("queue", queue), ("new_image", repo["new_image"]), ("previous_image", repo["old_image"]))}
+    (folder / "request.json").write_text(json.dumps({
+        "build": NEW, "previous": OLD, "head": head, "inputs": inputs}))
+    (repo["tmp"] / "claude.py").write_text(FAKE_RESEARCH)
+    monkeypatch.setenv("FAKE_PLAN", json.dumps(good_plan()))
+    return folder, ("--queue", str(queue), "--previous", OLD, "--max-tier", "0")
+
+
+def test_ci_research_is_read_only_until_rechecked_on_merged_base(repo, monkeypatch):
+    folder, args = preview_args(repo, monkeypatch)
+    assert run(repo, "good", *args, "--preview-only", str(folder)) == 0
+    assert not remote_log(repo)
+    assert sh(repo["work"], "status", "--porcelain") == ""
+    c = research_calls(repo)
+    assert len(c) == 1 and "acceptEdits" not in c[0]["argv"]
+    assert "Write" not in c[0]["argv"][c[0]["argv"].index("--allowedTools") + 1]
+    result = json.loads((folder / "result.json").read_text())
+    assert {q["id"] for q in result["batch"]} == {1, 2}
+    sh(repo["work"], "push", "--quiet", "origin", f"HEAD:refs/heads/repair/{NEW}")
+    monkeypatch.setenv("CDAL_PREVIEW_DIR", str(folder))
+    assert run(repo, "good", *args) == 0
+    assert len(research_calls(repo)) == 1
+    assert remote_build(repo)["values"]["1"]["value"] == "0x1180"
+    assert "2" not in remote_build(repo)["values"]  # never trust a worker's wrong value
+    assert "6" not in remote_build(repo)["values"]  # tier 2 was left alone
+    timings = [json.loads(line.split("] timing ", 1)[1]) for line in log_text(repo).splitlines()
+               if "] timing " in line]
+    assert [row["phase"] for row in timings] == ["ci_research", "merged_gate"]
+    assert all(row["batch"] == 1 and row["tier"] == 0 and row["ids"] == 2 and row["seconds"] >= 0
+               for row in timings)
+    assert "ID 2 dropped" in log_text(repo)
+    assert sh(repo["work"], "rev-parse", "origin/main") == sh(repo["work"], "rev-parse", "HEAD")
+
+
+def test_ci_research_skips_paid_work_on_failed_baseline(repo, monkeypatch):
+    folder, args = preview_args(repo, monkeypatch)
+    monkeypatch.setattr(ar, "CHECKS", [("tests", ["-c", "raise SystemExit(1)"], ".")])
+    assert run(repo, "good", *args, "--preview-only", str(folder)) == ar.EXIT_FAILED
+    assert (folder / "failed").exists() and not (folder / "result.json").exists()
+    assert not research_calls(repo) and not remote_log(repo)
+
+
+def test_ci_research_rejects_stale_tree_or_data_and_cancellation(repo, monkeypatch):
+    from cdal_tools import patch_preview
+
+    folder, args = preview_args(repo, monkeypatch)
+    request = json.loads((folder / "request.json").read_text())
+    patch_preview.save_result(folder, request, "tree-a", [], [], 0.1)
+    with pytest.raises(RuntimeError, match="merged tree"):
+        patch_preview.load_result(folder, request, "tree-b", [], 1)
+    with pytest.raises(RuntimeError, match="eligible batch"):
+        patch_preview.load_result(folder, request, "tree-a", [{"id": 5}], 1)
+    Path(args[1]).write_text("[]")
+    assert run(repo, "good", *args, "--preview-only", str(folder)) == ar.EXIT_FAILED
+    assert "queue changed" in log_text(repo)
+    patch_preview.cancel_preview(str(folder))
+    with pytest.raises(RuntimeError, match="cancelled"):
+        patch_preview.load_result(folder, request, "tree-a", [], 1)
+    assert not research_calls(repo) and not remote_log(repo)

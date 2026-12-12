@@ -322,7 +322,9 @@ def test_the_command_line_reaches_the_options(monkeypatch):
     seen = {}
     monkeypatch.setattr(pd.Run, "main", lambda self: seen.update(vars(self.o)) or 0)
     assert cli.main(["patch-day", "--rehearse", "--no-verify", "--auto-merge", "--check-timeout", "5",
-                     "--no-auto-repair", "--auto-repair-ai", "--game-dir", "G"]) == 0
+                     "--no-auto-repair", "--auto-repair-ai", "--game-dir", "G",
+                     "--defer-suggestions", "--research-during-ci"]) == 0
+    assert seen["defer_suggestions"] and seen["research_during_ci"]
     assert (seen["rehearse"], seen["no_verify"], seen["auto_merge"], seen["check_timeout"], seen["no_auto_repair"],
             seen["auto_repair_ai"], seen["game_dir"], seen["check"]) == (True, True, True, 5, True, True, "G", False)
 
@@ -493,6 +495,40 @@ def test_the_ghidra_switch_reaches_the_options(monkeypatch):
     monkeypatch.setattr(pd.Run, "main", lambda self: seen.update(vars(self.o)) or 0)
     assert cli.main(["patch-day", "--ghidra"]) == 0
     assert (seen["ghidra"], seen["no_ghidra"]) == (True, False)
+
+
+def test_preview_needs_opt_ins_and_the_builtin_worker(tmp_path, monkeypatch):
+    from pathlib import Path
+    from cdal_tools import patch_preview
+
+    root = tmp_path / "repo"
+    (root / "tools").mkdir(parents=True)
+    for suffix in ("ps1", "py"):
+        (root / "tools" / f"auto-repair-ai.{suffix}").touch()
+    opts = pd.Options(repo=root, state_dir=tmp_path)
+    run = pd.Run(opts)
+    run.build = "b1"
+    monkeypatch.setattr(run, "say", lambda msg: None)
+    monkeypatch.delenv("CDAL_AUTO_REPAIR_AI", raising=False)
+    launches = []
+    monkeypatch.setattr(patch_preview.subprocess, "Popen", lambda *a, **k: launches.append((a, k)))
+    queue = tmp_path / "queue.json"
+    queue.write_text(json.dumps({"build": "b1", "previous_build": "b0", "queue": [{"tier": 0}]}))
+    img = tmp_path / "new.exe"
+    img.write_bytes(b"fixture")
+    args = (run, "f" * 40, "build/b1", queue, "b0", img, img)
+    for key in ("auto_merge", "auto_repair_ai", "research_during_ci"):
+        assert patch_preview.start_preview(*args) is None
+        setattr(opts, key, True)
+    monkeypatch.setenv("CDAL_AUTO_REPAIR_AI", "custom")
+    assert patch_preview.start_preview(*args) is None
+    monkeypatch.delenv("CDAL_AUTO_REPAIR_AI")
+    assert not launches
+    token = patch_preview.start_preview(*args)
+    assert token and len(launches) == 1
+    assert "--preview-only" in launches[0][0][0] and token in launches[0][0][0]
+    assert launches[0][1]["close_fds"]
+    assert json.loads((Path(token) / "request.json").read_text())["inputs"]["new_image"] == patch_preview.digest(img)
 
 
 @pytest.mark.parametrize("old_adapter,new_adapter,expected", [(True, False, ["Core Mod"]), (True, True, []),

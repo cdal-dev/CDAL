@@ -205,7 +205,7 @@ def _analysis_db(tmp_path):
     return root
 
 
-def _fake_run(monkeypatch, root, second_findings, incomplete_at=None):
+def _fake_run(monkeypatch, root, second_findings, incomplete_at=None, *, apply_safe=True):
     """analyze() with resolve, audit and suggest stood in for: IDs 2, 3 and 4 broke, 1 still resolves."""
     calls = {"audits": 0}
     resolved = {1: 0x1100}
@@ -245,7 +245,7 @@ def _fake_run(monkeypatch, root, second_findings, incomplete_at=None):
     shared = SimpleNamespace(new_codemap=None, md=None)
     img = SimpleNamespace(timestamp=0x2, size_of_image=0x10000)
     old_img = SimpleNamespace(timestamp=0x1, size_of_image=0x10000)
-    return repair.analyze(root, img, old_img, "b1", apply_safe=True, quarantine=True, log=lambda s: None,
+    return repair.analyze(root, img, old_img, "b1", apply_safe=apply_safe, quarantine=True, log=lambda s: None,
                           shared=shared)
 
 
@@ -257,6 +257,12 @@ def test_incomplete_audit_leaves_no_repairs_or_build(tmp_path, monkeypatch, stag
         _fake_run(monkeypatch, root, {}, incomplete_at=stage)
     assert (root / "symbols" / "t.json").read_text(encoding="utf-8") == original
     assert not (root / "builds" / "b1.json").exists()
+
+
+def test_analysis_distinguishes_skipped_audit_from_reuse(tmp_path, monkeypatch):
+    analysis = _fake_run(monkeypatch, _analysis_db(tmp_path), {}, apply_safe=False)
+    assert not analysis.audit_reused
+    assert analysis.to_json()["timings"][-1] == {"phase": "second_audit", "status": "skipped", "seconds": 0.0}
 
 
 def test_patch_analyze_reverts_a_repair_the_audit_flags(tmp_path, monkeypatch):
@@ -429,3 +435,94 @@ def test_patch_analyze_markdown_lists_contract_adapters():
     assert "### Dropped contract adapters" in md
     assert "- **43**: adapter target 6323 needs review on b1" in md
 
+
+
+@pytest.mark.parametrize("change", ["none", "incomplete", "inputs", "membership", "symbols", "proof", "image", "partial"])
+def test_deferred_suggestions_keep_quarantine_and_reuse_only_identical_audits(tmp_path, monkeypatch, change):
+    root = _analysis_db(tmp_path)
+    (root / "mods").mkdir()
+    (root / "mods" / "test.json").write_text(json.dumps({
+        "name": "Mod", "author": "A", "features": [{"name": "A", "core": True, "ids": ["T::F2"]}]}))
+    images = [SimpleNamespace(timestamp=i, size_of_image=0x10000, data=b"image", sections=[]) for i in (2, 1)]
+    seen = []
+    bsx = {"T::F3"}
+    recipes = {str(s.id): {"recipes": audit.signature_digest(s)} for s in sourcedb.load(root).symbols}
+    prev = {"ids": recipes.copy()}
+    if change == "partial":
+        del prev["ids"]["1"]
+    monkeypatch.setattr(repair, "bsx_names", lambda db: bsx)
+    monkeypatch.setattr(repair, "mod_counts", lambda db: {})
+    monkeypatch.setattr(repair, "resolve_all", lambda *a, **k: ({1: 0x1100}, {}, {"ids": recipes}))
+
+    def fake_audit(db, values, *args, **kw):
+        seen.append(("audit", list(values)))
+        result = audit.AuditResult("b0", True, checked=len(values), layout_checked=True, matched=True)
+        result.signature_coverage = {"lost_backup": [], "lost_proof": None if change == "proof" else []}
+        if change == "incomplete":
+            result.incomplete = ["missing evidence"]
+        return result
+
+    def fake_suggest(db, old, old_img, new_img, build, targets, **kw):
+        seen.append(("suggest", targets))
+        if change == "inputs":
+            prev["ids"]["1"]["mutated"] = True
+        if change == "image":
+            new_img.data = b"changed"
+        if change == "membership":
+            bsx.add("T::F4")
+        if change == "symbols":
+            path = root / "symbols" / "t.json"
+            doc = json.loads(path.read_text())
+            doc["symbols"][0]["description"] = "changed"
+            path.write_text(json.dumps(doc))
+        return []
+
+    monkeypatch.setattr(audit, "audit", fake_audit)
+    monkeypatch.setattr(suggest, "suggest", fake_suggest)
+
+    def call():
+        return repair.analyze(root, *images, "b1", apply_safe=True, quarantine=True, defer_suggestions=True,
+                              prev_match_meta=prev, shared=SimpleNamespace(new_codemap=None), log=lambda _: None)
+
+    if change == "incomplete":
+        with pytest.raises(SystemExit, match="missing evidence"):
+            call()
+        assert seen == [("audit", [1])]
+        return
+    a = call()
+    assert seen[:2] == [("audit", [1]), ("suggest", [2, 3])]
+    assert a.audit_reused == (change == "none")
+    timings = a.to_json()["timings"]
+    assert [t["phase"] for t in timings] == ["first_audit", "suggestions", "second_audit"]
+    assert [t["status"] for t in timings] == ["ran", "ran", "reused" if a.audit_reused else "ran"]
+    assert all(t["seconds"] >= 0 for t in timings)
+    if a.audit_reused:
+        assert timings[-1]["seconds"] == 0
+    assert (a.second_audit is None) == a.audit_reused
+    assert len(seen) == (2 if a.audit_reused else 3)
+    assert a.deferred == [4] and set(a.quarantined) == {2, 3, 4}
+    assert [row["id"] for row in a.queue if row.get("suggestion_deferred")] == [4]
+    assert set(a.values) == {1}
+
+
+def test_deferred_address_still_vetoes_a_colliding_tier_zero_repair(tmp_path, monkeypatch):
+    db = sourcedb.load(_analysis_db(tmp_path))
+    img = SimpleNamespace(timestamp=1, size_of_image=0x10000)
+    signed = []
+
+    def place_all(db, old_img, new_img, items, shared):
+        for s in items:
+            s.value = 0x1234
+            s.confidence = "high"
+        return [(s, s.value, "") for s in items]
+
+    monkeypatch.setattr(suggest, "_by_strings", place_all)
+    for name in ("_by_sibling_strings", "_by_slots", "_by_functions"):
+        monkeypatch.setattr(suggest, name, lambda *args: [])
+    monkeypatch.setattr(suggest, "_write_signatures",
+                        lambda b, i, placed, *args: signed.extend(s.id for s, _, _ in placed))
+    monkeypatch.setattr(suggest, "_func_signatures", lambda *args: None)
+    monkeypatch.setattr(suggest, "_body_checks", lambda *args: None)
+    results = suggest.suggest(db, db.builds[0], img, img, "b1", [2], shared=object(), collision_ids=(4,))
+    assert signed == [2] and len(results) == 1
+    assert "ID 4" in results[0].collision and results[0].confidence == "low"

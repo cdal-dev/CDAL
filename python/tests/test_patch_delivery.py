@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from cdal_tools import patch_day as pd, patch_delivery as delivery
+from cdal_tools import patch_day as pd, patch_delivery as delivery, patch_preview
 
 HEAD = "a" * 40
 REPAIR = "b" * 40
@@ -76,9 +76,9 @@ class Fake:
                 code = 1
         return subprocess.CompletedProcess(args, code, out, "")
 
-    def start(self):
+    def start(self, image="new", prev_image="old"):
         queue = [dict(tier=0, id=1, name="Test", users=[], nexus_mods=0, why=["missing"], suggestion=None)]
-        return delivery.begin(self.run, SLUG, "title", "body", 501, [], queue, "new", "old")
+        return delivery.begin(self.run, SLUG, "title", "body", 501, [], queue, image, prev_image)
 
     def resume(self):
         self.fail = ""
@@ -262,3 +262,60 @@ def test_previous_dump_after_mismatched_disk(tmp_path, monkeypatch):
     monkeypatch.setattr(pd, "known_image", lambda *_: True)
     disk.with_suffix(".prefer-dump").touch()
     assert f.run.previous_image(BUILD, set()) == dump
+
+@pytest.mark.parametrize("outcome", ["passed", "failed", "changed", "queued", "interrupted", "withheld"])
+def test_preview_only_reaches_confirmed_merge(tmp_path, monkeypatch, outcome):
+    f = Fake(tmp_path)
+    f.run.o.auto_merge = f.run.o.auto_repair_ai = f.run.o.research_during_ci = True
+    image = tmp_path / "source.exe"
+    image.write_bytes(b"fixture")
+    pinned = delivery.snapshot(tmp_path / "inputs", image)
+    launched = Mock(return_value=str(tmp_path))
+    hook = Mock(return_value=True)
+    monkeypatch.setattr(patch_preview, "start_preview", launched)
+    monkeypatch.setattr(pd, "start_auto_repair_hook", hook)
+
+    def check(*args):
+        assert launched.call_count == 1 and not hook.called
+        if outcome == "changed":
+            f.prs[BRANCH]["headRefOid"] = "d" * 40
+        return outcome != "failed"
+
+    f.run.wait_checks.side_effect = check
+    if outcome == "changed":
+        with pytest.raises(pd.Stop):
+            f.start(pinned, pinned)
+    elif outcome == "interrupted":
+        f.fail = DRAFT + "-push"
+        with pytest.raises(pd.Failure):
+            f.start(pinned, pinned)
+        assert f.resume() == 0
+    elif outcome in ("queued", "withheld"):
+        f.fail = "queued"
+        assert f.start(pinned, pinned) == 0
+        assert not hook.called
+        f.prs[BRANCH]["state"] = "MERGED"
+        f.run.o.research_during_ci = outcome == "queued"
+        assert f.resume() == 0
+    else:
+        assert f.start(pinned, pinned) == 0
+    assert launched.call_count == 1
+    if outcome in ("failed", "changed", "withheld"):
+        assert not hook.called and (tmp_path / "cancelled").exists()
+    else:
+        assert hook.call_count == 1 and hook.call_args.kwargs["preview_dir"] == str(tmp_path)
+        assert f.prs[DRAFT]["baseRefName"] == "main"
+
+
+def test_preview_directory_does_not_leak_into_normal_repairs(tmp_path, monkeypatch):
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools" / "auto-repair-ai.ps1").touch()
+    monkeypatch.setenv("CDAL_PREVIEW_DIR", "stale")
+    monkeypatch.delenv("CDAL_AUTO_REPAIR_AI", raising=False)
+    process = Mock()
+    monkeypatch.setattr(pd.subprocess, "Popen", process)
+    args = (tmp_path, tmp_path, BUILD, "old", DRAFT, "url", tmp_path, tmp_path, tmp_path)
+    assert pd.start_auto_repair_hook(*args)
+    assert "CDAL_PREVIEW_DIR" not in process.call_args.kwargs["env"]
+    assert pd.start_auto_repair_hook(*args, preview_dir="confirmed")
+    assert process.call_args.kwargs["env"]["CDAL_PREVIEW_DIR"] == "confirmed"

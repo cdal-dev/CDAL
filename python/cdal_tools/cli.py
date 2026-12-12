@@ -678,7 +678,8 @@ def cmd_patch_analyze(args) -> int:
                        quarantine=args.quarantine, allow_hooked=not args.no_hooked, log=print,
                        match_meta=json.loads(Path(args.match_meta).read_text(encoding="utf-8")) if args.match_meta else None,
                        prev_match_meta=json.loads(Path(args.previous_match_meta).read_text(encoding="utf-8"))
-                       if args.previous_match_meta else None, write_bsx_checks=args.write_bsx_checks)
+                       if args.previous_match_meta else None, write_bsx_checks=args.write_bsx_checks,
+                       defer_suggestions=args.defer_suggestions)
     tiers = [sum(1 for q in a.queue if q["tier"] == t) for t in range(3)]
     print(f"{a.resolved} resolved, {len(a.broken)} broken, {len(a.flagged)} flagged; "
           f"{len(a.applied)} auto-repaired, {len(a.reverted)} reverted, {len(a.quarantined)} quarantined; "
@@ -1902,6 +1903,8 @@ def main(argv: list[str] | None = None) -> int:
                    "revert (and quarantine) every one the audit has anything against; writes the build file")
     p.add_argument("--quarantine", action="store_true", help="move every ID still broken or flagged into the build's "
                    "quarantined list; writes the build file")
+    p.add_argument("--defer-suggestions", action="store_true", help="suggest only for tier 0 and queue lower tiers "
+                   "for Wave 2 without suggestions (all values are still audited)")
     p.add_argument("--queue-out", help="write the repair queue (repair-queue.json)")
     p.add_argument("--report-out", help="write a Markdown report")
     p.add_argument("--json", help="write everything (suggestions, audits, edits, queue) as JSON")

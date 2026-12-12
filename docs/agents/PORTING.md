@@ -431,7 +431,7 @@ When two fields use the same read instruction, match the field name and width be
 1. Tell the author, per address: what the mod uses it for, the kind (function, instruction, global, offset), and the old pattern or RVA with the game version it was made for.
 2. The author runs `tools/request-ids.ps1` from the SDK ([REQUEST_IDS.md](../guides/REQUEST_IDS.md)). It starts the game with the mod, finds every address the mod uses, says which CDAL already has, and files the request. Without the game at hand, the "Request an ID" form in [MOD_AUTHORS.md](../guides/MOD_AUTHORS.md#getting-a-new-id) works too.
 3. Until the ID ships, that feature is off, with a log line such as `"<feature> off: waiting for a CDAL id for <what>"`; or the address goes into the site pack (9b) for now.
-4. When the ID ships, replace the pack entry or the placeholder with the ID and add it to the feature's `require()`.
+4. A [deferred suggestion](../maintainers/MAINTAINING.md#patch-analysis-in-one-process) or preliminary repair proposal gives a mod no usable value. When the ID ships, replace the pack entry or the placeholder with the ID and add it to the feature's `require()`.
 
 ### 9b. Site pack
 

@@ -97,6 +97,8 @@ Report each item to the author as done, not done, or not applicable:
 
 Read [docs/agents/MAINTAINER_NOTES.md](docs/agents/MAINTAINER_NOTES.md) before you change BSX, BSX Lua, the overlay, BSX gates or patch-day approval, or extend a research map. It holds the contracts and limits each area must keep, grouped by area. Put new notes there, not here.
 
+Keep all audit and quarantine checks when using the [patch-day performance options](docs/maintainers/MAINTAINING.md#patch-analysis-in-one-process). Early research needs separate opt-in and review.
+
 The repository layout is in [README.md](README.md#layout); maintainer steps are in [docs/maintainers/MAINTAINING.md](docs/maintainers/MAINTAINING.md).
 
 - **Looking for game addresses** (repairing IDs after a patch, or adding IDs no mod uses yet): follow [docs/agents/ID_FINDING.md](docs/agents/ID_FINDING.md). Use only the game's own code, never another mod's patterns. Search the game's strings in Korean as well as English, in UTF-8, UTF-16LE and CP949 (`python -m cdal_tools strings <exe> <english> <korean>`). In batch work, take a value only when two independent runs agree; Codex workers report, a Claude thread makes the change. Every new ID needs a `game_code` record saying how the game's own code re-finds it, whoever found it ([Proving an ID from game code](docs/agents/ID_FINDING.md#proving-an-id-from-game-code)); `validate` refuses one without it.

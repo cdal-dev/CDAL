@@ -4,6 +4,8 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- [Patch day](docs/maintainers/MAINTAINING.md#after-a-game-patch-one-command) reuses the first complete audit when no input changed. Maintainers can defer lower-tier suggestions or opt into read-only research on the first tier 0 batch during CI. Repairs still go through fresh checks and manual review. Local timing records separate verification, scans, audits, suggestions, CI and repair work.
+
 - The [patch watch](docs/maintainers/MAINTAINING.md#being-told-when-a-patch-lands) checks every five minutes, waits for Steam and tracks open pull requests separately from completed updates. Reinstall the task to adopt the schedule. Hidden runs finish without waiting for repair workers, failed runs back off, and game jobs now share a Windows reservation. Status publication checks every Git step before pushing.
 - A busy game slot or a running game now defers verification before either image scan starts or patch day announces that work is underway.
 

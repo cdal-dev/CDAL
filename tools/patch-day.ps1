@@ -52,6 +52,8 @@ param(
     [switch]$AutoMerge,          # merge the build pull request when no global risk was found and CI passed
     [int]$CheckTimeout = 45,     # minutes -AutoMerge waits for CI on the pull request
     [switch]$NoAutoRepair,       # don't add patch-analyze's safe repairs (broken and flagged IDs are still quarantined)
+    [switch]$DeferSuggestions,   # leave tier 1 and 2 suggestions to Wave 2, still audit and quarantine all
+    [switch]$ResearchDuringCI,   # with -AutoMerge -AutoRepairAI, spend quota on one read-only tier 0 batch during CI
     [switch]$AutoRepairAI        # start the repair hook (yours, else tools\auto-repair-ai.ps1) on the repair queue (off by default; MAINTAINING.md)
 )
 $ErrorActionPreference = "Stop"
@@ -70,6 +72,7 @@ $flags = [ordered]@{ "--keep-mods" = $KeepMods; "--no-pull-request" = $NoPullReq
                      "--check" = $Check; "--rehearse" = $Rehearse; "--always-dump" = $AlwaysDump
                      "--no-verify" = $NoVerify; "--verify" = $Verify; "--ghidra" = $Ghidra; "--no-ghidra" = $NoGhidra
                      "--no-progress-window" = $NoProgressWindow; "--auto-merge" = $AutoMerge
+                     "--defer-suggestions" = $DeferSuggestions; "--research-during-ci" = $ResearchDuringCI
                      "--no-auto-repair" = $NoAutoRepair; "--auto-repair-ai" = $AutoRepairAI }
 foreach ($k in $flags.Keys) { if ($flags[$k]) { $a += $k } }
 
