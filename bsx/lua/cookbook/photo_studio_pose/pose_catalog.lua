@@ -542,14 +542,138 @@ local function each_tsv_row(raw, fn)
     end
 end
 
+-- Archive packs contain thousands of generated English labels. Translate the
+-- reusable action and direction tags once per language, then format just the
+-- active pack. The stable row number separates variants of the same action.
+local archive_categories = {
+    ["Greetings"] = 1,
+    ["Kliff Ambient Idles"] = 2,
+    ["Kliff Signature"] = 3,
+    ["Social & Gestures"] = 4,
+    ["Chair & Bench"] = 5,
+    ["Ground & Meditation"] = 6,
+    ["Lying & Sleep"] = 7,
+    ["Sitting & Resting"] = 8,
+    ["Leaning & Wall"] = 9,
+    ["Lookout & Alert"] = 10,
+    ["Standing Idles"] = 11,
+    ["Torch & Lantern"] = 12,
+    ["Cheer & Applause"] = 13,
+    ["Dance"] = 14,
+    ["Music & Instruments"] = 15,
+    ["Tavern & Drink"] = 16,
+    ["Dual Swords"] = 17,
+    ["One-Hand Sword"] = 18,
+    ["Sword & Shield"] = 19,
+    ["Battleaxe & Dual Axe"] = 20,
+    ["Greathammer"] = 21,
+    ["Long Flail"] = 22,
+    ["Longsword"] = 23,
+    ["Pike"] = 24,
+    ["Spear Combat"] = 25,
+    ["Spear Stance"] = 26,
+    ["Bow Aim & Stance"] = 27,
+    ["Bow Attack"] = 28,
+    ["Musket & Rifle"] = 29,
+    ["Fist Stance"] = 30,
+    ["Fist Strikes"] = 31,
+    ["Grapple & Finishers"] = 32,
+    ["Abyss & Wolfhand"] = 33,
+    ["Arcane & Effects"] = 34,
+    ["Ordnance & Fire"] = 35,
+    ["Siege & Firepower"] = 36,
+    ["Special Skills"] = 37,
+    ["Aerial Mount"] = 38,
+    ["Mounted Combat"] = 39,
+    ["Riding & Mounts"] = 40,
+    ["Watercraft & Sea"] = 41,
+    ["Climbing"] = 42,
+    ["Evasion & Traversal"] = 43,
+    ["Gliding"] = 44,
+    ["Parkour & Vaults"] = 45,
+    ["Swimming & Diving"] = 46,
+    ["Crafting & Gathering"] = 47,
+    ["NPC Daily Life"] = 48,
+    ["Props & Study"] = 49,
+    ["Town & Merchant"] = 50,
+    ["Cutscene Dialogue"] = 51,
+    ["Kliff Story Scenes"] = 52,
+    ["Quest & Story"] = 53,
+    ["World Encounters"] = 54,
+}
+local actions = {
+    "salute", "cheer", "dance", "sing", "drink", "drunk", "pray", "read",
+    "fish", "feed", "climb", "swim", "dive", "glide", "fly", "ride",
+    "leap", "jump", "roll", "flip", "deflect", "punch", "kick", "grab",
+    "throw", "shoot", "aim", "guard", "thrust", "attack", "fall", "rest",
+    "sleep", "kneel", "stand", "lie", "sit", "lean", "wave", "greet",
+    "talk", "listen", "laugh", "cry", "cough", "anger", "fear", "hurt",
+    "surprise", "look", "alert", "work", "run", "walk", "turn", "evade",
+    "push", "idle",
+}
+local aliases = {
+    hello = "greet", cheerup = "cheer", fishing = "fish", reading = "read", applause = "cheer",
+    walking = "walk", walkfast = "walk", runfast = "run", gliding = "glide", underwater = "dive",
+    talkstart = "talk", converse = "talk", dialogue = "talk", seated = "sit", lying = "lie",
+    angry = "anger", scary = "fear", panic = "fear", injury = "hurt", injuryleg = "hurt",
+    dam = "hurt", hit = "hurt", doze = "sleep", avoid = "evade", sidestep = "evade",
+    headlock = "grab", turnl = "turn", turnr = "turn", overlook = "look", repair = "work",
+    collect = "work", mounted = "ride",
+}
+local directions = { l = "left", r = "right", f = "forward", b = "back", up = "up", down = "down", left = "left", right = "right" }
+local tags, categories, translator
+
+local function numbered_labels(T, prefix, count)
+    local keys = {}
+    for i = 1, count do keys[i] = prefix .. i end
+    return T.list(keys)
+end
+
+function M.set_translator(T)
+    translator = T
+    local labels = numbered_labels(T, "pose.", #M.poses)
+    for i, p in ipairs(M.poses) do
+        p.label = labels[i]
+        p.category = T("cat." .. p.cat_idx)
+    end
+    tags, categories = nil, nil
+    if not T.language or T.language() == "ENG" then return end
+    tags, categories = {}, {}
+    for sub, id in pairs(archive_categories) do categories[sub] = T("sub." .. id) end
+    for _, action in ipairs(actions) do tags[action] = T("act." .. action) end
+    for _, dir in pairs(directions) do tags[dir] = T("act." .. dir) end
+    for _, phase in ipairs({ "start", "end", "loop" }) do tags[phase] = T("act." .. phase) end
+end
+
+local function archive_label(label, category, row)
+    local action, dir, phase
+    for part in label:lower():gmatch("%a+") do
+        local word = aliases[part] or part
+        if directions[word] then dir = directions[word]
+        elseif word == "start" or word == "end" or word == "loop" then phase = word
+        elseif tags[word] and (not action or (word ~= "idle" and word ~= "stand" and word ~= "walk")) then
+            action = word
+        end
+    end
+    local text = tags[action] or category
+    if dir then text = text .. " · " .. tags[dir] end
+    if phase then text = text .. " · " .. tags[phase] end
+    return string.format("%s  %03d", M.trim_utf8(text, 120), row)
+end
+
+local function pack_name(id, name, count)
+    if translator then name = translator("pack." .. id, name) end
+    return name .. " (" .. count .. ")"
+end
+
 function M.load_pack_manifest(fs)
-    local packs = { { id = "curated", name = "Curated Favorites (" .. tostring(#M.poses) .. ")", count = #M.poses } }
+    local packs = { { id = "curated", name = pack_name("curated", "Curated Favorites", #M.poses), count = #M.poses } }
     local raw = read_fs_text(fs, "catalogs/manifest.tsv")
     if not raw then return packs end
     each_tsv_row(raw, function(pid, dname, cnt_s)
         local cnt = math.max(0, math.floor(tonumber(cnt_s) or 0))
         if pid ~= "" and dname ~= "" then
-            packs[#packs + 1] = { id = pid, name = dname .. " (" .. tostring(cnt) .. ")", count = cnt }
+            packs[#packs + 1] = { id = pid, name = pack_name(pid, dname, cnt), count = cnt }
         end
     end)
     return packs
@@ -562,8 +686,8 @@ function M.load_pack_entries(fs, pack_id)
     local out = {}
     each_tsv_row(raw, function(sub, lbl, rel)
         if lbl ~= "" and rel ~= "" then
-            if #sub > 63 then sub = string.sub(sub, 1, 63) end
-            if #lbl > 127 then lbl = string.sub(lbl, 1, 127) end
+            sub = M.trim_utf8(categories and categories[sub] or sub, 63)
+            lbl = tags and archive_label(lbl, sub, #out + 1) or M.trim_utf8(lbl, 127)
             out[#out + 1] = {
                 cat_idx = 0, pose_idx = 0,
                 category = sub, label = lbl,
@@ -610,7 +734,6 @@ function M.apply_custom_slot(p, st, root_off, bones, clamp_fn, r1_fn, r2_fn)
     st.pose_active = true
     st.pose_paused = (p.pose_paused == true)
     st.scrub_norm = clamp_fn(tonumber(p.scrub_norm) or 0.0, 0.0, 1.0)
-    st.scrub_seq = st.scrub_seq + 1
     st.clip_path = (type(p.clip_path) == "string") and p.clip_path or ""
     M.apply_custom_bones(p, root_off, bones, clamp_fn, r1_fn, r2_fn)
 end
@@ -618,6 +741,7 @@ end
 function M.make_bookmark(pose, fov_active, fov_deg, roll_deg, dof_ov, dof_en, dof_f, dof_fl, dof_ap, dof_bk)
     return {
         set = true, x = pose.x, y = pose.y, z = pose.z,
+        forward = pose.fwd_x and pose.fwd_y and pose.fwd_z and { x = pose.fwd_x, y = pose.fwd_y, z = pose.fwd_z } or nil,
         fov = fov_active and fov_deg or (pose.fov > 1 and pose.fov or fov_deg), roll = roll_deg,
         dof_ov = dof_ov, dof_en = dof_en, dof_focus = dof_f, dof_focal = dof_fl, dof_aperture = dof_ap, dof_bokeh = dof_bk,
     }
@@ -640,6 +764,8 @@ function M.build_locale_caches(T)
     local bks = {}
     for i = 0, 18 do bks[i + 1] = "bone." .. i end
     return {
+        emotions = numbered_labels(T, "emotion.", #M.emotions),
+        drag_hint = T("drag.free"),
         cats = T.list({ "cat.0", "cat.1", "cat.2", "cat.3", "cat.4", "cat.5", "cat.6", "cat.7", "cat.8", "cat.9", "cat.10" }),
         looks = T.list({ "look.0", "look.1", "look.2", "look.3" }),
         aspects = T.list({ "asp.scope", "asp.uni", "asp.cin", "asp.16_10", "asp.4_3", "asp.cust" }),
@@ -659,7 +785,7 @@ function M.apply_scene_pose_fields(p_src, st, has_cat_root, clamp_fn, r1_fn, r2_
     if type(p_src.pose_speed) == "number" then st.pose_speed = r2_fn(clamp_fn(p_src.pose_speed, 0, 2)) end
     local scrubbed = false
     if type(p_src.scrub_norm) == "number" then
-        st.scrub_norm = clamp_fn(p_src.scrub_norm, 0, 1); st.scrub_seq = st.scrub_seq + 1; scrubbed = true
+        st.scrub_norm = clamp_fn(p_src.scrub_norm, 0, 1); scrubbed = true
     end
     if type(p_src.expr_idx) == "number" then st.expr_idx = math.floor(clamp_fn(p_src.expr_idx, 0, #M.emotions - 1)) end
     if type(p_src.look_idx) == "number" then st.look_idx = math.floor(clamp_fn(p_src.look_idx, 0, #M.look_modes - 1)) end

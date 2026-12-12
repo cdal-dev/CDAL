@@ -33,7 +33,7 @@ def build_recipes(root: Path) -> list[dict]:
     lp_files = _load_cookbook_files(root, "load_profiler", [("main.lua", "lua"), ("script.json", "json")])
     flq_files = _load_cookbook_files(root, "fastload_qol", [("main.lua", "lua"), ("script.json", "json")])
     sc_files = _load_cookbook_files(root, "spellcraft_enchants", [("main.lua", "lua"), ("presets.lua", "lua"), ("catalogs.lua", "lua"), ("gizmo.lua", "lua"), ("ui_studio.lua", "lua"), ("ui_assets.lua", "lua"), ("script.json", "json"), ("settings.ini", "ini")])
-    psp_files = _load_cookbook_files(root, "photo_studio_pose", [("main.lua", "lua"), ("pose_catalog.lua", "lua"), ("gizmo_math.lua", "lua"), ("studio_lights.lua", "lua"), ("studio_presets.lua", "lua"), ("script.json", "json"), ("settings.ini", "ini")])
+    psp_files = _load_cookbook_files(root, "photo_studio_pose", [("main.lua", "lua"), ("pose_catalog.lua", "lua"), ("gizmo_math.lua", "lua"), ("studio_lights.lua", "lua"), ("studio_presets.lua", "lua"), ("studio_scenes.lua", "lua"), ("script.json", "json"), ("settings.ini", "ini")])
     ft_files = _load_cookbook_files(root, "fast_travel_bookmarks", [("main.lua", "lua"), ("script.json", "json")])
     ap_files = _load_cookbook_files(root, "auto_potion_lifesaver", [("main.lua", "lua"), ("script.json", "json")])
     fg_files = _load_cookbook_files(root, "fishing_gathering_qol", [("main.lua", "lua"), ("script.json", "json")])
@@ -49,7 +49,7 @@ def build_recipes(root: Path) -> list[dict]:
             "tier": "changes",
             "lua_api": 9,
             "uses": ["ui", "hud", "camera", "photo", "snapshots", "positions", "world", "server_commands"],
-            "description": "4-tab Photo Studio suite with 4,806 archive .paa poses, timeline scrub, 23 native emotions, LookAt, 19-bone gizmo and Free-Hand IK, 3 movable Studio Lights, wind/cloth overrides, composition grid, and full-scene JSON presets built on native game.photo.*.",
+            "description": "4-tab Photo Studio suite with six starter scenes, 4,806 catalog entries across 4,758 distinct .paa paths, timeline scrub, 23 native emotions, LookAt, 19-bone gizmo and Free-Hand IK, 3 movable Studio Lights, wind/cloth overrides, composition grid, and full-scene JSON presets built on native game.photo.*.",
             "path": "bsx/lua/cookbook/photo_studio_pose",
             "files": psp_files,
         },

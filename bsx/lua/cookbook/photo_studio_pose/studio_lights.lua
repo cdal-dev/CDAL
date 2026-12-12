@@ -4,7 +4,6 @@
 local M = {}
 
 local LIGHT_NAMES = { "Light 1 (Key)", "Light 2 (Fill)", "Light 3 (Rim)" }
-local SHORT_NAMES = { "L1 Key", "L2 Fill", "L3 Rim" }
 local KIND_NAMES = { "Point Light", "Softbox Rect", "Softbox Disk", "Tube Light", "Sphere Light" }
 local MOOD_NAMES = {
   "Custom", "Warm Candle (2400K)", "Golden Hour (3500K)", "Neutral Studio (5600K)",
@@ -124,7 +123,7 @@ local function push_light_native(idx)
   elseif not res then
     log_photo_err("set_light", why)
   else
-    S.native_lights_pushed[idx] = true
+    S.native_lights_pushed[idx] = l.enabled == true
   end
 end
 
@@ -137,7 +136,7 @@ local function push_lantern_native()
   elseif not res then
     log_photo_err("set_lantern_suppressed", why)
   else
-    S.native_lantern_pushed = true
+    S.native_lantern_pushed = S.disable_lantern
   end
 end
 
@@ -146,9 +145,11 @@ local function rgb_hex(r, g, b)
 end
 
 function M.format_wire(idx, l)
-  if not l or not l.enabled then return string.format("L%d: OFF", idx) end
-  local kind_label = KIND_NAMES[math.floor(clamp(l.kind, 0, 4)) + 1] or "Light"
-  return string.format("L%d: %s I=%.1f R=%.1fm", idx, kind_label, clamp(l.intensity, 0.0, 150.0), clamp(l.range, 0.5, 50.0))
+  local name = S.T and tr("lslot." .. idx) or LIGHT_NAMES[idx]
+  if not l or not l.enabled then return name .. " · " .. (S.T and tr("state.off") or "OFF") end
+  local kind = math.floor(clamp(l.kind, 0, 4))
+  local kind_label = S.T and tr("lkind." .. kind) or KIND_NAMES[kind + 1]
+  return string.format("%s · %s · %.1f / %.1f m", name, kind_label, clamp(l.intensity, 0.0, 150.0), clamp(l.range, 0.5, 50.0))
 end
 
 local function update_wire(idx)
@@ -299,19 +300,28 @@ function M.is_visible()
   return false
 end
 
-function M.reset_on_world_leave()
+local function reset_controls()
   S.drag, S.hover_idx, S.hover_axis, S.prev_mleft = nil, 0, 0, false
-  S.disable_lantern = false
-  for i = 1, 3 do
-    S.lights[i].enabled = false
-    S.lights[i].has_pos = false
-    S.lights[i].off = { 0.0, 0.0, 0.0 }
-  end
-  sync_widgets(); update_all_wires()
+  S.show_handles, S.disable_lantern, S.active_idx = false, false, 1
+  for i = 1, 3 do S.lights[i] = make_default_light(i) end
+  sync_widgets()
+end
+
+function M.reset_all()
+  reset_controls()
+  update_all_wires()
   push_lantern_native()
+end
+
+function M.reset_on_world_leave()
+  -- The host has already released its overrides. Do not reacquire its hooks.
+  reset_controls()
   S.native_lights_pushed = { false, false, false }
   S.native_lantern_pushed = false
   S.err_logged = {}
+  if S.panel then
+    for i = 1, 3 do S.panel:set_text(S.W["l" .. i], M.format_wire(i, S.lights[i])) end
+  end
 end
 
 local GIZMO_AXES = {
@@ -514,7 +524,11 @@ function M.step_canvas(mouse, w2s, cam_pose, unproj, draw_api, is_world_ready, s
         prev_shift = false, last_mx = mx, last_my = my,
       }
     end
-    started = true
+    if S.ctx.acquire_capture and not S.ctx.acquire_capture() then
+      S.drag = nil
+    else
+      started = true
+    end
   end
   S.prev_mleft = mleft
 
@@ -608,11 +622,11 @@ function M.step_canvas(mouse, w2s, cam_pose, unproj, draw_api, is_world_ready, s
             draw_api.circle(sp.x, sp.y, 5.5, col, true)
           end
           if draw_api.text then
-            draw_api.text(sp.x + 14, sp.y - 10, SHORT_NAMES[i], col, 1.0, "bold", "outline")
+            draw_api.text(sp.x + 14, sp.y - 10, tr("lslot." .. i), col, 1.0, "bold", "outline")
             if axis_hi then
-              draw_api.text(sp.x + 14, sp.y + 8, "Drag " .. GIZMO_AXES[active_axis].label .. " axis | Alt: fine", "#FFFFFFDD", 0.9, "default", "outline")
+              draw_api.text(sp.x + 14, sp.y + 8, tr("drag.axis", { axis = GIZMO_AXES[active_axis].label }), "#FFFFFFDD", 0.9, "default", "outline")
             elseif center_hi then
-              draw_api.text(sp.x + 14, sp.y + 8, "Drag: free move | Shift: depth | Alt: fine", "#FFFFFFDD", 0.9, "default", "outline")
+              draw_api.text(sp.x + 14, sp.y + 8, tr("drag.free"), "#FFFFFFDD", 0.9, "default", "outline")
             end
           end
         end
@@ -625,6 +639,7 @@ function M.step_canvas(mouse, w2s, cam_pose, unproj, draw_api, is_world_ready, s
 end
 
 function M.build_ui(target_panel)
+  if target_panel == false then S.panel, S.W = nil, {}; return end
   if target_panel then S.panel = target_panel end
   local lp = S.panel
   if not lp then return end
@@ -637,9 +652,7 @@ function M.build_ui(target_panel)
   local mood_names = tr_list({ "mood.1", "mood.2", "mood.3", "mood.4", "mood.5", "mood.6", "mood.7", "mood.8" }, MOOD_NAMES)
 
   if use_sec then lp:section(tr("sec.lights"), true) end
-  W.l1 = lp:text("L1: OFF")
-  W.l2 = lp:text("L2: OFF")
-  W.l3 = lp:text("L3: OFF")
+  for i = 1, 3 do W["l" .. i] = lp:text(M.format_wire(i, S.lights[i])) end
   W.show_handles = lp:checkbox(tr("cb.l_giz"), S.show_handles, function(on)
     if S.suppress then return end
     S.show_handles = (on == true)
@@ -773,6 +786,7 @@ function M.setup(bsx, game, gmath, ctx)
   S.bsx, S.game, S.gmath, S.ctx = bsx, game, gmath, ctx
   if type(ctx) == "table" and ctx.T then S.T = ctx.T end
   S.use_sec = (type(ctx) == "table" and ctx.panel ~= nil)
+  if S.use_sec and ctx.panel == false then M.build_ui(false); return end
   S.panel = S.use_sec and ctx.panel or bsx.ui.panel(tr("t.lw"))
   M.build_ui(S.panel)
   push_lantern_native()

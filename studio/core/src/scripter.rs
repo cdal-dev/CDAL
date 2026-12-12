@@ -661,7 +661,7 @@ const FEATURED_EXAMPLES: &[(&str, &str)] = &[
     ("camera_gamepad_studio", "API 9 interactive TPS camera rig, FOV, turn speed, and right-stick gamepad curve/deadzone studio"),
     ("adaptive_hud_demo", "API 9 native HUD panel toggle, style class, float property, and letterbox controller"),
     ("havok_physics_ragdoll_blood", "API 9 4-tab Havok physics, destruction, active ragdolls, blood/gore, combat & profile manager"),
-    ("photo_studio_pose", "API 9 4-tab Photo Studio with 4,806 archive poses, timeline scrub, 19-bone gizmo/IK, Studio Lights, wind/cloth, grid & presets"),
+    ("photo_studio_pose", "API 9 4-tab Photo Studio with six starter scenes, 4,806 catalog entries, timeline scrub, 19-bone gizmo/IK, Studio Lights, wind/cloth, grid & presets"),
     ("zero_code_camera_pack", "Data-only tweaks.json v6 mod tuning TPS camera rig and right-stick gamepad feel with zero Lua"),
     ("zero_code_hud_pack", "Data-only tweaks.json v6 mod configuring letterbox and hidden native HUD panels"),
     ("zero_code_blood_physics_pack", "Data-only tweaks.json v6 mod for persistent blood decals, ground pools, ragdolls, and debris physics"),
@@ -2959,7 +2959,7 @@ Mock-world run only: simulated snapshot/server state. Verify in game too.\n";
             .iter()
             .find(|e| e.id == "photo_studio_pose")
             .expect("photo_studio_pose in gallery");
-        assert!(psp.summary.contains("4,806 archive poses"));
+        assert!(psp.summary.contains("4,806 catalog entries"));
 
         let root = temp_dir("psp-bundled-data");
         let work = root.join("work");
@@ -2992,6 +2992,7 @@ Mock-world run only: simulated snapshot/server state. Verify in game too.\n";
         let raw = fs::read(&zip_path).unwrap();
         let has_entry = |needle: &str| raw.windows(needle.len()).any(|w| w == needle.as_bytes());
         assert!(has_entry("data/catalogs/manifest.tsv"));
+        assert!(has_entry("studio_scenes.lua"));
         assert!(has_entry("locales/ENG.json"));
         assert!(!has_entry("data/secret.json"));
 

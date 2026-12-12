@@ -35,7 +35,7 @@ $Showcase = @(
     @{ Id = "fishing_gathering_qol"; RelPath = "bsx\lua\cookbook\fishing_gathering_qol"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
     @{ Id = "auto_potion_lifesaver"; RelPath = "bsx\lua\cookbook\auto_potion_lifesaver"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
     @{ Id = "godmode_sandbox"; RelPath = "bsx\lua\cookbook\godmode_sandbox"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
-    @{ Id = "photo_studio_pose"; RelPath = "bsx\lua\cookbook\photo_studio_pose"; Version = "1.0.0"; Tier = "Changes + ServerCommands"; Experimental = $false },
+    @{ Id = "photo_studio_pose"; RelPath = "bsx\lua\cookbook\photo_studio_pose"; Version = "1.0.0"; Tier = "Changes + Overlay, optional ServerCommands"; Experimental = $false },
     @{ Id = "spellcraft_enchants"; RelPath = "bsx\lua\cookbook\spellcraft_enchants"; Version = "4.0.0"; Tier = "Experimental Test (Changes + ServerCommands)"; Experimental = $true }
 )
 
@@ -61,6 +61,19 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 function Write-InstallGuide([string]$TargetPath, [hashtable]$Entry) {
     $warn = ""
+    if ($Entry.Id -eq "photo_studio_pose") {
+        $warn = @"
+
+Enable the experimental BSX Overlay and approve Changes. You can pose
+and light Kliff without ServerCommands. Free Cam, mouse drag, depth of
+field, weather, time and teleport need [Lua] ServerCommands=1.
+
+After loading a save, press F10 and open Photo Studio Pose. In Presets,
+select [Studio] Golden Hour Portrait and click Load Preset. Use General
+& Camera > Reset Everything & Return to Gameplay when finished.
+See README.md for controls, saving and update instructions.
+"@
+    }
     if ($Entry.Experimental) {
         $warn = @"
 
@@ -103,7 +116,17 @@ foreach ($entry in $Showcase) {
     $destMod = Join-Path $stage ("BSX\scripts\" + $entry.Id)
     try {
         New-Item -ItemType Directory -Force -Path $destMod | Out-Null
-        Copy-Item -Path (Join-Path $srcDir "*") -Destination $destMod -Recurse -Force
+        if ($entry.Id -eq "photo_studio_pose") {
+            # Only ship the static catalogs. Players store their own shots and presets in data.
+            Copy-Item -Path (Join-Path $srcDir "*.lua") -Destination $destMod
+            foreach ($name in @("locales", "script.json", "settings.ini", "README.md")) {
+                Copy-Item -LiteralPath (Join-Path $srcDir $name) -Destination $destMod -Recurse
+            }
+            $dataDir = New-Item -ItemType Directory -Path (Join-Path $destMod "data")
+            Copy-Item -LiteralPath (Join-Path $srcDir "data\catalogs") -Destination $dataDir.FullName -Recurse
+        } else {
+            Copy-Item -Path (Join-Path $srcDir "*") -Destination $destMod -Recurse -Force
+        }
         Copy-Item -Path $licensePath -Destination (Join-Path $destMod "LICENSE") -Force
         Copy-Item -Path $noticesPath -Destination (Join-Path $destMod "THIRD_PARTY_NOTICES.md") -Force
         Write-InstallGuide -TargetPath (Join-Path $destMod "INSTALL.txt") -Entry $entry

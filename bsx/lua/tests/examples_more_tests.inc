@@ -1359,13 +1359,62 @@ void api4_flagship_examples(const fs::path& root) {
         const auto dir = root / "photo-studio-pose";
         fs::create_directories(dir);
         fs::copy(psp_src, dir / "photo_studio_pose", fs::copy_options::recursive);
+        // First launch, then two approved configurations without ServerCommands:
+        // a build missing photo support, and a build with client-side posing.
+        for (const int mode : {0, 1, 2}) {
+            ServerCommandsFixture startup_fix;
+            auto startup_req = startup_fix.requirements();
+            startup_req.photo_availability = [](void*) { return PhotoAvailabilityConfig{}; };
+            if (mode == 2) startup_req.photo_availability = [](void*) {
+                return PhotoAvailabilityConfig{true, true, true, true, true, true, true, true, true};
+            };
+            Fake startup;
+            ExampleHotkeys keys;
+            keys.attach(startup);
+            if (mode != 0) approve(startup, dir, "photo_studio_pose");
+            Host initial(startup.api, dir, startup_req, configured_limits(startup.api));
+            CHECK(initial.start());
+            startup.frame(1);
+            bsx_world_ready_event ready{sizeof ready, 1, nullptr, 0, 1};
+            startup.send(BSX_EVENT_WORLD_READY, &ready);
+            startup.frame(2);
+            CHECK(initial.status().size() == 1 && initial.status()[0].error_count == 0);
+            auto* ui = initial.ui_v5_service();
+            std::vector<bsx_lua_ui_panel_v5> panels(5);
+            const auto count = ui->snapshot(ui->context, panels.data(), panels.size());
+            if (mode == 0) {
+                CHECK(count == 1 && panels[0].widget_count == 1 && panels[0].widgets[0].kind == BSX_LUA_UI_TEXT);
+                CHECK(!keys.fn && !startup.logged("PHOTO_STUDIO_POSE_READY"));
+            } else {
+                CHECK(count == 4);
+                CHECK(startup.logged(mode == 2 ? "PHOTO_STUDIO_POSE_READY" : "PHOTO_STUDIO_POSE_UNAVAILABLE"));
+                bool has_poses = false;
+                for (uint32_t p = 0; p < count; ++p) {
+                    for (uint32_t w = 0; w < panels[p].widget_count; ++w) {
+                        const std::string label = panels[p].widgets[w].label;
+                        if (label == "Pose Catalog") has_poses = true;
+                        CHECK(label != "Free Cam" && label != "TP Crosshair");
+                    }
+                }
+                CHECK(has_poses == (mode == 2));
+            }
+        }
         ServerCommandsFixture fix;
         Fake fake;
         ExampleHotkeys hk;
         hk.attach(fake);
         fake.settings["ServerCommands"] = 1;
         approve(fake, dir, "photo_studio_pose");
-        Host host(fake.api, dir, fix.requirements(), configured_limits(fake.api));
+        auto photo_req = fix.requirements();
+        photo_req.address = [](void*, std::string_view name) -> Address {
+            static const uint32_t clock[8]{7, 9, 24, 17};
+            if (name == "FieldTime::sClientTime") return {reinterpret_cast<uintptr_t>(clock), "resolved"};
+            return {0, "unresolved"};
+        };
+        photo_req.photo_availability = [](void*) {
+            return PhotoAvailabilityConfig{true, true, true, true, true, true, true, true, true};
+        };
+        Host host(fake.api, dir, photo_req, configured_limits(fake.api));
         CHECK(fake.api.register_service(fake.api.self, BSX_LUA_UI_SERVICE_V2, host.ui_v2_service()) == BSX_OK);
         CHECK(fake.api.register_service(fake.api.self, BSX_LUA_UI_SERVICE_V5, host.ui_v5_service()) == BSX_OK);
         bsx_world_ready_event wr{sizeof wr, 1, nullptr, 0, 1};
@@ -1430,6 +1479,30 @@ void api4_flagship_examples(const fs::path& root) {
         CHECK(svc5->submit_action(svc5->context, snap[0].panel_id, load_shot, BSX_LUA_UI_BUTTON, 0, 0.0f, 0, nullptr, nullptr) == 1);
         fake.frame(5);
         CHECK(fix.free_cam && fix.free_cam_pos_set && fix.camera_roll_deg == 15.0f && fix.camera_fov == 82.0f);
+        CHECK(std::abs(fix.free_cam_direction.pitch + 0.5236f) < 0.001f);
+
+        // A paused script misses SAVE_LOAD and receives WORLD_READY on resume.
+        // Resetting the environment must never submit the old save's clock.
+        const auto apply_env = find_w(snap[2], BSX_LUA_UI_BUTTON, "Apply Env");
+        const auto reset_env = find_w(snap[2], BSX_LUA_UI_BUTTON, "Reset Env");
+        CHECK(apply_env && reset_env);
+        CHECK(svc5->submit_action(svc5->context, snap[2].panel_id, apply_env, BSX_LUA_UI_BUTTON, 0, 0, 0, nullptr, nullptr) == 1);
+        fake.frame(6);
+        CHECK(fix.times.size() == 1);
+        CHECK(HostTestAccess::set_paused(host, "photo_studio_pose", true));
+        bsx_save_load_event load{sizeof load, 5, 108, 0};
+        fake.send(BSX_EVENT_SAVE_LOAD, &load);
+        fake.frame(7);
+        bsx_world_ready_event next_world{sizeof next_world, 2, nullptr, 0, 1};
+        fake.send(BSX_EVENT_WORLD_READY, &next_world);
+        fake.frame(8);
+        CHECK(fix.times.empty());
+        CHECK(HostTestAccess::set_paused(host, "photo_studio_pose", false));
+        fake.frame(9);
+        CHECK(svc5->submit_action(svc5->context, snap[2].panel_id, reset_env, BSX_LUA_UI_BUTTON, 0, 0, 0, nullptr, nullptr) == 1);
+        fake.frame(10);
+        on(host, 1);
+        CHECK(fix.times.empty());
     }
     // Appearance Studio: manifest, observed parts, hide/show/native/clear, JSON preset round-trip, customization.
     {

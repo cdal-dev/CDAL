@@ -2,6 +2,7 @@
 -- Depth of Field, Time & Weather, and Wind & Cloth sections.
 
 local M = {}
+local studio_scenes = require("studio_scenes")
 
 local GRID_STYLES = {
   "Uniform Grid",
@@ -52,25 +53,49 @@ local function make_rgba_hex(rgb_hex, opacity_pct)
   return string.format("%s%02X", h, math.floor(clamp(a, 1, 255)))
 end
 
-function M.sanitize_name(raw)
-  local s = tostring(raw or ""):gsub("^%s+", ""):gsub("%s+$", "")
-  s = s:gsub("%.json$", ""):gsub("%.JSON$", "")
-  s = s:gsub("[%s%.]+", "_"):gsub("[^%w_%-]", "_")
-  s = s:gsub("_+", "_"):gsub("^[%_%-]+", ""):gsub("[%_%-]+$", "")
-  if #s > 40 then
-    s = string.sub(s, 1, 40):gsub("[%_%-]+$", "")
+local function utf8_prefix(s, limit)
+  if #s <= limit then return s end
+  while limit > 0 do
+    local b = string.byte(s, limit + 1)
+    if b < 128 or b >= 192 then break end
+    limit = limit - 1
   end
+  return string.sub(s, 1, limit)
+end
+
+function M.sanitize_name(raw)
+  local s = utf8_prefix(tostring(raw or ""), 128):gsub("^%s+", ""):gsub("%s+$", "")
+  s = s:gsub("%.json$", ""):gsub("%.JSON$", "")
+  s = s:gsub("[^%w_%-\128-\255]", "_")
+  s = s:gsub("_+", "_"):gsub("^[%_%-]+", ""):gsub("[%_%-]+$", "")
+  s = utf8_prefix(s, s:find("[\128-\255]") and 36 or 40):gsub("[%_%-]+$", "")
   if s == "" or RESERVED_WIN[string.upper(s)] then
     return "studio_preset"
   end
   return s
 end
 
+-- BSX accepts only ASCII path components up to 80 bytes. A reversible stem
+-- keeps international labels searchable without reading every JSON at load.
+local function file_stem(name)
+  if not name:find("[\128-\255]") then return name end
+  return "_u_" .. name:gsub(".", function(c) return string.format("%02x", string.byte(c)) end)
+end
+
+local function display_name(stem)
+  local hex = stem:match("^_u_(%x+)$")
+  if hex and #hex % 2 == 0 then
+    local name = hex:gsub("%x%x", function(pair) return string.char(tonumber(pair, 16)) end)
+    if file_stem(M.sanitize_name(name)) == stem then return name end
+  end
+  return stem
+end
+
 local S = {
   bsx = nil, config = nil, ctx = nil, T = nil,
   panel = nil, grid_panel = nil, W = {}, suppress = false,
   name_text = "studio_preset",
-  preset_names = {},
+  rows = {}, saved_count = 0,
   selected_idx = 0,
   custom_idx = 1,
   custom_slots = {},
@@ -298,34 +323,34 @@ end
 
 function M.refresh_list(preferred_name)
   local bsx = S.bsx
-  local names = {}
+  local rows, names = {}, {}
+  local prev = S.rows[S.selected_idx]
+  local sel = 0
+  for i, built in ipairs(studio_scenes) do
+    names[i] = "[Studio] " .. tr(built.label_key)
+    rows[i] = { label = names[i], built = built }
+    if not preferred_name and prev and prev.built == built then sel = i end
+  end
+  local saved_count = 0
   if bsx and bsx.fs and bsx.fs.list then
     pcall(bsx.fs.mkdir, "presets")
     local ok, items = pcall(bsx.fs.list, "presets")
     if ok and type(items) == "table" then
       for i = 1, #items do
         local fn = tostring(items[i] or "")
-        local base = fn:match("^(.+)%.json$") or fn:match("^(.+)%.JSON$")
+        local base = fn:match("^(.+)%.[jJ][sS][oO][nN]$")
         if base and base ~= "" then
-          names[#names + 1] = base
+          local label = display_name(base)
+          saved_count = saved_count + 1
+          names[#names + 1] = label
+          rows[#rows + 1] = { label = label, file = fn }
+          if preferred_name == label or (not preferred_name and prev and prev.file == fn) then sel = #rows end
         end
       end
     end
   end
-  table.sort(names)
-  S.preset_names = names
-
-  local sel = (#names > 0) and 1 or 0
-  if type(preferred_name) == "string" and preferred_name ~= "" then
-    for i = 1, #names do
-      if names[i] == preferred_name then sel = i; break end
-    end
-  elseif S.name_text ~= "" then
-    for i = 1, #names do
-      if names[i] == S.name_text then sel = i; break end
-    end
-  end
-  S.selected_idx = sel
+  if sel == 0 and #studio_scenes > 0 then sel = 1 end
+  S.rows, S.selected_idx, S.saved_count = rows, sel, saved_count
 
   if S.panel and S.W.list then
     local lb_items = (#names > 0) and names or { tr("pr.none") }
@@ -334,15 +359,18 @@ function M.refresh_list(preferred_name)
     S.panel:set_items(S.W.list, lb_items, lb_sel)
     S.suppress = false
   end
-  set_status(tr("st.pr_cnt", { n = #names }))
+  set_status(tr("st.pr_cnt", { n = saved_count }))
 end
 
 function M.is_valid_preset_table(tbl)
   if type(tbl) ~= "table" then return false end
-  if tbl.schema == "photo_studio_pose_preset" then return true end
+  if tbl.schema ~= nil and tbl.schema ~= "photo_studio_pose_preset" then return false end
+  -- Check the native byte limit before any other part of an import changes the scene.
+  local pose = type(tbl.pose) == "table" and tbl.pose or tbl
+  if pose.clip_path ~= nil and (type(pose.clip_path) ~= "string" or #pose.clip_path >= 240) then return false end
   if type(tbl.pose) == "table" or type(tbl.camera) == "table" or type(tbl.dof) == "table" or
      type(tbl.lights) == "table" or type(tbl.bones) == "table" or type(tbl.cloth) == "table" or
-     type(tbl.grid) == "table" then
+     type(tbl.grid) == "table" or type(tbl.env) == "table" then
     return true
   end
   if tbl.cat_idx ~= nil or type(tbl.clip_path) == "string" then
@@ -373,6 +401,9 @@ function M.build_scene_data(src, cam_pose, pp)
   local cp_tbl = nil
   if src.freecam_active and cam_pose and type(cam_pose.x) == "number" then
     cp_tbl = { x = round2(cam_pose.x), y = round2(cam_pose.y), z = round2(cam_pose.z) }
+    if type(cam_pose.fwd_x) == "number" and type(cam_pose.fwd_y) == "number" and type(cam_pose.fwd_z) == "number" then
+      cp_tbl.forward = { x = cam_pose.fwd_x, y = cam_pose.fwd_y, z = cam_pose.fwd_z }
+    end
   end
   return {
     camera = {
@@ -467,30 +498,55 @@ end
 
 function M.apply_scene(tbl, scope_override)
   if not M.is_valid_preset_table(tbl) then return false, "unrecognized preset data" end
+  if S.ctx and S.ctx.is_world_ready and not S.ctx.is_world_ready() then return false, tr("st.wait") end
   local sc = scope_override or S.scope
-  if sc.grid_bars and type(tbl.grid) == "table" then
-    M.set_grid_state(tbl.grid)
-  end
   if S.ctx and S.ctx.apply_all then
-    local ok, err = pcall(S.ctx.apply_all, tbl, sc)
-    if not ok then return false, tostring(err) end
+    local ok, result, why = pcall(S.ctx.apply_all, tbl, sc)
+    if not ok then return false, tostring(result) end
+    if result == false or (not result and why) then return false, tostring(why or tr("st.wait")) end
   end
+  if sc.grid_bars and type(tbl.grid) == "table" then M.set_grid_state(tbl.grid) end
   return true
+end
+
+local function unused_preset_name(fs, name)
+  local base = M.sanitize_name(name)
+  local limit = base:find("[\128-\255]") and 36 or 40
+  local taken = {}
+  for _, row in ipairs(S.rows) do
+    if row.file then taken[row.file:lower()] = true end
+  end
+  -- bsx.fs.list returns at most 256 entries. Check the actual path too, so
+  -- a stale list or different casing never silently replaces a saved scene.
+  for n = 1, 256 do
+    local suffix = n == 1 and "" or "_" .. tostring(n)
+    local label = utf8_prefix(base, limit - #suffix):gsub("[_%-]+$", "") .. suffix
+    local filename = file_stem(label) .. ".json"
+    if not taken[filename:lower()] then
+      local path = "presets/" .. filename
+      local ok, exists, why = pcall(fs.exists, path)
+      if not ok or exists == nil then return nil, tostring(why or exists or tr("toast.fs_un")) end
+      if not exists then return label, path end
+    end
+  end
+  return nil, tr("toast.pr_fix")
 end
 
 local function write_preset_file(name, tbl)
   local bsx = S.bsx
-  if not (bsx and bsx.fs and bsx.fs.write and bsx.json and bsx.json.encode) then
+  if not (bsx and bsx.fs and bsx.fs.write and bsx.fs.exists and bsx.json and bsx.json.encode) then
     return false, "filesystem/json unavailable"
   end
   pcall(bsx.fs.mkdir, "presets")
+  local safe, path = unused_preset_name(bsx.fs, name)
+  if not safe then return false, path end
+  tbl.name = safe
   local eok, raw = pcall(bsx.json.encode, tbl)
   if not eok or type(raw) ~= "string" then
     return false, tostring(raw or "json encode failed")
   end
-  local safe = M.sanitize_name(name)
-  local wok, werr = pcall(bsx.fs.write, "presets/" .. safe .. ".json", raw)
-  if not wok then return false, tostring(werr or "write failed") end
+  local wok, written, werr = pcall(bsx.fs.write, path, raw)
+  if not wok or not written then return false, tostring(werr or written or "write failed") end
   return true, safe, #raw
 end
 
@@ -508,27 +564,28 @@ local function save_current_preset()
     S.suppress = true; S.panel:set_value(S.W.name_in, res); S.suppress = false
   end
   M.refresh_list(res)
-  set_status(tr("st.pr_ok", { n = res, b = bytes or 0 }))
+  set_status(tr("st.pr_ok", { n = file_stem(res), b = bytes or 0 }))
   toast(tr("toast.pr_ok", { n = res }), "info")
 end
 
-local function selected_or_named_preset()
-  if S.selected_idx >= 1 and S.preset_names[S.selected_idx] then
-    return S.preset_names[S.selected_idx]
+local function load_selected_preset()
+  local row = S.rows[S.selected_idx]
+  if not row then return toast(tr("toast.pr_nf", { n = S.name_text }), "warn") end
+  if row.built then
+    local ok, why = M.apply_scene(row.built.scene)
+    if not ok then return toast(tr("toast.pr_af", { why = tostring(why) }), "warn") end
+    local msg = tr("toast.pr_ld", { n = row.label })
+    set_status(msg)
+    return toast(msg, "info")
   end
-  return M.sanitize_name(S.name_text)
-end
-
-local function load_named_preset(raw_name)
   local bsx = S.bsx
   if not (bsx and bsx.fs and bsx.fs.read and bsx.json and bsx.json.decode) then
     return toast(tr("toast.fs_un"), "warn")
   end
-  local safe = M.sanitize_name(raw_name)
-  local path = "presets/" .. safe .. ".json"
+  local safe, path = row.label, "presets/" .. row.file
   local eok, exists = pcall(bsx.fs.exists, path)
   if not eok or not exists then
-    set_status(tr("st.pr_nf", { n = safe }))
+    set_status(tr("st.pr_nf", { n = row.file:sub(1, -6) }))
     return toast(tr("toast.pr_nf", { n = safe }), "warn")
   end
   local rok, raw = pcall(bsx.fs.read, path)
@@ -543,15 +600,17 @@ local function load_named_preset(raw_name)
   if not ok then
     return toast(tr("toast.pr_af", { why = tostring(err) }), "warn")
   end
-  set_status(tr("st.pr_ld", { n = safe }))
+  set_status(tr("st.pr_ld", { n = row.file:sub(1, -6) }))
   toast(tr("toast.pr_ld", { n = safe }), "info")
 end
 
 local function delete_selected_preset()
+  local row = S.rows[S.selected_idx]
+  if not row then return toast(tr("toast.pr_nd", { n = S.name_text }), "warn") end
+  if row.built then return toast(tr("toast.pr_ro"), "warn") end
   local bsx = S.bsx
-  if not (bsx and bsx.fs and bsx.fs.delete) then return end
-  local target = selected_or_named_preset()
-  local path = "presets/" .. target .. ".json"
+  if not (bsx and bsx.fs and bsx.fs.delete) then return toast(tr("toast.fs_un"), "warn") end
+  local target, path = row.label, "presets/" .. row.file
   local eok, exists = pcall(bsx.fs.exists, path)
   if not eok or not exists then
     return toast(tr("toast.pr_nd", { n = target }), "warn")
@@ -561,7 +620,7 @@ local function delete_selected_preset()
     return toast(tr("toast.pr_df", { why = tostring(res) }), "warn")
   end
   M.refresh_list(nil)
-  set_status(tr("st.pr_dl", { n = target }))
+  set_status(tr("st.pr_dl", { n = row.file:sub(1, -6) }))
   toast(tr("toast.pr_dl", { n = target }), "info")
 end
 
@@ -590,11 +649,11 @@ local function import_from_clipboard()
   if not (bsx and bsx.json and bsx.json.decode and bsx.system and bsx.system.paste_text) then
     return toast(tr("toast.cb_iu"), "warn")
   end
-  local pok, raw_or_err = bsx.system.paste_text()
-  if not pok or type(raw_or_err) ~= "string" or raw_or_err == "" then
-    return toast(tr("toast.cb_er", { why = tostring(raw_or_err or "empty") }), "warn")
+  local raw, reason = bsx.system.paste_text()
+  if type(raw) ~= "string" or raw == "" then
+    return toast(tr("toast.cb_er", { why = tostring(reason or "empty") }), "warn")
   end
-  local dok, tbl = pcall(bsx.json.decode, raw_or_err)
+  local dok, tbl = pcall(bsx.json.decode, raw)
   if not dok or not M.is_valid_preset_table(tbl) then
     return toast(tr("toast.cb_in"), "warn")
   end
@@ -613,15 +672,18 @@ local function import_from_clipboard()
     to_save = M.capture_scene(safe)
   end
   local wok, res = write_preset_file(safe, to_save)
-  if wok then
-    S.name_text = res
-    if S.panel and S.W.name_in then
-      S.suppress = true; S.panel:set_value(S.W.name_in, res); S.suppress = false
-    end
-    M.refresh_list(res)
+  if not wok then
+    local msg = tr("toast.pr_mem", { why = tostring(res) })
+    set_status(msg)
+    return toast(msg, "warn")
   end
-  set_status(tr("st.cb_im", { n = safe }))
-  toast(tr("toast.cb_im", { n = safe }), "info")
+  S.name_text = res
+  if S.panel and S.W.name_in then
+    S.suppress = true; S.panel:set_value(S.W.name_in, res); S.suppress = false
+  end
+  M.refresh_list(res)
+  set_status(tr("st.cb_im", { n = file_stem(res) }))
+  toast(tr("toast.cb_im", { n = res }), "info")
 end
 
 local function load_custom_slots(bsx)
@@ -642,8 +704,8 @@ local function save_custom_slots(bsx, tbl)
   if not ok_enc or type(raw) ~= "string" then
     return false, tostring(raw or "json encode failed")
   end
-  local ok_wr, err = pcall(bsx.fs.write, "custom_poses.json", raw)
-  if not ok_wr then return false, tostring(err or "write failed") end
+  local ok_wr, written, err = pcall(bsx.fs.write, "custom_poses.json", raw)
+  if not ok_wr or not written then return false, tostring(err or written or "write failed") end
   return true
 end
 
@@ -697,16 +759,22 @@ local function build_presets_widgets(pp)
   local bsx, ctx = S.bsx, S.ctx
   local W = S.W
 
-  W.status = pp:text(tr("st.pr_cnt", { n = #S.preset_names }))
+  W.status = pp:text(tr("st.pr_cnt", { n = S.saved_count }))
   W.name_in = pp:input_text(tr("in.pr_nm"), S.name_text, function(txt)
     if S.suppress then return end
     S.name_text = tostring(txt or "")
+    -- Editing the draft must not leave the previous saved file armed for Delete.
+    if S.selected_idx ~= 0 and W.list then
+      S.selected_idx = 0
+      S.suppress = true; pp:set_value(W.list, 0); S.suppress = false
+    end
   end, { live = true })
   W.list = pp:listbox(tr("lb.pr_ls"), { tr("pr.none") }, { selected = 1, height = 110, searchable = true }, function(idx)
     if S.suppress then return end
-    if idx >= 1 and S.preset_names[idx] then
+    local row = S.rows[idx]
+    if row then
       S.selected_idx = idx
-      S.name_text = S.preset_names[idx]
+      S.name_text = row.built and row.built.id or row.label
       if W.name_in then
         S.suppress = true; pp:set_value(W.name_in, S.name_text); S.suppress = false
       end
@@ -715,7 +783,7 @@ local function build_presets_widgets(pp)
 
   pp:button(tr("btn.pr_sv"), save_current_preset)
   pp:same_line()
-  pp:button(tr("btn.pr_ld"), function() load_named_preset(selected_or_named_preset()) end)
+  pp:button(tr("btn.pr_ld"), load_selected_preset)
   pp:same_line()
   pp:button(tr("btn.pr_dl"), delete_selected_preset)
   pp:same_line()
@@ -732,7 +800,12 @@ local function build_presets_widgets(pp)
   pp:checkbox(tr("cb.sc_wl"), S.scope.wind_lights, function(on) S.scope.wind_lights = (on == true) end)
   pp:same_line()
   pp:checkbox(tr("cb.sc_gb"), S.scope.grid_bars, function(on) S.scope.grid_bars = (on == true) end)
-  pp:checkbox(tr("cb.sc_ce"), S.scope.cam_pos_env, function(on) S.scope.cam_pos_env = (on == true) end)
+  if not ctx or not ctx.is_server_enabled or ctx.is_server_enabled() then
+    pp:checkbox(tr("cb.sc_ce"), S.scope.cam_pos_env, function(on) S.scope.cam_pos_env = (on == true) end)
+  else
+    S.scope.cam_pos_env = false
+    pp:text(clamp_text(tr("st.need_server")))
+  end
   pp:end_section()
 
   local slot_labels = tr_list({ "qs.1", "qs.2", "qs.3", "qs.4", "qs.5" },
@@ -790,6 +863,12 @@ function M.create_dof_env(deps)
   }
   local w = {}
   local dof_p, env_p = nil, nil
+  local is_server_enabled = deps.is_server_enabled or function() return true end
+  -- Keep ownership until the host accepts cleanup. During a save transition
+  -- world setters are refused; on_world_ready finishes these releases.
+  local dof_pushed, weather_pushed = false, false
+  local wind_dir, wind_speed
+  local original_clock
 
   local function set_dof_status(msg)
     if dof_p and w.dof_status then dof_p:set_text(w.dof_status, clamp_text(msg)) end
@@ -806,25 +885,34 @@ function M.create_dof_env(deps)
     return tr_list({ "weather.clear", "weather.partly_cloudy", "weather.overcast", "weather.dense_fog", "weather.light_rain", "weather.storm", "weather.snow" }, catalog.weather_labels)
   end
 
+  local function dof_description()
+    return tr("st.dof_act", {
+      state = d.enabled and tr("state.on") or tr("state.off"),
+      ap = string.format("%.1f", d.aperture),
+      focus = string.format("%.1f", d.focus),
+      focal = string.format("%.0f", d.focal),
+    })
+  end
+
   local function apply_dof()
+    if not is_server_enabled() then return false, tr("st.need_server") end
     if not deps.is_world_ready() then
       set_dof_status(d.override and tr("st.dof_stg") or tr("st.dof_nat"))
       return
     end
     if not d.override then
+      if not dof_pushed then set_dof_status(tr("st.dof_nat")); return true end
       local ok, why = game.camera.set_dof(nil)
+      if ok then dof_pushed = false end
       set_dof_status(ok and tr("st.dof_rst") or tr("st.dof_rf", { reason = tostring(why) }))
-      return
+      return ok, why
     end
     local ok, why = game.camera.set_dof({
       enabled = d.enabled, focus_distance = d.focus, focal_length = d.focal, aperture = d.aperture, bokeh_size = d.bokeh,
     })
-    set_dof_status(ok and tr("st.dof_act", {
-      state = d.enabled and tr("state.on") or tr("state.off"),
-      ap = string.format("%.1f", d.aperture),
-      focus = string.format("%.1f", d.focus),
-      focal = string.format("%.0f", d.focal),
-    }) or tr("st.dof_f", { reason = tostring(why) }))
+    if ok then dof_pushed = true end
+    set_dof_status(ok and dof_description() or tr("st.dof_f", { reason = tostring(why) }))
+    return ok, why
   end
 
   local function sync_widgets()
@@ -842,6 +930,12 @@ function M.create_dof_env(deps)
   local function attach_dof_section(cam_panel)
     dof_p = cam_panel
     cam_panel:section(tr("sec.dof"), false)
+    if not is_server_enabled() then
+      w.dof_status, w.ov = nil, nil
+      cam_panel:text(clamp_text(tr("st.need_server")))
+      cam_panel:end_section()
+      return
+    end
     w.dof_status = cam_panel:text(deps.is_world_ready() and tr("st.dof_rdy") or tr("st.dof_wait"))
     w.ov = cam_panel:checkbox(tr("cb.dof_ov"), d.override, function(on) d.override = (on == true); apply_dof() end)
     cam_panel:same_line()
@@ -858,36 +952,114 @@ function M.create_dof_env(deps)
     cam_panel:same_line()
     cam_panel:button(tr("btn.p_nat"), function() d.override = false; cam_panel:set_value(w.ov, false); apply_dof() end)
     cam_panel:end_section()
-    if deps.is_world_ready() and d.override then apply_dof() end
+    if d.override and dof_pushed then set_dof_status(dof_description()) end
+  end
+
+  -- set_weather replaces this script's whole weather override. Never send a
+  -- partial wind table or mutate the shared weather preset in the catalog.
+  local function push_weather(idx)
+    local options = {}
+    for k, v in pairs(catalog.weather_presets[idx]) do options[k] = v end
+    if wind_dir then options.wind_direction, options.wind_speed = wind_dir, wind_speed end
+    local ok, why = game.world.set_weather(options)
+    if ok then weather_pushed = idx end
+    return ok, why
+  end
+
+  local function set_wind(dir, speed)
+    if dir == wind_dir and speed == wind_speed then return true end
+    local prev_dir, prev_speed = wind_dir, wind_speed
+    wind_dir, wind_speed = dir, speed
+    if not (weather_pushed and d.env_applied and deps.is_world_ready() and is_server_enabled()) then return true end
+    local ok, why = push_weather(weather_pushed)
+    if not ok then
+      wind_dir, wind_speed = prev_dir, prev_speed
+      set_env_status(tr("st.env_pa", { reason = tostring(why) }))
+    end
+    return ok, why
+  end
+
+  local function clear_weather()
+    if not weather_pushed then return true end
+    if not (deps.is_world_ready() and is_server_enabled()) then return false, tr("st.wait") end
+    local ok, why = game.world.reset_weather()
+    if ok then weather_pushed, d.env_applied = false, false end
+    if not ok then set_env_status(tr("st.env_rf", { reason = tostring(why) })) end
+    return ok, why
+  end
+
+  local function clock_part(v, limit)
+    return type(v) == "number" and v >= 0 and v < limit and v == math.floor(v)
+  end
+
+  local function set_scene_time()
+    -- This is a queued same-day clock change, not a removable override.
+    -- Keep the first restorable reading across consecutive preset changes.
+    local backup = original_clock
+    if not backup then
+      local clock = game.time and game.time()
+      if type(clock) ~= "table" or not clock_part(clock.hour, 24) or
+          not clock_part(clock.minute, 60) or not clock_part(clock.second, 60) then
+        return false, tr("st.clock_un")
+      end
+      backup = { clock.hour, clock.minute, clock.second }
+    end
+    local hm = catalog.time_hm[d.time_idx]
+    local ok, why = game.world.set_time(hm[1], hm[2], 0, true)
+    if ok then original_clock = backup end
+    return ok, why
+  end
+
+  local function reset_environment()
+    if not (original_clock or weather_pushed) then set_env_status(tr("st.env_nat")); return true end
+    if not deps.is_world_ready() then set_env_status(tr("st.wait")); return false, tr("st.wait") end
+    if not is_server_enabled() then return false, tr("st.need_server") end
+    local time_ok, time_err = true, nil
+    if original_clock then
+      time_ok, time_err = game.world.set_time(original_clock[1], original_clock[2], original_clock[3], true)
+      if time_ok then original_clock = nil end
+    end
+    local weather_ok, weather_err = clear_weather()
+    if not time_ok or not weather_ok then
+      local why = time_err or weather_err
+      set_env_status(tr("st.env_rf", { reason = tostring(why) }))
+      return false, why
+    end
+    set_env_status(tr("st.env_clr"))
+    return true
+  end
+
+  local function apply_environment(notify)
+    if not is_server_enabled() then return false, tr("st.need_server") end
+    if not deps.is_world_ready() then set_env_status(tr("st.wait")); return false, tr("st.wait") end
+    local ok_t, why_t = set_scene_time()
+    local ok_w, why_w = push_weather(d.weather_idx)
+    d.env_applied = weather_pushed ~= false
+    if not (ok_t and ok_w) then
+      set_env_status(tr("st.env_pa", { reason = tostring(why_t or why_w) }))
+      return false, why_t or why_w
+    end
+    local msg = tr("st.env_ap", { time = get_times()[d.time_idx], weather = get_weathers()[d.weather_idx] })
+    set_env_status(msg)
+    if notify then deps.toast(msg, "info") end
+    return true
   end
 
   local function attach_env_section(world_panel)
     env_p = world_panel
     world_panel:section(tr("sec.env"), false)
+    if not is_server_enabled() then
+      w.env_status, w.time, w.weather = nil, nil, nil
+      world_panel:text(clamp_text(tr("st.need_server")))
+      world_panel:end_section()
+      return
+    end
     w.env_status = world_panel:text(tr("st.env_nat"))
     w.time = world_panel:combo(tr("c.time"), get_times(), d.time_idx, function(idx) d.time_idx = idx end)
     w.weather = world_panel:combo(tr("c.weath"), get_weathers(), d.weather_idx, function(idx) d.weather_idx = idx end)
-    world_panel:button(tr("btn.ap_env"), function()
-      if not deps.is_world_ready() then return set_env_status(tr("st.wait")) end
-      local hm = catalog.time_hm[d.time_idx] or { 12, 0 }
-      local ok_t, why_t = game.world.set_time(hm[1], hm[2], 0, true)
-      local ok_w, why_w = game.world.set_weather(catalog.weather_presets[d.weather_idx] or catalog.weather_presets[1])
-      if ok_t and ok_w then
-        d.env_applied = true
-        local t_lbls, w_lbls = get_times(), get_weathers()
-        local msg = tr("st.env_ap", { time = t_lbls[d.time_idx] or "", weather = w_lbls[d.weather_idx] or "" })
-        set_env_status(msg); deps.toast(msg, "info")
-      else
-        set_env_status(tr("st.env_pa", { reason = tostring(why_t or why_w) }))
-      end
-    end)
+    world_panel:button(tr("btn.ap_env"), function() apply_environment(true) end)
     world_panel:same_line()
-    world_panel:button(tr("btn.rs_env"), function()
-      if not deps.is_world_ready() then return set_env_status(tr("st.wait")) end
-      local ok, why = game.world.reset_weather()
-      if ok then d.env_applied = false end
-      set_env_status(ok and tr("st.env_clr") or tr("st.env_rf", { reason = tostring(why) }))
-    end)
+    world_panel:button(tr("btn.rs_env"), reset_environment)
     world_panel:end_section()
   end
 
@@ -896,8 +1068,19 @@ function M.create_dof_env(deps)
     attach_dof_section = attach_dof_section,
     attach_env_section = attach_env_section,
     apply_dof = apply_dof,
+    set_wind = set_wind,
+    reset = function()
+      d.override, d.enabled = false, false
+      d.time_idx, d.weather_idx = 2, 1
+      sync_widgets()
+      if env_p and w.time then env_p:set_value(w.time, d.time_idx); env_p:set_value(w.weather, d.weather_idx) end
+      local ok, why = reset_environment()
+      local dof_ok, dof_why = true, nil
+      if dof_pushed then dof_ok, dof_why = apply_dof() else set_dof_status(tr("st.dof_nat")) end
+      return ok and dof_ok, why or dof_why
+    end,
     set_dof = function(src)
-      if type(src) ~= "table" then return end
+      if type(src) ~= "table" or not is_server_enabled() then return end
       if type(src.override) == "boolean" then d.override = src.override elseif type(src.dof_ov) == "boolean" then d.override = src.dof_ov end
       if type(src.enabled) == "boolean" then d.enabled = src.enabled elseif type(src.dof_en) == "boolean" then d.enabled = src.dof_en end
       local foc = src.focus or src.dof_focus
@@ -908,24 +1091,16 @@ function M.create_dof_env(deps)
       if type(fl) == "number" then d.focal = math.floor(clamp(fl, 10.0, 200.0) + 0.5) end
       if type(ap) == "number" then d.aperture = round1(clamp(ap, 1.0, 22.0)) end
       if type(bk) == "number" then d.bokeh = round1(clamp(bk, 0.0, 16.0)) end
-      sync_widgets(); apply_dof()
+      sync_widgets(); return apply_dof()
     end,
     apply_env = function(e)
-      if type(e) ~= "table" then return end
+      if type(e) ~= "table" or not is_server_enabled() then return end
       if type(e.time_idx) == "number" then d.time_idx = math.floor(clamp(e.time_idx, 1, #catalog.time_labels)) end
       if type(e.weather_idx) == "number" then d.weather_idx = math.floor(clamp(e.weather_idx, 1, #catalog.weather_labels)) end
       if env_p and w.time then env_p:set_value(w.time, d.time_idx) end
       if env_p and w.weather then env_p:set_value(w.weather, d.weather_idx) end
-      if deps.is_world_ready() and e.applied == true then
-        local hm = catalog.time_hm[d.time_idx] or { 12, 0 }
-        local ok_t = game.world.set_time(hm[1], hm[2], 0, true)
-        local ok_w = game.world.set_weather(catalog.weather_presets[d.weather_idx] or catalog.weather_presets[1])
-        d.env_applied = (ok_t == true and ok_w == true)
-        if d.env_applied then
-          local t_lbls, w_lbls = get_times(), get_weathers()
-          set_env_status(tr("st.env_ap", { time = t_lbls[d.time_idx] or "", weather = w_lbls[d.weather_idx] or "" }))
-        end
-      end
+      if e.applied == true then return apply_environment(false) end
+      if e.applied == false then return reset_environment() end
     end,
     save_config = function(cfg)
       cfg.set("PhotoStudio", "DofEnabled", d.enabled); cfg.set("PhotoStudio", "DofFocus", d.focus)
@@ -933,6 +1108,8 @@ function M.create_dof_env(deps)
     end,
     on_world_leave = function()
       d.override = false; d.env_applied = false
+      original_clock = nil
+      wind_dir, wind_speed = nil, nil
       if dof_p and w.ov then dof_p:set_value(w.ov, false) end
       set_dof_status(tr("st.dof_wait"))
       set_env_status(tr("st.env_nat"))
@@ -940,6 +1117,10 @@ function M.create_dof_env(deps)
     on_world_ready = function()
       set_dof_status(tr("st.dof_rdy"))
       set_env_status(tr("st.env_nat"))
+      if is_server_enabled() then
+        if weather_pushed and not d.env_applied then clear_weather() end
+        if dof_pushed or d.override then apply_dof() end
+      end
     end,
   }
 end
@@ -947,11 +1128,13 @@ end
 -- Wind & Cloth section (Lights & World panel)
 function M.setup_wind_panel(wp, deps)
   local game, catalog = deps.game, deps.catalog
+  local is_server_enabled = deps.is_server_enabled or function() return true end
   local CL = {
     freeze = false, wind_ov = false, dir = 90.0, speed = 8.0, lift = 0.0,
     world_scale = 1.0, grav_ov = false, grav_scale = 1.0,
-    reset_seq = 0, scale_pushed = false, weather_pushed = false,
+    reset_seq = 0, scale_pushed = false,
   }
+  local original_scale = 1.0
   local w = {}
   local suppress = false
   local cloth_err_logged = {}
@@ -967,7 +1150,7 @@ function M.setup_wind_panel(wp, deps)
   end
 
   local function push_cloth(do_pulse)
-    if not (deps.is_world_ready() and game.photo and game.photo.set_cloth) then return end
+    if not (deps.get_cloth_ready() and deps.is_world_ready() and game.photo and game.photo.set_cloth) then return false end
     local ok, res, why = pcall(game.photo.set_cloth, {
       freeze = CL.freeze == true,
       wind_override = CL.wind_ov == true,
@@ -978,41 +1161,49 @@ function M.setup_wind_panel(wp, deps)
       gravity_scale = CL.grav_scale,
       reset_cloth = (do_pulse == true),
     })
-    if not ok then
-      log_cloth_err("set_cloth", res)
-    elseif not res then
-      log_cloth_err("set_cloth", why)
-    end
+    if not ok then log_cloth_err("set_cloth", res); return false, res end
+    if not res then log_cloth_err("set_cloth", why) end
+    return res, why
   end
 
   local function update_status()
     if not w.status then return end
     local cr = deps.get_cloth_ready()
     local br_str = cr and tr("br.rdy") or tr("br.std")
-    local w_str = CL.freeze and tr("cb.frz_p") or (CL.wind_ov and string.format("%.0f deg @ %.1f", CL.dir, CL.speed) or tr("wi.nat"))
+    local w_str = CL.freeze and tr("cb.c_frz") or (CL.wind_ov and string.format("%.0f deg @ %.1f", CL.dir, CL.speed) or tr("wi.nat"))
     wp:set_text(w.status, clamp_text(tr("st.wind_fmt", { br = br_str, wi = w_str })))
   end
 
   local function apply_world(force_scale)
-    if not deps.is_world_ready() then return end
-    if CL.wind_ov and game.world and game.world.set_weather then
-      local ok = pcall(game.world.set_weather, { wind_direction = CL.dir, wind_speed = CL.speed })
-      if ok then CL.weather_pushed = true end
+    if not deps.is_world_ready() or not is_server_enabled() then return true end
+    local weather_ok, weather_err = true, nil
+    if deps.dof_env then
+      weather_ok, weather_err = deps.dof_env.set_wind(CL.wind_ov and CL.dir or nil, CL.wind_ov and CL.speed or nil)
     end
-    if (force_scale or math.abs(CL.world_scale - 1.0) >= 0.01) and game.world and game.world.set_wind_scale then
-      local ok, why = game.world.set_wind_scale(CL.world_scale)
-      if ok then CL.scale_pushed = true
-      elseif why then wp:set_text(w.status, clamp_text(tr("st.wscale_f", { why = tostring(why) }))) end
+    local active = math.abs(CL.world_scale - 1.0) >= 0.005
+    if force_scale and (active or CL.scale_pushed) and game.world and game.world.set_wind_scale then
+      if not CL.scale_pushed and game.world.wind_scale then
+        original_scale = game.world.wind_scale() or 1.0
+      end
+      local ok, why = game.world.set_wind_scale(active and CL.world_scale or original_scale)
+      if not ok then
+        wp:set_text(w.status, clamp_text(tr("st.wscale_f", { why = tostring(why) })))
+        return false, why
+      end
+      CL.scale_pushed = active
     end
+    return weather_ok, weather_err
   end
 
   local function sync_widgets()
-    if not w.freeze then return end
     suppress = true
-    wp:set_value(w.freeze, CL.freeze); wp:set_value(w.wind_ov, CL.wind_ov)
-    wp:set_value(w.dir, CL.dir); wp:set_value(w.spd, CL.speed)
-    wp:set_value(w.wscale, CL.world_scale); wp:set_value(w.lift, CL.lift)
-    wp:set_value(w.grav_ov, CL.grav_ov); wp:set_value(w.grav_scale, CL.grav_scale)
+    if w.wscale then wp:set_value(w.wscale, CL.world_scale) end
+    if w.freeze then
+      wp:set_value(w.freeze, CL.freeze); wp:set_value(w.wind_ov, CL.wind_ov)
+      wp:set_value(w.dir, CL.dir); wp:set_value(w.spd, CL.speed)
+      wp:set_value(w.lift, CL.lift)
+      wp:set_value(w.grav_ov, CL.grav_ov); wp:set_value(w.grav_scale, CL.grav_scale)
+    end
     suppress = false
     update_status()
   end
@@ -1022,8 +1213,10 @@ function M.setup_wind_panel(wp, deps)
     CL.freeze, CL.wind_ov = p.freeze, p.wind_ov
     CL.dir, CL.speed, CL.lift = p.dir, p.speed, p.lift
     CL.world_scale, CL.grav_ov, CL.grav_scale = p.world_scale, p.grav_ov, p.grav_scale
-    sync_widgets(); apply_world(true); push_cloth(false)
-    deps.toast(tr("toast.w_pre", { lbl = tr(lbl_key) }), "info")
+    if not is_server_enabled() then CL.world_scale = 1.0 end
+    sync_widgets()
+    local ok = apply_world(true)
+    if push_cloth(false) and ok then deps.toast(tr("toast.w_pre", { lbl = tr(lbl_key) }), "info") end
   end
 
   local function reset(do_pulse)
@@ -1031,20 +1224,18 @@ function M.setup_wind_panel(wp, deps)
     CL.dir, CL.speed, CL.lift = 90.0, 8.0, 0.0
     CL.world_scale, CL.grav_ov, CL.grav_scale = 1.0, false, 1.0
     if do_pulse then CL.reset_seq = CL.reset_seq + 1 end
-    if deps.is_world_ready() then
-      if CL.scale_pushed and game.world and game.world.set_wind_scale then pcall(game.world.set_wind_scale, 1.0) end
-      if CL.weather_pushed and game.world and game.world.reset_weather then pcall(game.world.reset_weather) end
-      if game.photo and game.photo.reset_cloth then
-        local ok, res, why = pcall(game.photo.reset_cloth)
-        if not ok then
-          log_cloth_err("reset_cloth", res)
-        elseif not res then
-          log_cloth_err("reset_cloth", why)
-        end
+    sync_widgets()
+    -- Preserve scale_pushed across world leave until the host can restore it.
+    local world_ok, world_err = apply_world(true)
+    if deps.is_world_ready() and deps.get_cloth_ready() and game.photo and game.photo.reset_cloth then
+      local ok, res, why = pcall(game.photo.reset_cloth)
+      if not ok or not res then
+        local err = ok and why or res
+        log_cloth_err("reset_cloth", err)
+        return false, err
       end
     end
-    CL.scale_pushed, CL.weather_pushed = false, false
-    sync_widgets()
+    return world_ok, world_err
   end
 
   local function build_ui(target_wp)
@@ -1052,6 +1243,20 @@ function M.setup_wind_panel(wp, deps)
     w = {}
     wp:section(tr("sec.wind"), false)
     w.status = wp:text(tr("st.wind_init"))
+    -- World wind scale is a separate BSX capability from native cloth.
+    if is_server_enabled() then
+      w.wscale = wp:slider(tr("sl.w_scl"), 0.0, 5.0, CL.world_scale, function(v)
+        if suppress or deps.is_suppressed() then return end; CL.world_scale = round2(clamp(v, 0.0, 5.0))
+        apply_world(true)
+      end)
+    else
+      wp:text(clamp_text(tr("st.need_server")))
+    end
+    if not deps.get_cloth_ready() then
+      update_status()
+      wp:end_section()
+      return
+    end
     w.freeze = wp:checkbox(tr("cb.c_frz"), CL.freeze, function(on)
       if suppress or deps.is_suppressed() then return end; CL.freeze = (on == true); push_cloth(false); update_status()
     end)
@@ -1067,10 +1272,6 @@ function M.setup_wind_panel(wp, deps)
     w.spd = wp:slider(tr("sl.w_spd"), 0.0, 50.0, CL.speed, function(v)
       if suppress or deps.is_suppressed() then return end; CL.speed = round1(clamp(v, 0.0, 50.0))
       apply_world(false); push_cloth(false); update_status()
-    end)
-    w.wscale = wp:slider(tr("sl.w_scl"), 0.0, 5.0, CL.world_scale, function(v)
-      if suppress or deps.is_suppressed() then return end; CL.world_scale = round2(clamp(v, 0.0, 5.0))
-      apply_world(true)
     end)
     w.lift = wp:slider(tr("sl.w_lft"), -20.0, 20.0, CL.lift, function(v)
       if suppress or deps.is_suppressed() then return end; CL.lift = round1(clamp(v, -20.0, 20.0)); push_cloth(false)
@@ -1090,11 +1291,12 @@ function M.setup_wind_panel(wp, deps)
     wp:same_line()
     wp:button(tr("btn.w_frz"), function() apply_preset("freeze", "btn.w_frz") end)
     wp:button(tr("btn.c_rst"), function()
-      CL.reset_seq = CL.reset_seq + 1; push_cloth(true); deps.toast(tr("toast.c_rst"), "info")
+      CL.reset_seq = CL.reset_seq + 1
+      if push_cloth(true) then deps.toast(tr("toast.c_rst"), "info") end
     end)
     wp:same_line()
     wp:button(tr("btn.wc_rst"), function()
-      reset(true); deps.toast(tr("toast.wc_rst"), "info")
+      if reset(true) then deps.toast(tr("toast.wc_rst"), "info") end
     end)
     wp:end_section()
     sync_widgets()
@@ -1108,20 +1310,31 @@ function M.setup_wind_panel(wp, deps)
     push_cloth = push_cloth,
     update_status = update_status,
     reset = reset,
+    on_world_ready = function()
+      if CL.scale_pushed then return apply_world(true) end
+      return true
+    end,
     has_override = function()
-      return CL.freeze or CL.wind_ov or CL.grav_ov or math.abs(CL.world_scale - 1.0) >= 0.01 or CL.scale_pushed or CL.weather_pushed
+      return CL.freeze or CL.wind_ov or CL.grav_ov or math.abs(CL.world_scale - 1.0) >= 0.005 or CL.scale_pushed
     end,
     import_tbl = function(cl)
       if type(cl) ~= "table" then return end
+      if is_server_enabled() and type(cl.world_scale) == "number" then CL.world_scale = round2(clamp(cl.world_scale, 0.0, 5.0)) end
+      if not deps.get_cloth_ready() then
+        sync_widgets()
+        return apply_world(true)
+      end
       if type(cl.freeze) == "boolean" then CL.freeze = cl.freeze end
       if type(cl.wind_ov) == "boolean" then CL.wind_ov = cl.wind_ov end
       if type(cl.dir) == "number" then CL.dir = round1(clamp(cl.dir, 0.0, 360.0)) end
       if type(cl.speed) == "number" then CL.speed = round1(clamp(cl.speed, 0.0, 50.0)) end
       if type(cl.lift) == "number" then CL.lift = round1(clamp(cl.lift, -20.0, 20.0)) end
-      if type(cl.world_scale) == "number" then CL.world_scale = round2(clamp(cl.world_scale, 0.0, 5.0)) end
       if type(cl.grav_ov) == "boolean" then CL.grav_ov = cl.grav_ov end
       if type(cl.grav_scale) == "number" then CL.grav_scale = round2(clamp(cl.grav_scale, -5.0, 5.0)) end
-      sync_widgets(); apply_world(true); push_cloth(false)
+      sync_widgets()
+      local ok, why = apply_world(true)
+      local cloth_ok, cloth_err = push_cloth(false)
+      return ok and cloth_ok, why or cloth_err
     end,
   }
 end

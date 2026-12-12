@@ -49,6 +49,8 @@ AI-assisted inspection and development follow LICENSE. AI or other automated too
 
 ## BSX and BSX Lua
 
+- [Photo Studio Pose](bsx/lua/cookbook/photo_studio_pose/README.md) demonstrates approved Lua API 9 posing, camera bookmarks, preset sharing and reset across saves.
+
 - [bsx/README.md](bsx/README.md): BSX loader and events
 - [bsx/EVENTS.md](bsx/EVENTS.md): BSX game events reference: what each event proves, its IDs, timing and checks
 - [BSX Lua hook rules](bsx/lua/HOOK_RULES.md), [game reading helpers](bsx/lua/GAME_READS.md) and [example scripts](bsx/lua/EXAMPLES.md): the reference pages split out of the BSX Lua guide

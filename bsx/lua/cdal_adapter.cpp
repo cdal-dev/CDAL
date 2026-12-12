@@ -2561,6 +2561,8 @@ struct State {
     bool freecam_froze_anim = false;
     std::atomic<float> free_cam_speed{20.0f};
     std::atomic<float> free_cam_x{0.0f}, free_cam_y{0.0f}, free_cam_z{0.0f};
+    SRWLOCK free_cam_aim_lock = SRWLOCK_INIT;
+    FreeCamAim free_cam_aim{};
     std::atomic<int64_t> last_freecam_qpc{0};
     std::atomic<bool> dof_override_active{false};
     std::atomic<bool> dof_enabled{false};
@@ -7227,7 +7229,7 @@ void __cdecl write_camera_pose_detour(void* vr, float* rot_mat4x4, float* world_
         }
     }
     const float sign = state.cam_dir_sign.load(std::memory_order_acquire);
-    const float fwd[3] = { ax[0] * sign, ax[1] * sign, ax[2] * sign };
+    float fwd[3] = { ax[0] * sign, ax[1] * sign, ax[2] * sign };
     const float raw_right[3] = {
         up[1] * fwd[2] - up[2] * fwd[1],
         up[2] * fwd[0] - up[0] * fwd[2],
@@ -7238,6 +7240,10 @@ void __cdecl write_camera_pose_detour(void* vr, float* rot_mat4x4, float* world_
 
     bool update_cell_local = false;
     if (freecam) {
+        {
+            SrwExclusiveGuard guard(state.free_cam_aim_lock);
+            state.free_cam_aim.apply(mat, sign, fwd, right, up);
+        }
         if (!state.free_cam_initialized.exchange(true, std::memory_order_acq_rel)) {
             state.free_cam_x.store(wpos[0], std::memory_order_release);
             state.free_cam_y.store(wpos[1], std::memory_order_release);
@@ -7282,12 +7288,12 @@ void __cdecl write_camera_pose_detour(void* vr, float* rot_mat4x4, float* world_
         const float rad = roll_deg * kDegToRad;
         const float c = std::cos(rad);
         const float s = std::sin(rad);
-        mat[0] = col0[0] * c + col1[0] * s;
-        mat[4] = col0[1] * c + col1[1] * s;
-        mat[8] = col0[2] * c + col1[2] * s;
-        mat[1] = col1[0] * c - col0[0] * s;
-        mat[5] = col1[1] * c - col0[1] * s;
-        mat[9] = col1[2] * c - col0[2] * s;
+        // Roll the restored basis, or the native basis for position-only Free Cam.
+        for (int i = 0; i < 3; ++i) {
+            const float x = mat[i * 4], y = mat[i * 4 + 1];
+            mat[i * 4] = x * c + y * s;
+            mat[i * 4 + 1] = y * c - x * s;
+        }
         const float rolled_col0[3] = { mat[0], mat[4], mat[8] };
         const float rolled_col1[3] = { mat[1], mat[5], mat[9] };
         normalize3(rolled_col1, up, up[0], up[1], up[2]);
@@ -10910,6 +10916,8 @@ bool set_free_cam(void*, bool enabled, std::string& error) {
     state.freecam_stepped_this_frame.store(false, std::memory_order_release);
     if (!enabled) {
         state.free_cam_initialized.store(false, std::memory_order_release);
+        SrwExclusiveGuard guard(state.free_cam_aim_lock);
+        state.free_cam_aim = {};
     } else {
         std::string ignored;
         (void)ensure_anim_ease_verified(ignored);
@@ -10943,12 +10951,20 @@ float get_free_cam_speed(void*) {
     return state.free_cam_speed.load(std::memory_order_acquire);
 }
 
-bool set_free_cam_pos(void*, float x, float y, float z, std::string& error) {
+bool set_free_cam_pos(void*, float x, float y, float z, const FreeCamDirection* direction, std::string& error) {
     if (!state.initialized) { error = "server command queue not installed"; return false; }
     if (!state.cam_pose_hook) { error = "camera pose ID unavailable on this build"; return false; }
     if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
         error = "free cam position must contain finite numbers";
         return false;
+    }
+    SrwExclusiveGuard guard(state.free_cam_aim_lock);
+    if (direction) {
+        if (!state.free_cam_enabled.load(std::memory_order_acquire)) {
+            error = "enable Free Cam before restoring a direction";
+            return false;
+        }
+        state.free_cam_aim.restore(*direction);
     }
     state.free_cam_x.store(x, std::memory_order_release);
     state.free_cam_y.store(y, std::memory_order_release);
@@ -12253,6 +12269,10 @@ void reset_server_queue(void*) {
     state.shop_price_scale.store(1.0f, std::memory_order_release);
     state.camera_roll_deg.store(0.0f, std::memory_order_release);
     state.free_cam_enabled.store(false, std::memory_order_release);
+    {
+        SrwExclusiveGuard guard(state.free_cam_aim_lock);
+        state.free_cam_aim = {};
+    }
     input_dye_api::set_freecam_block(false);
     state.main_camera_ptr.store(0, std::memory_order_release);
     state.free_cam_initialized.store(false, std::memory_order_release);

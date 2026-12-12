@@ -2289,6 +2289,44 @@ void api4_test(const fs::path& root) {
         CHECK(std::abs(fix.durability_wear - 1.0f) < 0.01f);
     }
 
+    // Abandon an active drag when the world changes. No input release can be
+    // requested by Lua after world_ready closes, and capture must not resume.
+    {
+        const auto dir = root / "capture_world_exit";
+        script(dir, "drag", R"lua(
+            local captured = false
+            bsx.on("world_ready", function()
+                if not captured then
+                    assert(game.input.set_capture({mouse=true, camera=true}))
+                    captured = true
+                end
+            end)
+        )lua", R"({"name":"Drag","version":"1","lua_api":9,"changes":true,"uses":["server_commands"]})");
+        constexpr uint32_t exits[] = {BSX_EVENT_SAVE_LOAD, BSX_EVENT_LOAD_REQUEST, BSX_EVENT_TITLE_SCREEN};
+        for (const uint32_t event : exits) {
+            static bool captured = false;
+            captured = false;
+            ServerCommandsFixture fix;
+            auto req = fix.requirements();
+            req.set_input_capture = [](void*, bool, bool mouse, bool camera, std::string&) {
+                captured = mouse || camera;
+                return true;
+            };
+            Fake f; approve(f, dir, "drag");
+            Limits lim; lim.server_commands = true;
+            Host h(f.api, dir, req, lim);
+            CHECK(h.start());
+            f.frame(0);
+            bsx_world_ready_event wr{sizeof wr, 1, nullptr, 0, 0};
+            f.send(BSX_EVENT_WORLD_READY, &wr); f.frame(1);
+            CHECK(captured);
+            f.send(event, nullptr); f.frame(2);
+            CHECK(!captured);
+            f.send(BSX_EVENT_WORLD_READY, &wr); f.frame(3);
+            CHECK(!captured);
+        }
+    }
+
     // 10. Wave 10: BSX.Lua.Conflicts/1 + lua_overrides.ini persistence (priority override, mute, reload, clear).
     {
         const auto dir = root / "wave10_conflicts";

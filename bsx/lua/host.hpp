@@ -2,6 +2,7 @@
 #pragma once
 #include <bsx/bsx.h>
 #include "service.h"
+#include "free_cam_aim.hpp"
 #include <bsx/status.h>
 #include <bsx/world.h>
 #include <array>
@@ -1139,7 +1140,7 @@ struct Requirements {
     bool (*get_free_cam)(void*) = nullptr;
     bool (*set_free_cam_speed)(void*, float speed, std::string& error) = nullptr;
     float (*get_free_cam_speed)(void*) = nullptr;
-    bool (*set_free_cam_pos)(void*, float x, float y, float z, std::string& error) = nullptr;
+    bool (*set_free_cam_pos)(void*, float x, float y, float z, const FreeCamDirection* direction, std::string& error) = nullptr;
     bool (*set_camera_dof)(void*, bool override_active, bool enabled, float focus_distance,
                            float focal_length, float aperture, float bokeh_size, std::string& error) = nullptr;
     bool (*get_camera_dof)(void*, CameraDofConfig& out) = nullptr;

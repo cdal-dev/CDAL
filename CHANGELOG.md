@@ -4,6 +4,9 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- [Photo Studio Pose](bsx/lua/cookbook/photo_studio_pose/README.md) adds six starter scenes and a single reset for returning to gameplay. Fixed clipboard import, preset overwrites, camera bookmarks, weather and wind conflicts, stale pose and clock settings after switching saves while paused and world freeze persisting through Save INI. Imports now report rejected pose and speed changes before saving a copy. The overlay now explains missing approval and unavailable controls. The 15 languages include curated poses, expressions and archive filters.
+- BSX Lua API 9 can restore a Free Cam viewing direction with `game.camera.set_free_cam_pos` and reports the ServerCommands setting through `game.photo.availability()`. Loading a save or leaving the world now releases script input capture. Fixed an intermittent shutdown crash when a photo script shared the host with other scripts.
+
 - Fixed Havok Physics slider limits, blood filters, combat overrides, profile feedback and Test Arena travel. BSX Lua now keeps each script's spawned actors and props separate, retains cleanup requests when the server queue fills and drops a spawn's passive mode when its ID changes hands. Update both the [Havok script](bsx/lua/examples/havok_physics_ragdoll_blood/README.md) and BSX Lua, then approve the changed script.
 - Fixed an interrupted cleanup on hot reload and corrected the overlay shortcuts for Havok and Adaptive HUD in the guides and all 15 languages.
 

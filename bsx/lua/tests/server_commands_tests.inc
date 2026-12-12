@@ -44,6 +44,7 @@ struct ServerCommandsFixture {
     float free_cam_speed = 20.0f;
     float free_cam_x = 0.0f, free_cam_y = 0.0f, free_cam_z = 0.0f;
     bool free_cam_pos_set = false;
+    FreeCamDirection free_cam_direction{};
     CameraDofConfig dof{};
     float map_zoom = 1.25f;
     float map_zoom_scale = 1.0f;
@@ -400,10 +401,11 @@ struct ServerCommandsFixture {
             return true;
         };
         r.get_free_cam_speed = [](void* p) -> float { return static_cast<ServerCommandsFixture*>(p)->free_cam_speed; };
-        r.set_free_cam_pos = [](void* p, float x, float y, float z, std::string& err) -> bool {
+        r.set_free_cam_pos = [](void* p, float x, float y, float z, const FreeCamDirection* direction, std::string& err) -> bool {
             auto& f = *static_cast<ServerCommandsFixture*>(p);
             if (!f.queue_ok) { err = f.queue_error; return false; }
             f.free_cam_x = x; f.free_cam_y = y; f.free_cam_z = z; f.free_cam_pos_set = true;
+            if (direction) f.free_cam_direction = *direction;
             return true;
         };
         r.set_camera_dof = [](void* p, bool ov, bool en, float focus, float focal, float ap, float bokeh, std::string& err) -> bool {
@@ -883,6 +885,55 @@ void server_commands_test(const fs::path& root) {
         fix.build = 0;
         f.frame(2); on(h);
         CHECK(f.logged("failure_2") && fix.queue_calls == 0);
+    }
+    // API 9 bookmarks accept a complete direction and preserve it on position-only moves.
+    {
+        ServerCommandsFixture fix;
+        const auto dir = root / "free_cam_shot";
+        script(dir, "shot", R"lua(
+            bsx.on('world_ready', function()
+                assert(game.photo.availability().server_commands == true)
+                assert(game.camera.set_free_cam_pos(1, 2, 3, 0, 0, 1) == nil)
+                assert(game.camera.set_free_cam(true))
+                assert(game.camera.set_free_cam_pos(1, 2, 3, 6, 8, 0))
+                assert(game.camera.set_free_cam_pos(4, 5, 6))
+                assert(game.camera.set_free_cam_pos(7, 8, 9, 1, 0) == nil)
+                assert(game.camera.set_free_cam_pos(7, 8, 9, 0, 0, 0) == nil)
+                assert(game.camera.set_free_cam_pos(7, 8, 9, 0, 0, math.huge) == nil)
+                bsx.log('shot_ok')
+            end)
+        )lua", R"({"name":"FreeCamShot","version":"1","lua_api":9,"changes":true,"uses":["photo","camera","server_commands"]})");
+        auto req = fix.requirements();
+        req.photo_availability = [](void*) { return PhotoAvailabilityConfig{}; };
+        Fake f; approve(f, dir, "shot");
+        Limits lim; lim.server_commands = true;
+        Host h(f.api, dir, req, lim);
+        CHECK(h.start());
+        f.frame(0);
+        bsx_world_ready_event wr{sizeof wr, 1, nullptr, 0, 0};
+        f.send(BSX_EVENT_WORLD_READY, &wr); f.frame(1); on(h);
+        CHECK(f.logged("shot_ok") && fix.free_cam_x == 4 && fix.free_cam_y == 5 && fix.free_cam_z == 6);
+        // Simulate a renderer with a negative view axis. Restore first, then
+        // rotate the native view by 90 degrees and check mouse look still works.
+        FreeCamAim aim{};
+        aim.restore(fix.free_cam_direction);
+        float mat[16]{}, forward[3]{0, 0, 1}, right[3]{1, 0, 0}, up[3]{0, 1, 0};
+        mat[0] = -1; mat[5] = 1; mat[10] = -1;
+        aim.apply(mat, -1, forward, right, up);
+        CHECK(std::abs(forward[0] - 0.6f) < 1e-5f && std::abs(forward[1] - 0.8f) < 1e-5f);
+        CHECK(std::abs(mat[2] + 0.6f) < 1e-5f && std::abs(mat[6] + 0.8f) < 1e-5f);
+        CHECK(std::abs(mat[8] - 1.0f) < 1e-5f && std::abs(mat[5] - 0.6f) < 1e-5f);
+        FreeCamDirection turned{};
+        CHECK(FreeCamDirection::from_vector(1, 0, 0, turned));
+        turned.basis(forward, right, up);
+        aim.apply(mat, -1, forward, right, up);
+        CHECK(std::abs(forward[2] + 0.6f) < 1e-5f && std::abs(forward[1] - 0.8f) < 1e-5f);
+        FreeCamDirection vertical{};
+        CHECK(FreeCamDirection::from_vector(0, 1, 0, vertical));
+        aim.restore(vertical);
+        turned.basis(forward, right, up);
+        aim.apply(mat, -1, forward, right, up);
+        CHECK(std::abs(forward[1] - 1.0f) < 1e-5f && std::abs(right[0] - 1.0f) < 1e-5f);
     }
     // Wave B: camera pose/roll/free_cam/dof, ground_height/raycast/map_zoom, craft_cost_scale, appearance, ui.
     {

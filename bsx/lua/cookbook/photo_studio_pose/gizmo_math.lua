@@ -359,7 +359,7 @@ function M.draw_gizmo_overlay(draw_api, bone_world_pos, bone_parents, bone_names
           draw_api.text(sp.x + 10, sp.y - 8, bone_names[i] or "", "#00E5FFFF", 1.0, "bold", "outline")
           if drag_axis ~= 0 and drag_state then
             local aname = (drag_axis == 1 and "Pitch") or (drag_axis == 2 and "Yaw") or "Roll"
-            draw_api.text(sp.x + 10, sp.y + 10, string.format("%s %+.1f deg", aname, drag_state.angle_deg), "#FFE600FF", 1.0, "bold", "outline")
+            draw_api.text(sp.x + 10, sp.y + 10, string.format("%s %+.1f°", aname, drag_state.angle_deg), "#FFE600FF", 1.0, "bold", "outline")
           end
         end
       end
@@ -542,7 +542,7 @@ function M.update_freehand_drag(st, cam_pose, ray, mx, my, shift_down, alt_down,
   return { kind = "pyr", pyr = { M.round1(pyr[1]), M.round1(pyr[2]), M.round1(pyr[3]) } }
 end
 
-function M.draw_freehand_overlay(draw_api, bone_world_pos, parents, names, proj, ik_targets, sel_slot, hover_slot, drag_state, w2s_fn)
+function M.draw_freehand_overlay(draw_api, bone_world_pos, parents, names, proj, ik_targets, sel_slot, hover_slot, drag_state, w2s_fn, hint)
   if draw_api.world_line then
     for i = 1, 19 do
       local pi = parents[i]
@@ -585,7 +585,7 @@ function M.draw_freehand_overlay(draw_api, bone_world_pos, parents, names, proj,
         if draw_api.text and (i == sel_slot or i == hover_slot or (drag_state and drag_state.slot == i)) then
           draw_api.text(sp.x + 12, sp.y - 10, names[i] or "", col, 1.0, "bold", "outline")
           if (drag_state and drag_state.freehand and drag_state.slot == i) or i == hover_slot then
-            draw_api.text(sp.x + 12, sp.y + 8, "Drag: move | Shift: depth | Alt: fine", "#FFFFFFDD", 0.9, "default", "outline")
+            draw_api.text(sp.x + 12, sp.y + 8, hint or "", "#FFFFFFDD", 0.9, "default", "outline")
           end
         end
       end
@@ -636,7 +636,7 @@ function M.step_gizmo_canvas(ctx)
       status_dirty = true
     end
     if ctx.draw then
-      M.draw_freehand_overlay(ctx.draw, ctx.bone_world_pos, ctx.parents, ctx.names, proj, ctx.ik_targets, sel_idx, hover_bone, drag_state, w2s)
+      M.draw_freehand_overlay(ctx.draw, ctx.bone_world_pos, ctx.parents, ctx.names, proj, ctx.ik_targets, sel_idx, hover_bone, drag_state, w2s, ctx.drag_hint)
     end
     return {
       drag_axis = drag_axis, drag_state = drag_state, hover_axis = hover_axis, hover_bone = hover_bone,
@@ -707,7 +707,6 @@ function M.create_controller(ctx)
     sel_axes = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } },
     control_mode = 1,
     anatomical_limits = true,
-    ik_cmd_seq = 0,
     ik_targets = {
       [0] = { active = false, pos = { 0, 0, 0 } }, [1] = { active = false, pos = { 0, 0, 0 } },
       [2] = { active = false, pos = { 0, 0, 0 } }, [3] = { active = false, pos = { 0, 0, 0 } },
@@ -762,11 +761,18 @@ function M.create_controller(ctx)
     })
   end
 
+  local function update_ik_status()
+    if not (gizmo_panel and GW.ik_status) then return end
+    local pinned = 0
+    for c = 0, 4 do
+      if G.ik_targets[c].active then pinned = pinned + 1 end
+    end
+    gizmo_panel:set_text(GW.ik_status, pinned > 0 and T("st.ik_pin", { n = pinned }) or T("st.ik_off"))
+  end
+
   function G.emit_ik_set(chain, pos)
     G.ik_targets[chain] = { active = true, pos = { pos[1], pos[2], pos[3] } }
-    G.ik_cmd_seq = G.ik_cmd_seq + 1
-    local wire = string.format("IK:SET:%d:%.3f,%.3f,%.3f [i%d]", chain, pos[1], pos[2], pos[3], G.ik_cmd_seq)
-    if gizmo_panel and GW.ik_status then gizmo_panel:set_text(GW.ik_status, clamp_text(wire)) end
+    update_ik_status()
     if ctx.is_bones_ready() and game.photo and game.photo.set_ik_target then
       ctx.call_photo("set_ik_target", game.photo.set_ik_target, chain + 1, pos[1], pos[2], pos[3])
     end
@@ -774,17 +780,12 @@ function M.create_controller(ctx)
   end
 
   function G.emit_ik_clear(chain)
-    local wire
     if chain == nil then
       for c = 0, 4 do G.ik_targets[c] = { active = false, pos = { 0, 0, 0 } } end
-      G.ik_cmd_seq = G.ik_cmd_seq + 1
-      wire = string.format("IK:CLR:ALL [i%d]", G.ik_cmd_seq)
     else
       G.ik_targets[chain] = { active = false, pos = { 0, 0, 0 } }
-      G.ik_cmd_seq = G.ik_cmd_seq + 1
-      wire = string.format("IK:CLR:%d [i%d]", chain, G.ik_cmd_seq)
     end
-    if gizmo_panel and GW.ik_status then gizmo_panel:set_text(GW.ik_status, wire) end
+    update_ik_status()
     if ctx.is_bones_ready() and game.photo and game.photo.clear_ik then
       ctx.call_photo("clear_ik", game.photo.clear_ik, chain ~= nil and (chain + 1) or nil)
     end
@@ -867,9 +868,32 @@ function M.create_controller(ctx)
     if show_toast then ctx.toast(T("btn.rst_a"), "info") end
   end
 
+  -- The caller releases input and resets game.photo. Drop local state even if
+  -- the world has already gone away, without touching native pose services.
+  function G.reset_scene()
+    G.cancel_drag()
+    hover_axis, hover_bone, prev_mouse_left, bones_poll_tick = 0, 0, false, 0
+    G.visible, G.drag_enabled, G.selected_idx = false, true, 5
+    G.axis_lock, G.control_mode, G.anatomical_limits = 1, 1, true
+    G.world_resolved, G.world_seq, G.world_pos = 0, 0, {}
+    G.sel_axes = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } }
+    G.root_off = { 0, 0, 0 }
+    for i = 1, 19 do G.bones[i] = { 0, 0, 0 } end
+    for c = 0, 4 do G.ik_targets[c] = { active = false, pos = { 0, 0, 0 } } end
+    if not gizmo_panel then return end
+    gizmo_panel:set_value(GW.show_cb, G.visible)
+    gizmo_panel:set_value(GW.drag_cb, G.drag_enabled)
+    gizmo_panel:set_value(GW.mode, G.control_mode)
+    gizmo_panel:set_value(GW.anat_cb, G.anatomical_limits)
+    gizmo_panel:set_value(GW.axis, G.axis_lock)
+    G.sync_sliders()
+    update_ik_status()
+  end
+
   function G.build_ui(target_panel)
     gizmo_panel = target_panel
     GW = {}
+    if not gizmo_panel then return end
     local L = ctx.get_L()
     gizmo_panel:section(T("sec.giz"), false)
     GW.status = gizmo_panel:text(T("st.giz_fmt", { n = G.world_resolved, b = L.bones[G.selected_idx] or T("bone.4"), st = T("gz.idle") }))
@@ -941,6 +965,8 @@ function M.create_controller(ctx)
       G.emit_ik_clear(nil); ctx.toast(T("btn.clr_ik"), "info")
     end)
     gizmo_panel:end_section()
+    G.sync_sliders()
+    update_ik_status()
   end
 
   function G.import_scene(b_src, resolve_ik_targets, pp)
@@ -950,22 +976,18 @@ function M.create_controller(ctx)
     end
     catalog.apply_custom_bones({ root_off = b_src.root_off, bones = b_src.pyr or b_src.bones }, G.root_off, G.bones, M.clamp, M.round1, M.round2)
     G.ik_targets = resolve_ik_targets(b_src, pp)
-    local n_ik = 0
     if ctx.is_bones_ready() and game.photo and game.photo.clear_ik then
       ctx.call_photo("clear_ik", game.photo.clear_ik, nil)
     end
     for c = 0, 4 do
       if G.ik_targets[c] and G.ik_targets[c].active then
-        n_ik = n_ik + 1
         if ctx.is_bones_ready() and game.photo and game.photo.set_ik_target then
           local p = G.ik_targets[c].pos
           ctx.call_photo("set_ik_target", game.photo.set_ik_target, c + 1, p[1], p[2], p[3])
         end
       end
     end
-    if gizmo_panel and GW.ik_status then
-      gizmo_panel:set_text(GW.ik_status, n_ik > 0 and T("st.ik_pin", { n = n_ik }) or T("st.ik_off"))
-    end
+    update_ik_status()
     G.sync_sliders()
     G.push_full()
   end
@@ -981,7 +1003,7 @@ function M.create_controller(ctx)
       world_ready = ctx.is_world_ready(), mode = G.control_mode,
       drag_enabled = G.drag_enabled and not (l_out.dragging or l_out.consumed_click),
       sel_idx = G.selected_idx, bone_world_pos = G.world_pos, sel_axes = G.sel_axes,
-      bones = G.bones, root_off = G.root_off, parents = catalog.bone_parents, names = L.bones,
+      bones = G.bones, root_off = G.root_off, parents = catalog.bone_parents, names = L.bones, drag_hint = L.drag_hint,
       ik_targets = G.ik_targets, drag_axis = drag_axis, drag_state = drag_state, hover_axis = hover_axis,
       hover_bone = hover_bone, prev_mleft = prev_mouse_left, sens = G.sensitivity,
       anat_limits = G.anatomical_limits, axis_lock = G.axis_lock, seg_dist_fn = catalog.point_to_seg_dist,
@@ -991,7 +1013,9 @@ function M.create_controller(ctx)
     local act = out.action
     if act then
       if act.kind == "release" then ctx.release_capture(); G.push_single(G.selected_idx); G.update_status()
-      elseif act.kind == "started" then ctx.acquire_capture(); G.update_status()
+      elseif act.kind == "started" then
+        if not ctx.acquire_capture() then G.cancel_drag() end
+        G.update_status()
       elseif act.kind == "select" then G.push_single(nil); G.update_status()
       elseif act.kind == "ik" then G.emit_ik_set(act.chain, act.pos)
       elseif act.kind == "root" then G.root_off = act.root; G.sync_sliders(); G.push_single(nil)

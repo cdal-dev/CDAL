@@ -1,25 +1,46 @@
-# Photo Studio Pose (BSX Lua API 9)
+# Photo Studio Pose
 
-A pure BSX Lua Photo Studio suite built on Lua API 9 (`game.photo.*`, `"photo"` capability bundle) across four consolidated overlay tabs using collapsible sections (up to 128 widgets per panel) and full 15-language localization via `bsx.i18n` (`locales/*.json` and live `language_changed` UI rebuilds). No external C++ bridge plugin or custom site pack is required: all posing, skeleton gizmo, IK, cloth/wind, local time scale, and studio light hooks run directly inside `BSX.Lua.dll` against official CDAL symbols (`6291`-`6321` and `2028`).
-
-## Features
-
-- **General & Camera tab**: Collapsible sections for `Camera & World Speed` (Free Cam toggle and `f9` hotkey, camera speed, FOV, roll tilt, local `World Speed` `0.00..3.00` + `Freeze World (0x)` / `0.25x` / `1.0x` via `game.photo.set_world_speed`, camera/crosshair teleports, and live `game.ui.state()` readout), `Depth of Field` (DOF override sliders and `Portrait` / `Landscape` / `Native DOF` presets), `Framing: Letterbox & Grid` (DX12 letterbox/pillarbox aspect bars plus customizable `bsx.draw` Composition Grid overlay with `Enable Grid`, `Fit Letterbox`, 6 styles, `Grid Size` `2..16`, `Square Cells`, opacity, line thickness, and color picker), and `Camera Shots & Defaults` (3 bookmarks in `data/bookmarks.json` and `Save INI` under `[PhotoStudio]`).
-- **Character & Pose tab**: Collapsible sections for `Pose & Timeline` (searchable `Pose Catalog` + Pose Pack switching, independent `Pose Speed` `0.00..2.00` + `0.0x`/`0.5x`/`1.0x`, `Timeline` scrub slider + `Time:` readout + `-1f`/`+1f` frame steps, `Freeze Pose` / `Stop Pose`, `Hide Idle Props` defaulting to off / `Clear Props` / `Reset Pose`, and clip status readout via `game.photo.play_pose` / `set_pose_control` / `stop_pose`), `Expression, Look-At & Position` (23 native emotions from `emotiontable.xml`, Look-At mode & strength `0..100%`, `Char Yaw` `-180..180`, X/Z nudge buttons), and `Bone Gizmo & Free-Hand IK` (19-bone hierarchy `Pelvis` .. `R Foot`, `Show 3D Gizmo` on `f6` + `Mouse Drag`, `3D Rotate Gizmo` and `Free-Hand Grab (IK)` modes, `Anatomical Limits`, `Axis Lock`, Pitch/Yaw/Roll sliders, `Root X`/`Root Lift`/`Root Z` offsets, `Reset Bone` / `Mirror L/R` / `Reset All` / `Clear IK`, and interactive 3D overlay in `gizmo_math.lua` backed by `game.photo.bones()` and `set_bone_gizmo`).
-- **Lights & World tab**: Collapsible sections for `Studio Lights` (3 independent movable lights `Light 1..3` with `Point Light`, `Softbox Rect`, `Softbox Disk`, `Tube Light`, and `Sphere Light`, color picker, Kelvin `1800..12000K`, intensity/range/softness/dimensions/yaw/pitch, `Disable Lantern Light`, `Show 3D Light Gizmo` handles with 3D viewport drag, `At Camera`/`At Kliff`/`Aim Kliff`/`3-Point Rig`, and mood presets in `studio_lights.lua` via `game.photo.set_light` and `set_lantern_suppressed`), `Time & Weather` (time-of-day and weather overrides), and `Wind & Cloth` (cloak/cloth freeze, cloth wind direction/speed/lift, world wind scale via `game.world.set_wind_scale`, cloth gravity override, quick presets, `Reset Cloth`, and `Reset Wind & Cloth` via `game.photo.set_cloth` and `reset_cloth`).
-- **Presets tab**: Full-scene JSON presets spanning every tab (`camera`, `dof`, `env`, `pose`, `bones`, `ik_rel`, `cloth`, `lights`, `grid`) stored in `data/presets/<name>.json` with searchable list, `Save Preset` / `Load Preset` / `Delete` / `Refresh`, `Export Clipboard` / `Import Clipboard` JSON sharing, collapsible `Load Scope` (`Cam & DOF`, `Pose & Bones`, `Wind & Lights`, `Grid & Bars`, `Apply Cam Pos & Env`), and `Quick Slots (1-5)` backed by `data/custom_poses.json` (`studio_presets.lua`).
+Pose Kliff, light the scene and frame a screenshot in the BSX overlay. The script runs on BSX Lua API 9. It uses the game's own animations. No separate bridge DLL or site pack is needed.
 
 ## Install
 
-1. Copy `photo_studio_pose/` into `<Game>/bin64/BSX/scripts/photo_studio_pose/`.
-2. Native `game.photo.*` posing, bone gizmo/IK, cloth/wind, local time scale, and studio lights require `changes: true` and `uses: ["photo"]` (already declared in `script.json`) and work with `[Lua] ServerCommands=0`. Enable `[Lua] ServerCommands=1` in `BSX/plugins/BSX.Lua.dll.ini` if using `game.world.teleport`, `game.input.set_capture`, Free Cam, or DOF/Time/Weather overrides.
-3. Approve the script's `changes` prompt in the BSX Overlay (`F10` -> Mods tab).
+1. Install CDAL, BSX, BSX Lua and BSX Overlay in the game's `bin64` folder. Use CDAL 0.9.1 with BSX 0.7.1 or later. The overlay is experimental and ships disabled.
+2. Extract the standalone ZIP into `bin64`. Check that you have `bin64/BSX/scripts/photo_studio_pose/script.json`. If installing from source, copy the whole `photo_studio_pose` folder into `bin64/BSX/scripts/` once.
+3. Run `bin64/BSX/Approve BSX scripts.cmd`. Approve **Changes** for Photo Studio Pose and enable the overlay. Keep `[Lua] SnapshotProvider=1`. If you want all the camera and world controls, also enable `[Lua] ServerCommands=1`. You can approve the script again in **F10 → Mods** after an update.
+4. Launch the game and load a save as Kliff. Press **F10** and select **Photo Studio Pose**. If the panel is missing, check `[Overlay] Enabled=1` in `BSX/plugins/BSX.Overlay.dll.ini` and review `BSX/bsx.log`.
 
-## Offline Checks
+| Setup | Available controls |
+|---|---|
+| Changes approved | Poses and timeline, expressions, look direction, bone sliders, character position, studio lights, cloth, world freeze, framing and local presets |
+| Also enable ServerCommands | Free Cam, camera speed, field of view, roll, depth of field, mouse capture for dragging, teleport, time, weather and world wind scale |
 
-```powershell
-$env:PYTHONPATH='python'
-python -B -m cdal_tools lua-check bsx\lua\cookbook\photo_studio_pose
-python -B -m cdal_tools.lua_locale_check bsx\lua\cookbook\photo_studio_pose
-.\build\bsx\lua\Release\bsx-lua-run.exe bsx\lua\cookbook\photo_studio_pose --mock-world --fast --seconds 2 --language ENG
-```
+Set ServerCommands in `BSX/plugins/BSX.Lua.dll.ini` and restart the game if changing it manually. Features also depend on the IDs available for your build. A checked BSX build can lack posing support. If controls are unavailable, check your CDAL database and BSX version.
+
+## Take your first photo
+
+1. Stand in an open area. Open **Presets**, choose **[Studio] Golden Hour Portrait** and select **Load Preset**. The pose starts paused. The lights are placed relative to Kliff. For a jumping pose, try **Frozen in Motion**.
+2. In **Character & Pose**, drag **Timeline** or use **-1f** and **+1f** to pick the frame. Choose an expression. **F6** toggles the bone gizmo. For hand placement, select **Free-Hand Grab (IK)**.
+3. If camera controls are enabled, press **F9** to detach the camera. Close the overlay with **F10**. Use **WASD** to move, **E/Q** to rise or descend, **Shift** for fast travel and **Alt** for fine adjustment. For the portrait, start about three metres away and adjust focus under **General & Camera**.
+4. In **Lights & World**, adjust the three lights. **Override Wind** affects cloth. If you also applied Studio weather, wind changes preserve the rain, snow and clouds.
+5. Turn off the grid and gizmos, close the overlay and take a screenshot using your usual capture key.
+6. Reopen **General & Camera** and choose **Reset Everything & Return to Gameplay**. This clears active posing, lights, camera and environment effects, world freeze and framing. It keeps saved files and hotkey preferences. Teleports move the player and are not undone.
+
+**Reset Pose** affects the character. **Stop Pose** stops the clip. **Reset Env** requests the time captured before the first change in this session on the same game day and releases the weather override. Switching saves discards that time even when Studio is paused. Loading a scene with the environment turned off also resets the clock and weather if **Apply Cam Pos & Env** is selected.
+
+## Save and share a scene
+
+- **Save Preset** stores a new file under `data/presets/`. Duplicate names get a suffix. International labels are encoded into portable filenames. Select a saved row to delete it. The six built-in scenes are read-only.
+- **Load Scope** chooses which parts to restore. **Apply Cam Pos & Env** starts off. Enable it before loading if you want to move Free Cam back to a saved position or apply the scene's time and weather. **Cam & DOF** controls lens settings independently. No built-in scene moves the camera to a fixed world location.
+- **Export Clipboard** copies the current scene as JSON. **Import Clipboard** applies the selected parts of a shared scene and saves a local copy only after the requests succeed. If a pose or speed change fails, earlier changes may already be visible. Use **Reset Everything & Return to Gameplay** before retrying. **Quick Slots** store five scenes in `data/custom_poses.json`.
+- **Save Shot** and **Load Shot** use three bookmarks in `data/bookmarks.json`. Updated hosts restore viewing direction as well as position. Older bookmarks and BSX 0.7.1 restore position without changing aim.
+- **Save INI** stores preferences in `settings.ini`. Freeze lasts for the session. A saved scene can still deliberately restore a frozen world.
+
+## Explore the catalog
+
+The searchable picker includes 66 curated favorites and 14 archive packs. Its 4,806 entries reference 4,758 distinct clip paths. Some clips depend on the original scene, mount, prop or equipment. A clip appearing in the archive does not guarantee a good result in every situation. Use **Stop Pose** or **Reset Pose** if a clip looks wrong.
+
+The overlay supports all 15 BSX languages. The curated poses have translated names. In other languages the archive uses localized descriptions and numbered variants. The underlying clip paths stay the same when you change languages.
+
+## Update or remove
+
+Back up `settings.ini`, `data/bookmarks.json`, `data/custom_poses.json` and `data/presets/` before updating. Keep the new `data/catalogs/` files. Approve the updated script. To uninstall, reset the studio, exit the game and remove only `BSX/scripts/photo_studio_pose/`.

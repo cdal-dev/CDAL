@@ -9597,8 +9597,8 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     {
       "name": "game.camera.set_free_cam_pos",
       "category": "game.camera",
-      "detail": "(x, y, z) -> boolean?, string?",
-      "doc": "Set Free Cam world position directly (`[Lua] ServerCommands=1`). Changes approval, Lua API 4+.",
+      "detail": "(x, y, z, fwd_x?, fwd_y?, fwd_z?) -> boolean?, string?",
+      "doc": "Set Free Cam world position directly (`[Lua] ServerCommands=1`). Changes approval, Lua API 4+. API 9+ can restore the full forward vector from game.camera.pose() while Free Cam is enabled. Roll stays separate.",
       "insert": "game.camera.set_free_cam_pos(",
       "tier": "changes",
       "luaApi": "Lua API 4+",
@@ -9629,6 +9629,21 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
         },
         {
           "name": "z",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "fwd_x?",
+          "type": "number",
+          "doc": "Supply all three finite components of a nonzero vector, or omit all three."
+        },
+        {
+          "name": "fwd_y?",
+          "type": "number",
+          "doc": ""
+        },
+        {
+          "name": "fwd_z?",
           "type": "number",
           "doc": ""
         }
@@ -30101,6 +30116,11 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "base": "",
       "doc": "Lua API 9+, feature readiness flags for Photo Studio native subsystems.",
       "fields": [
+        {
+          "name": "server_commands",
+          "type": "boolean",
+          "doc": "Whether [Lua] ServerCommands is enabled. Changes approval is separate."
+        },
         {
           "name": "poses",
           "type": "boolean",

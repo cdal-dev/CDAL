@@ -26,6 +26,7 @@ namespace fs = std::filesystem;
 
 namespace bsx::lua {
 struct HostTestAccess {
+    static const Runtime& runtime(const Host& host) { return *host.impl_; }
     static bool policy_refused(Host& host, const char* reason, bool wrong_thread = false, bool revoke = false, bool stopping = false) {
         auto& s = *host.impl_->scripts.front();
         const auto permission = s.changes_allowed;

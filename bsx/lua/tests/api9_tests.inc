@@ -3599,6 +3599,8 @@ void api9_tests(const fs::path& root) {
     // 12C-photo. Native game.photo.* Lua API 9 surface, gating (ServerCommands=0 ok, changes=true, api>=9), and reset on pause/unload/world_leave.
     {
         struct PhotoMockState {
+            const Runtime* runtime = nullptr;
+            std::size_t scripts_at_reset = 0;
             PhotoAvailabilityConfig avail{true, true, true, true, true, true, true, true, true};
             PhotoStatusConfig status{};
             PhotoBonesConfig bones{};
@@ -3692,6 +3694,7 @@ void api9_tests(const fs::path& root) {
             rq.photo_tick = [](void* u) { ++static_cast<PhotoMockState*>(u)->tick_calls; };
             rq.photo_reset_overrides = [](void* u, bool live) {
                 auto& pm2 = *static_cast<PhotoMockState*>(u);
+                pm2.scripts_at_reset = pm2.runtime->scripts.size();
                 ++pm2.reset_calls;
                 if (live) ++pm2.reset_live_true_calls;
                 pm2.status = PhotoStatusConfig{};
@@ -3709,6 +3712,7 @@ void api9_tests(const fs::path& root) {
             script(dir, "safe_only", R"(
                 local av = game.photo.availability()
                 assert(av.poses and av.lights)
+                assert(av.server_commands == false)
                 assert(game.photo.play_pose == nil and game.photo.reset == nil)
             )", R"({"name":"SafeOnly","version":"1.0","lua_api":9,"uses":["photo"]})");
             script(dir, "photo_mod", R"(
@@ -3756,6 +3760,7 @@ void api9_tests(const fs::path& root) {
             approve(f, dir, "photo_mod");
             {
                 Host h(f.api, dir, make_photo_req(), configured_limits(f.api));
+                pm.runtime = &HostTestAccess::runtime(h);
                 CHECK(h.start());
                 f.send(BSX_EVENT_PLUGINS_LOADED);
                 f.frame(1);
@@ -3774,8 +3779,12 @@ void api9_tests(const fs::path& root) {
                 // Pausing resets overrides while world is live.
                 HostTestAccess::set_paused(h, "photo_mod", true);
                 CHECK(pm.reset_live_true_calls >= 1);
+                CHECK(pm.scripts_at_reset == 3);
                 CHECK(!pm.status.pose_active && !pm.status.lantern_suppressed);
             }
+            // Cleanup checks which other scripts still use photo overrides.
+            // The retiring script must already be out of the list at shutdown.
+            CHECK(pm.scripts_at_reset < 3);
             CHECK(pm.shutdown_calls == 1);
         }
     }
@@ -3815,6 +3824,9 @@ void api9_tests(const fs::path& root) {
             return {true, 0u, "resolved"};
         };
         psp_req.exact_build = [](void*) -> uint32_t { return 3850u; };
+        psp_req.photo_availability = [](void*) {
+            return PhotoAvailabilityConfig{true, true, true, true, true, true, true, true, true};
+        };
         psp_req.install_snapshot = [](void*, std::string&) -> bool { return true; };
         psp_req.snapshot_world = [](void*, uint32_t, WorldSnapshot& out, std::string&) -> bool {
             out.sequence = 1;

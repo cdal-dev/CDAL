@@ -1284,7 +1284,13 @@ Runtime::~Runtime() {
         std::lock_guard<std::mutex> lock(g_lifecycle_mutex);
         g_lifecycle_states.erase(this);
     }
-    watchdog.disarm(); stop_memory_trim_worker(*this); console.reset(); scripts.clear();
+    watchdog.disarm(); stop_memory_trim_worker(*this); console.reset();
+    // Script::stop consults other owners of shared photo and input state.
+    // Remove each script before its destructor walks the remaining live ones.
+    while (!scripts.empty()) {
+        auto retiring = std::move(scripts.back());
+        scripts.pop_back();
+    }
     if (requirements.photo_shutdown) requirements.photo_shutdown(requirements.user);
 }
 void Runtime::log(bsx_log_level level, const std::string& msg) noexcept {
@@ -2221,6 +2227,10 @@ void Runtime::frame(const Event& event) {
         std::vector<uint64_t> stale_ids;
         for (auto& s : scripts) {
             if (!s) continue;
+            // SAVE_LOAD, LOAD_REQUEST and TITLE_SCREEN invalidate drag capture.
+            // Clear all requests on FRAME before sync_input_capture unions them.
+            // Scripts cannot release while the world-ready gate is closed.
+            s->capture_kb = s->capture_mouse = s->capture_camera = false;
             stale_ids.insert(stale_ids.end(), s->vfx_handles.begin(), s->vfx_handles.end());
             s->vfx_handles.clear();
         }

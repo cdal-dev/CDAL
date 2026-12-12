@@ -282,6 +282,7 @@ struct MockWorld {
     bool free_cam = false;
     float free_cam_speed = 20.0f;
     float cam_x = -10502.1f, cam_y = 614.2f, cam_z = -4375.7f;
+    bsx::lua::FreeCamDirection cam_direction{};
     bsx::lua::CameraDofConfig dof{false, false, 5.0f, 35.0f, 2.8f, 4.0f, true, false, 5.0f, 35.0f, 2.8f, 4.0f};
     float map_zoom = 1.0f;
     float map_zoom_scale = 1.0f;
@@ -750,9 +751,11 @@ struct MockWorld {
             const double tan_y = std::tan((static_cast<double>(m.camera_fov) * 3.14159265358979323846 / 180.0) * 0.5);
             const float proj_y = (tan_y > 1e-4) ? static_cast<float>(1.0 / tan_y) : 1.732f;
             const float proj_x = proj_y / (16.0f / 9.0f);
+            float forward[3], right[3], up[3];
+            m.cam_direction.basis(forward, right, up);
             out = bsx::lua::CameraPoseSnapshot{
                 true, m.cam_x, m.cam_y, m.cam_z,
-                0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f,
+                forward[0], forward[1], forward[2], right[0], right[1], right[2], up[0], up[1], up[2],
                 m.camera_fov, m.camera_roll_deg, true, proj_x, proj_y};
             return true;
         };
@@ -761,16 +764,21 @@ struct MockWorld {
         };
         r.get_camera_roll = [](void* p) -> float { return static_cast<MockWorld*>(p)->camera_roll_deg; };
         r.set_free_cam = [](void* p, bool en, std::string&) -> bool {
-            static_cast<MockWorld*>(p)->free_cam = en; return true;
+            auto& m = *static_cast<MockWorld*>(p);
+            m.free_cam = en;
+            if (!en) m.cam_direction = {};
+            return true;
         };
         r.get_free_cam = [](void* p) -> bool { return static_cast<MockWorld*>(p)->free_cam; };
         r.set_free_cam_speed = [](void* p, float s, std::string&) -> bool {
             static_cast<MockWorld*>(p)->free_cam_speed = s; return true;
         };
         r.get_free_cam_speed = [](void* p) -> float { return static_cast<MockWorld*>(p)->free_cam_speed; };
-        r.set_free_cam_pos = [](void* p, float x, float y, float z, std::string&) -> bool {
+        r.set_free_cam_pos = [](void* p, float x, float y, float z, const bsx::lua::FreeCamDirection* direction,
+                                std::string&) -> bool {
             auto& m = *static_cast<MockWorld*>(p);
             m.cam_x = x; m.cam_y = y; m.cam_z = z;
+            if (direction) m.cam_direction = *direction;
             return true;
         };
         r.set_camera_dof = [](void* p, bool ov, bool en, float focus, float focal, float ap, float bokeh, std::string&) -> bool {
@@ -1339,6 +1347,7 @@ struct MockWorld {
             m.shop_price_scale = 1.0f;
             m.camera_roll_deg = 0.0f;
             m.free_cam = false;
+            m.cam_direction = {};
             m.dof.override_active = false;
             m.map_zoom_scale = 1.0f;
             m.craft_cost_scale = 1.0f;

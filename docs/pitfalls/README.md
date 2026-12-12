@@ -172,6 +172,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-142](#pf-142-row-key-stores-can-omit-the-displacement) | Row key stores can omit the displacement | layout | fixed |
 | [PF-143](#pf-143-the-address-survived-but-the-usage-notes-changed) | The address survived but the usage notes changed | contract | fixed |
 | [PF-144](#pf-144-havok-controls-disagreed-with-runtime-settings-and-spawn-ownership) | Havok controls disagreed with runtime settings and spawn ownership | contract | fixed |
+| [PF-145](#pf-145-photo-studio-presets-and-overrides-could-outlive-their-session) | Photo Studio presets and overrides could outlive their session | contract | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2076,3 +2077,16 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **Fix or workaround:** Normalize slider endpoints and paired material values, separate blood ownership and effect timers, display lift in m/s and respect persistent body caps. Apply combat modes consistently and check player aggro on FRAME. Preserve saved profiles on write errors and report failed applies. Scope spawn tracking to each script load and invalidate travel on world changes. Reserve cleanup for live or in-flight spawns when the queue fills, and derive passive keys from tracked actors. Skip the Vortex checkbox write on unload and test reload separately from timing.
 - **Check that catches it now:** `bsx_lua_havok_controls`, `bsx_lua_api9`, and `python/tests/test_bsx_blood_controls.py`. The API 9 tests cover a full queue during reload, ID reuse across kinds and record retirement before logout. In game, compare fresh decals, debris, hit reactions and two scripts' Arena spawns.
 - **Lessons:** Exercise actual overlay floats at both ends, test simultaneous settings and distinguish queued commands from observed results.
+
+### PF-145: Photo Studio presets and overrides could outlive their session
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-12, offline review of Photo Studio Pose and the BSX Lua host.
+- **Builds:** All builds running the affected Lua API 9 script.
+- **IDs:** 701, 1209
+- **What broke:** Clipboard imports rejected valid scenes. Distinct names could overwrite a saved scene. Bookmarks lost aim. A paused script could restore a clock from another save. Rejected pose and speed requests could be saved as successful imports. A new save could inherit a stale pose offset or wind scale, and saving settings during freeze could freeze the next session. Wind replaced the selected weather. F9 and drag controls could run without approval or capture. Closing a host with multiple scripts could crash while releasing photo overrides.
+- **Root cause:** The script read clipboard text from the second return value, collapsed international names onto a shared filename, saved only camera position and treated a successful Lua call as a successful request. Native reset left Lua pose fields unchanged. A paused script can miss the save event and used to ignore the next world generation. Weather setters replace all fields. World changes close the gate for releasing input and wind. At shutdown, photo cleanup checked other entries while the runtime was destroying the script list.
+- **Fix or workaround:** Use the text result, allocate unique filenames, keep saved direction optional and check approval and feature support. Track applied weather, merge wind, defer wind cleanup until the world is ready, clear capture in the host and clear the studio's local controls with native state. On a new world generation, drop any previous clock. Reset the environment for an inactive scene, check the clip length and propagate setter failures before saving an import. Keep world freeze out of settings. Remove each script from the list before destroying it so cleanup sees only live owners.
+- **Check that catches it now:** `bsx_lua_photo_studio_presets`, `bsx_lua_photo_studio_session`, `bsx_lua_examples`, `bsx_lua_api4`, `bsx_lua_server_commands` and `bsx_lua_api9`.
+- **Lessons:** Check the next exported scene and the next player action after resetting. Test an unapproved script, a client-only script and a fully enabled script separately.

@@ -1730,8 +1730,18 @@ int camera_set_free_cam_pos(lua_State* L) {
     const double x = lua_tonumber(L, 1);
     const double y = lua_tonumber(L, 2);
     const double z = lua_tonumber(L, 3);
-    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z))
+    if (!std::isfinite(static_cast<float>(x)) || !std::isfinite(static_cast<float>(y)) || !std::isfinite(static_cast<float>(z)))
         return failure(L, "x, y, z must be finite numbers");
+    FreeCamDirection direction;
+    const bool with_direction = s.manifest.lua_api >= 9 && lua_gettop(L) > 3;
+    if (with_direction) {
+        if (lua_gettop(L) != 6 || lua_type(L, 4) != LUA_TNUMBER || lua_type(L, 5) != LUA_TNUMBER ||
+            lua_type(L, 6) != LUA_TNUMBER ||
+            !FreeCamDirection::from_vector(lua_tonumber(L, 4), lua_tonumber(L, 5), lua_tonumber(L, 6), direction))
+            return failure(L, "fwd_x, fwd_y, fwd_z must form a finite nonzero direction");
+        if (!s.owner.requirements.get_free_cam || !s.owner.requirements.get_free_cam(s.owner.requirements.user))
+            return failure(L, "enable Free Cam before restoring a direction");
+    }
     if (!s.owner.requirements.set_free_cam_pos)
         return failure(L, "free cam position control unavailable");
     std::string reason;
@@ -1739,7 +1749,8 @@ int camera_set_free_cam_pos(lua_State* L) {
     {
         Watchdog::HostPause pause(s.owner.watchdog);
         ok = s.owner.requirements.set_free_cam_pos(
-            s.owner.requirements.user, static_cast<float>(x), static_cast<float>(y), static_cast<float>(z), reason);
+            s.owner.requirements.user, static_cast<float>(x), static_cast<float>(y), static_cast<float>(z),
+            with_direction ? &direction : nullptr, reason);
     }
     if (!ok)
         return failure(L, reason.empty() ? "failed to set free cam position" : reason.c_str());
@@ -10008,7 +10019,8 @@ int photo_availability(lua_State* L) {
         Watchdog::HostPause pause(s.owner.watchdog);
         cfg = s.owner.requirements.photo_availability(s.owner.requirements.user);
     }
-    lua_createtable(L, 0, 9);
+    lua_createtable(L, 0, 10);
+    lua_pushboolean(L, s.owner.limits.server_commands); lua_setfield(L, -2, "server_commands");
     lua_pushboolean(L, cfg.poses ? 1 : 0); lua_setfield(L, -2, "poses");
     lua_pushboolean(L, cfg.expressions ? 1 : 0); lua_setfield(L, -2, "expressions");
     lua_pushboolean(L, cfg.look_at ? 1 : 0); lua_setfield(L, -2, "look_at");

@@ -2347,6 +2347,7 @@ function cdal.clock_rate(factor) end
 ---@field cliff_fall? boolean # When `true`, triggers `CommonCliffFall` (flat-ground tumble + stand-up); default `true`. Set `false` for `CommonFalling`.
 
 ---@class BsxPhotoAvailability # Lua API 9+, feature readiness flags for Photo Studio native subsystems.
+---@field server_commands boolean # Whether [Lua] ServerCommands is enabled. Changes approval is separate.
 ---@field poses boolean
 ---@field expressions boolean
 ---@field look_at boolean
@@ -3094,12 +3095,16 @@ function game.camera.free_cam_speed() end
 function game.camera.set_free_cam_speed(speed) end
 
 ---Set Free Cam world position directly (`[Lua] ServerCommands=1`). Changes approval, Lua API 4+.
+---API 9+ can restore the full forward vector from game.camera.pose() while Free Cam is enabled. Roll stays separate.
 ---@param x number
 ---@param y number
 ---@param z number
+---@param fwd_x? number # Supply all three finite components of a nonzero vector, or omit all three.
+---@param fwd_y? number
+---@param fwd_z? number
 ---@return boolean? ok
 ---@return string? reason
-function game.camera.set_free_cam_pos(x, y, z) end
+function game.camera.set_free_cam_pos(x, y, z, fwd_x, fwd_y, fwd_z) end
 
 ---Read configured Depth of Field override and last live composed camera DOF values. Safe, Lua API 4+.
 ---@return BsxCameraDof? dof
