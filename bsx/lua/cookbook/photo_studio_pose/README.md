@@ -25,6 +25,8 @@ Set ServerCommands in `BSX/plugins/BSX.Lua.dll.ini` and restart the game if chan
 5. Turn off the grid and gizmos, close the overlay and take a screenshot using your usual capture key.
 6. Reopen **General & Camera** and choose **Reset Everything & Return to Gameplay**. This clears active posing, lights, camera and environment effects, world freeze and framing. It keeps saved files and hotkey preferences. Teleports move the player and are not undone.
 
+Photo overrides are shared. Resetting also clears photo overrides from other Lua scripts. After a reset or a world change, pausing or stopping the last script that used the photo controls again restores the defaults.
+
 **Reset Pose** affects the character. **Stop Pose** stops the clip. **Reset Env** requests the time captured before the first change in this session on the same game day and releases the weather override. Switching saves discards that time even when Studio is paused. Loading a scene with the environment turned off also resets the clock and weather if **Apply Cam Pos & Env** is selected.
 
 ## Save and share a scene

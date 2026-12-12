@@ -371,6 +371,7 @@ struct Runtime {
         double add = 0.0;
         bool enabled = true;
         bool from_tweaks_json = false;
+        bool apply_failed = false;
     };
     std::vector<GameHookEntry> game_hooks;
     std::set<std::string> game_hooks_owned_channels;
@@ -781,6 +782,7 @@ struct Runtime {
     void discover();
     void load(Script&);
     void reload_changes();
+    std::size_t reload_scripts(std::set<std::string> folders, bool unload);
     void emit(Script&, const Event&);
     void set_script_paused(Script&, bool);
     void publish_status();
@@ -799,7 +801,8 @@ bool is_bus_handle_active(const Script&, HandleRef::Kind, uint64_t id) noexcept;
 void cleanup_bus(Script&);
 bool serialize_lua_value(lua_State*, int idx, BusValue& out, std::string& error);
 void push_serialized_value(lua_State*, const BusValue&);
-void recompute_game_hooks(Runtime&);
+bool recompute_game_hooks(Runtime&, const Runtime::GameHookEntry* changed = nullptr,
+                          const Runtime::GameHookEntry* previous = nullptr, std::string* error = nullptr);
 void cleanup_game_hooks(Script&);
 bool valid_hook_channel_name(std::string_view channel) noexcept;
 void load_hook_overrides(Runtime&);

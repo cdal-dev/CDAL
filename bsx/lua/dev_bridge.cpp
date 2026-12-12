@@ -599,27 +599,20 @@ private:
                     return error_json("unknown script folder: " + req.folder);
                 }
                 auto& s = **it;
-                s.stop(false);
-                rt.changed.erase(s.folder);
-                rt.load(s);
+                const auto count = rt.reload_scripts({s.folder}, false);
                 rt.publish_status();
                 const std::string line = "dev bridge reloaded [" + s.folder + "]: " + s.display_state();
                 rt.console_line(line);
                 if (!s.approval_lines.empty()) rt.console_line(s.approval_lines);
-                return "{\"ok\":true,\"reloaded\":1,\"folder\":\"" + json_escape(s.folder) +
+                return "{\"ok\":true,\"reloaded\":" + std::to_string(count) + ",\"folder\":\"" + json_escape(s.folder) +
                        "\",\"state\":\"" + json_escape(s.state) +
                        "\",\"display_state\":\"" + json_escape(s.display_state()) +
                        "\",\"last_error\":\"" + json_escape(s.last_error) +
                        "\",\"approval_lines\":\"" + json_escape(s.approval_lines) + "\"}";
             }
-            std::size_t count = 0;
-            for (auto& s : rt.scripts) {
-                if (!s) continue;
-                s->stop(false);
-                rt.changed.erase(s->folder);
-                rt.load(*s);
-                ++count;
-            }
+            std::set<std::string> all;
+            for (const auto& s : rt.scripts) all.insert(s->folder);
+            const auto count = rt.reload_scripts(std::move(all), false);
             rt.publish_status();
             rt.console_line("dev bridge reloaded all (" + std::to_string(count) + " scripts)");
             return "{\"ok\":true,\"reloaded\":" + std::to_string(count) +

@@ -10890,7 +10890,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
     {
       "name": "game_hook:remove",
       "category": "game_hook",
-      "detail": "() -> boolean",
+      "detail": "() -> boolean, string?",
       "doc": "Remove this hook immediately and recompute the composed multiplier. Changes approval, Lua API 4+.",
       "insert": "game_hook:remove()",
       "tier": "changes",
@@ -10910,6 +10910,11 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
           "type": "boolean",
           "name": "removed",
           "doc": ""
+        },
+        {
+          "type": "string?",
+          "name": "reason",
+          "doc": ""
         }
       ]
     },
@@ -10917,7 +10922,7 @@ export const BSX_API_CATALOG: BsxApiCatalog = {
       "name": "game_hook:active",
       "category": "game_hook",
       "detail": "() -> boolean",
-      "doc": "Return whether this hook is still registered and enabled. Safe, Lua API 4+.",
+      "doc": "Return whether this hook is registered, enabled and free of a setter failure. Safe, Lua API 4+.",
       "insert": "game_hook:active()",
       "tier": "safe",
       "luaApi": "Lua API 4+",

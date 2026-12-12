@@ -3781,11 +3781,56 @@ void api9_tests(const fs::path& root) {
                 CHECK(pm.reset_live_true_calls >= 1);
                 CHECK(pm.scripts_at_reset == 3);
                 CHECK(!pm.status.pose_active && !pm.status.lantern_suppressed);
+                // Reacquire ownership so shutdown still exercises a live owner.
+                HostTestAccess::set_paused(h, "photo_mod", false);
+                f.send(BSX_EVENT_WORLD_READY, &wr);
+                f.frame(3);
+                CHECK(pm.status.pose_active);
             }
             // Cleanup checks which other scripts still use photo overrides.
             // The retiring script must already be out of the list at shutdown.
             CHECK(pm.scripts_at_reset < 3);
             CHECK(pm.shutdown_calls == 1);
+        }
+        for (bool global_reset : {true, false}) {
+            const auto dir = root / (global_reset ? "photo_reset" : "photo_leave");
+            const auto mf = R"({"name":"Studio","version":"1","lua_api":9,"changes":true,"uses":["photo"]})";
+            script(dir, "a", R"lua(
+                local once = false
+                bsx.on("world_ready", function()
+                    if once then return end
+                    once = true
+                    assert(game.photo.set_lantern_suppressed(true))
+                end)
+            )lua", mf);
+            script(dir, "b", global_reset ? R"lua(
+                bsx.on("world_ready",function()
+                    assert(game.photo.reset())
+                    assert(game.photo.set_world_speed({frozen=true}))
+                end)
+            )lua" : R"lua(
+                bsx.on("world_ready",function()
+                    assert(game.photo.set_world_speed({frozen=true}))
+                end)
+            )lua", mf);
+            Fake f; approve(f, dir, "a"); approve(f, dir, "b");
+            auto rq = make_photo_req();
+            rq.reset_world_observers = [](void* u) { static_cast<PhotoMockState*>(u)->status = {}; };
+            Host h(f.api, dir, rq); pm.runtime = &HostTestAccess::runtime(h);
+            CHECK(h.start()); f.frame(1);
+            bsx_world_ready_event wr{sizeof wr, 1, nullptr, 0, 0};
+            f.send(BSX_EVENT_WORLD_READY, &wr); f.frame(2);
+            if (!global_reset) {
+                f.send(BSX_EVENT_SAVE_LOAD); f.frame(3);
+                f.send(BSX_EVENT_WORLD_READY, &wr); f.frame(4);
+            }
+            on(h, 2);
+            CHECK(pm.status.world_frozen && !pm.status.lantern_suppressed);
+            if (global_reset) CHECK(HostTestAccess::set_paused(h, "b", true));
+            else {
+                fs::remove_all(dir / "b"); HostTestAccess::settle(h, "b"); f.frame(5);
+            }
+            CHECK(!pm.status.world_frozen);
         }
     }
 

@@ -249,24 +249,16 @@ bool Runtime::exec_console_source(std::string source, std::string* error_out) {
         auto& s = **it;
         // Stop before events/timers and never execute an old approved unload
         // callback after a manual request. load() rechecks the complete snapshot.
-        s.stop(false); changed.erase(folder); load(s);
+        reload_scripts({folder}, false);
         publish_status();
         console_line("reloaded [" + folder + "]: " + s.display_state());
         if (!s.approval_lines.empty()) console_line(s.approval_lines);
         return true;
     }
     if (source == ":reload-all") {
-        std::size_t count = 0;
-        for (auto& s : scripts) {
-            if (!s) continue;
-            s->stop(false);
-            changed.erase(s->folder);
-        }
-        for (auto& s : scripts) {
-            if (!s) continue;
-            load(*s);
-            ++count;
-        }
+        std::set<std::string> all;
+        for (const auto& s : scripts) all.insert(s->folder);
+        const auto count = reload_scripts(std::move(all), false);
         publish_status();
         console_line("reloaded all (" + std::to_string(count) + " scripts)");
         return true;

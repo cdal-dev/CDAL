@@ -6617,15 +6617,27 @@ bool apply_hook_opts(lua_State* L, int idx, const std::string& channel,
     return true;
 }
 
+int update_game_hook(lua_State* L, Runtime::GameHookEntry& entry, Runtime::GameHookEntry next) {
+    auto& owner = script(L).owner;
+    std::swap(entry, next);
+    std::string err;
+    if (!recompute_game_hooks(owner, &entry, &next, &err)) {
+        std::swap(entry, next);
+        recompute_game_hooks(owner, &entry, &next);
+        return failure(L, err.c_str());
+    }
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
 int hook_method_set(lua_State* L) {
     auto* h = static_cast<GameHookUserdata*>(luaL_checkudata(L, 1, "bsx.game_hook"));
     auto* entry = find_game_hook(L, h);
     if (!entry) return failure(L, "hook handle inactive or expired");
     std::string err;
-    if (!apply_hook_opts(L, 2, entry->channel, *entry, err)) return failure(L, err.c_str());
-    recompute_game_hooks(script(L).owner);
-    lua_pushboolean(L, 1);
-    return 1;
+    auto next = *entry;
+    if (!apply_hook_opts(L, 2, next.channel, next, err)) return failure(L, err.c_str());
+    return update_game_hook(L, *entry, std::move(next));
 }
 
 int hook_method_enable(lua_State* L) {
@@ -6633,10 +6645,9 @@ int hook_method_enable(lua_State* L) {
     auto* entry = find_game_hook(L, h);
     if (!entry) return failure(L, "hook handle inactive or expired");
     luaL_checktype(L, 2, LUA_TBOOLEAN);
-    entry->enabled = lua_toboolean(L, 2) != 0;
-    recompute_game_hooks(script(L).owner);
-    lua_pushboolean(L, 1);
-    return 1;
+    auto next = *entry;
+    next.enabled = lua_toboolean(L, 2) != 0;
+    return update_game_hook(L, *entry, std::move(next));
 }
 
 int hook_method_remove(lua_State* L) {
@@ -6647,11 +6658,19 @@ int hook_method_remove(lua_State* L) {
         return 1;
     }
     auto& hooks = s.owner.game_hooks;
-    const auto prev = hooks.size();
-    hooks.erase(std::remove_if(hooks.begin(), hooks.end(),
-        [&](const auto& e) { return e.script == &s && e.generation == s.generation && e.id == h->id; }), hooks.end());
-    if (hooks.size() != prev) {
-        recompute_game_hooks(s.owner);
+    const auto it = std::find_if(hooks.begin(), hooks.end(),
+        [&](const auto& e) { return e.script == &s && e.generation == s.generation && e.id == h->id; });
+    if (it != hooks.end()) {
+        const auto old = *it;
+        const auto pos = hooks.erase(it);
+        std::string err;
+        if (!recompute_game_hooks(s.owner, &old, nullptr, &err)) {
+            hooks.insert(pos, old);
+            recompute_game_hooks(s.owner, &old);
+            lua_pushboolean(L, 0);
+            lua_pushlstring(L, err.data(), err.size());
+            return 2;
+        }
         lua_pushboolean(L, 1);
         return 1;
     }
@@ -6662,7 +6681,7 @@ int hook_method_remove(lua_State* L) {
 int hook_method_active(lua_State* L) {
     auto* h = static_cast<GameHookUserdata*>(luaL_checkudata(L, 1, "bsx.game_hook"));
     auto* entry = find_game_hook(L, h);
-    lua_pushboolean(L, (entry && entry->enabled) ? 1 : 0);
+    lua_pushboolean(L, (entry && entry->enabled && !entry->apply_failed) ? 1 : 0);
     return 1;
 }
 
@@ -6703,7 +6722,11 @@ int hooks_add(lua_State* L) {
     std::string err;
     if (!apply_hook_opts(L, 2, entry.channel, entry, err)) return failure(L, err.c_str());
     s.owner.game_hooks.push_back(entry);
-    recompute_game_hooks(s.owner);
+    if (!recompute_game_hooks(s.owner, &entry, nullptr, &err)) {
+        s.owner.game_hooks.pop_back();
+        recompute_game_hooks(s.owner, &entry);
+        return failure(L, err.c_str());
+    }
     auto* ud = static_cast<GameHookUserdata*>(lua_newuserdata(L, sizeof(GameHookUserdata)));
     *ud = {&s, s.generation, entry.id};
     luaL_getmetatable(L, "bsx.game_hook");
@@ -6735,7 +6758,7 @@ int hooks_list(lua_State* L) {
         number_field(L, "priority", static_cast<double>(h.priority));
         number_field(L, "mult", h.mult);
         number_field(L, "add", h.add);
-        lua_pushboolean(L, h.enabled ? 1 : 0); lua_setfield(L, -2, "enabled");
+        lua_pushboolean(L, h.enabled && !h.apply_failed ? 1 : 0); lua_setfield(L, -2, "enabled");
         lua_rawseti(L, -2, idx++);
     }
     return 1;
@@ -10803,6 +10826,9 @@ int photo_reset(lua_State* L) {
         Watchdog::HostPause pause(s.owner.watchdog);
         s.owner.requirements.photo_reset_overrides(
             s.owner.requirements.user, s.owner.world_ready.load(std::memory_order_acquire));
+        // reset() clears the entire native studio, including other scripts' effects.
+        for (auto& other : s.owner.scripts) if (other) other->used_photo = false;
+        s.used_photo = false;
     }
     lua_pushboolean(L, 1);
     return 1;

@@ -84,6 +84,7 @@ Mods built in BSX Lua integrate at the script, hook, overlay, and persistence la
 - **Library exports &amp; load order**: A producer calls `bsx.export("fn", fn)` (`lua_api: 4+`); a consumer adds `"requires": ["my_library"]` in `script.json` and calls `bsx.mods.get("my_library")` (`lua_api: 5+`). Missing dependencies cleanly disable the consumer without crashing.
 - **Event bus**: Use `bsx.bus.on(topic, fn)` and `bsx.bus.emit(topic, payload)` (or `bsx.bus.provide` / `bsx.bus.call`) when scripts should talk without hard dependencies.
 - **Composable gameplay hooks &amp; tweaks**: Prefer `game.hooks.add(channel, ...)` and `tweaks.json` over private code patches so multiple mods multiply/add in priority order and players can tune overrides live in `BSX/lua_overrides.ini`.
+  Check each edit for a refusal reason. The host validates pack structure before applying overrides or replacing a live preview. See the [Lua guide](../../bsx/lua/README.md) for save and reload behavior.
 - **Shared F10 overlay &amp; CoSave**: Use `bsx.ui.panel(...)` and `bsx.ui.hud(...)` instead of separate DX12 hooks, and `bsx.save.set` / `bsx.save.get` for per-save state.
 - **Multi-language UI (`bsx.i18n`)**: Ship `locales/<CODE>.json` catalogs (including optional `"_mod_name"` for the Overlay sidebar, also supported on zero-code `tweaks.json` packs) and use `bsx.i18n.load()` + `bsx.i18n.on_change(...)` (`lua_api: 4+`, Safe tier) to follow the game's language and live overlay overrides across all 15 languages ([bsx/lua/README.md](../../bsx/lua/README.md#multi-language-mods-bsxi18n)).
 

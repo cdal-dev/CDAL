@@ -330,6 +330,6 @@ Writing your first BSX plugin? Start with [Write your first BSX plugin](../../bs
 
 1. Before you start the game, run `python -m cdal_tools bsx-doctor "<bin64>"` from the SDK's `python` folder. It checks the BSX install, its INI files, Lua manifests and approvals, and changes nothing ([startup diagnostics](../../bsx/README.md#startup-diagnostics-and-offline-doctor)).
 2. After a start, read the `Startup summary:` in `BSX/bsx.log`. It lists each plugin and script as loaded or off, with the reason.
-3. A Lua script's errors are counted with its last error, and `:reload <folder>` in the console reloads one script ([diagnostics and reload](../../bsx/lua/README.md#diagnostics-and-single-script-reload)).
+3. Lua tracks each script's error count and last error. `:reload <folder>` reloads it and its dependents ([diagnostics and reload](../../bsx/lua/README.md#diagnostics-and-reload)).
 
 The [BSX Overlay](../../bsx/overlay/README.md) shows the same status in game, with a Lua console. It is experimental and off by default; read its guide before you switch it on.

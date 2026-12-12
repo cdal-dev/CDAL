@@ -16,6 +16,8 @@ BSX Lua runs Lua scripts as mods ([BSX integration guide](docs/guides/BSX_INTEGR
 
 For a complete Lua API 9 example with optional ServerCommands controls, follow [Photo Studio Pose](bsx/lua/cookbook/photo_studio_pose/README.md). Check approval before binding hotkeys and clear local pose and drag state when leaving a world.
 
+Declare Lua dependencies in `requires` and check the result of each `game.hooks` edit. See [how reload and hook failures work](docs/guides/INTEROP.md).
+
 ## Files to read, in this order
 
 | File | What you get from it |

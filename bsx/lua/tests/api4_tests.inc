@@ -97,6 +97,81 @@ void api4_wave4_test(const fs::path& root) {
         CHECK(con && con->submit(con->context, "return bsx.mods == nil", 22) == 1);
     }
 
+    // Script hooks survive a world change, transient camera/movement controls do not.
+    {
+        const auto dir = root / "session_replay";
+        script(dir, "effects", R"lua(
+            local h
+            bsx.on('world_ready', function()
+                if h then assert(h:active() and #game.hooks.list() == 1) return end
+                h = assert(game.hooks.add('on_move_speed', {mult=2}))
+                assert(game.camera.set_free_cam(true))
+                assert(game.camera.set_roll(15))
+                assert(game.movement.set_free_fly(true))
+            end)
+        )lua", R"({"name":"Effects","version":"1","lua_api":9,"changes":true,"uses":["server_commands","camera"]})");
+        ServerCommandsFixture fix;
+        Fake f; f.settings["ServerCommands"] = 1; approve(f, dir, "effects");
+        Host host(f.api, dir, fix.requirements(), configured_limits(f.api));
+        CHECK(host.start()); f.frame(1);
+        bsx_world_ready_event wr{sizeof wr, 1, nullptr, 0, 1};
+        f.send(BSX_EVENT_WORLD_READY, &wr); f.frame(2); on(host);
+        CHECK(fix.move_speed == 2 && fix.free_cam && fix.free_fly && fix.camera_roll_deg == 15);
+        f.send(BSX_EVENT_SAVE_LOAD); f.frame(3);
+        CHECK(fix.move_speed == 1 && !fix.free_cam);
+        f.send(BSX_EVENT_WORLD_READY, &wr); f.frame(4); on(host);
+        CHECK(fix.move_speed == 2 && !fix.free_cam && !fix.free_fly && fix.camera_roll_deg == 0);
+        CHECK(HostTestAccess::set_paused(host, "effects", true));
+        CHECK(fix.move_speed == 1);
+        CHECK(HostTestAccess::set_paused(host, "effects", false));
+        CHECK(fix.move_speed == 2 && !fix.free_cam && !fix.free_fly && fix.camera_roll_deg == 0);
+    }
+
+    // Setter refusals reach the caller without replacing a working composition.
+    {
+        const auto dir = root / "hook_refusal";
+        script(dir, "effects", R"lua(
+            local h
+            bsx.on('world_ready', function()
+                if h then
+                    assert(not h:active() and not game.hooks.list()[1].enabled)
+                    assert(game.hooks.add('on_jump_scale', {mult=2}))
+                    return
+                end
+                local bad, why = game.hooks.add('on_move_speed', {mult=3})
+                assert(bad == nil and why:find('speed refused') and #game.hooks.list() == 0)
+                h = assert(game.hooks.add('on_move_speed', {mult=2}))
+                local ok, err = h:set({mult=3})
+                assert(ok == nil and err:find('speed refused') and h:active())
+                assert(h:set({mult=4, priority=1.5}) == nil)
+                assert(game.hooks.list()[1].mult == 2)
+                assert(h:enable(false) == nil and h:active())
+                assert(h:remove() == false and h:active())
+                local d = assert(game.hooks.add('on_damage', {target='dealt', mult=2}))
+                assert(d:set({target='taken'}) == nil and d:active())
+                assert(d:remove())
+            end)
+        )lua", R"({"name":"Effects","version":"1","lua_api":4,"changes":true,"uses":["server_commands"]})");
+        ServerCommandsFixture fix;
+        auto rq = fix.requirements();
+        rq.set_move_speed = [](void* p, float value, std::string& err) {
+            auto& fixture = *static_cast<ServerCommandsFixture*>(p);
+            if (value != 2 || fixture.reset_calls) { err = "speed refused"; return false; }
+            fixture.move_speed = value;
+            return true;
+        };
+        rq.set_damage_taken = nullptr;
+        Fake f; f.settings["ServerCommands"] = 1; approve(f, dir, "effects");
+        Host host(f.api, dir, rq, configured_limits(f.api));
+        CHECK(host.start()); f.frame(1);
+        bsx_world_ready_event wr{sizeof wr, 1, nullptr, 0, 1};
+        f.send(BSX_EVENT_WORLD_READY, &wr); f.frame(2); on(host);
+        CHECK(fix.move_speed == 2 && fix.damage_dealt == 1 && f.logged("speed refused"));
+        f.send(BSX_EVENT_SAVE_LOAD); f.frame(3);
+        f.send(BSX_EVENT_WORLD_READY, &wr); f.frame(4); on(host);
+        CHECK(fix.move_speed == 1 && fix.jump_scale == 2);
+    }
+
     // 2. Priority-ordered composable game.hooks.add and cleanup on unload.
     {
         const auto dir = root / "wave4_hooks";
@@ -2029,6 +2104,31 @@ void api4_test(const fs::path& root) {
         uint8_t prestart = 0; char perr[256]{};
         CHECK(pap2->approve_and_enable_caps(pap2->context, "pin_pack", 0, &prestart, perr, sizeof perr) != BSX_OK);
         CHECK(std::string(perr).find("changed") != std::string::npos);
+    }
+
+    // A fatal error late in the pack must not apply any earlier fields.
+    {
+        const auto dir = root / "tweaks_preflight";
+        put(dir / "pack/script.json",
+            R"({"name":"Pack","version":"1","lua_api":9,"changes":true,"data_only":true,"uses":["server_commands"]})");
+        put(dir / "pack/tweaks.json", R"({"gameplay":{"gather_multiplier":4},"hooks":{}})");
+        ServerCommandsFixture fix;
+        Fake f; f.settings["ServerCommands"] = 1; approve(f, dir, "pack");
+        Host host(f.api, dir, fix.requirements(), configured_limits(f.api));
+        CHECK(host.start()); f.frame(1); f.send(BSX_EVENT_WORLD_READY); f.frame(2);
+        CHECK(f.logged("'hooks' must be an array") && fix.gather_mult == 1);
+        auto& rt = HostTestAccess::runtime(host);
+        std::size_t applied = 0;
+        std::string reason;
+        CHECK(apply_tweaks_preview(rt, R"({"gameplay":{"gather_multiplier":2}})", applied, reason));
+        CHECK(fix.gather_mult == 2);
+        for (const auto* bad : {R"({"gameplay":{"gather_multiplier":4},"physics":{"ragdoll":[]}})",
+                                R"({"items":{"1":{},"2":3}})", R"({"camera":[]})"}) {
+            CHECK(!apply_tweaks_preview(rt, bad, applied, reason));
+            CHECK(applied == 0 && !reason.empty() && fix.gather_mult == 2);
+        }
+        revert_tweaks_preview(rt);
+        CHECK(fix.gather_mult == 1);
     }
 
     // 8. Wave 8: declarative tweaks.json v2, data_only mod without main.lua, composition and clean revert.

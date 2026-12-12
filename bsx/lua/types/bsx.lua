@@ -3321,9 +3321,10 @@ function game_hook:enable(enabled) end
 
 ---Remove this hook immediately and recompute the composed multiplier. Changes approval, Lua API 4+.
 ---@return boolean removed
+---@return string? reason
 function game_hook:remove() end
 
----Return whether this hook is still registered and enabled. Safe, Lua API 4+.
+---Return whether this hook is registered, enabled and free of a setter failure. Safe, Lua API 4+.
 ---@return boolean active
 function game_hook:active() end
 

@@ -18,7 +18,7 @@ typedef struct bsx_lua_service_v1 {
  * only queues work: Lua executes on the host's bound FRAME thread.
  * Up to 8 pending chunks, 4096 bytes each, text only (no embedded NUL).
  * submit returns 1 accepted, 0 invalid/full. Output is a bounded 32 KiB tail;
- * Text ":reload <folder>" queues one script reload (no Lua expression). It
+ * Text ":reload <folder>" queues the named script and all dependents. It
  * cancels old work, skips on_unload, and rechecks static approval on FRAME.
  * It works with HotReload=0; approval INI edits still require process restart.
  * status/output have the same NUL/required-size contract as status above.

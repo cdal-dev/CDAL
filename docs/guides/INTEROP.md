@@ -25,6 +25,7 @@ In the consumer's `script.json`, list `"my_library"` in `"requires"`:
 ```
 
 - **Topological startup**: `BSX.Lua` loads every dependency in `"requires"` before starting the consumer. Missing dependencies or cycles disable the consumer with a clear message and never crash the host.
+- **Reload** stops the changed script and all scripts that require it, directly or indirectly. The host reads their manifests again and starts providers first. If a provider disappears or fails to start, its consumers stay off. Restoring and reloading the provider restarts the affected chain.
 - **Consumer lookup**:
   ```lua
   local lib = bsx.mods.get("my_library")
@@ -45,6 +46,8 @@ for entry in active_entries_sorted_by(effective_priority, script_id):
 ```
 
 - **Higher priority runs last** (`priority` in `-1000..1000`), so a higher-priority `add` or scaling factor dominates the final value pushed to the game.
+- **Check each edit.** If the game rejects a value, `game.hooks.add`, `:set` and `:enable` return `nil, reason`. A rejected `:remove` returns `false, reason`. The previous registration stays in place. The host logs a failed write and reports the hook inactive if the value cannot be applied.
+- **Register once.** At `world_ready` the host restores persistent tweaks, then reapplies active hooks. Adding a second copy on each load would multiply the effect again.
 - **Resolving conflicts without editing mods**:
   - In-game via the BSX Overlay (`Status -> Conflicts & Load Order`), press `-`/`+` to nudge a script's priority or `Mute`/`Unmute` to silence one mod on that channel.
   - From CDAL Studio (`Inspector -> Hooks & Conflicts`), view shared channels and override priorities/mutes live over DevBridge.

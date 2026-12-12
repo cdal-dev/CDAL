@@ -26,7 +26,7 @@ namespace fs = std::filesystem;
 
 namespace bsx::lua {
 struct HostTestAccess {
-    static const Runtime& runtime(const Host& host) { return *host.impl_; }
+    static Runtime& runtime(Host& host) { return *host.impl_; }
     static bool policy_refused(Host& host, const char* reason, bool wrong_thread = false, bool revoke = false, bool stopping = false) {
         auto& s = *host.impl_->scripts.front();
         const auto permission = s.changes_allowed;
@@ -687,6 +687,13 @@ void lifecycle(const fs::path& root) {
     CHECK(fake.logged("copied equip") && fake.logged("copied save"));
     CHECK(fake.logged("timer 1") && !fake.logged("timer 2"));
     fake.frame(3); CHECK(fake.logged("timer 2"));
+    // The timer is already in BSX's deferred batch when the pause begins.
+    CHECK(HostTestAccess::set_paused(host, "events", true));
+    fake.frame(4); fake.frame(5);
+    CHECK(!fake.logged("timer 3") && HostTestAccess::timers(host) == 1);
+    CHECK(HostTestAccess::set_paused(host, "events", false));
+    fake.frame(6); fake.frame(7);
+    CHECK(fake.logged("timer 3") && !fake.logged("timer 4"));
     const auto failroot = root / "failcase";
     script(failroot, "unavailable", "bsx.on('equip',function() end)");
     Fake failed; failed.unavailable = BSX_EVENT_EQUIP;
@@ -1315,7 +1322,37 @@ void configs(const fs::path& root) {
         CHECK(std::string(cbuf.data()).find("read-only") != std::string::npos);
     }
 }
-void reload(const fs::path& root) {
+void reload(const fs::path& run_root) {
+    {
+        const auto dir = run_root / "dependencies";
+        const auto base = R"({"name":"C","version":"1","lua_api":4})";
+        script(dir, "a", "bsx.log('consumer boot')",
+               R"({"name":"A","version":"1","lua_api":4,"requires":["b"]})");
+        script(dir, "b", "", R"({"name":"B","version":"1","lua_api":4,"requires":["c"]})");
+        script(dir, "c", "", base);
+        Fake f; Host h(f.api, dir); CHECK(h.start()); f.frame(1); on(h, 3);
+        auto all_off = [&] {
+            for (const auto& status : h.status()) CHECK(status.state.find("off: ") == 0);
+        };
+        put(dir / "c/main.lua", "error('provider broken')");
+        HostTestAccess::settle(h, "c"); f.frame(2); all_off();
+        put(dir / "c/main.lua", "");
+        auto* con = h.console_service();
+        CHECK(con->submit(con->context, ":reload c", 9) == 1); f.frame(3); on(h, 3);
+        fs::remove_all(dir / "c");
+        HostTestAccess::settle(h, "c"); f.frame(4); all_off();
+        script(dir, "c", "", base);
+        HostTestAccess::settle(h, "c"); f.frame(5); on(h, 3);
+        put(dir / "c/script.json", R"({"name":"C","version":"1","lua_api":4,"requires":["a"]})");
+        HostTestAccess::settle(h, "c"); f.frame(6); all_off();
+        CHECK(f.logged("dependency cycle"));
+        put(dir / "c/script.json", base);
+        HostTestAccess::settle(h, "c"); HostTestAccess::settle(h, "b"); f.frame(7); on(h, 3);
+        CHECK(std::count_if(f.logs.begin(), f.logs.end(), [](const auto& s) {
+            return s.find("consumer boot") != std::string::npos;
+        }) == 4); // One load per batch even with multiple changed ancestors.
+    }
+    const auto root = run_root / "single";
     script(root, "a", R"lua(
         state = 77
         bsx.on('equip', function() bsx.log('old equip') end)

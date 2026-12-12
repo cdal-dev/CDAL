@@ -27,6 +27,7 @@ namespace bsx::lua {
 namespace {
 void reconcile_gameplay_keys_logged(Runtime& r, const std::set<std::string>& keys, const char* reason);
 void reconcile_all_active_gameplay_tweaks(Runtime& r, const char* reason);
+bool is_transient_save_load_tweak(std::string_view key) noexcept;
 void cleanup_script_blood_and_physics_runtime(Script& s, const std::set<std::string>& released_keys,
                                               bool clear_props, const char* reason);
 struct WeaponDrawEdgeState {
@@ -1501,17 +1502,8 @@ auto receivers(std::index_sequence<Slots...>) {
 }
 const auto script_receivers = receivers(std::make_index_sequence<64>{});
 }
-void Runtime::discover() {
-    CrashGuard host_ctx(requirements.set_crash_context, "host", "discover");
-    discovered = true;
-    sync_initial_locale(*this);
-    if (!std::filesystem::exists(root)) return;
-    Directory checked_root(root);
-    std::vector<std::filesystem::path> folders;
-    for (const auto& entry : std::filesystem::directory_iterator(root)) {
-        if (folders.size() == 64) { log(BSX_LOG_WARN, "Lua script folder limit (64)"); break; }
-        if (entry.is_directory()) folders.push_back(entry.path());
-    }
+static std::vector<std::pair<std::string, std::string>> script_load_order(
+    std::vector<std::filesystem::path> folders) {
     std::sort(folders.begin(), folders.end());
 
     struct Node {
@@ -1546,10 +1538,9 @@ void Runtime::discover() {
                 continue;
             }
             const auto it = by_folder.find(dep);
-            if (it == by_folder.end()) {
-                if (nodes[i].dep_error.empty()) nodes[i].dep_error = "requires missing script '" + dep + "'";
-                continue;
-            }
+            // Providers outside a reload batch may already be live. load()
+            // checks every declared dependency against the complete registry.
+            if (it == by_folder.end()) continue;
             dependents[it->second].push_back(i);
             ++indegree[i];
         }
@@ -1575,11 +1566,27 @@ void Runtime::discover() {
             order.push_back(i);
         }
     }
-    for (const auto idx : order) {
+    std::vector<std::pair<std::string, std::string>> result;
+    for (const auto idx : order) result.emplace_back(nodes[idx].folder, nodes[idx].dep_error);
+    return result;
+}
+
+void Runtime::discover() {
+    CrashGuard host_ctx(requirements.set_crash_context, "host", "discover");
+    discovered = true;
+    sync_initial_locale(*this);
+    if (!std::filesystem::exists(root)) return;
+    Directory checked_root(root);
+    std::vector<std::filesystem::path> folders;
+    for (const auto& entry : std::filesystem::directory_iterator(root)) {
+        if (folders.size() == 64) { log(BSX_LOG_WARN, "Lua script folder limit (64)"); break; }
+        if (entry.is_directory()) folders.push_back(entry.path());
+    }
+    for (const auto& [folder, dep_error] : script_load_order(std::move(folders))) {
         auto next = std::make_unique<Script>(*this);
         next->slot = scripts.size(); next->receiver = script_receivers[next->slot];
-        next->folder = nodes[idx].folder;
-        next->dep_error = nodes[idx].dep_error;
+        next->folder = folder;
+        next->dep_error = dep_error;
         scripts.push_back(std::move(next));
         load(*scripts.back());
     }
@@ -1968,6 +1975,42 @@ void Runtime::emit(Script& s, const Event& event) {
             [](const Script::Callback& c) { return !c.active; }), s.callbacks.end());
     }
 }
+std::size_t Runtime::reload_scripts(std::set<std::string> folders, bool unload) {
+    // Find every consumer from the old manifests, including consumers of a
+    // removed provider whose slot may already have a different folder name.
+    std::size_t before;
+    do {
+        before = folders.size();
+        for (const auto& s : scripts) {
+            for (const auto& dependency : s->manifest.requires) {
+                if (folders.count(dependency)) { folders.insert(s->folder); break; }
+            }
+        }
+    } while (folders.size() != before);
+
+    std::map<std::string, Script*> batch;
+    std::vector<std::filesystem::path> paths;
+    for (auto& s : scripts) {
+        if (!folders.count(s->folder)) continue;
+        const auto path = root / std::filesystem::u8path(s->folder);
+        if (s->state == "off: folder removed" && !std::filesystem::is_directory(path)) continue;
+        changed.erase(s->folder);
+        s->stop(unload);
+        s->set_state("pending");
+        batch.emplace(s->folder, s.get());
+        paths.push_back(path);
+    }
+    // Stop the complete batch first, then rebuild in dependency order using
+    // fresh manifests. This also handles a cycle being introduced or repaired.
+    for (const auto& [folder, dep_error] : script_load_order(std::move(paths))) {
+        auto& s = *batch.at(folder);
+        s.dep_error = dep_error;
+        if (limits.dev_mode) log(BSX_LOG_INFO, "[" + folder + "] DevMode reloading");
+        load(s);
+    }
+    return batch.size();
+}
+
 void Runtime::reload_changes() {
     if (!limits.hot_reload) return;
     CrashGuard host_ctx(requirements.set_crash_context, "host", "reload");
@@ -2029,6 +2072,7 @@ void Runtime::reload_changes() {
             }
         }
     }
+    std::set<std::string> reload;
     // Retire removed folders first, so a rename can reuse its slot even when
     // 64 scripts are loaded and the new name sorts before the old one.
     for (const auto& s : scripts) {
@@ -2036,6 +2080,7 @@ void Runtime::reload_changes() {
         if (change == changed.end() || now - change->second < debounce ||
             std::filesystem::is_directory(root / std::filesystem::u8path(s->folder))) continue;
         changed.erase(change);
+        reload.insert(s->folder);
         report_script_feature(*s, false, "folder removed");
         s->stop(true); s->set_state("off: folder removed");
         log(BSX_LOG_INFO, "[" + s->folder + "] " + s->state);
@@ -2059,22 +2104,11 @@ void Runtime::reload_changes() {
             (*found)->error_count = 0; (*found)->last_error.clear();
         }
         if (found == scripts.end()) continue;
-        auto& s = **found;
-        s.stop(true);
-        if (exists) {
-            if (limits.dev_mode) log(BSX_LOG_INFO, "[" + folder + "] DevMode reloading");
-            s.dep_error.clear();
-            load(s);
-            for (auto& dep_s : scripts) {
-                if (dep_s && dep_s.get() != &s &&
-                    std::find(dep_s->manifest.requires.begin(), dep_s->manifest.requires.end(), folder) != dep_s->manifest.requires.end()) {
-                    dep_s->stop(true);
-                    dep_s->dep_error.clear();
-                    load(*dep_s);
-                }
-            }
-        } else { s.set_state("off: folder removed"); log(BSX_LOG_INFO, "[" + folder + "] " + s.state); }
+        // Reserve a reused slot until the batch starts.
+        if ((*found)->state == "off: folder removed") (*found)->set_state("pending");
+        reload.insert(folder);
     }
+    if (!reload.empty()) reload_scripts(std::move(reload), true);
     {
         std::lock_guard<std::mutex> lock(queue_mutex);
         queue_global_cap = (std::min)((std::max)(scripts.size(), std::size_t{1}) * std::size_t{256}, std::size_t{4096});
@@ -2224,9 +2258,18 @@ void Runtime::frame(const Event& event) {
     last_frame_ts = frame_now;
     has_last_frame_ts = true;
     if (vfx_world_left.exchange(false, std::memory_order_acq_rel)) {
+        // The native reset already dropped these values. Remove the records and
+        // their baselines on FRAME before reload, pause or resume can replay them.
+        gameplay_tweaks.erase(std::remove_if(gameplay_tweaks.begin(), gameplay_tweaks.end(),
+            [](const auto& ov) { return is_transient_save_load_tweak(ov.key); }), gameplay_tweaks.end());
+        for (auto it = gameplay_tweak_originals.begin(); it != gameplay_tweak_originals.end();) {
+            if (is_transient_save_load_tweak(it->first)) it = gameplay_tweak_originals.erase(it);
+            else ++it;
+        }
         std::vector<uint64_t> stale_ids;
         for (auto& s : scripts) {
             if (!s) continue;
+            s->used_photo = false;
             // SAVE_LOAD, LOAD_REQUEST and TITLE_SCREEN invalidate drag capture.
             // Clear all requests on FRAME before sync_input_capture unions them.
             // Scripts cannot release while the world-ready gate is closed.
@@ -2288,21 +2331,12 @@ void Runtime::frame(const Event& event) {
         }
     }
     if (!approved_reloads.empty()) {
-        bool any_reloaded = false;
-        for (const auto& folder : approved_reloads) {
-            for (auto& s : scripts) {
-                if (s->folder == folder) {
-                    s->stop(false);
-                    s->error_count = 0;
-                    s->last_error.clear();
-                    changed.erase(s->folder);
-                    load(*s);
-                    any_reloaded = true;
-                    break;
-                }
-            }
+        std::set<std::string> approved(approved_reloads.begin(), approved_reloads.end());
+        for (auto& s : scripts) if (approved.count(s->folder)) {
+            s->error_count = 0;
+            s->last_error.clear();
         }
-        if (any_reloaded) publish_status();
+        if (reload_scripts(std::move(approved), false)) publish_status();
     }
     if (!api.config_int || api.config_int(api.self, "Policies", precipitation_policy_name, 0) != 1)
         policies->precipitation.clear();
@@ -2364,6 +2398,7 @@ void Runtime::frame(const Event& event) {
         }
         if (do_reapply) {
             reconcile_all_active_gameplay_tweaks(*this, "world_ready");
+            if (!game_hooks.empty()) recompute_game_hooks(*this);
         }
     }
     if (reset_all_keys || !reset_script_keys.empty()) {
@@ -2455,7 +2490,7 @@ void Runtime::frame(const Event& event) {
             }
         } else {
             if (!w.script->paused.load(std::memory_order_relaxed)) w.script->call(w.ref);
-            else if (w.script->L && w.ref != LUA_NOREF) luaL_unref(w.script->L, LUA_REGISTRYINDEX, w.ref);
+            else w.script->timers.push_back({w.handle_id, Clock::now(), w.ref, 0});
         }
     }
     ready_work.clear();
@@ -3091,61 +3126,62 @@ std::string channel_key(const std::string& ch, const std::string& target) {
     return ch == "on_damage" ? (ch + ":" + (target.empty() ? std::string("dealt") : target)) : ch;
 }
 
-void push_hook_value(Runtime& r, const ChannelSpec& spec, double val) {
-    std::string ignored;
+bool push_hook_value(Runtime& r, const ChannelSpec& spec, double val, std::string& error) {
     void* u = r.requirements.user;
     if (std::strcmp(spec.key, "on_damage:dealt") == 0 && r.requirements.set_damage_dealt)
-        r.requirements.set_damage_dealt(u, static_cast<float>(val), ignored);
+        return r.requirements.set_damage_dealt(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_damage:taken") == 0 && r.requirements.set_damage_taken)
-        r.requirements.set_damage_taken(u, static_cast<float>(val), ignored);
+        return r.requirements.set_damage_taken(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_stamina_cost") == 0 && r.requirements.set_stamina_cost_scale)
-        r.requirements.set_stamina_cost_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_stamina_cost_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_mp_cost") == 0 && r.requirements.set_mp_cost_scale)
-        r.requirements.set_mp_cost_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_mp_cost_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_shop_price") == 0 && r.requirements.set_shop_price_scale)
-        r.requirements.set_shop_price_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_shop_price_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_craft_cost") == 0 && r.requirements.set_craft_cost_scale)
-        r.requirements.set_craft_cost_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_craft_cost_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_gather_mult") == 0 && r.requirements.set_gather_multiplier)
-        r.requirements.set_gather_multiplier(u, static_cast<int32_t>(std::lround(val)), ignored);
+        return r.requirements.set_gather_multiplier(u, static_cast<int32_t>(std::lround(val)), error);
     else if (std::strcmp(spec.key, "on_parry_window") == 0 && r.requirements.set_parry_window_scale)
-        r.requirements.set_parry_window_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_parry_window_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_move_speed") == 0 && r.requirements.set_move_speed)
-        r.requirements.set_move_speed(u, static_cast<float>(val), ignored);
+        return r.requirements.set_move_speed(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_jump_scale") == 0 && r.requirements.set_jump_scale)
-        r.requirements.set_jump_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_jump_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_skill_xp") == 0 && r.requirements.set_skill_xp_multiplier)
-        r.requirements.set_skill_xp_multiplier(u, static_cast<float>(val), ignored);
+        return r.requirements.set_skill_xp_multiplier(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_durability_wear") == 0 && r.requirements.set_durability_wear)
-        r.requirements.set_durability_wear(u, static_cast<float>(val), ignored);
+        return r.requirements.set_durability_wear(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_item_cooldown") == 0 && r.requirements.set_item_cooldown_scale)
-        r.requirements.set_item_cooldown_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_item_cooldown_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_loot_drop") == 0 && r.requirements.set_loot_drop_scale)
-        r.requirements.set_loot_drop_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_loot_drop_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_catch_quantity") == 0 && r.requirements.set_catch_quantity_scale)
-        r.requirements.set_catch_quantity_scale(u, static_cast<int32_t>(std::lround(val)), ignored);
+        return r.requirements.set_catch_quantity_scale(u, static_cast<int32_t>(std::lround(val)), error);
     else if (std::strcmp(spec.key, "on_trap_chance") == 0 && r.requirements.set_trap_chance_scale)
-        r.requirements.set_trap_chance_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_trap_chance_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_parry_range") == 0 && r.requirements.set_parry_range_scale)
-        r.requirements.set_parry_range_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_parry_range_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_wind") == 0 && r.requirements.set_wind_scale)
-        r.requirements.set_wind_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_wind_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_conquest_gauge") == 0 && r.requirements.set_conquest_gauge_scale)
-        r.requirements.set_conquest_gauge_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_conquest_gauge_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_boss_rush_limit") == 0 && r.requirements.set_boss_rush_limit_scale)
-        r.requirements.set_boss_rush_limit_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_boss_rush_limit_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_camera_distance") == 0 && r.requirements.set_camera_distance_hook_scale)
-        r.requirements.set_camera_distance_hook_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_camera_distance_hook_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_camera_turn_speed") == 0 && r.requirements.set_camera_turn_speed_hook_scale)
-        r.requirements.set_camera_turn_speed_hook_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_camera_turn_speed_hook_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_gamepad_sensitivity") == 0 && r.requirements.set_gamepad_sens_hook_scale)
-        r.requirements.set_gamepad_sens_hook_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_gamepad_sens_hook_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_blood_decal_lifetime") == 0 && r.requirements.set_blood_decal_lifetime_hook_scale)
-        r.requirements.set_blood_decal_lifetime_hook_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_blood_decal_lifetime_hook_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_blood_splatter_scale") == 0 && r.requirements.set_blood_splatter_hook_scale)
-        r.requirements.set_blood_splatter_hook_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_blood_splatter_hook_scale(u, static_cast<float>(val), error);
     else if (std::strcmp(spec.key, "on_destruction_lifetime") == 0 && r.requirements.set_destruction_lifetime_hook_scale)
-        r.requirements.set_destruction_lifetime_hook_scale(u, static_cast<float>(val), ignored);
+        return r.requirements.set_destruction_lifetime_hook_scale(u, static_cast<float>(val), error);
+    error = "channel setter unavailable";
+    return false;
 }
 
 struct GameplaySpec {
@@ -5242,6 +5278,11 @@ bool save_hook_overrides(const Runtime& r, std::string& error) {
     return true;
 }
 
+static bool live_hook_owner(const Script& script) {
+    // main.lua may install a hook during a reload in an already live world.
+    return !script.stopping && (script.state == "on" || (script.state == "pending" && script.call_active));
+}
+
 void refresh_conflicts_snapshot(Runtime& r) {
     std::lock_guard<std::mutex> lock(r.conflicts_mutex);
     std::string json = "{\"channels\":[";
@@ -5256,7 +5297,7 @@ void refresh_conflicts_snapshot(Runtime& r) {
         std::vector<EntryView> items;
         for (const auto& h : r.game_hooks) {
             if (!h.script || h.script->generation != h.generation ||
-                h.script->state != "on" || h.script->stopping ||
+                !live_hook_owner(*h.script) ||
                 channel_key(h.channel, h.target) != spec.key) {
                 continue;
             }
@@ -5275,7 +5316,7 @@ void refresh_conflicts_snapshot(Runtime& r) {
         });
         std::set<std::string> distinct_scripts;
         for (const auto& iv : items) {
-            if (iv.h->enabled && !iv.muted) distinct_scripts.insert(iv.h->folder);
+            if (iv.h->enabled && !iv.h->apply_failed && !iv.muted) distinct_scripts.insert(iv.h->folder);
         }
         const auto eff_it = r.hook_channel_effective.find(spec.key);
         const double eff_val = eff_it != r.hook_channel_effective.end() ? eff_it->second : 1.0;
@@ -5297,7 +5338,7 @@ void refresh_conflicts_snapshot(Runtime& r) {
                     "\",\"priority\":" + std::to_string(iv.h->priority) +
                     ",\"effective_priority\":" + std::to_string(iv.eff_prio) +
                     ",\"muted\":" + (iv.muted ? "true" : "false") +
-                    ",\"enabled\":" + (iv.h->enabled ? "true" : "false") +
+                    ",\"enabled\":" + (iv.h->enabled && !iv.h->apply_failed ? "true" : "false") +
                     ",\"mult\":" + format_json_double(iv.h->mult) +
                     ",\"add\":" + format_json_double(iv.h->add) +
                     ",\"has_override\":" + (iv.has_ov ? "true" : "false") + "}";
@@ -5384,21 +5425,35 @@ static const char* gameplay_key_for_hook_channel(std::string_view key) noexcept 
     return nullptr;
 }
 
-void recompute_game_hooks(Runtime& r) {
+bool recompute_game_hooks(Runtime& r, const Runtime::GameHookEntry* changed,
+                          const Runtime::GameHookEntry* previous, std::string* error) {
+    bool ok = true;
     std::map<std::pair<std::string, std::string>, Runtime::HookOverride> overrides;
     {
         std::lock_guard<std::mutex> lock(r.conflicts_mutex);
         overrides = r.hook_overrides;
     }
     for (const auto& spec : kHookChannels) {
+        // A Lua edit affects only its own channel and, for retargeted damage,
+        // its previous channel. An unrelated adapter refusal cannot veto it.
+        if (changed && channel_key(changed->channel, changed->target) != spec.key &&
+            (!previous || channel_key(previous->channel, previous->target) != spec.key)) continue;
+        std::string reason;
+        auto refused = [&] {
+            const auto message = std::string(spec.key) + ": " +
+                                 (reason.empty() ? "setter refused" : reason);
+            if (error && ok) *error = message;
+            ok = false;
+            r.log(BSX_LOG_WARN, "[game.hooks] " + message);
+        };
         struct RankedHook {
-            const Runtime::GameHookEntry* h;
+            Runtime::GameHookEntry* h;
             int eff_prio;
         };
         std::vector<RankedHook> active;
-        for (const auto& h : r.game_hooks) {
+        for (auto& h : r.game_hooks) {
             if (h.enabled && h.script && h.script->generation == h.generation &&
-                h.script->state == "on" && !h.script->stopping &&
+                live_hook_owner(*h.script) &&
                 !h.script->paused.load(std::memory_order_relaxed) &&
                 channel_key(h.channel, h.target) == spec.key) {
                 const auto ov_it = overrides.find({std::string(spec.key), h.folder});
@@ -5409,20 +5464,18 @@ void recompute_game_hooks(Runtime& r) {
             }
         }
         if (active.empty()) {
+            if (r.game_hooks_owned_channels.count(spec.key)) {
+                const char* gk = gameplay_key_for_hook_channel(spec.key);
+                const bool restored = gk && r.gameplay_tweak_originals.count(gk)
+                    ? reconcile_gameplay_tweak(r, gk, reason)
+                    : push_hook_value(r, spec, 1.0, reason);
+                if (!restored) { refused(); continue; }
+                r.game_hooks_owned_channels.erase(spec.key);
+            }
             r.hook_channel_effective.erase(spec.key);
             r.hook_channel_winner.erase(spec.key);
-            if (r.game_hooks_owned_channels.erase(spec.key)) {
-                const char* gk = gameplay_key_for_hook_channel(spec.key);
-                if (gk && r.gameplay_tweak_originals.find(gk) != r.gameplay_tweak_originals.end()) {
-                    std::string ignored;
-                    (void)reconcile_gameplay_tweak(r, gk, ignored);
-                } else {
-                    push_hook_value(r, spec, 1.0);
-                }
-            }
             continue;
         }
-        r.game_hooks_owned_channels.insert(spec.key);
         std::sort(active.begin(), active.end(), [](const RankedHook& a, const RankedHook& b) {
             if (a.eff_prio != b.eff_prio) return a.eff_prio < b.eff_prio;
             if (a.h->folder != b.h->folder) return a.h->folder < b.h->folder;
@@ -5435,11 +5488,20 @@ void recompute_game_hooks(Runtime& r) {
         if (!std::isfinite(acc)) acc = 1.0;
         acc = (std::max)(spec.lo, (std::min)(spec.hi, acc));
         if (spec.integer) acc = static_cast<double>(std::lround(acc));
+        const bool applied = push_hook_value(r, spec, acc, reason);
+        for (auto& item : active) item.h->apply_failed = !applied;
+        if (!applied) {
+            r.hook_channel_effective.erase(spec.key);
+            r.hook_channel_winner.erase(spec.key);
+            refused();
+            continue;
+        }
+        r.game_hooks_owned_channels.insert(spec.key);
         r.hook_channel_effective[spec.key] = acc;
         r.hook_channel_winner[spec.key] = active.back().h->folder;
-        push_hook_value(r, spec, acc);
     }
-    refresh_conflicts_snapshot(r);
+    if (ok || !error) refresh_conflicts_snapshot(r);
+    return ok;
 }
 
 void cleanup_game_hooks(Script& s) {
@@ -6064,11 +6126,10 @@ void cleanup_minigame_ban_days_tweaks(Script& s) {
     }
 }
 
-bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& applied_out, std::string& error) {
-    applied_out = 0;
+// Validate all fatal structural errors before any setter or preview cleanup.
+// Individual unsupported values still warn and leave the other fields usable.
+static bool parse_tweaks_json(std::string_view sv, JsonDom& root, std::string& error) {
     error.clear();
-    std::string_view sv(json_text);
-    JsonDom root;
     if (!parse_json_dom(sv, root) || (skip_json_ws(sv), !sv.empty()) || root.kind != JsonDom::Obj) {
         error = "malformed tweaks.json: expected JSON object";
         return false;
@@ -6081,17 +6142,42 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
         }
     }
     for (const auto& [tk, tv] : root.obj) {
-        (void)tv;
-        if (tk != "schema_version" && tk != "description" && tk != "items" &&
-            tk != "gameplay" && tk != "hooks" && tk != "stores" &&
-            tk != "buffs" && tk != "craft_tools" && tk != "recipes" &&
-            tk != "camera" && tk != "gamepad" && tk != "hud" &&
-            tk != "blood" && tk != "physics") {
+        if (tk == "schema_version" || tk == "description") continue;
+        if (tk == "hooks") {
+            if (tv.kind != JsonDom::Arr) { error = "tweaks.json 'hooks' must be an array"; return false; }
+            if (tv.arr.size() > 32) { error = "tweaks.json 'hooks' allows at most 32 entries"; return false; }
+            continue;
+        }
+        const bool rows = tk == "items" || tk == "stores" || tk == "buffs" ||
+                          tk == "craft_tools" || tk == "recipes";
+        if (!rows && tk != "gameplay" && tk != "camera" && tk != "gamepad" &&
+            tk != "hud" && tk != "blood" && tk != "physics") {
             error = "unknown key '" + tk + "' in tweaks.json";
             return false;
         }
+        if (tv.kind != JsonDom::Obj) {
+            error = "tweaks.json '" + tk + "' must be an object";
+            return false;
+        }
+        if (rows && tv.obj.size() > 256) {
+            error = "tweaks.json '" + tk + "' exceeds 256 entries";
+            return false;
+        }
+        for (const auto& [name, value] : tv.obj) {
+            if (rows && value.kind != JsonDom::Obj) {
+                error = "tweaks.json " + tk.substr(0, tk.size() - 1) + " row " + name + " must be an object";
+                return false;
+            }
+            if (tk == "physics" && name == "ragdoll" && value.kind != JsonDom::Obj) {
+                error = "tweaks.json 'physics.ragdoll' must be an object";
+                return false;
+            }
+        }
     }
+    return true;
+}
 
+static void apply_validated_tweaks(Script& s, const JsonDom& root, std::size_t& applied_out) {
     auto parse_u16_row = [](std::string_view rsv, uint16_t& out_row) -> bool {
         if (rsv.empty()) return false;
         uint64_t v = 0;
@@ -6105,10 +6191,7 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
     };
 
     if (const auto* items = root.get("items")) {
-        if (items->kind != JsonDom::Obj) { error = "tweaks.json 'items' must be an object"; return false; }
-        if (items->obj.size() > 256) { error = "tweaks.json 'items' exceeds 256 entries"; return false; }
         for (const auto& [row_str, row_val] : items->obj) {
-            if (row_val.kind != JsonDom::Obj) { error = "tweaks.json item row " + row_str + " must be an object"; return false; }
             uint16_t row_u16 = 0;
             if (!parse_u16_row(row_str, row_u16)) {
                 s.owner.log(BSX_LOG_WARN, "[" + s.folder + "] tweaks.json invalid row key '" + row_str + "'");
@@ -6157,10 +6240,7 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
     }
 
     if (const auto* stores = root.get("stores")) {
-        if (stores->kind != JsonDom::Obj) { error = "tweaks.json 'stores' must be an object"; return false; }
-        if (stores->obj.size() > 256) { error = "tweaks.json 'stores' exceeds 256 entries"; return false; }
         for (const auto& [row_str, row_val] : stores->obj) {
-            if (row_val.kind != JsonDom::Obj) { error = "tweaks.json store row " + row_str + " must be an object"; return false; }
             uint16_t row_u16 = 0;
             if (!parse_u16_row(row_str, row_u16)) {
                 s.owner.log(BSX_LOG_WARN, "[" + s.folder + "] tweaks.json invalid store row key '" + row_str + "'");
@@ -6211,10 +6291,7 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
     }
 
     if (const auto* buffs = root.get("buffs")) {
-        if (buffs->kind != JsonDom::Obj) { error = "tweaks.json 'buffs' must be an object"; return false; }
-        if (buffs->obj.size() > 256) { error = "tweaks.json 'buffs' exceeds 256 entries"; return false; }
         for (const auto& [row_str, row_val] : buffs->obj) {
-            if (row_val.kind != JsonDom::Obj) { error = "tweaks.json buff row " + row_str + " must be an object"; return false; }
             uint16_t row_u16 = 0;
             if (!parse_u16_row(row_str, row_u16)) {
                 s.owner.log(BSX_LOG_WARN, "[" + s.folder + "] tweaks.json invalid buff row key '" + row_str + "'");
@@ -6253,10 +6330,7 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
     }
 
     if (const auto* tools = root.get("craft_tools")) {
-        if (tools->kind != JsonDom::Obj) { error = "tweaks.json 'craft_tools' must be an object"; return false; }
-        if (tools->obj.size() > 256) { error = "tweaks.json 'craft_tools' exceeds 256 entries"; return false; }
         for (const auto& [row_str, row_val] : tools->obj) {
-            if (row_val.kind != JsonDom::Obj) { error = "tweaks.json craft_tool row " + row_str + " must be an object"; return false; }
             uint16_t row_u16 = 0;
             if (!parse_u16_row(row_str, row_u16)) {
                 s.owner.log(BSX_LOG_WARN, "[" + s.folder + "] tweaks.json invalid craft_tool row key '" + row_str + "'");
@@ -6292,10 +6366,7 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
     }
 
     if (const auto* recipes = root.get("recipes")) {
-        if (recipes->kind != JsonDom::Obj) { error = "tweaks.json 'recipes' must be an object"; return false; }
-        if (recipes->obj.size() > 256) { error = "tweaks.json 'recipes' exceeds 256 entries"; return false; }
         for (const auto& [row_str, row_val] : recipes->obj) {
-            if (row_val.kind != JsonDom::Obj) { error = "tweaks.json recipe row " + row_str + " must be an object"; return false; }
             uint16_t row_u16 = 0;
             if (!parse_u16_row(row_str, row_u16)) {
                 s.owner.log(BSX_LOG_WARN, "[" + s.folder + "] tweaks.json invalid recipe row key '" + row_str + "'");
@@ -6337,7 +6408,6 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
     }
 
     if (const auto* gp = root.get("gameplay")) {
-        if (gp->kind != JsonDom::Obj) { error = "tweaks.json 'gameplay' must be an object"; return false; }
         for (const auto& [gk, gv] : gp->obj) {
             if (gk == "note") continue;
             std::string err;
@@ -6368,7 +6438,6 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
     };
 
     if (const auto* cam = root.get("camera")) {
-        if (cam->kind != JsonDom::Obj) { error = "tweaks.json 'camera' must be an object"; return false; }
         for (const auto& [ck, cv] : cam->obj) {
             if (ck == "note") continue;
             if (ck == "distance_scale") apply_mapped_tweak_entry("camera", "camera_distance_scale", cv);
@@ -6393,7 +6462,6 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
     }
 
     if (const auto* gp_pad = root.get("gamepad")) {
-        if (gp_pad->kind != JsonDom::Obj) { error = "tweaks.json 'gamepad' must be an object"; return false; }
         for (const auto& [pk, pv] : gp_pad->obj) {
             if (pk == "note") continue;
             if (pk == "sensitivity" && pv.kind == JsonDom::Num) {
@@ -6411,7 +6479,6 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
 
     cleanup_script_hud_overrides(s);
     if (const auto* hud_obj = root.get("hud")) {
-        if (hud_obj->kind != JsonDom::Obj) { error = "tweaks.json 'hud' must be an object"; return false; }
         for (const auto& [hk, hv] : hud_obj->obj) {
             if (hk == "note") continue;
             if (hk == "letterbox") apply_mapped_tweak_entry("hud", "hud_letterbox", hv);
@@ -6438,7 +6505,6 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
     }
 
     if (const auto* blood_obj = root.get("blood")) {
-        if (blood_obj->kind != JsonDom::Obj) { error = "tweaks.json 'blood' must be an object"; return false; }
         for (const auto& [bk, bv] : blood_obj->obj) {
             if (bk == "note") continue;
             if (bk == "decal_lifetime_scale") apply_mapped_tweak_entry("blood", "blood_decal_lifetime_scale", bv);
@@ -6483,7 +6549,6 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
     }
 
     if (const auto* phys_obj = root.get("physics")) {
-        if (phys_obj->kind != JsonDom::Obj) { error = "tweaks.json 'physics' must be an object"; return false; }
         for (const auto& [pk, pv] : phys_obj->obj) {
             if (pk == "note") continue;
             if (pk == "destruction_lifetime_scale") apply_mapped_tweak_entry("physics", "physics_destruction_lifetime_scale", pv);
@@ -6540,7 +6605,6 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
             else if (pk == "ragdoll_linear_damping") apply_mapped_tweak_entry("physics", "physics_ragdoll_linear_damping", pv);
             else if (pk == "ragdoll_angular_damping") apply_mapped_tweak_entry("physics", "physics_ragdoll_angular_damping", pv);
             else if (pk == "ragdoll") {
-                if (pv.kind != JsonDom::Obj) { error = "tweaks.json 'physics.ragdoll' must be an object"; return false; }
                 for (const auto& [rk, rv] : pv.obj) {
                     if (rk == "note") continue;
                     if (rk == "impulse_scale") apply_mapped_tweak_entry("physics.ragdoll", "physics_ragdoll_impulse_scale", rv);
@@ -6656,9 +6720,7 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
     }
 
     if (const auto* hooks = root.get("hooks")) {
-        if (hooks->kind != JsonDom::Arr) { error = "tweaks.json 'hooks' must be an array"; return false; }
-        if (hooks->arr.size() > 32) { error = "tweaks.json 'hooks' allows at most 32 entries"; return false; }
-        bool registered_any = false;
+        const auto first_hook = s.owner.game_hooks.size();
         for (std::size_t hi = 0; hi < hooks->arr.size(); ++hi) {
             const auto& hobj = hooks->arr[hi];
             if (hobj.kind != JsonDom::Obj) continue;
@@ -6711,11 +6773,20 @@ bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& appli
                 continue;
             }
             s.owner.game_hooks.push_back(std::move(entry));
-            registered_any = true;
-            ++applied_out;
         }
-        if (registered_any) recompute_game_hooks(s.owner);
+        if (s.owner.game_hooks.size() != first_hook) {
+            recompute_game_hooks(s.owner);
+            for (std::size_t i = first_hook; i < s.owner.game_hooks.size(); ++i)
+                if (!s.owner.game_hooks[i].apply_failed) ++applied_out;
+        }
     }
+}
+
+bool apply_tweaks_json(Script& s, std::string_view json_text, std::size_t& applied_out, std::string& error) {
+    applied_out = 0;
+    JsonDom root;
+    if (!parse_tweaks_json(json_text, root, error)) return false;
+    apply_validated_tweaks(s, root, applied_out);
     return true;
 }
 
@@ -7005,20 +7076,7 @@ void Runtime::set_script_paused(Script& s, bool pause) {
         }
         s.vfx_handles.clear();
         cleanup_audio(s);
-        if (s.used_photo && requirements.photo_reset_overrides) {
-            bool still_used = false;
-            for (const auto& other : scripts) {
-                if (other && other.get() != &s && !other->stopping &&
-                    !other->paused.load(std::memory_order_relaxed) && other->used_photo) {
-                    still_used = true;
-                    break;
-                }
-            }
-            if (!still_used) {
-                requirements.photo_reset_overrides(
-                    requirements.user, world_ready.load(std::memory_order_acquire));
-            }
-        }
+        cleanup_script_photo(s);
         {
             std::lock_guard<std::mutex> lock(ui_mutex);
             ui_draws.erase(std::remove_if(ui_draws.begin(), ui_draws.end(),
@@ -7215,6 +7273,8 @@ bool apply_tweaks_preview(Runtime& r, std::string_view json_text, std::size_t& a
         error = "Live Preview requires Gameplay Changes ([Lua] ServerCommands=1). Enable it via 1-click consent in Overlay or Settings.";
         return false;
     }
+    JsonDom root;
+    if (!parse_tweaks_json(json_text, root, error)) return false;
     revert_tweaks_preview(r);
     Manifest mf;
     mf.name = "Studio Live Preview";
@@ -7228,10 +7288,7 @@ bool apply_tweaks_preview(Runtime& r, std::string_view json_text, std::size_t& a
     prev->changes_allowed = true;
     prev->generation = 1;
     r.preview_script = std::move(prev);
-    if (!apply_tweaks_json(*r.preview_script, json_text, applied_out, error)) {
-        revert_tweaks_preview(r);
-        return false;
-    }
+    apply_validated_tweaks(*r.preview_script, root, applied_out);
     return true;
 }
 

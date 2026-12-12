@@ -105,8 +105,9 @@ only syntax and signed 32-bit integer reads can be checked for those plugins.
 `BSX.Status/1` now includes copied Lua script rows after the DLL rows. Existing
 fields carry `errors=N`, the last error and state/approval information; its ABI
 layout and `bsx_interface.plugin_count/at` remain unchanged. See
-[Lua diagnostics and single-script reload](lua/README.md#diagnostics-and-single-script-reload)
-for tracebacks and `:reload <folder>` through the existing console service.
+[Lua diagnostics and reload](lua/README.md#diagnostics-and-reload)
+for tracebacks and `:reload <folder>`. This console command reloads the
+named script and all scripts that depend on it, directly or indirectly.
 
 Look in `bin64/BSX/bsx.log` first. `disabled ... needs ...` means a required plugin or CDAL address is unavailable; update the named dependency and retry. Other plugins can still load.
 
