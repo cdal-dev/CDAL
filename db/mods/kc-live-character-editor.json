@@ -1,0 +1,236 @@
+{
+  "name": "KC - Live Character Editor (Chromatic Edition)",
+  "author": "Naesia",
+  "nexus": "https://www.nexusmods.com/crimsondesert/mods/3972",
+  "discord": "1404381476329492521",
+  "features": [
+    {
+      "name": "Core panel and scene loop",
+      "core": true,
+      "ids": [
+        "pa::WinApp::Slot9",
+        "pa::WinAppLauncher::vftable",
+        "WorldSystem::sInstance",
+        "CharacterInfoManager::sInstance",
+        "pa::IndexedStringA::sTable",
+        "pa::ClientActorManager::vftable",
+        "pa::ClientUserActor::vftable",
+        "pa::ClientChildOnlyInGameActor::vftable",
+        "pa::ClientNormalInGameActor::vftable",
+        "pa::ClientStatusActorComponent::vftable",
+        "pa::ClientCharacterControlActorComponent::vftable",
+        "pa::ClientEquipSlotActorComponent::vftable",
+        "pa::SceneObjectClient::vftable",
+        "Unclassified::SceneObject_SetLocalTransform_NativeBody",
+        "SceneObject::LocalTransform",
+        "CharacterInfo::EquipInfo",
+        "SkinnedMeshComponentCustomGameData::vftable",
+        "Unclassified::OpacityProperty_Set",
+        "MaterialVectorParameter::vftable",
+        "MaterialTextureParameter::vftable",
+        "TextureReferenceTarget::vftable",
+        "GfxRenderTexture::vftable"
+      ]
+    },
+    {
+      "name": "Character appearance, hair and makeup",
+      "ids": [
+        "CharacterCustomizationData::AssignFromRecord",
+        "CharacterCustomizationData::Construct",
+        "Unclassified::ReleaseBufferPair",
+        "Unclassified::SetCustomizationData",
+        "pa::CommonStatusActorComponent::ApplyCharacterCustomization",
+        "BarberShop::SaveCustomization_AfterAssignRecord",
+        "CharacterCustomizationController::EnsurePartIndexArray",
+        "CharacterCustomizationController::EnsureParamArray",
+        "CharacterCustomizationController::EnsureParamArray_NativeBody",
+        "CharacterCustomizationController::NormalizeDecoration",
+        "CharacterCustomizationController::SetDecoration",
+        "CharacterCustomizationController::SetMeshPart",
+        "CharacterCustomizationController::QueueMeshChange",
+        "CharacterCustomizationController::Rebuild",
+        "pa::ClientStatusActorComponent::vftable",
+        "pa::ServerStatusActorComponent::vftable",
+        "pa::ClientChildOnlyInGameActor::vftable",
+        "pa::ClientNormalInGameActor::vftable",
+        "pa::ClientCharacterControlActorComponent::vftable",
+        "pa::CharacterCustomizationController::vftable",
+        "pa::AppearanceTableData::vftable",
+        "pa::CustomizationSaveData::vftable"
+      ]
+    },
+    {
+      "name": "Character frame, inventory and server state",
+      "ids": [
+        "Inventory::GetHolder",
+        "WorldSystem::sInstance",
+        "Localization::sTextPoolManager",
+        "ItemInfoManager::sInstance",
+        "CharacterInfoManager::sInstance",
+        "MercenaryInfoManager::sInstance",
+        "ItemGroupInfo::sInstance",
+        "StringInfoManager::sInstance",
+        "EquipGroupInfoManager::sInstance",
+        "InventoryInfoManager::sInstance",
+        "ItemInfo::Lookup",
+        "CharacterStaticStatus::Lookup",
+        "MercenaryInfo::Lookup",
+        "ItemGroupInfo::Lookup",
+        "StringInfo::Lookup",
+        "EquipGroupInfo::Lookup",
+        "InventoryInfo::GetByRow",
+        "CharacterInfo::EquipInfo",
+        "CharacterInfo::MercenaryInfo",
+        "pa::ClientNormalInGameActor::vftable",
+        "pa::ClientChildOnlyInGameActor::vftable",
+        "pa::ClientUserActor::vftable",
+        "pa::ClientStatusActorComponent::vftable",
+        "pa::ClientCharacterControlActorComponent::vftable",
+        "pa::ClientEquipSlotActorComponent::vftable",
+        "pa::ServerNormalInGameActor::vftable",
+        "pa::ServerChildOnlyInGameActor::vftable",
+        "pa::ServerUserActor::vftable",
+        "pa::ServerStatusActorComponent::vftable",
+        "pa::ServerCharacterControlActorComponent::vftable",
+        "pa::ServerEquipSlotActorComponent::vftable"
+      ]
+    },
+    {
+      "name": "Private textures, eyes, nails and material tints",
+      "ids": [
+        "pa::ResourceReferencePath::DeletingDestructor_NativeBody",
+        "Unclassified::GfxResourceFactory_CreateTexture",
+        "Unclassified::GfxTexture_Create",
+        "Unclassified::ResourceReferencePath_CopyConstruct",
+        "Unclassified::MaterialSlotSet_SetParamResource",
+        "Unclassified::ResourceReferencePath_GetResolvedIndex",
+        "RefCountedHandle::Release",
+        "Unclassified::MaterialSlotSet_SetParamRaw",
+        "Unclassified::MaterialSlotSet_RefreshSlot",
+        "TextureReferenceTarget::vftable",
+        "MaterialVectorParameter::vftable",
+        "MaterialTextureParameter::vftable",
+        "GfxResourceDevice::vftable",
+        "GfxTexture::vftable",
+        "GfxRenderTexture::vftable",
+        "SkinnedMeshComponentCustomGameData::vftable",
+        "pa::ClientChildOnlyInGameActor::vftable",
+        "pa::ClientNormalInGameActor::vftable",
+        "pa::IndexedStringA::sTable"
+      ]
+    },
+    {
+      "name": "Preview camera and paused clock",
+      "ids": [
+        "WorldSystem::sInstance",
+        "pa::CameraManager::vftable",
+        "pa::PlayerCameraComponent::vftable",
+        "pa::gameClientScript::PlayerCameraComponentScript::vftable",
+        "pa::gameClientScript::PlayerCameraSpringArmScript::vftable",
+        "pa::gameClientScript::PlayerCameraTPSMode::vftable",
+        "Camera::BuildParameterSnapshot",
+        "PlayerCameraComponentScript::UpdateCameraPose",
+        "PlayerCameraComponentScript::UpdateCameraPose_ReturnSite"
+      ]
+    },
+    {
+      "name": "Horns and ear ornaments",
+      "ids": [
+        "Appearance::SetVisualEquipItem",
+        "Appearance::ResolveVisualSlotForItemRow",
+        "UsableItem::Construct",
+        "Appearance::RebuildItemSlotAppearance",
+        "ItemInfoManager::sInstance",
+        "pa::IndexedStringA::sTable"
+      ]
+    },
+    {
+      "name": "Horns, tattoos and built-in barber packs",
+      "ids": [
+        "PackFileResourceMap::FindEntryIndex",
+        "Unclassified::KCFunctionC",
+        "pa::GameResourceMap::Slot5",
+        "pa::GameResourceMap::Slot6",
+        "PackFileResourceMap::FormatPazPath",
+        "PackFileResourceMap::Exists_AfterFindEntryIndex",
+        "PackFileResourceMap::ReadInfo_AfterFindEntryIndex",
+        "StringStorage::AssignHandle",
+        "StringStorage::sEmptyString",
+        "TextureHeaderCollection::LookupByPath"
+      ]
+    },
+    {
+      "name": "Helmet visibility guard",
+      "ids": [
+        "Appearance::SetPartVisibilityForKeys",
+        "Appearance::ClearPartVisibilityPriorityForKeys",
+        "pa::ClientCharacterControlActorComponent::vftable",
+        "Unclassified::OpacityProperty_Set"
+      ]
+    },
+    {
+      "name": "Pause and game-thread frame timer",
+      "ids": [
+        "FrameTimer::Update",
+        "FrameLoop::TimerData",
+        "FrameTimer::Mode"
+      ]
+    },
+    {
+      "name": "Wings and armour material tints",
+      "ids": [
+        "Compression::DecompressLZ4StyleBlock",
+        "Crypto::ChaCha20_ctr32"
+      ]
+    },
+    {
+      "name": "Body proportions and bone sculpting",
+      "ids": [
+        "Unclassified::Copy64ByteBlocks"
+      ]
+    },
+    {
+      "name": "Equipment dyes, weapon tints and lantern",
+      "ids": [
+        "ItemDye::ApplyDyeListByEquipSlot",
+        "TrItemValue::UpsertDye",
+        "ItemDye::DyeTableEntries",
+        "ItemInfoManager::sInstance",
+        "ItemInfo::Lookup",
+        "EquipTypeInfoManager::sInstance",
+        "EquipTypeInfo::Lookup",
+        "PartPrefabDyeSlotInfoManager::sInstance",
+        "PartPrefabDyeSlotInfo::Lookup",
+        "Unclassified::MaterialSlotSet_SetParamRaw",
+        "Unclassified::MaterialSlotSet_RefreshSlot",
+        "MaterialVectorParameter::vftable",
+        "MaterialTextureParameter::vftable",
+        "TextureReferenceTarget::vftable",
+        "GfxResourceDevice::vftable",
+        "GfxTexture::vftable",
+        "GfxRenderTexture::vftable",
+        "SkinnedMeshComponentCustomGameData::vftable",
+        "pa::ClientChildOnlyInGameActor::vftable",
+        "pa::ClientNormalInGameActor::vftable",
+        "pa::IndexedStringA::sTable"
+      ]
+    },
+    {
+      "name": "Animal and mount surface overrides",
+      "ids": [
+        "TextureReferenceTarget::vftable",
+        "MaterialVectorParameter::vftable",
+        "MaterialTextureParameter::vftable",
+        "GfxResourceDevice::vftable",
+        "GfxTexture::vftable",
+        "GfxRenderTexture::vftable",
+        "SkinnedMeshComponentCustomGameData::vftable",
+        "Unclassified::GfxResourceFactory_CreateTexture",
+        "Unclassified::GfxTexture_Create",
+        "pa::ClientChildOnlyInGameActor::vftable",
+        "pa::ClientNormalInGameActor::vftable",
+        "pa::IndexedStringA::sTable"
+      ]
+    }
+  ]
+}
