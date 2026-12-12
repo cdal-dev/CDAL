@@ -190,9 +190,20 @@ public:
         if (offset == 0) {
             r = cdal_patch_id(id, bytes.data(), bytes.size(), &o, &handle);
         } else {
-            const std::uintptr_t base = cdal_address(id);
-            r = base ? cdal_patch(base + static_cast<std::uintptr_t>(offset), bytes.data(), bytes.size(), &o, &handle)
-                     : CDAL_E_UNRESOLVED;
+            // Check the ID before adding the offset. An address inside a call adapter no longer
+            // identifies the adapter to cdal_patch, which only receives the final address.
+            cdal_entry_info info{};
+            info.struct_size = sizeof info;
+            r = cdal_lookup(id, &info);
+            if (r == CDAL_OK) {
+                if (info.status == CDAL_STATUS_ADAPTED || !info.address) {
+                    if (err) *err = info.status == CDAL_STATUS_ADAPTED ? "cannot patch an adapted ID"
+                                                                       : "patch requires an address ID";
+                    return p;
+                }
+                r = cdal_patch(info.address + static_cast<std::uintptr_t>(offset), bytes.data(), bytes.size(), &o,
+                               &handle);
+            }
         }
         if (r != CDAL_OK) set_err(err);
         p.handle_ = Handle(handle);

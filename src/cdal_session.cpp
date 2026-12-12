@@ -863,7 +863,7 @@ CdalFeatureUpdate cdal_session_feature(const CdalFeatureRow& in) {
                       : std::strcmp(f.feature, in.feature) == 0 && std::strcmp(f.owner, in.owner) == 0)
             row = &f;
     }
-    if (automatic && row) {  // the same failed require again, or one a named feature already reported
+    if (automatic && row && *row->feature) {  // A named report owns its state, even on a later failed require.
         unlock_session();
         return CdalFeatureUpdate::Unchanged;
     }
@@ -881,8 +881,8 @@ CdalFeatureUpdate cdal_session_feature(const CdalFeatureRow& in) {
         row = &g_features[g_nfeatures++];
         std::memset(row, 0, sizeof *row);
     } else {
-        changed = !*row->feature || row->state != in.state || std::strcmp(row->reason, in.reason) != 0 ||
-                  row->error_code != ec;
+        changed = (!automatic && !*row->feature) || row->state != in.state ||
+                  std::strcmp(row->reason, in.reason) != 0 || row->error_code != ec;
     }
     copy_text(row->module, sizeof row->module, in.module);
     copy_text(row->owner, sizeof row->owner, in.owner);

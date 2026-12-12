@@ -35,6 +35,8 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 - Fixed approval handling in Lua panels and Visual Flow hooks, Godmode feedback, HUD positioning, hotkey changes, text measurement and snapshot diagnostics. God Mode stays available after an in-world script reload. Panels and generated rules retry rejected hook removals without stacking duplicate effects.
 - The value audit recognizes intentional operand sites regardless of capitalization. It still flags a site that moves inside an instruction.
+- Fixed rare false unique and indexed scan results around patches. CDAL refreshes older scan caches. Rebuild with the SDK to reject offset patches on adapted IDs. Feature reports accept older x64 clients and reflect repeated requirement failures. The BSX audit withholds contracts with layout drift or high-confidence matcher disagreements.
+
 - Fixed duplicate Spellcraft rolls, inactive kill effects, truncated paths and recipe controls. Missed projectiles expire and the VFX demos handle missing approval. Spellcraft leaves saved layer hotkeys inactive until approved.
 - `cdal discover` now lists [condition candidates without RTTI](docs/research/CONDITIONS.md#candidates-on-builds-without-condition-rtti) separately from known IDs. Five leads matched both 1.0.0.3999 and 1.0.0.4014 offline. They remain outside the runtime database. Fixed Python 3.10 and 3.11 syntax compatibility in the catalog and documentation renderer so the ID tools can start.
 - Fixed Quick Freeze and saved waypoints crossing world changes, stale World Controller zoom after travel, bookmark filtering, failed saves and stale DPS. The camera test restores the previous settings and Load Profiler can clear history with CSV recording off.

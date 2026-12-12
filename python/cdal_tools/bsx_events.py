@@ -288,13 +288,13 @@ def checked_after_audit(db: SourceDB, values, previous, result) -> list[int]:
 
     Changed bodies are also held for review even though the general audit treats
     them as informational; a protector-only rewrite (audit.py `rewritten`, see
-    protector.py) is not a change. A missing reference or security change grants nothing.
+    protector.py) is not a change. A missing reference, incomplete audit or security change grants nothing.
     """
-    if not previous or not result.compared or result.security_changes:
+    if not previous or not result.compared or result.incomplete or result.security_changes:
         return []
     # a finding the second opinion backs up (audit.corroborate()) is still a change for a checked contract
-    blocked = ({f.id for f in result.findings} | {f.id for f in result.changed_code}
-               | {f.id for f in getattr(result, "relaxed", [])})
+    groups = (result.findings, result.changed_code, result.relaxed, result.strong_doubts, result.layout)
+    blocked = {item.id for group in groups for item in group}
     known = set(previous.meta.get("checked_ids", []))
     names = db.by_name()
     return sorted(names[n].id for n in PROTOTYPE_IDS if n in names and not names[n].retired

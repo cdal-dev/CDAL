@@ -292,7 +292,7 @@ g_jmp = cdal::hooks::Patch::create(ids::DragonSummon::VillageRestrict_Branch, /*
 if (!g_jmp) log("dragon anywhere off: %s", err.c_str());
 ```
 
-- Note: `Patch::create` and `read_original` fail closed on any adapted ID or adapter call thunk (`CDAL_E_HOOK_FAILED`).
+- `Patch::create` refuses adapted IDs even with a nonzero offset. Never add an offset to a call thunk. The C patch and original-byte APIs refuse the thunk address itself (`CDAL_E_HOOK_FAILED`).
 
 - The offset is counted from the ID's address. If the ID already points at the instruction the mod patched, it is 0; otherwise it is the difference, which you get from the ID's description and the scan report's recipe. Prefer an ID that points at the patched instruction itself: then `hooks.log` names the ID.
 - **Check the bytes before you patch.** When the patch depends on the instruction's encoding (a short `74 xx` jz versus a near `0F 84 xx xx xx xx` one, which can differ between game builds), read the bytes at the patch address first and only patch the form you expect; otherwise switch the feature off with a log line. Reading the game's bytes at an ID's address is fine. Searching for them is not (rule 4).

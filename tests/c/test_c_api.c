@@ -83,13 +83,25 @@ int main(int argc, char** argv) {
         cdal_feature_report rep;
         cdal_feature_info fi;
         uint32_t i, count, found = 0;
-        memset(&rep, 0, sizeof rep);
-        rep.struct_size = (uint32_t)offsetof(cdal_feature_report, error_code); /* pre-API-9 caller */
-        rep.owner = "CApiMod";
-        rep.feature = "LegacyFeature";
-        rep.state = CDAL_FEATURE_OFF;
-        rep.reason = "legacy off";
-        CHECK(cdal_report_feature(&rep) == CDAL_OK);
+        /* A real API 6-8 caller passes sizeof its struct, including uninitialized tail padding. */
+        struct legacy_report {
+            uint32_t struct_size;
+            const char *owner, *feature;
+            uint32_t state;
+            const char* reason;
+            const uint32_t* ids;
+            uint32_t id_count;
+        } legacy;
+        memset(&legacy, 0xcc, sizeof legacy);
+        legacy.struct_size = sizeof legacy;
+        legacy.owner = "CApiMod";
+        legacy.feature = "LegacyFeature";
+        legacy.state = CDAL_FEATURE_OFF;
+        legacy.reason = "legacy off";
+        legacy.ids = NULL;
+        legacy.id_count = 0;
+        CHECK(sizeof legacy == sizeof rep);
+        CHECK(cdal_report_feature((const cdal_feature_report*)&legacy) == CDAL_OK);
 
         memset(&rep, 0, sizeof rep);
         rep.struct_size = sizeof rep;
@@ -100,9 +112,14 @@ int main(int argc, char** argv) {
         rep.error_code = CDAL_FEATURE_ERR_HOOK_CONFLICT;
         CHECK(cdal_report_feature(&rep) == CDAL_OK);
 
-        /* Invalid error_code and NULL ids with nonzero id_count fail with CDAL_E_ARGS. */
-        rep.error_code = 99;
-        CHECK(cdal_report_feature(&rep) == CDAL_E_ARGS);
+        /* An extended report cannot be an old caller with arbitrary padding. */
+        {
+            struct { cdal_feature_report report; uint32_t extra; } extended = {0};
+            extended.report = rep;
+            extended.report.struct_size = sizeof extended;
+            extended.report.error_code = 99;
+            CHECK(cdal_report_feature(&extended.report) == CDAL_E_ARGS);
+        }
         rep.error_code = CDAL_FEATURE_ERR_OTHER;
         rep.id_count = 1;
         CHECK(cdal_report_feature(&rep) == CDAL_E_ARGS);
@@ -131,6 +148,8 @@ int main(int argc, char** argv) {
             }
         }
         CHECK(found == 3);
+        legacy.struct_size = (uint32_t)offsetof(cdal_feature_report, error_code);
+        CHECK(cdal_report_feature((const cdal_feature_report*)&legacy) == CDAL_OK);
 
         /* Pre-API-9 cdal_feature_info size still succeeds cleanly. */
         memset(&fi, 0, sizeof fi);
@@ -171,6 +190,27 @@ int main(int argc, char** argv) {
     CHECK(cdal_reinit(&opt) == CDAL_OK);
     CHECK(cdal_build_matched() == 0);
     CHECK(cdal_lookup(4, &info) == CDAL_OK && info.status == CDAL_STATUS_SCANNED);
+
+    /* The same unnamed requirement can fail again after a successful retry. */
+    {
+        const uint32_t id = cdal_id_by_name("Test::sGlobal");
+        const uint32_t row = cdal_feature_count();
+        int scan;
+        for (scan = 0; scan < 3; ++scan) {
+            cdal_feature_info fi = {0};
+            fi.struct_size = sizeof fi;
+            opt.allow_scan = scan == 1;
+            CHECK(cdal_reinit(&opt) == CDAL_OK);
+            CHECK(cdal_require(&id, 1, msg, sizeof msg) == (opt.allow_scan ? CDAL_OK : CDAL_E_UNRESOLVED));
+            CHECK(cdal_feature_count() == row + 1);
+            CHECK(cdal_feature_at(row, &fi) == CDAL_OK);
+            CHECK(fi.state == (opt.allow_scan ? CDAL_FEATURE_ON : CDAL_FEATURE_OFF));
+            CHECK(fi.error_code == (opt.allow_scan ? CDAL_FEATURE_ERR_NONE : CDAL_FEATURE_ERR_MISSING_ID));
+            CHECK(opt.allow_scan ? !*fi.reason : strstr(fi.reason, "Test::sGlobal") != NULL);
+        }
+        opt.allow_scan = 1;
+        CHECK(cdal_reinit(&opt) == CDAL_OK);
+    }
 
     /* Site packs, next to the main database. */
     {

@@ -919,6 +919,11 @@ static void test_insert_arg_adapters(const std::filesystem::path& fixture) {
     auto po = opts("BadPatch", 0);
     CHECK(cdal_patch_id(39, &nop, 1, &po, &bad_h) == CDAL_E_HOOK_FAILED);
     CHECK(cdal_patch(thunk39, &nop, 1, &po, &bad_h) == CDAL_E_HOOK_FAILED);
+    for (int offset : {-1, 1}) {
+        std::string err;
+        CHECK(!cdal::hooks::Patch::create(39, offset, {nop}, {"BadPatch", 0}, &err));
+        CHECK(err.find("adapted") != std::string::npos);
+    }
     CHECK(cdal_read_original(thunk39, orig_buf, sizeof orig_buf, nullptr) == CDAL_E_HOOK_FAILED);
 
     // 4. FunctionHook via cdal_hook_function_id(39) + direct call to 6322 + LastError preservation.

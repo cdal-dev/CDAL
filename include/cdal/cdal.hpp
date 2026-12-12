@@ -816,6 +816,9 @@ inline bool read_original(const Image& img, const std::vector<Overlay>* ov, std:
     return true;
 }
 
+template <class Find, class Done>
+inline void for_each_scan_range(const Image& img, Find&& find, Done&& done);
+
 // Matches of pat that cover an overlay, found in a copy of the code around each one with the game's
 // bytes put back, merged into hits: sorted, each once, capped at want. hits are the matches in memory
 // (the first `want` of them), so the merged list is the first `want` matches of the game's own code.
@@ -823,14 +826,28 @@ inline void add_overlay_hits(const Image& img, const Pattern& pat, const std::ve
                              std::vector<std::size_t>& hits) {
     const std::size_t n = pat.size();
     const std::uint32_t mask = scan_mask(img);
-    // Drop live-memory hits overlapping an overlay; extra below re-discovers every genuine original-byte hit there.
-    hits.erase(std::remove_if(hits.begin(), hits.end(),
-                              [&](std::size_t h) {
-                                  for (const auto& o : ov)
-                                      if (h < o.rva + o.size && h + n > o.rva) return true;
-                                  return false;
-                              }),
-               hits.end());
+    const auto covered = [&](std::size_t h) {
+        for (const auto& o : ov)
+            if (h < o.rva + o.size && h + n > o.rva) return true;
+        return false;
+    };
+    // A patch may have filled the live scan's limit with a match that never existed. In that case
+    // refill from the unmodified ranges before merging restored hits, even for prefetched patterns.
+    const bool capped = hits.size() == want;
+    hits.erase(std::remove_if(hits.begin(), hits.end(), covered), hits.end());
+    if (capped && hits.size() < want) {
+        hits.clear();
+        for_each_scan_range(
+            img,
+            [&](const std::uint8_t* d, std::size_t len, std::size_t bias) {
+                if (hits.size() >= want) return;
+                pat.for_each_match(d, len, [&](std::size_t pos) {
+                    if (!covered(bias + pos)) hits.push_back(bias + pos);
+                    return hits.size() < want;
+                });
+            },
+            [&] { return hits.size() >= want; });
+    }
     std::vector<std::size_t> extra;
     for (const auto& o : ov) {
         std::uint64_t lo_bound = 0, hi_bound = img.size();
@@ -3220,7 +3237,8 @@ private:
         std::snprintf(name, sizeof name, "%s%016llX.txt", prefix, static_cast<unsigned long long>(hash));
         const auto dir = directory_ / "cache";
         cache_path_ = dir / name;
-        cache_header_ = "cdal-scan-cache 1 " + detail::hex(image_.timestamp()) + " " +
+        // Version 1 could remember a false unique match after filtering a patch from a capped scan.
+        cache_header_ = "cdal-scan-cache 2 " + detail::hex(image_.timestamp()) + " " +
                         detail::hex(image_.size_of_image()) + " " + detail::hex(hash);
         // Files for this executable and an older database: their results may be stale.
         for (auto it = std::filesystem::directory_iterator(dir, ec); !ec && it != std::filesystem::directory_iterator();

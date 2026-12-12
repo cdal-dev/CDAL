@@ -229,8 +229,10 @@ typedef struct cdal_feature_info {
 } cdal_feature_info;
 
 /* Records or updates one feature (keyed by module, owner and feature). CDAL_E_ARGS without an
- * owner, a feature name, a valid state, a valid error_code, or a non-NULL ids pointer when
- * id_count is nonzero. CDAL_E_FULL when the 256-row feature table is full. */
+ * owner, a feature name, a valid state, or a non-NULL ids pointer when id_count is nonzero.
+ * Zero-initialize the report. An unknown error_code in a 56-byte x64 report is treated as
+ * unspecified because API 6-8 used those bytes for padding. Larger reports require a valid code.
+ * CDAL_E_FULL when the 256-row feature table is full. */
 CDAL_API cdal_result cdal_report_feature(const cdal_feature_report* report);
 /* The feature table, in the order features were first reported. The strings stay valid. */
 CDAL_API uint32_t cdal_feature_count(void);

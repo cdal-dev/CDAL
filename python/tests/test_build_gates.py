@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from cdal_tools import audit, binfmt, bsx_events, cli, fixture, pe, sourcedb
+from cdal_tools import audit, binfmt, bsx_events, cli, fixture, layout, match, pe, sourcedb
 from cdal_tools.pattern import PatternError, parse_ops, recipe_text, resolve_signature
 
 REPO = Path(__file__).resolve().parents[2]
@@ -178,11 +178,22 @@ def test_audit_checked_list_requires_previous_checked_contract_and_comparison():
     result.security = {}
     # Any ID the previous build approved (which ones depends on the newest builds in db/).
     sid = checked[0]
-    for field in ("findings", "changed_code"):
+    for field in ("findings", "changed_code", "relaxed"):
         finding = audit.Finding(sid, "checked", "function", 1, 2, [])
         setattr(result, field, [finding])
         assert sid not in bsx_events.checked_after_audit(db, values, previous, result)
         setattr(result, field, [])
+    result.doubts = [match.Doubt(sid, "checked", "function", 1, 2, "medium", "possible move")]
+    assert bsx_events.checked_after_audit(db, values, previous, result) == checked
+    result.doubts[0].confidence = "high"
+    assert bsx_events.checked_after_audit(db, values, previous, result) == checked[1:]
+    result.doubts.clear()
+    result.layout = [layout.Drift(sid, "checked", "function", [8], (1, 1), "field moved")]
+    assert bsx_events.checked_after_audit(db, values, previous, result) == checked[1:]
+    result.layout.clear()
+    result.incomplete.append("comparison interrupted")
+    assert bsx_events.checked_after_audit(db, values, previous, result) == []
+    result.incomplete.clear()
     fewer = dict(values)
     del fewer[sid]
     assert sid not in bsx_events.checked_after_audit(db, fewer, previous, result)
@@ -204,7 +215,7 @@ def test_source_checked_ids_validation_and_compile(tmp_path):
     assert binfmt.read((tmp_path / "cdal-signatures.cdal").read_bytes()).checked_ids == []
 
 
-def test_patch_audit_writes_checked_data_and_resolve_invalidates_it(tmp_path):
+def test_patch_audit_writes_checked_data_and_resolve_invalidates_it(tmp_path, monkeypatch):
     pytest.importorskip("capstone")
     root = tmp_path / "db"
     (root / "symbols").mkdir(parents=True)
@@ -234,6 +245,14 @@ def test_patch_audit_writes_checked_data_and_resolve_invalidates_it(tmp_path):
     assert cli.main(args) == 0
     assert json.loads(new_file.read_text())["checked_ids"] == [34]
     assert json.loads(report.read_text())["bsx_checked_ids"] == [34]
+    # A strict run writes the clean subset before returning failure. A blocked prototype must be gone.
+    blocked = audit.AuditResult("old", True, layout=[
+        layout.Drift(34, "ClientEquipment::Equip", "function", [8], (1, 1), "field moved")])
+    with monkeypatch.context() as patch:
+        patch.setattr(audit, "audit", lambda *a, **kw: blocked)
+        assert cli.main(args + ["--strict"]) == 1
+        assert json.loads(new_file.read_text())["checked_ids"] == []
+        assert json.loads(report.read_text())["bsx_checked_ids"] == []
     before = new_file.read_bytes()
     stale = tmp_path / "stale.json"
     stale.write_text(json.dumps({"ids": {"34": {"signatures": 1, "recipes": "another recipe",

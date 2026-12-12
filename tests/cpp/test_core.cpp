@@ -654,6 +654,46 @@ static void test_scan_sections(const fs::path& dir) {
     CHECK(found(in_text) && found(in_data));
 }
 
+static void test_overlay_hit_limits(const fs::path& dir) {
+    auto clean = read_all(dir / "fixture.exe");
+    std::copy_n(clean.begin() + 0x1300, 8, clean.begin() + 0x1800);
+    auto live = clean;
+    // Two patch-only matches fill both the indexed and the uniqueness scan before either real one.
+    auto changes = std::make_shared<std::vector<cdal::HookedBytes>>();
+    std::vector<cdal::detail::Overlay> overlays;
+    for (std::size_t at : {0x1180, 0x1200}) {
+        std::copy_n(clean.begin() + 0x1300, 8, live.begin() + at);
+        changes->push_back({reinterpret_cast<std::uintptr_t>(live.data() + at),
+                            {clean.begin() + at, clean.begin() + at + 8}});
+        overlays.push_back({at, clean.data() + at, 8});
+    }
+    const auto image = cdal::Image::from_mapped(live.data(), live.size());
+    const auto pattern = *cdal::Pattern::parse("40 53 48 83 EC 20 8B D9");
+    const auto recipe = *cdal::Recipe::parse("");
+    for (int i : {-1, 0, 1, 2}) {
+        const auto result = cdal::detail::resolve_with_overlays(*image, pattern, recipe, i, false, &overlays);
+        if (i == -1) CHECK(!result.ok && result.error == "pattern is not unique");
+        if (i == 0) CHECK(result.ok && result.value == 0x1300);
+        if (i == 1) CHECK(result.ok && result.value == 0x1800);
+        if (i == 2) CHECK(!result.ok && result.matches == 2);
+    }
+    // With just one patch-only match the old code accepted 0x1300 as unique.
+    std::copy_n(clean.begin() + 0x1200, 8, live.begin() + 0x1200);
+    changes->pop_back();
+    for (bool prefetch : {false, true}) {
+        cdal::Library lib;
+        cdal::Options opt;
+        opt.directory = dir / "scan";
+        opt.module_base = live.data();
+        opt.module_size = live.size();
+        lib.set_hooked_bytes([&] { return changes; });
+        CHECK(lib.init(opt));
+        if (prefetch) CHECK(lib.prefetch() > 0);
+        const auto rec = lib.lookup(*lib.id_of("Test::Direct"));
+        CHECK(!rec.ok && rec.error == "pattern is not unique");
+    }
+}
+
 // prefetch()'s batch passes give exactly what each signature finds on its own, for rtti and str signatures
 // too, and resolve_signatures() gives each signature's own result.
 static void test_batch_prefetch(const fs::path& dir) {
@@ -1104,7 +1144,18 @@ static void test_scan_cache(const fs::path& dir) {
         for (const auto& [id, want] : expected) CHECK(lib.lookup(id).ok == want.has_value());
         const auto lines = read_lines(first_file);
         CHECK(lines.size() == expected.size() + 1);
-        CHECK(!lines.empty() && lines[0].rfind("cdal-scan-cache 1 0x6A1B2C3D ", 0) == 0);
+        CHECK(!lines.empty() && lines[0].rfind("cdal-scan-cache 2 0x6A1B2C3D ", 0) == 0);
+    }
+    {   // Even valid lines from a version 1 scan may contain false unique results.
+        auto lines = read_lines(first_file);
+        lines.front().replace(0, std::strlen("cdal-scan-cache 2"), "cdal-scan-cache 1");
+        std::ofstream f(first_file, std::ios::binary | std::ios::trunc);
+        for (const auto& line : lines) f << line << '\n';
+        f.close();
+        cdal::Library lib;
+        CHECK(lib.init(opt));
+        CHECK(lib.cached() == 0);
+        for (const auto& [id, want] : expected) CHECK(lib.lookup(id).ok == want.has_value());
     }
     {   // Next start: the same results without scanning, failures included.
         cdal::Library lib;
@@ -1166,7 +1217,7 @@ static void test_scan_cache(const fs::path& dir) {
         CHECK(lib.cached() == 0);
         CHECK(lib.lookup(2).ok);
         const auto lines = read_lines(file);
-        CHECK(lines.size() == 2 && lines[0].rfind("cdal-scan-cache 1 ", 0) == 0);
+        CHECK(lines.size() == 2 && lines[0].rfind("cdal-scan-cache 2 ", 0) == 0);
     }
     std::error_code ec;
     fs::remove_all(work, ec);
@@ -1188,6 +1239,7 @@ int main(int argc, char** argv) {
         test_func_ops(argv[1]);
         test_multi_scan(argv[1]);
         test_scan_sections(argv[1]);
+        test_overlay_hit_limits(argv[1]);
         test_batch_prefetch(argv[1]);
         test_pack(argv[1]);
         test_adapters(argv[1]);

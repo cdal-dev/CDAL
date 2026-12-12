@@ -345,7 +345,7 @@ std::string caller_module(std::uintptr_t caller) {
 }
 
 // A failed cdal_require or cdal_pack_require goes into the feature table under the module that
-// called it, and into hooks.log once per module and ID set.
+// called it, and into hooks.log when that row changes.
 void record_failed_require(std::uintptr_t caller, const uint32_t* ids, uint32_t count, const std::string& missing,
                            const std::string& build, const char* pack, const std::filesystem::path& dir) {
     CdalFeatureRow row{};
@@ -721,10 +721,18 @@ CDAL_API cdal_result cdal_report_feature(const cdal_feature_report* report) {
     const bool has_ids = report->struct_size >= offsetof(cdal_feature_report, id_count) + sizeof(report->id_count);
     if (has_ids && !report->ids && report->id_count > 0)
         return set_error(CDAL_E_ARGS, "cdal_feature_report.ids is NULL with nonzero id_count");
-    const bool has_error_code =
-        report->struct_size >= offsetof(cdal_feature_report, error_code) + sizeof(report->error_code);
-    if (has_error_code && report->error_code > CDAL_FEATURE_ERR_OTHER)
-        return set_error(CDAL_E_ARGS, "cdal_feature_report.error_code is invalid");
+    // On x64 the API 9 field occupies the final four padding bytes of the API 6-8 layout.
+    // The two reports have the same size, so only a recognized value can be used as a code.
+    constexpr auto code_end = offsetof(cdal_feature_report, error_code) + sizeof(report->error_code);
+    uint32_t code = CDAL_FEATURE_ERR_NONE;
+    if (report->struct_size >= code_end) {
+        std::memcpy(&code, &report->error_code, sizeof code);
+        if (code > CDAL_FEATURE_ERR_OTHER) {
+            if (report->struct_size != code_end || sizeof(void*) != 8)
+                return set_error(CDAL_E_ARGS, "cdal_feature_report.error_code is invalid");
+            code = CDAL_FEATURE_ERR_NONE;
+        }
+    }
     CdalFeatureRow row{};
     const std::string module = caller_module(caller);
     copy_to(row.module, sizeof row.module, module);
@@ -733,8 +741,7 @@ CDAL_API cdal_result cdal_report_feature(const cdal_feature_report* report) {
     copy_to(row.reason, sizeof row.reason, report->state == CDAL_FEATURE_OFF && report->reason ? report->reason : "");
     row.state = report->state;
     row.ids = has_ids ? ids_hash(report->ids, report->id_count) : 0;
-    row.error_code =
-        (report->state == CDAL_FEATURE_OFF && has_error_code) ? report->error_code : CDAL_FEATURE_ERR_NONE;
+    row.error_code = report->state == CDAL_FEATURE_OFF ? code : CDAL_FEATURE_ERR_NONE;
     const CdalFeatureUpdate upd = cdal_session_feature(row);
     if (upd == CdalFeatureUpdate::Unchanged) return CDAL_OK;  // nothing new
     const std::string why = t_error;

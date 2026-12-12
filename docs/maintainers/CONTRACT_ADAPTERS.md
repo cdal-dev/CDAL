@@ -83,7 +83,7 @@ The following changes must remain `changed-meaning` or `removed` and must never 
 - Struct layout or field-type shifts (`170`, `171`, `451`, `457`, `3704`, `3706`).
 - Global-singleton-load + null-fallback refactors (`GetByRow` / `GetByRowValue`).
 - Inlined bodies (`260`), semantic polarity/condition inversions (`2975`, `3638`), or unknown/unverified prototypes (`Unclassified::*`).
-- Byte patches (`cdal_patch_id` / `cdal_patch` on an adapted ID or thunk always fails closed).
+- Byte patches. `Patch::create` checks the ID before applying any offset. `cdal_patch_id` refuses an adapted ID and `cdal_patch` refuses the thunk address itself.
 
 ## 5. C ABI, lookup behavior, and runtime hook design
 
