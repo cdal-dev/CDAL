@@ -10,9 +10,10 @@ local food_only = config.bool(SEC, "FoodOnly", true)
 local hp_pct_trigger = math.max(10, math.min(95, config.int(SEC, "TriggerPct", 45)))
 local cooldown_sec = math.max(1.0, math.min(30.0, config.float(SEC, "CooldownSec", 5.0)))
 
-local last_use, world_up, eats_count = -999.0, false, 0
+local last_use, world_up, requests = -999.0, false, 0
 local bag_items, bag_idx = {}, 1
 local failed_rows = {}
+local pending_sample
 local FAIL_BACKOFF_SEC = 30.0
 local FOOD_TERMS = {
     "food", "meal", "bread", "meat", "steak", "stew", "soup", "pie", "cheese", "fish",
@@ -70,9 +71,9 @@ local function render_status()
     if st.kind == "enter_world" then
         p:set_text(status_lbl, trim_text(T("status.enter_world"), 127))
     elseif st.kind == "bag_scan" then
-        p:set_text(status_lbl, trim_text(T("status.bag_scan", { count = #bag_items, eats = eats_count }), 127))
-    elseif st.kind == "used" then
-        p:set_text(status_lbl, trim_text(T("status.used", { item = st.item or "", eats = eats_count }), 127))
+        p:set_text(status_lbl, trim_text(T("status.bag_scan", { count = #bag_items, requests = requests }), 127))
+    elseif st.kind == "requested" then
+        p:set_text(status_lbl, trim_text(T("status.requested", { item = st.item or "", requests = requests }), 127))
     elseif st.kind == "use_failed" then
         local reason = st.reason_key and T(st.reason_key) or tostring(st.reason or T("err.cooldown_unusable"))
         p:set_text(status_lbl, trim_text(T("status.use_failed", { reason = reason }), 127))
@@ -150,7 +151,8 @@ local function refresh_bag(silent)
     end
     local bag = game.inventory and game.inventory.list and game.inventory.list(512) or nil
     if not bag then
-        bag_items = {}
+        bag_items, bag_idx = {}, 0
+        update_selected_label()
         p:set_items(bag_listbox, { { label = T("list.bag_unavailable"), category = T("cat.info") } }, 0)
         return
     end
@@ -197,7 +199,7 @@ local function refresh_bag(silent)
         bag_idx = 0
         p:set_items(bag_listbox, { { label = food_only and T("list.no_food_found") or T("list.bag_empty"), category = T("cat.info") } }, 0)
     else
-        bag_idx = found_saved and pick or math.max(1, math.min(bag_idx, #bag_items))
+        bag_idx = found_saved and pick or 0
         if not found_saved and selected_row == 0 then
             selected_row = bag_items[1].row
             bag_idx = 1
@@ -215,12 +217,15 @@ local function is_row_in_backoff(row)
     return t ~= nil and (os.clock() - t) < FAIL_BACKOFF_SEC
 end
 
-local function make_live_entry(it, disp, internal)
+local function make_live_entry(bag, it, disp, internal)
     local d = (disp and disp ~= "") and disp or (game.item_display_name and game.item_display_name(it.row) or "")
     local n = (internal and internal ~= "") and internal or (game.item_name and game.item_name(it.row) or "")
     local title = (d ~= "" and n ~= "" and d ~= n)
         and string.format("%s (%s)", d, n) or (d ~= "" and d or (n ~= "" and n or T("meta.row_fallback", { row = it.row })))
-    return { row = it.row, bucket = it.bucket, index = it.index, title = title }
+    return {
+        actor_key = bag.actor_key, generation = bag.generation, instance_id = it.instance_id,
+        row = it.row, bucket = it.bucket, index = it.index, title = title, count = tonumber(it.count),
+    }
 end
 
 local function find_live_slot_for_row(bag, target_row)
@@ -228,10 +233,23 @@ local function find_live_slot_for_row(bag, target_row)
     for i = 1, #bag do
         local it = bag[i]
         if it.row == target_row and (tonumber(it.count) or 0) > 0 then
-            return make_live_entry(it)
+            return make_live_entry(bag, it)
         end
     end
     return nil
+end
+
+-- An accepted use request alone cannot tell us whether the player ate anything.
+local function saw_one_used(live)
+    local bag = game.inventory.list(512)
+    if not bag or live.actor_key ~= bag.actor_key or live.generation ~= bag.generation then return false end
+    for i = 1, #bag do
+        local it = bag[i]
+        if it.row == live.row and it.instance_id == live.instance_id then
+            return tonumber(it.count) == live.count - 1
+        end
+    end
+    return false -- A vanished stack might have moved or been discarded.
 end
 
 local function try_use_entry(entry, reason_tag)
@@ -239,7 +257,11 @@ local function try_use_entry(entry, reason_tag)
         return false, nil, "err.use_unavailable"
     end
     local bag = game.inventory and game.inventory.list and game.inventory.list(512) or nil
-    local live = find_live_slot_for_row(bag, entry.row) or entry
+    if not bag or not entry.actor_key or not entry.generation
+       or entry.actor_key ~= bag.actor_key or entry.generation ~= bag.generation then
+        return false, nil, "err.not_in_bag"
+    end
+    local live = find_live_slot_for_row(bag, entry.row)
     if not live or (tonumber(live.bucket) == nil) or (tonumber(live.index) == nil) then
         return false, nil, "err.not_in_bag"
     end
@@ -249,14 +271,19 @@ local function try_use_entry(entry, reason_tag)
     if ok then
         failed_rows[live.row] = nil
         last_use = os.clock()
-        eats_count = eats_count + 1
+        requests = requests + 1
         local row_used = live.row
         local title_used = live.title
-        bsx.ui.toast(trim_text(T("toast.used", { reason = reason_tag, item = title_used }), 159), { level = "info" })
-        set_status_state({ kind = "used", item = title_used })
-        if hp_before and type(hp_before.current) == "number" then
+        bsx.ui.toast(trim_text(T("toast.requested", { reason = reason_tag, item = title_used }), 159), { level = "info" })
+        set_status_state({ kind = "requested", item = title_used })
+        local overlapping = pending_sample ~= nil
+        pending_sample = live
+        if live.instance_id and hp_before and type(hp_before.current) == "number" then
             local bcur = hp_before.current
             bsx.after(1500, function()
+                if pending_sample ~= live then return end
+                pending_sample = nil
+                if overlapping or not saw_one_used(live) then return refresh_bag(true) end
                 local act2 = game.player and game.player() or nil
                 local hp_after = (act2 and game.stats and game.stats.read) and game.stats.read(act2, 0) or nil
                 if hp_after and type(hp_after.current) == "number" then
@@ -269,6 +296,7 @@ local function try_use_entry(entry, reason_tag)
                 refresh_bag(true)
             end)
         else
+            pending_sample = nil
             bsx.after(400, function() refresh_bag(true) end)
         end
         return true, nil, nil
@@ -306,7 +334,7 @@ local function find_eat_candidate()
                 local cat_name = (cat_info and type(cat_info.name) == "string") and cat_info.name or ""
                 local _, is_food_like = classify_item(disp, internal, cat_name, item_type, cd_ms)
                 if is_food_like then
-                    return make_live_entry(it, disp, internal)
+                    return make_live_entry(bag, it, disp, internal)
                 end
             end
         end
@@ -367,7 +395,7 @@ local function build_ui()
     end)
     p:same_line()
     p:button(T("btn.reset_stats"), function()
-        eats_count = 0
+        requests = 0
         last_use = -999.0
         failed_rows = {}
         set_status_state({ kind = "bag_scan" })
@@ -396,6 +424,8 @@ end
 
 local function on_world_left()
     world_up = false
+    pending_sample = nil
+    bag_items, bag_idx = {}, 0
     failed_rows = {}
     draw_low_hp_border(false)
 end
@@ -424,7 +454,8 @@ bsx.every(250, function()
     if enabled and low and (os.clock() - last_use) >= cooldown_sec then
         local cand = find_eat_candidate()
         if cand then
-            try_use_entry(cand, T("reason.auto_eat", { pct = string.format("%.0f", pct) }))
+            local ok, err, err_key = try_use_entry(cand, T("reason.auto_eat", { pct = string.format("%.0f", pct) }))
+            if not ok then set_status_state({ kind = "use_failed", reason = err, reason_key = err_key }) end
         end
     end
 end)

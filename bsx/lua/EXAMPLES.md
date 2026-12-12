@@ -15,7 +15,7 @@ Every example has its own default chord. Plain F10 opens the [BSX Overlay](../ov
 | first_mod | Ctrl+F6 (`[FirstMod] Hotkey`) | Logs the player |
 | clock_log | Ctrl+F7 (`[ClockLog] Hotkey`) | Logs game time and weather |
 | quick_potion | Ctrl+Shift+F6 | Uses one configured item (approved scripts) |
-| heal_hotkey | Ctrl+F8 | Change-approval refusal probe |
+| heal_hotkey | Ctrl+F8 | Checks Changes approval without sending a request |
 | where_am_i | Ctrl+F9 | Scope-read diagnostic |
 | outfits | Ctrl+Shift+F7 save, Ctrl+Shift+F8 restore | Session-only equipped set; restore requires Changes approval |
 | inventory_dump | Ctrl+Shift+F9 | Logs at most 50 copied inventory records |
@@ -23,7 +23,7 @@ Every example has its own default chord. Plain F10 opens the [BSX Overlay](../ov
 | weather_dial | Ctrl+Shift+F5 | Cycles rain/snow scaling (approved scripts, `[Policies] precipitation=1`) |
 | instant_interact | Ctrl+Shift+F3 | Hold prompts finish at once (native hook rules) |
 | gather_rates | Ctrl+Shift+F4 (`[Catch] Hotkey`) | More bugs and fish per catch (native hook rules) |
-| stack_limits | Ctrl+F1 (`[StackLimits] Hotkey`) | Pauses raising item stack limits (native) |
+| stack_limits | Ctrl+F1 (`[StackLimits] Hotkey`) | Pauses raising item stack limits (native, flat cache only) |
 | infinite_items | Ctrl+F2 (`[InfiniteItems] Hotkey`) | Cycles infinite-item modes (native hook rule) |
 | stat_factors | Ctrl+F4 (`[StatFactors] Hotkey`) | Stamina and HP cost/recovery factors (native hook rules) |
 | durability_wear | Ctrl+Numpad1 (`[Durability] Hotkey`) | Less or no durability wear (native hook rule) |
@@ -52,7 +52,7 @@ Every example has its own default chord. Plain F10 opens the [BSX Overlay](../ov
 | skill_cap_rule | Ctrl+Shift+Numpad8 (`[SkillCap] Hotkey`) | Raises the skill level cap (native memory write) |
 | catch_types | Ctrl+Alt+F4 (`[Catch] Hotkey`) | Bug and fish catch quantities by type (native hook rules) |
 | pet_loose_toggle | Ctrl+Alt+F5 (`[PetLooseLoot] Hotkey`) | Pets stop picking up loose items (native hook rule) |
-| pet_body_toggle | Ctrl+Alt+F8 (`[PetBodyLoot] Hotkey`) | Pets stop looting bodies (native hook rule) |
+| pet_body_toggle | Ctrl+Alt+F8 (`[PetBodyLoot] Hotkey`) | Pets stop looting bodies (native hook rule, flat cache only) |
 | item_gain_factor | Ctrl+Alt+F11 (`[ItemGainFactor] Hotkey`) | Scales item amounts gained (native hook rule) |
 | palm_boost | Ctrl+Shift+Numpad3 | Timed upward boost (native rules with clocks and cells) |
 | infinite_items_exact | Ctrl+Alt+F6 | Cycles infinite-item modes at the exact store (native hook rule) |
@@ -111,7 +111,7 @@ Complete scripts are in [examples](examples); [first_mod](examples/first_mod/mai
 
 - [quick_potion](examples/quick_potion/main.lua) (`lua_api` 3, `changes: true`) uses Ctrl+Shift+F6 to request one default use of the first matching configured item row via [item-use requests](README.md#item-use-requests-lua-api-3); default row `-1` keeps it idle.
 
-- [heal_on_load](examples/heal_on_load/main.lua) (`lua_api` 3, `changes: true`) attempts a five-HP change after each distinct `save_loaded` and logs whether Changes approval and `[Lua] ServerCommands=1` allowed it; without approval it logs read-only HP values ([Changing the game](README.md#changing-the-game)).
+- [heal_on_load](examples/heal_on_load/main.lua) (`lua_api` 3, `changes: true`) requests five HP once per `world_ready` generation with `follows_save`. It logs queue acceptance or refusal and stays read-only without Changes approval ([Changing the game](README.md#changing-the-game)).
 
 - [hello](examples/hello/main.lua) (`lua_api` 1) logs the first frame and then every 600th (change it with `[Hello] FrameEvery=` in a `settings.ini` next to the script), every save load (marked `(replayed)` when BSX [replays](../EVENTS.md#a-save-load-no-plugin-misses-api-2) a load that happened before the script started), `save_loaded` when this game build offers it, and a 5-second timer. It shows how `pcall(bsx.on, ...)` keeps a script running when an event is unavailable.
 - [item_tracker](examples/item_tracker/main.lua) (`lua_api` 3) checks the exact inventory row in `[ItemTracker] ItemRow` after save/equipment completion events and every `IntervalMs`, logging only changed counts. The default `-1` tracks nothing; set the row you want. Its internal name comes from the cached definition and can be unavailable. Counts cover the controlled character's own holder and may differ from the HUD.
@@ -125,7 +125,7 @@ Complete scripts are in [examples](examples); [first_mod](examples/first_mod/mai
 
 Focused starter scripts live in [cookbook](cookbook):
 
-- [auto_potion_lifesaver](cookbook/auto_potion_lifesaver/README.md) (`lua_api` 7, `changes: true`): searchable bag food/consumable picker with auto-fallback, low-HP auto-use, and debounced INI saves.
+- [auto_potion_lifesaver](cookbook/auto_potion_lifesaver/README.md) (`lua_api` 7, `changes: true`): searchable bag food/consumable picker with auto-fallback, low-HP use requests, estimated HP gains and debounced INI saves.
 - [dps_meter](cookbook/dps_meter/README.md) (`lua_api` 8, safe): combat DPS meter, floating damage text, and actor nameplates with Combat/Aggro default filtering, non-hostile wildlife & prop/chest exclusion, persistent manual nameplate exclusions (`Exclusions` tab, pre-seeded with `Shadow Harpy`), internal buff filtering, and menu suppression.
 - [fast_travel_bookmarks](cookbook/fast_travel_bookmarks/README.md) (`lua_api` 7, `changes: true`): saved world coordinate bookmarks with live search, teleport, and clipboard sharing.
 - [fastload_qol](cookbook/fastload_qol/main.lua) (`lua_api` 7, `changes: true`): skip-to-world quality-of-life helper using `world`, `positions`, and `ui`.

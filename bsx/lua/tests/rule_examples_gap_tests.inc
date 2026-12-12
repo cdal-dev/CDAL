@@ -1067,6 +1067,7 @@ void pet_body_toggle_example(const fs::path& root) {
         gap::Run run(root / "scanned_offset", "pet_body_toggle");
         PetBodyTable table; table.attach(run, false, false); run.start();
         CHECK(run.fake.logged("no stored build value for DefinitionRow::InternalName"));
+        CHECK(run.fake.logged("requires flat cached rows"));
         CHECK(run.game.installed.empty());
     }
     {

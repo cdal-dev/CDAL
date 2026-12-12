@@ -87,6 +87,8 @@ if(CDAL_BUILD_TESTS)
     add_test(NAME bsx_lua_run_mock_appearance_studio COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/appearance_studio" --mock-world --fast --seconds 1)
     set_tests_properties(bsx_lua_run_mock_appearance_studio PROPERTIES TIMEOUT 20
         PASS_REGULAR_EXPRESSION "appearance_studio \\(Appearance Studio\\): on")
+    add_test(NAME bsx_lua_action_examples COMMAND "${lj_build}/src/luajit.exe"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/action_examples.lua" "${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME bsx_lua_run_mock_gameplay_tweaks COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/gameplay_tweaks" --mock-world --fast --seconds 1)
     set_tests_properties(bsx_lua_run_mock_gameplay_tweaks PROPERTIES TIMEOUT 20
         PASS_REGULAR_EXPRESSION "gameplay_tweaks \\(Gameplay Tweaks\\): on")

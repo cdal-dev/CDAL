@@ -231,6 +231,8 @@ See [After-call events (API 3)](EVENTS.md#after-call-events-api-3) in the events
 
 ### Stat observations (API 3)
 
+[Heal Hotkey](lua/examples/heal_hotkey) only reports approval. [Heal on Load](lua/examples/heal_on_load) reports a queued request separately from observed HP.
+
 See [Stat observations (API 3)](EVENTS.md#stat-observations-api-3) in the events reference.
 
 ### Completion events (API 2)

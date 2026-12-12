@@ -10,8 +10,8 @@ Three-panel BSX Overlay control suite (**Gameplay Tweaks**, **Combat & Explorati
 - **Combat & Exploration** (`panel2`): **Skill XP Mult**, **Infinite Stamina**, **Infinite MP**, **Ammo Saving**, **Infinite Items**, **Craft Cost Scale (0=Free)**, **Parry Window**, **Mount Flight Freedom (No-Fly)**, **No Rest Cooldown**, **Menu Full Pause**, **Camera FOV (deg)**, and **Map Zoom Scale**.
 - **Movement & World** (`panel3`): **Free Fly** (with configurable hotkey), **Fly Speed**, **Move Speed**, **Jump Scale**, **Game Speed**, **Stealth**, **No Wanted**, **Shop Price Scale**, named presets, JSON profiles, and **Save Defaults to INI**.
 - **Bag Manager & Loadouts**:
-  - **Load Bag** / **Next Page** + **Bag Slot** picker displaying localized item names (`game.item_display_name` with internal-name fallback).
-  - **Remove 1** / **Remove Stack** (`game.inventory.remove`) on the selected `(bucket, index)` slot.
+  - **Load Bag** and searchable **Bag Items** picker displaying localized item names (`game.item_display_name` with internal-name fallback).
+  - **Equip Selected**, **Remove 1** and **Remove Stack** recheck the selected slot and stack identity before submitting a request. Reload and select the item again if it moved. Slots without an instance ID cannot be targeted.
   - **Save Bag Snapshot** / **Log Diff** backed by `bsx.save` (`[BSX] CoSave=1`).
 
 ## Requirements

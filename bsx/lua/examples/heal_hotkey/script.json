@@ -1,5 +1,5 @@
 {
-  "name": "Heal hotkey refusal probe",
+  "name": "Heal hotkey approval probe",
   "version": "1.0.0",
   "lua_api": 3,
   "changes": true,

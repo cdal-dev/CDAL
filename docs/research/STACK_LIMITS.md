@@ -1,6 +1,6 @@
 # Item stack limits: five-build offline contract
 
-**Not safe to enable `game.rules.stack_limit_multiplier(factor)` yet.** This is research and ID mapping only: there is no safe-tier policy, new policy setting, item-count edit or gameplay acceptance. The [stack_limits](../../bsx/lua/examples/stack_limits/main.lua) example raises the limits from the native tier instead, which is full process trust, not the policy described here.
+**Not safe to enable `game.rules.stack_limit_multiplier(factor)` yet.** This is research and ID mapping only: there is no safe-tier policy, new policy setting, item-count edit or gameplay acceptance. The [stack_limits](../../bsx/lua/examples/stack_limits/main.lua) example raises the limits on flat-cache layouts from the native tier instead, which is full process trust, not the policy described here.
 
 **Checked** means inspected instructions in each of the five supplied images,
 with the addresses below. **Inferred** means an interpretation or proposed

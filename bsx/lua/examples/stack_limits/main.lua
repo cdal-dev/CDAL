@@ -27,10 +27,16 @@ local function value(name)
     assert(n ~= nil, name .. ": " .. tostring(why)) -- zero is a valid offset
     return n
 end
-local slot, vtable, empty_slot, capacity_off, cache_off, key_off, max_off
+-- The scan below indexes a flat array of row pointers. Only the host's built-in
+-- readers understand RowEntries, even if manifest checks accepted that layout.
+local cache_off, cache_error = cdal.value(names[5])
+if cache_off == nil then
+    return log("off: requires flat DefinitionTable::CachedRows: " .. tostring(cache_error))
+end
+local slot, vtable, empty_slot, capacity_off, key_off, max_off
 local ok, gate_error = pcall(function()
     slot = address(names[1]); vtable = address(names[2]); empty_slot = address(names[3])
-    capacity_off = value(names[4]); cache_off = value(names[5])
+    capacity_off = value(names[4])
     key_off = value(names[6]); max_off = value(names[7])
 end)
 if not ok then return log("off: " .. tostring(gate_error)) end

@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
--- A five-HP request after each SAVE_LOADED, only with player approval.
+-- A five-HP request once a save reaches WORLD_READY, only with player approval.
 local last_generation
 local function stored_hp()
     local actor, why = game.player()
@@ -17,20 +17,16 @@ local function stored_hp()
     if low ~= 0 or high ~= 0 then return nil, 'first stat entry is not HP key 0' end
     return mem.read_u64(entries + current_offset)
 end
-local ok, why = pcall(bsx.on, 'save_loaded', function(event)
-    if last_generation == event.generation then return end
+local ok, why = pcall(bsx.on, 'world_ready', function(event)
+    if not event.follows_save or last_generation == event.generation then return end
     last_generation = event.generation
     local before, reason = stored_hp()
     if not before then return bsx.log('heal_on_load: ' .. reason) end
     if type(game.stats) ~= 'table' or not game.stats.add then
-        return bsx.log('heal_on_load: read-only; HP before=' .. before .. ' after=' .. before .. ' (x1000)')
+        return bsx.log('heal_on_load: read-only; HP before=' .. before .. ' (x1000)')
     end
-    local result
-    result, reason = game.stats.add(0, 5000)
-    if not result then return bsx.log('heal_on_load: refused: ' .. reason) end
-    local after
-    after, reason = stored_hp()
-    bsx.log('heal_on_load: HP before=' .. before .. ' after=' .. (after or reason) ..
-        ' native_result=' .. result .. ' (x1000); requested +5 HP')
+    local queued, refusal = game.stats.add(0, 5000)
+    if not queued then return bsx.log('heal_on_load: refused: ' .. tostring(refusal)) end
+    bsx.log('heal_on_load: queued +5 HP; HP before=' .. before .. ' (x1000); application unconfirmed')
 end)
-if not ok then bsx.log('heal_on_load: SAVE_LOADED unavailable: ' .. tostring(why)) end
+if not ok then bsx.log('heal_on_load: WORLD_READY unavailable: ' .. tostring(why)) end

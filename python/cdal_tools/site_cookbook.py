@@ -1272,7 +1272,7 @@ p:slider("Combat FOV", 55, 115, combat_fov, function(v) combat_fov = v; if activ
             "tier": "changes",
             "lua_api": 7,
             "uses": ["ui", "player", "inventory", "definitions", "snapshots", "server_commands"],
-            "description": "Searchable bag food/consumable picker with stack counts, observed HP healed tracking, test-eat button, auto-fallback to next food, crimson low-HP vignette, auto-eat below threshold, and debounced INI saves.",
+            "description": "Searchable bag food/consumable picker with stack counts, use request counts, estimated HP gains, test-eat button, auto-fallback to next food, crimson low-HP vignette, automatic requests below threshold, and debounced INI saves.",
             "path": "bsx/lua/cookbook/auto_potion_lifesaver",
             "files": ap_files,
         },

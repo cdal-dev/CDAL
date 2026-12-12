@@ -11,6 +11,8 @@
 
 Third-party scanned mods, Nexus mod scraping, and `research-references.html` are not published on the static site. The work repository (`cdal-dev/CDAL-dev`) stays private; only the generated Hub files go into `cdal-dev/status`.
 
+When updating the cookbook cards in `site_cookbook.py`, distinguish requests from observed results. For example, `auto_potion_lifesaver` counts requests and estimates HP gains.
+
 ## Build it locally
 
 From the repository root, with Python 3.10 or later:

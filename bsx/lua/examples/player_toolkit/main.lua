@@ -86,9 +86,7 @@ local ST = {
     picker_entries = {
         { row = COPPER_ROW, label = "[" .. T("cat.currency") .. "] 2075: Money_Copper" },
     },
-    selected_bag_row = nil,
-    selected_bag_bucket = nil,
-    selected_bag_index = nil,
+    selected_stack = nil,
     last_status_key = "status.waiting_world",
     last_status_vars = nil,
 }
@@ -125,8 +123,7 @@ local BAG = {
     labels = {},
     cats = {},
     hay = {},
-    buckets = {},
-    indices = {},
+    stacks = {},
     cat_counts = {},
 }
 
@@ -243,6 +240,7 @@ end
 function F.update_item_info()
     if not W.item_info_id then return end
     local row = ST.item_row
+    if not row then return end
     local meta = ST.item_meta_cache[row]
     local info, why = game.item_info(row)
     local cidx = CAT.row_to_idx[row]
@@ -289,7 +287,7 @@ function F.parse_search_query(raw)
     end
 end
 
-function F.format_item_label(entry, extra_suffix)
+function F.format_item_label(entry)
     local r = entry.row
     local disp = entry.display_name
     local name = entry.name
@@ -298,9 +296,6 @@ function F.format_item_label(entry, extra_suffix)
         base = string.format("%d: %s (%s)", r, disp, name)
     else
         base = string.format("%d: %s", r, tostring(disp or name or "?"))
-    end
-    if extra_suffix and #extra_suffix > 0 then
-        base = base .. extra_suffix
     end
     return trim_utf8(base, 92, "...")
 end
@@ -326,9 +321,9 @@ end
 
 function F.get_active_source()
     if ST.view_mode == "bag" then
-        return BAG.count, BAG.rows, BAG.keys, BAG.labels, BAG.cats, BAG.hay, BAG.buckets, BAG.indices, BAG.cat_counts
+        return BAG.count, BAG.rows, BAG.keys, BAG.labels, BAG.cats, BAG.hay, BAG.stacks, BAG.cat_counts
     end
-    return CAT.count, CAT.rows, CAT.keys, CAT.labels, CAT.cats, CAT.hay, nil, nil, CAT.cat_counts
+    return CAT.count, CAT.rows, CAT.keys, CAT.labels, CAT.cats, CAT.hay, nil, CAT.cat_counts
 end
 
 function F.rebuild_category_picker(source_count, cat_counts)
@@ -415,8 +410,18 @@ function F.rebuild_filtered_indices()
     ST.filtered_count = #exact
 end
 
+function F.clear_selected_stack()
+    if ST.selected_stack then
+        ST.item_row, ST.selected_stack = nil, nil
+        panel:set_value(W.row_input_id, "")
+        panel:set_text(W.item_info_id, T("item.info_init"))
+    end
+end
+
+-- nil selects the first entry on an explicit page change. false keeps an
+-- invalid or cleared row empty during background indexing and locale refresh.
 function F.render_current_page(preserve_row)
-    local _, rows, _, labels, cats, _, buckets, indices = F.get_active_source()
+    local _, rows, _, labels, cats, _, stacks = F.get_active_source()
     local total = ST.filtered_count
     local total_pages = math.max(1, math.ceil(total / PAGE_SIZE))
     if ST.current_page < 1 then ST.current_page = 1 end
@@ -449,18 +454,19 @@ function F.render_current_page(preserve_row)
             payload[#payload + 1] = { label = display_lbl }
             ST.picker_entries[#ST.picker_entries + 1] = {
                 row = r,
-                bucket = buckets and buckets[src_idx] or nil,
-                index = indices and indices[src_idx] or nil,
+                stack = stacks and stacks[src_idx],
                 label = display_lbl,
                 category = cat,
             }
-            if preserve_row ~= nil and r == preserve_row and selected_idx == 0 then
+            if r == preserve_row and selected_idx == 0
+               and (not stacks or stacks[src_idx] == ST.selected_stack) then
                 selected_idx = #ST.picker_entries
             end
         end
     end
 
     if #payload == 0 then
+        if stacks then F.clear_selected_stack() end
         local empty_lbl
         if CAT.indexing and ST.view_mode == "catalog" then
             empty_lbl = T("list.indexing")
@@ -489,16 +495,14 @@ function F.render_current_page(preserve_row)
         return 0
     end
 
-    if selected_idx == 0 then
+    if selected_idx == 0 and preserve_row == nil then
         selected_idx = 1
     end
     if W.catalog_listbox_id then panel:set_items(W.catalog_listbox_id, payload, selected_idx) end
     if preserve_row == nil and ST.picker_entries[selected_idx] then
         local picked = ST.picker_entries[selected_idx]
         ST.item_row = picked.row
-        ST.selected_bag_row = picked.row
-        ST.selected_bag_bucket = picked.bucket
-        ST.selected_bag_index = picked.index
+        ST.selected_stack = picked.stack
         if W.row_input_id then panel:set_value(W.row_input_id, tostring(ST.item_row)) end
         F.update_item_info()
     end
@@ -515,7 +519,7 @@ function F.render_current_page(preserve_row)
 end
 
 function F.refresh_active_view(preserve_row)
-    local source_count, _, _, _, _, _, _, _, cat_counts = F.get_active_source()
+    local source_count, _, _, _, _, _, _, cat_counts = F.get_active_source()
     F.rebuild_category_picker(source_count, cat_counts)
     F.rebuild_filtered_indices()
     return F.render_current_page(preserve_row)
@@ -557,7 +561,7 @@ function F.start_catalog_index(force)
     if CAT.indexing and not force then return end
     if CAT.started and not force and CAT.count > 1 then
         if ST.view_mode == "catalog" then
-            F.refresh_active_view(ST.item_row)
+            F.refresh_active_view(ST.item_row or false)
         end
         return
     end
@@ -594,7 +598,7 @@ function F.step_catalog_index()
                 F.append_catalog_entry(COPPER_ROW, COPPER_ROW, "Copper", "Money_Copper", T("cat.currency"))
             end
             if ST.view_mode == "catalog" then
-                F.refresh_active_view(ST.item_row)
+                F.refresh_active_view(ST.item_row or false)
             end
             F.set_status("status.catalog_stopped", { reason = msg })
             return
@@ -631,7 +635,7 @@ function F.step_catalog_index()
     if finished then
         CAT.indexing = false
         if ST.view_mode == "catalog" then
-            F.refresh_active_view(ST.item_row)
+            F.refresh_active_view(ST.item_row or false)
             if ST.search_query ~= "" then
                 F.set_status("status.search_count", {
                     query = ST.search_query,
@@ -657,7 +661,7 @@ function F.step_catalog_index()
             if ST.filtered_indices == nil then
                 ST.filtered_count = CAT.count
             end
-            F.render_current_page(ST.item_row)
+            F.render_current_page(ST.item_row or false)
             F.set_status("status.catalog_indexing", {
                 count = CAT.count,
                 cursor = CAT.cursor,
@@ -727,6 +731,7 @@ end
 
 function F.apply_stat_delta(delta, action_key, log_action)
     local stat_id = STAT_IDS[ST.stat_idx] or 0
+    if not game.stats.add then return F.set_status("status.need_approval") end
     local ok, why = game.stats.add(stat_id, delta)
     if not ok then
         F.set_status("status.stat_blocked", { reason = tostring(why) })
@@ -744,6 +749,7 @@ function F.apply_stat_delta(delta, action_key, log_action)
 end
 
 function F.apply_inventory_add(row, qty, display_label, log_label)
+    if not game.inventory.add then return F.set_status("status.need_approval") end
     local ok, why = game.inventory.add(row, qty)
     if not ok then
         F.set_status("status.grant_blocked", { reason = tostring(why) })
@@ -762,26 +768,31 @@ function F.set_quantity(qty)
 end
 
 function F.find_bag_slot(target_row)
+    if not target_row then return nil, T("status.row_range_err") end
     local inv, why = game.inventory.list(4096)
     if not inv then return nil, why end
-    if ST.selected_bag_row == target_row and ST.selected_bag_bucket ~= nil and ST.selected_bag_index ~= nil then
-        for i = 1, #inv do
-            local it = inv[i]
-            if it.bucket == ST.selected_bag_bucket and it.index == ST.selected_bag_index and
-               it.row == target_row and (tonumber(it.count) or 0) > 0 then
-                return it.bucket, it.index
-            end
+    local selected, match = ST.selected_stack, nil
+    if selected then
+        if not selected.instance_id or not selected.actor_key or not selected.generation
+           or inv.actor_key ~= selected.actor_key or inv.generation ~= selected.generation then
+            return nil, T("item.choose_stack")
         end
+    elseif inv.truncated then
+        return nil, T("item.choose_stack")
     end
     for i = 1, #inv do
         local it = inv[i]
         if it.row == target_row and (tonumber(it.count) or 0) > 0 then
-            ST.selected_bag_bucket = it.bucket
-            ST.selected_bag_index = it.index
-            ST.selected_bag_row = it.row
-            return it.bucket, it.index
+            -- A manual/catalog row has no slot identity. Never guess between stacks.
+            if not selected or (it.bucket == selected.bucket and it.index == selected.index
+               and it.instance_id == selected.instance_id and selected.row == it.row) then
+                if match then return nil, T("item.choose_stack") end
+                match = it
+            end
         end
     end
+    if match then return match end
+    if selected then return nil, T("item.choose_stack") end
     return nil, T("item.bag_not_found", { row = target_row })
 end
 
@@ -815,6 +826,7 @@ function F.build_ui()
     panel:button(T("btn.silver_10k"), function() F.apply_inventory_add(COPPER_ROW, 1000000, T("label.silver_10k"), "10000 Silver") end)
 
     panel:button(T("btn.catalog"), function()
+        ST.selected_stack = nil
         ST.view_mode = "catalog"
         ST.selected_category = nil
         ST.current_page = 1
@@ -822,7 +834,7 @@ function F.build_ui()
             F.start_catalog_index(true)
             F.step_catalog_index()
         else
-            F.refresh_active_view(ST.item_row)
+            F.refresh_active_view(ST.item_row or false)
             F.set_status("status.catalog_view", { filtered = ST.filtered_count, total = CAT.count })
         end
     end)
@@ -842,41 +854,29 @@ function F.build_ui()
         BAG.labels = {}
         BAG.cats = {}
         BAG.hay = {}
-        BAG.buckets = {}
-        BAG.indices = {}
+        BAG.stacks = {}
         BAG.cat_counts = {}
 
-        local totals = {}
-        local first_slot = {}
-        local order = {}
+        -- Each list entry represents one stack, including duplicate item rows.
         for i = 1, #inv do
             local it = inv[i]
-            local cnt = tonumber(it.count) or 0
-            if it.row and cnt > 0 then
-                if not totals[it.row] then
-                    totals[it.row] = 0
-                    first_slot[it.row] = { bucket = it.bucket, index = it.index }
-                    order[#order + 1] = it.row
-                end
-                totals[it.row] = totals[it.row] + cnt
-            end
-        end
-        for i = 1, #order do
-            local r = order[i]
+            local r = it.row
             local meta = F.ensure_item_meta(r)
             local disp = (meta and meta.display_name) or game.item_display_name(r)
             local name = (meta and meta.name) or game.item_name(r) or "item"
             local cat_lbl = F.resolve_category_label(meta and meta.category_row or nil, name, meta and meta.item_type or nil)
-            local sl = first_slot[r]
             local idx = BAG.count + 1
             BAG.count = idx
             BAG.rows[idx] = r
             BAG.keys[idx] = (meta and meta.key) or r
-            BAG.labels[idx] = F.format_item_label({ row = r, display_name = disp, name = name }, " x" .. tostring(totals[r]))
+            BAG.labels[idx] = string.format("b%d#%d x%s ", it.bucket, it.index, it.count)
+                .. F.format_item_label({ row = r, display_name = disp, name = name })
             BAG.cats[idx] = cat_lbl
             BAG.hay[idx] = F.build_search_hay(r, BAG.keys[idx], disp, name, cat_lbl)
-            BAG.buckets[idx] = sl and sl.bucket or nil
-            BAG.indices[idx] = sl and sl.index or nil
+            BAG.stacks[idx] = {
+                row = r, bucket = it.bucket, index = it.index, instance_id = it.instance_id,
+                actor_key = inv.actor_key, generation = inv.generation,
+            }
             BAG.cat_counts[cat_lbl] = (BAG.cat_counts[cat_lbl] or 0) + 1
         end
         F.refresh_active_view(nil)
@@ -884,6 +884,7 @@ function F.build_ui()
     end)
     panel:same_line()
     panel:button(T("btn.refresh_catalog"), function()
+        ST.selected_stack = nil
         ST.view_mode = "catalog"
         ST.selected_category = nil
         ST.current_page = 1
@@ -928,7 +929,7 @@ function F.build_ui()
         ST.current_page = 1
         local source_count = F.get_active_source()
         F.rebuild_filtered_indices()
-        F.render_current_page(ST.item_row)
+        F.render_current_page(ST.item_row or false)
         F.set_status("status.showing_of", { filtered = ST.filtered_count, total = source_count })
     end)
 
@@ -1022,14 +1023,12 @@ function F.build_ui()
     W.catalog_listbox_id = panel:listbox(T("list.item_catalog"), ST.picker_entries, {
         height = 240,
         searchable = false,
-        selected = 1,
+        selected = ST.picker_entries[1] and ST.picker_entries[1].row == ST.item_row and 1 or 0,
     }, function(idx, label)
         local picked = ST.picker_entries[idx]
         if picked and picked.row then
             ST.item_row = picked.row
-            ST.selected_bag_row = picked.row
-            ST.selected_bag_bucket = picked.bucket
-            ST.selected_bag_index = picked.index
+            ST.selected_stack = picked.stack
             panel:set_value(W.row_input_id, tostring(ST.item_row))
             F.update_item_info()
             F.set_status("status.selected_item", { label = tostring(label or picked.label) })
@@ -1037,18 +1036,18 @@ function F.build_ui()
     end)
 
     panel:set_next_width(120)
-    W.row_input_id = panel:input_text(T("input.item_row"), tostring(ST.item_row), function(text)
+    W.row_input_id = panel:input_text(T("input.item_row"), tostring(ST.item_row or ""), function(text)
         local trimmed = tostring(text or ""):match("^%s*(%d+)%s*$")
         local n = trimmed and tonumber(trimmed) or nil
         if not n or n < 0 or n > 65534 then
+            ST.item_row, ST.selected_stack = nil, nil
+            panel:set_text(W.item_info_id, T("status.row_range_err"))
             F.set_status("status.row_range_err")
             return bsx.log("player_toolkit: Item Row must be 0..65534")
         end
         ST.item_row = math.floor(n)
-        if ST.selected_bag_row ~= ST.item_row then
-            ST.selected_bag_bucket = nil
-            ST.selected_bag_index = nil
-        end
+        -- Typing a row always leaves the explicit bag selection, even for the same row.
+        ST.selected_stack = nil
         F.ensure_item_meta(ST.item_row)
         F.update_item_info()
         F.set_status("status.selected_row", { row = ST.item_row })
@@ -1071,69 +1070,28 @@ function F.build_ui()
     panel:push_color("button_hovered", "#D14650")
     panel:button(T("btn.grant_item"), function()
         local row = ST.item_row
+        if not row then return F.set_status("status.row_range_err") end
         local meta = ST.item_meta_cache[row]
         local name = (meta and meta.display_name) or game.item_display_name(row)
             or (meta and meta.name) or game.item_name(row) or T("item.row_fallback", { row = row })
         F.apply_inventory_add(row, ST.item_qty, name, name)
     end)
     panel:pop_color(2)
-    panel:button(T("btn.remove_1"), function()
-        if not (game.inventory and game.inventory.remove) then
-            F.set_status("status.remove_need_approval")
-            return
-        end
-        local row = ST.item_row
-        local b, idx_or_why = F.find_bag_slot(row)
-        if not b then
-            F.set_status("status.remove_blocked", { reason = tostring(idx_or_why) })
-            return
-        end
-        local ok, why = game.inventory.remove(b, idx_or_why, 1)
-        if ok then
-            F.set_status("status.removed_one", { row = row, bucket = b, index = idx_or_why })
-            bsx.after(150, function()
-                F.refresh()
-                if ST.view_mode == "bag" then
-                    local inv = game.inventory.list(4096)
-                    if inv then
-                        F.set_status("status.removed_one_bag", { row = row, bag = #inv })
-                    end
-                end
-            end)
-        else
-            F.set_status("status.remove_blocked", { reason = tostring(why) })
-        end
-    end)
+    local function remove_item(whole_stack)
+        if not game.inventory.remove then return F.set_status("status.need_approval") end
+        local it, why = F.find_bag_slot(ST.item_row)
+        if not it then return F.set_status("status.remove_blocked", { reason = tostring(why) }) end
+        local qty = whole_stack and tonumber(it.count) or 1
+        local ok, reason = game.inventory.remove(it.bucket, it.index, qty)
+        if not ok then return F.set_status("status.remove_blocked", { reason = tostring(reason) }) end
+        F.set_status(whole_stack and "status.removed_stack" or "status.removed_one", {
+            qty = qty, row = it.row, bucket = it.bucket, index = it.index,
+        })
+        bsx.after(150, F.refresh)
+    end
+    panel:button(T("btn.remove_1"), function() remove_item(false) end)
     panel:same_line()
-    panel:button(T("btn.remove_stack"), function()
-        if not (game.inventory and game.inventory.remove) then
-            F.set_status("status.remove_need_approval")
-            return
-        end
-        local row = ST.item_row
-        local b, idx_or_why = F.find_bag_slot(row)
-        if not b then
-            F.set_status("status.remove_blocked", { reason = tostring(idx_or_why) })
-            return
-        end
-        local qty = 1
-        local inv = game.inventory.list(4096)
-        if inv then
-            for i = 1, #inv do
-                if inv[i].bucket == b and inv[i].index == idx_or_why then
-                    qty = math.min(10000000, math.max(1, math.floor(tonumber(inv[i].count) or 1)))
-                    break
-                end
-            end
-        end
-        local ok, why = game.inventory.remove(b, idx_or_why, qty)
-        if ok then
-            F.set_status("status.removed_stack", { qty = qty, row = row, bucket = b, index = idx_or_why })
-            bsx.after(150, F.refresh)
-        else
-            F.set_status("status.remove_blocked", { reason = tostring(why) })
-        end
-    end)
+    panel:button(T("btn.remove_stack"), function() remove_item(true) end)
     panel:end_tab()
 
     panel:tab(T("tab.stats"))
@@ -1183,7 +1141,7 @@ bsx.on("language_changed", function()
     panel:clear()
     F.build_ui()
     if CAT.started or BAG.count > 0 then
-        F.refresh_active_view(ST.item_row)
+        F.refresh_active_view(ST.item_row or false)
     end
     if ST.world_ready then
         F.refresh()
@@ -1215,6 +1173,9 @@ end
 local function on_world_left()
     ST.world_ready = false
     ST.logged_ready = false
+    F.clear_selected_stack()
+    ST.picker_entries = {}
+    panel:set_items(W.catalog_listbox_id, { { label = T("list.empty_bag") } }, 0)
     CAT.started = false
     CAT.indexing = false
     F.reset_catalog_store()
@@ -1224,8 +1185,7 @@ local function on_world_left()
     BAG.labels = {}
     BAG.cats = {}
     BAG.hay = {}
-    BAG.buckets = {}
-    BAG.indices = {}
+    BAG.stacks = {}
     BAG.cat_counts = {}
     ST.item_meta_cache = {}
     ST.cat_name_cache = {}

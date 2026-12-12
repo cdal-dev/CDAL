@@ -5,7 +5,7 @@ struct ChangeFixture : InventoryFixture {
     unsigned char definition[0xa8]{}, definition_data[0x18]{}, definition_holder[0x10]{};
     std::uintptr_t definition_root = 0, definition_slot = 0;
     static ChangeFixture* active;
-    unsigned calls = 0, clocks = 0;
+    unsigned calls = 0, clocks = 0, queued = 0;
     int fault = 0;
     bool wide_result = false;
     std::array<std::uint64_t, 11> arguments{};
@@ -219,21 +219,33 @@ void changes_native(const fs::path& root) {
     }
 }
 void heal_examples(const fs::path& root) {
-    for (const std::string mode : {"on", "off", "no-event"}) {
+    for (const std::string mode : {"on", "off", "no-event", "commands"}) {
         const auto dir = root / mode;
         fs::create_directories(dir);
         fs::copy(fs::u8path(BSX_LUA_EXAMPLES_DIR) / "heal_on_load", dir / "heal_on_load", fs::copy_options::recursive);
         ChangeFixture data; Fake f;
         if (mode != "off") approve(f, dir, "heal_on_load");
-        if (mode == "no-event") f.unavailable = BSX_EVENT_SAVE_LOADED;
-        Host h(f.api, dir, data.requirements()); CHECK(h.start()); f.frame();
+        if (mode == "no-event") f.unavailable = BSX_EVENT_WORLD_READY;
+        Limits limits; limits.server_commands = mode == "commands";
+        auto req = data.requirements();
+        req.queue_stat_add = [](void*, uint32_t id, int64_t delta, std::string&) {
+            ++ChangeFixture::active->queued;
+            return id == 0 && delta == 5000;
+        };
+        Host h(f.api, dir, req, limits); CHECK(h.start()); f.frame();
         CHECK(h.status()[0].state.find("on") == 0 && data.calls == 0);
-        bsx_save_loaded_event loaded{sizeof loaded, 108, 1, 5, nullptr};
-        f.send(BSX_EVENT_SAVE_LOADED, &loaded); f.frame(2);
+        bsx_world_ready_event loaded{sizeof loaded, 1, nullptr, 0, 0};
+        f.send(BSX_EVENT_WORLD_READY, &loaded); f.frame(2);
+        CHECK(!f.logged("heal_on_load: read-only") && !f.logged("heal_on_load: refused"));
+        loaded.follows_save = 1;
+        ++loaded.generation;
+        f.send(BSX_EVENT_WORLD_READY, &loaded); f.frame(3);
         if (mode == "on") CHECK(data.calls == 0 && data.clocks == 0 && f.logged("refused: stat request semantics and FRAME calling context are not verified"));
-        else if (mode == "off") CHECK(data.calls == 0 && f.logged("read-only; HP before=125000 after=125000"));
-        else CHECK(data.calls == 0 && f.logged("SAVE_LOADED unavailable"));
-        f.send(BSX_EVENT_SAVE_LOADED, &loaded); f.frame(3);
-        CHECK(data.calls == 0 && data.clocks == 0);
+        else if (mode == "off") CHECK(data.calls == 0 && f.logged("read-only; HP before=125000"));
+        else if (mode == "commands") CHECK(f.logged("queued +5 HP") && f.logged("application unconfirmed"));
+        else CHECK(data.calls == 0 && f.logged("WORLD_READY unavailable"));
+        f.send(BSX_EVENT_WORLD_READY, &loaded); f.frame(4);
+        CHECK(data.calls == 0 && data.clocks == 0 && data.queued == (mode == "commands" ? 1u : 0u));
+        CHECK(h.status()[0].state.find("on") == 0);
     }
 }

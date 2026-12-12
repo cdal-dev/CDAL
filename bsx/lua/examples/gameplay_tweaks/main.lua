@@ -372,8 +372,17 @@ local function step_breath_discovery()
   end
 end
 
+local function stop_breath(why)
+  keep_breath = false
+  if breath_cb_id then panel:set_value(breath_cb_id, false) end
+  set_status1(why and "status.blocked_why" or "status.blocked_req",
+    { label_key = "opt.keep_breath", why = why and tostring(why) })
+  bsx.log("gameplay_tweaks: Keep Breath blocked: " .. tostring(why or "approval or ServerCommands required"))
+end
+
 local function apply_keep_breath()
   if not keep_breath or not world_ready then return end
+  if not game.stats.add then return stop_breath() end
   step_breath_discovery()
   if breath_stat_id == nil then return end
   local actor = game.player()
@@ -381,7 +390,10 @@ local function apply_keep_breath()
   local st = game.stats.read(actor, breath_stat_id)
   if st and st.max and st.current and st.current < (st.max - 1) then
     local delta = math.min(1000000, math.ceil(st.max - st.current))
-    if delta > 0 then game.stats.add(breath_stat_id, delta) end
+    if delta > 0 then
+      local ok, why = game.stats.add(breath_stat_id, delta)
+      if not ok then stop_breath(why) end
+    end
   end
 end
 
@@ -420,7 +432,7 @@ local function populate_bag_listbox()
       local it = bag_all[i]
       list_items[#list_items + 1] = { label = it.label, category = clamp_text(T("cat.bucket", { n = it.bucket }), 63) }
     end
-    if bag_idx < 1 or bag_idx > #bag_all then bag_idx = 1 end
+    if bag_idx > #bag_all then bag_idx = 0 end
     if bag_listbox_id then panel:set_items(bag_listbox_id, list_items, bag_idx) end
   end
   if bag_summary_id then panel:set_text(bag_summary_id, format_bag_summary()) end
@@ -428,16 +440,24 @@ local function populate_bag_listbox()
   return #bag_all
 end
 
+-- Slot numbers are reusable. Preserve the decimal instance ID without rounding it.
+local function same_stack(e, inv, it)
+  return e.actor_key ~= nil and e.actor_key == inv.actor_key
+    and e.generation ~= nil and e.generation == inv.generation
+    and e.instance_id ~= nil and e.instance_id == it.instance_id
+    and e.bucket == it.bucket and e.index == it.index and e.row == it.row
+end
+
 local function reload_bag()
   local inv, why = game.inventory.list(512)
   if not inv then
-    ui.bag_err = why
-    if bag_summary_id then panel:set_text(bag_summary_id, format_bag_summary()) end
+    ui.bag_err, ui.bag_loaded = why, false
+    bag_all, bag_idx = {}, 0
+    populate_bag_listbox()
     return false, why
   end
   ui.bag_err, ui.bag_loaded, ui.bag_truncated = nil, true, inv.truncated == true
   local prev_e = current_bag_entry()
-  local prev_b, prev_i = prev_e and prev_e.bucket or nil, prev_e and prev_e.index or nil
   local items = {}
   for i = 1, #inv do
     local it = inv[i]
@@ -449,7 +469,8 @@ local function reload_bag()
       title = clamp_text(title, 52)
       items[#items + 1] = {
         bucket = it.bucket, index = it.index, row = it.row,
-        count_str = tostring(it.count or cnt), count_num = cnt,
+        actor_key = inv.actor_key, generation = inv.generation, instance_id = it.instance_id,
+        count_str = tostring(it.count or cnt),
         label = clamp_text(string.format("%s x%s [b%d#%d r%d]", title, tostring(it.count or cnt), it.bucket, it.index, it.row)),
       }
     end
@@ -458,10 +479,13 @@ local function reload_bag()
     if a.bucket ~= b.bucket then return a.bucket < b.bucket end
     return a.index < b.index
   end)
-  bag_all, bag_idx = items, 1
-  if prev_b ~= nil and prev_i ~= nil then
-    for i = 1, #bag_all do
-      if bag_all[i].bucket == prev_b and bag_all[i].index == prev_i then bag_idx = i; break end
+  -- Preserve the initial selection only on the first scan. A lost
+  -- selection must stay empty across automatic refreshes.
+  if prev_e then bag_idx = 0 end
+  bag_all = items
+  if prev_e then
+    for i = 1, #items do
+      if same_stack(prev_e, inv, items[i]) then bag_idx = i; break end
     end
   end
   return true, populate_bag_listbox()
@@ -496,22 +520,11 @@ local function decode_snapshot(raw)
 end
 
 local function resolve_live_bag_slot(e)
-  if not e or not (game.inventory and game.inventory.list) then return e end
-  local inv = game.inventory.list(512)
-  if not inv then return e end
+  local inv, why = game.inventory.list(512)
+  if not inv then return nil, T("bag.read_failed", { why = tostring(why) }) end
   for i = 1, #inv do
     local it = inv[i]
-    local cnt = tonumber(it.count) or 0
-    if it.bucket == e.bucket and it.index == e.index and it.row == e.row and cnt > 0 then
-      return { bucket = it.bucket, index = it.index, row = it.row, count_num = cnt }
-    end
-  end
-  for i = 1, #inv do
-    local it = inv[i]
-    local cnt = tonumber(it.count) or 0
-    if it.row == e.row and cnt > 0 then
-      return { bucket = it.bucket, index = it.index, row = it.row, count_num = cnt }
-    end
+    if same_stack(e, inv, it) and (tonumber(it.count) or 0) > 0 then return it end
   end
   return nil, T("bag.gone", { label = item_label(e.row) }), string.format("%s is no longer in bag (reloaded)", item_label(e.row))
 end
@@ -556,7 +569,7 @@ local function remove_selected(all_in_stack)
     pcall(reload_bag)
     return
   end
-  local amount = all_in_stack and math.min(10000000, math.max(1, math.floor(live_e.count_num))) or 1
+  local amount = all_in_stack and tonumber(live_e.count) or 1
   local ok, why = game.inventory.remove(live_e.bucket, live_e.index, amount)
   if ok then
     local lbl = item_label(live_e.row)
@@ -868,6 +881,7 @@ local function build_panel1()
   unbreakable_cb_id = panel:checkbox(T("opt.unbreakable"), unbreakable_gear, function(c) apply_durability(c) end)
   breath_cb_id = panel:checkbox(T("opt.keep_breath"), keep_breath, function(c)
     keep_breath = c == true
+    if keep_breath and not game.stats.add then return stop_breath() end
     if keep_breath then step_breath_discovery() end
     if keep_breath then
       if breath_stat_id then set_status1("status.breath_on_id", { id = breath_stat_id })
@@ -1194,6 +1208,8 @@ end
 
 local function on_world_left()
   world_ready, logged_ready, initial_applied = false, false, false
+  bag_all, bag_idx, ui.bag_loaded, ui.bag_err = {}, 0, false, nil
+  populate_bag_listbox()
   set_status1("status.waiting"); set_status2("status.waiting_p2"); set_status3("status.waiting_p3")
 end
 

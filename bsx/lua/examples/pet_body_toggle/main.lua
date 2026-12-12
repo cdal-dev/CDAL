@@ -35,6 +35,11 @@ local supported, problem = pcall(function()
     for _, name in ipairs({SITE, ROOT, TYPE, CAPACITY, CACHE, NAME}) do
         local id = lib.cdal_id_by_name(name)
         if id == 0 or lib.cdal_build_supports(id, 0) == 0 then
+            -- Manifest alternatives are valid for host readers only. This scan
+            -- needs a flat pointer array and the name stored directly in each row.
+            if name == CACHE or name == NAME then
+                error("no stored build value for " .. name .. " (requires flat cached rows with inline names)")
+            end
             error("no stored build value for " .. name)
         end
     end

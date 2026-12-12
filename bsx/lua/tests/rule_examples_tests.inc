@@ -271,6 +271,15 @@ void stack_limits_example(const fs::path& root) {
         CHECK(again.logged("stack_limits: off: multiplier already started in this game"));
         CHECK(tables.rows[1].max == 250);
     }
+    {   // Manifest substitution cannot make a native flat-array scan layout-aware.
+        const auto dir = root / "entries"; copy_example(dir, "stack_limits");
+        DefinitionTables tables; RuleExampleHost game; tables.attach(game);
+        game.offsets.erase("DefinitionTable::CachedRows");
+        game.offsets["DefinitionTable::RowEntries"] = 0x58;
+        Fake fake; approve_native(fake, dir, "stack_limits");
+        Host host(fake.api, dir, game.requirements()); CHECK(host.start()); fake.frame(); native_on(host);
+        CHECK(fake.logged("requires flat DefinitionTable::CachedRows") && tables.rows[1].max == 50);
+    }
     {   // No stored address: off with the reason.
         const auto dir = root / "missing"; copy_example(dir, "stack_limits");
         DefinitionTables tables; RuleExampleHost game; tables.attach(game); game.data.erase("ItemInfoManager::sEmptyRow");

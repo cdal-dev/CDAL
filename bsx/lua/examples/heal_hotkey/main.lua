@@ -1,5 +1,4 @@
--- Refusal probe only: no heal, native call, game read or completion claim.
--- Stat 0 and 5000 are the retained helper's legacy inputs, not a key/scale proof.
+-- Report changes approval without submitting a stat request, even with ServerCommands enabled.
 local function log(text) bsx.log("heal_hotkey: " .. text) end
 local ok, why = pcall(bsx.on, "key", function(e)
     -- KEY callbacks run from the Lua FRAME queue. Observe Ctrl+F8; do not consume it.
@@ -8,12 +7,7 @@ local ok, why = pcall(bsx.on, "key", function(e)
         log("read-only; changes approval required")
         return
     end
-    local queued, reason = game.stats.add(0, 5000)
-    if queued then
-        log("queued; application not confirmed")
-    else
-        log("refused: " .. tostring(reason))
-    end
+    log("changes approved; no request sent")
 end)
 if not ok then log("KEY unavailable: " .. tostring(why))
-else log("Ctrl+F8 refusal probe ready; this example does not heal") end
+else log("Ctrl+F8 approval probe ready; this example does not heal") end
