@@ -4,6 +4,8 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- Fixed Havok Physics slider limits, blood filters, combat overrides, profile feedback and Test Arena travel. BSX Lua now keeps each script's spawned actors and props separate, retains cleanup requests when the server queue fills and drops a spawn's passive mode when its ID changes hands. Update both the [Havok script](bsx/lua/examples/havok_physics_ragdoll_blood/README.md) and BSX Lua, then approve the changed script.
+
 - The Hub and `Update CDAL.cmd` now check the public delivery record for the player ZIP and Studio catalog. A failed upload or delayed refresh leaves marked updates waiting for verification. A build listed on the Hub waits for its own tag even if another ZIP carries the same database. Retries can finish interrupted data release drafts, and Hub refreshes recheck both assets.
 
 - [Patch day](docs/maintainers/MAINTAINING.md#after-a-game-patch-one-command) reuses the first complete audit when no input changed. Maintainers can defer lower-tier suggestions or opt into read-only research on the first tier 0 batch during CI. Repairs still go through fresh checks and manual review. Local timing records separate verification, scans, audits, suggestions, CI and repair work.

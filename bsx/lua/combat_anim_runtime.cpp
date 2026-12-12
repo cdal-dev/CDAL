@@ -1190,11 +1190,16 @@ void __fastcall detour_dispatch_dead_action(std::uintptr_t status_comp, uint8_t 
     orig(status_comp, reason);
 }
 
+// Full strip overrides the whole slider range. Keep the requested scale for
+// the next mode switch, just as CalcDuration does for reaction duration.
+float effective_pushback_scale() noexcept {
+    if (g_ca.reduce_hit_reactions_mode.load(std::memory_order_acquire) >= 3) return 0.0f;
+    return g_ca.hit_pushback_scale.load(std::memory_order_acquire);
+}
+
 // 5. CharCtrlSub48::BuildPushback (ID 6256, 7-arg on <=1.0.0.3850 and 6-arg from 1.0.0.3999+).
 bool should_strip_or_scale_pushback(std::uintptr_t target_actor, float& strength) noexcept {
-    const bool mode3_strip = (g_ca.reduce_hit_reactions_mode.load(std::memory_order_acquire) >= 3);
-    const float raw_push = g_ca.hit_pushback_scale.load(std::memory_order_acquire);
-    const float push_scale = (mode3_strip && raw_push >= 0.999f) ? 0.0f : raw_push;
+    const float push_scale = effective_pushback_scale();
     if (std::fabs(push_scale - 1.0f) > 0.001f && is_canon_ptr(target_actor)) {
         const NpcEligibility npc = inspect_npc_actor(target_actor);
         if (npc.valid_npc && !npc.is_boss && !npc.in_cutscene) {
@@ -1239,9 +1244,7 @@ uint8_t __fastcall detour_consume_pushback(std::uintptr_t sub_48,
                                            float* out_disp_vec3,
                                            uint8_t* out_active) {
     const auto orig = g_ca.hook_consume_pushback.original();
-    const bool mode3_strip = (g_ca.reduce_hit_reactions_mode.load(std::memory_order_acquire) >= 3);
-    const float raw_push = g_ca.hit_pushback_scale.load(std::memory_order_acquire);
-    const float push_scale = (mode3_strip && raw_push >= 0.999f) ? 0.0f : raw_push;
+    const float push_scale = effective_pushback_scale();
     bool apply_scale = false;
     if (std::fabs(push_scale - 1.0f) > 0.001f && is_canon_ptr(sub_48)) {
         std::uintptr_t actor = 0;
@@ -1315,15 +1318,22 @@ uint8_t __fastcall detour_can_catch_target(std::uintptr_t catcher_catch,
                 : 0u;
 }
 
+struct HitstopScales {
+    float player;
+    float npc;
+};
+
+HitstopScales effective_hitstop_scales() noexcept {
+    if (g_ca.suppress_all_combat_hitstop.load(std::memory_order_acquire)) return {0.0f, 0.0f};
+    return {g_ca.player_hitstop_scale.load(std::memory_order_acquire),
+            g_ca.npc_hitstop_scale.load(std::memory_order_acquire)};
+}
+
 // 8. CharCtrlSub48::GetHitstopSpeedScale (ID 2302, single-deref *sub48 == Actor*).
 // Synchronized across client anim/VFX/pushback and server ConsumePushback.
 float __fastcall detour_get_hitstop_speed_scale(std::uintptr_t sub_48) {
     const auto orig = g_ca.hook_hitstop_scale.original();
-    const bool suppress_all = g_ca.suppress_all_combat_hitstop.load(std::memory_order_acquire);
-    const float raw_p = g_ca.player_hitstop_scale.load(std::memory_order_acquire);
-    const float raw_n = g_ca.npc_hitstop_scale.load(std::memory_order_acquire);
-    const float p_scale = (suppress_all && raw_p >= 0.999f) ? 0.0f : raw_p;
-    const float n_scale = (suppress_all && raw_n >= 0.999f) ? 0.0f : raw_n;
+    const auto [p_scale, n_scale] = effective_hitstop_scales();
     if (std::fabs(p_scale - 1.0f) <= 0.001f && std::fabs(n_scale - 1.0f) <= 0.001f) {
         return orig ? orig(sub_48) : 1.0f;
     }
@@ -1401,11 +1411,7 @@ float __fastcall detour_get_hitstop_speed_scale(std::uintptr_t sub_48) {
 std::uintptr_t __fastcall detour_build_hitstop_window(std::uintptr_t out_win,
                                                       std::uintptr_t param,
                                                       uint64_t now_ms) {
-    const bool suppress_all = g_ca.suppress_all_combat_hitstop.load(std::memory_order_acquire);
-    const float raw_p = g_ca.player_hitstop_scale.load(std::memory_order_acquire);
-    const float raw_n = g_ca.npc_hitstop_scale.load(std::memory_order_acquire);
-    const float eff_p = (suppress_all && raw_p >= 0.999f) ? 0.0f : raw_p;
-    const float eff_n = (suppress_all && raw_n >= 0.999f) ? 0.0f : raw_n;
+    const auto [eff_p, eff_n] = effective_hitstop_scales();
     if (eff_p <= 0.001f && eff_n <= 0.001f) {
         uint32_t pkey = 0;
         bool player_cutscene = false;

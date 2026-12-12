@@ -16,7 +16,7 @@ function M.build(ctx)
     end
 
     local function still_routing(gen)
-        return arena.route_busy and arena.route_gen == gen
+        return ctx.rt_obs.world_ready and arena.route_busy and arena.route_gen == gen
     end
 
     local function finish_route(msg_or_spec)
@@ -87,6 +87,26 @@ function M.build(ctx)
         bsx.after(SETTLE_TICK_MS, function()
             settle_test_area(gen, tick_idx + 1, stable_streak, last_resend_tick)
         end)
+    end
+
+    -- teleport() only accepts a command for later execution. Keep the
+    -- destination available for another attempt until we observe arrival.
+    local function check_return(gen, target, tick)
+        if not still_routing(gen) then return end
+        local pos = ctx.get_player_pos_safe()
+        if pos and pos.x and pos.y and pos.z then
+            local x, y, z = pos.x - target.x, pos.y - target.y, pos.z - target.z
+            if x*x + y*y + z*z <= 25 then
+                arena.return_point = nil
+                finish_route({ key = "a.rt_ok" })
+                return
+            end
+        end
+        if tick >= MAX_SETTLE_TICKS then
+            finish_route({ key = "a.rt_timeout" })
+            return
+        end
+        bsx.after(SETTLE_TICK_MS, function() check_return(gen, target, tick + 1) end)
     end
 
     local function start_go_test_area()
@@ -431,7 +451,7 @@ function M.build(ctx)
         pos = T("st.unread"),
         ac = 0,
         pr = 0,
-        pac = cfg.pacify_all_enemies and T("st.on") or T("st.off"),
+        pac = cfg.mod_enabled and cfg.pacify_all_enemies and T("st.on") or T("st.off"),
     }))
 
     p5:section(T("s.a1"))
@@ -452,10 +472,12 @@ function M.build(ctx)
             ctx.refresh_status()
             return
         end
-        local ok, err = game.world.teleport(arena.return_point.x, arena.return_point.y, arena.return_point.z, nil, false)
+        local target, gen = arena.return_point, arena.route_gen
+        local ok, err = game.world.teleport(target.x, target.y, target.z, nil, false)
         if ok then
-            arena.return_point = nil
-            ctx.set_arena_msg("route", { key = "a.rt_ok" })
+            arena.route_busy = true
+            ctx.set_arena_msg("route", { key = "a.ret" })
+            bsx.after(SETTLE_TICK_MS, function() check_return(gen, target, 1) end)
         else
             ctx.set_arena_msg("route", { key = "a.rt_er", vars = { err = tostring(err) } })
         end
@@ -544,7 +566,12 @@ function M.build(ctx)
     end)
     p5:tooltip(T("a.cla.tip"))
 
-    w.pacify_all = p5:checkbox(T("a.pac"), cfg.pacify_all_enemies, function(v)
+    w.pacify_all = p5:checkbox(T("a.pac"), cfg.mod_enabled and cfg.pacify_all_enemies, function(v)
+        if not cfg.mod_enabled then
+            p5:set_value(w.pacify_all, false)
+            ctx.refresh_status({ key = "m.mod_off" })
+            return
+        end
         cfg.pacify_all_enemies = v
         ctx.apply_all()
     end)
@@ -665,7 +692,7 @@ function M.sync(ctx)
     local cfg = ctx.cfg
     local w = ctx.w
     if not p5 then return end
-    if w.pacify_all then p5:set_value(w.pacify_all, cfg.pacify_all_enemies) end
+    if w.pacify_all then p5:set_value(w.pacify_all, cfg.mod_enabled and cfg.pacify_all_enemies) end
 end
 
 return M

@@ -327,7 +327,24 @@ bool trigger_ragdoll_state_actor(int32_t pa_state, std::uintptr_t target_actor_a
 bool trigger_ragdoll_named_actor(const std::string& preset_name, std::uintptr_t target_actor_addr,
                                  float duration_sec, std::string& error);
 bool trigger_living_fall(const LivingFallRequest& req, std::string& error);
-void on_game_frame(bool has_player_pos, float px, float py, float pz) noexcept;
+using HasAggroFn = bool (*)(uint32_t actor_key, uint32_t target_key);
+void on_game_frame(bool has_player_pos, float px, float py, float pz, HasAggroFn has_aggro) noexcept;
+
+namespace detail {
+// Preserve the original low-strength response. Above half the limit, approach
+// the same cap smoothly so increasing flinch strength still affects both bones.
+constexpr float flinch_bone_impulse(float requested, float cap) noexcept {
+    const float half = 0.5f * cap;
+    return requested <= half ? requested : cap - (half * half) / requested;
+}
+
+inline bool sprint_target_allowed(int32_t mode, uint32_t npc_key, uint32_t player_key,
+                                  HasAggroFn has_aggro) {
+    if (!npc_key || !player_key || npc_key == player_key) return false;
+    return mode == 1 || (mode == 0 && has_aggro && has_aggro(npc_key, player_key));
+}
+}  // namespace detail
+
 bool set_ragdoll_tuning(const RagdollTuningSnapshot& in, std::string& error);
 bool set_ragdoll_impulse_scale(float scale, std::string& error);
 bool set_ragdoll_horizontal_scale(float scale, std::string& error);

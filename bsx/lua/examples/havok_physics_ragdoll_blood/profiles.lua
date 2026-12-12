@@ -368,6 +368,16 @@ local function validate_field(spec, v, fallback)
     return fallback
 end
 
+-- BSX creates one material per world. A legacy profile can override just
+-- one property. Show the other property's actual Havok constructor value.
+function M.normalize_material(t)
+    if t.debris_restitution >= 0 and t.debris_friction < 0 then
+        t.debris_friction = 0.5
+    elseif t.debris_friction >= 0 and t.debris_restitution < 0 then
+        t.debris_restitution = 0
+    end
+end
+
 function M.validate_settings(raw, base_defaults)
     local base = base_defaults or state.vanilla_defaults
     local src = type(raw) == "table" and raw or {}
@@ -384,6 +394,7 @@ function M.validate_settings(raw, base_defaults)
     if out.player_only and out.npc_only then
         out.npc_only = false
     end
+    if out.debris_restitution and out.debris_friction then M.normalize_material(out) end
     return out, matched
 end
 
@@ -562,15 +573,44 @@ local function find_builtin_def(builtin_id)
     return nil
 end
 
-local function apply_builtin_def_to_profile(p, def)
+-- Edit a copy so a rejected write leaves Revert Active pointing at the
+-- last successfully saved settings. Settings are replaced as a whole.
+local function profile_copy(id)
+    if not state.by_id[id] then return nil end
+    local copy = {}
+    for k, v in pairs(state.by_id[id]) do copy[k] = v end
+    return copy
+end
+
+local function apply_builtin_def_to_profile(saved, def)
+    local p = profile_copy(saved.id)
     p.name = unique_display_name(def.name, p.id)
     p.notes = sanitize_text(def.notes or "", 110)
     p.settings = M.validate_settings(def.fields, state.vanilla_defaults)
     p.user_modified = false
-    write_profile_disk(p)
+    local ok, err = write_profile_disk(p)
+    if not ok then return false, err end
+    state.by_id[p.id] = p
+    return true
 end
 
-local function seed_builtins_into_state(only_missing)
+local function insert_profile(p)
+    local path = profile_path(p.id)
+    local existed = fs_exists(path)
+    local ok, err = write_profile_disk(p)
+    if not ok then return false, err end
+    state.order[#state.order + 1] = p.id
+    ok, err = write_index_disk()
+    if not ok then
+        state.order[#state.order] = nil
+        if not existed then fs_delete(path) end
+        return false, err
+    end
+    state.by_id[p.id] = p
+    return true
+end
+
+local function seed_builtins_into_state(only_missing, restoring)
     local added = 0
     for i = 1, #state.builtin_defs do
         local def = state.builtin_defs[i]
@@ -585,9 +625,15 @@ local function seed_builtins_into_state(only_missing)
                 user_modified = false,
                 settings = settings,
             }
-            state.by_id[id] = p
-            state.order[#state.order + 1] = id
-            write_profile_disk(p)
+            if restoring then
+                local ok, err = insert_profile(p)
+                if not ok then return added, err end
+            else
+                -- On startup, keep built-ins available even without writable storage.
+                state.by_id[id] = p
+                state.order[#state.order + 1] = id
+                write_profile_disk(p)
+            end
             added = added + 1
         end
     end
@@ -646,8 +692,9 @@ function M.init(vanilla_defaults, builtin_defs, builtin_rev)
                     if p and p.builtin_id and not p.user_modified then
                         local def = find_builtin_def(p.builtin_id)
                         if def then
-                            apply_builtin_def_to_profile(p, def)
-                            refreshed = refreshed + 1
+                            if apply_builtin_def_to_profile(p, def) then
+                                refreshed = refreshed + 1
+                            end
                         end
                     end
                 end
@@ -795,19 +842,16 @@ function M.create_profile(raw_name, live_cfg, raw_notes)
         notes = notes,
         settings = settings,
     }
-    local ok, werr = write_profile_disk(p)
+    local ok, werr = insert_profile(p)
     if not ok then
         return nil, loc("pe.save_err", { err = tostring(werr) }, "save failed: " .. tostring(werr))
     end
-    state.by_id[id] = p
-    state.order[#state.order + 1] = id
     state.active_id = id
-    write_index_disk()
     return p, nil
 end
 
 function M.save_profile(id, live_cfg, notes_opt)
-    local p = state.by_id[id]
+    local p = profile_copy(id)
     if not p then return nil, loc("pe.not_found", nil, "profile not found") end
     p.settings = M.validate_settings(live_cfg, state.vanilla_defaults)
     if notes_opt ~= nil then
@@ -818,12 +862,13 @@ function M.save_profile(id, live_cfg, notes_opt)
     if not ok then
         return nil, loc("pe.save_err", { err = tostring(werr) }, "save failed: " .. tostring(werr))
     end
+    state.by_id[id] = p
     state.active_id = p.id
     return p, nil
 end
 
 function M.rename_profile(id, raw_name, notes_opt)
-    local p = state.by_id[id]
+    local p = profile_copy(id)
     if not p then return nil, loc("pe.not_found", nil, "profile not found") end
     local cleaned = sanitize_text(raw_name, 48)
     if cleaned == "" then
@@ -838,6 +883,7 @@ function M.rename_profile(id, raw_name, notes_opt)
     if not ok then
         return nil, loc("pe.ren_err", { err = tostring(werr) }, "rename failed: " .. tostring(werr))
     end
+    state.by_id[id] = p
     return p, nil
 end
 
@@ -852,21 +898,17 @@ function M.duplicate_profile(id)
         notes = src.notes or "",
         settings = clone_settings(src.settings),
     }
-    local ok, werr = write_profile_disk(p)
+    local ok, werr = insert_profile(p)
     if not ok then
         return nil, loc("pe.dup_err", { err = tostring(werr) }, "duplicate failed: " .. tostring(werr))
     end
-    state.by_id[new_id] = p
-    state.order[#state.order + 1] = new_id
-    write_index_disk()
     return p, nil
 end
 
 function M.delete_profile(id)
     local p = state.by_id[id]
     if not p then return false, loc("pe.not_found", nil, "profile not found") end
-    fs_delete(profile_path(id))
-    state.by_id[id] = nil
+    local old_order, old_startup = state.order, state.startup_id
     local new_order = {}
     for i = 1, #state.order do
         if state.order[i] ~= id then
@@ -877,26 +919,40 @@ function M.delete_profile(id)
     if state.startup_id == id then
         state.startup_id = nil
     end
+    -- Keep the file intact until the new index has been accepted.
+    local ok, err = write_index_disk()
+    if not ok then
+        state.order, state.startup_id = old_order, old_startup
+        return false, err
+    end
+    if fs_available() then
+        local _, delete_err = fs_delete(profile_path(id))
+        if delete_err then
+            state.order, state.startup_id = old_order, old_startup
+            write_index_disk()
+            return false, delete_err
+        end
+    end
+    state.by_id[id] = nil
     if state.active_id == id then
         state.active_id = nil
     end
     state.seeded = true
-    write_index_disk()
     return true, p.name
 end
 
 function M.set_startup(id_or_nil)
-    if id_or_nil == nil then
-        state.startup_id = nil
-        write_index_disk()
-        return true, nil
-    end
-    if not state.by_id[id_or_nil] then
+    if id_or_nil ~= nil and not state.by_id[id_or_nil] then
         return false, loc("pe.not_found", nil, "profile not found")
     end
+    local old = state.startup_id
     state.startup_id = id_or_nil
-    write_index_disk()
-    return true, state.by_id[id_or_nil].name
+    local ok, err = write_index_disk()
+    if not ok then
+        state.startup_id = old
+        return false, err
+    end
+    return true, id_or_nil and state.by_id[id_or_nil].name
 end
 
 function M.export_to_json(id)
@@ -949,13 +1005,10 @@ function M.import_from_json(raw_json, fallback_name)
         notes = notes,
         settings = settings,
     }
-    local ok, werr = write_profile_disk(p)
+    local ok, werr = insert_profile(p)
     if not ok then
         return nil, loc("pe.imp_werr", { err = tostring(werr) }, "import write failed: " .. tostring(werr))
     end
-    state.by_id[id] = p
-    state.order[#state.order + 1] = id
-    write_index_disk()
     return p, nil
 end
 
@@ -998,12 +1051,7 @@ function M.import_from_folder()
 end
 
 function M.restore_defaults()
-    local restored = seed_builtins_into_state(true)
-    if restored > 0 then
-        state.seeded = true
-        write_index_disk()
-    end
-    return restored
+    return seed_builtins_into_state(true, true)
 end
 
 function M.refresh_builtins()
@@ -1013,14 +1061,16 @@ function M.refresh_builtins()
         if p and p.builtin_id then
             local def = find_builtin_def(p.builtin_id)
             if def then
-                apply_builtin_def_to_profile(p, def)
+                local ok, err = apply_builtin_def_to_profile(p, def)
+                if not ok then return updated, err end
                 updated = updated + 1
             end
         end
     end
     if updated > 0 then
         state.seeded = true
-        write_index_disk()
+        local ok, err = write_index_disk()
+        if not ok then return updated, err end
     end
     return updated
 end

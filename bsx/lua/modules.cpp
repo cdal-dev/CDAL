@@ -737,6 +737,7 @@ int world_spawn_actor(lua_State* L) {
     if (!std::isfinite(raw_ck) || raw_ck < 1.0 || raw_ck > 4294967295.0 || raw_ck != std::floor(raw_ck))
         return failure(L, "character_key must be a nonzero integer");
     SpawnActorRequest req{};
+    req.spawn_owner = s.spawn_owner;
     req.character_key = static_cast<uint32_t>(raw_ck);
     if (!lua_isnoneornil(L, 2)) {
         if (lua_type(L, 2) != LUA_TTABLE) return failure(L, "options must be a table or nil");
@@ -845,6 +846,7 @@ int world_spawn_actor(lua_State* L) {
     bool ok = false;
     {
         Watchdog::HostPause pause(s.owner.watchdog);
+        s.spawned_actors = true; // A batch can enqueue a prefix before the queue fills.
         ok = s.owner.requirements.spawn_actor(s.owner.requirements.user, req, reason);
     }
     if (!ok) return failure(L, reason.empty() ? "failed to spawn actor" : reason.c_str());
@@ -860,13 +862,13 @@ int world_despawn_actor(lua_State* L) {
     const double raw = lua_tonumber(L, 1);
     if (!std::isfinite(raw) || raw < 1.0 || raw > 4294967295.0 || raw != std::floor(raw))
         return failure(L, "actor_key must be a nonzero integer");
-    if (!s.owner.requirements.despawn_actor)
+    if (!s.owner.requirements.despawn_owned_actor)
         return failure(L, "actor despawn control unavailable");
     std::string reason;
     bool ok = false;
     {
         Watchdog::HostPause pause(s.owner.watchdog);
-        ok = s.owner.requirements.despawn_actor(s.owner.requirements.user, static_cast<uint32_t>(raw), reason);
+        ok = s.owner.requirements.despawn_owned_actor(s.owner.requirements.user, s.spawn_owner, static_cast<uint32_t>(raw), reason);
     }
     if (!ok) return failure(L, reason.empty() ? "failed to despawn actor" : reason.c_str());
     s.pacified_actor_keys.erase(static_cast<uint32_t>(raw));
@@ -878,14 +880,14 @@ int world_clear_spawned_actors(lua_State* L) {
     if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
         return failure(L, why);
     if (lua_gettop(L) != 0) return failure(L, "clear_spawned_actors takes no arguments");
-    if (!s.owner.requirements.clear_spawned_actors)
+    if (!s.owner.requirements.clear_owned_actors)
         return failure(L, "actor despawn control unavailable");
     uint32_t cleared = 0;
     std::string reason;
     bool ok = false;
     {
         Watchdog::HostPause pause(s.owner.watchdog);
-        ok = s.owner.requirements.clear_spawned_actors(s.owner.requirements.user, cleared, reason);
+        ok = s.owner.requirements.clear_owned_actors(s.owner.requirements.user, s.spawn_owner, cleared, reason);
     }
     if (!ok) return failure(L, reason.empty() ? "failed to clear spawned actors" : reason.c_str());
     lua_pushnumber(L, static_cast<double>(cleared));
@@ -895,9 +897,9 @@ int world_spawned_actors(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "spawned_actors takes no arguments");
     auto& s = script(L);
     std::vector<SpawnedActorInfo> items;
-    if (s.owner.requirements.list_spawned_actors) {
+    if (s.owner.requirements.list_owned_actors) {
         Watchdog::HostPause pause(s.owner.watchdog);
-        (void)s.owner.requirements.list_spawned_actors(s.owner.requirements.user, items);
+        (void)s.owner.requirements.list_owned_actors(s.owner.requirements.user, s.spawn_owner, items);
     }
     auto set_num = [&](const char* k, double v) { lua_pushnumber(L, v); lua_setfield(L, -2, k); };
     lua_createtable(L, static_cast<int>(items.size()), 0);
@@ -923,6 +925,7 @@ int world_spawn_prop(lua_State* L) {
     if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
         return failure(L, why);
     SpawnPropRequest req{};
+    req.spawn_owner = s.spawn_owner;
     const int t1 = lua_type(L, 1);
     if (t1 == LUA_TSTRING) {
         std::size_t len = 0;
@@ -1040,10 +1043,10 @@ int world_spawn_prop(lua_State* L) {
     bool ok = false;
     {
         Watchdog::HostPause pause(s.owner.watchdog);
+        s.spawned_props = true; // A batch can enqueue a prefix before the queue fills.
         ok = s.owner.requirements.spawn_prop(s.owner.requirements.user, req, reason);
     }
     if (!ok) return failure(L, reason.empty() ? "failed to spawn prop" : reason.c_str());
-    s.spawned_props = true;
     lua_pushboolean(L, 1);
     return 1;
 }
@@ -1056,13 +1059,13 @@ int world_despawn_prop(lua_State* L) {
     const double raw = lua_tonumber(L, 1);
     if (!std::isfinite(raw) || raw < 1.0 || raw > 4294967295.0 || raw != std::floor(raw))
         return failure(L, "actor_key must be a nonzero integer");
-    if (!s.owner.requirements.despawn_prop)
+    if (!s.owner.requirements.despawn_owned_prop)
         return failure(L, "prop despawn control unavailable");
     std::string reason;
     bool ok = false;
     {
         Watchdog::HostPause pause(s.owner.watchdog);
-        ok = s.owner.requirements.despawn_prop(s.owner.requirements.user, static_cast<uint32_t>(raw), reason);
+        ok = s.owner.requirements.despawn_owned_prop(s.owner.requirements.user, s.spawn_owner, static_cast<uint32_t>(raw), reason);
     }
     if (!ok) return failure(L, reason.empty() ? "failed to despawn prop" : reason.c_str());
     lua_pushboolean(L, 1);
@@ -1073,14 +1076,14 @@ int world_clear_spawned_props(lua_State* L) {
     if (const auto why = server_command_gate(s, "server commands are disabled; enable [Lua] ServerCommands=1 in BSX.Lua.dll.ini"))
         return failure(L, why);
     if (lua_gettop(L) != 0) return failure(L, "clear_spawned_props takes no arguments");
-    if (!s.owner.requirements.clear_spawned_props)
+    if (!s.owner.requirements.clear_owned_props)
         return failure(L, "prop despawn control unavailable");
     uint32_t cleared = 0;
     std::string reason;
     bool ok = false;
     {
         Watchdog::HostPause pause(s.owner.watchdog);
-        ok = s.owner.requirements.clear_spawned_props(s.owner.requirements.user, cleared, reason);
+        ok = s.owner.requirements.clear_owned_props(s.owner.requirements.user, s.spawn_owner, cleared, reason);
     }
     if (!ok) return failure(L, reason.empty() ? "failed to clear spawned props" : reason.c_str());
     lua_pushnumber(L, static_cast<double>(cleared));
@@ -1090,9 +1093,9 @@ int world_spawned_props(lua_State* L) {
     if (lua_gettop(L) != 0) return failure(L, "spawned_props takes no arguments");
     auto& s = script(L);
     std::vector<SpawnedPropInfo> items;
-    if (s.owner.requirements.list_spawned_props) {
+    if (s.owner.requirements.list_owned_props) {
         Watchdog::HostPause pause(s.owner.watchdog);
-        (void)s.owner.requirements.list_spawned_props(s.owner.requirements.user, items);
+        (void)s.owner.requirements.list_owned_props(s.owner.requirements.user, s.spawn_owner, items);
     }
     auto set_num = [&](const char* k, double v) { lua_pushnumber(L, v); lua_setfield(L, -2, k); };
     lua_createtable(L, static_cast<int>(items.size()), 0);

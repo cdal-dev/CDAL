@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CDAL-BSX-Source-Available-1.0
 #include "cdal_adapter.hpp"
 #include "adapter_decode.hpp"
+#include "server_commands.hpp"
 #include "request_observer.hpp"
 #include "policy_detours.hpp"
 #include "rules.hpp"
@@ -2340,25 +2341,9 @@ void push_groggy_changed(uint32_t actor_key, bool groggy, bool add_mode, uint16_
 }
 
 namespace server_queue {
-constexpr uint32_t max_queued_commands = 128;
-
-enum class CmdKind : uint8_t {
-    StatAdd = 0,
-    InventoryAdd = 1,
-    InventoryRemove = 2,
-    Teleport = 3,
-    ApplyBuff = 4,
-    RemoveBuff = 5,
-    ClearBuffs = 6,
-    AddGroggy = 7,
-    SyncFallDamage = 8,
-    SyncStatBonuses = 9,
-    SpawnActor = 10,
-    DespawnActor = 11,
-    ServerTeleport = 12,
-    SpawnProp = 13,
-    DespawnProp = 14,
-};
+using server_commands::CmdKind;
+using server_commands::Command;
+using server_commands::max_queued_commands;
 
 enum class TickKind : uint8_t {
     SetTime = 0,
@@ -2374,35 +2359,6 @@ enum class TickKind : uint8_t {
     ClientApplyImpulse = 10,
     ApplyResolutionScale = 11,
     ApplyPartVisibility = 12,
-};
-
-struct Command {
-    CmdKind kind = CmdKind::StatAdd;
-    uint32_t target_key = 0;
-    uint32_t stat_id = 0;
-    int64_t delta = 0;
-    uint16_t row = 0;
-    uint16_t bucket = 0;
-    int16_t slot = 0;
-    float x = 0.0f;
-    float y = 0.0f;
-    float z = 0.0f;
-    bool has_yaw = false;
-    float yaw_deg = 0.0f;
-    uint32_t buff_duration_ms = 0;
-    uint16_t skill_row = 0xFFFFu;
-    uint32_t skill_level = 1;
-    uint32_t buff_index = 0;
-    uint32_t buff_uid = 0;
-    int32_t groggy_amount = 0;
-    uint16_t groggy_selector = 0xFFFFu;
-    uint32_t character_key = 0;
-    uint8_t ally_group = 1;
-    uint8_t spawn_count = 1;
-    bool pacify = false;
-    uint32_t gimmick_key = 0;
-    float prop_scale = 1.0f;
-    char prefab_path[260]{};
 };
 
 struct TickCommand {
@@ -2688,9 +2644,7 @@ struct State {
 
     SRWLOCK lock = SRWLOCK_INIT;
     std::atomic<uint32_t> queued_count{0};
-    Command queue[max_queued_commands]{};
-    uint32_t head = 0;
-    uint32_t count = 0;
+    server_commands::Queue commands;
 
     std::atomic<uint32_t> tick_queued_count{0};
     TickCommand tick_queue[max_queued_commands]{};
@@ -2855,12 +2809,10 @@ struct State {
     std::uintptr_t vt_field_guard_base = 0;
     std::uintptr_t vt_field_attacher_actor = 0;
     std::atomic<bool> pacify_all_enemies{false};
-    std::atomic<uint32_t> pacified_actor_count{0};
-    SRWLOCK pacify_lock = SRWLOCK_INIT;
-    std::vector<uint32_t> pacified_actor_keys;
     PropagateTargetRecordsHook* propagate_target_hook = nullptr;
     UpdateTargetKeyHook* update_target_key_hook = nullptr;
     struct SpawnedActorRecord {
+        uint64_t spawn_owner = 0;
         uint32_t actor_key = 0;
         uint32_t summon_id = 0;
         uint32_t character_key = 0;
@@ -2875,7 +2827,6 @@ struct State {
         bool reposition_pending = false;
     };
     SRWLOCK spawned_lock = SRWLOCK_INIT;
-    std::vector<SpawnedActorRecord> spawned_actors;
     std::atomic<uint32_t> pending_reposition_count{0};
     // Destructible prop / instant gimmick spawner state
     bool prop_spawn_ready = false;
@@ -2893,6 +2844,7 @@ struct State {
     std::uintptr_t addr_breakable_lookup = 0;
     std::uintptr_t addr_breakable_empty_row = 0;
     struct SpawnedPropRecord {
+        uint64_t spawn_owner = 0;
         uint32_t actor_key = 0;
         uint32_t summon_id = 0;
         uint32_t gimmick_key = 0;
@@ -2905,7 +2857,7 @@ struct State {
         uint64_t spawn_ms = 0;
     };
     static constexpr std::size_t max_tracked_props = 128u;
-    std::vector<SpawnedPropRecord> spawned_props;
+    server_commands::Spawns<SpawnedActorRecord, SpawnedPropRecord> spawns;
     SRWLOCK destructible_catalog_lock = SRWLOCK_INIT;
     bool destructible_catalog_loaded = false;
     uint32_t destructible_catalog_cursor = 0;
@@ -3968,42 +3920,14 @@ std::uintptr_t resolve_summon_container_server() noexcept {
     }
 }
 
-void add_pacified_key_locked_internal(uint32_t actor_key) noexcept {
-    if (!actor_key) return;
-    AcquireSRWLockExclusive(&state.pacify_lock);
-    if (std::find(state.pacified_actor_keys.begin(), state.pacified_actor_keys.end(), actor_key) ==
-        state.pacified_actor_keys.end()) {
-        state.pacified_actor_keys.push_back(actor_key);
-        state.pacified_actor_count.store(static_cast<uint32_t>(state.pacified_actor_keys.size()),
-                                         std::memory_order_release);
-    }
-    ReleaseSRWLockExclusive(&state.pacify_lock);
-}
-
-void remove_pacified_key_internal(uint32_t actor_key) noexcept {
-    if (!actor_key) return;
-    AcquireSRWLockExclusive(&state.pacify_lock);
-    auto it = std::find(state.pacified_actor_keys.begin(), state.pacified_actor_keys.end(), actor_key);
-    if (it != state.pacified_actor_keys.end()) {
-        *it = state.pacified_actor_keys.back();
-        state.pacified_actor_keys.pop_back();
-        state.pacified_actor_count.store(static_cast<uint32_t>(state.pacified_actor_keys.size()),
-                                         std::memory_order_release);
-    }
-    ReleaseSRWLockExclusive(&state.pacify_lock);
-}
-
 bool is_actor_key_pacified(uint32_t actor_key) noexcept {
     if (!actor_key) return false;
     const uint32_t pkey = state.player_actor_key.load(std::memory_order_acquire);
     if (pkey != 0 && actor_key == pkey) return false;
     if (state.pacify_all_enemies.load(std::memory_order_acquire)) return true;
-    if (state.pacified_actor_count.load(std::memory_order_acquire) == 0) return false;
-    AcquireSRWLockShared(&state.pacify_lock);
-    const bool found = std::find(state.pacified_actor_keys.begin(), state.pacified_actor_keys.end(), actor_key) !=
-        state.pacified_actor_keys.end();
-    ReleaseSRWLockShared(&state.pacify_lock);
-    return found;
+    if (!state.spawns.active()) return false;
+    SrwSharedGuard guard(state.spawned_lock);
+    return state.spawns.pacified(actor_key);
 }
 
 bool is_actor_ptr_pacified(std::uintptr_t actor_ptr) noexcept {
@@ -4018,7 +3942,13 @@ bool is_actor_ptr_pacified(std::uintptr_t actor_ptr) noexcept {
     return is_actor_key_pacified(ak);
 }
 
-bool seh_spawn_actor_server(uint32_t summoner_key, uint32_t character_key, uint8_t ally_group,
+template<class Record>
+void remember_spawn(std::vector<Record>& records, const Record& rec) {
+    SrwExclusiveGuard guard(state.spawned_lock);
+    state.spawns.remember(records, rec);
+}
+
+bool seh_spawn_actor_server(uint64_t owner, uint32_t summoner_key, uint32_t character_key, uint8_t ally_group,
                             bool pacify, float x, float y, float z, bool has_yaw, float yaw_deg) noexcept {
     if (!state.spawn_ready || summoner_key == 0 || character_key == 0) return false;
     struct SummonList { void* entries; uint32_t count; uint32_t spare; };
@@ -4138,12 +4068,8 @@ bool seh_spawn_actor_server(uint32_t summoner_key, uint32_t character_key, uint8
                             if (sid == 0) sid = ak;
                             if (ak == 0) continue;
 
-                            if (pacify) {
-                                add_pacified_key_locked_internal(ak);
-                            }
-                            (void)seh_move_server_actor_3850(spawned_actor, x, y, z, has_yaw, yaw_deg);
-
                             State::SpawnedActorRecord rec{};
+                            rec.spawn_owner = owner;
                             rec.actor_key = ak;
                             rec.summon_id = sid;
                             rec.character_key = character_key;
@@ -4156,13 +4082,9 @@ bool seh_spawn_actor_server(uint32_t summoner_key, uint32_t character_key, uint8
                             rec.yaw_deg = yaw_deg;
                             rec.spawn_ms = now_ms;
                             rec.reposition_pending = true;
-                            AcquireSRWLockExclusive(&state.spawned_lock);
-                            state.spawned_actors.push_back(rec);
-                            if (state.spawned_actors.size() > 512u) {
-                                state.spawned_actors.erase(state.spawned_actors.begin());
-                            }
-                            ReleaseSRWLockExclusive(&state.spawned_lock);
+                            remember_spawn(state.spawns.actors, rec);
                             state.pending_reposition_count.fetch_add(1u, std::memory_order_release);
+                            (void)seh_move_server_actor_3850(spawned_actor, x, y, z, has_yaw, yaw_deg);
                             ok = true;
                         }
                         reinterpret_cast<free_fn>(state.addr_spawn_results_free)(&results);
@@ -4208,20 +4130,9 @@ bool seh_spawn_actor_server(uint32_t summoner_key, uint32_t character_key, uint8
     }
 }
 
-bool seh_despawn_one_server(uint32_t key_or_sid) noexcept {
-    if (!state.spawn_ready || key_or_sid == 0) return false;
-    uint32_t target_sid = key_or_sid;
-    uint32_t matched_ak = key_or_sid;
-    AcquireSRWLockShared(&state.spawned_lock);
-    for (const auto& r : state.spawned_actors) {
-        if (r.actor_key == key_or_sid || r.summon_id == key_or_sid) {
-            target_sid = r.summon_id ? r.summon_id : r.actor_key;
-            matched_ak = r.actor_key ? r.actor_key : target_sid;
-            break;
-        }
-    }
-    ReleaseSRWLockShared(&state.spawned_lock);
-
+bool seh_logout_spawn(const SpawnTarget& target) noexcept {
+    const uint32_t target_sid = target.summon_id;
+    if (!target.owner || !target.actor_key || !target_sid) return false;
     const std::uintptr_t container = resolve_summon_container_server();
     if (!container) return false;
 
@@ -4248,9 +4159,9 @@ bool seh_despawn_one_server(uint32_t key_or_sid) noexcept {
         uint32_t sid_read = 0, ak_read = 0;
         if (held && is_canonical_ptr(actor) &&
             seh_copy(&sid_read, reinterpret_cast<const void*>(actor + 0x60), sizeof sid_read) &&
-            sid_read == target_sid) {
-            (void)seh_copy(&ak_read, reinterpret_cast<const void*>(actor + state.off_actor_key), sizeof ak_read);
-            if (ak_read) matched_ak = ak_read;
+            sid_read == target_sid &&
+            seh_copy(&ak_read, reinterpret_cast<const void*>(actor + state.off_actor_key), sizeof ak_read) &&
+            ak_read == target.actor_key) {
             uint32_t err_code = 0;
             (void)seh_copy(&err_code, reinterpret_cast<const void*>(state.addr_summon_logout_err), sizeof err_code);
             int32_t out_err = -1;
@@ -4279,17 +4190,6 @@ bool seh_despawn_one_server(uint32_t key_or_sid) noexcept {
         }
     }
 
-    if (logged_out) {
-        remove_pacified_key_internal(matched_ak);
-        AcquireSRWLockExclusive(&state.spawned_lock);
-        state.spawned_actors.erase(
-            std::remove_if(state.spawned_actors.begin(), state.spawned_actors.end(),
-                           [&](const State::SpawnedActorRecord& r) {
-                               return r.actor_key == matched_ak || r.summon_id == target_sid || r.actor_key == key_or_sid;
-                           }),
-            state.spawned_actors.end());
-        ReleaseSRWLockExclusive(&state.spawned_lock);
-    }
     return logged_out;
 }
 
@@ -4742,96 +4642,40 @@ bool seh_spawn_prop_core(uint32_t summoner_key, const char* prefab_path,
     }
 }
 
-bool seh_despawn_prop_one_server(uint32_t key_or_sid) noexcept {
-    if (!state.prop_spawn_ready || key_or_sid == 0u) return false;
-    uint32_t target_sid = key_or_sid;
-    uint32_t matched_ak = key_or_sid;
-    AcquireSRWLockShared(&state.spawned_lock);
-    for (const auto& r : state.spawned_props) {
-        if (r.actor_key == key_or_sid || r.summon_id == key_or_sid) {
-            target_sid = r.summon_id ? r.summon_id : r.actor_key;
-            matched_ak = r.actor_key ? r.actor_key : target_sid;
-            break;
-        }
+// Only the server thread creates and removes summons. Resolve clears at
+// execution time to include earlier queued spawns, and recheck single-item
+// ownership in case the requested IDs changed hands while waiting.
+template<class Records>
+void despawn_owned_server(Records& records, const SpawnTarget& selection) {
+    std::vector<SpawnTarget> targets;
+    {
+        SrwExclusiveGuard guard(state.spawned_lock);
+        targets = state.spawns.retire(records, selection);
     }
-    ReleaseSRWLockShared(&state.spawned_lock);
-
-    const std::uintptr_t container = resolve_summon_container_server();
-    bool logged_out = false;
-    if (container) {
-        using summon_lookup_fn = void* (*)(std::uintptr_t, void*, uint32_t);
-        using logout_fn = void (*)(std::uintptr_t, int32_t*, uint8_t, uint32_t);
-        using release_fn = void (*)(void*);
-
-        alignas(16) unsigned char guard[0x40]{};
-        bool held = false;
-        bool logout_guard_active = false;
-        bool prev_allow_logout = false;
-        __try {
-            std::uintptr_t vt = 0, lookup_addr = 0;
-            if (seh_copy(&vt, reinterpret_cast<const void*>(container), sizeof vt) && is_canonical_ptr(vt) &&
-                seh_copy(&lookup_addr, reinterpret_cast<const void*>(vt + 0x20), sizeof lookup_addr) &&
-                is_canonical_ptr(lookup_addr)) {
-                void* ret = reinterpret_cast<summon_lookup_fn>(lookup_addr)(container, guard, target_sid);
-                held = (ret == guard) && (guard[0x10] != 0);
-                std::uintptr_t actor = 0;
-                if (held) std::memcpy(&actor, guard + 8, sizeof actor);
-                uint32_t sid_read = 0, ak_read = 0;
-                if (held && is_canonical_ptr(actor) &&
-                    seh_copy(&sid_read, reinterpret_cast<const void*>(actor + 0x60), sizeof sid_read) &&
-                    sid_read == target_sid) {
-                    (void)seh_copy(&ak_read, reinterpret_cast<const void*>(actor + state.off_actor_key), sizeof ak_read);
-                    if (ak_read) matched_ak = ak_read;
-                    uint32_t err_code = 0;
-                    (void)seh_copy(&err_code, reinterpret_cast<const void*>(state.addr_summon_logout_err), sizeof err_code);
-                    int32_t out_err = -1;
-                    prev_allow_logout = blood_physics_runtime::set_allow_explicit_logout(true);
-                    logout_guard_active = true;
-                    reinterpret_cast<logout_fn>(state.addr_actor_logout)(actor, &out_err, 0x29u, err_code);
-                    (void)blood_physics_runtime::set_allow_explicit_logout(prev_allow_logout);
-                    logout_guard_active = false;
-                    logged_out = true;
-                }
-                if (held) {
-                    held = false;
-                    std::memcpy(guard, &state.vt_scope_attacher_base, sizeof(std::uintptr_t));
-                    reinterpret_cast<release_fn>(state.addr_scope_release)(guard);
-                }
-            }
-        } __except (EXCEPTION_EXECUTE_HANDLER) {
-            if (logout_guard_active) {
-                (void)blood_physics_runtime::set_allow_explicit_logout(prev_allow_logout);
-                logout_guard_active = false;
-            }
-            if (held) {
-                __try {
-                    std::memcpy(guard, &state.vt_scope_attacher_base, sizeof(std::uintptr_t));
-                    reinterpret_cast<release_fn>(state.addr_scope_release)(guard);
-                } __except (EXCEPTION_EXECUTE_HANDLER) {}
-            }
-        }
-    }
-
-    // Always remove from tracking even if the prop was already broken or destroyed by gameplay.
-    AcquireSRWLockExclusive(&state.spawned_lock);
-    state.spawned_props.erase(
-        std::remove_if(state.spawned_props.begin(), state.spawned_props.end(),
-                       [&](const State::SpawnedPropRecord& r) {
-                           return r.actor_key == matched_ak || r.summon_id == target_sid || r.actor_key == key_or_sid;
-                       }),
-        state.spawned_props.end());
-    ReleaseSRWLockExclusive(&state.spawned_lock);
-    return logged_out;
+    // Never hold the tracking lock across game calls.
+    for (const auto& target : targets) (void)seh_logout_spawn(target);
 }
 
-bool spawn_prop_server(uint32_t summoner_key, uint32_t gimmick_key, const char* prefab_path,
+bool spawn_prop_server(uint64_t owner, uint32_t summoner_key, uint32_t gimmick_key, const char* prefab_path,
                        float x, float y, float z, bool has_yaw, float yaw_deg, float scale) noexcept {
+    SpawnTarget oldest{};
+    {
+        SrwSharedGuard guard(state.spawned_lock);
+        if (state.spawns.props.size() >= State::max_tracked_props) {
+            for (const auto& r : state.spawns.props) {
+                if (r.spawn_owner != owner) continue;
+                oldest = {owner, r.actor_key, r.summon_id};
+                break;
+            }
+            if (!oldest.owner) return false;
+        }
+    }
     uint32_t ak = 0, sid = 0;
     if (!seh_spawn_prop_core(summoner_key, prefab_path, x, y, z, has_yaw, yaw_deg, scale, ak, sid)) {
         return false;
     }
-    uint32_t evict_sid = 0;
     State::SpawnedPropRecord rec{};
+    rec.spawn_owner = owner;
     rec.actor_key = ak;
     rec.summon_id = sid;
     rec.gimmick_key = gimmick_key;
@@ -4843,16 +4687,9 @@ bool spawn_prop_server(uint32_t summoner_key, uint32_t gimmick_key, const char* 
     rec.yaw_deg = has_yaw ? yaw_deg : 0.0f;
     rec.scale = std::clamp(scale, 0.25f, 3.0f);
     rec.spawn_ms = GetTickCount64();
-    AcquireSRWLockExclusive(&state.spawned_lock);
-    if (state.spawned_props.size() >= State::max_tracked_props) {
-        evict_sid = state.spawned_props.front().summon_id ? state.spawned_props.front().summon_id
-                                                          : state.spawned_props.front().actor_key;
-        state.spawned_props.erase(state.spawned_props.begin());
-    }
-    state.spawned_props.push_back(rec);
-    ReleaseSRWLockExclusive(&state.spawned_lock);
-    if (evict_sid != 0u) {
-        (void)seh_despawn_prop_one_server(evict_sid);
+    remember_spawn(state.spawns.props, rec);
+    if (oldest.owner && oldest.summon_id != sid) {
+        despawn_owned_server(state.spawns.props, oldest);
     }
     return true;
 }
@@ -4901,7 +4738,7 @@ void process_spawn_repositions_server() noexcept {
     std::vector<State::SpawnedActorRecord> due;
     uint32_t remaining_pending = 0;
     AcquireSRWLockExclusive(&state.spawned_lock);
-    for (auto& r : state.spawned_actors) {
+    for (auto& r : state.spawns.actors) {
         if (!r.reposition_pending) continue;
         if (now_ms >= r.spawn_ms + 1500ULL) {
             r.reposition_pending = false;
@@ -6945,13 +6782,8 @@ void __cdecl execute_queued_detour(void* reserved, void* event, uint8_t reserved
         Command cmd{};
         bool has = false;
         if (!TryAcquireSRWLockExclusive(&state.lock)) break;
-        if (state.count > 0) {
-            cmd = state.queue[state.head];
-            state.head = (state.head + 1) % max_queued_commands;
-            --state.count;
-            state.queued_count.store(state.count, std::memory_order_release);
-            has = true;
-        }
+        has = state.commands.pop(cmd);
+        state.queued_count.store(state.commands.size(), std::memory_order_release);
         ReleaseSRWLockExclusive(&state.lock);
         if (!has) break;
         switch (cmd.kind) {
@@ -6988,47 +6820,29 @@ void __cdecl execute_queued_detour(void* reserved, void* event, uint8_t reserved
         case CmdKind::SyncStatBonuses:
             sync_stat_bonuses_server();
             break;
-        case CmdKind::SpawnActor:
-            (void)seh_spawn_actor_server(cmd.target_key, cmd.character_key, cmd.ally_group,
+        case CmdKind::SpawnActor: {
+            if (!cmd.spawn.owner) break;
+            {
+                SrwSharedGuard guard(state.spawned_lock);
+                if (state.spawns.actors.size() >= 512u) break;
+            }
+            (void)seh_spawn_actor_server(cmd.spawn.owner, cmd.target_key, cmd.character_key, cmd.ally_group,
                                          cmd.pacify, cmd.x, cmd.y, cmd.z, cmd.has_yaw, cmd.yaw_deg);
             break;
+        }
         case CmdKind::DespawnActor:
-            if (cmd.target_key != 0) {
-                (void)seh_despawn_one_server(cmd.target_key);
-            } else {
-                std::vector<uint32_t> sids;
-                AcquireSRWLockShared(&state.spawned_lock);
-                for (const auto& r : state.spawned_actors) {
-                    sids.push_back(r.summon_id ? r.summon_id : r.actor_key);
-                }
-                ReleaseSRWLockShared(&state.spawned_lock);
-                for (const uint32_t sid : sids) {
-                    (void)seh_despawn_one_server(sid);
-                }
-            }
+            if (state.spawn_ready) despawn_owned_server(state.spawns.actors, cmd.spawn);
             break;
         case CmdKind::ServerTeleport:
             (void)seh_apply_server_teleport_3850(cmd.target_key, cmd.x, cmd.y, cmd.z, cmd.has_yaw, cmd.yaw_deg);
             break;
         case CmdKind::SpawnProp:
-            (void)spawn_prop_server(cmd.target_key, cmd.gimmick_key, cmd.prefab_path,
+            if (!cmd.spawn.owner) break;
+            (void)spawn_prop_server(cmd.spawn.owner, cmd.target_key, cmd.gimmick_key, cmd.prefab_path,
                                     cmd.x, cmd.y, cmd.z, cmd.has_yaw, cmd.yaw_deg, cmd.prop_scale);
             break;
         case CmdKind::DespawnProp:
-            if (cmd.target_key != 0) {
-                (void)seh_despawn_prop_one_server(cmd.target_key);
-            } else {
-                std::vector<uint32_t> sids;
-                AcquireSRWLockShared(&state.spawned_lock);
-                sids.reserve(state.spawned_props.size());
-                for (const auto& r : state.spawned_props) {
-                    sids.push_back(r.summon_id ? r.summon_id : r.actor_key);
-                }
-                ReleaseSRWLockShared(&state.spawned_lock);
-                for (const uint32_t sid : sids) {
-                    (void)seh_despawn_prop_one_server(sid);
-                }
-            }
+            if (state.prop_spawn_ready) despawn_owned_server(state.spawns.props, cmd.spawn);
             break;
         }
     }
@@ -7057,7 +6871,7 @@ uint8_t __cdecl above_road_detour(void* a1, void* a2) {
 uint8_t __cdecl stealth_eval_detour(uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4,
                                     uint64_t a5, uint64_t a6, uint64_t a7, uint64_t a8) {
     if ((state.pacify_all_enemies.load(std::memory_order_acquire) ||
-         state.pacified_actor_count.load(std::memory_order_acquire) != 0) && a1 != 0) {
+         state.spawns.active()) && a1 != 0) {
         std::uintptr_t observer_actor = 0;
         if (seh_copy(&observer_actor, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(a1) + 8u),
                      sizeof observer_actor) &&
@@ -7089,7 +6903,7 @@ uint8_t __cdecl stealth_eval_detour(uint64_t a1, uint64_t a2, uint64_t a3, uint6
 void __cdecl propagate_target_records_detour(void* target_comp, uint64_t a2, uint64_t a3,
                                              uint64_t a4, uint64_t a5, uint64_t a6) {
     if ((state.pacify_all_enemies.load(std::memory_order_acquire) ||
-         state.pacified_actor_count.load(std::memory_order_acquire) != 0) && target_comp) {
+         state.spawns.active()) && target_comp) {
         std::uintptr_t owner_actor = 0;
         if (seh_copy(&owner_actor, reinterpret_cast<const unsigned char*>(target_comp) + 8u,
                      sizeof owner_actor) &&
@@ -7105,7 +6919,7 @@ void __cdecl propagate_target_records_detour(void* target_comp, uint64_t a2, uin
 int32_t* __cdecl update_target_key_detour(void* target_comp, int32_t* result, uint32_t target_key,
                                           uint64_t a4, uint64_t a5) {
     if ((state.pacify_all_enemies.load(std::memory_order_acquire) ||
-         state.pacified_actor_count.load(std::memory_order_acquire) != 0) &&
+         state.spawns.active()) &&
         target_comp && result && target_key != 0) {
         std::uintptr_t owner_actor = 0;
         if (seh_copy(&owner_actor, reinterpret_cast<const unsigned char*>(target_comp) + 8u,
@@ -9929,18 +9743,19 @@ bool install_server_queue(void*, std::string& error) {
     return true;
 }
 
+// Called under state.lock, in the same lock order as reset_server_queue.
+bool has_spawns(uint64_t owner, bool actors) {
+    SrwSharedGuard guard(state.spawned_lock);
+    return state.spawns.has_owner(owner, actors);
+}
+
 bool enqueue_server(const Command& cmd, std::string& error) {
     bool full = false;
-    AcquireSRWLockExclusive(&state.lock);
-    if (state.count >= max_queued_commands) {
-        full = true;
-    } else {
-        const uint32_t tail = (state.head + state.count) % max_queued_commands;
-        state.queue[tail] = cmd;
-        ++state.count;
-        state.queued_count.store(state.count, std::memory_order_release);
+    {
+        SrwExclusiveGuard guard(state.lock);
+        full = !state.commands.push(cmd, has_spawns);
+        state.queued_count.store(state.commands.size(), std::memory_order_release);
     }
-    ReleaseSRWLockExclusive(&state.lock);
     if (full) {
         error = "server command queue full";
         return false;
@@ -10183,6 +9998,7 @@ bool ensure_pacify_hooks(std::string& error) {
 }
 
 bool spawn_actor(void*, const SpawnActorRequest& req, std::string& error) {
+    if (!req.spawn_owner) { error = "missing script owner"; return false; }
     if (!state.initialized) { error = "server command queue not installed"; return false; }
     if (!state.spawn_ready) { error = "actor summon CDAL IDs unavailable on this build"; return false; }
     if (req.character_key == 0) { error = "character_key must be a nonzero integer"; return false; }
@@ -10226,6 +10042,7 @@ bool spawn_actor(void*, const SpawnActorRequest& req, std::string& error) {
         const float side = (static_cast<float>(i) - 0.5f * static_cast<float>(count - 1u)) * spacing;
         Command cmd{};
         cmd.kind = CmdKind::SpawnActor;
+        cmd.spawn.owner = req.spawn_owner;
         cmd.target_key = player_key;
         cmd.character_key = req.character_key;
         cmd.ally_group = req.ally_group;
@@ -10240,41 +10057,49 @@ bool spawn_actor(void*, const SpawnActorRequest& req, std::string& error) {
     return true;
 }
 
-bool despawn_actor(void*, uint32_t actor_key, std::string& error) {
+bool despawn_actor(void*, uint64_t owner, uint32_t actor_key, std::string& error) {
     if (!state.initialized) { error = "server command queue not installed"; return false; }
     if (!state.spawn_ready) { error = "actor summon CDAL IDs unavailable on this build"; return false; }
     if (actor_key == 0) { error = "actor_key must be a nonzero integer"; return false; }
     Command cmd{};
     cmd.kind = CmdKind::DespawnActor;
-    cmd.target_key = actor_key;
+    {
+        SrwSharedGuard guard(state.spawned_lock);
+        cmd.spawn = find_owned_spawn(state.spawns.actors, owner, actor_key);
+    }
+    if (!cmd.spawn.owner) { error = "spawned actor not found for this script"; return false; }
     return enqueue_server(cmd, error);
 }
 
-bool clear_spawned_actors(void*, uint32_t& out_count, std::string& error) {
+bool clear_spawned_actors(void*, uint64_t owner, uint32_t& out_count, std::string& error) {
     out_count = 0;
     if (!state.initialized) { error = "server command queue not installed"; return false; }
     if (!state.spawn_ready) { error = "actor summon CDAL IDs unavailable on this build"; return false; }
-    AcquireSRWLockShared(&state.spawned_lock);
-    out_count = static_cast<uint32_t>(state.spawned_actors.size());
-    ReleaseSRWLockShared(&state.spawned_lock);
-    if (out_count == 0) return true;
+    if (!owner) { error = "missing script owner"; return false; }
     Command cmd{};
     cmd.kind = CmdKind::DespawnActor;
-    cmd.target_key = 0;
+    cmd.spawn.owner = owner;
+    {
+        SrwSharedGuard guard(state.spawned_lock);
+        for (const auto& r : state.spawns.actors) if (cmd.spawn.matches(r)) ++out_count;
+    }
+    // Even an empty snapshot can have spawns in flight.
     return enqueue_server(cmd, error);
 }
 
-bool list_spawned_actors(void*, std::vector<SpawnedActorInfo>& out) {
+bool list_spawned_actors(void*, uint64_t owner, std::vector<SpawnedActorInfo>& out) {
     out.clear();
     AcquireSRWLockShared(&state.spawned_lock);
-    out.reserve(state.spawned_actors.size());
-    for (const auto& r : state.spawned_actors) {
+    out.reserve(state.spawns.actors.size());
+    for (const auto& r : state.spawns.actors) {
+        if (!owner || r.spawn_owner != owner) continue;
         SpawnedActorInfo info{};
+        info.spawn_owner = owner;
         info.actor_key = r.actor_key;
         info.summon_id = r.summon_id;
         info.character_key = r.character_key;
         info.ally_group = r.ally_group;
-        info.pacified = r.pacified;
+        info.pacified = state.spawns.pacified(r.actor_key);
         info.x = r.x;
         info.y = r.y;
         info.z = r.z;
@@ -10300,6 +10125,7 @@ bool prop_icontains(std::string_view hay, std::string_view needle) noexcept {
 }
 
 bool spawn_prop(void*, const SpawnPropRequest& req, std::string& error) {
+    if (!req.spawn_owner) { error = "missing script owner"; return false; }
     if (!state.initialized) { error = "server command queue not installed"; return false; }
     if (!state.prop_spawn_ready) { error = "prop spawner CDAL IDs unavailable on this build"; return false; }
 
@@ -10361,6 +10187,7 @@ bool spawn_prop(void*, const SpawnPropRequest& req, std::string& error) {
         const float side = (static_cast<float>(i) - 0.5f * static_cast<float>(count - 1u)) * spacing;
         Command cmd{};
         cmd.kind = CmdKind::SpawnProp;
+        cmd.spawn.owner = req.spawn_owner;
         cmd.target_key = player_key;
         cmd.gimmick_key = gkey;
         cmd.prop_scale = clamped_scale;
@@ -10376,36 +10203,44 @@ bool spawn_prop(void*, const SpawnPropRequest& req, std::string& error) {
     return true;
 }
 
-bool despawn_prop(void*, uint32_t actor_key, std::string& error) {
+bool despawn_prop(void*, uint64_t owner, uint32_t actor_key, std::string& error) {
     if (!state.initialized) { error = "server command queue not installed"; return false; }
     if (!state.prop_spawn_ready) { error = "prop spawner CDAL IDs unavailable on this build"; return false; }
     if (actor_key == 0u) { error = "actor_key must be a nonzero integer"; return false; }
     Command cmd{};
     cmd.kind = CmdKind::DespawnProp;
-    cmd.target_key = actor_key;
+    {
+        SrwSharedGuard guard(state.spawned_lock);
+        cmd.spawn = find_owned_spawn(state.spawns.props, owner, actor_key);
+    }
+    if (!cmd.spawn.owner) { error = "spawned prop not found for this script"; return false; }
     return enqueue_server(cmd, error);
 }
 
-bool clear_spawned_props(void*, uint32_t& out_count, std::string& error) {
+bool clear_spawned_props(void*, uint64_t owner, uint32_t& out_count, std::string& error) {
     out_count = 0;
     if (!state.initialized) { error = "server command queue not installed"; return false; }
     if (!state.prop_spawn_ready) { error = "prop spawner CDAL IDs unavailable on this build"; return false; }
-    AcquireSRWLockShared(&state.spawned_lock);
-    out_count = static_cast<uint32_t>(state.spawned_props.size());
-    ReleaseSRWLockShared(&state.spawned_lock);
-    if (out_count == 0u) return true;
+    if (!owner) { error = "missing script owner"; return false; }
     Command cmd{};
     cmd.kind = CmdKind::DespawnProp;
-    cmd.target_key = 0;
+    cmd.spawn.owner = owner;
+    {
+        SrwSharedGuard guard(state.spawned_lock);
+        for (const auto& r : state.spawns.props) if (cmd.spawn.matches(r)) ++out_count;
+    }
+    // Even an empty snapshot can have spawns in flight.
     return enqueue_server(cmd, error);
 }
 
-bool list_spawned_props(void*, std::vector<SpawnedPropInfo>& out) {
+bool list_spawned_props(void*, uint64_t owner, std::vector<SpawnedPropInfo>& out) {
     out.clear();
     AcquireSRWLockShared(&state.spawned_lock);
-    out.reserve(state.spawned_props.size());
-    for (const auto& r : state.spawned_props) {
+    out.reserve(state.spawns.props.size());
+    for (const auto& r : state.spawns.props) {
+        if (!owner || r.spawn_owner != owner) continue;
         SpawnedPropInfo info{};
+        info.spawn_owner = owner;
         info.actor_key = r.actor_key;
         info.summon_id = r.summon_id;
         info.gimmick_key = r.gimmick_key;
@@ -10486,13 +10321,8 @@ bool list_destructible_props(void*, std::string_view filter, uint32_t limit,
 bool set_actor_pacified(void*, uint32_t actor_key, bool enabled, std::string& error) {
     if (actor_key == 0) { error = "actor_key must be a nonzero integer"; return false; }
     if (enabled && !ensure_pacify_hooks(error)) return false;
-    if (enabled) add_pacified_key_locked_internal(actor_key);
-    else remove_pacified_key_internal(actor_key);
-    AcquireSRWLockExclusive(&state.spawned_lock);
-    for (auto& r : state.spawned_actors) {
-        if (r.actor_key == actor_key || r.summon_id == actor_key) r.pacified = enabled;
-    }
-    ReleaseSRWLockExclusive(&state.spawned_lock);
+    SrwExclusiveGuard guard(state.spawned_lock);
+    state.spawns.set_pacified(actor_key, enabled);
     return true;
 }
 
@@ -12544,36 +12374,25 @@ void reset_server_queue(void*) {
     }
 
     SrwExclusiveGuard guard(state.lock);
-    state.head = 0;
-    state.count = 0;
+    state.commands.reset();
     if (need_sync_bonuses && state.initialized && old_pkey != 0 && old_server_actor != 0) {
         Command sc{};
         sc.kind = CmdKind::SyncStatBonuses;
-        state.queue[state.count++] = sc;
+        state.commands.push(sc, has_spawns);
     }
     if (state.fall_damage_applied_key != 0 && state.initialized) {
         Command fc{};
         fc.kind = CmdKind::SyncFallDamage;
-        state.queue[state.count++] = fc;
+        state.commands.push(fc, has_spawns);
     }
-    bool has_props = false;
-    AcquireSRWLockShared(&state.spawned_lock);
-    has_props = !state.spawned_props.empty();
-    ReleaseSRWLockShared(&state.spawned_lock);
-    if (has_props) {
-        if (state.initialized && state.prop_spawn_ready && old_pkey != 0 && old_server_actor != 0 &&
-            state.count < max_queued_commands) {
-            Command pc{};
-            pc.kind = CmdKind::DespawnProp;
-            pc.target_key = 0;
-            state.queue[state.count++] = pc;
-        } else {
-            AcquireSRWLockExclusive(&state.spawned_lock);
-            state.spawned_props.clear();
-            ReleaseSRWLockExclusive(&state.spawned_lock);
-        }
+    // World changes invalidate both sets of IDs. Never queue a wildcard
+    // removal that might instead run against the next world's summons.
+    {
+        SrwExclusiveGuard spawned_guard(state.spawned_lock);
+        state.spawns.reset();
+        state.pending_reposition_count.store(0u, std::memory_order_release);
     }
-    state.queued_count.store(state.count, std::memory_order_release);
+    state.queued_count.store(state.commands.size(), std::memory_order_release);
     state.tick_head = 0;
     state.tick_count = 0;
     if (state.weather_ready && state.weather_override_active.load(std::memory_order_acquire)) {
@@ -19925,7 +19744,11 @@ Requirements cdal_requirements() {
             blood_physics_runtime::get_blood_footprints()) {
             has_pos = server_queue::seh_read_client_player_pos(px, py, pz);
         }
-        blood_physics_runtime::on_game_frame(has_pos, px, py, pz);
+        blood_physics_runtime::on_game_frame(has_pos, px, py, pz, [](uint32_t npc_key, uint32_t player_key) {
+            bool aggro = false;
+            std::string error;
+            return server_queue::check_actor_has_aggro(nullptr, npc_key, player_key, aggro, error) && aggro;
+        });
     };
     out.trigger_ragdoll_state_actor = +[](void*, int32_t pa_state, uint32_t actor_key,
                                           float duration_sec, std::string& error) {
@@ -20081,13 +19904,13 @@ Requirements cdal_requirements() {
         return blood_physics_runtime::get_ragdoll_sprint_bump_impulse();
     };
     out.spawn_actor = server_queue::spawn_actor;
-    out.despawn_actor = server_queue::despawn_actor;
-    out.clear_spawned_actors = server_queue::clear_spawned_actors;
-    out.list_spawned_actors = server_queue::list_spawned_actors;
+    out.despawn_owned_actor = server_queue::despawn_actor;
+    out.clear_owned_actors = server_queue::clear_spawned_actors;
+    out.list_owned_actors = server_queue::list_spawned_actors;
     out.spawn_prop = server_queue::spawn_prop;
-    out.despawn_prop = server_queue::despawn_prop;
-    out.clear_spawned_props = server_queue::clear_spawned_props;
-    out.list_spawned_props = server_queue::list_spawned_props;
+    out.despawn_owned_prop = server_queue::despawn_prop;
+    out.clear_owned_props = server_queue::clear_spawned_props;
+    out.list_owned_props = server_queue::list_spawned_props;
     out.list_destructible_props = server_queue::list_destructible_props;
     out.set_actor_pacified = server_queue::set_actor_pacified;
     out.set_pacify_enemies = server_queue::set_pacify_enemies;

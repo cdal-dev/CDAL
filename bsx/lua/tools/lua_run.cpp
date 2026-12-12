@@ -3039,6 +3039,7 @@ struct MockWorld {
             const uint32_t cnt = req.count ? req.count : 1u;
             for (uint32_t i = 0; i < cnt; ++i) {
                 bsx::lua::SpawnedActorInfo info{};
+                info.spawn_owner = req.spawn_owner;
                 info.actor_key = m->next_spawn_key++;
                 info.summon_id = info.actor_key;
                 info.character_key = req.character_key;
@@ -3051,22 +3052,30 @@ struct MockWorld {
             }
             return true;
         };
-        r.despawn_actor = [](void* p, uint32_t actor_key, std::string&) -> bool {
-            auto* m = static_cast<MockWorld*>(p);
-            m->spawned_actors.erase(
-                std::remove_if(m->spawned_actors.begin(), m->spawned_actors.end(),
-                               [actor_key](const bsx::lua::SpawnedActorInfo& r) { return r.actor_key == actor_key || r.summon_id == actor_key; }),
-                m->spawned_actors.end());
+        r.despawn_owned_actor = [](void* p, uint64_t owner, uint32_t key, std::string& error) {
+            auto& state = *static_cast<MockWorld*>(p);
+            auto& entries = state.spawned_actors;
+            const auto target = bsx::lua::find_owned_spawn(entries, owner, key);
+            if (!target.owner) { error = "spawned actor not found for this script"; return false; }
+            entries.erase(std::remove_if(entries.begin(), entries.end(),
+                [&](const auto& entry) { return target.matches(entry); }), entries.end());
             return true;
         };
-        r.clear_spawned_actors = [](void* p, uint32_t& out_count, std::string&) -> bool {
-            auto* m = static_cast<MockWorld*>(p);
-            out_count = static_cast<uint32_t>(m->spawned_actors.size());
-            m->spawned_actors.clear();
+        r.clear_owned_actors = [](void* p, uint64_t owner, uint32_t& out_count, std::string&) {
+            auto& state = *static_cast<MockWorld*>(p);
+            auto& entries = state.spawned_actors;
+            const auto before = entries.size();
+            const bsx::lua::SpawnTarget target{owner};
+            entries.erase(std::remove_if(entries.begin(), entries.end(),
+                [&](const auto& entry) { return target.matches(entry); }), entries.end());
+            out_count = static_cast<uint32_t>(before - entries.size());
             return true;
         };
-        r.list_spawned_actors = [](void* p, std::vector<bsx::lua::SpawnedActorInfo>& out) -> bool {
-            out = static_cast<MockWorld*>(p)->spawned_actors;
+        r.list_owned_actors = [](void* p, uint64_t owner, std::vector<bsx::lua::SpawnedActorInfo>& out) {
+            out.clear();
+            for (const auto& entry : static_cast<MockWorld*>(p)->spawned_actors) {
+                if (owner && entry.spawn_owner == owner) out.push_back(entry);
+            }
             return true;
         };
         r.set_actor_pacified = [](void* p, uint32_t actor_key, bool en, std::string&) -> bool {
@@ -3100,6 +3109,7 @@ struct MockWorld {
             for (uint32_t i = 0; i < cnt; ++i) {
                 const float side = (static_cast<float>(i) - 0.5f * static_cast<float>(cnt - 1u)) * spacing;
                 bsx::lua::SpawnedPropInfo info{};
+                info.spawn_owner = req.spawn_owner;
                 info.actor_key = m->next_prop_key++;
                 info.summon_id = info.actor_key;
                 info.gimmick_key = req.gimmick_key;
@@ -3109,27 +3119,40 @@ struct MockWorld {
                 info.z = bz + side;
                 info.yaw_deg = req.has_yaw ? req.yaw_deg : 0.0f;
                 info.scale = sc;
-                if (m->spawned_props.size() >= 128u) m->spawned_props.erase(m->spawned_props.begin());
+                if (m->spawned_props.size() >= 128u) {
+                    auto oldest = std::find_if(m->spawned_props.begin(), m->spawned_props.end(),
+                        [&](const auto& entry) { return entry.spawn_owner == info.spawn_owner; });
+                    if (oldest == m->spawned_props.end()) { error = "prop limit reached"; return false; }
+                    m->spawned_props.erase(oldest);
+                }
                 m->spawned_props.push_back(std::move(info));
             }
             return true;
         };
-        r.despawn_prop = [](void* p, uint32_t actor_key, std::string&) -> bool {
-            auto* m = static_cast<MockWorld*>(p);
-            m->spawned_props.erase(
-                std::remove_if(m->spawned_props.begin(), m->spawned_props.end(),
-                               [actor_key](const bsx::lua::SpawnedPropInfo& r) { return r.actor_key == actor_key || r.summon_id == actor_key; }),
-                m->spawned_props.end());
+        r.despawn_owned_prop = [](void* p, uint64_t owner, uint32_t key, std::string& error) {
+            auto& state = *static_cast<MockWorld*>(p);
+            auto& entries = state.spawned_props;
+            const auto target = bsx::lua::find_owned_spawn(entries, owner, key);
+            if (!target.owner) { error = "spawned prop not found for this script"; return false; }
+            entries.erase(std::remove_if(entries.begin(), entries.end(),
+                [&](const auto& entry) { return target.matches(entry); }), entries.end());
             return true;
         };
-        r.clear_spawned_props = [](void* p, uint32_t& out_count, std::string&) -> bool {
-            auto* m = static_cast<MockWorld*>(p);
-            out_count = static_cast<uint32_t>(m->spawned_props.size());
-            m->spawned_props.clear();
+        r.clear_owned_props = [](void* p, uint64_t owner, uint32_t& out_count, std::string&) {
+            auto& state = *static_cast<MockWorld*>(p);
+            auto& entries = state.spawned_props;
+            const auto before = entries.size();
+            const bsx::lua::SpawnTarget target{owner};
+            entries.erase(std::remove_if(entries.begin(), entries.end(),
+                [&](const auto& entry) { return target.matches(entry); }), entries.end());
+            out_count = static_cast<uint32_t>(before - entries.size());
             return true;
         };
-        r.list_spawned_props = [](void* p, std::vector<bsx::lua::SpawnedPropInfo>& out) -> bool {
-            out = static_cast<MockWorld*>(p)->spawned_props;
+        r.list_owned_props = [](void* p, uint64_t owner, std::vector<bsx::lua::SpawnedPropInfo>& out) {
+            out.clear();
+            for (const auto& entry : static_cast<MockWorld*>(p)->spawned_props) {
+                if (owner && entry.spawn_owner == owner) out.push_back(entry);
+            }
             return true;
         };
         r.list_destructible_props = [](void* p, std::string_view filter, uint32_t limit,

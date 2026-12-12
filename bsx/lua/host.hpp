@@ -827,6 +827,33 @@ struct RagdollTuningConfig {
     uint32_t forced_rotations_suppressed = 0;
 };
 
+// Internal queue identity. Owner 0 never authorizes a removal. A nonzero
+// owner with both IDs unset denotes a clear for that script load only.
+struct SpawnTarget {
+    uint64_t owner = 0;
+    uint32_t actor_key = 0;
+    uint32_t summon_id = 0;
+
+    template<class Record>
+    bool matches(const Record& r) const noexcept {
+        return owner && owner == r.spawn_owner &&
+            ((!actor_key && !summon_id) || (actor_key == r.actor_key && summon_id == r.summon_id));
+    }
+};
+
+template<class Records>
+SpawnTarget find_owned_spawn(const Records& records, uint64_t owner, uint32_t key) noexcept {
+    if (!owner || !key) return {};
+    SpawnTarget result{};
+    for (const auto& r : records) {
+        if (r.spawn_owner != owner || (r.actor_key != key && r.summon_id != key)) continue;
+        // A key can also be another record's summon ID. Reject ambiguous requests.
+        if (result.owner || !r.actor_key || !r.summon_id) return {};
+        result = {owner, r.actor_key, r.summon_id};
+    }
+    return result;
+}
+
 struct SpawnedActorInfo {
     uint32_t actor_key = 0;
     uint32_t summon_id = 0;
@@ -836,6 +863,7 @@ struct SpawnedActorInfo {
     float x = 0.0f;
     float y = 0.0f;
     float z = 0.0f;
+    uint64_t spawn_owner = 0;
 };
 
 struct SpawnActorRequest {
@@ -850,6 +878,7 @@ struct SpawnActorRequest {
     bool has_yaw = false;
     float yaw_deg = 0.0f;
     uint32_t count = 1;
+    uint64_t spawn_owner = 0;
 };
 
 struct SpawnPropRequest {
@@ -865,6 +894,7 @@ struct SpawnPropRequest {
     float scale = 1.0f;
     uint32_t count = 1;
     float spacing = 1.5f;
+    uint64_t spawn_owner = 0;
 };
 
 struct SpawnedPropInfo {
@@ -877,6 +907,7 @@ struct SpawnedPropInfo {
     float z = 0.0f;
     float yaw_deg = 0.0f;
     float scale = 1.0f;
+    uint64_t spawn_owner = 0;
 };
 
 struct DestructiblePropEntry {
@@ -1691,6 +1722,13 @@ struct Requirements {
     void (*photo_tick)(void*) = nullptr;
     void (*photo_reset_overrides)(void*, bool restore_live_actor) = nullptr;
     void (*photo_shutdown)(void*) = nullptr;
+    // Owner-aware replacements. Never fall back to the unscoped callbacks above.
+    bool (*despawn_owned_actor)(void*, uint64_t spawn_owner, uint32_t actor_key, std::string& error) = nullptr;
+    bool (*clear_owned_actors)(void*, uint64_t spawn_owner, uint32_t& out_count, std::string& error) = nullptr;
+    bool (*list_owned_actors)(void*, uint64_t spawn_owner, std::vector<SpawnedActorInfo>& out) = nullptr;
+    bool (*despawn_owned_prop)(void*, uint64_t spawn_owner, uint32_t actor_key, std::string& error) = nullptr;
+    bool (*clear_owned_props)(void*, uint64_t spawn_owner, uint32_t& out_count, std::string& error) = nullptr;
+    bool (*list_owned_props)(void*, uint64_t spawn_owner, std::vector<SpawnedPropInfo>& out) = nullptr;
 };
 
 Limits configured_limits(const bsx_interface&);

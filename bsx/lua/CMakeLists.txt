@@ -126,6 +126,9 @@ if(CDAL_BUILD_TESTS)
     add_test(NAME bsx_lua_run_mock_zero_code_hud_pack COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/zero_code_hud_pack" --mock-world --fast --seconds 1)
     set_tests_properties(bsx_lua_run_mock_zero_code_hud_pack PROPERTIES TIMEOUT 20
         PASS_REGULAR_EXPRESSION "zero_code_hud_pack \\(Zero-Code HUD Pack\\): on")
+    add_test(NAME bsx_lua_havok_controls COMMAND "${lj_build}/src/luajit.exe"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/havok_controls.lua"
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/havok_physics_ragdoll_blood")
     add_test(NAME bsx_lua_run_mock_havok_physics_ragdoll_blood COMMAND bsx_lua_run "${CMAKE_CURRENT_SOURCE_DIR}/examples/havok_physics_ragdoll_blood" --mock-world --fast --seconds 1)
     set_tests_properties(bsx_lua_run_mock_havok_physics_ragdoll_blood PROPERTIES TIMEOUT 20
         PASS_REGULAR_EXPRESSION "havok_physics_ragdoll_blood \\(Havok Physics, Ragdoll & Blood Control\\): on")

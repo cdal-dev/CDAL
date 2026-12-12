@@ -171,6 +171,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-141](#pf-141-neighboring-registrations-gave-the-wrong-class) | Neighboring registrations gave the wrong class | value | fixed |
 | [PF-142](#pf-142-row-key-stores-can-omit-the-displacement) | Row key stores can omit the displacement | layout | fixed |
 | [PF-143](#pf-143-the-address-survived-but-the-usage-notes-changed) | The address survived but the usage notes changed | contract | fixed |
+| [PF-144](#pf-144-havok-controls-disagreed-with-runtime-settings-and-spawn-ownership) | Havok controls disagreed with runtime settings and spawn ownership | contract | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2062,3 +2063,16 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **Fix or workaround:** Kept the ID names and documented the new slots, shared container table, call to 6322, +0x540 virtual call, buff table load, ItemInfo loader registers and leading two-byte field in 5746.
 - **Check that catches it now:** Compare both callers, inspect the slot before and after each shared stub and follow the field reads to the consumer before relying on a prototype.
 - **Lessons:** Keep a method's historical name separate from its position in a particular table.
+
+### PF-144: Havok controls disagreed with runtime settings and spawn ownership
+
+- **Status:** fixed
+- **Kind:** contract
+- **Reported:** 2026-12-12, offline review of the Havok Physics BSX Lua example and API 9 runtime.
+- **Builds:** Build-independent Lua and runtime logic. No live game test.
+- **IDs:** 692, 693, 694, 3172, 5561, 5563, 5825, 5873, 5884, 6181, 6197, 6214, 6255, 6256, 6257, 6267, 6268, 6275, 6281
+- **What broke:** Dragging restitution to 0.98 blocked the entire destruction batch. Filters, effect lifetimes, lift, flinches and combat scales disagreed with their controls. A ragdoll reset changed combat. Profile labels hid failed saves and applies. Arena cleanup could remove another script's spawns and travel could continue across saves. A full queue could strand spawns on reload. Recycled IDs could carry an old actor's passive mode.
+- **Root cause:** Float endpoints crossed double limits. Several settings shared global state, forced fallback values or hit caps early. A late Lua local hid profile updates, saves mutated the in-memory copy first, and queued operations lacked owner or world checks. Cleanup competed with normal commands. Removing a record without a successful logout left its passive key behind.
+- **Fix or workaround:** Normalize slider endpoints and paired material values, separate blood ownership and effect timers, display lift in m/s and respect persistent body caps. Apply combat modes consistently and check player aggro on FRAME. Preserve saved profiles on write errors and report failed applies. Scope spawn tracking to each script load and invalidate travel on world changes. Reserve cleanup for live or in-flight spawns when the queue fills, and derive passive keys from tracked actors.
+- **Check that catches it now:** `bsx_lua_havok_controls`, `bsx_lua_api9`, and `python/tests/test_bsx_blood_controls.py`. The API 9 tests cover a full queue during reload, ID reuse across kinds and record retirement before logout. In game, compare fresh decals, debris, hit reactions and two scripts' Arena spawns.
+- **Lessons:** Exercise actual overlay floats at both ends, test simultaneous settings and distinguish queued commands from observed results.

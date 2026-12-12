@@ -22,6 +22,7 @@ function M.build(ctx)
     end
 
     w.s2 = p2:text(T("d.rdy"))
+    w.d_limits = p2:text(" ")
     w.dest_lbl = p2:text(T("st.dest", {
         brk = 0, cnt = 0, atk = 0, chk = 0, rad = 0, unl = 0, t = 0,
         cap = math.floor(cfg.destruction_max_pieces + 0.5),
@@ -119,26 +120,34 @@ function M.build(ctx)
     end)
     p2:tooltip(T("d.mas.tip"))
     w.ddens = p2:slider(T("d.den"), -1.0, 100.0, cfg.debris_density, function(v)
+        -- The overlay returns a float. Its 0.01 is just below Lua's double.
+        if math.abs(v - 0.01) < 1e-8 then v = 0.01 end
         local sv = snap(v, 0.01)
         cfg.debris_density = sv
         if sv ~= v and w.ddens then p2:set_value(w.ddens, sv) end
         ctx.apply_all()
     end)
     p2:tooltip(T("d.den.tip"))
+    local function material_change(key, v)
+        if v < 0 then
+            cfg.debris_restitution, cfg.debris_friction = -1, -1
+        else
+            cfg[key] = v
+            ctx.profiles.normalize_material(cfg)
+        end
+        p2:set_value(w.drest, cfg.debris_restitution)
+        p2:set_value(w.dfric, cfg.debris_friction)
+        ctx.apply_all()
+    end
     w.drest = p2:slider(T("d.rst"), -1.0, 0.98, cfg.debris_restitution, function(v)
-        local sv = snap(v, 0.0)
-        cfg.debris_restitution = sv
-        if sv ~= v and w.drest then p2:set_value(w.drest, sv) end
-        ctx.apply_all()
+        -- float(0.98) exceeds the API's double limit and rejects the whole batch.
+        material_change("debris_restitution", math.min(v, 0.98))
     end)
-    p2:tooltip(T("d.rst.tip"))
+    p2:tooltip(T("d.rst.tip") .. "\n" .. T("d.pair"))
     w.dfric = p2:slider(T("d.frc"), -1.0, 4.0, cfg.debris_friction, function(v)
-        local sv = snap(v, 0.0)
-        cfg.debris_friction = sv
-        if sv ~= v and w.dfric then p2:set_value(w.dfric, sv) end
-        ctx.apply_all()
+        material_change("debris_friction", v)
     end)
-    p2:tooltip(T("d.frc.tip"))
+    p2:tooltip(T("d.frc.tip") .. "\n" .. T("d.pair"))
     w.dgrav = p2:slider(T("d.grv"), -2.0, 6.0, cfg.debris_gravity, function(v)
         cfg.debris_gravity = v
         ctx.apply_all()

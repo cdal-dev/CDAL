@@ -716,8 +716,6 @@ bool seh_apply_blast_write_phase(std::uintptr_t writer_inst, std::uintptr_t mgr_
             *reinterpret_cast<const std::uintptr_t*>(wvt + 0x0C0u));
         const auto fn_vel = reinterpret_cast<WriterSetBodyVecRawFn>(
             *reinterpret_cast<const std::uintptr_t*>(wvt + 0x2C8u));
-        const auto fn_max_spd = reinterpret_cast<WriterSetBodyFloatFn>(
-            *reinterpret_cast<const std::uintptr_t*>(wvt + 0x0F0u));
         if (!is_canon_ptr(reinterpret_cast<std::uintptr_t>(fn_imp)) &&
             !is_canon_ptr(reinterpret_cast<std::uintptr_t>(fn_vel))) {
             return false;
@@ -769,10 +767,7 @@ bool seh_apply_blast_write_phase(std::uintptr_t writer_inst, std::uintptr_t mgr_
                 nvz *= s;
             }
 
-            if (max_vel > 50.0f && is_canon_ptr(reinterpret_cast<std::uintptr_t>(fn_max_spd))) {
-                fn_max_spd(writer_inst, h, max_vel, 1u);
-            }
-
+            // max_vel limits this blast. Keep the body's own speed limit intact.
             if (bodies[i].mass > 0.05f && is_canon_ptr(reinterpret_cast<std::uintptr_t>(fn_imp))) {
                 const float eff_mass = std::clamp(bodies[i].mass, 0.2f, 500.0f);
                 alignas(16) float imp4[4] = {
@@ -810,8 +805,6 @@ bool seh_apply_vortex_write_phase(std::uintptr_t writer_inst, std::uintptr_t mgr
             *reinterpret_cast<const std::uintptr_t*>(wvt + 0x2B8u));
         const auto fn_vel = reinterpret_cast<WriterSetBodyVecRawFn>(
             *reinterpret_cast<const std::uintptr_t*>(wvt + 0x2C8u));
-        const auto fn_max_spd = reinterpret_cast<WriterSetBodyFloatFn>(
-            *reinterpret_cast<const std::uintptr_t*>(wvt + 0x0F0u));
         if (!is_canon_ptr(reinterpret_cast<std::uintptr_t>(fn_vel))) return false;
 
         if (is_canon_ptr(reinterpret_cast<std::uintptr_t>(fn_act))) {
@@ -861,9 +854,6 @@ bool seh_apply_vortex_write_phase(std::uintptr_t writer_inst, std::uintptr_t mgr
                 nvz *= s;
             }
 
-            if (max_vel > 50.0f && is_canon_ptr(reinterpret_cast<std::uintptr_t>(fn_max_spd))) {
-                fn_max_spd(writer_inst, h, max_vel, 1u);
-            }
             alignas(16) float vel4[4] = {nvx, nvy, nvz, 0.0f};
             fn_vel(writer_inst, h, vel4, 0u);
             ++out_applied;

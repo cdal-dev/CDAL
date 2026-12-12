@@ -193,6 +193,9 @@ struct Script {
     std::vector<HudClassOp> hud_class_overrides;
     bool hud_classes_suspended = false;
     std::set<uint32_t> pacified_actor_keys;
+    // Identifies this load even if the script object or its address is reused.
+    uint64_t spawn_owner = 0;
+    bool spawned_actors = false;
     bool spawned_props = false;
     bool used_photo = false;
     std::string changes_note, native_failure, pending_changes_sha256;
@@ -858,7 +861,7 @@ void cleanup_char_scale_tweaks(Script&);
 void cleanup_minigame_ban_days_tweaks(Script&);
 void cleanup_gameplay_tweaks(Script&);
 void cleanup_script_pacified_actors(Script&);
-void cleanup_script_spawned_props(Script&);
+void cleanup_script_spawns(Script&, bool include_actors);
 void cleanup_script_photo(Script&);
 void cleanup_stat_bonuses(Script&);
 bool sync_input_capture(Runtime&, std::string& error);

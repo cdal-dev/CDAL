@@ -331,6 +331,7 @@ struct ActorCooldownEntry {
 
 struct PendingFallJob {
     LivingFallRequest req{};
+    uint32_t bump_player_key = 0;  // Zero for a heavy-hit trip.
     std::chrono::steady_clock::time_point created_at{};
 };
 
@@ -469,6 +470,7 @@ struct BloodVfxCompTag {
     std::uintptr_t comp = 0;
     uint8_t kind = 0;              // 1=HitFloorPool, 2=WallSplatter, 3=ArterialSpray, 4=Footprint, 5=CorpseBleedPool
     bool is_wall_decal = false;    // true when snapped to a steep/vertical surface (|ny| < 0.65)
+    float lifetime_sec = 0.0f;     // Same expiry for the scene handle and async emitter initialization
     float target_max_diam = 0.0f;  // Exact desired world-space XZ diameter in meters
     float asset_native_xz = 1.0f;  // Known native asset max XZ dimension (3.0m / 5.0m / 1.0m)
     float scale_mult = 1.0f;       // Spray scale multiplier written to clone +0x2E4/+0x2E8
@@ -550,6 +552,9 @@ struct RuntimeState {
     std::atomic<bool> wetness_user_set{false};
     std::atomic<bool> player_only{false};
     std::atomic<bool> npc_only{false};
+    // ID 6275 has no actor. Carry only the UID and owner category from 692, never game pointers.
+    static constexpr std::size_t kDecalOwnerSlots = 16384;
+    std::atomic<uint64_t> decal_owners[kDecalOwnerSlots]{};
     std::atomic<uint32_t> active_decals_observed{0};
     std::atomic<uint32_t> body_decals_created{0};
     std::atomic<uint32_t> blood_effects_matched{0};
@@ -2800,21 +2805,66 @@ void build_fall_param(bool cliff_fall, float vx, float vy, float vz,
 }
 
 // --- Body Blood POD SEH helpers (IDs 692, 693, 694, 6275, 6279, 6280, 6281) ---
-void desired_body_decal_caps(int32_t& out_cap, int32_t& out_thresh) noexcept {
+enum class BloodOwner : uint32_t { unknown, player, npc };
+
+BloodOwner body_blood_filter() noexcept {
+    if (g_bp.player_only.load(std::memory_order_acquire)) return BloodOwner::player;
+    if (g_bp.npc_only.load(std::memory_order_acquire)) return BloodOwner::npc;
+    return BloodOwner::unknown;
+}
+
+BloodOwner body_blood_owner(std::uintptr_t actor) noexcept {
+    uint32_t key = 0;
+    if (!seh_read_actor_key(actor, g_bp.actor_offs.off_ak, key) || key == 0u) return BloodOwner::unknown;
+    const uint32_t player = current_player_key();
+    if (player == 0u) return BloodOwner::unknown;
+    return key == player ? BloodOwner::player : BloodOwner::npc;
+}
+
+// UIDs need not be unique across actors. Remember conflicting observations as unknown until
+// world reset. Keep renderer lookups bounded and leave untracked decals at their native look.
+BloodOwner decal_owner_for_uid(uint32_t uid, bool record = false, BloodOwner owner = BloodOwner::unknown) noexcept {
+    if (!uid) return BloodOwner::unknown;
+    const uint64_t tag = static_cast<uint64_t>(uid) << 32;
+    for (std::size_t i = 0; i < 8; ++i) {
+        auto& slot = g_bp.decal_owners[(uid + i) % g_bp.kDecalOwnerSlots];
+        uint64_t entry = slot.load(std::memory_order_acquire);
+        if (!entry) {
+            if (!record) return BloodOwner::unknown;
+            if (slot.compare_exchange_strong(entry, tag | static_cast<uint32_t>(owner))) return owner;
+        }
+        if ((entry >> 32) != uid) continue;
+        const auto known = static_cast<BloodOwner>(static_cast<uint32_t>(entry));
+        if (record && known != owner) {
+            slot.compare_exchange_strong(entry, tag);
+            return BloodOwner::unknown;
+        }
+        return known;
+    }
+    return BloodOwner::unknown;
+}
+
+void desired_body_decal_caps(bool matches, int32_t& out_cap, int32_t& out_thresh) noexcept {
     const int32_t orig_cap = g_bp.orig_decal_cap.load(std::memory_order_acquire);
     const int32_t orig_thresh = g_bp.orig_decal_thresh.load(std::memory_order_acquire);
+    if (!matches) {
+        out_cap = orig_cap;
+        out_thresh = orig_thresh;
+        return;
+    }
     const int32_t cfg_cap = g_bp.max_body_decals.load(std::memory_order_acquire);
     const bool explicit_cap = g_bp.max_body_decals_explicit.load(std::memory_order_acquire);
     const float eff_life = g_bp.decal_lifetime_scale.load(std::memory_order_acquire) *
                            g_bp.decal_hook_scale.load(std::memory_order_acquire);
     const float eff_fade = g_bp.decal_fade_scale.load(std::memory_order_acquire);
+    const auto filter = body_blood_filter();
     const bool tuning_active = (std::fabs(eff_life - 1.0f) > 1e-4f) ||
                                (std::fabs(eff_fade - 1.0f) > 1e-4f) ||
-                               g_bp.player_attacker_spatter.load(std::memory_order_acquire) ||
-                               (g_bp.multi_hit_blood_count.load(std::memory_order_acquire) != 3);
+                               (filter != BloodOwner::npc && g_bp.player_attacker_spatter.load(std::memory_order_acquire)) ||
+                               (filter == BloodOwner::unknown && g_bp.multi_hit_blood_count.load(std::memory_order_acquire) != 3);
     // TryCreateElement (ID 692) rejects when cap <= total + 1 (off-by-one); add +1 so
     // all 24 GPU slots fill cleanly without stalling _retryQueue.
-    if (cfg_cap > orig_cap) {
+    if (cfg_cap > orig_cap || (explicit_cap && tuning_active)) {
         out_cap = std::clamp(cfg_cap + 1, 7, 33);
         out_thresh = out_cap;
     } else if (tuning_active && !explicit_cap) {
@@ -2891,6 +2941,8 @@ bool seh_mark_desc692_fading(std::uintptr_t desc_78) noexcept {
     }
 }
 
+bool seh_is_player_spatter_elem694(std::uintptr_t elem) noexcept;
+
 bool seh_expire_player_fading_decals(std::uintptr_t list) noexcept {
     if (!is_canon_ptr(list)) return false;
     __try {
@@ -2902,7 +2954,7 @@ bool seh_expire_player_fading_decals(std::uintptr_t list) noexcept {
         bool any = false;
         for (uint32_t i = 0; i < n; ++i) {
             const auto elem = *reinterpret_cast<const std::uintptr_t*>(arr + static_cast<std::uintptr_t>(i) * 8u);
-            if (!is_canon_ptr(elem)) continue;
+            if (!seh_is_player_spatter_elem694(elem)) continue;
             *reinterpret_cast<float*>(elem + 0xBCu) = 999999.0f;
             *reinterpret_cast<float*>(elem + 0xC0u) = 999999.0f;
             any = true;
@@ -2964,15 +3016,6 @@ void resolve_multi_hit_blood_addr_locked() noexcept {
     }
 }
 
-void apply_multi_hit_blood_count_locked(int32_t count) noexcept {
-    resolve_multi_hit_blood_addr_locked();
-    if (!g_bp.addr_multi_hit_blood_count || !g_bp.orig_multi_hit_blood_saved) return;
-    const uint8_t desired = static_cast<uint8_t>(std::clamp(count, 1, 5));
-    if (seh_write_u8(g_bp.addr_multi_hit_blood_count, desired)) {
-        g_bp.dirty_multi_hit_blood = (desired != g_bp.orig_multi_hit_blood_count);
-    }
-}
-
 void restore_multi_hit_blood_count_locked() noexcept {
     if (g_bp.addr_multi_hit_blood_count && g_bp.orig_multi_hit_blood_saved && g_bp.dirty_multi_hit_blood) {
         (void)seh_write_u8(g_bp.addr_multi_hit_blood_count, g_bp.orig_multi_hit_blood_count);
@@ -2980,8 +3023,22 @@ void restore_multi_hit_blood_count_locked() noexcept {
     }
 }
 
-void seh_sync_decal_list_caps(std::uintptr_t list, bool capture_orig,
-                              int32_t target_cap, int32_t target_thresh) noexcept {
+void sync_multi_hit_blood_count_locked() noexcept {
+    // ID 6281 controls all actors. Retain the requested count and resume it when both filters clear.
+    if (body_blood_filter() != BloodOwner::unknown) {
+        restore_multi_hit_blood_count_locked();
+        return;
+    }
+    resolve_multi_hit_blood_addr_locked();
+    if (!g_bp.addr_multi_hit_blood_count || !g_bp.orig_multi_hit_blood_saved) return;
+    const int32_t count = g_bp.multi_hit_blood_count.load(std::memory_order_acquire);
+    const uint8_t desired = static_cast<uint8_t>(std::clamp(count, 1, 5));
+    if (seh_write_u8(g_bp.addr_multi_hit_blood_count, desired)) {
+        g_bp.dirty_multi_hit_blood = (desired != g_bp.orig_multi_hit_blood_count);
+    }
+}
+
+void seh_sync_decal_list_caps(std::uintptr_t list, bool capture_orig, bool matches) noexcept {
     if (!is_canon_ptr(list)) return;
     __try {
         int32_t* cap_p = reinterpret_cast<int32_t*>(list + 0x00u);
@@ -2993,9 +3050,10 @@ void seh_sync_decal_list_caps(std::uintptr_t list, bool capture_orig,
                 g_bp.orig_decal_cap.store(cur_cap, std::memory_order_release);
                 g_bp.orig_decal_thresh.store(cur_thr, std::memory_order_release);
                 g_bp.orig_decal_caps_saved.store(true, std::memory_order_release);
-                desired_body_decal_caps(target_cap, target_thresh);
             }
         }
+        int32_t target_cap = 6, target_thresh = 4;
+        desired_body_decal_caps(matches, target_cap, target_thresh);
         if (cur_cap != target_cap) *cap_p = target_cap;
         if (cur_thr != target_thresh) *thr_p = target_thresh;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
@@ -3076,14 +3134,13 @@ void seh_restore_decal_desc692(std::uintptr_t desc, const SavedDecalDesc692& sav
     }
 }
 
-bool seh_is_player_spatter_decal_elem6275(std::uintptr_t decal_elem) noexcept {
-    if (!is_canon_ptr(decal_elem)) return false;
+uint32_t seh_decal_uid6275(std::uintptr_t decal_elem) noexcept {
+    if (!is_canon_ptr(decal_elem)) return 0u;
     __try {
         // SkinnedDecalData + 0x50 holds uid copied from desc_78 + 0x30 at 0x031F1114.
-        const uint32_t uid = *reinterpret_cast<const uint32_t*>(decal_elem + 0x50u);
-        return (uid >= 0x7A000000u && uid <= 0x7AFFFFFFu);
+        return *reinterpret_cast<const uint32_t*>(decal_elem + 0x50u);
     } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return false;
+        return 0u;
     }
 }
 
@@ -3189,21 +3246,10 @@ struct SavedFadeElem694 {
     float elapsed_c0 = 0.0f;
 };
 
-bool seh_prepare_fade694(std::uintptr_t elem, std::uintptr_t owner_actor, std::uintptr_t off_ak,
-                         bool player_only, bool npc_only, uint32_t player_key,
-                         float fade_scale, SavedFadeElem694& saved) noexcept {
+bool seh_prepare_fade694(std::uintptr_t elem, float fade_scale, SavedFadeElem694& saved) noexcept {
     saved = SavedFadeElem694{};
     if (!is_canon_ptr(elem) || std::fabs(fade_scale - 1.0f) <= 1e-4f) return false;
     __try {
-        uint32_t elem_key = *reinterpret_cast<const uint32_t*>(elem + 0xCCu);
-        if (elem_key == 0u && is_canon_ptr(owner_actor) && off_ak) {
-            elem_key = *reinterpret_cast<const uint32_t*>(owner_actor + off_ak);
-        }
-        if (player_only) {
-            if (player_key == 0u || elem_key != player_key) return false;
-        } else if (npc_only) {
-            if (player_key == 0u || elem_key == 0u || elem_key == player_key) return false;
-        }
         const auto life80 = *reinterpret_cast<const uint64_t*>(elem + 0x80u);
         const float bc = *reinterpret_cast<const float*>(elem + 0xBCu);
         const float c0 = *reinterpret_cast<const float*>(elem + 0xC0u);
@@ -4119,10 +4165,6 @@ void seh_guard_effect_instance_explicit_duration(std::uintptr_t inst, const floa
 uint8_t __fastcall detour_try_create_decal(std::uintptr_t list, std::uintptr_t owner_comp,
                                            std::uintptr_t desc_78, std::uintptr_t out_byte) {
     const auto orig = g_bp.hook_decal_create.original();
-    int32_t target_cap = 6, target_thresh = 4;
-    desired_body_decal_caps(target_cap, target_thresh);
-    seh_sync_decal_list_caps(list, true, target_cap, target_thresh);
-
     uint32_t desc_uid = 0u;
     char desc_mi[192]{};
     const bool have_desc_meta = seh_read_desc692_uid_and_mi(desc_78, desc_uid, desc_mi);
@@ -4135,25 +4177,20 @@ uint8_t __fastcall detour_try_create_decal(std::uintptr_t list, std::uintptr_t o
         capture_blood_mi_name(desc_mi);
     }
 
-    const bool p_only = g_bp.player_only.load(std::memory_order_acquire);
-    const bool n_only = g_bp.npc_only.load(std::memory_order_acquire);
-    bool actor_matches = !is_player_spatter;
-    if (actor_matches && (p_only || n_only)) {
-        const uint32_t pkey = current_player_key();
+    const auto filter = body_blood_filter();
+    auto owner = is_player_spatter ? BloodOwner::player : BloodOwner::unknown;
+    if (!is_player_spatter && (desc_uid || filter != BloodOwner::unknown)) {
         std::uintptr_t owner_actor = 0;
-        uint32_t actor_key = 0;
         if (is_canon_ptr(owner_comp) && seh_read_ptr(owner_comp + 0x08u, owner_actor)) {
-            (void)seh_read_actor_key(owner_actor, g_bp.actor_offs.off_ak, actor_key);
+            owner = body_blood_owner(owner_actor);
         }
-        if (p_only) {
-            actor_matches = (pkey != 0u && actor_key == pkey);
-        } else {
-            actor_matches = (pkey != 0u && actor_key != 0u && actor_key != pkey);
-        }
+        decal_owner_for_uid(desc_uid, true, owner);
     }
+    const bool actor_matches = filter == BloodOwner::unknown || owner == filter;
+    seh_sync_decal_list_caps(list, true, actor_matches);
 
     SavedDecalDesc692 saved{};
-    if (actor_matches) {
+    if (actor_matches && !is_player_spatter) {
         const float eff_life = std::clamp(
             g_bp.decal_lifetime_scale.load(std::memory_order_acquire) *
             g_bp.decal_hook_scale.load(std::memory_order_acquire), 0.05f, 100.0f);
@@ -4180,9 +4217,9 @@ void __fastcall detour_update_decal_list(std::uintptr_t list, float dt,
                                          std::uintptr_t owner_actor, std::uintptr_t r9_unused,
                                          uint8_t flag) {
     if (g_bp.orig_decal_caps_saved.load(std::memory_order_acquire)) {
-        int32_t target_cap = 6, target_thresh = 4;
-        desired_body_decal_caps(target_cap, target_thresh);
-        seh_sync_decal_list_caps(list, false, target_cap, target_thresh);
+        const auto filter = body_blood_filter();
+        seh_sync_decal_list_caps(list, false,
+                                 filter == BloodOwner::unknown || body_blood_owner(owner_actor) == filter);
     }
     const uint64_t now_ms = steady_ms_now();
     const uint64_t clean_until = g_bp.clean_player_blood_until_ms.load(std::memory_order_acquire);
@@ -4220,11 +4257,9 @@ void __fastcall detour_update_material_fade(std::uintptr_t rcx, std::uintptr_t o
     const float fade = g_bp.decal_fade_scale.load(std::memory_order_acquire);
     SavedFadeElem694 saved{};
     if (!is_player_spatter && std::fabs(fade - 1.0f) > 1e-4f) {
-        const bool p_only = g_bp.player_only.load(std::memory_order_acquire);
-        const bool n_only = g_bp.npc_only.load(std::memory_order_acquire);
-        const uint32_t pkey = (p_only || n_only) ? current_player_key() : 0u;
-        (void)seh_prepare_fade694(elem, owner_actor, g_bp.actor_offs.off_ak,
-                                  p_only, n_only, pkey, fade, saved);
+        const auto filter = body_blood_filter();
+        if (filter == BloodOwner::unknown || body_blood_owner(owner_actor) == filter)
+            (void)seh_prepare_fade694(elem, fade, saved);
     } else if (is_player_spatter) {
         (void)seh_prepare_zero_emissive694(elem, saved);
     }
@@ -4242,11 +4277,17 @@ void __fastcall detour_build_skinned_decal_instance(std::uintptr_t decal_elem,
         g_bp.streaming_retry_until_ms.store(steady_ms_now() + 2500ULL, std::memory_order_release);
     }
 
-    if (seh_is_player_spatter_decal_elem6275(decal_elem)) {
+    const uint32_t uid = seh_decal_uid6275(decal_elem);
+    const bool spatter = uid >= 0x7A000000u && uid <= 0x7AFFFFFFu;
+    if (spatter) {
         // PF-103: Unconditionally suppress emissive output on injected Kliff spatter (even on frame 0
         // and even when all tint/opacity sliders are vanilla -1.0).
         seh_zero_skinned_decal_emissive6265(decal_elem, out_gpu_inst);
     }
+
+    const auto filter = body_blood_filter();
+    if (filter != BloodOwner::unknown &&
+        (spatter ? BloodOwner::player : decal_owner_for_uid(uid)) != filter) return;
 
     const float tr = g_bp.blood_tint_r.load(std::memory_order_acquire);
     const float tg = g_bp.blood_tint_g.load(std::memory_order_acquire);
@@ -4493,15 +4534,17 @@ void __fastcall detour_emitter_init(std::uintptr_t emitter_inst, std::uintptr_t 
     ov.pool_scale = ov.from_blood_vfx_pool
         ? 1.0f
         : std::clamp(g_bp.pool_scale.load(std::memory_order_acquire), 0.05f, 10.0f);
-    ov.pool_life = std::clamp(g_bp.pool_lifetime_scale.load(std::memory_order_acquire), 0.1f, 30.0f);
     ov.splat_scale = ov.from_blood_vfx_pool
         ? 1.0f
         : std::clamp(
             g_bp.splatter_scale.load(std::memory_order_acquire) *
             g_bp.splatter_hook_scale.load(std::memory_order_acquire), 0.05f, 10.0f);
     ov.splat_life = std::clamp(g_bp.splatter_lifetime_scale.load(std::memory_order_acquire), 0.05f, 100.0f);
+    // Both vertical and floor hits from the directional splatter job follow the splatter slider.
+    ov.pool_life = tag.kind == 2u ? ov.splat_life
+        : std::clamp(g_bp.pool_lifetime_scale.load(std::memory_order_acquire), 0.1f, 30.0f);
     if (tag.kind == 1u || tag.kind == 2u || tag.kind == 5u) {
-        ov.min_pool_life_sec = std::clamp(45.0f * ov.pool_life, 15.0f, 300.0f);
+        ov.min_pool_life_sec = tag.lifetime_sec;
     } else if (ov.is_footprint_spawn) {
         ov.min_pool_life_sec = 25.0f * std::clamp(ov.pool_life, 0.5f, 8.0f);
     }
@@ -7474,27 +7517,27 @@ uint8_t __fastcall detour_can_actors_collide(std::uintptr_t ctx, std::uintptr_t 
                     !seh_actor_mounted(npc_actor, g_bp.actor_offs.off_comp) &&
                     seh_read_ptr(comps + 0x20u, status_comp) &&
                     !seh_is_actor_boss(status_comp, g_bp.addr_char_static_table, g_bp.fn_char_static_lookup)) {
-                    const int32_t tgt_mode = g_bp.sprint_bump_target.load(std::memory_order_acquire);
-                    const bool hostiles_ok = (tgt_mode != 0) || seh_actor_in_battle(g_bp.fn_is_in_battle, npc_actor);
-                    const float cd_sec = g_bp.sprint_bump_cooldown.load(std::memory_order_acquire);
-                    if (hostiles_ok &&
-                        check_and_arm_cooldown(g_bp.bump_trip_cooldowns, g_bp.bump_trip_cooldown_cursor,
-                                               npc_key, cd_sec)) {
-                        const float imp = std::clamp(g_bp.sprint_bump_impulse.load(std::memory_order_acquire), 0.0f, 30.0f);
-                        PendingFallJob job{};
-                        job.req.actor_key = npc_key;
-                        job.req.client_actor = npc_actor;
-                        job.req.ix = vx * imp;
-                        job.req.iy = 0.35f * imp;
-                        job.req.iz = vz * imp;
-                        job.req.cliff_fall = true;
-                        job.created_at = std::chrono::steady_clock::now();
-                        std::lock_guard<std::mutex> flk(g_bp.fall_queue_mutex);
-                        if (g_bp.pending_falls.size() < 16u) {
-                            g_bp.pending_falls.push_back(job);
-                            g_bp.pending_fall_count.store(static_cast<uint32_t>(g_bp.pending_falls.size()),
-                                                          std::memory_order_release);
-                        }
+                    // The aggro reader acquires an actor scope. Defer it to FRAME and
+                    // coalesce repeated collision tests for the same pair until then.
+                    const float imp = std::clamp(g_bp.sprint_bump_impulse.load(std::memory_order_acquire), 0.0f, 30.0f);
+                    PendingFallJob job{};
+                    job.bump_player_key = pkey;
+                    job.req.actor_key = npc_key;
+                    job.req.client_actor = npc_actor;
+                    job.req.ix = vx * imp;
+                    job.req.iy = 0.35f * imp;
+                    job.req.iz = vz * imp;
+                    job.req.cliff_fall = true;
+                    job.created_at = std::chrono::steady_clock::now();
+                    std::lock_guard<std::mutex> flk(g_bp.fall_queue_mutex);
+                    if (g_bp.pending_falls.size() < 16u &&
+                        std::none_of(g_bp.pending_falls.begin(), g_bp.pending_falls.end(),
+                                     [pkey, npc_key](const PendingFallJob& queued) {
+                                         return queued.bump_player_key == pkey && queued.req.actor_key == npc_key;
+                                     })) {
+                        g_bp.pending_falls.push_back(job);
+                        g_bp.pending_fall_count.store(static_cast<uint32_t>(g_bp.pending_falls.size()),
+                                                      std::memory_order_release);
                     }
                 }
             }
@@ -10918,8 +10961,25 @@ void make_decal_surface_quat(float nx, float ny, float nz,
     vfx_runtime::detail::normalize_quat(qx, qy, qz, qw);
 }
 
+// Fit the full slider within the 15..300 s spawned effect budget. Retain the original
+// 45 s per step in the middle, compress only the tails, and keep the 60 s corpse minimum.
+constexpr uint64_t spawned_blood_lifetime_ms(float scale, bool corpse = false) noexcept {
+    const double s = std::clamp(static_cast<double>(scale), 0.1, 30.0);
+    const double start = corpse ? 60000.0 : 15000.0;
+    const double knee = corpse ? 2.0 : 1.0;
+    const double ms = s < knee ? start + (s - 0.1) * (45000.0 * knee - start) / (knee - 0.1)
+                    : s > 5.0 ? 225000.0 + (s - 5.0) * 3000.0
+                    : s * 45000.0;
+    return static_cast<uint64_t>(ms + 0.5);
+}
+
+static_assert(spawned_blood_lifetime_ms(0.1f) == 15000 && spawned_blood_lifetime_ms(1.0f) == 45000);
+static_assert(spawned_blood_lifetime_ms(0.1f, true) == 60000 && spawned_blood_lifetime_ms(1.0f, true) > 60000);
+static_assert(spawned_blood_lifetime_ms(7.0f) < spawned_blood_lifetime_ms(30.0f));
+static_assert(spawned_blood_lifetime_ms(30.0f) == 300000);
+
 bool spawn_native_blood_vfx_on_frame(const char* path,
-                                     const BloodVfxCompTag& tag_in,
+                                     BloodVfxCompTag tag_in,
                                      float x, float y, float z,
                                      float qx, float qy, float qz, float qw,
                                      float sx, float sy, float sz,
@@ -10974,6 +11034,7 @@ bool spawn_native_blood_vfx_on_frame(const char* path,
 
     BloodEffectHandle24 h{};
     uint8_t ok = 0;
+    tag_in.lifetime_sec = static_cast<float>(lifetime_ms) * 0.001f;
     t_blood_vfx_spawn_tag = tag_in;
     const bool call_ok = seh_blood_vfx_spawn(
         g_bp.addr_vfx_spawn, reinterpret_cast<void*>(effect_comp), desc, h, ok);
@@ -11194,6 +11255,7 @@ void enqueue_combat_blood_events(std::uintptr_t target_actor, uint32_t target_ke
 
     // 1. Queue Player (Kliff) Attacker Blood Spatter on close-range melee hits/kills (<= 2.8m).
     if (have_player && dist_to_player <= 2.8f &&
+        !g_bp.npc_only.load(std::memory_order_acquire) &&
         g_bp.player_attacker_spatter.load(std::memory_order_acquire)) {
         uint64_t prev_sp = g_bp.last_player_spatter_queue_ms.load(std::memory_order_acquire);
         const uint64_t min_gap = is_kill ? 90ULL : 220ULL;
@@ -11367,7 +11429,8 @@ void drain_player_spatters_on_frame(uint64_t now_ms) noexcept {
         g_bp.pending_player_spatters.clear();
         g_bp.pending_player_spatter_count.store(0u, std::memory_order_release);
     }
-    if (jobs.empty() || !g_bp.player_attacker_spatter.load(std::memory_order_acquire)) return;
+    if (jobs.empty() || g_bp.npc_only.load(std::memory_order_acquire) ||
+        !g_bp.player_attacker_spatter.load(std::memory_order_acquire)) return;
     const uint32_t mi_count = g_bp.captured_blood_mi_count.load(std::memory_order_acquire);
     if (mi_count == 0u || !g_bp.fn_add_skinned_decal_6280 ||
         !g_bp.fn_actor_lock_acquire_1173 || !g_bp.fn_actor_lock_release_2761) {
@@ -11386,7 +11449,8 @@ void drain_player_spatters_on_frame(uint64_t now_ms) noexcept {
     // (avoiding 0.0f/0.0f NaN in ID 694 at 0x005B587F..0x005B5937), paired with unconditional
     // emissive zeroing in ID 694 and ID 6275 so Kliff spatter never glows neon red.
     constexpr uint64_t kEmissiveMs = 1ULL;
-    const float scale_mult = std::clamp(std::sqrt(intensity), 0.45f, 1.55f);
+    // Scale decal area with intensity up to 3x. Keep the final 0.14..0.52 m projection bounds.
+    const float scale_mult = std::sqrt(intensity);
 
     uint32_t injected_this_frame = 0u;
     for (const auto& j : jobs) {
@@ -11792,7 +11856,9 @@ void tick_blood_spawner_on_frame(bool has_player_pos, float px, float py, float 
         g_bp.splatter_scale.load(std::memory_order_acquire) *
         g_bp.splatter_hook_scale.load(std::memory_order_acquire), 0.05f, 10.0f);
     const float spawned_sc = std::clamp(g_bp.spawned_blood_scale.load(std::memory_order_acquire), 0.15f, 2.5f);
-    const uint64_t pool_ttl_ms = static_cast<uint64_t>(std::clamp(45000.0 * static_cast<double>(pool_lf), 15000.0, 300000.0));
+    const uint64_t pool_ttl_ms = spawned_blood_lifetime_ms(pool_lf);
+    const uint64_t splatter_ttl_ms = spawned_blood_lifetime_ms(
+        g_bp.splatter_lifetime_scale.load(std::memory_order_acquire));
 
     for (const auto& j : batch) {
         switch (j.kind) {
@@ -11863,7 +11929,7 @@ void tick_blood_spawner_on_frame(bool has_player_pos, float px, float py, float 
             tag.opacity_mult = 1.0f;
             (void)spawn_native_blood_vfx_on_frame(
                 asset, tag, hit.hx + hit.nx * 0.02f, hit.hy + hit.ny * 0.02f, hit.hz + hit.nz * 0.02f,
-                qx, qy, qz, qw, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, !is_wall, pool_ttl_ms);
+                qx, qy, qz, qw, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, !is_wall, splatter_ttl_ms);
             break;
         }
         case BloodVfxKind::ArterialSpray: {
@@ -11916,7 +11982,7 @@ void tick_blood_spawner_on_frame(bool has_player_pos, float px, float py, float 
             tag.asset_native_xz = 3.0f;
             tag.scale_mult = 1.0f;
             tag.opacity_mult = 1.0f;
-            const uint64_t corpse_ttl = (std::max<uint64_t>)(pool_ttl_ms, 60000ULL);
+            const uint64_t corpse_ttl = spawned_blood_lifetime_ms(pool_lf, true);
             (void)spawn_native_blood_vfx_on_frame(
                 "fx_blood_side_decal_a__decal1.action.effect", tag,
                 hit.hx + hit.nx * 0.02f, hit.hy + hit.ny * 0.02f, hit.hz + hit.nz * 0.02f,
@@ -11981,6 +12047,7 @@ void tick_blood_spawner_on_frame(bool has_player_pos, float px, float py, float 
 }  // namespace
 
 void reset() noexcept {
+    for (auto& owner : g_bp.decal_owners) owner.store(0, std::memory_order_release);
     g_bp.decal_lifetime_scale.store(1.0f, std::memory_order_release);
     g_bp.decal_fade_scale.store(1.0f, std::memory_order_release);
     g_bp.splatter_scale.store(1.0f, std::memory_order_release);
@@ -12377,9 +12444,7 @@ bool set_blood_settings(const BloodSettingsSnapshot& in, std::string& error) {
     g_bp.pool_scale.store(std::clamp(in.pool_scale, 0.05f, 10.0f), std::memory_order_release);
     g_bp.pool_lifetime_scale.store(std::clamp(in.pool_lifetime_scale, 0.1f, 30.0f), std::memory_order_release);
     g_bp.max_body_decals.store(std::clamp(in.max_body_decals, 6, 32), std::memory_order_release);
-    g_bp.max_body_decals_explicit.store(
-        std::clamp(in.max_body_decals, 6, 32) != g_bp.orig_decal_cap.load(std::memory_order_acquire),
-        std::memory_order_release);
+    g_bp.max_body_decals_explicit.store(true, std::memory_order_release);
     g_bp.droplet_count_scale.store(std::clamp(in.droplet_count_scale, 0.05f, 20.0f), std::memory_order_release);
     g_bp.spray_velocity_scale.store(std::clamp(in.spray_velocity_scale, 0.0f, 20.0f), std::memory_order_release);
     g_bp.gravity_scale.store(std::clamp(in.gravity_scale, -5.0f, 10.0f), std::memory_order_release);
@@ -12400,7 +12465,9 @@ bool set_blood_settings(const BloodSettingsSnapshot& in, std::string& error) {
     g_bp.multi_hit_blood_count.store(in.multi_hit_blood_count, std::memory_order_release);
     {
         SrwExclusiveGuard dlk(g_bp.data_lock);
-        apply_multi_hit_blood_count_locked(in.multi_hit_blood_count);
+        g_bp.player_only.store(in.player_only, std::memory_order_release);
+        g_bp.npc_only.store(in.npc_only, std::memory_order_release);
+        sync_multi_hit_blood_count_locked();
     }
     g_bp.weapon_blood_lifetime_scale.store(in.weapon_blood_lifetime_scale, std::memory_order_release);
     g_bp.weapon_blood_opacity_scale.store(in.weapon_blood_opacity_scale, std::memory_order_release);
@@ -12413,8 +12480,6 @@ bool set_blood_settings(const BloodSettingsSnapshot& in, std::string& error) {
     g_bp.bloody_footprints.store(in.bloody_footprints, std::memory_order_release);
     g_bp.max_spawned_blood_pools.store(in.max_spawned_blood_pools, std::memory_order_release);
     g_bp.spawned_blood_scale.store(in.spawned_blood_scale, std::memory_order_release);
-    g_bp.player_only.store(in.player_only, std::memory_order_release);
-    g_bp.npc_only.store(in.npc_only, std::memory_order_release);
     return true;
 }
 
@@ -12489,7 +12554,8 @@ bool set_max_body_decals(int32_t count, std::string& error) {
         return false;
     }
     g_bp.max_body_decals.store(count, std::memory_order_release);
-    g_bp.max_body_decals_explicit.store(count != orig_cap, std::memory_order_release);
+    // Supplying the minimum explicitly must not select automatic expansion to 24.
+    g_bp.max_body_decals_explicit.store(true, std::memory_order_release);
     return true;
 }
 bool set_blood_player_only(bool enabled, std::string& error) {
@@ -12500,7 +12566,10 @@ bool set_blood_player_only(bool enabled, std::string& error) {
     if ((enabled || g_bp.player_only.load(std::memory_order_acquire)) && !ensure_blood_hooks(error)) {
         return false;
     }
-    g_bp.player_only.store(enabled, std::memory_order_release);
+    if (g_bp.player_only.exchange(enabled, std::memory_order_acq_rel) != enabled) {
+        SrwExclusiveGuard dlk(g_bp.data_lock);
+        sync_multi_hit_blood_count_locked();
+    }
     return true;
 }
 bool set_blood_npc_only(bool enabled, std::string& error) {
@@ -12511,7 +12580,10 @@ bool set_blood_npc_only(bool enabled, std::string& error) {
     if ((enabled || g_bp.npc_only.load(std::memory_order_acquire)) && !ensure_blood_hooks(error)) {
         return false;
     }
-    g_bp.npc_only.store(enabled, std::memory_order_release);
+    if (g_bp.npc_only.exchange(enabled, std::memory_order_acq_rel) != enabled) {
+        SrwExclusiveGuard dlk(g_bp.data_lock);
+        sync_multi_hit_blood_count_locked();
+    }
     return true;
 }
 bool set_blood_wash_off(bool enabled, std::string& error) {
@@ -12794,7 +12866,7 @@ bool set_blood_multi_hit_count(int32_t count, std::string& error) {
     }
     g_bp.multi_hit_blood_count.store(count, std::memory_order_release);
     SrwExclusiveGuard dlk(g_bp.data_lock);
-    apply_multi_hit_blood_count_locked(count);
+    sync_multi_hit_blood_count_locked();
     return true;
 }
 int32_t get_blood_multi_hit_count() noexcept {
@@ -14541,7 +14613,7 @@ bool blast_ragdolls(const std::vector<RagdollBlastTarget>& targets, uint32_t& ou
     return true;
 }
 
-void on_game_frame(bool has_player_pos, float px, float py, float pz) noexcept {
+void on_game_frame(bool has_player_pos, float px, float py, float pz, HasAggroFn has_aggro) noexcept {
     (void)py;
     if (g_bp.world_gravity_dirty.load(std::memory_order_acquire)) {
         if (!g_bp.addr_physics_world || !g_bp.addr_physics_world_mgr) {
@@ -14609,6 +14681,22 @@ void on_game_frame(bool has_player_pos, float px, float py, float pz) noexcept {
                  is_recent_server_death(j.req.actor_key))) {
                 continue;
             }
+            if (j.bump_player_key != 0u) {
+                uint32_t cur_key = 0;
+                if (!g_bp.sprint_bump_trips.load(std::memory_order_acquire) ||
+                    !g_bp.npc_collision.load(std::memory_order_acquire) ||
+                    j.bump_player_key != current_player_key() ||
+                    !seh_read_actor_key(j.req.client_actor, g_bp.actor_offs.off_ak, cur_key) ||
+                    cur_key != j.req.actor_key) continue;
+                const int32_t mode = g_bp.sprint_bump_target.load(std::memory_order_acquire);
+                if (!detail::sprint_target_allowed(mode, cur_key, j.bump_player_key, has_aggro)) continue;
+                // Only an eligible target spends the cooldown. A busy aggro lock can retry.
+                const float cd = g_bp.sprint_bump_cooldown.load(std::memory_order_acquire);
+                if (!check_and_arm_cooldown(g_bp.bump_trip_cooldowns, g_bp.bump_trip_cooldown_cursor,
+                                            cur_key, cd)) continue;
+            } else if (!g_bp.heavy_hit_trips.load(std::memory_order_acquire)) {
+                continue;
+            }
             std::string ignored;
             (void)trigger_living_fall(j.req, ignored);
         }
@@ -14653,8 +14741,8 @@ void on_game_frame(bool has_player_pos, float px, float py, float pz) noexcept {
                 g_bp.hit_flinches_triggered.fetch_add(1u, std::memory_order_relaxed);
                 const float mag = std::sqrt(j.ix * j.ix + j.iy * j.iy + j.iz * j.iz);
                 if (mag > 1e-4f) {
-                    const float chest_mag = std::clamp(mag * 3.0f, 0.0f, 35.0f);
-                    const float head_mag = std::clamp(mag * 1.5f, 0.0f, 18.0f);
+                    const float chest_mag = detail::flinch_bone_impulse(mag * 3.0f, 35.0f);
+                    const float head_mag = detail::flinch_bone_impulse(mag * 1.5f, 18.0f);
                     std::string bone_err;
                     const bool chest_ok = (chest_mag > 0.01f) && havok_powers_runtime::apply_bone_impulse(
                         j.actor_key, j.target_actor, "chest", false, 0.0f, 0.0f, 0.0f,
@@ -14841,8 +14929,7 @@ bool set_ragdoll_suppress_kill_slowmo(int32_t mode, std::string& error) {
         return false;
     }
     if (mode > 0 && !ensure_fx_suppress_hooks(error)) return false;
-    std::string ca_err;
-    (void)combat_anim_runtime::set_suppress_all_combat_hitstop(mode == 2, ca_err);
+    if (!combat_anim_runtime::set_suppress_all_combat_hitstop(mode == 2, error)) return false;
     g_bp.suppress_kill_slowmo.store(mode, std::memory_order_release);
     return true;
 }
@@ -15569,7 +15656,7 @@ bool trigger_ragdoll_actor_ex(int32_t, std::uintptr_t, float, std::string& e) { 
 bool trigger_ragdoll_state_actor(int32_t, std::uintptr_t, float, std::string& e) { e = "CDAL hooks disabled"; return false; }
 bool trigger_ragdoll_named_actor(const std::string&, std::uintptr_t, float, std::string& e) { e = "CDAL hooks disabled"; return false; }
 bool trigger_living_fall(const LivingFallRequest&, std::string& e) { e = "CDAL hooks disabled"; return false; }
-void on_game_frame(bool, float, float, float) noexcept {
+void on_game_frame(bool, float, float, float, HasAggroFn) noexcept {
     havok_powers_runtime::on_game_frame();
 }
 bool set_ragdoll_tuning(const RagdollTuningSnapshot&, std::string& e) { e = "CDAL hooks disabled"; return false; }

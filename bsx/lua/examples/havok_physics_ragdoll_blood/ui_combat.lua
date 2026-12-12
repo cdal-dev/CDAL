@@ -21,6 +21,7 @@ function M.build(ctx)
     end
 
     w.s4 = p4:text(T("c.rdy"))
+    w.c_limits = p4:text(" ")
 
     p4:section(T("s.c1"))
     w.f0death = p4:checkbox(T("c.f0"), cfg.frame0_death_ragdoll, function(v)

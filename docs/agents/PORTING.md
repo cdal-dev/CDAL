@@ -506,6 +506,8 @@ For completed changes, declare BSX API 2 and subscribe separately to `BSX_EVENT_
 
 For plugin plumbing, use the [API 2 helpers](../../bsx/README.md#api-helpers): unsubscribe, deferred calls on the next frame, per-plugin settings, status text and named services. Set `min_api_version = 2` when the plugin needs them.
 
+For a Lua test arena, use [API 9 spawn and cleanup calls](../../bsx/lua/README.md). List and remove only this script's spawns. After a queued teleport, confirm arrival from a fresh position and invalidate retries on load or return to title.
+
 ## Recipe: actor enumeration and transform queries
 
 For a mod that scans actor memory, use the [offline actor mapping](../research/ACTORS.md#offline-actor-mapping) and the [native argument table](API.md#offline-actor-native-contracts). This recipe is a proposed native integration path; it still needs gameplay validation.

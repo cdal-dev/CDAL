@@ -1,4 +1,108 @@
+#include "blood_physics_runtime.hpp"
+#include "server_commands.hpp"
+
+void arena_lifecycle_tests() {
+    using namespace server_commands;
+    Spawns<SpawnedActorInfo, SpawnedPropInfo> live;
+    auto has = [&](uint64_t owner, bool actors) { return live.has_owner(owner, actors); };
+    SpawnedActorInfo actor{};
+    actor.actor_key = 11;
+    actor.summon_id = 20;
+    actor.spawn_owner = 1;
+    actor.pacified = true;
+    live.set_pacified(99, true); // Independent of the arena.
+    live.remember(live.actors, actor);
+    CHECK(live.pacified(11));
+    auto other = actor;
+    other.spawn_owner = 2;
+    other.pacified = false;
+    live.remember(live.actors, other);
+    CHECK(!live.pacified(11) && !has(1, true) && has(2, true));
+
+    // Both actor keys and summon IDs are recyclable, even across spawn kinds.
+    live.set_pacified(11, true);
+    SpawnedPropInfo prop{};
+    prop.actor_key = 12;
+    prop.summon_id = 20;
+    prop.spawn_owner = 3;
+    live.remember(live.props, prop);
+    CHECK(!live.pacified(11) && live.actors.empty());
+    actor.summon_id = 21;
+    live.remember(live.actors, actor);
+    other.summon_id = 22;
+    live.remember(live.actors, other);
+    CHECK(!live.pacified(11) && !has(1, true));
+    live.set_pacified(11, true);
+    CHECK(live.retire(live.actors, SpawnTarget{1}).empty() && live.pacified(11));
+    // Logout may fail because the actor already vanished. Its key is released first.
+    CHECK(live.retire(live.actors, SpawnTarget{2}).size() == 1 && !live.pacified(11));
+    CHECK(live.pacified(99));
+    live.set_pacified(99, false);
+    CHECK(!live.active());
+
+    Queue queue;
+    Command create{}, clear{}, out{};
+    create.kind = CmdKind::SpawnActor;
+    clear.kind = CmdKind::DespawnActor;
+    create.spawn.owner = clear.spawn.owner = 1;
+    CHECK(queue.push(create, has) && queue.pop(out));
+    // The server dequeued the create but has not yet published its record.
+    for (uint32_t i = 0; i < max_queued_commands; ++i) CHECK(queue.push(Command{}, has));
+    CHECK(!queue.push(Command{}, has));
+    CHECK(queue.push(clear, has) && queue.push(clear, has));
+    CHECK(queue.size() == max_queued_commands + 1);
+    live.remember(live.actors, actor);
+    CHECK(queue.pop(out) && out.kind == clear.kind && out.spawn.owner == 1);
+    CHECK(live.retire(live.actors, out.spawn).size() == 1);
+    CHECK(queue.push(clear, has) && queue.size() == max_queued_commands);
+    live.remember(live.actors, actor);
+    CHECK(queue.push(clear, has) && queue.size() == max_queued_commands + 1);
+    queue.reset();
+    live.reset();
+    CHECK(!queue.pop(out) && !live.active() && live.actors.empty() && live.props.empty());
+
+    // Wrap the ring, then cancel only the old owner's pending creates.
+    CHECK(queue.push(Command{}, has) && queue.pop(out));
+    for (uint32_t i = 0; i < max_queued_commands; ++i) {
+        create.spawn.owner = i % 2 + 1;
+        create.stat_id = i;
+        CHECK(queue.push(create, has));
+    }
+    CHECK(queue.push(clear, has));
+    for (uint32_t i = 1; i < max_queued_commands; i += 2)
+        CHECK(queue.pop(out) && out.spawn.owner == 2 && out.stat_id == i);
+    CHECK(queue.pop(out) && out.kind == clear.kind && out.spawn.owner == 1 && !queue.size());
+}
+
 void api9_tests(const fs::path& root) {
+    arena_lifecycle_tests();
+    {
+        using blood_physics_runtime::detail::flinch_bone_impulse;
+        using blood_physics_runtime::detail::sprint_target_allowed;
+        const auto aggro = [](uint32_t actor, uint32_t target) { return actor == 42 && target == 7; };
+        CHECK(sprint_target_allowed(0, 42, 7, aggro));
+        CHECK(!sprint_target_allowed(0, 43, 7, aggro));
+        CHECK(!sprint_target_allowed(0, 42, 7, nullptr));
+        CHECK(sprint_target_allowed(1, 43, 7, nullptr));
+        CHECK(!sprint_target_allowed(1, 7, 7, aggro));
+        CHECK(!sprint_target_allowed(1, 42, 0, aggro));
+
+        // Check the full API range, including the formerly flat 12..15 UI range.
+        CHECK(flinch_bone_impulse(0.0f, 35.0f) == 0.0f);
+        CHECK(flinch_bone_impulse(7.5f, 35.0f) == 7.5f);
+        float chest = 0.0f, head = 0.0f;
+        for (int step = 1; step <= 250; ++step) {
+            const float impulse = static_cast<float>(step) / 10.0f;
+            const float mag = std::sqrt(impulse * impulse * (1.0f + 0.15f * 0.15f));
+            const float next_chest = flinch_bone_impulse(mag * 3.0f, 35.0f);
+            const float next_head = flinch_bone_impulse(mag * 1.5f, 18.0f);
+            CHECK(next_chest > chest && next_chest <= 35.0f);
+            CHECK(next_head > head && next_head <= 18.0f);
+            chest = next_chest;
+            head = next_head;
+        }
+    }
+
     // 1. lua_api: 8 rejects API-9 functions on game.camera and game.input.
     const auto v8_dir = root / "v8_gate";
     script(v8_dir, "v8_gate", R"lua(
@@ -479,6 +583,17 @@ void api9_tests(const fs::path& root) {
         std::set<uint32_t> pacified_actors;
         bool pacify_enemies = false;
         std::vector<SpawnedPropInfo> spawned_props;
+        server_commands::Queue* clear_queue = nullptr;
+        bool queue_clear(uint64_t owner, server_commands::CmdKind kind) {
+            server_commands::Command cmd{};
+            cmd.kind = kind;
+            cmd.spawn.owner = owner;
+            return clear_queue->push(cmd, [&](uint64_t id, bool actors) {
+                auto owned = [id](const auto& r) { return id == r.spawn_owner; };
+                return actors ? std::any_of(spawned_actors.begin(), spawned_actors.end(), owned)
+                              : std::any_of(spawned_props.begin(), spawned_props.end(), owned);
+            });
+        }
         uint32_t next_prop_key = 95001u;
         std::vector<DestructiblePropEntry> destructible_catalog{
             {10u, 11001u, 1u, 1u, 25.0f, 1.0f, "/object/cd_gimmick/gmk_destruction_box_wood_a.prefab"},
@@ -960,6 +1075,7 @@ void api9_tests(const fs::path& root) {
         auto& s = *static_cast<Api9State*>(p);
         for (uint32_t i = 0; i < sreq.count; ++i) {
             SpawnedActorInfo info{};
+            info.spawn_owner = sreq.spawn_owner;
             info.actor_key = s.next_spawn_key++;
             info.summon_id = info.actor_key + 1000u;
             info.character_key = sreq.character_key;
@@ -973,29 +1089,33 @@ void api9_tests(const fs::path& root) {
         }
         return true;
     };
-    req.despawn_actor = [](void* p, uint32_t actor_key, std::string& e) {
-        auto& s = *static_cast<Api9State*>(p);
-        const auto old_sz = s.spawned_actors.size();
-        s.spawned_actors.erase(
-            std::remove_if(s.spawned_actors.begin(), s.spawned_actors.end(),
-                           [&](const SpawnedActorInfo& a) { return a.actor_key == actor_key; }),
-            s.spawned_actors.end());
-        s.pacified_actors.erase(actor_key);
-        if (s.spawned_actors.size() == old_sz) {
-            e = "spawned actor not found";
-            return false;
+    req.despawn_owned_actor = [](void* p, uint64_t owner, uint32_t key, std::string& error) {
+        auto& state = *static_cast<Api9State*>(p);
+        auto& entries = state.spawned_actors;
+        const auto target = find_owned_spawn(entries, owner, key);
+        if (!target.owner) { error = "spawned actor not found for this script"; return false; }
+        state.pacified_actors.erase(target.actor_key);
+        entries.erase(std::remove_if(entries.begin(), entries.end(),
+            [&](const auto& entry) { return target.matches(entry); }), entries.end());
+        return true;
+    };
+    req.clear_owned_actors = [](void* p, uint64_t owner, uint32_t& out_count, std::string&) {
+        auto& state = *static_cast<Api9State*>(p);
+        if (state.clear_queue) return state.queue_clear(owner, server_commands::CmdKind::DespawnActor);
+        auto& entries = state.spawned_actors;
+        const auto before = entries.size();
+        const SpawnTarget target{owner};
+        for (const auto& a : entries) if (target.matches(a)) state.pacified_actors.erase(a.actor_key);
+        entries.erase(std::remove_if(entries.begin(), entries.end(),
+            [&](const auto& entry) { return target.matches(entry); }), entries.end());
+        out_count = static_cast<uint32_t>(before - entries.size());
+        return true;
+    };
+    req.list_owned_actors = [](void* p, uint64_t owner, std::vector<SpawnedActorInfo>& out) {
+        out.clear();
+        for (const auto& entry : static_cast<Api9State*>(p)->spawned_actors) {
+            if (owner && entry.spawn_owner == owner) out.push_back(entry);
         }
-        return true;
-    };
-    req.clear_spawned_actors = [](void* p, uint32_t& out_count, std::string&) {
-        auto& s = *static_cast<Api9State*>(p);
-        out_count = static_cast<uint32_t>(s.spawned_actors.size());
-        for (const auto& a : s.spawned_actors) s.pacified_actors.erase(a.actor_key);
-        s.spawned_actors.clear();
-        return true;
-    };
-    req.list_spawned_actors = [](void* p, std::vector<SpawnedActorInfo>& out) {
-        out = static_cast<Api9State*>(p)->spawned_actors;
         return true;
     };
     req.spawn_prop = [](void* p, const SpawnPropRequest& preq, std::string& e) {
@@ -1010,6 +1130,7 @@ void api9_tests(const fs::path& root) {
         const uint32_t cnt = preq.count ? preq.count : 1u;
         for (uint32_t i = 0; i < cnt; ++i) {
             SpawnedPropInfo info{};
+            info.spawn_owner = preq.spawn_owner;
             info.actor_key = s.next_prop_key++;
             info.summon_id = info.actor_key + 1000u;
             info.gimmick_key = preq.gimmick_key;
@@ -1019,29 +1140,41 @@ void api9_tests(const fs::path& root) {
             info.z = preq.has_pos ? preq.z : (static_cast<float>(i) * preq.spacing);
             info.yaw_deg = preq.has_yaw ? preq.yaw_deg : 0.0f;
             info.scale = preq.scale;
-            if (s.spawned_props.size() >= 128u) s.spawned_props.erase(s.spawned_props.begin());
+            if (s.spawned_props.size() >= 128u) {
+                auto oldest = std::find_if(s.spawned_props.begin(), s.spawned_props.end(),
+                    [&](const auto& entry) { return entry.spawn_owner == info.spawn_owner; });
+                if (oldest == s.spawned_props.end()) { e = "prop limit reached"; return false; }
+                s.spawned_props.erase(oldest);
+            }
             s.spawned_props.push_back(std::move(info));
         }
         return true;
     };
-    req.despawn_prop = [](void* p, uint32_t actor_key, std::string& e) {
-        auto& s = *static_cast<Api9State*>(p);
-        const auto old_sz = s.spawned_props.size();
-        s.spawned_props.erase(
-            std::remove_if(s.spawned_props.begin(), s.spawned_props.end(),
-                           [&](const SpawnedPropInfo& r) { return r.actor_key == actor_key || r.summon_id == actor_key; }),
-            s.spawned_props.end());
-        if (s.spawned_props.size() == old_sz) { e = "spawned prop not found"; return false; }
+    req.despawn_owned_prop = [](void* p, uint64_t owner, uint32_t key, std::string& error) {
+        auto& state = *static_cast<Api9State*>(p);
+        auto& entries = state.spawned_props;
+        const auto target = find_owned_spawn(entries, owner, key);
+        if (!target.owner) { error = "spawned prop not found for this script"; return false; }
+        entries.erase(std::remove_if(entries.begin(), entries.end(),
+            [&](const auto& entry) { return target.matches(entry); }), entries.end());
         return true;
     };
-    req.clear_spawned_props = [](void* p, uint32_t& out_count, std::string&) {
-        auto& s = *static_cast<Api9State*>(p);
-        out_count = static_cast<uint32_t>(s.spawned_props.size());
-        s.spawned_props.clear();
+    req.clear_owned_props = [](void* p, uint64_t owner, uint32_t& out_count, std::string&) {
+        auto& state = *static_cast<Api9State*>(p);
+        if (state.clear_queue) return state.queue_clear(owner, server_commands::CmdKind::DespawnProp);
+        auto& entries = state.spawned_props;
+        const auto before = entries.size();
+        const SpawnTarget target{owner};
+        entries.erase(std::remove_if(entries.begin(), entries.end(),
+            [&](const auto& entry) { return target.matches(entry); }), entries.end());
+        out_count = static_cast<uint32_t>(before - entries.size());
         return true;
     };
-    req.list_spawned_props = [](void* p, std::vector<SpawnedPropInfo>& out) {
-        out = static_cast<Api9State*>(p)->spawned_props;
+    req.list_owned_props = [](void* p, uint64_t owner, std::vector<SpawnedPropInfo>& out) {
+        out.clear();
+        for (const auto& entry : static_cast<Api9State*>(p)->spawned_props) {
+            if (owner && entry.spawn_owner == owner) out.push_back(entry);
+        }
         return true;
     };
     req.list_destructible_props = [](void* p, std::string_view filter, uint32_t limit,
@@ -2250,6 +2383,96 @@ void api9_tests(const fs::path& root) {
     // Host teardown unloads script and cleans up tracked spawned props.
     CHECK(st.spawned_props.empty());
 
+    // Two scripts use the same arena API. Each list, single removal and clear
+    // must operate on that script's spawns even when another script ran first.
+    const auto owned_dir = root / "v9_owned_spawns";
+    {
+        Fake f;
+        f.settings["Lua/HotReload"] = 0;
+        f.settings["ServerCommands"] = 1;
+        for (const std::string folder : {"alice", "bravo"}) {
+            script(owned_dir, folder, R"lua(
+                bsx.on('world_ready', function()
+                    local w = game.world
+                    assert(#w.spawned_actors() == 0 and #w.spawned_props() == 0)
+                    assert(w.spawn_actor(6041, {count = 2}))
+                    assert(w.spawn_prop(11002, {count = 2}))
+                    local actors, props = w.spawned_actors(), w.spawned_props()
+                    assert(#actors == 2 and #props == 2)
+                    -- The preceding IDs belong to the other script, or are unknown.
+                    assert(not w.despawn_actor(actors[1].actor_key - 1))
+                    assert(not w.despawn_prop(props[1].summon_id - 1))
+                    assert(w.despawn_actor(actors[2].summon_id))
+                    assert(w.despawn_prop(props[2].actor_key))
+                    assert(w.clear_spawned_actors() == 1 and w.clear_spawned_props() == 1)
+                    assert(w.spawn_actor(6041) and w.spawn_prop(11002))
+                    assert(#w.spawned_actors() == 1 and #w.spawned_props() == 1)
+                end)
+            )lua", R"({"name":"OwnedSpawns","version":"1.0.0","lua_api":9,"changes":true,"uses":["world","server_commands"]})");
+            f.settings["Changes/" + folder] = 1;
+            f.strings["Changes.SHA256/" + folder] = changes_fingerprint(Directory(owned_dir / folder).changes_snapshot());
+        }
+        Host host(f.api, owned_dir, req, configured_limits(f.api));
+        CHECK(host.start());
+        f.send(BSX_EVENT_PLUGINS_LOADED);
+        f.frame(1);
+        bsx_world_ready_event wr{sizeof wr, 1, reinterpret_cast<void*>(0x100000ULL), 1, 0};
+        f.send(BSX_EVENT_WORLD_READY, &wr);
+        f.frame(2);
+        on(host, 2);
+        CHECK(st.spawned_actors.size() == 2u && st.spawned_props.size() == 2u);
+        CHECK(st.spawned_actors.at(0).spawn_owner != st.spawned_actors.at(1).spawn_owner);
+
+        // A queued removal cannot target a later script load that reused both IDs.
+        auto prior = st.spawned_actors.at(0);
+        const auto queued = find_owned_spawn(st.spawned_actors, prior.spawn_owner, prior.actor_key);
+        CHECK(queued.matches(prior));
+        prior.spawn_owner = st.spawned_actors.at(1).spawn_owner;
+        CHECK(!queued.matches(prior));
+        CHECK(!SpawnTarget{}.matches(prior));
+
+        auto* con = host.console_service();
+        CHECK(con != nullptr);
+        CHECK(con->submit(con->context, ":pause alice", 12) == 1);
+        f.frame(3);
+        CHECK(st.spawned_actors.size() == 2u && st.spawned_props.size() == 1u);
+        const auto bravo = st.spawned_props.at(0);
+        CHECK(con->submit(con->context, ":resume alice", 13) == 1);
+        f.frame(4);
+        CHECK(con->submit(con->context, ":reload alice", 13) == 1);
+        f.frame(5);
+        CHECK(st.spawned_actors.size() == 1u && st.spawned_props.size() == 1u);
+        CHECK(st.spawned_actors.at(0).spawn_owner == bravo.spawn_owner);
+        CHECK(st.spawned_props.at(0).actor_key == bravo.actor_key);
+
+        // Reload with every slot occupied by unrelated work. Both owner clears
+        // must survive teardown without displacing or reordering that work.
+        using namespace server_commands;
+        Queue queue;
+        Command cmd{};
+        for (uint32_t i = 0; i < max_queued_commands; ++i) {
+            cmd.stat_id = i;
+            CHECK(queue.push(cmd, [](uint64_t, bool) { return false; }));
+        }
+        st.clear_queue = &queue;
+        CHECK(con->submit(con->context, ":reload bravo", 13) == 1);
+        f.frame(6);
+        st.clear_queue = nullptr;
+        CHECK(queue.size() == max_queued_commands + 2);
+        for (int i = 0; i < 2; ++i) {
+            CHECK(queue.pop(cmd) && cmd.spawn.owner == bravo.spawn_owner);
+            CHECK(cmd.kind == CmdKind::DespawnActor || cmd.kind == CmdKind::DespawnProp);
+            const auto clear = cmd.kind == CmdKind::DespawnActor ? req.clear_owned_actors : req.clear_owned_props;
+            uint32_t cleared = 0;
+            std::string error;
+            CHECK(clear(&st, cmd.spawn.owner, cleared, error) && cleared == 1);
+        }
+        for (uint32_t i = 0; i < max_queued_commands; ++i)
+            CHECK(queue.pop(cmd) && cmd.kind == CmdKind::StatAdd && cmd.stat_id == i);
+        CHECK(!queue.pop(cmd));
+    }
+    CHECK(st.spawned_actors.empty() && st.spawned_props.empty());
+
     // ServerCommands=0 capability gating for prop spawner mutators (reads stay allowed, approval v2 detects ServerCommands).
     const auto prop_gate_dir = root / "v9_prop_spawner_gated";
     script(prop_gate_dir, "prop_gated", R"lua(
@@ -3112,11 +3335,11 @@ void api9_tests(const fs::path& root) {
             std::this_thread::sleep_for(std::chrono::milliseconds(25));
             return true;
         };
-        h9_req.list_spawned_actors = [](void*, std::vector<SpawnedActorInfo>&) -> bool {
+        h9_req.list_owned_actors = [](void*, uint64_t, std::vector<SpawnedActorInfo>&) -> bool {
             std::this_thread::sleep_for(std::chrono::milliseconds(25));
             return true;
         };
-        h9_req.list_spawned_props = [](void*, std::vector<SpawnedPropInfo>&) -> bool {
+        h9_req.list_owned_props = [](void*, uint64_t, std::vector<SpawnedPropInfo>&) -> bool {
             std::this_thread::sleep_for(std::chrono::milliseconds(25));
             return true;
         };
@@ -3218,6 +3441,7 @@ void api9_tests(const fs::path& root) {
             const auto st_rows = wd_host.status();
             CHECK(st_rows.size() == 1);
             CHECK(st_rows[0].state.find("on (read-only:") == 0);
+            if (st_rows[0].error_count) std::cerr << "Havok watchdog: " << st_rows[0].last_error << '\n';
             CHECK(st_rows[0].error_count == 0);
             CHECK(st_rows[0].last_error.empty());
         }

@@ -85,7 +85,11 @@ function M.attach_controller(ctx)
         local active_str
         if active_p then
             local aname = ctx.profile_display_name(active_p)
-            active_str = dirty and T("p.mod", { name = aname }) or T("p.svd", { name = aname })
+            if prof_ui.apply_error then
+                active_str = T("m.act_err", { label = aname, err = prof_ui.apply_error })
+            else
+                active_str = dirty and T("p.mod", { name = aname }) or T("p.svd", { name = aname })
+            end
         else
             active_str = T("p.none_u")
         end
@@ -141,9 +145,13 @@ function M.attach_controller(ctx)
         end
         cfg.mod_enabled = true
         prof_ui.selected_id = p.id
-        ctx.apply_all()
+        local ok, apply_err = ctx.apply_all()
         ctx.sync_widgets()
         sync_profile_views(true)
+        if not ok then
+            set_feedback({ key = "p.ld_e", vars = { err = tostring(apply_err) } })
+            return false
+        end
         log_prof("loaded '" .. p.name .. "' (" .. p.id .. ")")
         set_feedback({ key = "p.ld_ok", vars = { name = { _pid = p.id, _fb = p.name } } })
         return true
@@ -179,9 +187,13 @@ function M.attach_controller(ctx)
             return false
         end
         cfg.mod_enabled = true
-        ctx.apply_all()
+        local ok, apply_err = ctx.apply_all()
         ctx.sync_widgets()
         sync_profile_views(true)
+        if not ok then
+            set_feedback({ key = "p.rv_e", vars = { err = tostring(apply_err) } })
+            return false
+        end
         log_prof("reverted '" .. p.name .. "' (" .. p.id .. ")")
         set_feedback({ key = "p.rv_ok", vars = { name = { _pid = p.id, _fb = p.name } } })
         return true
@@ -303,7 +315,11 @@ function M.attach_controller(ctx)
     end
 
     ctx.clear_startup_profile = function()
-        profiles.set_startup(nil)
+        local ok, err = profiles.set_startup(nil)
+        if not ok then
+            set_feedback({ key = "p.st_e", vars = { err = tostring(err) } })
+            return false
+        end
         sync_profile_views(false)
         log_prof("startup profile cleared")
         set_feedback({ key = "p.st_cl" })
@@ -311,13 +327,15 @@ function M.attach_controller(ctx)
     end
 
     ctx.restore_default_profiles = function()
-        local n = profiles.restore_defaults()
+        local n, err = profiles.restore_defaults()
         if not prof_ui.selected_id then
             local plist = profiles.list()
             if #plist > 0 then prof_ui.selected_id = plist[1].id end
         end
         sync_profile_views(true)
-        if n > 0 then
+        if err then
+            set_feedback({ key = "p.sv_e", vars = { err = tostring(err) } })
+        elseif n > 0 then
             log_prof("restored " .. tostring(n) .. " default profile(s)")
             set_feedback({ key = "p.rs_ok", vars = { n = n } })
         else
@@ -327,14 +345,24 @@ function M.attach_controller(ctx)
     end
 
     ctx.refresh_builtin_profiles = function()
-        local n = profiles.refresh_builtins()
+        local n, write_err = profiles.refresh_builtins()
+        if write_err then
+            sync_profile_views(false)
+            set_feedback({ key = "p.sv_e", vars = { err = tostring(write_err) } })
+            return n
+        end
         local active_id = profiles.get_active_id()
         local active_p = active_id and profiles.get(active_id) or nil
         if n > 0 and active_p and active_p.builtin_id then
             profiles.load_profile(active_id, cfg)
             cfg.mod_enabled = true
-            ctx.apply_all()
+            local ok, err = ctx.apply_all()
             ctx.sync_widgets()
+            if not ok then
+                sync_profile_views(true)
+                set_feedback({ key = "p.ld_e", vars = { err = tostring(err) } })
+                return n
+            end
         end
         sync_profile_views(true)
         if n > 0 then
@@ -480,7 +508,8 @@ function M.build(ctx)
         local prev_sel = prof_ui.selected_id
         prof_ui.selected_id = id
         if prof_ui.auto_load_on_click ~= false then
-            if ctx.profiles.get_active_id() == id and not ctx.profiles.is_modified(ctx.cfg) then
+            if ctx.cfg.mod_enabled and not prof_ui.apply_error and ctx.profiles.get_active_id() == id
+                and not ctx.profiles.is_modified(ctx.cfg) then
                 if prev_sel ~= id then
                     ctx.sync_profile_views(true)
                 end

@@ -99,7 +99,7 @@ function M.build(ctx)
         ctx.apply_all()
         ctx.sync_widgets()
     end)
-    p1:tooltip(T("b.po.tip"))
+    p1:tooltip(T("b.po.tip") .. "\n" .. T("b.scope"))
     p1:same_line()
     w.no = p1:checkbox(T("b.no"), cfg.npc_only, function(v)
         cfg.npc_only = v
@@ -107,7 +107,7 @@ function M.build(ctx)
         ctx.apply_all()
         ctx.sync_widgets()
     end)
-    p1:tooltip(T("b.no.tip"))
+    p1:tooltip(T("b.no.tip") .. "\n" .. T("b.scope"))
 
     p1:section(T("s.b2"))
     w.unlim = p1:checkbox(T("b.unl"), cfg.unlimited_blood_pools, function(v)
@@ -230,9 +230,9 @@ function M.build(ctx)
         for k, val in pairs(pr) do
             cfg[k] = val
         end
-        ctx.apply_all()
+        local ok = ctx.apply_all()
         ctx.sync_widgets()
-        if cfg.mod_enabled then
+        if ok then
             local lk_key = P.blood_look_keys[idx]
             ctx.refresh_status({ key = "b.lk_set", vars = { name = lk_key and { _key = lk_key } or "" } })
         end

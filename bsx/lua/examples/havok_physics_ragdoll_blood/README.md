@@ -41,7 +41,17 @@ Flagship BSX Lua API 9 showcase mod (`havok_physics_ragdoll_blood`) providing a 
 2. Approve the script because `script.json` sets `"changes": true`:
    - In BSX Overlay (`F10`), approve **Havok Physics, Ragdoll & Blood Control** on the Scripts tab, or
    - Run `python -m cdal_tools bsx-approve "<game>\bin64" havok_physics_ragdoll_blood --yes`.
-3. Optional: enable `[Lua] ServerCommands=1` in `BSX/plugins/BSX.Lua.dll.ini` to use the Tab 5 actor spawner, destructible prop & structure spawner, Test Area server teleport, and enemy pacification. All Blood, Destruction, Havok Powers, Ragdoll, Combat, and Profile features work cleanly without `ServerCommands`.
+3. Enable **Gameplay Changes** in the approval prompt or set `ServerCommands=1` under `[Lua]` in `BSX/plugins/BSX.Lua.dll.ini`. This is required to apply profiles and change gameplay on every tab. Load a save before applying a profile. If a section fails, check the message in Profiles or `bsx.log`, correct the reported problem and click **Load Selected** again. Other sections may already have applied.
+
+## How the controls interact
+
+Use the script and BSX Lua from the same package. After an update, approve the script again. Existing profiles keep their saved lift and material values.
+
+- **Blood** - Player-Only and NPC-Only leave unidentified decals unchanged and suspend the global Wounds Per Hit override. NPC-Only also suspends player spatter. Turn both filters off to resume the saved settings. Ground Pool Lifetime controls spawned pools from 15 to 300 seconds, with a 60-second minimum for corpse pools. At 1 the floor pool timer is 45 seconds. Above 5 the timer grows more slowly. Splatter Lifetime controls directional splashes, including walls. Particle expiry or eviction can shorten visible effects.
+- **Debris** - Test on freshly broken props. Persistent Destruction puts a floor on lifetime and draw distance. The piece cap still applies. Set Mass to `-1` to use Density. Friction and restitution share one material. Changing one shows the other property's default if needed (friction 0.5, restitution 0). Set either to `-1` to restore native materials on new debris. Blast and Vortex respect existing body speed caps.
+- **Ragdolls** - Upward Lift displays the added velocity in m/s. Older profiles and the Lua API store four units per m/s. Native Ragdolls resets only Tab 3. Flinch Impulse tapers toward the head and chest limits.
+- **Combat** - Reduce Hit Reactions mode 3 forces reaction duration and pushback to zero. Suppress Hitstop Slow-Mo set to All Combat forces both hitstop scales to zero. Choose another mode to resume the stored values. Sprint-Bump Trips needs NPC Collision on Tab 2. Enemies Only requires aggro toward the player.
+- **Arena** - Remove Last and Clear All affect only this script's spawns. Pause clears props and retains actors. Unload and reload request cleanup of both, even with a full queue. If the game reuses an ID, the new actor does not inherit the previous spawn's passive mode. Wait for Return to confirm your arrival. If it times out, try Return again. Changing saves or going to the title screen cancels retries and clears the old return point.
 
 ## Profile Data Folder
 

@@ -36,9 +36,9 @@ function M.build(ctx)
     p3:same_line()
     p3:button(T("r.p3"), function()
         ctx.reset_ragdoll_to_vanilla_cfg()
-        ctx.apply_all()
+        local ok = ctx.apply_all()
         ctx.sync_widgets()
-        ctx.refresh_status({ key = "r.p3_ok" })
+        if ok then ctx.refresh_status({ key = "r.p3_ok" }) end
     end)
     p3:tooltip(T("r.p3.tip"))
 
@@ -65,21 +65,21 @@ function M.build(ctx)
         ctx.apply_all()
     end)
     p3:tooltip(T("r.grv.tip"))
-    w.rlindamp = p3:slider(T("r.ldp"), -1.0, 4.0, cfg.ragdoll_lin_damp, function(v)
+    w.rlindamp = p3:slider(T("r.ldp"), -1.0, 10.0, cfg.ragdoll_lin_damp, function(v)
         local sv = snap(v, 0.0)
         cfg.ragdoll_lin_damp = sv
         if sv ~= v and w.rlindamp then p3:set_value(w.rlindamp, sv) end
         ctx.apply_all()
     end)
     p3:tooltip(T("r.ldp.tip"))
-    w.rangdamp = p3:slider(T("r.adp"), -1.0, 4.0, cfg.ragdoll_ang_damp, function(v)
+    w.rangdamp = p3:slider(T("r.adp"), -1.0, 10.0, cfg.ragdoll_ang_damp, function(v)
         local sv = snap(v, 0.0)
         cfg.ragdoll_ang_damp = sv
         if sv ~= v and w.rangdamp then p3:set_value(w.rangdamp, sv) end
         ctx.apply_all()
     end)
     p3:tooltip(T("r.adp.tip"))
-    w.dlaunch = p3:slider(T("r.dln"), 0.0, 5.0, cfg.death_launch, function(v)
+    w.dlaunch = p3:slider(T("r.dln"), 0.0, 10.0, cfg.death_launch, function(v)
         cfg.death_launch = v
         ctx.apply_all()
     end)
@@ -94,8 +94,10 @@ function M.build(ctx)
         ctx.apply_all()
     end)
     p3:tooltip(T("r.hrz.tip"))
-    w.rlift = p3:slider(T("r.lft"), -5.0, 10.0, cfg.ragdoll_lift, function(v)
-        cfg.ragdoll_lift = v
+    -- Profiles and API 9 use quarter-m/s units. Show the actual added velocity
+    -- and cover the full range accepted by existing profiles.
+    w.rlift = p3:slider(T("r.lft"), -2.5, 3.75, cfg.ragdoll_lift / 4, function(v)
+        cfg.ragdoll_lift = v * 4
         ctx.apply_all()
     end)
     p3:tooltip(T("r.lft.tip"))
@@ -269,7 +271,7 @@ function M.sync(ctx)
     if w.dlaunch then p3:set_value(w.dlaunch, cfg.death_launch) end
     if w.rimp then p3:set_value(w.rimp, cfg.ragdoll_impulse) end
     if w.rhoriz then p3:set_value(w.rhoriz, cfg.ragdoll_horizontal) end
-    if w.rlift then p3:set_value(w.rlift, cfg.ragdoll_lift) end
+    if w.rlift then p3:set_value(w.rlift, cfg.ragdoll_lift / 4) end
     if w.rvel then p3:set_value(w.rvel, cfg.ragdoll_velocity) end
     if w.rtrans then p3:set_value(w.rtrans, cfg.ragdoll_transition) end
     if w.clife then p3:set_value(w.clife, cfg.corpse_lifetime) end

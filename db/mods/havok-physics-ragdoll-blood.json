@@ -208,6 +208,7 @@
         "ActionRestrictionOrderInfoManager::sInstance",
         "Actor::Components",
         "Actor::IsInBattle",
+        "Actor::HasAggroToTarget",
         "Actor::Key",
         "Actor::TestGroggy",
         "ActorComponents::Status",

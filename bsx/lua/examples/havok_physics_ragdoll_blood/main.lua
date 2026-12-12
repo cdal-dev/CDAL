@@ -396,7 +396,34 @@ local function check_first_hit_logs(st, d, rt)
     end
 end
 
-local function refresh_status(extra)
+-- Also used by the periodic frame callback, before the controller is built.
+local ctx
+
+-- Show overrides separately from the editable values saved in profiles.
+local function show_overrides()
+    local destruction, combat = {}, {}
+    if cfg.mod_enabled then
+        if cfg.persistent_destruction then
+            destruction[#destruction+1] = T("d.pers.tip")
+        end
+        if cfg.debris_mass >= 0 then
+            destruction[#destruction+1] = T("d.mas") .. " → " .. T("d.den") .. " " .. T("st.off")
+        end
+        if cfg.reduce_hit_reactions == 3 then
+            combat[#combat+1] = T("c.rhr") .. " 3 → " .. T("c.hrd") .. " / " .. T("c.hps") .. " = 0"
+        end
+        if cfg.suppress_kill_slowmo == 2 then
+            combat[#combat+1] = T("cb.fx2") .. " → " .. T("c.phs") .. " / " .. T("c.nhs") .. " = 0"
+        end
+        if not cfg.npc_collision then
+            combat[#combat+1] = T("d.npc") .. " " .. T("st.off") .. " → " .. T("c.btr") .. " " .. T("st.off")
+        end
+    end
+    set_text_cached(panels.p2, w.d_limits, #destruction == 0 and " " or clip_str(table.concat(destruction, "\n"), 510))
+    set_text_cached(panels.p4, w.c_limits, #combat == 0 and " " or clip_str(table.concat(combat, "\n"), 510))
+end
+
+local function refresh_status(extra, periodic)
     local st = (game.blood and game.blood.status and game.blood.status())
         or (game.blood and game.blood.settings and game.blood.settings())
         or {}
@@ -490,6 +517,11 @@ local function refresh_status(extra)
     set_text_cached(panels.p2, w.dest_lbl, d_msg)
     set_text_cached(panels.p3, w.s3, msg3)
     set_text_cached(panels.p4, w.s4, msg4)
+    -- These labels depend on settings and language, never on frame counters.
+    if not periodic then
+        show_overrides()
+        ctx.update_profile_status_labels()
+    end
 
     local spawned = (game.world and game.world.spawned_actors and game.world.spawned_actors()) or {}
     local spawned_p = (game.world and game.world.spawned_props and game.world.spawned_props()) or {}
@@ -499,15 +531,12 @@ local function refresh_status(extra)
         pos = pos_str,
         ac = #spawned,
         pr = #spawned_p,
-        pac = cfg.pacify_all_enemies and T("st.on") or T("st.off"),
+        pac = cfg.mod_enabled and cfg.pacify_all_enemies and T("st.on") or T("st.off"),
     })
     set_text_cached(panels.p5, w.s5, clip_str(a_msg, 240))
     set_text_cached(panels.p5, w.route_lbl, clip_str(arena.route_msg, 240))
     set_text_cached(panels.p5, w.spawn_lbl, clip_str(arena.spawner_msg, 240))
     set_text_cached(panels.p5, w.prop_lbl, clip_str(arena.prop_msg, 240))
-    if ctx and ctx.update_profile_status_labels then
-        ctx.update_profile_status_labels()
-    end
 end
 
 local function stop_vortex()
@@ -570,13 +599,15 @@ local function apply_all()
         log_lua_msg("mod_enabled -> " .. (cfg.mod_enabled and "ON (reapplying settings)" or "OFF (reverted to vanilla)"))
     end
     if not cfg.mod_enabled then
+        prof_ui.apply_error = nil
         revert_all_to_vanilla()
         refresh_status({ key = "m.mod_off" })
-        return
+        return false, T("m.mod_off")
     end
     if is_read_only() then
+        prof_ui.apply_error = T("m.ro")
         refresh_status({ key = "m.ro" })
-        return
+        return false, T("m.ro")
     end
     local err_msg = nil
     local ok, err = game.blood.set_settings({
@@ -661,6 +692,8 @@ local function apply_all()
             log_apply_err("physics.set_npc_collision", err)
             if not err_msg then err_msg = err end
         end
+    elseif not err_msg then
+        err_msg = mutator_missing_msg("physics.set_npc_collision")
     end
 
     if game.physics.set_ragdoll_tuning then
@@ -731,6 +764,8 @@ local function apply_all()
             log_apply_err("physics.set_ragdoll_tuning", err)
             if not err_msg then err_msg = err end
         end
+    elseif not err_msg then
+        err_msg = mutator_missing_msg("physics.set_ragdoll_tuning")
     end
 
     if game.world.set_pacify_enemies then
@@ -740,7 +775,9 @@ local function apply_all()
             if not err_msg then err_msg = err end
         end
     end
+    prof_ui.apply_error = err_msg
     refresh_status(err_msg)
+    return err_msg == nil, err_msg
 end
 
 local function reset_combat_cfg_to(t)
@@ -808,7 +845,6 @@ local function reset_ragdoll_to_vanilla_to(t)
     t.debris_hits_npcs = false
     t.corpses_hit_npcs = false
     t.bowling_trip_threshold = 0.0
-    reset_combat_cfg_to(t)
 end
 
 local function apply_vanilla_defaults_to(t)
@@ -877,6 +913,7 @@ local function apply_vanilla_defaults_to(t)
     t.npc_collision = true
     t.pacify_all_enemies = false
     reset_ragdoll_to_vanilla_to(t)
+    reset_combat_cfg_to(t)
 end
 
 local function reset_ragdoll_to_vanilla_cfg()
@@ -886,8 +923,6 @@ end
 local function reset_all_to_vanilla_cfg()
     apply_vanilla_defaults_to(cfg)
 end
-
-local ctx
 
 local function sync_widgets()
     ui_blood.sync(ctx)
@@ -901,15 +936,16 @@ end
 local function apply_preset(fields, msg)
     cfg.mod_enabled = true
     for k, v in pairs(fields) do cfg[k] = v end
-    apply_all()
+    local ok = apply_all()
     sync_widgets()
-    refresh_status(msg)
+    if ok then refresh_status(msg) end
 end
 
 local function reset_all_vanilla()
     reset_all_to_vanilla_cfg()
     revert_all_to_vanilla()
     profiles.set_active_id(nil)
+    prof_ui.apply_error = nil
     prof_ui.feedback_spec = { key = "m.rst_all_fb" }
     prof_ui.feedback = T("m.rst_all_fb")
     sync_widgets()
@@ -1277,28 +1313,32 @@ bsx.on("language_changed", function()
     rebuild_ui(true)
 end)
 
-bsx.on("world_ready", function()
+local function on_world_ready()
     rt_obs.world_ready = true
-    apply_all()
-end)
+    local ok, err = apply_all()
+    if not ok and cfg.mod_enabled and profiles.get_active_id() then
+        ctx.set_profile_feedback({ key = "p.ld_e", vars = { err = err } }, false)
+    end
+end
+bsx.on("world_ready", on_world_ready)
 
-bsx.on("title_screen", function()
+local function leave_world()
     rt_obs.world_ready = false
     rt_obs.frame_counter = 0
-end)
+    if rt_obs.vortex_active then stop_vortex() end
+    rt_obs.last_ragdolled_npc_key = nil
+    arena.route_gen = arena.route_gen + 1
+    arena.route_busy = false
+    arena.return_point = nil
+    set_arena_msg("route", { key = "a.r_rdy" })
+end
 
-bsx.on("load_request", function()
-    rt_obs.world_ready = false
-    rt_obs.frame_counter = 0
-end)
-
-bsx.on("save_load", function()
-    rt_obs.world_ready = false
-    rt_obs.frame_counter = 0
-end)
+bsx.on("title_screen", leave_world)
+bsx.on("load_request", leave_world)
+bsx.on("save_load", leave_world)
 
 bsx.on("frame", function()
-    if cfg.mod_enabled and rt_obs.vortex_active and game.physics.vortex_step then
+    if rt_obs.world_ready and cfg.mod_enabled and rt_obs.vortex_active and game.physics.vortex_step then
         local ok, n_or_err, err2 = pcall(game.physics.vortex_step, 16.0, 18.0, 22.0, 5.0, { max_vel = 42.0 })
         if ok and type(n_or_err) == "number" then
             rt_obs.vortex_last_n = n_or_err
@@ -1326,15 +1366,14 @@ bsx.on("frame", function()
         rt_obs.frame_counter = rt_obs.frame_counter + 1
         if rt_obs.frame_counter >= 30 then
             rt_obs.frame_counter = 0
-            refresh_status()
+            refresh_status(nil, true)
         end
     end
 end)
 
 local ps = game.player_state and game.player_state()
 if ps and ps.world_ready then
-    rt_obs.world_ready = true
-    apply_all()
+    on_world_ready()
 end
 
 function on_unload()

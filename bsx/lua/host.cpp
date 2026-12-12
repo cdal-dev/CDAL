@@ -560,7 +560,7 @@ void Script::stop(bool unload) {
     cleanup_appearance_preset(*this);
     cleanup_script_hud_overrides(*this);
     cleanup_script_pacified_actors(*this);
-    cleanup_script_spawned_props(*this);
+    cleanup_script_spawns(*this, true);
     cleanup_script_photo(*this);
     cleanup_i18n(*this);
     if (!vfx_handles.empty() && owner.requirements.vfx_stop_handles) {
@@ -1587,6 +1587,9 @@ void Runtime::load(Script& s) {
     try {
         if (s.L || !s.callbacks.empty() || !s.timers.empty() ||
             !s.hud_element_overrides.empty() || !s.hud_class_overrides.empty()) s.stop(false);
+        static std::atomic<uint64_t> next_spawn_owner{1};
+        s.spawn_owner = next_spawn_owner.fetch_add(1, std::memory_order_relaxed);
+        s.spawned_actors = s.spawned_props = false;
         const auto folder = root / std::filesystem::u8path(s.folder);
         s.manifest = {}; s.set_state("pending"); s.paused.store(false, std::memory_order_relaxed); s.memory_failed = false; s.peak = 0;
         s.last_ms = 0; s.log_count = 0;
@@ -4592,24 +4595,7 @@ void cleanup_script_blood_and_physics_runtime(Script& s, const std::set<std::str
             r.log(BSX_LOG_WARN, "[" + s.folder + "] " + reason + " clean_player_blood failed: " + err);
         }
     }
-    if (clear_props && s.spawned_props) {
-        bool other_props = false;
-        for (const auto& other : r.scripts) {
-            if (other && other.get() != &s && !other->stopping &&
-                !other->paused.load(std::memory_order_relaxed) && other->spawned_props) {
-                other_props = true;
-                break;
-            }
-        }
-        if (!other_props && r.requirements.clear_spawned_props) {
-            uint32_t cleared = 0;
-            std::string err;
-            if (!r.requirements.clear_spawned_props(r.requirements.user, cleared, err)) {
-                r.log(BSX_LOG_WARN, "[" + s.folder + "] " + reason + " clear_spawned_props failed: " + err);
-            }
-        }
-        s.spawned_props = false;
-    }
+    if (clear_props) cleanup_script_spawns(s, false);
     if ((had_physics || had_blood) && !other_physics && !other_blood) {
         if (r.requirements.reset_physics_runtime) {
             r.requirements.reset_physics_runtime(r.requirements.user);
@@ -5033,19 +5019,21 @@ void cleanup_script_pacified_actors(Script& s) {
     s.pacified_actor_keys.clear();
 }
 
-void cleanup_script_spawned_props(Script& s) {
-    if (!s.spawned_props) return;
-    s.spawned_props = false;
-    if (!s.owner.requirements.clear_spawned_props) return;
-    for (const auto& other : s.owner.scripts) {
-        if (other && other.get() != &s && !other->stopping &&
-            !other->paused.load(std::memory_order_relaxed) && other->spawned_props) {
-            return;
+void cleanup_script_spawns(Script& s, bool include_actors) {
+    auto& req = s.owner.requirements;
+    auto clear = [&](bool& used, auto callback, const char* name) {
+        if (!used || !callback) return;
+        uint32_t cleared = 0;
+        std::string err;
+        if (!callback(req.user, s.spawn_owner, cleared, err)) {
+            s.owner.log(BSX_LOG_WARN, "[" + s.folder + "] " + name + " failed: " + err);
+        } else {
+            used = false;
         }
-    }
-    uint32_t cleared = 0;
-    std::string ignored;
-    (void)s.owner.requirements.clear_spawned_props(s.owner.requirements.user, cleared, ignored);
+    };
+    clear(s.spawned_props, req.clear_owned_props, "clear_spawned_props");
+    // Actors remain available across pause/resume, but cannot outlive their script load.
+    if (include_actors) clear(s.spawned_actors, req.clear_owned_actors, "clear_spawned_actors");
 }
 
 void cleanup_script_photo(Script& s) {
