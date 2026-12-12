@@ -4,6 +4,8 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- The Hub and `Update CDAL.cmd` now check the public delivery record for the player ZIP and Studio catalog. A failed upload or delayed refresh leaves marked updates waiting for verification. A build listed on the Hub waits for its own tag even if another ZIP carries the same database. Retries can finish interrupted data release drafts, and Hub refreshes recheck both assets.
+
 - [Patch day](docs/maintainers/MAINTAINING.md#after-a-game-patch-one-command) reuses the first complete audit when no input changed. Maintainers can defer lower-tier suggestions or opt into read-only research on the first tier 0 batch during CI. Repairs still go through fresh checks and manual review. Local timing records separate verification, scans, audits, suggestions, CI and repair work.
 
 - The [patch watch](docs/maintainers/MAINTAINING.md#being-told-when-a-patch-lands) checks every five minutes, waits for Steam and tracks open pull requests separately from completed updates. Reinstall the task to adopt the schedule. Hidden runs finish without waiting for repair workers, failed runs back off, and game jobs now share a Windows reservation. Status publication checks every Git step before pushing.

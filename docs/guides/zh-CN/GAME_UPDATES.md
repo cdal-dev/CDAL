@@ -1,18 +1,18 @@
-<!-- translated from GAME_UPDATES.md @ 3e237705 -->
+<!-- translated from GAME_UPDATES.md @ dfdcc7c9 -->
 # 游戏更新时会发生什么
 
 > 本页为自动翻译，以[英文版](../GAME_UPDATES.md)为准；发现错误请在 CDAL Discord 的 #help 中反馈。
 
 简单来说：**玩家更新 CDAL 的数据，基于 CDAL 的模组作者什么都不用做。**
 
-基于 CDAL 的模组从不自己保存游戏地址。它向 CDAL 请求一个 ID，例如 `WorldSystem::sInstance`，CDAL 会返回当前运行的游戏版本中的地址。Crimson Desert 更新时，地址会移动，但 ID 保持不变。所以 CDAL 的数据只需更新一次，所有基于它的模组都能继续工作。
+模组通过 `WorldSystem::sInstance` 等固定 ID 向 CDAL 查询地址。一次数据更新可以恢复多个模组的功能。部分修复会在后续更新中提供。
 
 ## 玩家
 
 1. 安装一次 CDAL：[Install CDAL](../QUICKSTART.md#install-cdal)（英文；[玩家部分的中文版](QUICKSTART.md)）。不需要为每个模组重新安装。
 2. 游戏更新后，你基于 CDAL 的模组会继续运行。刚更新时，在 CDAL 有新版本数据之前，可能有几个功能自动关闭。每个模组的其余部分照常工作。
 3. 关闭游戏，双击 `bin64\CDAL` 中的 `Update CDAL.cmd`。它会下载并安装你的游戏版本对应的数据（[详情](../QUICKSTART.md#after-a-game-patch)）。
-4. 如果它说还没有数据，也会说明进度：正在检查、正在发布或尚未开始。数据发布前有人工检查，所以没有固定时间；CDAL Discord 的 #updates会通知发布（[每条消息的含义](../QUICKSTART.md#when-theres-no-data-for-your-game-version-yet)）。
+4. 如果[提示消息](../QUICKSTART.md#when-theres-no-data-for-your-game-version-yet)显示正在检查、正在发布、下载验证失败或状态未知，请稍后重试。发布通知会发到 Discord 的 `#updates` 频道。
 5. 就这样。不用重装 CDAL，也不用更新你的模组。
 
 想省掉第 3 步，就双击一次 `bin64\CDAL` 中的 `Keep CDAL updated.cmd`。之后 CDAL 每两小时检查一次，数据发布后会自动安装，并弹出 Windows 通知（[自动更新](../QUICKSTART.md#automatic-updates)）。
@@ -23,13 +23,13 @@ CDAL 的数据覆盖最新的游戏版本及之前的两个版本。在更旧的
 
 想知道某个模组在新游戏版本上是否可用，请打开 [CDAL & BSX Hub](https://cdal-dev.github.io/status/)，查看 CDAL Discord 服务器 #mod-status 中的模组状态面板，或 [mods.md](../../reference/mods.md)。
 
-Hub 的 Enrolled Mods 标签页会列出作者已登记的模组及其每个功能在最新游戏版本上的状态，并显示 CDAL 何时正在针对新版本进行更新。
+Hub 分别显示下载状态和各项功能的兼容性。你可以在 **Enrolled Mods** 标签页查看兼容性。
 
 ## 更新日预期说明
 
 游戏更新日的发布优先保证安全而非追求速度，因此通常会分阶段推出：
 
-1. **首批数据更新：** 自动匹配会快速解析大多数 ID，并在审核后立即发布，让你通过 `Update CDAL.cmd` 马上恢复大部分模组功能。
+1. **首批数据更新。** CDAL 会自动匹配 ID。只有在下载并验证了玩家用的 ZIP 压缩包和 Studio 目录文件后，Hub 才会将数据标记为可用。
 2. **隔离（`none`）的 ID 需要更多时间：** 当游戏补丁重写函数、调整结构体布局、改变调用约定或修改受保护代码时，失效的 ID 会暂时进入隔离（`none`），而不会靠猜测填入。这样可以避免模组崩溃或损坏存档，只会关闭受影响的单个功能。
 3. **后续更新与 BSX 检查：** 其余 ID 会在维护者和贡献者验证后于后续数据更新中恢复，BSX 事件也会在针对新版本检查前保持锁定。后续更新发布后，重新运行 `Update CDAL.cmd`（或让 `Keep CDAL updated.cmd` 自动检查）即可。
 4. **停用 ID：** 少数情况下，游戏会彻底删除或改变某处逻辑（`changed meaning`）。CDAL 会停用该 ID 并标明替代项。
@@ -44,8 +44,8 @@ Hub 的 Enrolled Mods 标签页会列出作者已登记的模组及其每个功�
 
 1. 你不用重新构建模组，不用上传新文件，也不用改代码。它的 ID 不变；变的只是 ID 背后的地址，而这些来自 CDAL 的数据。
 2. 刚更新时，CDAL 会按每个 ID 的字节特征码搜索游戏，自行重新找到大部分地址。暂时找不到的，只会关闭需要它的那个功能，你的模组日志会说明原因。
-3. 游戏更新时，CDAL 的更新检查会自动运行，映射新的游戏版本。维护者检查后发布新数据，玩家用 `Update CDAL.cmd` 安装。被关闭的功能会恢复。
-4. 如果你的模组已[登记](ENROLL.md)，新版本数据发布后，状态面板会显示它在新版本上的状态。如果你提供了 Discord 用户 ID，模组状态变化时机器人会提及你。
+3. 玩家用 `Update CDAL.cmd` 安装已验证的数据。CDAL 找到某项功能所需的全部 ID 并通过相关 BSX 检查后，这项功能就可以恢复。
+4. 状态面板会显示[已登记](ENROLL.md)模组的兼容性。如果你提供了 Discord 用户 ID，模组状态变化时机器人会提及你。
 
 登记不会改变模组的工作方式，只会增加状态面板、[mods.md](../../reference/mods.md) 中的一行和提及。未登记的 CDAL 模组在更新后同样会继续工作。
 

@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 23f8d843 -->
+<!-- translated from QUICKSTART.md#players @ ddfa1ed8 -->
 # Démarrage rapide : joueurs
 
 > Cette page a été traduite automatiquement. La [version anglaise](../QUICKSTART.md#players) fait foi ; signalez une erreur dans #help sur le Discord de CDAL. Elle ne traduit que la partie des joueurs ; la partie des auteurs de plugins est [en anglais](../QUICKSTART.md#plugin-authors).
@@ -51,15 +51,16 @@ Le `Update CDAL.cmd` fourni avec CDAL 0.7.0 ou plus ancien ne peut pas installer
 
 ### Quand il n’y a pas encore de données pour votre version du jeu
 
-Juste après une mise à jour, les données de CDAL pour la nouvelle version du jeu ne sont peut-être pas encore sorties. Une personne les vérifie avant leur publication, il n’y a donc pas de délai fixe. `Update CDAL.cmd` vous dit alors où elles en sont :
+Après une mise à jour, `Update CDAL.cmd` consulte l’état de publication sur le [Hub](https://cdal-dev.github.io/status/).
 
 | Il affiche | Ce que cela veut dire |
 |---|---|
-| "CDAL is being updated for game version ..." | Les nouvelles données sont faites et en cours de vérification. Elles ne sont pas encore sorties. |
-| "... was just approved and is being published" | Elles sortent dans quelques minutes. Relancez-le alors. |
-| "CDAL has no data for game version ... yet" | Rien n’attend encore d’approbation. |
+| "CDAL data is being checked ..." | CDAL vérifie les nouvelles données. |
+| "CDAL data is being published ..." | Le ZIP et le catalogue sont en cours de publication. |
+| "CDAL download verification failed ..." | La vérification d’un téléchargement a échoué. Réessayez plus tard. |
+| "CDAL download status unknown ..." | L’outil ne peut pas confirmer la publication. Réessayez plus tard. |
 
-Dans tous les cas, vos mods continuent de tourner, avec tout au plus quelques fonctions désactivées jusqu’à la sortie des données. Le Discord de CDAL annonce leur sortie dans #updates. Lancer l’outil plus souvent ne les fait pas venir plus tôt.
+Vos mods peuvent continuer à fonctionner avec certaines fonctions désactivées. Le salon `#updates` sur Discord contient le lien vers la version publiée sur GitHub. Si `Update CDAL.cmd` ne parvient pas à vérifier le téléchargement, réessayez plus tard.
 
 ### Mises à jour automatiques
 

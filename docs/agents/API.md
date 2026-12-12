@@ -1,5 +1,7 @@
 # CDAL API reference
 
+The [public delivery record](../maintainers/STATUS_SITE.md#how-it-updates) describes verified downloads. Use runtime lookup to determine which IDs the installed data supplies.
+
 ## Lua controlled-player state (API 3 / `SnapshotProvider=0`)
 
 When `[Lua] SnapshotProvider=0` is set explicitly (the read-only snapshot provider defaults to `1`), `game.player_state()` takes no arguments and returns `nil, reason`.

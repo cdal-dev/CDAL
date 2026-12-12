@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 23f8d843 -->
+<!-- translated from QUICKSTART.md#players @ ddfa1ed8 -->
 # Inicio rápido: jugadores
 
 > Esta página se tradujo automáticamente. La [versión en inglés](../QUICKSTART.md#players) es la referencia; avisa de un error en #help en el Discord de CDAL. Solo traduce la parte de los jugadores; la de los autores de plugins está [en inglés](../QUICKSTART.md#plugin-authors).
@@ -51,15 +51,16 @@ El `Update CDAL.cmd` que venía con CDAL 0.7.0 o anterior no puede instalar vers
 
 ### Cuando aún no hay datos para tu versión del juego
 
-Justo después de una actualización, puede que los datos de CDAL para la nueva versión del juego aún no hayan salido. Una persona los comprueba antes de publicarlos, así que no hay una hora fija. `Update CDAL.cmd` te dice entonces en qué punto están:
+Después de un parche, `Update CDAL.cmd` consulta el estado de publicación en el [Hub](https://cdal-dev.github.io/status/).
 
 | Dice | Qué significa |
 |---|---|
-| "CDAL is being updated for game version ..." | Los datos nuevos están hechos y se están comprobando. Aún no han salido. |
-| "... was just approved and is being published" | Salen en pocos minutos. Vuelve a ejecutarlo entonces. |
-| "CDAL has no data for game version ... yet" | Aún no hay nada esperando aprobación. |
+| "CDAL data is being checked ..." | CDAL está comprobando los datos nuevos. |
+| "CDAL data is being published ..." | El ZIP y el catálogo se están publicando. |
+| "CDAL download verification failed ..." | Falló la verificación de una descarga. Vuelve a intentarlo más tarde. |
+| "CDAL download status unknown ..." | No se puede confirmar la publicación. Vuelve a intentarlo más tarde. |
 
-En todos los casos tus mods siguen funcionando, con como mucho alguna función suelta desactivada hasta que salgan los datos. El Discord de CDAL avisa cuando salen en #updates. Ejecutar la herramienta más a menudo no hace que lleguen antes.
+Tus mods pueden seguir funcionando con algunas funciones desactivadas. En el canal `#updates` de Discord encontrarás el enlace a la versión publicada en GitHub. Si `Update CDAL.cmd` no puede verificar la descarga, inténtalo más tarde.
 
 ### Actualizaciones automáticas
 

@@ -11,7 +11,6 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read  # the data updater reads the patch-day pull requests for its "not out yet" status
 
 concurrency:
   group: scripts-${{ github.ref }}
@@ -52,6 +51,7 @@ jobs:
       - name: Patch-day failure paths (mocked)
         shell: powershell
         run: |
+          & tests/powershell/delivery.Tests.ps1
           & tests/powershell/patchday.Tests.ps1 -OutDir (Join-Path $env:RUNNER_TEMP 'patchday-tests')
 
   report-tool:
@@ -265,7 +265,7 @@ jobs:
         # This job runs only when one of its own files changed (python/cdal_tools/ci_scope.py --match).
         id: scope
         shell: powershell
-        run: python -m cdal_tools.ci_scope --base "$env:BASE" --match "tools/update-data.ps1;tools/Update CDAL.cmd;tools/Keep CDAL updated.cmd;.github/workflows/scripts.yml"
+        run: python -m cdal_tools.ci_scope --base "$env:BASE" --match "tools/update-data.ps1;tools/Update CDAL.cmd;tools/Keep CDAL updated.cmd;tests/powershell/updater-fixture.ps1;.github/workflows/scripts.yml"
         env:
           PYTHONPATH: python
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -284,12 +284,12 @@ jobs:
           if (Test-Path $game) { Remove-Item -Recurse -Force $game }
           New-Item -ItemType Directory -Force "$bin\CDAL" | Out-Null
           # notepad.exe's version is no game build, so this also takes the "no data for your version yet" route.
-          Copy-Item C:\Windows\System32\notepad.exe "$bin\CrimsonDesert.exe"
+          & tests/powershell/updater-fixture.ps1 -GameDir $game | Out-Null
           Set-Content "$bin\CDAL\release.txt" "v0.0.1"
           # An old game version's database (no longer in the data) and one cdal.dll wrote itself (flag bit 1).
           [IO.File]::WriteAllBytes("$bin\CDAL\cdal-1.0.0.1000.cdal", [byte[]](0x43, 0x44, 0x41, 0x4C, 1, 0, 1, 0))
           [IO.File]::WriteAllBytes("$bin\CDAL\cdal-1.0.0.1001.cdal", [byte[]](0x43, 0x44, 0x41, 0x4C, 1, 0, 3, 0))
-          & "tools\Update CDAL.cmd" -GameDir $game -Repo $env:RELEASE_REPO -NoPause
+          & "$game\Update CDAL.cmd" -GameDir $game -Repo $env:RELEASE_REPO -NoPause
           if ($LASTEXITCODE) { throw "the updater exited with $LASTEXITCODE" }
           if (Test-Path "$bin\CDAL\cdal-1.0.0.1000.cdal") { throw "the old game version's database was not removed" }
           if (-not (Test-Path "$bin\CDAL\cdal-1.0.0.1001.cdal")) { throw "the updater removed a database cdal.dll wrote itself" }
@@ -297,10 +297,10 @@ jobs:
             if (-not (Test-Path "$bin\CDAL\$f")) { throw "missing after the update: CDAL\$f" }
           }
           if (Test-Path "$bin\cdal.dll") { throw "the updater must never install cdal.dll" }
-          & "tools\Update CDAL.cmd" -GameDir $game -Repo $env:RELEASE_REPO -NoPause -Check
+          & "$game\Update CDAL.cmd" -GameDir $game -Repo $env:RELEASE_REPO -NoPause -Check
           if ($LASTEXITCODE) { throw "a second run should find the data up to date, but exited with $LASTEXITCODE" }
           # The automatic update, run from where players have it: no window text, a log, one notification per game version.
-          Copy-Item tools\update-data.ps1 "$bin\CDAL\"
+          Copy-Item "$game\update-data.ps1" "$bin\CDAL\"
           $env:CDAL_NO_NOTIFICATIONS = "1"
           foreach ($i in 1, 2) {
             powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$bin\CDAL\update-data.ps1" -Quiet -GameDir $game -Repo $env:RELEASE_REPO
@@ -308,10 +308,8 @@ jobs:
           }
           $log = Get-Content -Raw "$bin\CDAL\auto-update.log"
           Write-Host $log
-          # notepad's version has no patch-day pull request, so the status is "none waiting for approval"
-          # (or plain "no data ... yet" when PUBLIC_REPO is set and has no patch-day pull requests or PUBLIC_REPO_TOKEN lacks pull-requests scope).
-          $wantPatch = if ($env:PUBLIC_REPO) { "CDAL has no data for game version .* yet" } else { "CDAL has no data for game version .* yet, and none is waiting for approval yet" }
-          if ($log -notmatch $wantPatch) { throw "the automatic update didn't log the patch status from the pull requests" }
+          # The public delivery file does not describe notepad's version.
+          if ($log -notmatch "CDAL download status unknown for game version") { throw "missing unknown status" }
           if (([regex]::Matches($log, "Notification: CDAL: game version")).Count -ne 1) { throw "the no-data notification should show exactly once" }
           if ($log -notmatch "Already shown: CDAL: game version") { throw "the second automatic update should skip the notification it already showed" }
           # A newer CDAL release, installed as on a Y: cdal.dll and BSX from the newest release, old files backed up,

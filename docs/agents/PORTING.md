@@ -168,7 +168,7 @@ Use the recipes below. Each shows the old code and the CDAL code.
 
 1. Build in Release, x64. Fix every warning about unused old helpers by deleting them.
 2. Fill in the "Done means" checklist from AGENTS.md, and write it with the rest of the handover into `cdal-port-handover.md` in the mod's folder, with these headings: `## Verdict` (one line: **Fully ported** when every feature is ported in code and `cdal-studio check` reports no `FAIL` lines, even when in-game testing remains for the author, or **Partly ported** when a feature could not be ported), `## Works now`, `## Off until you do something` (one line per feature: the feature, the reason in one sentence, the one next step), `## I could not do` (only unfinished porting work such as a failed build, shown as non-blocking agent notes rather than disabled features; do not list routine author steps such as testing in game or enrolling), and `## Done means`. CDAL Studio's Check page reads this file and lists its "Off" lines under **What's left** and its "could not do" lines as notes. A feature that waits for an ID or a site pack is not done: it goes under "Off until you do something", never under "Works now". Then run `cdal-studio check <mod folder>` if it is on the PC, and fix what it marks `FAIL`.
-3. Give the author these in-game test steps:
+3. Give the author these in-game test steps. Check [download status](../guides/QUICKSTART.md#players) if a game patch just landed.
    1. Install the CDAL release into the game's `bin64` folder (`cdal.dll` and the `CDAL` folder next to `CrimsonDesert.exe`).
    2. Put the built `.asi` (and its `.ini`) in `bin64`, as before.
    3. Start the game from Steam and load a save. Wait the start-up delay.

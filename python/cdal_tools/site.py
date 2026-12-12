@@ -1423,6 +1423,7 @@ def output_files(languages: tuple[str, ...] = LANGUAGES) -> set[str]:
         LUA_API_JS,
         EXAMPLES_JS,
         "status.json",
+        "delivery.json",
         ".nojekyll",
     }
 
@@ -2468,6 +2469,7 @@ def write_data(data: dict, folder: str | Path) -> dict:
         GAME_BUILDS_JS: gb_js,
         LUA_API_JS: la_js,
         "status.json": data_json(data),
+        "delivery.json": json.dumps(data.get("delivery", []), sort_keys=True) + "\n",
         ".nojekyll": "",
     }
     for stale in sorted(legacy_files - expected):

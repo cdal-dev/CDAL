@@ -780,7 +780,7 @@ def finished_detail(merged: bool, auto_merge: bool, blockers: list[str], url: st
     shows it as it is."""
     n = f"{stored:,} / {previous_resolved:,}" if previous_resolved else f"{stored:,} values"
     if merged:
-        out = f"Wave 1 merged ({n}). GitHub publishes the data release in a minute or two."
+        out = f"Wave 1 merged ({n}). Check the CDAL Hub for verified downloads."
     elif auto_merge:
         out = f"Wave 1 open ({n}), not merged by itself: {'; '.join(blockers)}. Look at {url}."
     else:

@@ -93,6 +93,8 @@ Report each item to the author as done, not done, or not applicable:
 
 ## Working on CDAL itself
 
+Confirm [data delivery](docs/maintainers/MAINTAINING.md#verifying-a-data-release) before reporting that a merged database is available.
+
 **Every report, author finding and game patch goes into [the pitfalls register](docs/pitfalls/README.md).** Search it first for the IDs, the build and the symptom; then add an entry, or update the one that matches, in the same pull request as the fix (or in its own pull request when there is no fix yet). Keep its fields and statuses; `python/tests/test_pitfalls.py` checks them.
 
 Read [docs/agents/MAINTAINER_NOTES.md](docs/agents/MAINTAINER_NOTES.md) before you change BSX, BSX Lua, the overlay, BSX gates or patch-day approval, or extend a research map. It holds the contracts and limits each area must keep, grouped by area. Put new notes there, not here.

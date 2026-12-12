@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 23f8d843 -->
+<!-- translated from QUICKSTART.md#players @ ddfa1ed8 -->
 # 快速入门：玩家
 
 > 本页为自动翻译，以[英文版](../QUICKSTART.md#players)为准；发现错误请在 CDAL Discord 的 #help 中反馈。这里只翻译了玩家部分；插件作者部分为[英文](../QUICKSTART.md#plugin-authors)。
@@ -51,15 +51,16 @@ CDAL 0.7.0 或更早版本附带的 `Update CDAL.cmd` 无法安装新版本：�
 
 ### 还没有你的游戏版本的数据时
 
-游戏刚更新时，新游戏版本的 CDAL 数据可能还没发布。数据发布前有人工检查，所以没有固定时间。`Update CDAL.cmd` 会告诉你进度：
+游戏更新后，`Update CDAL.cmd` 会查看 [Hub](https://cdal-dev.github.io/status/) 上的发布状态。
 
 | 它显示 | 含义 |
 |---|---|
-| "CDAL is being updated for game version ..." | 新数据已生成，正在检查，尚未发布。 |
-| "... was just approved and is being published" | 几分钟内发布。届时再运行一次。 |
-| "CDAL has no data for game version ... yet" | 还没有等待批准的内容。 |
+| "CDAL data is being checked ..." | CDAL 正在检查新数据。 |
+| "CDAL data is being published ..." | 正在发布 ZIP 文件和目录。 |
+| "CDAL download verification failed ..." | 下载验证失败，请稍后重试。 |
+| "CDAL download status unknown ..." | 无法确认发布状态，请稍后重试。 |
 
-无论哪种情况，你的模组都会继续运行，在数据发布前最多只有个别功能关闭。CDAL Discord 会在 #updates 通知发布。更频繁地运行工具也不会让数据来得更快。
+部分功能可能会暂时关闭，模组仍可继续运行。Discord 的 `#updates` 频道会提供 GitHub 发布页面的链接。如果 `Update CDAL.cmd` 无法验证下载的文件，请稍后重试。
 
 ### 自动更新
 

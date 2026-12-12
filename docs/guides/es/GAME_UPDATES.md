@@ -1,18 +1,18 @@
-<!-- translated from GAME_UPDATES.md @ 3e237705 -->
+<!-- translated from GAME_UPDATES.md @ dfdcc7c9 -->
 # Qué pasa cuando el juego se actualiza
 
 > Esta página se tradujo automáticamente. La [versión en inglés](../GAME_UPDATES.md) es la referencia; avisa de un error en #help en el Discord de CDAL.
 
 En resumen: **los jugadores actualizan los datos de CDAL, y los autores de mods en CDAL no hacen nada.**
 
-Un mod en CDAL nunca guarda por sí mismo las direcciones del juego. Le pide a CDAL un ID, como `WorldSystem::sInstance`, y CDAL responde con la dirección para la versión del juego que se esté ejecutando. Cuando Crimson Desert se actualiza, las direcciones se mueven pero los ID siguen siendo los mismos. Así que los datos de CDAL se actualizan una vez, y todos los mods hechos sobre él siguen funcionando.
+Los mods piden a CDAL identificadores permanentes como `WorldSystem::sInstance`. Una sola actualización de datos puede restaurar funciones de muchos mods. Algunas correcciones llegan más tarde.
 
 ## Para jugadores
 
 1. Instala CDAL una vez: [Install CDAL](../QUICKSTART.md#install-cdal) (en inglés; [la parte de jugadores en español](QUICKSTART.md)). No lo vuelves a instalar para cada mod.
 2. Cuando el juego se actualiza, tus mods en CDAL siguen funcionando. Justo después de la actualización, puede que algunas funciones se desactiven solas hasta que CDAL tenga datos para la nueva versión del juego. El resto de cada mod sigue funcionando.
 3. Cierra el juego y haz doble clic en `Update CDAL.cmd` en `bin64\CDAL`. Descarga los datos para tu versión del juego y los instala ([los detalles](../QUICKSTART.md#after-a-game-patch)).
-4. Si dice que aún no hay datos, también dice en qué punto están: en comprobación, en publicación o sin empezar. Una persona comprueba los datos antes de publicarlos, así que no hay una hora fija; #updates en el Discord de CDAL avisa cuando salen ([qué significa cada mensaje](../QUICKSTART.md#when-theres-no-data-for-your-game-version-yet)).
+4. Si el [mensaje](../QUICKSTART.md#when-theres-no-data-for-your-game-version-yet) indica que la comprobación o la publicación sigue en curso, que ha fallado la verificación de la descarga o que se desconoce el estado, inténtalo más tarde. Las novedades se anuncian en `#updates` en Discord.
 5. Eso es todo. No reinstalas CDAL ni actualizas tus mods.
 
 Para saltarte el paso 3, haz doble clic una vez en `Keep CDAL updated.cmd` en `bin64\CDAL`. CDAL comprueba entonces cada dos horas e instala los datos solo cuando salen, con una notificación de Windows ([actualizaciones automáticas](../QUICKSTART.md#automatic-updates)).
@@ -23,13 +23,13 @@ Solo instalas una versión más nueva de CDAL cuando la página de un mod la pid
 
 Para saber si un mod funciona en la nueva versión del juego, abre [CDAL & BSX Hub](https://cdal-dev.github.io/status/), mira el tablero de estado de los mods en #mod-status en el servidor de Discord de CDAL, o [mods.md](../../reference/mods.md).
 
-La pestaña Enrolled Mods del Hub enumera los mods que sus autores han inscrito, con el estado de cada función en la versión más reciente del juego, y muestra cuándo se está actualizando CDAL para una nueva versión.
+El Hub muestra el estado de las descargas por separado. La pestaña **Enrolled Mods** indica la compatibilidad de cada función.
 
 ## Qué esperar el día del parche
 
 Las entregas del día del parche priorizan la seguridad frente a la velocidad, así que suelen llegar por fases:
 
-1. **Primera actualización de datos:** la búsqueda automática resuelve rápido la mayoría de los ID y se publica tras revisarse, devolviendo al instante casi todas las funciones mediante `Update CDAL.cmd`.
+1. **Primera actualización de datos.** CDAL identifica automáticamente los ID. El Hub marca los datos como disponibles una vez que CDAL verifica las dos descargas, el ZIP para jugadores y el catálogo de Studio.
 2. **Los ID en cuarentena (`none`) tardan más:** cuando un parche reescribe una función, desplaza estructuras, cambia convenciones de llamada o altera código protegido, los ID rotos quedan en cuarentena (`none`) en lugar de adivinarse. Así los mods no se cierran ni dañan partidas, y solo desactivan esa función.
 3. **Actualizaciones de seguimiento y comprobaciones de BSX:** los ID restantes vuelven en entregas posteriores conforme los mantenedores y colaboradores los verifican, y los eventos de BSX siguen bloqueados hasta comprobarse en la nueva compilación. Vuelve a ejecutar `Update CDAL.cmd` (o deja que `Keep CDAL updated.cmd` compruebe solo) cuando salgan.
 4. **ID retirados:** rara vez, el juego elimina o cambia por completo el sentido de un punto (`changed meaning`). CDAL retira ese ID e indica su sustituto.
@@ -44,8 +44,8 @@ Si tu mod obtiene sus direcciones del juego de ID de CDAL:
 
 1. No recompilas tu mod, no subes un archivo nuevo ni cambias código. Sus ID siguen siendo los mismos; solo cambian las direcciones detrás de ellos, y esas vienen de los datos de CDAL.
 2. Justo después de la actualización, CDAL vuelve a encontrar solo la mayoría de las direcciones, buscando en el juego el patrón de bytes de cada ID. Lo que aún no encuentre desactiva solo la función que lo necesita, y el registro de tu mod dice por qué.
-3. La comprobación de actualizaciones de CDAL se ejecuta sola cuando el juego se actualiza y mapea la nueva versión del juego. Cuando el mantenedor la ha comprobado, se publican los datos nuevos, y los jugadores los instalan con `Update CDAL.cmd`. Las funciones desactivadas vuelven.
-4. Si tu mod está [inscrito](ENROLL.md), el tablero de estado muestra su estado en la nueva versión en cuanto se publican sus datos. Si diste tu ID de usuario de Discord, el bot te menciona cuando cambia el estado de tu mod.
+3. Los jugadores instalan los datos verificados con `Update CDAL.cmd`. Una función puede volver a estar disponible cuando CDAL encuentra todos los ID necesarios y se superan las comprobaciones de BSX que correspondan.
+4. El tablero de estado muestra la compatibilidad de los mods [inscritos](ENROLL.md). Si diste tu ID de usuario de Discord, el bot te menciona cuando cambia el estado de tu mod.
 
 Inscribirlo no cambia cómo funciona tu mod. Solo añade el tablero de estado, la línea en [mods.md](../../reference/mods.md) y la mención. Un mod en CDAL que no está inscrito sigue funcionando tras las actualizaciones igual.
 

@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 23f8d843 -->
+<!-- translated from QUICKSTART.md#players @ ddfa1ed8 -->
 # 빠른 시작: 플레이어
 
 > 이 페이지는 자동 번역이에요. [영어 원문](../QUICKSTART.md#players)이 기준이에요. 오류는 CDAL Discord의 #help에 알려 주세요. 번역된 것은 플레이어용 부분뿐이며, 플러그인 작성자용 부분은 [영어](../QUICKSTART.md#plugin-authors)예요.
@@ -51,15 +51,16 @@ CDAL 0.7.0 이하에 들어 있던 `Update CDAL.cmd`는 릴리스를 설치할 �
 
 ### 게임 버전의 데이터가 아직 없을 때
 
-업데이트 직후에는 새 게임 버전의 CDAL 데이터가 아직 나오지 않았을 수 있어요. 게시 전에 사람이 확인하므로 정해진 시간은 없어요. `Update CDAL.cmd`가 상황을 알려 줘요:
+패치가 적용되면 `Update CDAL.cmd`가 [Hub](https://cdal-dev.github.io/status/)에서 게시 상태를 확인해요.
 
 | 표시 | 의미 |
 |---|---|
-| "CDAL is being updated for game version ..." | 새 데이터는 준비되었고 확인 중이에요. 아직 게시되지 않았어요. |
-| "... was just approved and is being published" | 몇 분 안에 게시돼요. 그때 다시 실행하세요. |
-| "CDAL has no data for game version ... yet" | 아직 승인을 기다리는 것이 없어요. |
+| "CDAL data is being checked ..." | CDAL이 새 데이터를 확인하고 있어요. |
+| "CDAL data is being published ..." | ZIP 파일과 카탈로그를 게시하고 있어요. |
+| "CDAL download verification failed ..." | 다운로드 검증에 실패했어요. 나중에 다시 시도하세요. |
+| "CDAL download status unknown ..." | 게시 상태를 확인할 수 없어요. 나중에 다시 시도하세요. |
 
-어느 경우든 모드는 계속 동작하며, 데이터가 나올 때까지 꺼지는 것은 기껏해야 개별 기능뿐이에요. 게시는 CDAL Discord의 #updates에서 알려요. 도구를 여러 번 실행해도 빨라지지 않아요.
+일부 기능이 꺼져도 모드는 계속 동작할 수 있어요. Discord의 `#updates`에 GitHub 릴리스 링크가 올라와요. `Update CDAL.cmd`에서 다운로드를 검증할 수 없다면 나중에 다시 시도하세요.
 
 ### 자동 업데이트
 

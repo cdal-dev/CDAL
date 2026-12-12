@@ -6,7 +6,8 @@
     Players run it by double-clicking "Update CDAL.cmd" in bin64\CDAL. It:
     1. finds the game (next to this script, or through Steam) and reads CrimsonDesert.exe's version;
     2. asks GitHub for CDAL's data release for that version (data-<version>), or the newest one if
-       there is none for it yet. The data covers the newest game version and the two before it, and
+       the version is unlisted. A version on the Hub waits for its own verified release. The data
+       covers the newest game version and the two before it, and
        the databases of older versions are removed from bin64\CDAL (except the running game's own);
     3. stops if that data is already installed;
     4. downloads CDAL-data-<version>.zip, checks its SHA-256 against the one GitHub lists for it,
@@ -18,10 +19,9 @@
        program files: it only shows a notification. It goes by the version of cdal.dll itself; with no
        cdal.dll in bin64 it offers to install the newest release from nothing (-AddBsx adds BSX too).
 
-    When CDAL has no data for the game version yet, it says what CDAL is doing about it, from what
-    GitHub shows about the maintainer's patch-day pull request for it (branch build/<version>, title
-    "Add game build <version>"): open (the data is made and being checked), just merged (the data is
-    being published) or not there yet. It never says when the data will be out.
+    The public Hub lists delivery for each shipped build. New releases use both the ZIP and
+    catalog SHA-256 values to identify a verified upload. A delayed or unreadable status
+    leaves the installation alone until the next check.
 
     "Keep CDAL updated.cmd" (-Install) turns on automatic updates: a task for this Windows user (no
     administrator rights) runs this script with -Quiet every two hours while you're signed in. It shows
@@ -29,7 +29,7 @@
     data for it yet. It never runs an update while the game is running. -Uninstall turns it off.
 
     Only bin64\CDAL is changed, unless you answer Y to a new CDAL release. It sends nothing but the
-    requests for the release and pull request lists and the zips.
+    requests for releases, the public delivery status and the zips.
     An optional GitHub CLI sign-in (gh auth login) or -Token is used if present to avoid anonymous GitHub API rate limits.
 
 .EXAMPLE
@@ -124,20 +124,59 @@ function Test-AutoUpdate {
     return $LASTEXITCODE -eq 0
 }
 
-# What CDAL is doing about a game version it has no data for, from the maintainer's patch-day pull
-# request "Add game build <version>": "checking" (open), "publishing" (merged; the data release follows
-# within minutes), "none" (no such pull request yet) or "unknown" (GitHub didn't show the pull requests).
-function Get-PatchState([string]$b) {
-    $prs = Get-Api "repos/$Repo/pulls?state=all&sort=created&direction=desc&per_page=50"
-    if ($null -eq $prs) { return "unknown" }
-    # Patch day names its branch build/<version> and its title "Add game build <version>", with notes after it.
-    $re = '^Add game build ' + [regex]::Escape($b) + '($|[\s:])'
-    $pr = @($prs | Where-Object { $_.head.ref -eq "build/$b" -or $_.title -match $re })[0]
-    if (-not $pr) { return "none" }
-    # A merge from hours ago without a data release means publishing went wrong: say nothing about it.
-    if ($pr.merged_at) { if (((Get-Date).ToUniversalTime() - ([datetime]$pr.merged_at).ToUniversalTime()).TotalHours -lt 3) { return "publishing" } else { return "unknown" } }
-    if ($pr.state -eq "open") { return "checking" }
-    return "none"
+# Read one public file without a token or a game version in the URL. No private PR data.
+function ConvertFrom-DeliveryJson([string]$text) {
+    # Windows PowerShell 5.1 emits a JSON array as one object. Return its individual rows.
+    $rows = $text | ConvertFrom-Json
+    foreach ($row in $rows) {
+        if ($row.build -is [string]) { $row }
+    }
+}
+
+function Get-DeliveryStatus {
+    if ($Repo -ne 'cdal-dev/CDAL') { return }
+    try {
+        $request = [Net.HttpWebRequest]::Create("https://cdal-dev.github.io/status/delivery.json")
+        $request.UserAgent = "CDAL-update-data"
+        $request.Timeout = 10000
+        $request.ReadWriteTimeout = 10000
+        $response = $request.GetResponse()
+        try {
+            $text = (New-Object IO.StreamReader($response.GetResponseStream())).ReadToEnd()
+            return ConvertFrom-DeliveryJson $text
+        } finally { $response.Close() }
+    } catch { return }
+}
+
+function Get-PatchState([string]$b, $records, $release) {
+    $rows = @($records | Where-Object { $_.build -eq $b })
+    if ($rows.Count -ne 1) { return "unknown" }
+    $row = $rows[0]
+    if ($row.state -in @("checking", "publishing", "failed")) { return $row.state }
+    if ($row.state -ne "available" -or $row.revision -isnot [string] -or
+        $row.zip_sha256 -isnot [string] -or $row.catalog_sha256 -isnot [string] -or
+        $row.revision -notmatch '^[0-9a-f]{40}$' -or
+        $row.zip_sha256 -notmatch '^[0-9a-f]{64}$' -or $row.catalog_sha256 -notmatch '^[0-9a-f]{64}$' -or
+        $release.tag_name -ne "data-$b") { return "unknown" }
+    $zip = @($release.assets | Where-Object { $_.name -eq "CDAL-data-$b.zip" })
+    $catalog = @($release.assets | Where-Object { $_.name -eq "ids.json.gz" })
+    if ($zip.Count -ne 1 -or $catalog.Count -ne 1 -or
+        $zip[0].digest -ne "sha256:$($row.zip_sha256)" -or
+        $catalog[0].digest -ne "sha256:$($row.catalog_sha256)") { return "unknown" }
+    return "available"
+}
+
+function Stop-PendingDelivery([string]$target, [string]$delivery) {
+    $message = switch ($delivery) {
+        "checking" { "CDAL data is being checked for game version $target." }
+        "failed" { "CDAL download verification failed for game version $target." }
+        "publishing" { "CDAL data is being published for game version $target." }
+        default { "CDAL download status unknown for game version $target." }
+    }
+    Say "$message Nothing was changed. Try again later." Yellow
+    Show-Once "build:${target}:$delivery" "CDAL: game version $target" "$message Try again later."
+    Wait-Close
+    exit 0
 }
 
 function Test-GameDir([string]$d) { $d -and (Test-Path -LiteralPath (Join-Path $d "bin64\$exeName")) }
@@ -294,49 +333,42 @@ if ($null -eq $releases) {
                "Try again later, or install the GitHub CLI (https://cli.github.com) and run 'gh auth login' once.")
 }
 $data = @($releases | Where-Object { -not $_.draft -and $_.tag_name -like "data-*" } | Sort-Object { [datetime]$_.published_at } -Descending)
-if (-not $data) { Stop-Tool "There are no CDAL data releases yet." }
+$records = @(Get-DeliveryStatus)
 $rel = $data | Where-Object { $_.tag_name -eq "data-$build" } | Select-Object -First 1
 $covered = [bool]$rel
+# Another tag can carry the same database. A listed build must wait for its own release,
+# even if the public receipt still says available after the tag disappeared.
+if (-not $rel -and $records.build -contains $build) {
+    Stop-PendingDelivery $build (Get-PatchState $build $records $null)
+}
+if (-not $data) { Stop-Tool "There are no CDAL data releases yet." }
 if (-not $rel) { $rel = $data[0] }
-$asset = @($rel.assets | Where-Object { $_.name -like "CDAL-data-*.zip" })[0]
+$target = $rel.tag_name.Substring(5)
+# Tags outside the three refreshed releases retain their original data and GitHub SHA-256 check.
+$shipped = @($data | Where-Object { $_.tag_name -match '^data-([0-9]+\.){3}[0-9]+$' } |
+             Sort-Object { [version]$_.tag_name.Substring(5) } -Descending | Select-Object -First 3)
+$managed = $Repo -eq "cdal-dev/CDAL" -and $shipped.tag_name -contains $rel.tag_name -and
+           ($rel.body -like "*<!-- CDAL:delivery-v1 -->*" -or $records.build -contains $target)
+$delivery = Get-PatchState $target $records $rel
+if ($managed -and $delivery -ne "available") {
+    Stop-PendingDelivery $target $delivery
+}
+$asset = @($rel.assets | Where-Object { $_.name -eq "CDAL-data-$target.zip" })[0]
 if (-not $asset) { Stop-Tool "Release $($rel.tag_name) has no CDAL-data zip." }
 
 $stateFile = Join-Path $cdalDir "data-release.json"
 $state = $null
 if (Test-Path -LiteralPath $stateFile) { try { $state = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json } catch { } }
-$current = $state -and $state.tag -eq $rel.tag_name -and $state.asset_updated -eq $asset.updated_at
+$current = $state -and $state.tag -eq $rel.tag_name -and $state.asset_updated -eq $asset.updated_at -and
+           "sha256:$($state.sha256)" -eq $asset.digest
 
 if (-not $covered) {
-    $patch = Get-PatchState $build
-    $auto = Test-AutoUpdate
     Say ""
-    switch ($patch) {
-        "checking" {
-            Say "CDAL is being updated for game version ${build}: the new data is made and is now being checked." Yellow
-            Say "It isn't out yet, and there's no set time for it." Yellow
-        }
-        "publishing" {
-            Say "The CDAL data for game version $build was just approved and is being published. It's usually" Yellow
-            Say "there within a few minutes." Yellow
-        }
-        "none" {
-            Say "CDAL has no data for game version $build yet, and none is waiting for approval yet." Yellow
-        }
-        default { Say "CDAL has no data for game version $build yet." Yellow }
-    }
-    Say "Your CDAL mods keep working meanwhile: CDAL finds most addresses by scanning the game, and switches off" Yellow
-    Say "only the features whose addresses it can't find. The CDAL Discord says when the data" Yellow
-    Say "is out in #updates." Yellow
-    if ($auto) { Say "Automatic updates are on, so CDAL installs the data by itself when it's out." Yellow }
-    else { Say "Run this again later, or turn on automatic updates: double-click 'Keep CDAL updated.cmd' in bin64\CDAL." Yellow }
-    # One notification per game version and state ("none" and "unknown" read the same to a player).
-    $shown = if ($patch -eq "unknown") { "none" } else { $patch }
-    $text = switch ($shown) {
-        "checking" { "CDAL's data for game version $build is being checked and isn't out yet. No set time. Your mods keep running; some features may be off until then. #updates on the CDAL Discord has news." }
-        "publishing" { "CDAL's data for game version $build is being published. It installs by itself at the next check." }
-        default { "CDAL has no data for game version $build yet. Your mods keep running; some features may be off until then. #updates on the CDAL Discord has news." }
-    }
-    Show-Once "build:${build}:$shown" "CDAL: game version $build" $text
+    $text = "CDAL download status unknown for game version $build."
+    Say $text Yellow
+    Say "This version is unlisted. Using $($rel.tag_name) for signature scanning." Yellow
+    Say "Discord #updates links the GitHub release. Try again later for your version." Yellow
+    Show-Once "build:${build}:unknown" "CDAL: game version $build" "$text Try again later."
 }
 if ($current -and -not $Force) {
     Say ""

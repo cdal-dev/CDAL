@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 23f8d843 -->
+<!-- translated from QUICKSTART.md#players @ ddfa1ed8 -->
 # Schnellstart: Spieler
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../QUICKSTART.md#players); melde Fehler in #help auf dem CDAL-Discord. Sie übersetzt nur den Teil für Spieler; der Teil für Plugin-Autoren ist [auf Englisch](../QUICKSTART.md#plugin-authors).
@@ -51,15 +51,16 @@ Das `Update CDAL.cmd` aus CDAL 0.7.0 oder älter kann kein Release installieren:
 
 ### Wenn es noch keine Daten für deine Spielversion gibt
 
-Direkt nach einem Spielupdate sind CDALs Daten für die neue Spielversion vielleicht noch nicht da. Ein Mensch prüft sie vor der Veröffentlichung, es gibt also keinen festen Zeitpunkt. `Update CDAL.cmd` sagt dir dann, wie weit sie sind:
+Nach einem Update fragt `Update CDAL.cmd` den [Hub](https://cdal-dev.github.io/status/) nach dem Stand der Veröffentlichung.
 
 | Es sagt | Was es bedeutet |
 |---|---|
-| "CDAL is being updated for game version ..." | Die neuen Daten sind erstellt und werden geprüft. Sie sind noch nicht da. |
-| "... was just approved and is being published" | Sie sind in wenigen Minuten da. Starte es dann erneut. |
-| "CDAL has no data for game version ... yet" | Es wartet noch nichts auf Freigabe. |
+| "CDAL data is being checked ..." | CDAL prüft die neuen Daten. |
+| "CDAL data is being published ..." | Die ZIP-Datei und der Katalog werden veröffentlicht. |
+| "CDAL download verification failed ..." | Die Prüfung eines Downloads ist fehlgeschlagen. Versuch es später erneut. |
+| "CDAL download status unknown ..." | Das Programm kann die Veröffentlichung nicht bestätigen. Versuch es später erneut. |
 
-In jedem Fall laufen deine Mods weiter, mit höchstens einzelnen abgeschalteten Funktionen, bis die Daten da sind. Der CDAL-Discord sagt, wann sie da sind, in #updates. Das Tool öfter zu starten, bringt sie nicht schneller.
+Deine Mods können mit einzelnen abgeschalteten Funktionen weiterlaufen. Im Discord-Kanal `#updates` findest du den Link zur Veröffentlichung auf GitHub. Wenn `Update CDAL.cmd` den Download nicht verifizieren kann, versuch es später noch einmal.
 
 ### Automatische Updates
 

@@ -167,6 +167,7 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-137](#pf-137-an-interrupted-patch-could-leave-a-branch-without-a-pull-request) | An interrupted patch could leave a branch without a pull request | tool | fixed |
 | [PF-138](#pf-138-patch-watch-waited-for-a-background-window-and-forgot-open-updates) | Patch watch waited for a background window and forgot open updates | tool | fixed |
 | [PF-139](#pf-139-patch-day-repeated-unchanged-audits-and-delayed-tier-0-research) | Patch day repeated unchanged audits and delayed tier 0 research | tool | fixed |
+| [PF-140](#pf-140-a-merged-database-appeared-ready-before-its-downloads-were-verified) | A merged database appeared ready before its downloads were verified | tool | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -2006,3 +2007,16 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **Fix or workaround:** Reuse a complete first audit when all inputs match and there are no edits. Maintainers may defer lower-tier suggestions and opt into read-only tier 0 research on a pinned snapshot while CI runs. Check proposals again on the merged tree before using them.
 - **Check that catches it now:** `test_patch_analyze.py` covers changed inputs, quarantine and deferred suggestions. `test_auto_repair_ai.py` covers baseline failure, cancellation, stale inputs and the repair gate.
 - **Lessons:** Measure the work saved on both quiet and large patches. Keep the independent checks even when research starts earlier.
+
+### PF-140: A merged database appeared ready before its downloads were verified
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-12, patch-day automation review.
+- **Builds:** Any data release, including a refresh of an existing tag.
+- **IDs:** none
+- **What broke:** The Hub could clear its pending notice while upload was still running. The updater could report that nothing awaited approval during private review or install data under a different tag if publication failed.
+- **Root cause:** The Hub inferred release from main. The updater searched for private pull requests in the public repository.
+- **Fix or workaround:** [Verify both downloads](../maintainers/MAINTAINING.md#verifying-a-data-release) before publishing the receipt used by Pages and the updater. Wait for the installed build’s own tag whenever the Hub lists the build. Retry failed builds individually. Complete only workflow-marked drafts for the same tag. Recheck both uploaded digests when refreshing the Hub.
+- **Check that catches it now:** `python/tests/test_delivery.py`, `python/tests/test_data_release.py`, `python/tests/test_data_draft.py` and `tests/powershell/delivery.Tests.ps1` cover partial uploads, missing catalogs, stale receipts and public projection. Both updater fixtures give the temporary executable its own process name. They still check for a running game even when a separate game on the runner has an unreadable path.
+- **Lessons:** A merge records compatibility. Only matching downloadable assets confirm publication.

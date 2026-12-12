@@ -52,15 +52,16 @@ The `Update CDAL.cmd` that came with CDAL 0.7.0 or older can't install a release
 
 #### When there's no data for your game version yet
 
-Right after a patch, CDAL's data for the new game version may not be out yet. A person checks it before it's published, so there's no set time. `Update CDAL.cmd` then tells you where it is:
+After a patch, `Update CDAL.cmd` checks delivery on the [Hub](https://cdal-dev.github.io/status/).
 
 | It says | What it means |
 |---|---|
-| "CDAL is being updated for game version ..." | The new data is made and is being checked. It isn't out yet. |
-| "... was just approved and is being published" | It's out within a few minutes. Run it again then. |
-| "CDAL has no data for game version ... yet" | Nothing is waiting for approval yet. |
+| "CDAL data is being checked ..." | CDAL is checking the new data. |
+| "CDAL data is being published ..." | The ZIP and catalog are being published. |
+| "CDAL download verification failed ..." | A download failed verification. Try again later. |
+| "CDAL download status unknown ..." | The updater cannot confirm delivery. Try again later. |
 
-In each case your mods keep running, with at most single features switched off until the data is out. The CDAL Discord says when it's out in #updates. Running the tool more often doesn't make it come sooner.
+Your mods can keep running with some features switched off. Discord’s `#updates` links to the GitHub release. If `Update CDAL.cmd` cannot verify the download, try again later.
 
 #### Automatic updates
 

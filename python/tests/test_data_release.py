@@ -147,3 +147,33 @@ gh() { printf 'gh[%s] %s\\n' "${GH_REPO:-}" "$*" >> "$CALLS"; if [ "$1 $2" = 're
     # Studio's ID list comes from the clean repository's copy of this commit, not from this checkout.
     assert any(f"repos/cdal-dev/CDAL/contents/docs/reference/ids.json?ref={clean}" in c for c in commands)
     assert work not in "\n".join(commands)
+
+
+def test_upload_failure_retries_without_certifying_that_tag_and_continues(bash, tmp_path):
+    for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+        (tmp_path / name).write_text("x")
+    (tmp_path / "docs/reference").mkdir(parents=True)
+    (tmp_path / "docs/reference/ids.json").write_text("{}")
+    mocks = """
+git() { printf '%s\\n' aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; }
+python() { printf 'python %s\\n' "$*" >> calls; }
+zip() { return 0; }
+sleep() { return 0; }
+gh() {
+  printf 'gh %s\\n' "$*" >> calls
+  if [ "$1 $2 $3" = "release upload data-1.0.0.3424" ]; then return 1; fi
+  return 0
+}
+"""
+    result = _run(bash, mocks + _script("Compile and publish"), tmp_path, PUBLIC_REPO="",
+                  BUILDS="1.0.0.3424 1.0.0.3392")
+    calls = (tmp_path / "calls").read_text()
+    assert result.returncode == 1
+    assert calls.count("release upload data-1.0.0.3424") == 2
+    assert "delivery verify 1.0.0.3424" not in calls
+    assert "delivery verify 1.0.0.3392" in calls
+    assert "::error::Failed to upload data-1.0.0.3424" in result.stdout
+    assert "always() && steps.pending.outcome == 'success'" in WORKFLOW
+    assert "python -m cdal_tools.delivery finish" in WORKFLOW
+    site = _WORKFLOW.with_name("site.yml").read_text(encoding="utf-8")
+    assert 'workflows: ["Data release"]' in site and "types: [completed]" in site

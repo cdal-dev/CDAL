@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ 23f8d843 -->
+<!-- translated from QUICKSTART.md#players @ ddfa1ed8 -->
 # クイックスタート：プレイヤー
 
 > このページは自動翻訳です。[英語版](../QUICKSTART.md#players)が正となります。誤りは CDAL の Discord の #help でお知らせください。翻訳しているのはプレイヤー向けの部分だけで、プラグイン作者向けの部分は[英語](../QUICKSTART.md#plugin-authors)です。
@@ -51,15 +51,16 @@ CDAL 0.7.0 以前に付いていた `Update CDAL.cmd` はリリースをイン�
 
 ### ゲームバージョンのデータがまだないとき
 
-アップデート直後は、新しいゲームバージョンの CDAL データがまだ出ていないことがあります。公開前に人が確認するため、決まった時間はありません。`Update CDAL.cmd` が状況を伝えます：
+パッチ適用後、`Update CDAL.cmd` は [Hub](https://cdal-dev.github.io/status/) で公開状況を確認します。
 
 | 表示 | 意味 |
 |---|---|
-| "CDAL is being updated for game version ..." | 新しいデータはできていて、確認中です。まだ公開されていません。 |
-| "... was just approved and is being published" | 数分で公開されます。そのときにもう一度実行してください。 |
-| "CDAL has no data for game version ... yet" | 承認待ちのものはまだありません。 |
+| "CDAL data is being checked ..." | CDAL が新しいデータを確認中です。 |
+| "CDAL data is being published ..." | ZIP とカタログを公開中です。 |
+| "CDAL download verification failed ..." | ダウンロードの検証に失敗しました。後でもう一度お試しください。 |
+| "CDAL download status unknown ..." | 公開状況を確認できません。後でもう一度お試しください。 |
 
-どの場合も MOD は動き続け、データが出るまでオフになるのはせいぜい個々の機能だけです。公開は CDAL の Discord の #updates で告知されます。ツールを何度も実行しても早くはなりません。
+一部の機能がオフになっても、MOD は引き続き動作できます。GitHub のリリースへのリンクは Discord の `#updates` に掲載されます。`Update CDAL.cmd` でダウンロードを検証できない場合は、しばらくしてから再試行してください。
 
 ### 自動アップデート
 

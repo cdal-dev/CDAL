@@ -737,7 +737,7 @@ def test_output_is_exactly_the_language_files_and_deterministic(site_db, tmp_pat
     expected = {
         "index.html", "docs.html", "lua-api.html", "report-api.html", "examples.html", "game-builds.html", "mods.html",
         "site.css", "common.js", "docs.js", "game-builds.js", "lua-api.js", "examples.js",
-        "status.json", ".nojekyll",
+        "status.json", "delivery.json", ".nojekyll",
     }
     assert site.output_files() == expected and set(_files(a)) == expected
     assert _files(a) == _files(b)
@@ -849,6 +849,7 @@ def test_workflow_build_reads_all_pages_and_projects_only_version(site_db, monke
 
     monkeypatch.setenv("GITHUB_REPOSITORY", "cdal-dev/CDAL-dev")
     monkeypatch.setenv("GH_TOKEN", "private-workflow-token")
+    monkeypatch.setenv("PUBLIC_REPO", "cdal-dev/CDAL")
     monkeypatch.setenv("GITHUB_WORKSPACE", str(site_db.root.parent))
     pages = [[patch_pull("2.0.0.0")] * 100, [patch_pull("3.0.0.0", state="closed")]]
     requested = []
@@ -858,6 +859,8 @@ def test_workflow_build_reads_all_pages_and_projects_only_version(site_db, monke
     def read_page(request, *, timeout):
         assert request.get_header("Authorization") == "Bearer private-workflow-token"
         assert timeout == 30
+        if "contents/delivery.json?ref=data-delivery" in request.full_url:
+            raise urllib.error.HTTPError(request.full_url, 404, "absent", {}, None)
         if "patch-day-status" in request.full_url:
             assert request.full_url.endswith("/repos/cdal-dev/CDAL-dev/contents/patch-day.json?ref=patch-day-status")
             if isinstance(status["value"], int):
@@ -871,7 +874,7 @@ def test_workflow_build_reads_all_pages_and_projects_only_version(site_db, monke
     assert len(requested) == 2 and requested[0].endswith("page=1") and requested[1].endswith("page=2")
     folder = site_db.root.parent / "build" / "site"
     public = (folder / "status.json").read_text(encoding="utf-8")
-    assert json.loads(public)["latest_game"] == {"version": "3.0.0.0", "cdal_update_pending": True, "patch_day": None, "repairs_in_progress": False}
+    assert json.loads(public)["latest_game"] == {"version": "3.0.0.0", "cdal_update_pending": True, "patch_day": None, "repairs_in_progress": False, "delivery": "unknown"}
     assert [m["name"] for m in json.loads(public)["mods"]] == ["Enrolled"]
     assert "private" not in public and "cdal-dev/CDAL-dev" not in public
     # Patch day's status names a newer version before its pull request: only the version and state go public.
@@ -880,7 +883,7 @@ def test_workflow_build_reads_all_pages_and_projects_only_version(site_db, monke
     requested.clear()
     exec(compile(workflow_script("Build the static site")[1], "site.yml build", "exec"), {})
     public = (folder / "status.json").read_text(encoding="utf-8")
-    assert json.loads(public)["latest_game"] == {"version": "3.0.0.1", "cdal_update_pending": True, "patch_day": "running", "repairs_in_progress": False}
+    assert json.loads(public)["latest_game"] == {"version": "3.0.0.1", "cdal_update_pending": True, "patch_day": "running", "repairs_in_progress": False, "delivery": "checking"}
     assert "private" not in public and "26776744" not in public and "2026-11-19T05" not in public
     # An unreadable status is ignored.
     status["value"] = b"not json \xff"
