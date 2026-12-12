@@ -1,5 +1,7 @@
 {
   "_mod_name": "Reprendre partout",
+  "status.read_only": "Mode lecture seule : approuvez les changements dans BSX Overlay",
+  "status.storage_error": "Lecture ou mise à jour des données enregistrées impossible",
   "panel.title": "Reprendre partout",
   "curtain.resuming": "Restauration de la position sauvegardée...",
   "curtain.settling": "Stabilisation du terrain à l'emplacement...",
@@ -12,7 +14,6 @@
   "src.disk": "Disque",
   "src.cosave": "CoSave",
   "src.cosave_disk": "CoSave+Disque",
-  "src.memory": "Mémoire",
   "src.cosave_loading": "CoSave (chargement)",
   "status.waiting": "En attente de world_ready...",
   "status.pos_unavailable": "Position indisponible : {err}",

@@ -1,5 +1,8 @@
 {
   "_mod_name": "Управление миром",
+  "status.read_only": "Только чтение: одобрите правки скрипта в BSX Overlay",
+  "status.wp_loading": "Загрузка путевых точек...",
+  "status.wp_temporary": "Временная путевая точка ({reason})",
   "panel.main_title": "Управление миром",
   "panel.tools_title": "Инструменты мира",
   "time.dawn": "Рассвет (06:00)",

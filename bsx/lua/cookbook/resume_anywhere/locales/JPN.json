@@ -1,5 +1,7 @@
 {
   "_mod_name": "どこでも再開",
+  "status.read_only": "読取専用モード: BSX Overlayでスクリプト変更を承認してください",
+  "status.storage_error": "保存データの読み込みまたは更新に失敗しました",
   "panel.title": "どこでも再開",
   "curtain.resuming": "保存地点へ復帰中...",
   "curtain.settling": "保存地点の地形を安定化中...",
@@ -12,7 +14,6 @@
   "src.disk": "ディスク",
   "src.cosave": "CoSave",
   "src.cosave_disk": "CoSave+ディスク",
-  "src.memory": "メモリ",
   "src.cosave_loading": "CoSave (読込中)",
   "status.waiting": "world_ready 待機中...",
   "status.pos_unavailable": "座標を取得できません: {err}",

@@ -1,5 +1,6 @@
 {
   "_mod_name": "Studio Kamery i Pada",
+  "status.read_only": "Tryb tylko do odczytu: zatwierdź zmiany skryptu w BSX Overlay",
   "ui.title": "Studio Kamery i Pada",
   "status.waiting": "Oczekiwanie na world_ready...",
   "status.wait_before_apply": "Zaczekaj na world_ready przed zmianą kamery",
@@ -9,7 +10,7 @@
   "status.reset": "Przywrócono ustawienia fabryczne",
   "status.selftest_fail_cam": "Autotest NIEUDANY (kamera)",
   "status.selftest_fail_gp": "Autotest NIEUDANY (pad)",
-  "status.selftest_pass": "Autotest ZDANY (odczyt + reset zweryfikowane)",
+  "status.selftest_pass": "Autotest zakończony pomyślnie. Przywrócono ustawienia.",
   "status.selftest_fail_readback": "Autotest NIEUDANY (błąd odczytu)",
   "status.loading_save": "Wczytywanie zapisu; oczekiwanie na world_ready...",
   "status.world_ready": "Świat gotowy",

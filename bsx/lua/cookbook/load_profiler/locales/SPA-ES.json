@@ -1,5 +1,6 @@
 {
   "_mod_name": "Perfilador e historial de cargas",
+  "toast.clear_failed": "No se pudo borrar el historial de cargas",
   "panel.title": "Perfilador de cargas",
   "status.none": "Aún no hay cargas registradas.",
   "status.none_waiting": "Aún no hay cargas registradas (esperando inicio o viaje).",

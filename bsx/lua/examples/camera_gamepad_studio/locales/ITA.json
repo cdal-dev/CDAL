@@ -1,5 +1,6 @@
 {
   "_mod_name": "Studio Fotocamera e Gamepad",
+  "status.read_only": "Modalità sola lettura: approva le modifiche dello script in BSX Overlay",
   "ui.title": "Studio Fotocamera e Gamepad",
   "status.waiting": "In attesa di world_ready...",
   "status.wait_before_apply": "Attendi world_ready prima di applicare la fotocamera",
@@ -9,7 +10,7 @@
   "status.reset": "Ripristinato ai valori predefiniti",
   "status.selftest_fail_cam": "Autotest FALLITO (fotocamera)",
   "status.selftest_fail_gp": "Autotest FALLITO (gamepad)",
-  "status.selftest_pass": "Autotest SUPERATO (lettura + reset verificati)",
+  "status.selftest_pass": "Autotest superato. Impostazioni ripristinate.",
   "status.selftest_fail_readback": "Autotest FALLITO (lettura discordante)",
   "status.loading_save": "Caricamento salvataggio; attesa world_ready...",
   "status.world_ready": "Mondo pronto",

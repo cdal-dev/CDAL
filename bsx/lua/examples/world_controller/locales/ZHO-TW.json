@@ -1,5 +1,8 @@
 {
   "_mod_name": "世界控制器",
+  "status.read_only": "唯讀模式: 請在 BSX Overlay 中核准腳本變更",
+  "status.wp_loading": "正在載入傳送點…",
+  "status.wp_temporary": "暫時傳送點 ({reason})",
   "panel.main_title": "世界控制器",
   "panel.tools_title": "世界工具",
   "time.dawn": "黎明 (06:00)",

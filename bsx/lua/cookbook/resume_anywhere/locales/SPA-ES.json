@@ -1,5 +1,7 @@
 {
   "_mod_name": "Reanudar en cualquier sitio",
+  "status.read_only": "Modo solo lectura: aprueba los cambios del script en BSX Overlay",
+  "status.storage_error": "No se pudieron leer o actualizar los datos guardados",
   "panel.title": "Reanudar en cualquier sitio",
   "curtain.resuming": "Restaurando ubicación guardada...",
   "curtain.settling": "Estabilizando terreno en el punto guardado...",
@@ -12,7 +14,6 @@
   "src.disk": "Disco",
   "src.cosave": "CoSave",
   "src.cosave_disk": "CoSave+Disco",
-  "src.memory": "Memoria",
   "src.cosave_loading": "CoSave (cargando)",
   "status.waiting": "Esperando world_ready...",
   "status.pos_unavailable": "Posición no disponible: {err}",

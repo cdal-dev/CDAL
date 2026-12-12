@@ -1,5 +1,6 @@
 {
   "_mod_name": "Студия камеры и геймпада",
+  "status.read_only": "Только чтение: одобрите правки скрипта в BSX Overlay",
   "ui.title": "Студия камеры и геймпада",
   "status.waiting": "Ожидание world_ready...",
   "status.wait_before_apply": "Дождитесь world_ready перед настройкой камеры",
@@ -9,7 +10,7 @@
   "status.reset": "Сброшено к стандартным настройкам",
   "status.selftest_fail_cam": "Самопроверка: ОШИБКА (камера)",
   "status.selftest_fail_gp": "Самопроверка: ОШИБКА (геймпад)",
-  "status.selftest_pass": "Самопроверка: ПРОЙДЕНА (чтение и сброс)",
+  "status.selftest_pass": "Самопроверка пройдена. Настройки восстановлены.",
   "status.selftest_fail_readback": "Самопроверка: ОШИБКА (несовпадение)",
   "status.loading_save": "Загрузка сохранения; ожидание world_ready...",
   "status.world_ready": "Мир готов",

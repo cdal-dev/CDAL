@@ -1,5 +1,8 @@
 {
   "_mod_name": "Welt-Steuerung",
+  "status.read_only": "Nur-Lesen-Modus: Skriptänderungen im BSX Overlay freigeben",
+  "status.wp_loading": "Wegpunkte werden geladen...",
+  "status.wp_temporary": "Temporärer Wegpunkt ({reason})",
   "panel.main_title": "Welt-Steuerung",
   "panel.tools_title": "Welt-Werkzeuge",
   "time.dawn": "Morgengrauen (06:00)",

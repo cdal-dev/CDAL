@@ -1,5 +1,7 @@
 {
   "_mod_name": "Signets de téléportation",
+  "status.read_only": "Mode lecture seule : approuvez les changements dans BSX Overlay",
+  "status.storage_error": "Lecture ou mise à jour des données enregistrées impossible",
   "panel.title": "Repères et signets",
   "default.spot_name": "Mon repère",
   "default.fallback_name": "Signet",

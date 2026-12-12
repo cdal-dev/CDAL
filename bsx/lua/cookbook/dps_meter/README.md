@@ -4,6 +4,7 @@ Safe-tier DPS meter, 3D floating combat text, and customizable high-Hz actor nam
 
 ## Features
 
+- DPS and the five-second rolling average start fresh with each fight, including fights that start with damage taken. Session totals survive world changes until you reset the meter.
 - **4-Panel Overlay & Pinned HUD:** Pinned **Combat Meter** HUD, dedicated **Nameplates & Elements** panel, **Combat Text & Diagnostics** panel, and **Nameplate Colors & Themes** panel (`Clean Modern`, `Minimal Sleek`, `Crimson Tactical`, `RPG Classic`, `Arcane Frost`, `High Contrast`).
 - **One-Click Element Presets & Individual Toggles:** Switch between **HP Bar Only (Minimal)**, **Compact (Name + HP)**, **Combat (Name + HP + Stance)**, and **Full (All Elements)**, or independently toggle **Show Name**, **Show HP Bar**, **Show HP Numbers / %**, **Show Stance / Groggy Bar**, **Show Buffs / Debuffs**, and **Show Distance**. Compact sizing down to `40x2` px lets a minimal HP bar sit cleanly above targets.
 - **Full-Hz Fast-Motion Tracking:** Refreshes live actor positions via nearest-first `game.actors(128)` (with single `256` fallback in dense crowds) plus per-frame HP/stance reads and a single lock-free `game.camera.pose()` projection pass per frame, staggering secondary buff/groggy metadata off candidate-poll frames, with zero-lag lock by default (`SmoothMotion=0`) and cached text metrics / packed integer colors.

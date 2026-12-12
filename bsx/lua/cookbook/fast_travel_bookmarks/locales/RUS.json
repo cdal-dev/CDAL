@@ -1,5 +1,7 @@
 {
   "_mod_name": "Закладки телепорта",
+  "status.read_only": "Только чтение: одобрите правки скрипта в BSX Overlay",
+  "status.storage_error": "Не удалось прочитать или обновить сохранённые данные",
   "panel.title": "Точки и закладки",
   "default.spot_name": "Мое место",
   "default.fallback_name": "Закладка",

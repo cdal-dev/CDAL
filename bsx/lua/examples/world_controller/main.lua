@@ -2,6 +2,12 @@
 
 local T = bsx.i18n.load()
 
+-- Unapproved Changes scripts still get the read-only world and UI tables.
+local function request_change(fn, ...)
+    if not fn then return nil, T("status.read_only") end
+    return fn(...)
+end
+
 local function clamp(value, low, high)
     if type(value) ~= "number" or value ~= value then return low end
     if value < low then return low end
@@ -94,12 +100,15 @@ local quick_panel_idx = 1
 local map_zoom_scale = 1.0
 local last_speed_log = 0
 
-local waypoints = {
-    { label = T("wp.default_1"), custom_label = false, set = false, x = 0, y = 0, z = 0, yaw_deg = nil },
-    { label = T("wp.default_2"), custom_label = false, set = false, x = 0, y = 0, z = 0, yaw_deg = nil },
-    { label = T("wp.default_3"), custom_label = false, set = false, x = 0, y = 0, z = 0, yaw_deg = nil },
-    { label = T("wp.default_4"), custom_label = false, set = false, x = 0, y = 0, z = 0, yaw_deg = nil },
-}
+local function empty_waypoints()
+    local slots = {}
+    for i, key in ipairs(WP_DEFAULT_KEYS) do
+        slots[i] = { label = T(key), custom_label = false, set = false }
+    end
+    return slots
+end
+
+local waypoints, retry_waypoints_at = empty_waypoints(), nil
 
 local panel = bsx.ui.panel(T("panel.main_title"))
 local tools_panel = bsx.ui.panel(T("panel.tools_title"))
@@ -185,26 +194,51 @@ local function split_pipe_fields(raw)
 end
 
 local function load_waypoints()
-    for i = 1, #waypoints do
-        local raw = bsx.save.get("wc.wp." .. tostring(i))
+    local slots = empty_waypoints()
+    retry_waypoints_at = nil
+    for i = 1, #slots do
+        local raw, why = bsx.save.get("wc.wp." .. tostring(i))
+        if why then
+            if why == "co-save is waiting for the loaded slot" then
+                if last_status_key ~= "status.wp_loading" then set_status("status.wp_loading") end
+                retry_waypoints_at = os.clock() + 0.25
+            end
+            return
+        end
         if type(raw) == "string" then
             local parts = split_pipe_fields(raw)
-            local lbl, xs, ys, zs, ys_deg = parts[1], parts[2], parts[3], parts[4], parts[5]
-            local x, y, z = tonumber(xs), tonumber(ys), tonumber(zs)
-            if lbl and lbl ~= "" and x and y and z then
-                waypoints[i] = {
-                    label = sanitize_label(lbl, T("wp.slot_fallback", { slot = i })),
-                    custom_label = true,
-                    set = true,
-                    x = x,
-                    y = y,
-                    z = z,
-                    yaw_deg = tonumber(ys_deg),
+            local x, y, z = tonumber(parts[2]), tonumber(parts[3]), tonumber(parts[4])
+            local yaw = tonumber(parts[5])
+            if (#parts == 4 or #parts == 5) and parts[1] ~= ""
+                and is_finite(x) and is_finite(y) and is_finite(z)
+                and (not parts[5] or parts[5] == "" or is_finite(yaw)) then
+                slots[i] = {
+                    label = sanitize_label(parts[1], T("wp.slot_fallback", { slot = i })),
+                    custom_label = true, set = true, x = x, y = y, z = z, yaw_deg = yaw,
                 }
             end
         end
     end
+    waypoints = slots
     update_slot_ui()
+end
+
+local function waypoints_ready()
+    if world_ready and not retry_waypoints_at then return true end
+    set_status(world_ready and "status.wp_loading" or "status.waiting_world")
+    update_slot_ui()
+    return false
+end
+
+local function store_waypoint(wp)
+    local ok, why = bsx.save.set("wc.wp." .. tostring(active_slot), encode_waypoint(wp))
+    -- CoSave is optional. A failed write is usable only in this world.
+    update_slot_ui()
+    if not ok then
+        set_status("status.wp_temporary", { reason = tostring(why) })
+        bsx.log("world_controller: Temporary waypoint: " .. tostring(why))
+    end
+    return ok
 end
 
 local function sync_weather_sliders(p)
@@ -220,7 +254,7 @@ local function sync_weather_sliders(p)
 end
 
 local function push_weather_tbl(tbl, preset_idx, always_log)
-    local ok, why = game.world.set_weather(tbl)
+    local ok, why = request_change(game.world.set_weather, tbl)
     if not ok then
         local log_msg = "Weather blocked: " .. tostring(why)
         set_status("status.weather_blocked", { reason = tostring(why) })
@@ -250,8 +284,9 @@ end
 
 local function apply_speed(val, always_log)
     local target = clamp(val, 0.1, 2.0)
-    local ok, why = game.world.set_time_scale(target)
+    local ok, why = request_change(game.world.set_time_scale, target)
     if not ok then
+        if speed_slider_id then panel:set_value(speed_slider_id, world_speed) end
         local log_msg = "Speed blocked: " .. tostring(why)
         set_status("status.speed_blocked", { reason = tostring(why) })
         return bsx.log("world_controller: " .. log_msg)
@@ -308,7 +343,7 @@ local function update_pin_status()
     end
 end
 
-local function build_ui()
+local function build_main_panel()
     status_id = panel:text(clamp_text(T("status.waiting_world")))
 
     panel:section(T("sec.time_weather"), true)
@@ -324,7 +359,7 @@ local function build_ui()
 
     panel:button(T("btn.apply_time"), function()
         local hour = math.floor(clamp(selected_hour, 0, 23))
-        local ok, why = game.world.set_time(hour, 0, 0, same_day)
+        local ok, why = request_change(game.world.set_time, hour, 0, 0, same_day)
         if not ok then
             local log_msg = "Time blocked: " .. tostring(why)
             set_status("status.time_blocked", { reason = tostring(why) })
@@ -364,7 +399,7 @@ local function build_ui()
     panel:same_line()
     panel:button(T("btn.reset_weather"), function()
         wx_dirty = false
-        local ok, why = game.world.reset_weather()
+        local ok, why = request_change(game.world.reset_weather)
         if not ok then
             local log_msg = "Weather reset blocked: " .. tostring(why)
             set_status("status.weather_reset_blocked", { reason = tostring(why) })
@@ -392,17 +427,17 @@ local function build_ui()
     end)
 
     label_input_id = panel:input_text(T("input.label"), waypoints[active_slot].label, function(text)
-        waypoints[active_slot].label = sanitize_label(text, T("wp.slot_fallback", { slot = active_slot }))
-        waypoints[active_slot].custom_label = true
-        if waypoints[active_slot].set then
-            bsx.save.set("wc.wp." .. tostring(active_slot), encode_waypoint(waypoints[active_slot]))
-        end
-        update_slot_ui()
+        if not waypoints_ready() then return end
+        local wp = waypoints[active_slot]
+        wp.label = sanitize_label(text, T("wp.slot_fallback", { slot = active_slot }))
+        wp.custom_label = true
+        if wp.set then store_waypoint(wp) else update_slot_ui() end
     end)
 
     slot_info_id = panel:text(clamp_text(T("wp.info_empty", { label = waypoints[active_slot].label })))
 
     panel:button(T("btn.save_here"), function()
+        if not waypoints_ready() then return end
         local pos, why = game.player_position()
         if not pos then
             local log_msg = "Position unavailable: " .. tostring(why)
@@ -412,8 +447,7 @@ local function build_ui()
         local wp = waypoints[active_slot]
         wp.set = true
         wp.x, wp.y, wp.z, wp.yaw_deg = pos.x, pos.y, pos.z, pos.yaw_deg
-        bsx.save.set("wc.wp." .. tostring(active_slot), encode_waypoint(wp))
-        update_slot_ui()
+        if not store_waypoint(wp) then return end
         set_status("status.wp_saved", {
             label = wp.label,
             x = string.format("%.1f", wp.x),
@@ -424,12 +458,13 @@ local function build_ui()
     end)
     panel:same_line()
     panel:button(T("btn.teleport"), function()
+        if not waypoints_ready() then return end
         local wp = waypoints[active_slot]
         if not wp.set then
             set_status("status.wp_no_coords", { label = wp.label })
             return bsx.log("world_controller: " .. wp.label .. " has no saved coordinates")
         end
-        local ok, why = game.world.teleport(wp.x, wp.y, wp.z, wp.yaw_deg)
+        local ok, why = request_change(game.world.teleport, wp.x, wp.y, wp.z, wp.yaw_deg)
         if not ok then
             local log_msg = "Teleport blocked: " .. tostring(why)
             set_status("status.tp_blocked", { reason = tostring(why) })
@@ -448,7 +483,7 @@ local function build_ui()
             set_status("status.pin_unavailable", { reason = tostring(why) })
             return bsx.log("world_controller: " .. log_msg)
         end
-        local ok, tp_why = game.world.teleport(pin.x, pin.y, pin.z, nil, true)
+        local ok, tp_why = request_change(game.world.teleport, pin.x, pin.y, pin.z, nil, true)
         if not ok then
             local log_msg = "Map Pin TP blocked: " .. tostring(tp_why)
             set_status("status.pin_tp_blocked", { reason = tostring(tp_why) })
@@ -470,7 +505,7 @@ local function build_ui()
             set_status("status.pos_unavailable", { reason = tostring(why) })
             return bsx.log("world_controller: " .. log_msg)
         end
-        local ok, tp_why = game.world.teleport(pos.x, pos.y + 10.0, pos.z, pos.yaw_deg)
+        local ok, tp_why = request_change(game.world.teleport, pos.x, pos.y + 10.0, pos.z, pos.yaw_deg)
         if not ok then
             local log_msg = "Up TP blocked: " .. tostring(tp_why)
             set_status("status.up_tp_blocked", { reason = tostring(tp_why) })
@@ -493,7 +528,10 @@ local function build_ui()
         bsx.log("world_controller: " .. (allow_bus_teleports and "Bus teleports enabled" or "Bus teleports disabled"))
     end)
     panel:end_section()
+end
 
+local function build_ui()
+    build_main_panel()
     tools_status_id = tools_panel:text(clamp_text(T("status.tools_waiting")))
 
     tools_panel:section(T("sec.wx_fine"), false)
@@ -539,7 +577,7 @@ local function build_ui()
             set_tools_status("status.raycast_no_hit")
             return
         end
-        local ok, tp_why = game.world.teleport(hit.x, hit.y, hit.z, nil, true)
+        local ok, tp_why = request_change(game.world.teleport, hit.x, hit.y, hit.z, nil, true)
         if ok then
             local vars = {
                 dist = string.format("%.0f", hit.distance or 0),
@@ -559,26 +597,20 @@ local function build_ui()
         end
     end)
     map_zoom_info_id = tools_panel:text(clamp_text(T("status.map_zoom_init")))
-    map_zoom_slider_id = tools_panel:slider(T("slider.map_zoom"), 0.2, 4.0, map_zoom_scale, function(value)
-        map_zoom_scale = clamp(value, 0.2, 4.0)
-        local ok, why = game.world.set_map_zoom_scale(map_zoom_scale)
+    local function apply_zoom(value)
+        local target = clamp(value, 0.2, 4.0)
+        local ok, why = request_change(game.world.set_map_zoom_scale, target)
         if ok then
+            map_zoom_scale = target
             set_tools_status("status.map_zoom_scale", { scale = string.format("%.2f", map_zoom_scale) })
         else
             set_tools_status("status.map_zoom_blocked", { reason = tostring(why) })
         end
-    end)
+        tools_panel:set_value(map_zoom_slider_id, map_zoom_scale)
+    end
+    map_zoom_slider_id = tools_panel:slider(T("slider.map_zoom"), 0.2, 4.0, map_zoom_scale, apply_zoom)
     tools_panel:same_line()
-    tools_panel:button(T("btn.speed_10x"), function()
-        map_zoom_scale = 1.0
-        tools_panel:set_value(map_zoom_slider_id, 1.0)
-        local ok, why = game.world.set_map_zoom_scale(1.0)
-        if ok then
-            set_tools_status("status.map_zoom_scale", { scale = "1.00" })
-        else
-            set_tools_status("status.map_zoom_blocked", { reason = tostring(why) })
-        end
-    end)
+    tools_panel:button(T("btn.speed_10x"), function() apply_zoom(1.0) end)
     tools_panel:end_section()
 
     tools_panel:section(T("sec.quick_menu"), true)
@@ -587,7 +619,7 @@ local function build_ui()
     end)
     tools_panel:button(T("btn.open_panel"), function()
         local target = QUICK_PANELS[quick_panel_idx] or "InventoryEquipmentPanel"
-        local ok, why = game.ui.open_panel(target)
+        local ok, why = request_change(game.ui.open_panel, target)
         if ok then
             set_tools_status("status.open_panel_ok", { target = target })
             if bsx.ui.toast then
@@ -696,7 +728,7 @@ bsx.bus.on("world_controller.teleport_request", function(msg)
         return
     end
     local yaw = is_finite(msg.yaw_deg) and msg.yaw_deg or nil
-    local ok, why = game.world.teleport(msg.x, msg.y, msg.z, yaw)
+    local ok, why = request_change(game.world.teleport, msg.x, msg.y, msg.z, yaw)
     if not ok then
         local log_note = "Bus teleport blocked: " .. tostring(why)
         set_status("status.bus_tp_blocked", { reason = tostring(why) })
@@ -718,7 +750,7 @@ bsx.bus.on("world_controller.teleport_request", function(msg)
 end)
 
 local function try_mark_ready()
-    if not world_ready or logged_ready then return end
+    if not world_ready or logged_ready or retry_waypoints_at then return end
     local pos = game.player_position()
     if not pos then return end
     logged_ready = true
@@ -737,10 +769,14 @@ local function try_mark_ready()
     bsx.log(line)
 end
 
+local need_waypoints = true
 local function on_world_entered()
     if world_ready then return end
     world_ready = true
-    load_waypoints()
+    if need_waypoints or retry_waypoints_at then
+        load_waypoints()
+        need_waypoints = false
+    end
     try_mark_ready()
 end
 
@@ -752,19 +788,26 @@ local function sync_world_ready()
     end
 end
 
-local function on_world_left()
+-- Same-save travel resets zoom but keeps unsaved waypoints.
+local function on_load_request()
     world_ready = false
     logged_ready = false
     freeze_countdown = 0
-    world_speed = 1.0
+    -- The host reapplies speed on entry, but clears transient map zoom.
     map_zoom_scale = 1.0
-    if speed_slider_id then panel:set_value(speed_slider_id, 1.0) end
     if map_zoom_slider_id then tools_panel:set_value(map_zoom_slider_id, 1.0) end
     set_status("status.waiting_world")
     set_tools_status("status.tools_waiting")
 end
 
+local function on_world_left()
+    waypoints, retry_waypoints_at, need_waypoints = empty_waypoints(), nil, true
+    update_slot_ui()
+    on_load_request()
+end
+
 bsx.on("world_ready", on_world_entered)
+pcall(bsx.on, "load_request", on_load_request)
 bsx.on("save_load", on_world_left)
 pcall(bsx.on, "title_screen", on_world_left)
 
@@ -775,7 +818,10 @@ bsx.on("frame", function()
         bsx.log("world_controller: panel active dev=" .. tostring(bsx.dev_mode))
     end
     sync_world_ready()
-    if world_ready and not logged_ready then
+    if world_ready and retry_waypoints_at and os.clock() >= retry_waypoints_at then
+        load_waypoints()
+    end
+    if world_ready and not retry_waypoints_at and not logged_ready then
         try_mark_ready()
     end
     if world_ready then
@@ -796,7 +842,7 @@ bsx.on("frame", function()
     if world_ready and freeze_time then
         if freeze_countdown <= 0 then
             local hour = math.floor(clamp(selected_hour, 0, 23))
-            local ok, why = game.world.set_time(hour, 0, 0, same_day)
+            local ok, why = request_change(game.world.set_time, hour, 0, 0, same_day)
             if not ok then
                 freeze_time = false
                 freeze_countdown = 0

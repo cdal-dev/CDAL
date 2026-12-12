@@ -1,5 +1,7 @@
 {
   "_mod_name": "Favoritos de teleporte",
+  "status.read_only": "Modo somente leitura: aprove as alterações do script no BSX Overlay",
+  "status.storage_error": "Não foi possível ler ou atualizar os dados salvos",
   "panel.title": "Marcadores e favoritos",
   "default.spot_name": "Meu ponto",
   "default.fallback_name": "Favorito",

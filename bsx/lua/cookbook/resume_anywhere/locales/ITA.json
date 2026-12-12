@@ -1,5 +1,7 @@
 {
   "_mod_name": "Riprendi ovunque",
+  "status.read_only": "Modalità sola lettura: approva le modifiche dello script in BSX Overlay",
+  "status.storage_error": "Impossibile leggere o aggiornare i dati salvati",
   "panel.title": "Riprendi ovunque",
   "curtain.resuming": "Ripristino posizione salvata...",
   "curtain.settling": "Assestamento terreno sul punto salvato...",
@@ -12,7 +14,6 @@
   "src.disk": "Disco",
   "src.cosave": "CoSave",
   "src.cosave_disk": "CoSave+Disco",
-  "src.memory": "Memoria",
   "src.cosave_loading": "CoSave (caricamento)",
   "status.waiting": "In attesa di world_ready...",
   "status.pos_unavailable": "Posizione non disponibile: {err}",

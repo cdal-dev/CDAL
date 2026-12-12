@@ -1,5 +1,7 @@
 {
   "_mod_name": "传送书签",
+  "status.read_only": "只读模式: 请在 BSX Overlay 中批准脚本更改",
+  "status.storage_error": "无法读取或更新保存的数据",
   "panel.title": "路标与书签",
   "default.spot_name": "我的地点",
   "default.fallback_name": "书签",

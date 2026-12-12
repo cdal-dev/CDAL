@@ -182,8 +182,16 @@ local function build_panel()
     end)
     panel:same_line()
     panel:button(T("btn.clear"), function()
+        -- Explicitly clearing history also removes rows from earlier sessions
+        -- when automatic CSV logging is switched off.
+        local ok, cleared = pcall(function()
+            return not bsx.fs.exists(CSV_FILE) or bsx.fs.delete(CSV_FILE)
+        end)
+        if not ok or not cleared then
+            bsx.ui.toast(T("toast.clear_failed"), { level = "warn" })
+            return
+        end
         records = {}
-        write_csv_history()
         refresh_ui()
         bsx.ui.toast(T("toast.cleared"), { level = "info" })
     end)

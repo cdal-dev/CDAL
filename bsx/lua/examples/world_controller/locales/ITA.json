@@ -1,5 +1,8 @@
 {
   "_mod_name": "Controllo del Mondo",
+  "status.read_only": "Modalità sola lettura: approva le modifiche dello script in BSX Overlay",
+  "status.wp_loading": "Caricamento punti di viaggio...",
+  "status.wp_temporary": "Punto di viaggio temporaneo ({reason})",
   "panel.main_title": "Controllo del Mondo",
   "panel.tools_title": "Strumenti del Mondo",
   "time.dawn": "Alba (06:00)",

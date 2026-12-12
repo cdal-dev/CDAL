@@ -1,5 +1,7 @@
 {
   "_mod_name": "Teleport-Lesezeichen",
+  "status.read_only": "Nur-Lesen-Modus: Skriptänderungen im BSX Overlay freigeben",
+  "status.storage_error": "Gespeicherte Daten konnten nicht gelesen oder aktualisiert werden",
   "panel.title": "Wegpunkte & Lesezeichen",
   "default.spot_name": "Mein Ort",
   "default.fallback_name": "Lesezeichen",

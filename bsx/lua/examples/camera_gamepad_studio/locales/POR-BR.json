@@ -1,5 +1,6 @@
 {
   "_mod_name": "Estúdio de Câmera e Controle",
+  "status.read_only": "Modo somente leitura: aprove as alterações do script no BSX Overlay",
   "ui.title": "Estúdio de Câmera e Controle",
   "status.waiting": "Aguardando world_ready...",
   "status.wait_before_apply": "Aguarde world_ready antes de aplicar a câmera",
@@ -9,7 +10,7 @@
   "status.reset": "Redefinido para padrões originais",
   "status.selftest_fail_cam": "Autoteste FALHOU (câmera)",
   "status.selftest_fail_gp": "Autoteste FALHOU (controle)",
-  "status.selftest_pass": "Autoteste APROVADO (leitura + reset ok)",
+  "status.selftest_pass": "Autoteste aprovado. Configurações restauradas.",
   "status.selftest_fail_readback": "Autoteste FALHOU (leitura divergente)",
   "status.loading_save": "Carregando save; aguardando world_ready...",
   "status.world_ready": "Mundo pronto",

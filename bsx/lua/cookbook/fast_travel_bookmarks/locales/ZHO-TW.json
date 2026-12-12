@@ -1,5 +1,7 @@
 {
   "_mod_name": "傳送書籤",
+  "status.read_only": "唯讀模式: 請在 BSX Overlay 中核准腳本變更",
+  "status.storage_error": "無法讀取或更新已儲存的資料",
   "panel.title": "傳送點與書籤",
   "default.spot_name": "我的地點",
   "default.fallback_name": "書籤",

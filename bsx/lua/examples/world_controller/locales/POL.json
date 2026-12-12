@@ -1,5 +1,8 @@
 {
   "_mod_name": "Kontroler Świata",
+  "status.read_only": "Tryb tylko do odczytu: zatwierdź zmiany skryptu w BSX Overlay",
+  "status.wp_loading": "Wczytywanie punktów trasy...",
+  "status.wp_temporary": "Tymczasowy punkt trasy ({reason})",
   "panel.main_title": "Kontroler Świata",
   "panel.tools_title": "Narzędzia Świata",
   "time.dawn": "Świt (06:00)",

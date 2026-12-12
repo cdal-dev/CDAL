@@ -91,10 +91,23 @@ local function rolling_5s_dps(now)
     return sum / 5.0
 end
 
-local function reset_combat()
-    dmg_out, fight_dmg_out, dmg_in, hits_out, heavy_out, kills, peak_hit = 0, 0, 0, 0, 0, 0, 0
+local function reset_fight()
     in_fight, fight_start, last_activity = false, 0.0, 0.0
-    dps_ring, floaters, combo_total, combo_ts = {}, {}, 0, 0.0
+    fight_dmg_out, dps_ring, combo_total, combo_ts = 0, {}, 0, 0.0
+end
+
+local function record_activity(now)
+    if not in_fight then
+        reset_fight()
+        in_fight, fight_start = true, now
+    end
+    last_activity = now
+end
+
+local function reset_combat()
+    reset_fight()
+    dmg_out, dmg_in, hits_out, heavy_out, kills, peak_hit = 0, 0, 0, 0, 0, 0
+    floaters = {}
     if ui_refs then
         ui_refs.hud:set_text(ui_refs.hud_l1, trim_text(L("hud.line1", {
             state = L("hud.state_idle"), dps = "0", dps5 = "0", sec = "0.0",
@@ -256,10 +269,10 @@ ui_refs = UI.build({
 
 -- Event Listeners
 bsx.on("battle_state", function(e)
+    if not in_world then return end
     local now = os.clock()
     if e and e.in_battle then
-        if not in_fight then in_fight, fight_start, fight_dmg_out = true, now, 0 end
-        last_activity = now
+        record_activity(now)
     else
         in_fight = false
     end
@@ -277,6 +290,7 @@ bsx.on("kill", function(e)
 end)
 
 local function reset_world_state(reset_stance)
+    reset_fight()
     plate_state, active_cands, active_key_set, recent_hits, groggy_state = {}, {}, {}, {}, {}
     aggro_cache, fac_ag_cache, floaters = {}, {}, {}
     last_actor_names, latest_near_names = {}, {}
@@ -350,8 +364,7 @@ bsx.on("combat_damage", function(e)
         if not active_key_set[e.attacker_key] then last_poll_t = -10.0 end
     end
     if e.is_player_attacker then
-        if not in_fight then in_fight, fight_start, fight_dmg_out = true, now, 0 end
-        last_activity = now
+        record_activity(now)
         dmg_out = dmg_out + e.amount
         fight_dmg_out = fight_dmg_out + e.amount
         hits_out = hits_out + 1
@@ -363,8 +376,7 @@ bsx.on("combat_damage", function(e)
         combo_ts = now
         if cfg.show_out then spawn_floater("out", e.amount, is_crit, e.target_key) end
     elseif e.is_player_target then
-        if not in_fight then in_fight, fight_start = true, now end
-        last_activity = now
+        record_activity(now)
         dmg_in = dmg_in + e.amount
         if cfg.show_in then spawn_floater("in", e.amount, false, e.target_key) end
     elseif cfg.include_nearby and cfg.show_out then

@@ -1,5 +1,7 @@
 {
   "_mod_name": "Marcadores de teletransporte",
+  "status.read_only": "Modo solo lectura: aprueba los cambios del script en BSX Overlay",
+  "status.storage_error": "No se pudieron leer o actualizar los datos guardados",
   "panel.title": "Puntos y marcadores",
   "default.spot_name": "Mi lugar",
   "default.fallback_name": "Marcador",

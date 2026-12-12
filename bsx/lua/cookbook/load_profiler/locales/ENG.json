@@ -1,5 +1,6 @@
 {
   "_mod_name": "Load-Time Profiler & History",
+  "toast.clear_failed": "Could not clear load history",
   "panel.title": "Load-Time Profiler",
   "status.none": "No loads recorded yet.",
   "status.none_waiting": "No loads recorded yet (waiting for startup or travel load).",

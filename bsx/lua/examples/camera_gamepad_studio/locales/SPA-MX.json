@@ -1,5 +1,6 @@
 {
   "_mod_name": "Estudio de Cámara y Control",
+  "status.read_only": "Modo solo lectura: aprueba cambios del script en BSX Overlay",
   "ui.title": "Estudio de Cámara y Control",
   "status.waiting": "Esperando world_ready...",
   "status.wait_before_apply": "Espera world_ready antes de aplicar la cámara",
@@ -9,7 +10,7 @@
   "status.reset": "Restablecido a valores originales",
   "status.selftest_fail_cam": "Autoprueba FALLIDA (cámara)",
   "status.selftest_fail_gp": "Autoprueba FALLIDA (control)",
-  "status.selftest_pass": "Autoprueba APROBADA (lectura + reinicio ok)",
+  "status.selftest_pass": "Autoprueba aprobada. Se restauró la configuración.",
   "status.selftest_fail_readback": "Autoprueba FALLIDA (lectura no coincide)",
   "status.loading_save": "Cargando partida; esperando world_ready...",
   "status.world_ready": "Mundo listo",

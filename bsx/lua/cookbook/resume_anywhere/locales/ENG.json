@@ -1,5 +1,7 @@
 {
   "_mod_name": "Resume Anywhere",
+  "status.read_only": "Read-only mode: approve script changes in BSX Overlay",
+  "status.storage_error": "Saved data could not be read or updated",
   "panel.title": "Resume Anywhere",
   "curtain.resuming": "Resuming saved location...",
   "curtain.settling": "Settling terrain at saved spot...",
@@ -12,7 +14,6 @@
   "src.disk": "Disk",
   "src.cosave": "CoSave",
   "src.cosave_disk": "CoSave+Disk",
-  "src.memory": "Memory",
   "src.cosave_loading": "CoSave (loading)",
   "status.waiting": "Waiting for world_ready...",
   "status.pos_unavailable": "Position unavailable: {err}",

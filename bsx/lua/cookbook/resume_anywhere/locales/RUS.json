@@ -1,5 +1,7 @@
 {
   "_mod_name": "Продолжение с любого места",
+  "status.read_only": "Только чтение: одобрите правки скрипта в BSX Overlay",
+  "status.storage_error": "Не удалось прочитать или обновить сохранённые данные",
   "panel.title": "Продолжение с любого места",
   "curtain.resuming": "Возврат к сохраненной точке...",
   "curtain.settling": "Прогрузка рельефа в точке...",
@@ -12,7 +14,6 @@
   "src.disk": "Диск",
   "src.cosave": "CoSave",
   "src.cosave_disk": "CoSave+Диск",
-  "src.memory": "Память",
   "src.cosave_loading": "CoSave (загрузка)",
   "status.waiting": "Ожидание world_ready...",
   "status.pos_unavailable": "Позиция недоступна: {err}",

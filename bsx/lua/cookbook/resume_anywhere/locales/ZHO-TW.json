@@ -1,5 +1,7 @@
 {
   "_mod_name": "隨處續玩",
+  "status.read_only": "唯讀模式: 請在 BSX Overlay 中核准腳本變更",
+  "status.storage_error": "無法讀取或更新已儲存的資料",
   "panel.title": "隨處續玩",
   "curtain.resuming": "正在恢復已儲存位置...",
   "curtain.settling": "正在載入儲存點地形...",
@@ -12,7 +14,6 @@
   "src.disk": "磁碟",
   "src.cosave": "CoSave",
   "src.cosave_disk": "CoSave+磁碟",
-  "src.memory": "記憶體",
   "src.cosave_loading": "CoSave (載入中)",
   "status.waiting": "等待 world_ready...",
   "status.pos_unavailable": "無法取得位置: {err}",

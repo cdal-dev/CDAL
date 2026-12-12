@@ -1,5 +1,6 @@
 {
   "_mod_name": "Kamera- & Gamepad-Studio",
+  "status.read_only": "Nur-Lesen-Modus: Skriptänderungen im BSX Overlay freigeben",
   "ui.title": "Kamera- & Gamepad-Studio",
   "status.waiting": "Warte auf world_ready...",
   "status.wait_before_apply": "Vor Kamera-Anpassung auf world_ready warten",
@@ -9,7 +10,7 @@
   "status.reset": "Auf Standardwerte zurückgesetzt",
   "status.selftest_fail_cam": "Selbsttest FEHLGESCHLAGEN (Kamera)",
   "status.selftest_fail_gp": "Selbsttest FEHLGESCHLAGEN (Gamepad)",
-  "status.selftest_pass": "Selbsttest BESTANDEN (Rücklesen + Reset geprüft)",
+  "status.selftest_pass": "Selbsttest bestanden. Einstellungen wiederhergestellt.",
   "status.selftest_fail_readback": "Selbsttest FEHLGESCHLAGEN (Rücklese-Abweichung)",
   "status.loading_save": "Lade Spielstand; warte auf world_ready...",
   "status.world_ready": "Welt bereit",

@@ -1,5 +1,6 @@
 {
   "_mod_name": "Yükleme Süresi Profilleyici ve Geçmiş",
+  "toast.clear_failed": "Yükleme geçmişi temizlenemedi",
   "panel.title": "Yükleme Profilleyici",
   "status.none": "Henüz yükleme kaydedilmedi.",
   "status.none_waiting": "Henüz yükleme yok (başlangıç veya yolculuk bekleniyor).",

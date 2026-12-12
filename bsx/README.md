@@ -219,6 +219,8 @@ See [A save load no plugin misses (API 2)](EVENTS.md#a-save-load-no-plugin-misse
 
 ### World readiness (API 3)
 
+[World Controller](lua/examples/world_controller) clears waypoint slots when leaving a save. [FastLoad Companion](lua/cookbook/fastload_qol) releases its own Quick Freeze override when the next world is ready.
+
 See [World readiness (API 3)](EVENTS.md#world-readiness-api-3) in the events reference.
 
 ### Additional events and player comparison (API 2)

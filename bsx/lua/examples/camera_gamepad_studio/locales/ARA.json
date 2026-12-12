@@ -1,5 +1,6 @@
 {
   "_mod_name": "استوديو الكاميرا وذراع التحكم",
+  "status.read_only": "وضع القراءة فقط: وافق على تغييرات السكربت في BSX Overlay",
   "ui.title": "استوديو الكاميرا وذراع التحكم",
   "status.waiting": "بانتظار world_ready...",
   "status.wait_before_apply": "انتظر world_ready قبل تطبيق إعدادات الكاميرا",
@@ -9,7 +10,7 @@
   "status.reset": "تمت إعادة الضبط للإعدادات الأصلية",
   "status.selftest_fail_cam": "فشل الاختبار الذاتي (الكاميرا)",
   "status.selftest_fail_gp": "فشل الاختبار الذاتي (ذراع التحكم)",
-  "status.selftest_pass": "نجح الاختبار الذاتي (تم التحقق من القراءة والضبط)",
+  "status.selftest_pass": "نجح الاختبار الذاتي. تمت استعادة الإعدادات.",
   "status.selftest_fail_readback": "فشل الاختبار الذاتي (عدم تطابق القراءة)",
   "status.loading_save": "جار تحميل الحفظ؛ بانتظار world_ready...",
   "status.world_ready": "العالم جاهز",

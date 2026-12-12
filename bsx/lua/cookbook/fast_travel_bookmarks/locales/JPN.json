@@ -1,5 +1,7 @@
 {
   "_mod_name": "テレポートブックマーク",
+  "status.read_only": "読取専用モード: BSX Overlayでスクリプト変更を承認してください",
+  "status.storage_error": "保存データの読み込みまたは更新に失敗しました",
   "panel.title": "ウェイポイント＆ブックマーク",
   "default.spot_name": "マイスポット",
   "default.fallback_name": "ブックマーク",

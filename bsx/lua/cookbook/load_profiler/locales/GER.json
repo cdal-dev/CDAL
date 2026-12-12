@@ -1,5 +1,6 @@
 {
   "_mod_name": "Ladezeit-Profiler & Verlauf",
+  "toast.clear_failed": "Ladeverlauf konnte nicht gelöscht werden",
   "panel.title": "Ladezeit-Profiler",
   "status.none": "Noch keine Ladezeiten erfasst.",
   "status.none_waiting": "Noch keine Ladezeiten (warte auf Start oder Reise).",

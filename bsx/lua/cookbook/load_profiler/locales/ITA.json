@@ -1,5 +1,6 @@
 {
   "_mod_name": "Profiler e cronologia caricamenti",
+  "toast.clear_failed": "Impossibile cancellare la cronologia dei caricamenti",
   "panel.title": "Profiler caricamenti",
   "status.none": "Nessun caricamento registrato.",
   "status.none_waiting": "Nessun caricamento registrato (in attesa di avvio o viaggio).",

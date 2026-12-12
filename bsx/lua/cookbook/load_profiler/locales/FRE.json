@@ -1,5 +1,6 @@
 {
   "_mod_name": "Profileur et historique de chargement",
+  "toast.clear_failed": "Impossible d’effacer l’historique des chargements",
   "panel.title": "Profileur de chargement",
   "status.none": "Aucun chargement enregistré.",
   "status.none_waiting": "Aucun chargement enregistré (en attente de démarrage ou voyage).",

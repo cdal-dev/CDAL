@@ -1,5 +1,6 @@
 {
   "_mod_name": "ロード時間計測＆履歴",
+  "toast.clear_failed": "ロード履歴を消去できませんでした",
   "panel.title": "ロード時間プロファイラ",
   "status.none": "まだロード記録がありません。",
   "status.none_waiting": "ロード記録なし (起動または移動ロード待機中)。",

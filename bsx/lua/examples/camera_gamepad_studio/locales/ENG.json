@@ -1,5 +1,6 @@
 {
   "_mod_name": "Camera & Gamepad Studio",
+  "status.read_only": "Read-only mode: approve script changes in BSX Overlay",
   "ui.title": "Camera & Gamepad Studio",
   "status.waiting": "Waiting for world_ready...",
   "status.wait_before_apply": "Wait for world_ready before applying camera settings",
@@ -9,7 +10,7 @@
   "status.reset": "Reset to vanilla defaults",
   "status.selftest_fail_cam": "Self-test FAILED (camera)",
   "status.selftest_fail_gp": "Self-test FAILED (gamepad)",
-  "status.selftest_pass": "Self-test PASSED (readback + reset verified)",
+  "status.selftest_pass": "Self-test passed. Settings restored.",
   "status.selftest_fail_readback": "Self-test FAILED (readback mismatch)",
   "status.loading_save": "Loading save; waiting for world_ready...",
   "status.world_ready": "World ready",

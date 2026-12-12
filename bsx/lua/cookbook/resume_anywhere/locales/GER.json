@@ -1,5 +1,7 @@
 {
   "_mod_name": "Überall fortsetzen",
+  "status.read_only": "Nur-Lesen-Modus: Skriptänderungen im BSX Overlay freigeben",
+  "status.storage_error": "Gespeicherte Daten konnten nicht gelesen oder aktualisiert werden",
   "panel.title": "Überall fortsetzen",
   "curtain.resuming": "Gespeicherten Ort wiederherstellen...",
   "curtain.settling": "Gelände am Zielort stabilisieren...",
@@ -12,7 +14,6 @@
   "src.disk": "Festplatte",
   "src.cosave": "CoSave",
   "src.cosave_disk": "CoSave+Platte",
-  "src.memory": "Speicher",
   "src.cosave_loading": "CoSave (lädt)",
   "status.waiting": "Warte auf world_ready...",
   "status.pos_unavailable": "Position nicht verfügbar: {err}",

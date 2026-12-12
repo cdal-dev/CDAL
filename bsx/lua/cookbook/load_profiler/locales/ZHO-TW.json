@@ -1,5 +1,6 @@
 {
   "_mod_name": "載入耗時分析與歷史紀錄",
+  "toast.clear_failed": "無法清除載入紀錄",
   "panel.title": "載入耗時分析器",
   "status.none": "尚未記錄載入。",
   "status.none_waiting": "尚未記錄載入 (等待啟動或傳送載入)。",

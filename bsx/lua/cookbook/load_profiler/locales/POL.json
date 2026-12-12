@@ -1,5 +1,6 @@
 {
   "_mod_name": "Profiler i historia ładowania",
+  "toast.clear_failed": "Nie można wyczyścić historii wczytywania",
   "panel.title": "Profiler ładowania",
   "status.none": "Nie zapisano jeszcze żadnych ładowań.",
   "status.none_waiting": "Brak zapisanych ładowań (oczekiwanie na start lub podróż).",

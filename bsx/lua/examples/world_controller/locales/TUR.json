@@ -1,5 +1,8 @@
 {
   "_mod_name": "Dünya Kontrolcüsü",
+  "status.read_only": "Salt okunur mod: BSX Overlay üzerinden betik değişikliklerini onaylayın",
+  "status.wp_loading": "Yol noktaları yükleniyor...",
+  "status.wp_temporary": "Geçici yol noktası ({reason})",
   "panel.main_title": "Dünya Kontrolcüsü",
   "panel.tools_title": "Dünya Araçları",
   "time.dawn": "Şafak (06:00)",

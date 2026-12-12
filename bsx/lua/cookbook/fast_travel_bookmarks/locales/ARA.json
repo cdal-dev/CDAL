@@ -1,5 +1,7 @@
 {
   "_mod_name": "إشارات الانتقال السريع",
+  "status.read_only": "وضع القراءة فقط: وافق على تغييرات السكربت في BSX Overlay",
+  "status.storage_error": "تعذر الوصول إلى البيانات المحفوظة",
   "panel.title": "نقاط الطريق والإشارات",
   "default.spot_name": "موقعي",
   "default.fallback_name": "إشارة",

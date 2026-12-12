@@ -1,5 +1,7 @@
 {
   "_mod_name": "الاستئناف من أي مكان",
+  "status.read_only": "وضع القراءة فقط: وافق على تغييرات السكربت في BSX Overlay",
+  "status.storage_error": "تعذر الوصول إلى البيانات المحفوظة",
   "panel.title": "الاستئناف من أي مكان",
   "curtain.resuming": "جار استئناف الموقع المحفوظ...",
   "curtain.settling": "جار تحميل التضاريس في الموقع المحفوظ...",
@@ -12,7 +14,6 @@
   "src.disk": "القرص",
   "src.cosave": "CoSave",
   "src.cosave_disk": "CoSave+قرص",
-  "src.memory": "الذاكرة",
   "src.cosave_loading": "CoSave (تحميل)",
   "status.waiting": "بانتظار world_ready...",
   "status.pos_unavailable": "الموقع غير متاح: {err}",

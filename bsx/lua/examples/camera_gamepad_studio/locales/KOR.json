@@ -1,5 +1,6 @@
 {
   "_mod_name": "카메라 및 게임패드 스튜디오",
+  "status.read_only": "읽기 전용 모드: BSX Overlay에서 스크립트 변경을 승인하세요",
   "ui.title": "카메라 및 게임패드 스튜디오",
   "status.waiting": "world_ready 대기 중...",
   "status.wait_before_apply": "카메라 설정 적용 전 world_ready를 기다리세요",
@@ -9,7 +10,7 @@
   "status.reset": "기본 설정으로 초기화됨",
   "status.selftest_fail_cam": "자가 진단 실패 (카메라)",
   "status.selftest_fail_gp": "자가 진단 실패 (게임패드)",
-  "status.selftest_pass": "자가 진단 통과 (읽기 + 초기화 확인됨)",
+  "status.selftest_pass": "자가 진단 통과. 설정을 복원했습니다.",
   "status.selftest_fail_readback": "자가 진단 실패 (읽기 값 불일치)",
   "status.loading_save": "저장 데이터 로딩 중; world_ready 대기 중...",
   "status.world_ready": "월드 준비됨",

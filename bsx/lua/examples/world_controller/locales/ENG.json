@@ -1,5 +1,8 @@
 {
   "_mod_name": "World Controller",
+  "status.read_only": "Read-only mode: approve script changes in BSX Overlay",
+  "status.wp_loading": "Loading waypoints...",
+  "status.wp_temporary": "Temporary waypoint ({reason})",
   "@combos": {
     "time_preset": ["time.dawn", "time.noon", "time.dusk", "time.midnight"],
     "weather_preset": ["weather.clear", "weather.partly_cloudy", "weather.overcast", "weather.dense_fog", "weather.light_rain", "weather.storm", "weather.snow", "weather.blizzard"],

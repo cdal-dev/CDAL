@@ -1,5 +1,7 @@
 {
   "_mod_name": "Segnalibri teletrasporto",
+  "status.read_only": "Modalità sola lettura: approva le modifiche dello script in BSX Overlay",
+  "status.storage_error": "Impossibile leggere o aggiornare i dati salvati",
   "panel.title": "Waypoint e segnalibri",
   "default.spot_name": "Il mio punto",
   "default.fallback_name": "Segnalibro",

@@ -1,5 +1,8 @@
 {
   "_mod_name": "Controlador del mundo",
+  "status.read_only": "Modo solo lectura: aprueba los cambios del script en BSX Overlay",
+  "status.wp_loading": "Cargando puntos de ruta...",
+  "status.wp_temporary": "Punto de ruta temporal ({reason})",
   "panel.main_title": "Controlador del mundo",
   "panel.tools_title": "Herramientas del mundo",
   "time.dawn": "Amanecer (06:00)",

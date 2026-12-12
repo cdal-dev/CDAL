@@ -1,5 +1,6 @@
 {
   "_mod_name": "Studio Caméra et Manette",
+  "status.read_only": "Mode lecture seule : approuvez les changements dans BSX Overlay",
   "ui.title": "Studio Caméra et Manette",
   "status.waiting": "En attente de world_ready...",
   "status.wait_before_apply": "Attendez world_ready avant d'appliquer la caméra",
@@ -9,7 +10,7 @@
   "status.reset": "Réinitialisé aux valeurs d'origine",
   "status.selftest_fail_cam": "Auto-test ÉCHOUÉ (caméra)",
   "status.selftest_fail_gp": "Auto-test ÉCHOUÉ (manette)",
-  "status.selftest_pass": "Auto-test RÉUSSI (lecture + réinit. vérifiées)",
+  "status.selftest_pass": "Autotest réussi. Réglages restaurés.",
   "status.selftest_fail_readback": "Auto-test ÉCHOUÉ (écart de relecture)",
   "status.loading_save": "Chargement de sauvegarde ; attente de world_ready...",
   "status.world_ready": "Monde prêt",

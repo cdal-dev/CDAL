@@ -1,5 +1,7 @@
 {
   "_mod_name": "Teleport Bookmarks",
+  "status.read_only": "Read-only mode: approve script changes in BSX Overlay",
+  "status.storage_error": "Saved data could not be read or updated",
   "panel.title": "Waypoints & Bookmarks",
   "default.spot_name": "My Spot",
   "default.fallback_name": "Bookmark",

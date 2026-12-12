@@ -1,5 +1,6 @@
 {
   "_mod_name": "鏡頭與手把工作室",
+  "status.read_only": "唯讀模式: 請在 BSX Overlay 中核准腳本變更",
   "ui.title": "鏡頭與手把工作室",
   "status.waiting": "正在等待 world_ready...",
   "status.wait_before_apply": "套用鏡頭設定前請等待 world_ready",
@@ -9,7 +10,7 @@
   "status.reset": "已重設為原版預設值",
   "status.selftest_fail_cam": "自我測試失敗 (鏡頭)",
   "status.selftest_fail_gp": "自我測試失敗 (手把)",
-  "status.selftest_pass": "自我測試通過 (回讀與重設皆已驗證)",
+  "status.selftest_pass": "自我測試通過。已還原設定。",
   "status.selftest_fail_readback": "自我測試失敗 (回讀不符)",
   "status.loading_save": "正在載入存檔；等待 world_ready...",
   "status.world_ready": "世界已就緒",

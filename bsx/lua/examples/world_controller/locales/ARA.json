@@ -1,5 +1,8 @@
 {
   "_mod_name": "متحكم العالم",
+  "status.read_only": "وضع القراءة فقط: وافق على تغييرات السكربت في BSX Overlay",
+  "status.wp_loading": "جارٍ تحميل نقاط الانتقال…",
+  "status.wp_temporary": "نقطة انتقال مؤقتة ({reason})",
   "panel.main_title": "متحكم العالم",
   "panel.tools_title": "أدوات العالم",
   "time.dawn": "الفجر (06:00)",

@@ -1,5 +1,8 @@
 {
   "_mod_name": "월드 컨트롤러",
+  "status.read_only": "읽기 전용 모드: BSX Overlay에서 스크립트 변경을 승인하세요",
+  "status.wp_loading": "경유지 불러오는 중…",
+  "status.wp_temporary": "임시 경유지 ({reason})",
   "panel.main_title": "월드 컨트롤러",
   "panel.tools_title": "월드 도구",
   "time.dawn": "새벽 (06:00)",

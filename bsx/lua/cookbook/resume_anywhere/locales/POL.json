@@ -1,5 +1,7 @@
 {
   "_mod_name": "Wznów w dowolnym miejscu",
+  "status.read_only": "Tryb tylko do odczytu: zatwierdź zmiany skryptu w BSX Overlay",
+  "status.storage_error": "Nie można odczytać ani zaktualizować zapisanych danych",
   "panel.title": "Wznów w dowolnym miejscu",
   "curtain.resuming": "Przywracanie zapisanej pozycji...",
   "curtain.settling": "Stabilizowanie terenu w zapisanym miejscu...",
@@ -12,7 +14,6 @@
   "src.disk": "Dysk",
   "src.cosave": "CoSave",
   "src.cosave_disk": "CoSave+Dysk",
-  "src.memory": "Pamięć",
   "src.cosave_loading": "CoSave (wczytywanie)",
   "status.waiting": "Oczekiwanie na world_ready...",
   "status.pos_unavailable": "Pozycja niedostępna: {err}",

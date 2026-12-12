@@ -1,5 +1,8 @@
 {
   "_mod_name": "ワールドコントローラー",
+  "status.read_only": "読取専用モード: BSX Overlayでスクリプト変更を承認してください",
+  "status.wp_loading": "ウェイポイントを読み込み中…",
+  "status.wp_temporary": "一時ウェイポイント ({reason})",
   "panel.main_title": "ワールドコントローラー",
   "panel.tools_title": "ワールドツール",
   "time.dawn": "夜明け (06:00)",

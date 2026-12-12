@@ -1,5 +1,7 @@
 {
   "_mod_name": "Işınlanma Yer İmleri",
+  "status.read_only": "Salt okunur mod: BSX Overlay üzerinden betik değişikliklerini onaylayın",
+  "status.storage_error": "Kayıtlı veriler okunamadı veya güncellenemedi",
   "panel.title": "Rota Noktaları ve Yer İmleri",
   "default.spot_name": "Konumum",
   "default.fallback_name": "Yer İmi",

@@ -20,6 +20,10 @@ local last_poll_clock = 0.0
 local last_ui_clock = 0.0
 local last_saved = nil
 local last_source = "none"
+local confirmed_write = false
+local slot_pending, resume_deadline = false, nil
+local SLOT_PENDING = "co-save is waiting for the loaded slot"
+local SLOT_DISABLED = "co-save is disabled or unavailable"
 
 local curtain_state = "off" -- "off" | "loading" | "settling" | "fading"
 local curtain_alpha = 0
@@ -61,7 +65,6 @@ local function source_label(src)
     if src == "Disk" then return T("src.disk") end
     if src == "CoSave" then return T("src.cosave") end
     if src == "CoSave+Disk" then return T("src.cosave_disk") end
-    if src == "Memory" then return T("src.memory") end
     if src == "CoSave (loading)" then return T("src.cosave_loading") end
     if src == "none" then return T("src.none") end
     return tostring(src or "")
@@ -247,24 +250,32 @@ local function update_coord_labels(pos)
                 }), 120))
             end
         else
-            panel:set_text(saved_lbl_id, T("coord.saved_none"))
+            panel:set_text(saved_lbl_id, T(slot_pending and "src.cosave_loading" or "coord.saved_none"))
         end
     end
 end
 
+local function read_slot()
+    if not (bsx.save and bsx.save.get) then return nil, SLOT_DISABLED end
+    local ok, raw, why = pcall(bsx.save.get, COSAVE_KEY)
+    if not ok then return nil, raw end
+    return raw, why
+end
+
 local function load_saved()
-    local cs, df = nil, nil
-    local cosave_pending = false
-    if bsx.save and bsx.save.get then
-        local ok_c, cosave_raw, cosave_err = pcall(bsx.save.get, COSAVE_KEY)
-        if ok_c and cosave_err == nil then
-            cs = decode_state(cosave_raw)
-        elseif ok_c and type(cosave_err) == "string" and string.find(cosave_err, "waiting for the loaded slot", 1, true) then
-            cosave_pending = true
-        end
+    local raw, why = read_slot()
+    slot_pending = why == SLOT_PENDING
+    if slot_pending then
+        -- A shared disk record can belong to another save. Compare timestamps
+        -- only once the slot has loaded, including after a script reload.
+        last_saved, last_source = nil, "CoSave (loading)"
+        return nil, last_source
     end
-    if bsx.fs and bsx.fs.exists(STATE_FILE) then
-        local ok_f, file_raw = pcall(bsx.fs.read, STATE_FILE)
+    local cs, df = decode_state(not why and raw), nil
+    if bsx.fs then
+        local ok_f, file_raw = pcall(function()
+            if bsx.fs.exists(STATE_FILE) then return bsx.fs.read(STATE_FILE) end
+        end)
         if ok_f then df = decode_state(file_raw) end
     end
     if cs and df then
@@ -288,7 +299,7 @@ local function load_saved()
         return df, "Disk"
     end
     last_saved = nil
-    last_source = cosave_pending and "CoSave (loading)" or "none"
+    last_source = "none"
     return nil, "none"
 end
 
@@ -306,6 +317,11 @@ local function build_weather_override(w)
 end
 
 local function save_now(manual)
+    local _, why = read_slot()
+    if why == SLOT_PENDING then
+        if manual then toast(T("src.cosave_loading"), "warn") end
+        return false
+    end
     local pos, p_err = game.player_position()
     if not pos or not is_finite(pos.x) or not is_finite(pos.y) or not is_finite(pos.z) then
         if manual then
@@ -366,8 +382,15 @@ local function save_now(manual)
         wrote_cosave = ok_cs and cs_res == true
     end
 
+    if not wrote_disk and not wrote_cosave then
+        local msg = set_status_state("status.storage_error")
+        if manual then toast(msg, "warn") end
+        return false
+    end
+    if resume_deadline then clear_curtain() end
+    confirmed_write, slot_pending, resume_deadline = true, false, nil
     last_saved = snap
-    last_source = wrote_cosave and "CoSave+Disk" or (wrote_disk and "Disk" or "Memory")
+    last_source = wrote_cosave and (wrote_disk and "CoSave+Disk" or "CoSave") or "Disk"
     update_coord_labels(pos)
 
     local xyz_vars = {
@@ -387,13 +410,32 @@ end
 
 -- Returns: "ok", use_snap, saved  |  "skip", false, why  |  "retry", false, err
 local function restore_now(from_load)
-    local saved, src = load_saved()
+    -- world_ready loaded this slot. Prefer the last confirmed write within the
+    -- same world, even if a stale fallback has the same second-resolution ts.
+    local saved, src = last_saved, last_source
+    if not from_load and not confirmed_write then
+        saved, src = load_saved()
+    end
+    if slot_pending then
+        if not from_load then toast(T("src.cosave_loading"), "warn") end
+        return "skip", false, "slot pending"
+    end
+    if not from_load and resume_deadline then
+        resume_deadline = nil
+        clear_curtain()
+    end
     if not saved then
         if not from_load then
             set_status_state("status.no_saved")
             toast(T("toast.no_saved"), "warn")
         end
         return "skip", false, "no saved spot"
+    end
+
+    if not game.world.teleport then
+        local msg = set_status_state("status.read_only")
+        if not from_load then toast(msg, "warn") end
+        return "skip", false, msg
     end
 
     local pos = game.player_position()
@@ -438,10 +480,10 @@ local function restore_now(from_load)
     nudge_next_probe = now_clk + 0.35
     nudge_count = 0
 
-    if restore_time and is_finite(saved.hour) then
+    if restore_time and game.world.set_time and is_finite(saved.hour) then
         pcall(game.world.set_time, saved.hour, saved.minute or 0, saved.second or 0, true)
     end
-    if restore_weather and type(saved.weather) == "table" then
+    if restore_weather and game.world.set_weather and type(saved.weather) == "table" then
         pcall(game.world.set_weather, saved.weather)
     end
 
@@ -475,16 +517,31 @@ local function begin_settle(use_snap, saved)
 end
 
 local function clear_saved()
-    last_saved = nil
-    last_source = "none"
+    -- Do not delete the disk fallback until the active slot accepts the clear.
+    local previous, why = read_slot()
+    if why and why ~= SLOT_DISABLED then
+        toast(T(why == SLOT_PENDING and "src.cosave_loading" or "status.storage_error"), "warn")
+        return
+    end
+    if previous ~= nil then
+        local ok, removed = pcall(bsx.save.set, COSAVE_KEY, "")
+        if not ok or not removed then
+            toast(set_status_state("status.storage_error"), "warn")
+            return
+        end
+    end
+    local ok, cleared = pcall(function()
+        return not bsx.fs or not bsx.fs.exists(STATE_FILE) or bsx.fs.delete(STATE_FILE)
+    end)
+    if not ok or not cleared then
+        if previous ~= nil then pcall(bsx.save.set, COSAVE_KEY, previous) end
+        toast(set_status_state("status.storage_error"), "warn")
+        return
+    end
     nudge_target = nil
     clear_curtain()
-    if bsx.fs and bsx.fs.exists(STATE_FILE) then
-        pcall(bsx.fs.delete, STATE_FILE)
-    end
-    if bsx.save and bsx.save.set then
-        pcall(bsx.save.set, COSAVE_KEY, "")
-    end
+    confirmed_write, slot_pending, resume_deadline = false, false, nil
+    last_saved, last_source = nil, "none"
     update_coord_labels(game.player_position())
     set_status_state("status.cleared")
     toast(T("toast.cleared"), "info")
@@ -552,38 +609,32 @@ end)
 pcall(bsx.hotkey, "Ctrl+F6", function() save_now(true) end)
 pcall(bsx.hotkey, "Ctrl+F7", function() restore_now(false) end)
 
+local function leave_world()
+    world_up, nudge_target, last_saved, last_source = false, nil, nil, "none"
+    confirmed_write, slot_pending, resume_deadline = false, false, nil
+    clear_curtain()
+end
+
+pcall(bsx.on, "load_request", leave_world)
 bsx.on("save_load", function(e)
     if e and e.replayed then return end
-    if auto_resume and fade_curtain and load_saved() then
+    leave_world()
+    if auto_resume and game.world.teleport and fade_curtain and load_saved() then
         start_loading_curtain("curtain.resuming")
     end
 end)
 
 bsx.on("save_loaded", function(e)
     if e and e.replayed then return end
-    if auto_resume and fade_curtain and curtain_state == "off" and load_saved() then
+    if auto_resume and game.world.teleport and fade_curtain and curtain_state == "off" and load_saved() then
         start_loading_curtain("curtain.resuming")
     end
     update_coord_labels(game.player_position())
 end)
 
-bsx.on("world_ready", function(e)
-    world_up = true
-    load_gen = load_gen + 1
+local function resume_on_load()
     local my_gen = load_gen
-    last_poll_clock = os.clock()
-    local is_save_load = (type(e) == "table" and e.follows_save == true)
-    bsx.log(string.format("RESUME_ANYWHERE_WORLD_READY gen=%s follows_save=%s",
-        tostring(e and e.generation), tostring(is_save_load)))
-
-    load_saved()
-    update_coord_labels(game.player_position())
-    if not is_save_load then
-        clear_curtain()
-        set_status_state("status.fast_travel_skip")
-        return
-    end
-
+    resume_deadline = nil
     if not auto_resume then
         fade_out_curtain(0.3)
         return
@@ -608,12 +659,36 @@ bsx.on("world_ready", function(e)
     else
         fade_out_curtain(0.3)
     end
+end
+
+bsx.on("world_ready", function(e)
+    world_up, nudge_target = true, nil
+    load_gen = load_gen + 1
+    confirmed_write, resume_deadline = false, nil
+    last_poll_clock = os.clock()
+    local is_save_load = (type(e) == "table" and e.follows_save == true)
+    bsx.log(string.format("RESUME_ANYWHERE_WORLD_READY gen=%s follows_save=%s",
+        tostring(e and e.generation), tostring(is_save_load)))
+
+    load_saved()
+    update_coord_labels(game.player_position())
+    if not is_save_load then
+        clear_curtain()
+        set_status_state("status.fast_travel_skip")
+        return
+    end
+
+    if slot_pending and auto_resume and game.world.teleport then
+        -- Never warp unexpectedly long after play resumes. A later manual
+        -- restore still reads the loaded slot.
+        resume_deadline = os.clock() + 5.0
+        return
+    end
+    resume_on_load()
 end)
 
 bsx.on("title_screen", function()
-    world_up = false
-    nudge_target = nil
-    clear_curtain()
+    leave_world()
     set_status_state("status.title_screen")
 end)
 
@@ -632,9 +707,9 @@ bsx.on("frame", function()
                     local surf_y = probe_surface_y(nudge_target.x, nudge_target.y, nudge_target.z)
                     if surf_y and pos.y < (surf_y - 0.30) then
                         nudge_count = nudge_count + 1
-                        local ok_n = pcall(game.world.teleport, nudge_target.x, surf_y + 0.45,
+                        local ok_n, moved = pcall(game.world.teleport, nudge_target.x, surf_y + 0.45,
                             nudge_target.z, nudge_target.yaw_deg, false)
-                        if ok_n then
+                        if ok_n and moved then
                             bsx.log(string.format("RESUME_ANYWHERE_SURFACE_NUDGE count=%d pos_y=%.2f surf_y=%.2f",
                                 nudge_count, pos.y, surf_y))
                         end
@@ -679,12 +754,23 @@ bsx.on("frame", function()
         end
     end
 
-    if not world_up then return end
+    if not world_up and not slot_pending then return end
     if now - last_ui_clock >= 0.5 then
         last_ui_clock = now
+        if resume_deadline and (now > resume_deadline or not auto_resume) then
+            resume_deadline = nil
+            fade_out_curtain(0.3)
+        end
+        if slot_pending then
+            load_saved()
+            if not slot_pending then
+                last_poll_clock = now
+                if resume_deadline then resume_on_load() end
+            end
+        end
         update_coord_labels(game.player_position())
     end
-    if auto_save and (now - last_poll_clock >= interval_sec) then
+    if world_up and auto_save and not slot_pending and (now - last_poll_clock >= interval_sec) then
         last_poll_clock = now
         save_now(false)
     end

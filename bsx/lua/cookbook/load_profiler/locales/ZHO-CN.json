@@ -1,5 +1,6 @@
 {
   "_mod_name": "加载耗时分析与历史记录",
+  "toast.clear_failed": "无法清除加载历史记录",
   "panel.title": "加载耗时分析器",
   "status.none": "尚未记录加载。",
   "status.none_waiting": "尚未记录加载 (等待启动或传送加载)。",

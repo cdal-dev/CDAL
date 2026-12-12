@@ -1,5 +1,6 @@
 {
   "_mod_name": "로딩 시간 측정 및 기록",
+  "toast.clear_failed": "로드 기록을 지울 수 없습니다",
   "panel.title": "로딩 시간 프로파일러",
   "status.none": "아직 기록된 로딩이 없어요.",
   "status.none_waiting": "기록된 로딩 없음 (시작 또는 이동 로딩 대기 중).",

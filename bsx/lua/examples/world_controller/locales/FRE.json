@@ -1,5 +1,8 @@
 {
   "_mod_name": "Contrôleur du monde",
+  "status.read_only": "Mode lecture seule : approuvez les changements dans BSX Overlay",
+  "status.wp_loading": "Chargement des points de passage...",
+  "status.wp_temporary": "Point de passage temporaire ({reason})",
   "panel.main_title": "Contrôleur du monde",
   "panel.tools_title": "Outils du monde",
   "time.dawn": "Aube (06:00)",

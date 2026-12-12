@@ -1,5 +1,6 @@
 {
   "_mod_name": "カメラ＆ゲームパッドスタジオ",
+  "status.read_only": "読取専用モード: BSX Overlayでスクリプト変更を承認してください",
   "ui.title": "カメラ＆ゲームパッドスタジオ",
   "status.waiting": "world_ready を待機中...",
   "status.wait_before_apply": "カメラ設定の適用前に world_ready を待ってください",
@@ -9,7 +10,7 @@
   "status.reset": "標準設定にリセットしました",
   "status.selftest_fail_cam": "セルフテスト失敗 (カメラ)",
   "status.selftest_fail_gp": "セルフテスト失敗 (ゲームパッド)",
-  "status.selftest_pass": "セルフテスト合格 (読戻+リセット確認済)",
+  "status.selftest_pass": "セルフテスト合格。設定を元に戻しました。",
   "status.selftest_fail_readback": "セルフテスト失敗 (読戻不一致)",
   "status.loading_save": "セーブ読込中。world_ready を待機中...",
   "status.world_ready": "ワールド準備完了",

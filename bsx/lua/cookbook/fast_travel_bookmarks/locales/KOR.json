@@ -1,5 +1,7 @@
 {
   "_mod_name": "순간이동 북마크",
+  "status.read_only": "읽기 전용 모드: BSX Overlay에서 스크립트 변경을 승인하세요",
+  "status.storage_error": "저장된 데이터를 읽거나 업데이트할 수 없습니다",
   "panel.title": "웨이포인트 및 북마크",
   "default.spot_name": "내 위치",
   "default.fallback_name": "북마크",

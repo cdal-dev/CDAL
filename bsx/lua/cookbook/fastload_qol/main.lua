@@ -27,6 +27,7 @@ local function save_cfg()
 end
 
 local frozen = false
+local at_title, retry_reset_at = false, nil
 local freeze_toggled = false
 local had_banner = false
 local loading_voice = nil
@@ -124,13 +125,13 @@ local function toggle_quick_freeze()
         bsx.ui.toast(T("toast.freeze_requires"), { level = "warn" })
         return
     end
-    frozen = not frozen
-    local ok, res, reason = pcall(game.world.set_game_speed, frozen and 0.05 or nil)
-    if not ok or res == nil then
-        frozen = false
+    local ok, res, reason = pcall(game.world.set_game_speed, not frozen and 0.05 or nil)
+    if not ok or not res then
         bsx.ui.toast(T("toast.freeze_blocked", { reason = tostring(reason or res) }), { level = "warn" })
         return
     end
+    frozen = not frozen
+    retry_reset_at = nil
     freeze_toggled = true
     if frozen and cfg.trim_on_freeze and bsx.memory and bsx.memory.trim then
         local ok_t, tr = pcall(bsx.memory.trim)
@@ -206,17 +207,31 @@ end)
 
 bsx.hotkey("ctrl+shift+p", toggle_quick_freeze)
 
+-- The host can reapply our override on world entry. Keep ownership until
+-- the ready-world setter accepts the reset, even after a trip to the title.
+local function release_freeze()
+    if not frozen then return end
+    local ok, reset, why = pcall(game.world.set_game_speed, nil)
+    if ok and reset then
+        frozen, retry_reset_at = false, nil
+        refresh_status_label()
+    else
+        if not retry_reset_at then
+            bsx.ui.toast(T("toast.freeze_blocked", { reason = tostring(why or reset) }), { level = "warn" })
+        end
+        retry_reset_at = os.clock() + 1
+    end
+end
+
 bsx.on("world_ready", function()
+    at_title = false
     stop_music()
     apply_gameplay_tweaks()
-    if frozen and game.world and game.world.set_game_speed then
-        frozen = false
-        pcall(game.world.set_game_speed, nil)
-        refresh_status_label()
-    end
+    release_freeze()
 end)
 
 bsx.on("load_request", function()
+    retry_reset_at = nil
     if cfg.load_music and bsx.fs and bsx.fs.exists(AUDIO_FILE) and bsx.audio and bsx.audio.play then
         stop_music()
         local v = bsx.audio.play(AUDIO_FILE, { volume = cfg.music_vol, loop = true })
@@ -226,10 +241,7 @@ end)
 
 bsx.on("title_screen", function()
     stop_music()
-    if frozen then
-        frozen = false
-        refresh_status_label()
-    end
+    at_title, retry_reset_at = true, nil
 end)
 
 local function draw_freeze_banner()
@@ -242,8 +254,8 @@ local function draw_freeze_banner()
         or T("banner.paused")
     local tw = #banner * 8
     if bsx.draw.measure_text then
-        local ok_m, w = pcall(bsx.draw.measure_text, banner, 1.0, "bold")
-        if ok_m and type(w) == "number" and w > 0 then tw = w end
+        local ok_m, size = pcall(bsx.draw.measure_text, banner, 1.0, "bold")
+        if ok_m and size and size.w > 0 then tw = size.w end
     end
     local bw = math.max(340, math.ceil(tw) + 28)
     local bx = math.floor(vw * 0.5 - bw * 0.5)
@@ -255,8 +267,9 @@ end
 
 local banner_tick = 0
 bsx.on("frame", function()
+    if retry_reset_at and os.clock() >= retry_reset_at then release_freeze() end
     if not (bsx.draw and bsx.draw.clear) then return end
-    if frozen and cfg.freeze_banner then
+    if frozen and not at_title and cfg.freeze_banner then
         banner_tick = banner_tick + 1
         if not had_banner or banner_tick >= 30 then
             banner_tick = 0
@@ -273,5 +286,5 @@ function on_unload()
     stop_music()
     if game.gameplay and game.gameplay.set_interact_hold then pcall(game.gameplay.set_interact_hold, nil) end
     if game.gameplay and game.gameplay.set_menu_time_scale then pcall(game.gameplay.set_menu_time_scale, nil) end
-    if game.world and game.world.set_game_speed then pcall(game.world.set_game_speed, nil) end
+    if frozen and game.world and game.world.set_game_speed then pcall(game.world.set_game_speed, nil) end
 end

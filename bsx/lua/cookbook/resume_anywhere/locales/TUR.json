@@ -1,5 +1,7 @@
 {
   "_mod_name": "Her Yerden Devam Et",
+  "status.read_only": "Salt okunur mod: BSX Overlay üzerinden betik değişikliklerini onaylayın",
+  "status.storage_error": "Kayıtlı veriler okunamadı veya güncellenemedi",
   "panel.title": "Her Yerden Devam Et",
   "curtain.resuming": "Kayıtlı konuma dönülüyor...",
   "curtain.settling": "Kayıtlı noktada arazi yükleniyor...",
@@ -12,7 +14,6 @@
   "src.disk": "Disk",
   "src.cosave": "CoSave",
   "src.cosave_disk": "CoSave+Disk",
-  "src.memory": "Bellek",
   "src.cosave_loading": "CoSave (yükleniyor)",
   "status.waiting": "world_ready bekleniyor...",
   "status.pos_unavailable": "Konum kullanılamıyor: {err}",

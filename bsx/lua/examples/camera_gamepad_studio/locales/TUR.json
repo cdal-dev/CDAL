@@ -1,5 +1,6 @@
 {
   "_mod_name": "Kamera ve Oyun Kolu Stüdyosu",
+  "status.read_only": "Salt okunur mod: BSX Overlay üzerinden betik değişikliklerini onaylayın",
   "ui.title": "Kamera ve Oyun Kolu Stüdyosu",
   "status.waiting": "world_ready bekleniyor...",
   "status.wait_before_apply": "Kamera ayarlarını uygulamadan önce world_ready bekleyin",
@@ -9,7 +10,7 @@
   "status.reset": "Varsayılan değerlere sıfırlandı",
   "status.selftest_fail_cam": "Öz sınama BAŞARISIZ (kamera)",
   "status.selftest_fail_gp": "Öz sınama BAŞARISIZ (oyun kolu)",
-  "status.selftest_pass": "Öz sınama BAŞARILI (okuma + sıfırlama doğrulandı)",
+  "status.selftest_pass": "Öz sınama başarılı. Ayarlar geri yüklendi.",
   "status.selftest_fail_readback": "Öz sınama BAŞARISIZ (geri okuma uyuşmuyor)",
   "status.loading_save": "Kayıt yükleniyor; world_ready bekleniyor...",
   "status.world_ready": "Dünya hazır",
