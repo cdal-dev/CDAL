@@ -687,7 +687,7 @@ pub fn run(cat: &Catalog, root: &Path) -> Result<Report> {
         .filter(|p| p.file_name().is_some_and(|n| n == "pack.json"))
         .any(|p| text::read_lossy(p).map(|t| r.pack_store32.is_match(&t)).unwrap_or(false));
     let (ver, why) = if needs_store32 {
-        ("unreleased", tr("its site pack uses a read store32 recipe", &[]))
+        ("0.9.2", tr("its site pack uses a read store32 recipe", &[]))
     } else if uses_pack && pack_find_ptr {
         ("0.9", tr("its site pack uses a find_ptr recipe", &[]))
     } else if uses_pack && pack_func_ops {
@@ -709,11 +709,7 @@ pub fn run(cat: &Catalog, root: &Path) -> Result<Report> {
     } else {
         ("0.2", tr("uses IDs and hooks only", &[]))
     };
-    let mod_page_line = if needs_store32 {
-        "Requires an unreleased CDAL build with read store32 support.".into()
-    } else {
-        format!("Requires CDAL {ver} or later (install it once from the CDAL releases page; don't bundle cdal.dll).")
-    };
+    let mod_page_line = format!("Requires CDAL {ver} or later (install it once from the CDAL releases page; don't bundle cdal.dll).");
 
     // What's left: IDs to request, then what the agent said, then the other red lines.
     let mod_name = crate::autoport::load(root).map(|s| s.plan.mod_name).unwrap_or_default();
@@ -1957,9 +1953,9 @@ mod tests {
         )
         .unwrap();
         let r = run(&cat, &dir).unwrap();
-        assert_eq!(r.requires_cdal, "unreleased");
+        assert_eq!(r.requires_cdal, "0.9.2");
         assert!(r.requires_reason.contains("read store32"));
-        assert_eq!(r.mod_page_line, "Requires an unreleased CDAL build with read store32 support.");
+        assert_eq!(r.mod_page_line, "Requires CDAL 0.9.2 or later (install it once from the CDAL releases page; don't bundle cdal.dll).");
         std::fs::remove_dir_all(dir).ok();
     }
 

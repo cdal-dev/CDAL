@@ -1,4 +1,4 @@
-<!-- translated from STUDIO.md @ e796c264 -->
+<!-- translated from STUDIO.md @ f1fa7f5b -->
 # CDAL Studio: einen Mod in einem Fenster portieren oder neu beginnen
 
 > Diese Seite wurde automatisch übersetzt. Maßgeblich ist die [englische Fassung](../STUDIO.md); melde Fehler in #porting-help auf dem CDAL-Discord. Die verlinkten Seiten sind auf Englisch, außer die als deutsch markierten.
@@ -186,7 +186,7 @@ Studio prüft die „Done means“-Liste aus AGENTS.md gegen deinen Quellcode, w
 
 Oben zeigt Prüfen **Vollständig portiert** oder **Teilweise portiert** mit dem, was noch fehlt (IDs, die auf einen Wert warten mit **Anfordern**, unportierte Programme, Adresspaket-Arbeit, deaktivierte Funktionen), sowie nicht blockierende Agenten-Hinweise aus `cdal-port-handover.md`. Rote Zeilen überstimmen eine „vollständig portiert“-Übergabe.
 
-Rote Zeilen müssen vor dem Veröffentlichen behoben sein. Gelbe sind einen Blick wert. Jede Zeile nennt die Datei und Zeile, die sie gefunden hat. Der Schritt ermittelt auch die Zeile **„Requires CDAL x.y“** (z. B. `0.8` für `func_start` / `find_in_func`, `0.9` für `find_ptr`) für deine Mod-Seite aus den Funktionen, die du nutzt, und vergleicht sie mit der `cdal.dll` in deinem Spiel: Wenn deine älter ist, sagt er es, bevor du testest. Bei Paketen mit `read store32` weist die Prüfung anstelle einer Versionsnummer darauf hin, dass eine noch unveröffentlichte CDAL-Version erforderlich ist. **Als Checkliste kopieren** gibt die Liste als Markdown aus.
+Rote Zeilen müssen vor dem Veröffentlichen behoben sein. Gelbe sind einen Blick wert. Jede Zeile nennt die Datei und Zeile, die sie gefunden hat. Der Schritt ermittelt auch die Zeile **„Requires CDAL x.y“** (z. B. `0.8` für `func_start` / `find_in_func`, `0.9` für `find_ptr`, `0.9.2` für `read store32`) für deine Mod-Seite aus den Funktionen, die du nutzt, und vergleicht sie mit der `cdal.dll` in deinem Spiel: Wenn deine älter ist, sagt er es, bevor du testest. **Als Checkliste kopieren** gibt die Liste als Markdown aus.
 
 Lua-Skripte prüfen `script.json`, synchronisierte `uses`/`needs_ids`-Bündel (einschließlich `"photo"`), `locales/*.json`-Kataloge, `game.photo.*`-Aufrufe und fehlende oder stillgelegte IDs.
 

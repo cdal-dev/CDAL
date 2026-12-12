@@ -1,4 +1,4 @@
-<!-- translated from QUICKSTART.md#players @ ddfa1ed8 -->
+<!-- translated from QUICKSTART.md#players @ ad45d619 -->
 # Démarrage rapide : joueurs
 
 > Cette page a été traduite automatiquement. La [version anglaise](../QUICKSTART.md#players) fait foi ; signalez une erreur dans #help sur le Discord de CDAL. Elle ne traduit que la partie des joueurs ; la partie des auteurs de plugins est [en anglais](../QUICKSTART.md#plugin-authors).
@@ -73,7 +73,7 @@ Pour ne plus lancer `Update CDAL.cmd` vous-même, activez une fois les mises à 
 
 ## BSX (Public Alpha)
 
-BSX (`0.7.1`, Public Alpha) est un chargeur de plugins et un moteur de scripts Lua qui repose sur CDAL. Ne l’installez que quand un mod ou un script le demande. (`BSX.Overlay.dll` est expérimental et désactivé par défaut.)
+BSX (`0.7.2`, Public Alpha) est un chargeur de plugins et un moteur de scripts Lua qui repose sur CDAL. Ne l’installez que quand un mod ou un script le demande. (`BSX.Overlay.dll` est expérimental et désactivé par défaut.)
 
 1. Ouvrez la **même version** que celle d’où vient votre `cdal.dll`, et téléchargez-y `CDAL-BSX-<version>.zip`. La `<version>` doit correspondre à votre `CDAL-<version>.zip`.
 2. Décompressez-le dans `bin64`. Vous obtenez `BSX.asi` et un dossier `BSX/` (`BSX.Overlay.dll` est inclus et désactivé par défaut dans `BSX/plugins/BSX.Overlay.dll.ini`).

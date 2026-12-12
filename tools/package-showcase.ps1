@@ -3,7 +3,7 @@
     Packages the 12 showcase BSX Lua mods into standalone archives for Nexus Mods or GitHub Releases.
 
 .DESCRIPTION
-    Builds one standalone .zip archive per showcase mod without touching CDAL-BSX-v0.9.1.zip.
+    Builds one standalone .zip archive per showcase mod without touching CDAL-BSX-v0.9.2.zip.
     Each zip extracts directly into Crimson Desert's bin64 folder:
       - BSX/scripts/<mod_id>/... (includes INSTALL.txt and LICENSE)
 
@@ -88,7 +88,7 @@ IMPORTANT - EXPERIMENTAL TEST NOTICE:
     $text = @"
 Showcase BSX Lua Mod: $displayName v$($Entry.Version)
 Layer / Permissions : $($Entry.Tier)
-Requires            : CDAL 0.9.1 (Public Beta) + BSX / BSX Lua 0.7.1 (Public Alpha)
+Requires            : CDAL 0.9.2 (Public Beta) + BSX / BSX Lua 0.7.2 (Public Alpha)
 $warn
 Install steps:
   1. Make sure CDAL + BSX + BSX.Lua are installed in Crimson Desert's bin64 folder.
