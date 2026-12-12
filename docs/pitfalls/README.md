@@ -161,6 +161,9 @@ It is for everyone who handles a report or a patch: the maintainer, AI agents wo
 | [PF-131](#pf-131-id-evidence-and-replacement-advice-outlived-their-builds) | ID evidence and replacement advice outlived their builds | contract | fixed |
 | [PF-132](#pf-132-stored-values-still-resolve-after-their-original-signatures-stop-matching) | Stored values still resolve after their original signatures stop matching | value | investigating |
 | [PF-133](#pf-133-two-inventory-flags-resolved-to-neighboring-fields) | Two inventory flags resolved to neighboring fields | layout | fixed |
+| [PF-134](#pf-134-enrolled-mod-regressions-hidden-by-missing-direct-values) | Enrolled mod regressions hidden by missing direct values | tool | fixed |
+| [PF-135](#pf-135-disk-resolution-made-a-new-dump-look-published) | Disk resolution made a new dump look published | tool | fixed |
+| [PF-136](#pf-136-incomplete-analysis-and-generation-outside-the-candidate) | Incomplete analysis and generation outside the candidate | tool | fixed |
 
 Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the wrong address), **contract** (registers, arguments or meaning), **hook** (the hook manager), **tool** (CDAL's own tools), **process** (how we work), **other mod** (a clash with, or a bug in, another mod or loader).
 
@@ -1922,3 +1925,42 @@ Kinds: **layout** (struct offsets, row sizes, slots), **value** (an ID got the w
 - **Fix or workaround:** Use each field's own Korean error message and verify the one-byte read with the displacement wildcarded. Two independent inspections of the 3999 and 4014 loaders put 3611 at 0xA and 3612 at 0x9. The 3576 loader still gives 0xC and 0xB. Removed both conflicting stored values from 3840 and 3850 pending fresh images. The guarded recipes can still scan there. The same review found pinned reads for HpSelector (690), ComboDamageBonus (3966) and ActorComponents::Ai (6286). Two independent paths confirmed each stored value on both 3999 and 4014. Replaced the pinned reads so the displacements can move.
 - **Check that catches it now:** Patch analysis rejects auto-repairs that read back a value fully fixed in the byte pattern. The value audit flags formerly distinct offsets that coincide within one type. Database tests check all five fields together.
 - **Lessons:** Cross-check a field against its name and its neighbors. The same incorrect signature can match on several builds in succession.
+
+### PF-134: Enrolled mod regressions hidden by missing direct values
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-12, during a patch-day automation review
+- **Builds:** 1.0.0.3999 and 1.0.0.4014
+- **IDs:** none
+- **What broke:** At the Wave 1 commit for 1.0.0.4014 the catalog showed Crimson FastLoad going from working to broken. Replaying the merge check returned no affected mod. The repaired database later showed it working again.
+- **Root cause:** The gate ignored adapters and groups of replacement IDs, so it classified the old build as broken too.
+- **Fix or workaround:** Use the catalog calculation for preliminary checks and final transitions. Only the comparison after quarantine decides whether to hold a merge.
+- **Check that catches it now:** test_fastload_adapter_regression_and_repair and test_replacement_group_requires_all_helpers in test_patch_day.py.
+- **Lessons:** Reproduce failures on the exact build commit before later repairs hide them.
+
+### PF-135: Disk resolution made a new dump look published
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-12, during a patch-day automation review
+- **Builds:** All builds
+- **IDs:** none
+- **What broke:** A synthetic dump with the same header and different bytes triggered a successful early exit before the second resolve.
+- **Root cause:** The lookup read the database after the new disk entry had been added.
+- **Fix or workaround:** Check dump fingerprints against the unmodified base and name the selected image in the report.
+- **Check that catches it now:** test_patch_replay.py exercises both selection outcomes and an already known dump.
+- **Lessons:** Read membership from a stable snapshot throughout a run.
+
+### PF-136: Incomplete analysis and generation outside the candidate
+
+- **Status:** fixed
+- **Kind:** tool
+- **Reported:** 2026-12-12, during a patch-day automation review
+- **Builds:** All builds
+- **IDs:** none
+- **What broke:** A selected Python could lack NumPy. Analysis failures could still produce an ordinary PR. Generation could write into the launching checkout or update packs during rehearsal.
+- **Root cause:** Existence checks did not test imports. A failed scan became optional and paths mixed the two checkouts.
+- **Fix or workaround:** Check prerequisites before launch, require complete evidence, run candidate tests before publication and restrict rehearsal outputs.
+- **Check that catches it now:** test_patch_replay.py runs two synthetic builds and checks failed scans, failed analysis, include paths and pack isolation.
+- **Lessons:** Test the complete pipeline with isolated inputs and verify side effects as well as exit codes.

@@ -4,6 +4,8 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 
 ## Unreleased
 
+- Patch day now checks enrolled mods with the same adapter and replacement rules as the catalog. It distinguishes a fresh disk result from a known dump, checks dependencies before launch, scans the previous image during verification and requires complete analysis and candidate tests before opening a PR. Rehearsals skip registered packs and generation stays in the worktree.
+
 - Restored independent checks for IDs 2013, 3512 and 6184. Added alternate ways to find existing IDs, including 480 condition methods. On 1.0.0.4014 the number of stored IDs with only one matching fallback fell from 2,670 to 776. The [value audit](docs/maintainers/MAINTAINING.md#the-value-audit) now reports new losses separately and checks that each game-code proof still works on the builds it names.
 - Corrected `InventoryInfo::IsMoveableInventory` (3611) and `IsPushableItemOnlyOne` (3612) on 1.0.0.3999 and 1.0.0.4014. Withdrew the suspect stored offsets on 1.0.0.3840 and 1.0.0.3850 pending fresh images. Replaced three more fixed reads for IDs 690, 3966 and 6286, preserving their values. Automatic repairs reject patterns that fix the entire offset they read back. The audit flags previously distinct fields of one type that now share an offset.
 - Fixed ID coverage reporting by separating stored values, adapters and holds. Removed the invalid runtime entries for retired IDs 6048 and 6049, restored the replacement link from 457 to 6137, corrected the build limits for 3140 and 5682, and aligned the game-code evidence for 6164 with its cross-build signature.

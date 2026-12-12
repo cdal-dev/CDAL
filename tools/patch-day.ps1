@@ -4,7 +4,7 @@
 
 .DESCRIPTION
     A thin wrapper: everything happens in `python -m cdal_tools patch-day` (python/cdal_tools/patch_day.py),
-    run with a Python that has capstone (the request-ids/pack virtual environment when there is one). The steps
+    run with a Python that can import the packages for the selected mode. The steps
     are in docs/maintainers/MAINTAINING.md, "After a game patch". In short:
 
     Wave 1: reads CrimsonDesert.exe from the Steam install and stops if the database already has it; resolves
@@ -55,17 +55,7 @@ param(
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
 
-function Find-Python {
-    # A Python with capstone, for the audit and the repairs: pack.ps1's and request-ids.ps1's own virtual
-    # environment, else the one on PATH (patch day says so when it has no capstone).
-    $venv = Join-Path $env:LOCALAPPDATA "CDAL\request-venv\Scripts\python.exe"
-    if (Test-Path $venv) { return $venv }
-    foreach ($c in @("python", "py")) {
-        $cmd = Get-Command $c -ErrorAction SilentlyContinue
-        if ($cmd) { return $cmd.Source }
-    }
-    throw "Python 3 not found on PATH."
-}
+. (Join-Path $PSScriptRoot "patch-python.ps1")
 
 $a = @()
 if ($GameDir) { $a += @("--game-dir", $GameDir) }
@@ -79,7 +69,10 @@ $flags = [ordered]@{ "--keep-mods" = $KeepMods; "--no-pull-request" = $NoPullReq
                      "--no-auto-repair" = $NoAutoRepair; "--auto-repair-ai" = $AutoRepairAI }
 foreach ($k in $flags.Keys) { if ($flags[$k]) { $a += $k } }
 
-$python = Find-Python
+$modules = @("capstone", "numpy")
+if ($Check -and -not $Rehearse) { $modules = @() }
+elseif (-not ($NoPullRequest -or $Rehearse)) { $modules += "pytest" }
+$python = Find-PatchPython -Modules $modules
 $old = $env:PYTHONPATH
 $env:PYTHONPATH = Join-Path $repo "python"
 # Python holds its output back when it goes to a pipe or a file (the patch watch's transcript): unbuffered, the

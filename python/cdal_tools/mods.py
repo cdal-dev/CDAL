@@ -495,16 +495,17 @@ def replaced_on(db: SourceDB, b, symbols: dict[str, Symbol] | None = None):
     return replaced
 
 
-def build_statuses(db: SourceDB, mods: list[Mod]) -> dict[str, dict[str, dict]]:
+def build_statuses(db: SourceDB, mods: list[Mod], *, builds=None) -> dict[str, dict[str, dict]]:
     """{mod key: {build: status}} for every known build."""
     from .sourcedb import adapters_of, replaced_pairs
 
     symbols = db.by_name()
     pairs = replaced_pairs(db)
+    selected = list(builds) if builds is not None else _builds(db)
     out = {}
     for m in mods:
         per = {}
-        for b in _builds(db):
+        for b in selected:
             ads = adapters_of(b)
             has_val = lambda sid, bv=b.values, ad=ads: sid in bv or sid in ad
             per[b.build] = status(m, has_val, symbols, replaced_on(db, b, symbols), pairs,

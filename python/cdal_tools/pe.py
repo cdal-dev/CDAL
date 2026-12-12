@@ -162,6 +162,7 @@ def load_image(path: str | Path) -> Image:
 
 
 def fingerprint(path: str | Path) -> dict:
-    raw = Path(path).read_bytes()[: 1 << 16]
+    with Path(path).open("rb") as stream:
+        raw = stream.read(1 << 16)
     timestamp, size_of_image, *_ = parse_headers(raw)
     return {"pe_timestamp": f"0x{timestamp:08X}", "size_of_image": f"0x{size_of_image:X}"}

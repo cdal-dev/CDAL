@@ -1,6 +1,6 @@
 """Patch day: the whole database update after a game patch, in one command (`cdal patch-day`).
 
-tools/patch-day.ps1 is a thin wrapper that runs this with a Python that has capstone. The steps are in
+tools/patch-day.ps1 is a thin wrapper that runs this with a Python that has capstone and numpy. The steps are in
 docs/maintainers/MAINTAINING.md ("After a game patch"); in short:
 
 Wave 1 (the build pull request)
@@ -44,6 +44,7 @@ import struct
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -346,6 +347,12 @@ def file_fingerprint(path: Path) -> str | None:
         return header_fingerprint(f.read(4096))
 
 
+def known_image(image: Path, fingerprints: set[tuple[int, int]]) -> bool:
+    from . import pe
+    fp = pe.fingerprint(image)
+    return (int(fp["pe_timestamp"], 0), int(fp["size_of_image"], 0)) in fingerprints
+
+
 def pick_canaries(sections, rvas, n: int = 10) -> list[int]:
     """Up to `n` of `rvas` (function values the exe on disk resolved), spread over the image, that lie in an
     executable section the protector writes (.text1, .tls$ and so on: any executable one). cdal-dump
@@ -584,11 +591,12 @@ def enrolled_missing(db_root: Path, build: str, previous: str | None = None) -> 
         return [], len(enrolled)
     symbols = db.by_name()
     hits = []
+    statuses = mods.build_statuses(db, enrolled, builds=[new, old] if old else [new])
     for m in enrolled:
-        st = mods.status(m, new.values.__contains__, symbols)
+        st = statuses[m.key][build]
         if not st["off"]:
             continue
-        before = mods.status(m, old.values.__contains__, symbols)["status"] if old is not None else None
+        before = statuses[m.key][previous]["status"] if old is not None else None
         core_ids = {n for f in m.features if f.core for n in f.ids}
         miss_names = list(dict.fromkeys(n for o in st["off"] for n in o["missing"]))
         missing = sorted(
@@ -607,7 +615,7 @@ def format_enrolled_quick_scan(hits: list[dict], enrolled_total: int) -> list[st
         return []
     if not hits:
         return ["Quick scan: all enrolled mods resolved cleanly."]
-    lines = ["Quick scan: enrolled mods missing IDs before auto-repair (prioritized first):"]
+    lines = ["Quick scan: enrolled mods missing IDs before auto-repair (provisional until adapters are audited):"]
     for h in hits:
         prev = f", was {h['before']}" if h["before"] else ""
         ids = ", ".join(f"{x['id']} {x['name']}" + (" [core]" if x["core"] else "") for x in h["missing"])
@@ -615,24 +623,34 @@ def format_enrolled_quick_scan(hits: list[dict], enrolled_total: int) -> list[st
     return lines
 
 
-def enrolled_breaks(db_root: Path, previous: str | None, build: str) -> list[str]:
-    """The enrolled mods (db/mods, mods.status) that were ok or partly on `previous` and are broken on `build`, by the
-    values each build file stores (on `build`, after the quarantine). Their authors opted in to CDAL keeping them
-    working, so -AutoMerge holds Wave 1 for them until their tier-0 IDs are repaired."""
+def enrolled_transitions(db_root: Path, previous: str | None, build: str) -> list[tuple[str, str, str]]:
+    """Compare final catalog states, including replacement groups and audited adapters."""
     from . import mods, sourcedb
 
     db = sourcedb.load(db_root)
     builds = {b.build: b for b in db.builds}
-    new, old = builds.get(build), builds.get(previous) if previous else None
-    if new is None or old is None:
+    if previous not in builds or build not in builds:
         return []
-    symbols = db.by_name()
-    out = []
-    for m in mods.load(db):
-        before = mods.status(m, old.values.__contains__, symbols)["status"]
-        if before in ("ok", "partly") and mods.status(m, new.values.__contains__, symbols)["status"] == "broken":
-            out.append(m.name)
-    return sorted(out)
+    enrolled = mods.load(db)
+    states = mods.build_statuses(db, enrolled, builds=[builds[previous], builds[build]])
+    return sorted((m.name, states[m.key][previous]["status"], states[m.key][build]["status"])
+                  for m in enrolled)
+
+
+def newly_broken(transitions) -> list[str]:
+    return [name for name, old, new in transitions if old in ("ok", "partly") and new == "broken"]
+
+
+def enrolled_breaks(db_root: Path, previous: str | None, build: str) -> list[str]:
+    return newly_broken(enrolled_transitions(db_root, previous, build))
+
+
+def transition_lines(transitions) -> list[str]:
+    if not transitions:
+        return []
+    return ["### Enrolled mods after quarantine", ""] + [
+        f"- {name}: {old} -> {new}" for name, old, new in transitions
+    ] + [""]
 
 
 def wave1_blockers(analysis: dict | None, previous_resolved: int, resolved: int, verified: bool | None,
@@ -657,6 +675,11 @@ def wave1_blockers(analysis: dict | None, previous_resolved: int, resolved: int,
         inc = list(dict.fromkeys((first.get("incomplete") or []) + (last.get("incomplete") or [])))
         if inc:
             out.append("the audit is incomplete: " + "; ".join(inc))
+        for check in (first, last):
+            coverage = check.get("signature_coverage")
+            if coverage is not None and any(coverage.get(k) is None for k in ("lost_backup", "lost_proof")):
+                out.append("the previous image's match data is incomplete")
+                break
         if first.get("second_opinion") is None:
             out.append("the second opinion (function matcher) didn't run")
     if verify_failed:
@@ -671,6 +694,17 @@ def wave1_blockers(analysis: dict | None, previous_resolved: int, resolved: int,
     if not has_gh:
         out.append("the GitHub CLI (gh) isn't installed")
     return out
+
+
+def require_complete_analysis(analysis, build, prev):
+    if (analysis.get("build") != build or analysis.get("previous_build") != prev
+            or not analysis.get("wrote_build") or not analysis.get("first_audit")):
+        raise Failure("Missing or mismatched patch analysis. No build will be submitted.")
+    for audit in (analysis["first_audit"], analysis.get("second_audit") or analysis["first_audit"]):
+        coverage = audit.get("signature_coverage") or {}
+        if (not audit.get("compared") or audit.get("incomplete") or audit.get("second_opinion") is not True
+                or any(coverage.get(k) is None for k in ("lost_backup", "lost_proof"))):
+            raise Failure("Incomplete patch analysis. Review logs/analyze.log before submitting a build.")
 
 
 def finished_detail(merged: bool, auto_merge: bool, blockers: list[str], url: str, stored: int,
@@ -734,7 +768,7 @@ def _queue_rows(queue: list[dict], limit: int) -> list[str]:
 
 def wave1_body(build: str, analysis: dict | None, resolved: int, previous_resolved: int, source: str,
                check_line: str, lua_note: str, blockers: list[str], auto_merge: bool, issue: int | None,
-               report_name: str) -> str:
+               report_name: str, transitions=()) -> str:
     """The build pull request's description: what the build keeps, what is quarantined by tier, and whether it
     may merge by itself. The whole report stays in dumps\\report-<build>.md."""
     a = analysis or {}
@@ -751,6 +785,7 @@ def wave1_body(build: str, analysis: dict | None, resolved: int, previous_resolv
            "removed there, no value here, carried into this build's `unavailable` (no signature either)",
            f"- repair queue: **{t[0]}** for BSX and enrolled mods (tier 0), **{t[1]}** used by scanned Nexus mods "
            f"(tier 1), **{t[2]}** research only (tier 2)", "", check_line, "", lua_note, ""]
+    out += transition_lines(transitions)
     if blockers:
         out += [("**Not merging by itself:** " if auto_merge else "**`-AutoMerge` would not merge this:** ")
                 + "; ".join(blockers) + ".", ""]
@@ -858,8 +893,17 @@ class Run:
         written against) on the worktree's database."""
         env = {"PYTHONPATH": str(self.repo / "python")}
         lp = self.logs / f"{log}.log" if log and self.logs else None
-        return self.run([self.py, "-u", "-m", "cdal_tools", "--db", str(self.wt / "db"), *map(str, args)],
-                        log=lp, quiet=quiet, env=env).returncode
+        start = time.monotonic()
+        result = self.run([self.py, "-u", "-m", "cdal_tools", "--db", str(self.wt / "db"), *map(str, args)],
+                          log=lp, quiet=quiet, env=env)
+        if log:
+            self.result.setdefault("timings", []).append({"phase": log, "command": args[0],
+                                                         "seconds": round(time.monotonic() - start, 2)})
+            if quiet:
+                for line in result.stdout.splitlines():
+                    if "using the Python scanner" in line or "rejected recipe ops" in line:
+                        print(line, flush=True)
+        return result.returncode
 
     def git(self, *args, cwd: Path | None = None, check: bool = False) -> subprocess.CompletedProcess:
         r = subprocess.run(["git", "-C", str(cwd or self.repo), *args], capture_output=True, text=True,
@@ -878,6 +922,58 @@ class Run:
         if code in (0, 3):
             return code == 0
         raise Failure(f"cdal lookup failed (exit {code})")
+
+    def preflight(self, previous: Path | None, verify: bool) -> None:
+        from . import native
+
+        self.say(f"Python: {self.py}. Previous image: {previous or 'unavailable'}.")
+        if not self.fake_prev:
+            if previous is None:
+                raise Failure("Missing previous image in dumps. Restore it from backup before patch day.")
+            try:
+                import capstone, numpy  # noqa: F401
+                if not self.o.rehearse and not self.o.no_pull_request:
+                    import pytest  # noqa: F401
+            except ImportError as exc:
+                raise Failure(f"{self.py}: {exc}. Install the patch-day dependencies before retrying.") from exc
+        if not self.o.no_pull_request:
+            if not shutil.which("gh") or self.gh("auth", "status", "--hostname", "github.com").returncode:
+                raise Failure("GitHub CLI is not ready. Check gh auth status before retrying.")
+            self.say("GitHub CLI: signed in.")
+        try:
+            resolver = None if native.python_only() else native.find_resolver()
+        except SystemExit as exc:
+            raise Failure(str(exc)) from exc
+        self.say(f"Resolver: {resolver}" if resolver else "Resolver: slower Python fallback (no native resolver selected).")
+        if verify:
+            self.say(f"Verification tool: {self.dumper()}")
+
+    def previous_matches(self, image: Path, db) -> Path:
+        """Read-only scan. Retry once, never reuse evidence from an earlier run or different recipes."""
+        from . import audit
+
+        path = self.wt / "previous-match-meta.json"
+        expected = {str(s.id): audit.signature_digest(s) for s in db.symbols if s.signatures and not s.retired}
+        for attempt in (1, 2):
+            path.unlink(missing_ok=True)
+            code = self.cdal("resolve", image, "--no-hooked", "--match-meta", path, log="previous", quiet=True)
+            if code == 0 and path.is_file():
+                try:
+                    doc = json.loads(path.read_text(encoding="utf-8"))
+                    if (doc.get("image") == str(image) and doc.get("hooked_search") is False
+                            and all(doc["ids"][k]["recipes"] == v and isinstance(doc["ids"][k]["values"], dict)
+                                    for k, v in expected.items())):
+                        return path
+                except (KeyError, TypeError, ValueError, AttributeError):
+                    pass
+            print(f"[patch-day] Previous scan {attempt} failed or returned incomplete evidence.", flush=True)
+        raise Failure("Previous scan failed twice. See logs/previous.log in the retained worktree.")
+
+    def candidate_tests(self) -> None:
+        """Run the same critical contracts as Wave 2 against the actual candidate, before any push."""
+        self.run([self.py, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_signature_guards.py",
+                  "tests/test_build_gates.py", "tests/test_pitfalls.py"], cwd=self.wt / "python",
+                 env={"PYTHONPATH": str(self.wt / "python")}, log=self.logs / "candidate-tests.log", check=True)
 
     def save_exe_copy(self, exe: Path) -> None:
         if not self.build:
@@ -1169,13 +1265,28 @@ class Run:
         if known and not o.force:
             self.save_exe_copy(exe)
             self.update_packs(exe)
-            self.close_issue(slug)
+            if not o.no_pull_request:
+                self.close_issue(slug)
             raise Stop("The database already has this exe. Nothing to do.")
         if not build:
             raise Failure("Cannot read the exe's file version; pass -Force after checking the exe.")
         branch = f"build/{build}"
         if not o.rehearse and self.git("ls-remote", "--exit-code", "--heads", "origin", branch).returncode == 0:
             raise Stop(f"Branch {branch} is already on GitHub: an update for this exe is in progress.")
+        # Freeze the base before resolve writes the proposed build. Lookup in the mutable db would
+        # mistake our own disk result for an already released dump with an identical header.
+        from . import sourcedb
+        base = sourcedb.load(self.wt / "db")
+        fingerprints = {(b.pe_timestamp, b.size_of_image) for b in base.builds}
+        before = max((b for b in base.builds if b.build != build), key=lambda b: b.pe_timestamp, default=None)
+        prev = before.build if before else None
+        prev_image = self.previous_image(prev, exe)
+        check_game = not o.dump and not o.no_verify and (not o.rehearse or o.verify or o.always_dump)
+        if prev_image and not known_image(prev_image, {(before.pe_timestamp, before.size_of_image)}):
+            raise Failure(f"Previous image {prev_image} does not match {prev}. Restore a clean copy.")
+        self.result.update(base_commit=self.git("rev-parse", "HEAD", cwd=self.wt, check=True).stdout.strip(),
+                           tool_commit=self.git("rev-parse", "HEAD", check=True).stdout.strip())
+        self.preflight(prev_image, check_game)
         if not o.rehearse and not o.no_pull_request:
             self.result["published"] = True
             self.publish_status("running")
@@ -1240,14 +1351,20 @@ class Run:
 
         # --- The running game against the exe on disk ---
         verified, verify_failed, check_line = False, None, None
-        check_game = not o.dump and not o.no_verify and (not o.rehearse or o.verify or o.always_dump)
+        # No writes to db while the independent previous scan reads it. Join before a dump resolve.
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            scan = pool.submit(self.previous_matches, prev_image, base) if prev_image else None
+            if check_game:
+                got = self.check_game(exe, bin64)
         if check_game:
-            got = self.check_game(exe, bin64)
             verified, verify_failed, check_line, dump = got["verified"], got["failed"], got["line"], got["dump"]
             if dump is not None:
-                if self.known(dump) and not o.force and not o.rehearse:
+                if known_image(dump, fingerprints) and not o.force and not o.rehearse:
+                    if self.result.get("published"):
+                        self.publish_status("finished", "Already known by in-memory fingerprint.")
                     self.update_packs(dump)
-                    self.close_issue(slug)
+                    if not o.no_pull_request:
+                        self.close_issue(slug)
                     raise Stop("The database already has this exe (by its in-memory fingerprint). Nothing to do.")
                 ds = self.resolve_dump(dump, resolve)
                 header_same = got["header_match"]
@@ -1255,6 +1372,8 @@ class Run:
                     self.say(f"The exe on disk resolved more ({s['resolved']}) than the dump ({ds['resolved']}) and "
                              "the running game shows its header; using the exe on disk's result (kept, not "
                              "resolved again).")
+                    check_line = (check_line or "").replace("The values come from a dump of the running game.",
+                                                             "The disk result was kept after comparing both resolves.")
                     for f in (bf, summary, report, meta):
                         if (disk / f.name).exists():
                             shutil.copy2(disk / f.name, f)
@@ -1269,31 +1388,20 @@ class Run:
                                     "BSX\\bsx.log (docs/maintainers/MAINTAINING.md)." if o.no_verify else
                                     "Resolved from a dump, so the database carries the header the game shows in "
                                     "memory." if source != "the exe on disk" else "In-game check: not run.")
-        prev = s.get("previous_build")
+        if s.get("previous_build") != prev:
+            raise Failure("Previous build changed during resolve. Check the retained worktree.")
         self.result.update({"previous_build": prev, "resolved": s["resolved"]})
 
         # --- One process: audit, safe repairs, audit again, quarantine ---
-        prev_image = self.previous_image(prev, exe)
         analysis = None
         aj, amd, queue_file = wt / "patch-analysis.json", wt / "patch-analysis.md", wt / "repair-queue.json"
         notes = []
-        try:
-            import capstone  # noqa: F401
-            have_capstone = True
-        except ImportError:
-            have_capstone = False
-        if not prev_image and prev == self.fake_prev:
-            notes.append(f"No patch analysis: the stand-in previous build {prev} is this exe itself.")
-        elif not prev_image:
-            notes.append(f"No patch analysis: there is no copy of {prev} in dumps\\ ({prev}.exe or .cddump).")
-        elif not have_capstone:
-            notes.append("No patch analysis: this Python has no capstone (`pip install capstone`).")
+        if scan is None and o.rehearse and self.fake_prev:
+            notes.append(f"No patch analysis: stand-in build {prev} is this exe itself. Use a two-build replay.")
         else:
-            self.say(f"Resolving {prev_image.name} once more for its match data (which signatures found each "
-                     "value there)...")
-            prev_meta = wt / "previous-match-meta.json"
-            if self.cdal("resolve", prev_image, "--no-hooked", "--match-meta", prev_meta, log="previous", quiet=True):
-                prev_meta = None
+            if scan is None:
+                raise Failure("No previous scan. Analysis cannot start.")
+            prev_meta = scan.result()
             self.say(f"Analyzing {build} against {prev}: audit, safe repairs, audit again, quarantine...")
             self.status.plan("Analyze, repair and quarantine", "running", log=self.logs / "analyze.log")
             a = ["patch-analyze", image, "--previous-image", prev_image, "--build", build, "--previous", prev,
@@ -1303,14 +1411,14 @@ class Run:
                 a.append("--apply-safe")
             if not o.keep_mods:
                 a.append("--no-hooked")
-            if prev_meta:
-                a += ["--previous-match-meta", prev_meta]
+            a += ["--previous-match-meta", prev_meta]
             if self.cdal(*a, log="analyze") == 0 and aj.exists():
                 analysis = json.loads(aj.read_text(encoding="utf-8"))
+                require_complete_analysis(analysis, build, prev)
                 self.status.plan("Analyze, repair and quarantine", "done",
                                  f"{len(analysis['applied'])} repaired, {len(analysis['quarantined'])} quarantined")
             else:
-                notes.append(f"The patch analysis failed; see {self.logs / 'analyze.log'}.")
+                raise Failure("Patch analysis failed. See logs/analyze.log in the retained worktree.")
         for n in notes:
             self.say(n)
         if analysis is None:
@@ -1322,12 +1430,17 @@ class Run:
 
         # --- Generate, validate, BSX Lua bytes, site packs ---
         self.status.plan("Generate and validate", "running", log=self.logs / "validate.log")
-        if self.cdal("gen", log="validate"):
+        if self.cdal("gen", "--include", wt / "include" / "cdal", log="validate"):
             raise Failure("cdal gen failed")
         if self.cdal("validate", "--check-generated", "--include", wt / "include" / "cdal", log="validate"):
             raise Failure(f"validate failed; the build file is in {db / 'builds'}")
         self.status.plan("Generate and validate", "done")
-        la = ["lua-bytes", image, "--build", build] + (["--previous-image", prev_image] if prev_image else [])
+        if not o.no_pull_request:
+            self.candidate_tests()
+        examples = sorted(path.parent for path in (wt / "bsx/lua/examples").glob("*/script.json"))
+        if not examples:
+            raise Failure("Missing BSX Lua examples in the candidate worktree.")
+        la = ["lua-bytes", image, *examples, "--build", build] + (["--previous-image", prev_image] if prev_image else [])
         before = (self.logs / "lua-bytes.log").read_text(encoding="utf-8") if (self.logs / "lua-bytes.log").exists() else ""
         code = self.cdal(*la, log="lua-bytes")
         out = (self.logs / "lua-bytes.log").read_text(encoding="utf-8")[len(before):]
@@ -1336,10 +1449,15 @@ class Run:
                     f"{len(broke)} BSX Lua examples no longer match the game code: {', '.join(broke)}." if broke else
                     "Every BSX Lua example's byte strings still match (or wait only on IDs without a value).")
         self.say(lua_note)
-        self.update_packs(image)
+        if not o.rehearse:
+            self.update_packs(image)
 
         # --- The report ---
-        parts = [report.read_text(encoding="utf-8")]
+        transitions = enrolled_transitions(db, prev, build) if analysis is not None else []
+        # The disk report describes raw values before adapters, repairs and quarantine.
+        parts = [report.read_text(encoding="utf-8").partition("### Enrolled mods")[0]]
+        if transitions:
+            parts.append("\n".join(transition_lines(transitions)))
         if amd.exists():
             parts.append(amd.read_text(encoding="utf-8"))
         parts += [n for n in notes]
@@ -1349,7 +1467,7 @@ class Run:
         parts.append(check_line)
         full_text = "\n\n".join(p.strip() for p in parts if p) + "\n"
         prev_resolved = int(s.get("previous_resolved") or 0)
-        broken_mods = enrolled_breaks(db, prev, build) if analysis is not None else []
+        broken_mods = newly_broken(transitions)
         if broken_mods:
             self.say(f"Enrolled mods that worked on {prev} and are broken on {build}: {', '.join(broken_mods)}.")
         blockers = wave1_blockers(analysis, prev_resolved, stored, verified, verify_failed, bool(shutil.which("gh")),
@@ -1358,9 +1476,9 @@ class Run:
         if self.result["quarantined"]:
             title += f": {self.result['quarantined']} quarantined"
         report_name = f"report-{build}.md"
-        issue = None if o.rehearse else self.issue(slug)
+        issue = None if o.no_pull_request else self.issue(slug)
         body = wave1_body(build, analysis, stored, prev_resolved, source, check_line, lua_note, blockers,
-                          o.auto_merge, issue, report_name)
+                          o.auto_merge, issue, report_name, transitions)
         if o.rehearse:
             copy = self.dumps / f"rehearsal-{build}.md"
             copy.write_text(full_text, encoding="utf-8")
@@ -1415,7 +1533,7 @@ class Run:
         self.git("push", "--quiet", "-u", "origin", branch, cwd=wt, check=True)
         self.status.plan("Commit and push build branch", "done", branch)
         body = wave1_body(build, analysis, stored, prev_resolved, source, check_line, lua_note, blockers,
-                          o.auto_merge, issue, report_name)
+                          o.auto_merge, issue, report_name, transitions)
         body_file = wt / "pr-body.md"
         body_file.write_text(body, encoding="utf-8")
         if not shutil.which("gh"):

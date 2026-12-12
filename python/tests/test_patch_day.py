@@ -492,3 +492,38 @@ def test_the_ghidra_switch_reaches_the_options(monkeypatch):
     monkeypatch.setattr(pd.Run, "main", lambda self: seen.update(vars(self.o)) or 0)
     assert cli.main(["patch-day", "--ghidra"]) == 0
     assert (seen["ghidra"], seen["no_ghidra"]) == (True, False)
+
+
+@pytest.mark.parametrize("old_adapter,new_adapter,expected", [(True, False, ["Core Mod"]), (True, True, []),
+                                                            (False, False, [])])
+def test_fastload_adapter_regression_and_repair(tmp_path, old_adapter, new_adapter, expected):
+    # #640 and #650. F1 is served by an adapter on the old build, then withheld until its target is repaired.
+    root = _mods_db(tmp_path, [2, 3], [2, 3] if new_adapter else [2])
+    (root / "mods/side-mod.json").unlink()  # isolate the adapted feature
+    for name, enabled in (("1.0.0.1", old_adapter), ("1.0.0.2", new_adapter)):
+        if enabled:
+            path = root / "builds" / f"{name}.json"
+            doc = json.loads(path.read_text())
+            doc["adapters"] = {"1": {"target": 3, "kind": "return_address_map"}}
+            path.write_text(json.dumps(doc))
+    transitions = pd.enrolled_transitions(root, "1.0.0.1", "1.0.0.2")
+    assert pd.newly_broken(transitions) == expected
+    hits, _ = pd.enrolled_missing(root, "1.0.0.2", "1.0.0.1")
+    if expected:
+        assert hits[0]["before"] == "ok" and hits[0]["name"] == "Core Mod"
+        body = pd.wave1_body("x", {}, 1, 2, "disk", "verified", "", [], False, None, "r.md", transitions)
+        assert "Core Mod: ok -> broken" in body
+    elif new_adapter:
+        assert not hits
+
+
+def test_replacement_group_requires_all_helpers(tmp_path, monkeypatch):
+    from cdal_tools import sourcedb
+    monkeypatch.setattr(sourcedb, "replaced_pairs", lambda db: {"T::F1": ("T::F2", "T::F3")})
+    for vals, expected in (([2, 3], []), ([2], ["Core Mod"])):
+        root = _mods_db(tmp_path / str(len(vals)), [1], vals)
+        path = root / "mods/core-mod.json"
+        doc = json.loads(path.read_text())
+        doc["features"] = [{"name": "Load", "core": True, "ids": ["T::F1", "T::F2", "T::F3"]}]
+        path.write_text(json.dumps(doc))
+        assert pd.enrolled_breaks(root, "1.0.0.1", "1.0.0.2") == expected
