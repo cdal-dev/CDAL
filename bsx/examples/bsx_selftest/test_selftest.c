@@ -197,6 +197,36 @@ static int test_world_trace(void) {
     wr_enabled = 0;
     return 0;
 }
+static int test_snapshot_window(void) {
+    cdal_context ctx = {0};
+    LONG64 prior;
+    sn_enabled = 1;
+    sn_world_locked(0);
+    sn_frame_locked();
+    sn_actor_list_mid(&ctx, NULL);
+    CHECK(!sn_armed && !sn_list_hits);
+    sn_world_locked(1);
+    sn_frame_locked();
+    prior = sn_pending;
+    CHECK(prior && sn_armed == prior);
+    sn_actor_list_mid(&ctx, NULL);
+    sn_actor_list_mid(&ctx, NULL);
+    CHECK(!sn_armed && sn_latest.ticket == prior && sn_list_hits == 1);
+    sn_world_locked(0);
+    CHECK(!sn_pending && !sn_armed);
+    sn_world_locked(1);
+    sn_frame_locked();
+    CHECK(sn_armed && sn_pending != prior && !sn_samples_taken);
+    sn_world_locked(0);
+    sn_samples_taken = SN_MAX_SAMPLES;
+    sn_world_locked(1);
+    sn_frame_locked();
+    sn_actor_list_mid(&ctx, NULL);
+    CHECK(!sn_armed && sn_list_hits == 1);
+    sn_enabled = 0;
+    sn_world_locked(0);
+    return 0;
+}
 #endif
 
 int main(int argc, char** argv) {
@@ -326,6 +356,7 @@ int main(int argc, char** argv) {
     callbacks[BSX_EVENT_SAVE_LOADED](BSX_EVENT_SAVE_LOADED, &saved, NULL);
 #if defined(CDAL_HAS_HOOKS)
     CHECK(test_world_trace() == 0);
+    CHECK(test_snapshot_window() == 0);
 #endif
     summary("periodic"); /* Exercise formatting without a 60-second test delay. */
     DllMain(NULL, DLL_PROCESS_DETACH, (void*)1);

@@ -255,8 +255,8 @@ def analyse(text: str) -> tuple[list[tuple[str, str, int, str]], list[str], list
                         previous = saved.get(gen)
                         if subscriptions.get("SAVE_LOADED") != 0 or not previous or not previous[0] or previous[1] != numeric["actor"]:
                             raise ValueError("WORLD_READY lacks matching SAVE_LOADED frame/actor")
-                        if numeric["dispatch_frame"] != previous[0] + 1:
-                            raise ValueError("WORLD_READY is not the first FRAME after SAVE_LOADED")
+                        if not 1 <= numeric["dispatch_frame"] - previous[0] <= 120:
+                            raise ValueError("WORLD_READY outside the 1-120 FRAME window after SAVE_LOADED")
                     elif gen in saved:
                         raise ValueError("WORLD_READY incorrectly labels a save as non-save")
                     if trace_enabled:
@@ -328,7 +328,8 @@ def analyse(text: str) -> tuple[list[tuple[str, str, int, str]], list[str], list
             elif kind not in {"VTABLE", "PLAYER", "REQUEST_TRACE_CONFIG", "REQUEST_TRACE", "REQUEST_TRACE_FRAME",
                               "REQUEST_TRACE_TICK", "REQUEST_TRACE_SUMMARY", "REQUEST_TRACE_ERROR",
                               "SLEEP_TRACE_CONFIG", "SLEEP_TRACE", "SLEEP_TRACE_FRAME", "SLEEP_TRACE_TICK",
-                              "SLEEP_TRACE_SUMMARY", "SLEEP_TRACE_ERROR"}:
+                              "SLEEP_TRACE_SUMMARY", "SLEEP_TRACE_ERROR", "SNAPSHOT_TRACE_CONFIG",
+                              "SNAPSHOT_LIST", "SNAPSHOT_PROBE", "SNAPSHOT_ACTOR"}:
                 raise ValueError("unknown record type")
         except (KeyError, ValueError) as exc:
             message = f"line {lineno}: {exc}"

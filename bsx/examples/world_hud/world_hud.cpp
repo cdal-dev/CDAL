@@ -76,6 +76,7 @@ uint64_t g_pos_widget = 0;
 uint64_t g_hp_widget = 0;
 uint64_t g_env_widget = 0;
 uint64_t g_heal_widget = 0;
+uint64_t g_feedback_widget = 0;
 uint64_t g_frame_counter = 0;
 
 void update_status(const char* text) {
@@ -157,7 +158,12 @@ void refresh_hud() {
 
     bsx_world_stat_v1 hp{};
     hp.struct_size = sizeof(hp);
-    if (g_world->read_stat(g_world->context, 0, 0, &hp, nullptr, 0) == BSX_OK && hp.max > 0) {
+    if (g_world->read_stat(g_world->context, 0, 0, &hp, nullptr, 0) != BSX_OK || hp.max <= 0) {
+        char hp_buf[128]{};
+        std::snprintf(hp_buf, sizeof(hp_buf), "%s: -- / --", g_strings->hp);
+        g_ui->set_value(g_ui->context, g_panel_id, g_hp_widget, 0, 0.0f, 0);
+        g_ui->set_text(g_ui->context, g_panel_id, g_hp_widget, hp_buf);
+    } else {
         const float frac = (std::max)(0.0f, (std::min)(1.0f, static_cast<float>(hp.current) / static_cast<float>(hp.max)));
         char hp_buf[128]{};
         std::snprintf(hp_buf, sizeof(hp_buf), "%s: %lld / %lld",
@@ -174,21 +180,20 @@ void on_ui_action(uint64_t panel_id, uint64_t widget_id, uint32_t kind,
     bsx_world_stat_v1 hp{};
     hp.struct_size = sizeof(hp);
     char err[256]{};
-    if (g_world->read_stat(g_world->context, 0, 0, &hp, err, sizeof(err)) != BSX_OK) {
-        g_ui->set_text(g_ui->context, g_panel_id, g_env_widget, err[0] ? err : g_strings->hp_read_err);
+    if (g_world->read_stat(g_world->context, 0, 0, &hp, err, sizeof(err)) != BSX_OK || hp.max <= 0) {
+        g_ui->set_text(g_ui->context, g_panel_id, g_feedback_widget, err[0] ? err : g_strings->hp_read_err);
         return;
     }
     const int64_t missing = hp.max - hp.current;
     if (missing <= 0) {
-        g_ui->set_text(g_ui->context, g_panel_id, g_env_widget, g_strings->hp_full);
+        g_ui->set_text(g_ui->context, g_panel_id, g_feedback_widget, g_strings->hp_full);
         return;
     }
     const int64_t delta = (std::min)(int64_t{1000000}, missing);
     if (g_world->queue_stat_add(g_world->context, 0, delta, err, sizeof(err)) == BSX_OK) {
-        g_ui->set_text(g_ui->context, g_panel_id, g_env_widget, g_strings->heal_queued);
-        refresh_hud();
+        g_ui->set_text(g_ui->context, g_panel_id, g_feedback_widget, g_strings->heal_queued);
     } else {
-        g_ui->set_text(g_ui->context, g_panel_id, g_env_widget, err[0] ? err : g_strings->heal_blocked);
+        g_ui->set_text(g_ui->context, g_panel_id, g_feedback_widget, err[0] ? err : g_strings->heal_blocked);
     }
 }
 
@@ -201,6 +206,7 @@ void rebuild_panel() {
         g_hp_widget = 0;
         g_env_widget = 0;
         g_heal_widget = 0;
+        g_feedback_widget = 0;
     }
     if (g_ui->create_panel(g_ui->context, "NativeHUD", g_strings->title, &g_panel_id) == BSX_OK && g_panel_id) {
         char pos_buf[128]{};
@@ -211,6 +217,7 @@ void rebuild_panel() {
         (void)g_ui->add_progress(g_ui->context, g_panel_id, 0.0f, hp_buf, &g_hp_widget);
         (void)g_ui->add_text(g_ui->context, g_panel_id, env_buf, &g_env_widget);
         (void)g_ui->add_button(g_ui->context, g_panel_id, g_strings->heal_button, on_ui_action, nullptr, &g_heal_widget);
+        (void)g_ui->add_text(g_ui->context, g_panel_id, "", &g_feedback_widget);
     }
 }
 
@@ -259,6 +266,7 @@ void on_frame(uint32_t, const void*, void*) {
 
 void on_reset(uint32_t, const void*, void*) {
     if (g_ui && g_panel_id) {
+        g_ui->set_text(g_ui->context, g_panel_id, g_feedback_widget, "");
         char pos_buf[128]{};
         char hp_buf[128]{};
         char env_buf[128]{};
@@ -302,6 +310,7 @@ extern "C" BSX_EXPORT int bsx_plugin_load(const bsx_interface* iface) {
     g_hp_widget = 0;
     g_env_widget = 0;
     g_heal_widget = 0;
+    g_feedback_widget = 0;
     g_frame_counter = 0;
     ensure_panel_and_services();
     (void)g_bsx->subscribe(g_bsx->self, BSX_EVENT_PLUGINS_LOADED, on_plugins_loaded, nullptr);

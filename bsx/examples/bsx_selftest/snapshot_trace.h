@@ -7,7 +7,12 @@
 enum { SN_MAX_SAMPLES = 5, SN_SAMPLE_INTERVAL_MS = 1000, SN_MAX_KEYS = 32 };
 
 static volatile LONG sn_enabled;
-static volatile LONG sn_world_ready;
+/* The event thread arms one capture at a time under log_lock. An old hook
+ * can finish after a transition, so only accept its matching ticket. */
+static int sn_world_ready;
+static volatile LONG64 sn_armed;
+static LONG64 sn_next_ticket;
+static LONG64 sn_pending;
 static volatile LONG sn_list_busy;
 static volatile LONG64 sn_list_hits;
 static volatile LONG64 sn_list_dropped;
@@ -16,6 +21,7 @@ static ULONGLONG sn_last_sample_ms;
 static LARGE_INTEGER sn_qpc_freq;
 
 typedef struct sn_list_snapshot {
+    LONG64 ticket;
     ULONGLONG hit;
     ULONGLONG tick_ms;
     DWORD tid;
@@ -64,13 +70,19 @@ static ULONGLONG sn_qpc_us(LARGE_INTEGER a, LARGE_INTEGER b) {
 static void sn_actor_list_mid(cdal_context* ctx, void* user) {
     uintptr_t mgr, reg = 0, arr = 0, controlled = 0;
     uint32_t count = 0, lock_flags = 0, ctrl_key = 0, copied = 0, i;
+    LONG64 ticket = InterlockedCompareExchange64(&sn_armed, 0, 0);
     (void)user;
-    if (!ctx || !InterlockedCompareExchange(&sn_enabled, 0, 0)) return;
+    if (!ctx || !ticket) return;
     InterlockedIncrement64(&sn_list_hits);
     if (InterlockedCompareExchange(&sn_list_busy, 1, 0) != 0) {
         InterlockedIncrement64(&sn_list_dropped);
         return;
     }
+    if (InterlockedCompareExchange64(&sn_armed, 0, ticket) != ticket) {
+        InterlockedExchange(&sn_list_busy, 0);
+        return;
+    }
+    sn_latest.ticket = ticket;
     mgr = (uintptr_t)ctx->rdi;
     if (mgr && guarded_copy(&reg, (const void*)(mgr + sn_off[0]), sizeof reg) && reg) {
         (void)guarded_copy(&lock_flags, (const void*)(mgr + 0x1C), sizeof lock_flags);
@@ -296,8 +308,10 @@ static void sn_probe_actor(const char* tag, uintptr_t mgr, uint32_t key, unsigne
     }
 }
 
-static void sn_world_ready_locked(void) {
-    if (InterlockedCompareExchange(&sn_enabled, 0, 0)) InterlockedExchange(&sn_world_ready, 1);
+static void sn_world_locked(int ready) {
+    InterlockedExchange64(&sn_armed, 0);
+    sn_pending = 0;
+    sn_world_ready = ready;
 }
 
 static void sn_frame_locked(void) {
@@ -305,12 +319,21 @@ static void sn_frame_locked(void) {
     ULONGLONG now;
     uint32_t other_key = 0, i;
     char line[1024];
-    if (!InterlockedCompareExchange(&sn_enabled, 0, 0) || !InterlockedCompareExchange(&sn_world_ready, 0, 0)) return;
+    if (!InterlockedCompareExchange(&sn_enabled, 0, 0) || !sn_world_ready) return;
     if (sn_samples_taken >= SN_MAX_SAMPLES) return;
     now = GetTickCount64() - load_tick;
     if (sn_samples_taken > 0 && now - sn_last_sample_ms < SN_SAMPLE_INTERVAL_MS) return;
     if (InterlockedCompareExchange(&sn_list_busy, 1, 0) != 0) return;
+    if (!sn_pending) {
+        sn_pending = ++sn_next_ticket;
+        InterlockedExchange64(&sn_armed, sn_pending);
+    }
+    if (sn_latest.ticket != sn_pending) {
+        InterlockedExchange(&sn_list_busy, 0);
+        return;
+    }
     snap = sn_latest;
+    sn_pending = 0;
     InterlockedExchange(&sn_list_busy, 0);
     if (!snap.manager || !snap.controlled_key) return;
     sn_last_sample_ms = now;

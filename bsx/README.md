@@ -31,7 +31,7 @@ Lua API 3 can [browse cached item and stat definitions](lua/GAME_READS.md#defini
 | `src/bsx_asi.cpp` | `BSX.asi`: starts CDAL and runs the loader's early phase from `InitializeASI`, and the normal phase after a delay. It hooks the game functions behind the game events. |
 | `src/completion.cpp`, `src/completion_state.hpp` | Native completion observers and their tested load-generation, readiness and copied-payload state. |
 | `examples/hello_bsx.c` | The smallest plugin, in C. |
-| `examples/world_hud` | Native C++ HUD plugin consuming `"BSX.Overlay.UI/1"`, `"BSX.World/1"`, and `"BSX.Locale/1"` (all 15 languages with live rebuild). |
+| `examples/world_hud` | Native C++ HUD plugin consuming `"BSX.Overlay.UI/1"`, `"BSX.World/1"`, and `"BSX.Locale/1"` (all 15 languages with live rebuild). Unavailable HP clears the progress bar. The result of the last heal request has its own line. |
 | `tests/` | The loader test and one test plugin source built 16 ways. |
 
 ## Installing

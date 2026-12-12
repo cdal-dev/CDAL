@@ -435,16 +435,30 @@ def world_sample():
     return "\n".join(out)
 
 
-def test_world_ready_save_order_and_travel():
-    rows, errors = checker.check(world_sample())
+@pytest.mark.parametrize("records", [
+    "SNAPSHOT_TRACE_CONFIG enabled=0",
+    "SNAPSHOT_TRACE_CONFIG enabled=1 build=1.0.0.3732 list_rva=0x1000\n"
+    "SNAPSHOT_LIST sample=1 copied=1\nSNAPSHOT_ACTOR idx=0 key=0x10\n"
+    "SNAPSHOT_PROBE sample=1 tag=player key=0x10",
+])
+def test_snapshot_trace_records_are_allowed(records):
+    rows, errors = checker.check(world_sample().replace("\nSUBSCRIBE", f"\n{records}\nSUBSCRIBE", 1))
+    assert not errors
+    assert all(row[1] == "PASS" for row in rows)
+
+
+@pytest.mark.parametrize("delay", [1, 2, 120])
+def test_world_ready_save_order_and_travel(delay):
+    rows, errors = checker.check(world_sample().replace("dispatch_frame=751", f"dispatch_frame={750 + delay}")
+                                 .replace("dispatch_frame=754", f"dispatch_frame={753 + delay}"))
     assert not errors
     assert all(row[1] == "PASS" for row in rows)
     assert next(row for row in rows if row[0] == "WORLD_READY")[2] == 2
 
 
 @pytest.mark.parametrize(("old", "new", "reason"), [
-    ("follows_save=1 dispatch_frame=751", "follows_save=1 dispatch_frame=750", "first FRAME"),
-    ("follows_save=1 dispatch_frame=751", "follows_save=1 dispatch_frame=752", "first FRAME"),
+    ("follows_save=1 dispatch_frame=751", "follows_save=1 dispatch_frame=750", "FRAME window"),
+    ("follows_save=1 dispatch_frame=751", "follows_save=1 dispatch_frame=871", "FRAME window"),
     ("requested_stage=3 follows_save=1", "requested_stage=2 follows_save=1", "title/unknown"),
     ("requested_stage=3 follows_save=1", "requested_stage=3 follows_save=2", "not a bool"),
     ("generation=3 actor=0x2200", "generation=2 actor=0x2200", "generation missing/repeated"),

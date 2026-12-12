@@ -217,7 +217,9 @@ static void on_event(uint32_t event, const void* data, void* user) {
     if (event == BSX_EVENT_FRAME) wr_frame_locked(data);
     if (event == BSX_EVENT_FRAME) rt_frame_locked();
     if (event == BSX_EVENT_FRAME) st_frame_locked();
-    if (event == BSX_EVENT_WORLD_READY) sn_world_ready_locked();
+    if (event == BSX_EVENT_SAVE_LOAD || event == BSX_EVENT_TITLE_SCREEN ||
+        event == BSX_EVENT_LOAD_REQUEST) sn_world_locked(0);
+    if (event == BSX_EVENT_WORLD_READY) sn_world_locked(1);
     if (event == BSX_EVENT_FRAME) sn_frame_locked();
     if (st_enabled && (event == BSX_EVENT_SAVE_LOAD || event == BSX_EVENT_TITLE_SCREEN ||
                        event == BSX_EVENT_LOAD_REQUEST)) InterlockedIncrement64(&st_epoch);

@@ -34,6 +34,7 @@ Library and tool versions follow the `vX.Y.Z` release tags. Database updates for
 - `cdal discover` now lists [condition candidates without RTTI](docs/research/CONDITIONS.md#candidates-on-builds-without-condition-rtti) separately from known IDs. Five leads matched both 1.0.0.3999 and 1.0.0.4014 offline. They remain outside the runtime database. Fixed Python 3.10 and 3.11 syntax compatibility in the catalog and documentation renderer so the ID tools can start.
 
 - Recorded `bsx_checked` on `1.0.0.3663` (`2.05.00`), `1.0.0.3732` (`2.05.01`), and `1.0.0.3840` (`2.06.00`) in `db/builds/*.json` and `bsx/STATUS.md`, so all 15 known game builds report BSX **Checked** in `mods.md`, `mods.json`, and the CDAL & BSX Hub.
+- Fixed the BSX self-test checker for snapshot records and delayed save readiness. Actor capture stops at the trace limit. Native World HUD clears unavailable HP and keeps heal feedback visible.
 
 ## 0.9.1
 

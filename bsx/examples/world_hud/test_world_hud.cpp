@@ -19,7 +19,9 @@ bool panel_removed = false;
 std::string last_status;
 std::string last_panel_title;
 std::string last_heal_button;
-std::string last_pos_text, last_hp_text, last_env_text;
+std::string last_pos_text, last_hp_text, last_env_text, last_feedback;
+bool stat_error = false;
+int64_t hp_max = 300000;
 float last_hp_frac = -1.0f;
 uint64_t heal_wid = 0;
 bsx_overlay_ui_action_fn heal_cb = nullptr;
@@ -66,6 +68,7 @@ bsx_result fk_set_text(void*, uint64_t, uint64_t wid, const char* text) {
     if (wid == g_pos_widget) last_pos_text = text ? text : "";
     else if (wid == g_hp_widget) last_hp_text = text ? text : "";
     else if (wid == g_env_widget) last_env_text = text ? text : "";
+    else if (wid == g_feedback_widget) last_feedback = text ? text : "";
     return BSX_OK;
 }
 bsx_result fk_set_value(void*, uint64_t, uint64_t wid, uint8_t, float f, int32_t) {
@@ -94,8 +97,8 @@ bsx_result fk_player_state(void*, bsx_world_player_state_v1* out, char*, size_t)
 bsx_result fk_read_stat(void*, uint64_t, uint32_t sid, bsx_world_stat_v1* out, char*, size_t) {
     out->stat_id = sid;
     out->current = 150000;
-    out->max = 300000;
-    return BSX_OK;
+    out->max = hp_max;
+    return stat_error ? BSX_E_UNAVAILABLE : BSX_OK;
 }
 bsx_result fk_queue_stat_add(void*, uint32_t sid, int64_t delta, char*, size_t) {
     CHECK(sid == 0);
@@ -199,6 +202,21 @@ int main() {
 
         heal_cb(created_panel, heal_wid, BSX_OVERLAY_UI_BUTTON, 0, 0.0f, 0, nullptr, heal_user);
         CHECK(queued_heal_delta == 150000);
+        refresh_hud();
+        CHECK(last_feedback == g_strings->heal_queued);
+        CHECK(last_env_text == "Actors: 16 | Zone: town | Row: 5");
+        stat_error = true;
+        refresh_hud();
+        CHECK(last_hp_frac == 0.0f && last_hp_text == "HP: -- / --");
+        stat_error = false;
+        refresh_hud();
+        CHECK(last_hp_frac == 0.5f);
+        hp_max = 0;
+        refresh_hud();
+        CHECK(last_hp_frac == 0.0f && last_hp_text == "HP: -- / --");
+        hp_max = 300000;
+        sub_fns[BSX_EVENT_TITLE_SCREEN](BSX_EVENT_TITLE_SCREEN, nullptr, nullptr);
+        CHECK(last_feedback.empty());
 
         bsx_plugin_unload();
         CHECK(panel_removed);
