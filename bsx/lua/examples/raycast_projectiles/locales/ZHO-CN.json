@@ -2,6 +2,8 @@
   "_mod_name": "射线检测弹道",
   "panel.title": "射线检测弹道",
   "status.line": "状态: {status}",
+  "status.read_only": "只读模式: 请在 BSX Overlay 中批准脚本更改",
+  "status.spawn_failed": "生成失败: {err}",
   "status.waiting_world": "等待 world_ready...",
   "status.launched_live": "已发射 4 个实时射线弹道演示",
   "status.launched_mock": "已发射 4 个 MockWorld 射线弹道演示",

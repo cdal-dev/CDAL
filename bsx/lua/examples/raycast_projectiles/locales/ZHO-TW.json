@@ -2,6 +2,8 @@
   "_mod_name": "射線檢測投射物",
   "panel.title": "射線檢測投射物",
   "status.line": "狀態: {status}",
+  "status.read_only": "唯讀模式: 請在 BSX Overlay 中核准腳本變更",
+  "status.spawn_failed": "生成失敗: {err}",
   "status.waiting_world": "等待 world_ready...",
   "status.launched_live": "已發射 4 個即時射線投射物展示",
   "status.launched_mock": "已發射 4 個 MockWorld 射線投射物展示",

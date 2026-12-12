@@ -2,6 +2,7 @@
   "_mod_name": "Contrôles de lecture VFX",
   "panel.title": "Contrôles de lecture VFX",
   "status.line": "État : {status}",
+  "status.read_only": "Mode lecture seule : approuvez les changements dans BSX Overlay",
   "status.waiting_world": "En attente de world_ready...",
   "status.api_unavailable": "API VFX indisponible",
   "status.waiting_pos": "En attente de la position du joueur...",

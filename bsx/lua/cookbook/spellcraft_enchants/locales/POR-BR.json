@@ -212,6 +212,7 @@
   "lbl.sockets_count": "Sockets: {count} ({first})",
   "lbl.active_diag": "Encantamentos ativos={enchants} | VFX nativos={vfx}",
   "lbl.diag_line": "Diag: {msg}",
+  "status.read_only": "Modo somente leitura: aprove as alterações do script no BSX Overlay",
   "diag.ready": "Pronto (VFX .effect nativos)",
   "diag.vfx_error": "Erro de VFX: {err}",
   "diag.vfx_failed": "Falha de VFX: {err}",

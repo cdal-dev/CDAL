@@ -2,6 +2,7 @@
   "_mod_name": "شعاع الربط VFX",
   "panel.title": "شعاع الربط VFX",
   "status.line": "الحالة: {status}",
+  "status.read_only": "وضع القراءة فقط: وافق على تغييرات السكربت في BSX Overlay",
   "status.waiting_world": "بانتظار world_ready...",
   "status.unavailable": "ميزة شعاع الربط غير متاحة",
   "status.waiting_player": "بانتظار شخصية اللاعب...",

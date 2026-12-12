@@ -212,6 +212,7 @@
   "lbl.sockets_count": "Gniazda: {count} ({first})",
   "lbl.active_diag": "Aktywne zaklęcia={enchants} | Natywne VFX={vfx}",
   "lbl.diag_line": "Diag: {msg}",
+  "status.read_only": "Tryb tylko do odczytu: zatwierdź zmiany skryptu w BSX Overlay",
   "diag.ready": "Gotowe (Natywne VFX .effect)",
   "diag.vfx_error": "Błąd VFX: {err}",
   "diag.vfx_failed": "Niepowodzenie VFX: {err}",

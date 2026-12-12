@@ -8,6 +8,7 @@
 -- 100% native .effect visuals (no 2D overlay drawing).
 
 local T = bsx.i18n.load()
+local PROJECTILE_SECONDS = 3.0
 
 local state = {
     world_ready = false,
@@ -51,8 +52,14 @@ local function pick_fx(query, fallback)
 end
 
 local function spawn_fx(path, x, y, z, scale, dur)
-    local h = game.vfx.spawn({ path = path, pos = { x, y, z }, scale = scale or 1.0, duration = dur or 2.5 })
-    if h then state.handles[#state.handles + 1] = h end
+    local ok, h, err = pcall(game.vfx.spawn, { path = path, pos = { x, y, z }, scale = scale or 1.0, duration = dur or 2.5 })
+    if not ok then err, h = h, nil end
+    if not h then
+        state.spawn_error = tostring(err)
+        set_status("status.spawn_failed", { err = state.spawn_error })
+        return nil
+    end
+    state.handles[#state.handles + 1] = h
     return h
 end
 
@@ -126,9 +133,24 @@ local function stop_handles()
     state.handles = {}
 end
 
-local function launch_demos()
+local function clear_demos()
     stop_handles()
     state.projs = {}
+    state.started, state.world_ready = false, false
+    set_status("status.waiting_world")
+end
+
+local function launch_demos()
+    if not (game.vfx and game.vfx.spawn) then
+        state.started = true
+        set_status("status.read_only")
+        return
+    end
+    -- The launch button can also run after a mid-world script reload. Only
+    -- automatic launches need world_ready, which the host does not replay.
+    stop_handles()
+    state.projs = {}
+    state.spawn_error = nil
     state.step = 0
     state.done = false
     state.metrics = { arc_hits = 0, bounces = 0, pierces = 0, zones = 0, spiral_steps = 0 }
@@ -193,7 +215,7 @@ local function launch_demos()
             vx = hfx * 16.0, vy = 2.0, vz = hfz * 16.0,
             gravity = 14.0,
             fx = fire_fx, impact = hit_fx,
-            h = spawn_fx(fire_fx, ax, ay, az, 1.1, 3.0),
+            h = spawn_fx(fire_fx, ax, ay, az, 1.1, PROJECTILE_SECONDS),
             alive = true,
         }
         state.projs[2] = {
@@ -202,7 +224,7 @@ local function launch_demos()
             vx = fx * 24.0, vy = fy * 24.0, vz = fz * 24.0,
             bounces = 0, max_bounces = 2,
             fx = ice_fx, impact = ice_fx,
-            h = spawn_fx(ice_fx, bx, by, bz, 1.0, 3.0),
+            h = spawn_fx(ice_fx, bx, by, bz, 1.0, PROJECTILE_SECONDS),
             alive = true,
         }
         state.projs[3] = {
@@ -212,7 +234,7 @@ local function launch_demos()
             tx = tx, ty = ty, tz = tz,
             pierced = {},
             fx = shad_fx, impact = hit_fx,
-            h = spawn_fx(shad_fx, px0, py0, pz0, 1.0, 3.0),
+            h = spawn_fx(shad_fx, px0, py0, pz0, 1.0, PROJECTILE_SECONDS),
             alive = true,
         }
         state.projs[4] = {
@@ -223,11 +245,9 @@ local function launch_demos()
             vis_x = sx0, vis_y = sy0, vis_z = sz0,
             age = 0.0,
             fx = fire_fx, impact = hit_fx,
-            h = spawn_fx(fire_fx, sx0, sy0, sz0, 0.85, 3.0),
+            h = spawn_fx(fire_fx, sx0, sy0, sz0, 0.85, PROJECTILE_SECONDS),
             alive = true,
         }
-        state.started = true
-        set_status("status.launched_live")
     elseif state.is_mock then
         -- MockWorld offline test geometry: terrain y=612, wall z=-4356 (nz=-1), Npc_Guard (-10490, 613, -4370)
         state.projs[1] = {
@@ -236,7 +256,7 @@ local function launch_demos()
             vx = 0.0, vy = 2.0, vz = 18.0,
             gravity = 14.0,
             fx = fire_fx, impact = hit_fx,
-            h = spawn_fx(fire_fx, -10500.0, 613.5, -4375.0, 1.1, 3.0),
+            h = spawn_fx(fire_fx, -10500.0, 613.5, -4375.0, 1.1, PROJECTILE_SECONDS),
             alive = true,
         }
         state.projs[2] = {
@@ -245,7 +265,7 @@ local function launch_demos()
             vx = 0.0, vy = 0.0, vz = 24.0,
             bounces = 0, max_bounces = 2,
             fx = ice_fx, impact = ice_fx,
-            h = spawn_fx(ice_fx, -10500.0, 613.5, -4360.0, 1.0, 3.0),
+            h = spawn_fx(ice_fx, -10500.0, 613.5, -4360.0, 1.0, PROJECTILE_SECONDS),
             alive = true,
         }
         state.projs[3] = {
@@ -255,7 +275,7 @@ local function launch_demos()
             tx = -10490.0, ty = 613.0, tz = -4370.0,
             pierced = {},
             fx = shad_fx, impact = hit_fx,
-            h = spawn_fx(shad_fx, -10500.0, 613.0, -4375.0, 1.0, 3.0),
+            h = spawn_fx(shad_fx, -10500.0, 613.0, -4375.0, 1.0, PROJECTILE_SECONDS),
             alive = true,
         }
         state.projs[4] = {
@@ -266,19 +286,30 @@ local function launch_demos()
             vis_x = -10502.0, vis_y = 613.2, vis_z = -4375.0,
             age = 0.0,
             fx = fire_fx, impact = hit_fx,
-            h = spawn_fx(fire_fx, -10502.0, 613.2, -4375.0, 0.85, 3.0),
+            h = spawn_fx(fire_fx, -10502.0, 613.2, -4375.0, 0.85, PROJECTILE_SECONDS),
             alive = true,
         }
-        state.started = true
-        set_status("status.launched_mock")
     else
         set_status("status.waiting_pos")
+        return
     end
+    state.started = true
+    if state.spawn_error then
+        -- A partial launch must not leave invisible projectiles querying the world.
+        stop_handles()
+        state.projs = {}
+        bsx.log("RAYCAST_PROJECTILES_WARN spawn failed: " .. state.spawn_error)
+        return
+    end
+    state.last_t = os.clock()
+    state.elapsed = 0.0
+    set_status(state.is_mock and "status.launched_mock" or "status.launched_live")
 end
 
 local function step_projectiles(dt)
     for i = 1, #state.projs do
         local p = state.projs[i]
+        if p.alive and not p.h:alive() then p.alive = false end
         if p.alive then
             p.age = (p.age or 0.0) + dt
             if p.kind == "arc" then
@@ -333,9 +364,7 @@ local function step_projectiles(dt)
                     spawn_fx(p.impact, hit.x, hit.y, hit.z, 0.9, 1.2)
                     p.x, p.y, p.z = nx, ny, nz
                     p.vis_x, p.vis_y, p.vis_z = sx2, sy2, sz2
-                    if p.h and p.h:alive() then
-                        pcall(function() p.h:set_transform({ x = sx2, y = sy2, z = sz2, scale = 1.0 }) end)
-                    end
+                    pcall(function() p.h:set_transform({ x = sx2, y = sy2, z = sz2, scale = 1.0 }) end)
                 else
                     if p.kind == "arc" then
                         state.metrics.arc_hits = state.metrics.arc_hits + 1
@@ -349,9 +378,7 @@ local function step_projectiles(dt)
             else
                 p.x, p.y, p.z = nx, ny, nz
                 p.vis_x, p.vis_y, p.vis_z = sx2, sy2, sz2
-                if p.h and p.h:alive() then
-                    pcall(function() p.h:set_transform({ x = sx2, y = sy2, z = sz2, scale = 1.0 }) end)
-                end
+                pcall(function() p.h:set_transform({ x = sx2, y = sy2, z = sz2, scale = 1.0 }) end)
             end
         end
     end
@@ -374,7 +401,13 @@ bsx.on("language_changed", function()
     build_panel()
 end)
 
+bsx.on("save_load", function(e)
+    if not (e and e.replayed) then clear_demos() end
+end)
+pcall(bsx.on, "load_request", clear_demos)
+pcall(bsx.on, "title_screen", clear_demos)
 bsx.on("world_ready", function()
+    clear_demos()
     state.world_ready = true
 end)
 
@@ -383,11 +416,21 @@ bsx.on("frame", function()
         launch_demos()
         return
     end
-    if not state.started then return end
-    step_projectiles(1.0 / 60.0)
+    if #state.projs == 0 then return end
+    local now = os.clock()
+    local dt = state.is_mock and (1.0 / 60.0) or (now - state.last_t)
+    if dt <= 0.0 then return end
+    state.last_t = now
+    state.elapsed = state.elapsed + dt
+    if state.elapsed >= PROJECTILE_SECONDS then
+        state.projs = {}
+    else
+        step_projectiles(dt)
+    end
     state.step = state.step + 1
 
-    if not state.done and state.step >= 48 then
+    if not state.done and not state.spawn_error and
+            ((state.is_mock and state.step >= 48) or state.elapsed >= PROJECTILE_SECONDS) then
         state.done = true
         if state.is_mock then
             assert(state.metrics.arc_hits >= 1, "expected arc ground hit")

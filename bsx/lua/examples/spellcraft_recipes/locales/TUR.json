@@ -2,6 +2,7 @@
   "_mod_name": "Büyü Tarifleri",
   "panel.title": "Büyü Tarifleri",
   "status.line": "Durum: {status}",
+  "status.read_only": "Salt okunur mod: BSX Overlay üzerinden betik değişikliklerini onaylayın",
   "status.waiting_world": "world_ready bekleniyor...",
   "status.cast": "Yapılan büyü: {name}",
   "status.skip": "Atlandı: {reason}",
@@ -30,5 +31,5 @@
   "chk.deal_damage": "Hasar Ver",
   "chk.combos": "Element Kombosu",
   "lbl.spell_power": "Büyü Gücü",
-  "lbl.proj_speed": "Mermi Hızı"
+  "lbl.proj_speed": "Mermi Hızı (×)"
 }

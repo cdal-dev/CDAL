@@ -2,6 +2,7 @@
   "_mod_name": "Receitas de Feitiçaria",
   "panel.title": "Receitas de Feitiçaria",
   "status.line": "Status: {status}",
+  "status.read_only": "Modo somente leitura: aprove as alterações do script no BSX Overlay",
   "status.waiting_world": "Aguardando world_ready...",
   "status.cast": "Lançado: {name}",
   "status.skip": "Ignorado: {reason}",
@@ -30,5 +31,5 @@
   "chk.deal_damage": "Causar Dano",
   "chk.combos": "Combos Elementais",
   "lbl.spell_power": "Poder Mágico",
-  "lbl.proj_speed": "Velocidade do Projétil"
+  "lbl.proj_speed": "Velocidade do Projétil (×)"
 }

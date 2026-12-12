@@ -2,6 +2,7 @@
   "_mod_name": "VFX 빔 테더",
   "panel.title": "VFX 빔 테더",
   "status.line": "상태: {status}",
+  "status.read_only": "읽기 전용 모드: BSX Overlay에서 스크립트 변경을 승인하세요",
   "status.waiting_world": "world_ready 대기 중...",
   "status.unavailable": "테더 기능 사용 불가",
   "status.waiting_player": "플레이어 액터 대기 중...",

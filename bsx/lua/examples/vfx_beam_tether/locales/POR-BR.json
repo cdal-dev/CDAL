@@ -2,6 +2,7 @@
   "_mod_name": "Feixe de Vínculo VFX",
   "panel.title": "Feixe de Vínculo VFX",
   "status.line": "Status: {status}",
+  "status.read_only": "Modo somente leitura: aprove as alterações do script no BSX Overlay",
   "status.waiting_world": "Aguardando world_ready...",
   "status.unavailable": "Recurso de vínculo indisponível",
   "status.waiting_player": "Aguardando ator do jogador...",

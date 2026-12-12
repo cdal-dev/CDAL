@@ -2,6 +2,8 @@
   "_mod_name": "Pociski Raycast",
   "panel.title": "Pociski Raycast",
   "status.line": "Status: {status}",
+  "status.read_only": "Tryb tylko do odczytu: zatwierdź zmiany skryptu w BSX Overlay",
+  "status.spawn_failed": "Błąd tworzenia: {err}",
   "status.waiting_world": "Oczekiwanie na world_ready...",
   "status.launched_live": "Uruchomiono 4 dema pocisków raycast na żywo",
   "status.launched_mock": "Uruchomiono 4 dema pocisków raycast MockWorld",

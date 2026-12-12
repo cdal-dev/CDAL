@@ -2,6 +2,7 @@
   "_mod_name": "Recettes de sorcellerie",
   "panel.title": "Recettes de sorcellerie",
   "status.line": "État : {status}",
+  "status.read_only": "Mode lecture seule : approuvez les changements dans BSX Overlay",
   "status.waiting_world": "En attente de world_ready...",
   "status.cast": "Lancé : {name}",
   "status.skip": "Ignoré : {reason}",
@@ -30,5 +31,5 @@
   "chk.deal_damage": "Infliger des dégâts",
   "chk.combos": "Combos élémentaires",
   "lbl.spell_power": "Puissance des sorts",
-  "lbl.proj_speed": "Vitesse des projectiles"
+  "lbl.proj_speed": "Vitesse des projectiles (×)"
 }

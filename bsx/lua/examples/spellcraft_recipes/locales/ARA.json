@@ -2,6 +2,7 @@
   "_mod_name": "وصفات السحر",
   "panel.title": "وصفات السحر",
   "status.line": "الحالة: {status}",
+  "status.read_only": "وضع القراءة فقط: وافق على تغييرات السكربت في BSX Overlay",
   "status.waiting_world": "بانتظار world_ready...",
   "status.cast": "إلقاء: {name}",
   "status.skip": "تخطي: {reason}",
@@ -30,5 +31,5 @@
   "chk.deal_damage": "إحداث ضرر",
   "chk.combos": "تفاعلات العناصر",
   "lbl.spell_power": "قوة السحر",
-  "lbl.proj_speed": "سرعة المقذوفات"
+  "lbl.proj_speed": "سرعة المقذوفات (×)"
 }

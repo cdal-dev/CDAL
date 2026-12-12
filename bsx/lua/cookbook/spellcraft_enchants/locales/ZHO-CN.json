@@ -212,6 +212,7 @@
   "lbl.sockets_count": "插槽: {count} ({first})",
   "lbl.active_diag": "活跃附魔={enchants} | 原生 VFX={vfx}",
   "lbl.diag_line": "诊断: {msg}",
+  "status.read_only": "只读模式: 请在 BSX Overlay 中批准脚本更改",
   "diag.ready": "就绪 (原生 .effect VFX)",
   "diag.vfx_error": "VFX 错误: {err}",
   "diag.vfx_failed": "VFX 失败: {err}",

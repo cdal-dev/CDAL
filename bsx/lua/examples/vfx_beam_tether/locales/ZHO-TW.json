@@ -2,6 +2,7 @@
   "_mod_name": "VFX 光束連結",
   "panel.title": "VFX 光束連結",
   "status.line": "狀態: {status}",
+  "status.read_only": "唯讀模式: 請在 BSX Overlay 中核准腳本變更",
   "status.waiting_world": "等待 world_ready...",
   "status.unavailable": "連結功能無法使用",
   "status.waiting_player": "等待玩家角色...",

@@ -2,6 +2,7 @@
   "_mod_name": "VFX Işın Bağı",
   "panel.title": "VFX Işın Bağı",
   "status.line": "Durum: {status}",
+  "status.read_only": "Salt okunur mod: BSX Overlay üzerinden betik değişikliklerini onaylayın",
   "status.waiting_world": "world_ready bekleniyor...",
   "status.unavailable": "Bağ özelliği kullanılamıyor",
   "status.waiting_player": "Oyuncu aktörü bekleniyor...",

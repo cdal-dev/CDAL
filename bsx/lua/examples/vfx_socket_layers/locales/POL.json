@@ -2,6 +2,8 @@
   "_mod_name": "Warstwy gniazd VFX",
   "panel.title": "Warstwy gniazd VFX",
   "status.line": "Status: {status}",
+  "status.read_only": "Tryb tylko do odczytu: zatwierdź zmiany skryptu w BSX Overlay",
+  "status.spawn_failed": "Błąd tworzenia: {err}",
   "status.waiting_world": "Oczekiwanie na world_ready...",
   "status.waiting_player": "Oczekiwanie na aktora gracza...",
   "status.attached": "Podpięto {count}/3 warstwy ({s1}, {s2}, {s3})",

@@ -15,6 +15,7 @@
   },
   "panel.title": "Spellcraft Recipes",
   "status.line": "Status: {status}",
+  "status.read_only": "Read-only mode: approve script changes in BSX Overlay",
   "status.waiting_world": "Waiting for world_ready...",
   "status.cast": "Cast: {name}",
   "status.skip": "Skip: {reason}",
@@ -43,5 +44,5 @@
   "chk.deal_damage": "Deal Damage",
   "chk.combos": "Elemental Combos",
   "lbl.spell_power": "Spell Power",
-  "lbl.proj_speed": "Projectile Speed"
+  "lbl.proj_speed": "Projectile Speed (×)"
 }

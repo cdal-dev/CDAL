@@ -2,6 +2,7 @@
   "_mod_name": "VFX 재생 제어",
   "panel.title": "VFX 재생 제어",
   "status.line": "상태: {status}",
+  "status.read_only": "읽기 전용 모드: BSX Overlay에서 스크립트 변경을 승인하세요",
   "status.waiting_world": "world_ready 대기 중...",
   "status.api_unavailable": "VFX API 사용 불가",
   "status.waiting_pos": "플레이어 위치 대기 중...",

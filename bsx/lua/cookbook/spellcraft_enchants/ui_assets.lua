@@ -18,10 +18,11 @@ function M.populate(p_assets, ctx, P, C, U)
     p_assets:combo(T("lbl.category", "Category"), filter_cats, ctx.vfx_filter_cat or 1, function(i) ctx.vfx_filter_cat = i; U.refresh_vfx_browser(ctx.vfx_query) end)
     p_assets:same_line()
     p_assets:checkbox(T("chk.hide_noise", "Hide Smoke/Dust"), ctx.vfx_hide_noise ~= false, function(v) ctx.vfx_hide_noise = (v == true); U.refresh_vfx_browser(ctx.vfx_query) end)
-    local vfx_listbox = p_assets:listbox(T("lbl.game_catalog", "Game .effect Catalog"), {}, { height = 200, searchable = false }, function(_, lbl)
-        if type(lbl) == "string" and #lbl > 0 then
-            ctx.selected_vfx_path = lbl
-            p_assets:set_text(vfx_sel_lbl, trim_text(T("lbl.vfx_selected", { path = lbl }, "VFX: {path}"), 240))
+    local vfx_listbox = p_assets:listbox(T("lbl.game_catalog", "Game .effect Catalog"), {}, { height = 200, searchable = false }, function(idx)
+        local path = ctx.vfx_browser_paths[idx]
+        if path then
+            ctx.selected_vfx_path = path
+            p_assets:set_text(vfx_sel_lbl, trim_text(T("lbl.vfx_selected", { path = path }, "VFX: {path}"), 240))
         end
     end)
     p_assets:button(T("btn.preview_ahead", "Preview Ahead (3.5s)"), function() ctx.preview_vfx(ctx.selected_vfx_path, "front") end)

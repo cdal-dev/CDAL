@@ -212,6 +212,7 @@
   "lbl.sockets_count": "Soketler: {count} ({first})",
   "lbl.active_diag": "Aktif Büyüler={enchants} | Yerel VFX={vfx}",
   "lbl.diag_line": "Tanı: {msg}",
+  "status.read_only": "Salt okunur mod: BSX Overlay üzerinden betik değişikliklerini onaylayın",
   "diag.ready": "Hazır (Yerel .effect VFX)",
   "diag.vfx_error": "VFX hatası: {err}",
   "diag.vfx_failed": "VFX başarısız: {err}",

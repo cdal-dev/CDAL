@@ -212,6 +212,7 @@
   "lbl.sockets_count": "Сокеты: {count} ({first})",
   "lbl.active_diag": "Активные чары={enchants} | Нативные VFX={vfx}",
   "lbl.diag_line": "Диагн.: {msg}",
+  "status.read_only": "Только чтение: одобрите правки скрипта в BSX Overlay",
   "diag.ready": "Готово (нативные .effect VFX)",
   "diag.vfx_error": "Ошибка VFX: {err}",
   "diag.vfx_failed": "Сбой VFX: {err}",

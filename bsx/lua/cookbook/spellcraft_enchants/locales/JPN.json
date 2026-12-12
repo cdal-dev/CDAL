@@ -212,6 +212,7 @@
   "lbl.sockets_count": "ソケット: {count} ({first})",
   "lbl.active_diag": "有効エンチャント={enchants} | ネイティブVFX={vfx}",
   "lbl.diag_line": "診断: {msg}",
+  "status.read_only": "読取専用モード: BSX Overlayでスクリプト変更を承認してください",
   "diag.ready": "準備完了 (ネイティブ .effect VFX)",
   "diag.vfx_error": "VFXエラー: {err}",
   "diag.vfx_failed": "VFX失敗: {err}",

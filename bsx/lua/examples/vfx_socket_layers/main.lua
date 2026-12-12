@@ -111,9 +111,15 @@ local function stop_layers()
         if state.layers[i].stop then pcall(function() state.layers[i]:stop(0.05) end) end
     end
     state.layers = {}
+    state.done = true
 end
 
 local function spawn_layers()
+    if not (game.vfx and game.vfx.spawn) then
+        state.started, state.done = true, true
+        set_status("status.read_only")
+        return false
+    end
     state.is_mock = detect_mock_world()
     local p_actor = resolve_player_actor()
     if p_actor == 0 then
@@ -168,13 +174,14 @@ local function spawn_layers()
 
     for i = 1, 3 do
         local ok_sp, h, err = pcall(game.vfx.spawn, specs[i])
-        if not ok_sp then h = nil end
-        if state.is_mock then
-            assert(h ~= nil, "layer " .. i .. " spawn failed: " .. tostring(err))
+        if not ok_sp or not h then
+            stop_layers()
+            state.started, state.done = true, true
+            set_status("status.spawn_failed", { err = tostring(err or h) })
+            bsx.log("VFX_SOCKET_LAYERS_WARN layer " .. i .. ": " .. tostring(err or h))
+            return false
         end
-        if h then
-            state.layers[#state.layers + 1] = h
-        end
+        state.layers[#state.layers + 1] = h
     end
 
     state.started = true

@@ -2,6 +2,8 @@
   "_mod_name": "Projéteis Raycast",
   "panel.title": "Projéteis Raycast",
   "status.line": "Status: {status}",
+  "status.read_only": "Modo somente leitura: aprove as alterações do script no BSX Overlay",
+  "status.spawn_failed": "Falha ao gerar: {err}",
   "status.waiting_world": "Aguardando world_ready...",
   "status.launched_live": "4 demos ao vivo de projéteis raycast iniciadas",
   "status.launched_mock": "4 demos MockWorld de projéteis raycast iniciadas",

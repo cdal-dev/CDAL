@@ -363,4 +363,6 @@ The [offline request map](../docs/research/REQUEST_PIPELINE.md) covers client se
 
 ## Combat events (API 3)
 
+[Spellcraft Enchants](lua/cookbook/spellcraft_enchants) uses the Lua `attack_hit` callback for one roll per eligible layer. Listening for both damage and hit events can give the same attack two chances.
+
 See [Combat events (API 3)](EVENTS.md#combat-events-api-3) in the events reference.

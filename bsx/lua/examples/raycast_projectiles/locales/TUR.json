@@ -2,6 +2,8 @@
   "_mod_name": "Işın İzlemeli Mermiler",
   "panel.title": "Işın İzlemeli Mermiler",
   "status.line": "Durum: {status}",
+  "status.read_only": "Salt okunur mod: BSX Overlay üzerinden betik değişikliklerini onaylayın",
+  "status.spawn_failed": "Oluşturma başarısız: {err}",
   "status.waiting_world": "world_ready bekleniyor...",
   "status.launched_live": "4 canlı ışın izlemeli mermi demosu başlatıldı",
   "status.launched_mock": "4 MockWorld ışın izlemeli mermi demosu başlatıldı",

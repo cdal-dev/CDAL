@@ -2,6 +2,7 @@
   "_mod_name": "Wiązka połączenia VFX",
   "panel.title": "Wiązka połączenia VFX",
   "status.line": "Status: {status}",
+  "status.read_only": "Tryb tylko do odczytu: zatwierdź zmiany skryptu w BSX Overlay",
   "status.waiting_world": "Oczekiwanie na world_ready...",
   "status.unavailable": "Funkcja więzi niedostępna",
   "status.waiting_player": "Oczekiwanie na aktora gracza...",

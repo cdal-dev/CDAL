@@ -2,6 +2,7 @@
   "_mod_name": "Rayo de enlace VFX",
   "panel.title": "Rayo de enlace VFX",
   "status.line": "Estado: {status}",
+  "status.read_only": "Modo solo lectura: aprueba cambios del script en BSX Overlay",
   "status.waiting_world": "Esperando world_ready...",
   "status.unavailable": "Capacidad de enlace no disponible",
   "status.waiting_player": "Esperando al actor del jugador...",

@@ -2,6 +2,7 @@
   "_mod_name": "VFX 播放控制",
   "panel.title": "VFX 播放控制",
   "status.line": "状态: {status}",
+  "status.read_only": "只读模式: 请在 BSX Overlay 中批准脚本更改",
   "status.waiting_world": "等待 world_ready...",
   "status.api_unavailable": "VFX API 不可用",
   "status.waiting_pos": "等待玩家坐标...",

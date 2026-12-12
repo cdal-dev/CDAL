@@ -2,6 +2,7 @@
   "_mod_name": "Zauberkunst-Rezepte",
   "panel.title": "Zauberkunst-Rezepte",
   "status.line": "Status: {status}",
+  "status.read_only": "Nur-Lesen-Modus: Skriptänderungen im BSX Overlay freigeben",
   "status.waiting_world": "Warte auf world_ready...",
   "status.cast": "Gewirkt: {name}",
   "status.skip": "Übersprungen: {reason}",
@@ -30,5 +31,5 @@
   "chk.deal_damage": "Schaden verursachen",
   "chk.combos": "Elementar-Kombos",
   "lbl.spell_power": "Zaubermacht",
-  "lbl.proj_speed": "Projektiltempo"
+  "lbl.proj_speed": "Projektiltempo (×)"
 }

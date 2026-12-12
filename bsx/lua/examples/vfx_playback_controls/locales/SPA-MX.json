@@ -2,6 +2,7 @@
   "_mod_name": "Control de reproducción VFX",
   "panel.title": "Control de reproducción VFX",
   "status.line": "Estado: {status}",
+  "status.read_only": "Modo solo lectura: aprueba cambios del script en BSX Overlay",
   "status.waiting_world": "Esperando world_ready...",
   "status.api_unavailable": "API VFX no disponible",
   "status.waiting_pos": "Esperando posición del jugador...",

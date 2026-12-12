@@ -2,6 +2,8 @@
   "_mod_name": "レイキャスト投射体",
   "panel.title": "レイキャスト投射体",
   "status.line": "状態: {status}",
+  "status.read_only": "読取専用モード: BSX Overlayでスクリプト変更を承認してください",
+  "status.spawn_failed": "生成失敗: {err}",
   "status.waiting_world": "world_ready を待機中...",
   "status.launched_live": "実ワールド用レイキャスト投射体デモ4種を発射",
   "status.launched_mock": "MockWorld用レイキャスト投射体デモ4種を発射",

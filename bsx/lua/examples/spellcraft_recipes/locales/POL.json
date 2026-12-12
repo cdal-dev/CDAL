@@ -2,6 +2,7 @@
   "_mod_name": "Receptury zaklęć",
   "panel.title": "Receptury zaklęć",
   "status.line": "Status: {status}",
+  "status.read_only": "Tryb tylko do odczytu: zatwierdź zmiany skryptu w BSX Overlay",
   "status.waiting_world": "Oczekiwanie na world_ready...",
   "status.cast": "Rzucono: {name}",
   "status.skip": "Pominięto: {reason}",
@@ -30,5 +31,5 @@
   "chk.deal_damage": "Zadawaj obrażenia",
   "chk.combos": "Kombinacje żywiołów",
   "lbl.spell_power": "Moc zaklęć",
-  "lbl.proj_speed": "Prędkość pocisku"
+  "lbl.proj_speed": "Prędkość pocisku (×)"
 }

@@ -2,6 +2,7 @@
   "_mod_name": "Haz de enlace VFX",
   "panel.title": "Haz de enlace VFX",
   "status.line": "Estado: {status}",
+  "status.read_only": "Modo solo lectura: aprueba los cambios del script en BSX Overlay",
   "status.waiting_world": "Esperando a world_ready...",
   "status.unavailable": "Función de enlace no disponible",
   "status.waiting_player": "Esperando al actor jugador...",

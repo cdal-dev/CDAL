@@ -2,6 +2,8 @@
   "_mod_name": "VFX Soket Katmanları",
   "panel.title": "VFX Soket Katmanları",
   "status.line": "Durum: {status}",
+  "status.read_only": "Salt okunur mod: BSX Overlay üzerinden betik değişikliklerini onaylayın",
+  "status.spawn_failed": "Oluşturma başarısız: {err}",
   "status.waiting_world": "world_ready bekleniyor...",
   "status.waiting_player": "Oyuncu aktörü bekleniyor...",
   "status.attached": "{count}/3 katman bağlandı ({s1}, {s2}, {s3})",

@@ -2,6 +2,7 @@
   "_mod_name": "法术配方",
   "panel.title": "法术配方",
   "status.line": "状态: {status}",
+  "status.read_only": "只读模式: 请在 BSX Overlay 中批准脚本更改",
   "status.waiting_world": "等待 world_ready...",
   "status.cast": "施放: {name}",
   "status.skip": "跳过: {reason}",
@@ -30,5 +31,5 @@
   "chk.deal_damage": "造成伤害",
   "chk.combos": "元素连携",
   "lbl.spell_power": "法术强度",
-  "lbl.proj_speed": "弹道速度"
+  "lbl.proj_speed": "弹道速度 (×)"
 }

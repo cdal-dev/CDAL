@@ -2,6 +2,8 @@
   "_mod_name": "Projectiles raycast",
   "panel.title": "Projectiles raycast",
   "status.line": "État : {status}",
+  "status.read_only": "Mode lecture seule : approuvez les changements dans BSX Overlay",
+  "status.spawn_failed": "Échec d'apparition : {err}",
   "status.waiting_world": "En attente de world_ready...",
   "status.launched_live": "4 démos en direct de projectiles raycast lancées",
   "status.launched_mock": "4 démos MockWorld de projectiles raycast lancées",

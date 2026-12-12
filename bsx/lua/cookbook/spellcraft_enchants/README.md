@@ -10,3 +10,10 @@ Multi-layer weapon VFX enchantments (`Lightning` default plus custom `.effect` l
 - `[Lua] ServerCommands=1`
 - Script `changes` approval (via `Approve BSX scripts.cmd` or BSX Overlay `[Approve Changes & Reload]`)
 - `[Overlay] Enabled=1` to open the **Weapon Enchants** panel (`F10`)
+
+## Configure a layer
+
+1. Approve the script and reload it to enable previews, layer hotkeys and combat effects. While approval is missing or out of date, the panels show a read-only notice and saved hotkeys stay inactive.
+2. Select a layer and choose **Pick Any .effect** or filter the **Game .effect Catalog**. The pickers shorten long labels for display and save the complete path.
+3. Enable **Only While Active** to apply the layer’s activation rules to both hits and kills. With **Only After Guard/Evade**, each layer uses its own **Guard/Evade Surge (s)** duration.
+4. Set the on-hit chance and cooldown. Each eligible layer rolls once per `attack_hit`, even when the game also reports `combat_damage`.

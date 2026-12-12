@@ -12,7 +12,7 @@ local ctx = {
     sel_ench_idx = 1,
 
     hk_handles = {},
-    last_hit_dedup = {},
+    can_spawn = game.vfx and type(game.vfx.spawn) == "function",
     enchant_runtime = {},
     live_sockets = {},
     sorted_sockets = {},
@@ -29,7 +29,7 @@ local ctx = {
     vfx_catalog_all = {},
     vfx_by_path = {},
     auto_vfx = {},
-    vfx_browser_items = {},
+    vfx_browser_paths = {},
     vfx_query = "",
     vfx_filter_cat = 1,
     vfx_hide_noise = true,
@@ -56,6 +56,7 @@ function ctx.get_diag_text()
     end
     return trim_text(ctx.last_diag_str or "", 200)
 end
+if not ctx.can_spawn then ctx.set_diag("status.read_only") end
 ctx.enchants = P.load_json("weapon_enchants.json") or P.default_enchants(ctx)
 P.migrate_stores(ctx)
 
@@ -100,7 +101,7 @@ local ensure_vfx_catalog, resolve_vfx = C.ensure_vfx_catalog, C.resolve_vfx
 local in_proc_damage = false
 local weapon_is_out, in_battle_now = false, false
 local last_ps_weapon_out = nil
-local guard_surge_until = 0.0
+local last_guard_t
 local cached_pk, cached_pfac = 0, -1
 local last_frame_t = os.clock()
 local UI
@@ -280,7 +281,7 @@ function ctx.rebuild_hotkeys()
     for i = 1, #ctx.hk_handles do pcall(function() ctx.hk_handles[i]:off() end) end
     ctx.hk_handles = {}
     local used = {}
-    if not bsx.hotkey then return end
+    if not ctx.can_spawn or not bsx.hotkey then return end
     for idx, en in ipairs(ctx.enchants) do
         local chord = tostring(en.hotkey or ""):gsub("^%s+", ""):gsub("%s+$", "")
         if #chord > 0 then
@@ -322,7 +323,7 @@ local function is_enchant_state_active(e, now, ps, pk, p_actor)
             return false
         end
     end
-    if e.only_guard_surge and now > guard_surge_until then
+    if e.only_guard_surge and (not last_guard_t or now - last_guard_t > (e.surge_dur or 6.0)) then
         return false
     end
     if e.require_hotkey and e.manual_active ~= true then
@@ -345,6 +346,10 @@ function ctx.stop_all()
 end
 
 function ctx.preview_vfx(path, mode, bone_override, style_src)
+    if not ctx.can_spawn then
+        bsx.ui.toast(trim_text(T("status.read_only"), 155), { level = "warn" })
+        return false
+    end
     local fx = tostring(path or "")
     if #fx == 0 then
         bsx.ui.toast(trim_text(T("toast.no_effect_selected"), 155), { level = "warn" })
@@ -614,11 +619,14 @@ local function update_weapon_enchants(now, ps, pk, px, py, pz, p_actor)
     end
 end
 
-local function handle_weapon_hit_event(target_key, hit_amount, source_kind)
-    if not ctx.cfg.enabled or in_proc_damage or not target_key or target_key <= 0 then return end
+-- Both hits and kills honor the layer's "Only While Active" setting.
+local function can_proc(e, now, ps, pk, p_actor)
+    return e.enabled and (e.require_active == false or is_enchant_state_active(e, now, ps, pk, p_actor))
+end
+
+local function handle_weapon_hit_event(target_key, hit_amount)
+    if not ctx.can_spawn or not ctx.cfg.enabled or in_proc_damage or not target_key or target_key <= 0 then return end
     local now = os.clock()
-    local prev = ctx.last_hit_dedup[target_key]
-    if prev and prev.src ~= source_kind and (now - prev.t) < 0.12 then return end
     local actors, ps, pk, pfac, px, py, pz, _, p_actor = get_player_info()
     if not pk or pk == 0 or target_key == pk then return end
     local tgt_actor = nil
@@ -631,14 +639,12 @@ local function handle_weapon_hit_event(target_key, hit_amount, source_kind)
     local hz = (tgt_actor and tgt_actor.z) or (pz or 0)
 
     for _, e in ipairs(ctx.enchants) do
-        if e.enabled and e.proc_on_hit then
+        if e.proc_on_hit and can_proc(e, now, ps, pk, p_actor) then
             local rt = ctx.enchant_runtime[e.id] or { last_proc_t = -10.0 }
             ctx.enchant_runtime[e.id] = rt
-            local ok_state = (not e.require_active) or is_enchant_state_active(e, now, ps, pk, p_actor)
-            if ok_state and (now - (rt.last_proc_t or -10.0)) >= (e.proc_cd or 0.5) then
+            if (now - (rt.last_proc_t or -10.0)) >= (e.proc_cd or 0.5) then
                 if (e.proc_chance or 100) >= 100 or math.random(1, 100) <= (e.proc_chance or 100) then
                     rt.last_proc_t = now
-                    ctx.last_hit_dedup[target_key] = { t = now, src = source_kind }
                     local vfx_path = resolve_vfx(e.hit_effect, e.element, "impact")
                     if e.attach_hit_enemy and tgt_actor and tgt_actor.actor and tgt_actor.actor > 0 then
                         spawn_native(vfx_path, { attach_actor = tgt_actor.actor, bone = "Spine2", scale = e.hit_scale or 1.0, duration = e.hit_dur or 1.4 })
@@ -677,25 +683,20 @@ pcall(bsx.on, "equip_applied", function(e)
 end)
 bsx.on("battle_state", function(e) in_battle_now = (e and e.in_battle == true) end)
 bsx.on("just_action", function()
-    local en = ctx.selected_enchant()
-    guard_surge_until = os.clock() + ((en and en.surge_dur) or 6.0)
+    last_guard_t = os.clock()
 end)
 
+-- API 8 also emits combat_damage for a server hit. Roll once, on attack_hit only.
 bsx.on("attack_hit", function(e)
     if e and e.is_player_attacker and not e.is_player_target and e.target_key then
-        handle_weapon_hit_event(e.target_key, e.amount or 0, "attack_hit")
-    end
-end)
-
-bsx.on("combat_damage", function(e)
-    if e and e.is_player_attacker and not e.is_player_target and not e.is_heal and e.target_key then
-        handle_weapon_hit_event(e.target_key, e.amount or 0, "combat_damage")
+        handle_weapon_hit_event(e.target_key, e.amount or 0)
     end
 end)
 
 bsx.on("kill", function(e)
-    if not ctx.cfg.enabled or in_proc_damage or not e or not e.is_player_killer or e.is_player_target or not e.target_key then return end
-    local actors, _, pk, pfac, px, py, pz = get_player_info()
+    if not ctx.can_spawn or not ctx.cfg.enabled or in_proc_damage or not e or not e.is_player_killer or e.is_player_target or not e.target_key then return end
+    local now = os.clock()
+    local actors, ps, pk, pfac, px, py, pz, _, p_actor = get_player_info()
     if not pk or pk == 0 or e.target_key == pk then return end
     local kx, ky, kz = px or 0, (py or 0) + 1.0, pz or 0
     if actors then
@@ -704,7 +705,7 @@ bsx.on("kill", function(e)
         end
     end
     for _, en in ipairs(ctx.enchants) do
-        if en.enabled and ((en.kill_splash_dmg or 0) > 0 or #(en.kill_effect or "") > 0) then
+        if ((en.kill_splash_dmg or 0) > 0 or #(en.kill_effect or "") > 0) and can_proc(en, now, ps, pk, p_actor) then
             local kfx = resolve_vfx(en.kill_effect, en.element, "impact")
             spawn_native(kfx, { x = kx, y = ky, z = kz, scale = (en.hit_scale or 1.0) * 1.4, duration = 2.0 })
             aoe_splash(actors, pfac, pk, kx, ky, kz, en.kill_radius or 4.5, en.kill_splash_dmg or 0, true, en.knockback, en.groggy, 0, 0)
@@ -759,6 +760,7 @@ local function schedule_warmup(force_vfx, log_tag)
 end
 
 bsx.on("world_ready", function()
+    last_guard_t = nil
     last_ps_weapon_out = nil
     weapon_is_out = false
     ctx.weapon_drawn_live = false
@@ -775,6 +777,7 @@ end)
 bsx.on("title_screen", function()
     warmup_gen = warmup_gen + 1
     warmup_scheduled = false
+    last_guard_t = nil
     last_ps_weapon_out = nil
     weapon_is_out = false
     ctx.weapon_drawn_live = false
@@ -829,7 +832,7 @@ bsx.on("frame", function()
         end
     end
 
-    update_weapon_enchants(now, ps, pk, px, py, pz, p_actor)
+    if ctx.can_spawn then update_weapon_enchants(now, ps, pk, px, py, pz, p_actor) end
     Gizmo.update(px, py, pz, p_actor, UI.sync_enchant_editor_ui)
 end)
 

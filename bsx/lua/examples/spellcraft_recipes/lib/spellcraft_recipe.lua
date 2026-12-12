@@ -824,7 +824,8 @@ function M.new(ctx)
             dx, dy, dz = vec_norm(ax - ox, ay - oy, az - oz)
         end
 
-        local speed = clamp(tonumber(m.speed) or tonumber(c.proj_speed) or 24.0, 2.0, 120.0)
+        local base_speed = tonumber(m.speed) or tonumber(c.proj_speed) or 24.0
+        local speed = clamp(base_speed * (tonumber(c.proj_speed_mult) or 1.0), 2.0, 120.0)
         local vx, vy, vz = dx * speed, dy * speed, dz * speed
         if mode == "arc" and not opts.dir then
             vy = vy + (tonumber(m.arc_lift) or 4.5)

@@ -2,6 +2,8 @@
   "_mod_name": "Снаряды с рейкастом",
   "panel.title": "Снаряды с рейкастом",
   "status.line": "Статус: {status}",
+  "status.read_only": "Только чтение: одобрите правки скрипта в BSX Overlay",
+  "status.spawn_failed": "Сбой создания: {err}",
   "status.waiting_world": "Ожидание world_ready...",
   "status.launched_live": "Запущено 4 живых демо снарядов с рейкастом",
   "status.launched_mock": "Запущено 4 демо MockWorld снарядов с рейкастом",

@@ -2,6 +2,7 @@
   "_mod_name": "VFX Playback Controls",
   "panel.title": "VFX Playback Controls",
   "status.line": "Status: {status}",
+  "status.read_only": "Read-only mode: approve script changes in BSX Overlay",
   "status.waiting_world": "Waiting for world_ready...",
   "status.api_unavailable": "VFX API unavailable",
   "status.waiting_pos": "Waiting for player position...",

@@ -2,6 +2,7 @@
   "_mod_name": "VFX-Wiedergabesteuerung",
   "panel.title": "VFX-Wiedergabesteuerung",
   "status.line": "Status: {status}",
+  "status.read_only": "Nur-Lesen-Modus: Skriptänderungen im BSX Overlay freigeben",
   "status.waiting_world": "Warte auf world_ready...",
   "status.api_unavailable": "VFX-API nicht verfügbar",
   "status.waiting_pos": "Warte auf Spielerposition...",

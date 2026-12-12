@@ -4,7 +4,7 @@
 --   - Stage 1: Multi-layer socket attachments (hand/weapon/spine, XYZ offset, Euler/quat, scale) + audio
 --   - Stage 2: All 9 motion modes (straight, arc, homing, bounce, spiral, orbit, ring, follow, beam) + trail + pierce
 --   - Stage 3: Impact + raycast surface-clamped ground zones + periodic tick AoE + safe stats.add_actor damage/heal
---   - Triggers: weapon_draw, combat_damage, battle_state, weapon_swap, hit, death, low_hp (stat 0)
+--   - Triggers: recipe hotkeys (Alt+1 through Alt+5), weapon_draw, combat_damage, battle_state, weapon_swap, hit, death, low_hp (stat 0)
 --   - Elemental Combos: Fire+Frost (Thermal Shatter), Storm+Wind (Tempest Vortex), Shadow+Fire, Holy+Storm
 -- 100% native .effect visuals (no 2D overlay drawing).
 
@@ -18,13 +18,14 @@ local cfg = {
     use_mp_cost = false,
     combos_enabled = true,
     spell_power = 1400,
-    proj_speed = 24.0,
+    proj_speed_mult = 1.0,
     vfx_scale = 1.0,
     playback_speed = 1.0,
     low_hp_threshold = 0.35,
 }
 
-local status_state = { key = "status.waiting_world", vars = nil, recipe = nil, skip_reason = nil }
+local can_spawn = game.vfx and type(game.vfx.spawn) == "function"
+local status_state = { key = can_spawn and "status.waiting_world" or "status.read_only", vars = nil, recipe = nil, skip_reason = nil }
 local stats_seen = false
 local selected_idx = 1
 local panel, preset_combo, status_lbl, stats_lbl
@@ -125,9 +126,46 @@ local function sync_preset_combo()
     end
 end
 
+local function cast_preset(recipe, ignore_cooldown)
+    if not can_spawn then return set_status("status.read_only") end
+    if not recipe then return end
+    local ok, res = engine:cast_recipe(recipe, { ignore_cooldown = ignore_cooldown })
+    if ok then
+        set_status("status.cast", nil, { recipe = recipe })
+    else
+        set_status("status.skip", nil, { skip_reason = tostring(res) })
+    end
+end
+
+local hotkeys = {}
+local function clear_hotkeys()
+    for _, handle in ipairs(hotkeys) do handle:off() end
+    hotkeys = {}
+end
+
+local function bind_hotkeys()
+    clear_hotkeys()
+    if not can_spawn or not bsx.hotkey then return end
+    for _, recipe in ipairs(engine.presets) do
+        for _, trigger in ipairs(recipe.triggers) do
+            if type(trigger) == "table" and trigger.type == "hotkey" and type(trigger.default) == "string" then
+                local ok, handle = pcall(bsx.hotkey, trigger.default, function()
+                    cast_preset(recipe, false)
+                end)
+                if ok and handle then
+                    hotkeys[#hotkeys + 1] = handle
+                else
+                    bsx.log("Spellcraft " .. recipe.id .. " hotkey unavailable: " .. trim_utf8(handle, 160))
+                end
+            end
+        end
+    end
+end
+
 local function refresh_preset_list(force)
     if force or #engine.presets == 0 then
         engine:load_presets_dir("presets")
+        bind_hotkeys()
     end
     sync_preset_combo()
 end
@@ -144,20 +182,12 @@ local function build_panel()
         selected_idx = idx
     end)
     panel:button(T("btn.cast"), function()
-        local r = engine.presets[selected_idx]
-        if r then
-            local ok, res = engine:cast_recipe(r, { ignore_cooldown = true })
-            if ok then
-                set_status("status.cast", nil, { recipe = r })
-            else
-                set_status("status.skip", nil, { skip_reason = tostring(res) })
-            end
-        end
+        cast_preset(engine.presets[selected_idx], true)
     end)
     panel:same_line()
     panel:button(T("btn.reload"), function()
         refresh_preset_list(true)
-        set_status("status.loaded_presets", { count = #engine.presets })
+        set_status(can_spawn and "status.loaded_presets" or "status.read_only", { count = #engine.presets })
     end)
     panel:same_line()
     panel:button(T("btn.stop_all"), function()
@@ -168,7 +198,7 @@ local function build_panel()
     panel:same_line()
     panel:checkbox(T("chk.combos"), cfg.combos_enabled, function(v) cfg.combos_enabled = (v == true) end)
     panel:slider(T("lbl.spell_power"), 100, 10000, cfg.spell_power, function(v) cfg.spell_power = math.floor(v + 0.5) end)
-    panel:slider(T("lbl.proj_speed"), 8.0, 50.0, cfg.proj_speed, function(v) cfg.proj_speed = v end)
+    panel:slider(T("lbl.proj_speed"), 0.25, 2.5, cfg.proj_speed_mult, function(v) cfg.proj_speed_mult = v end)
 end
 
 if bsx.ui and bsx.ui.panel then
@@ -181,6 +211,7 @@ bsx.on("language_changed", function()
 end)
 
 refresh_preset_list(false)
+if not can_spawn then return end
 
 -- Self-test state for deterministic --mock-world --fast verification
 local selftest = {
@@ -393,5 +424,6 @@ bsx.on("frame", function()
 end)
 
 function on_unload()
+    clear_hotkeys()
     engine:stop_all()
 end

@@ -2,6 +2,7 @@
   "_mod_name": "VFXビームテザー",
   "panel.title": "VFXビームテザー",
   "status.line": "状態: {status}",
+  "status.read_only": "読取専用モード: BSX Overlayでスクリプト変更を承認してください",
   "status.waiting_world": "world_ready を待機中...",
   "status.unavailable": "テザー機能は利用できません",
   "status.waiting_player": "プレイヤーアクターを待機中...",

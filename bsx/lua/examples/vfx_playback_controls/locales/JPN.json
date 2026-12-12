@@ -2,6 +2,7 @@
   "_mod_name": "VFX再生コントロール",
   "panel.title": "VFX再生コントロール",
   "status.line": "状態: {status}",
+  "status.read_only": "読取専用モード: BSX Overlayでスクリプト変更を承認してください",
   "status.waiting_world": "world_ready を待機中...",
   "status.api_unavailable": "VFX API 利用不可",
   "status.waiting_pos": "プレイヤー座標を待機中...",

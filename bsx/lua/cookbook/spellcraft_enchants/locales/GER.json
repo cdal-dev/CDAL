@@ -212,6 +212,7 @@
   "lbl.sockets_count": "Sockel: {count} ({first})",
   "lbl.active_diag": "Aktive Verzauberungen={enchants} | Native VFX={vfx}",
   "lbl.diag_line": "Diag: {msg}",
+  "status.read_only": "Nur-Lesen-Modus: Skriptänderungen im BSX Overlay freigeben",
   "diag.ready": "Bereit (Native .effect-VFX)",
   "diag.vfx_error": "VFX-Fehler: {err}",
   "diag.vfx_failed": "VFX fehlgeschlagen: {err}",

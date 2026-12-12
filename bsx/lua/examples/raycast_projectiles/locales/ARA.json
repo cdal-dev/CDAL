@@ -2,6 +2,8 @@
   "_mod_name": "مقذوفات تتبع الأشعة",
   "panel.title": "مقذوفات تتبع الأشعة",
   "status.line": "الحالة: {status}",
+  "status.read_only": "وضع القراءة فقط: وافق على تغييرات السكربت في BSX Overlay",
+  "status.spawn_failed": "فشل التوليد: {err}",
   "status.waiting_world": "بانتظار world_ready...",
   "status.launched_live": "تم إطلاق 4 عروض حية لمقذوفات تتبع الأشعة",
   "status.launched_mock": "تم إطلاق 4 عروض MockWorld لمقذوفات تتبع الأشعة",

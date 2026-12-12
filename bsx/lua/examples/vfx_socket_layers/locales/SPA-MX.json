@@ -2,6 +2,8 @@
   "_mod_name": "Capas de socket VFX",
   "panel.title": "Capas de socket VFX",
   "status.line": "Estado: {status}",
+  "status.read_only": "Modo solo lectura: aprueba cambios del script en BSX Overlay",
+  "status.spawn_failed": "Error al generar: {err}",
   "status.waiting_world": "Esperando world_ready...",
   "status.waiting_player": "Esperando al actor del jugador...",
   "status.attached": "Se fijaron {count}/3 capas ({s1}, {s2}, {s3})",

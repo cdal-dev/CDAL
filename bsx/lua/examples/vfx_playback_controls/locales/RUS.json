@@ -2,6 +2,7 @@
   "_mod_name": "Управление воспроизведением VFX",
   "panel.title": "Управление воспр. VFX",
   "status.line": "Статус: {status}",
+  "status.read_only": "Только чтение: одобрите правки скрипта в BSX Overlay",
   "status.waiting_world": "Ожидание world_ready...",
   "status.api_unavailable": "VFX API недоступен",
   "status.waiting_pos": "Ожидание позиции игрока...",

@@ -109,6 +109,11 @@ local function resolve_actors()
 end
 
 local function spawn_tether()
+    if not (game.vfx and game.vfx.spawn) then
+        state.started = true
+        set_status("status.read_only")
+        return false
+    end
     local is_mock = detect_mock_world()
     local av = game.vfx and game.vfx.available and game.vfx.available() or nil
     if is_mock then
@@ -145,18 +150,18 @@ local function spawn_tether()
         err = h
         h = nil
     end
+    if not h then
+        state.started = true
+        set_status("status.spawn_failed", { err = tostring(err) })
+        bsx.log("VFX_TETHER_WARN spawn failed: " .. tostring(err))
+        return false
+    end
     if is_mock then
-        assert(h ~= nil, "tether spawn failed: " .. tostring(err))
         assert(h.set_target == nil, "set_target should be cleanly omitted")
         local inf = assert(h:info())
         assert(inf.attached == true, "expected attached=true")
         assert(inf.target_actor == t_actor, "target_actor mismatch")
         assert(inf.target_bone == t_sock, "target_bone mismatch")
-    elseif not h then
-        state.started = true
-        set_status("status.spawn_failed", { err = tostring(err) })
-        bsx.log("VFX_TETHER_WARN spawn failed: " .. tostring(err))
-        return false
     end
 
     state.beam = h

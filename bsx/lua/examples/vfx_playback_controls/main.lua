@@ -132,7 +132,22 @@ local function get_origin(is_mock)
     return nil
 end
 
+local function spawn_failed(err)
+    safe_stop(state.h_loop)
+    safe_stop(state.h_ctrl)
+    safe_stop(state.h_gpu)
+    state.h_loop, state.h_ctrl, state.h_gpu = nil, nil, nil
+    state.step, state.done = 1, true
+    update_status("status.spawn_failed", { err = tostring(err) })
+    bsx.log("VFX_PLAYBACK_WARN spawn failed: " .. tostring(err))
+end
+
 local function start_verification()
+    if not (game.vfx and game.vfx.spawn) then
+        state.step, state.done = 1, true
+        update_status("status.read_only")
+        return
+    end
     state.is_mock = detect_mock_world()
     local av = game.vfx and game.vfx.available and game.vfx.available() or nil
     if state.is_mock then
@@ -164,30 +179,34 @@ local function start_verification()
         local gpu_path = pick_pure_gpu_effect(true)
 
         -- 1) Looping wrap handle (0.0005s wraps cleanly across --fast frames)
-        state.h_loop = assert(game.vfx.spawn({
+        local err
+        state.h_loop, err = game.vfx.spawn({
             path = cpu_path,
             pos = { ox, oy, oz },
             duration = 0.0005,
             speed = 2.0,
             looping = true,
             paused = false,
-        }))
+        })
+        if not state.h_loop then return spawn_failed(err) end
 
         -- 2) Interactive/test control handle (10s duration)
-        state.h_ctrl = assert(game.vfx.spawn({
+        state.h_ctrl, err = game.vfx.spawn({
             path = cpu_path,
             pos = { ox + 1.5, oy, oz },
             duration = 10.0,
             speed = 2.0,
             looping = false,
             paused = false,
-        }))
+        })
+        if not state.h_ctrl then return spawn_failed(err) end
 
         -- 3) Pure-GPU fail-closed verification
         local g_bad, g_err = game.vfx.spawn(gpu_path, { pos = { ox - 1.5, oy, oz }, speed = 2.0 })
         assert(g_bad == nil and type(g_err) == "string", "expected spawn-time pure-GPU speed rejection")
 
-        state.h_gpu = assert(game.vfx.spawn(gpu_path, { pos = { ox - 1.5, oy, oz }, duration = 5.0 }))
+        state.h_gpu, err = game.vfx.spawn(gpu_path, { pos = { ox - 1.5, oy, oz }, duration = 5.0 })
+        if not state.h_gpu then return spawn_failed(err) end
         local gi = assert(state.h_gpu:info())
         if gi.gpu_active and not gi.cpu_active then
             local ok_s, err_s = state.h_gpu:set_speed(0.5)
@@ -214,11 +233,7 @@ local function start_verification()
             paused = false,
         })
         if not ok_sp or not h_ctrl then
-            update_status("status.spawn_failed", { err = tostring(err_ctrl or h_ctrl) })
-            bsx.log("VFX_PLAYBACK_WARN spawn failed: " .. tostring(err_ctrl or h_ctrl))
-            state.step = 1
-            state.done = true
-            return
+            return spawn_failed(err_ctrl or h_ctrl)
         end
         state.h_ctrl = h_ctrl
 

@@ -2,6 +2,7 @@
   "_mod_name": "التحكم بتشغيل VFX",
   "panel.title": "التحكم بتشغيل VFX",
   "status.line": "الحالة: {status}",
+  "status.read_only": "وضع القراءة فقط: وافق على تغييرات السكربت في BSX Overlay",
   "status.waiting_world": "بانتظار world_ready...",
   "status.api_unavailable": "VFX API غير متاح",
   "status.waiting_pos": "بانتظار موضع اللاعب...",

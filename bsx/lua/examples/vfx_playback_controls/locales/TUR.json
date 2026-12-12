@@ -2,6 +2,7 @@
   "_mod_name": "VFX Oynatma Kontrolleri",
   "panel.title": "VFX Oynatma Kontrolleri",
   "status.line": "Durum: {status}",
+  "status.read_only": "Salt okunur mod: BSX Overlay üzerinden betik değişikliklerini onaylayın",
   "status.waiting_world": "world_ready bekleniyor...",
   "status.api_unavailable": "VFX API kullanılamıyor",
   "status.waiting_pos": "Oyuncu konumu bekleniyor...",

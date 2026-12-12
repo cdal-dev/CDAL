@@ -2,6 +2,8 @@
   "_mod_name": "레이캐스트 투사체",
   "panel.title": "레이캐스트 투사체",
   "status.line": "상태: {status}",
+  "status.read_only": "읽기 전용 모드: BSX Overlay에서 스크립트 변경을 승인하세요",
+  "status.spawn_failed": "생성 실패: {err}",
   "status.waiting_world": "world_ready 대기 중...",
   "status.launched_live": "실시간 레이캐스트 투사체 데모 4종 발사됨",
   "status.launched_mock": "MockWorld 레이캐스트 투사체 데모 4종 발사됨",

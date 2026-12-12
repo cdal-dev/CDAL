@@ -2,6 +2,8 @@
   "_mod_name": "VFX-Sockelebenen",
   "panel.title": "VFX-Sockelebenen",
   "status.line": "Status: {status}",
+  "status.read_only": "Nur-Lesen-Modus: Skriptänderungen im BSX Overlay freigeben",
+  "status.spawn_failed": "Spawn fehlgeschlagen: {err}",
   "status.waiting_world": "Warte auf world_ready...",
   "status.waiting_player": "Warte auf Spieler-Akteur...",
   "status.attached": "{count}/3 Ebenen angehängt ({s1}, {s2}, {s3})",

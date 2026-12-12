@@ -2,6 +2,7 @@
   "_mod_name": "Рецепты заклинаний",
   "panel.title": "Рецепты заклинаний",
   "status.line": "Статус: {status}",
+  "status.read_only": "Только чтение: одобрите правки скрипта в BSX Overlay",
   "status.waiting_world": "Ожидание world_ready...",
   "status.cast": "Применено: {name}",
   "status.skip": "Пропуск: {reason}",
@@ -30,5 +31,5 @@
   "chk.deal_damage": "Наносить урон",
   "chk.combos": "Стихийные комбо",
   "lbl.spell_power": "Сила заклинаний",
-  "lbl.proj_speed": "Скорость снарядов"
+  "lbl.proj_speed": "Скорость снарядов (×)"
 }

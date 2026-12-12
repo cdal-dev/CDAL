@@ -2,6 +2,8 @@
   "_mod_name": "VFX Socket Layers",
   "panel.title": "VFX Socket Layers",
   "status.line": "Status: {status}",
+  "status.read_only": "Read-only mode: approve script changes in BSX Overlay",
+  "status.spawn_failed": "Spawn failed: {err}",
   "status.waiting_world": "Waiting for world_ready...",
   "status.waiting_player": "Waiting for player actor...",
   "status.attached": "Attached {count}/3 layers ({s1}, {s2}, {s3})",

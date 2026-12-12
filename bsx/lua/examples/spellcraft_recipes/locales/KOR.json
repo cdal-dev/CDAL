@@ -2,6 +2,7 @@
   "_mod_name": "주문 레시피",
   "panel.title": "주문 레시피",
   "status.line": "상태: {status}",
+  "status.read_only": "읽기 전용 모드: BSX Overlay에서 스크립트 변경을 승인하세요",
   "status.waiting_world": "world_ready 대기 중...",
   "status.cast": "시전: {name}",
   "status.skip": "건너뜀: {reason}",
@@ -30,5 +31,5 @@
   "chk.deal_damage": "피해 적용",
   "chk.combos": "속성 콤보",
   "lbl.spell_power": "주문력",
-  "lbl.proj_speed": "투사체 속도"
+  "lbl.proj_speed": "투사체 속도 (×)"
 }

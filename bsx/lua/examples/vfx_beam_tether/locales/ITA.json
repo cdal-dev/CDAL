@@ -2,6 +2,7 @@
   "_mod_name": "Raggio di vincolo VFX",
   "panel.title": "Raggio di vincolo VFX",
   "status.line": "Stato: {status}",
+  "status.read_only": "Modalità sola lettura: approva le modifiche dello script in BSX Overlay",
   "status.waiting_world": "In attesa di world_ready...",
   "status.unavailable": "Funzione vincolo non disponibile",
   "status.waiting_player": "In attesa dell'attore giocatore...",

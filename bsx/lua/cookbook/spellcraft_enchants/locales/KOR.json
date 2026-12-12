@@ -212,6 +212,7 @@
   "lbl.sockets_count": "소켓: {count} ({first})",
   "lbl.active_diag": "활성 인챈트={enchants} | 네이티브 VFX={vfx}",
   "lbl.diag_line": "진단: {msg}",
+  "status.read_only": "읽기 전용 모드: BSX Overlay에서 스크립트 변경을 승인하세요",
   "diag.ready": "준비됨 (네이티브 .effect VFX)",
   "diag.vfx_error": "VFX 오류: {err}",
   "diag.vfx_failed": "VFX 실패: {err}",

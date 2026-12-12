@@ -2,6 +2,7 @@
   "_mod_name": "Sterowanie odtwarzaniem VFX",
   "panel.title": "Sterowanie odtwarzaniem VFX",
   "status.line": "Status: {status}",
+  "status.read_only": "Tryb tylko do odczytu: zatwierdź zmiany skryptu w BSX Overlay",
   "status.waiting_world": "Oczekiwanie na world_ready...",
   "status.api_unavailable": "API VFX niedostępne",
   "status.waiting_pos": "Oczekiwanie na pozycję gracza...",

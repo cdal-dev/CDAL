@@ -2,6 +2,7 @@
   "_mod_name": "Ricette di Incantesimi",
   "panel.title": "Ricette di Incantesimi",
   "status.line": "Stato: {status}",
+  "status.read_only": "Modalità sola lettura: approva le modifiche dello script in BSX Overlay",
   "status.waiting_world": "In attesa di world_ready...",
   "status.cast": "Lanciato: {name}",
   "status.skip": "Saltato: {reason}",
@@ -30,5 +31,5 @@
   "chk.deal_damage": "Infliggi danni",
   "chk.combos": "Combo elementali",
   "lbl.spell_power": "Potenza magica",
-  "lbl.proj_speed": "Velocità proiettile"
+  "lbl.proj_speed": "Velocità proiettile (×)"
 }

@@ -2,6 +2,7 @@
   "_mod_name": "VFX-Strahlverbindung",
   "panel.title": "VFX-Strahlverbindung",
   "status.line": "Status: {status}",
+  "status.read_only": "Nur-Lesen-Modus: Skriptänderungen im BSX Overlay freigeben",
   "status.waiting_world": "Warte auf world_ready...",
   "status.unavailable": "Verbindungsfunktion nicht verfügbar",
   "status.waiting_player": "Warte auf Spieler-Akteur...",

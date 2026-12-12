@@ -212,6 +212,7 @@
   "lbl.sockets_count": "المقابس: {count} ({first})",
   "lbl.active_diag": "سحر نشط={enchants} | VFX أصلية={vfx}",
   "lbl.diag_line": "تشخيص: {msg}",
+  "status.read_only": "وضع القراءة فقط: وافق على تغييرات السكربت في BSX Overlay",
   "diag.ready": "جاهز (تأثيرات .effect VFX أصلية)",
   "diag.vfx_error": "خطأ VFX: {err}",
   "diag.vfx_failed": "فشل VFX: {err}",

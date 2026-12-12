@@ -13,6 +13,7 @@ function M.build(ctx, P, C)
     local p_weap, p_assets
     local weap_hdr_lbl, weap_prof_combo, weap_hk_cap, weap_widgets = nil, nil, nil, {}
     local vfx_sel_lbl, vfx_listbox = nil, nil
+    local weapon_paths = {}
     local cap_lbl, socks_lbl, active_lbl, diag_lbl
     local last_diag_args = nil
 
@@ -76,7 +77,7 @@ function M.build(ctx, P, C)
         if w.proc_on then p_weap:set_value(w.proc_on, e.proc_on_hit == true) end
 
         if w.name then p_weap:set_value(w.name, e.name or "") end
-        if w.effect then p_weap:set_value(w.effect, e.effect or "") end
+        if w.effect then p_weap:set_value(w.effect, trim_text(e.effect, 127)) end
         if w.el then p_weap:set_value(w.el, index_of(ELEMENTS, e.element)) end
         if w.use_col then p_weap:set_value(w.use_col, e.use_color_override == true) end
         if w.color then p_weap:set_value(w.color, e.color or "#FF6B1AFF") end
@@ -143,8 +144,8 @@ function M.build(ctx, P, C)
         if w.groggy then p_weap:set_value(w.groggy, e.groggy or 0) end
         if w.heal then p_weap:set_value(w.heal, e.heal_self or 0) end
         if w.hitstop then p_weap:set_value(w.hitstop, e.hitstop_ms or 0) end
-        if w.hit_fx then p_weap:set_value(w.hit_fx, e.hit_effect or "") end
-        if w.kill_fx then p_weap:set_value(w.kill_fx, e.kill_effect or "") end
+        if w.hit_fx then p_weap:set_value(w.hit_fx, trim_text(e.hit_effect, 127)) end
+        if w.kill_fx then p_weap:set_value(w.kill_fx, trim_text(e.kill_effect, 127)) end
         if w.kill_dmg then p_weap:set_value(w.kill_dmg, e.kill_splash_dmg or 0) end
     end
 
@@ -153,7 +154,8 @@ function M.build(ctx, P, C)
         C.ensure_vfx_catalog(false)
         local qlo = ctx.vfx_query:lower()
         local want_weap = (update_weapon_picker == true) or (not ctx._weap_picker_populated)
-        local out, weap_out = {}, {}
+        local out, weap_out, paths = {}, {}, {}
+        if want_weap then weapon_paths = {} end
         local e = want_weap and ctx.selected_enchant() or nil
         local cur_fx = e and e.effect or ""
         local weap_sel = 0
@@ -165,6 +167,7 @@ function M.build(ctx, P, C)
             local kind_lbl = T("vfx_kind." .. entry.kind, entry.kind)
             if want_weap and not entry.is_noise and #weap_out < 800 then
                 weap_out[#weap_out + 1] = { label = disp, category = trim_text(el_lbl .. " | " .. kind_lbl, 63) }
+                weapon_paths[#weap_out] = entry.path
                 if cur_fx == entry.path then weap_sel = #weap_out end
             end
             local ok = true
@@ -175,11 +178,13 @@ function M.build(ctx, P, C)
             if ok and want_el and entry.element ~= want_el then ok = false end
             if ok and #out < 800 then
                 out[#out + 1] = { label = disp, category = trim_text(kind_lbl .. " | " .. el_lbl, 63) }
+                paths[#out] = entry.path
             end
         end
-        ctx.vfx_browser_items = out
-        local sel = 1
-        for i = 1, #out do if out[i].label == ctx.selected_vfx_path then sel = i; break end end
+        -- List labels are shortened for the overlay. Keep the catalog paths by filtered index.
+        ctx.vfx_browser_paths = paths
+        local sel = 0
+        for i = 1, #paths do if paths[i] == ctx.selected_vfx_path then sel = i; break end end
         if vfx_listbox then p_assets:set_items(vfx_listbox, out, (#out > 0) and sel or 0) end
         if vfx_sel_lbl then
             p_assets:set_text(vfx_sel_lbl, trim_text(T("lbl.vfx_count", {
@@ -247,6 +252,7 @@ function M.build(ctx, P, C)
         local sock_sorts = P.tr_list(ctx, P.SOCKET_SORT_KEYS, P.SOCKET_SORTS)
         local blade_labels = P.blade_axis_labels(ctx)
 
+        if not ctx.can_spawn then p_weap:text(T("status.read_only")) end
         weap_hdr_lbl = p_weap:text(T("lbl.weapon_layer", "Weapon Layer"))
         p_weap:checkbox(T("chk.enabled", "Enabled"), ctx.cfg.enabled, function(v) ctx.cfg.enabled = (v == true); ctx.save_cfg() end)
         p_weap:same_line()
@@ -318,11 +324,12 @@ function M.build(ctx, P, C)
 
         p_weap:tab(T("tab.effect_look", "Effect & Look"))
         weap_widgets.name = p_weap:input_text(T("lbl.layer_name", "Layer Name"), "", function(t) if #t > 0 then ctx.selected_enchant().name = t; ctx.save_stores(); U.sync_enchant_editor_ui() end end)
-        weap_widgets.fx_picker = p_weap:listbox(T("lbl.pick_effect", "Pick Any .effect"), { { label = T("common.enter_world_load", "(enter world to load)"), category = "" } }, { height = 132, searchable = true }, function(_, lbl)
-            if ctx._weap_picker_populated and type(lbl) == "string" and #lbl > 0 then
+        weap_widgets.fx_picker = p_weap:listbox(T("lbl.pick_effect", "Pick Any .effect"), { { label = T("common.enter_world_load", "(enter world to load)"), category = "" } }, { height = 132, searchable = true }, function(idx)
+            local path = weapon_paths[idx]
+            if path then
                 local e = ctx.selected_enchant()
-                e.effect = lbl
-                ctx.selected_vfx_path = lbl
+                e.effect = path
+                ctx.selected_vfx_path = path
                 ctx.save_stores(); U.sync_enchant_editor_ui()
             end
         end)

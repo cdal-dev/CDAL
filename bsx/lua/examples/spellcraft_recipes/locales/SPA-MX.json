@@ -2,6 +2,7 @@
   "_mod_name": "Recetas de hechizos",
   "panel.title": "Recetas de hechizos",
   "status.line": "Estado: {status}",
+  "status.read_only": "Modo solo lectura: aprueba cambios del script en BSX Overlay",
   "status.waiting_world": "Esperando world_ready...",
   "status.cast": "Conjurado: {name}",
   "status.skip": "Saltado: {reason}",
@@ -30,5 +31,5 @@
   "chk.deal_damage": "Causar daño",
   "chk.combos": "Combos elementales",
   "lbl.spell_power": "Poder de hechizo",
-  "lbl.proj_speed": "Velocidad de proyectil"
+  "lbl.proj_speed": "Velocidad de proyectil (×)"
 }

@@ -2,6 +2,7 @@
   "_mod_name": "スペルクラフトレシピ",
   "panel.title": "スペルクラフトレシピ",
   "status.line": "状態: {status}",
+  "status.read_only": "読取専用モード: BSX Overlayでスクリプト変更を承認してください",
   "status.waiting_world": "world_ready を待機中...",
   "status.cast": "詠唱: {name}",
   "status.skip": "スキップ: {reason}",
@@ -30,5 +31,5 @@
   "chk.deal_damage": "ダメージ適用",
   "chk.combos": "属性コンボ",
   "lbl.spell_power": "魔法威力",
-  "lbl.proj_speed": "弾速"
+  "lbl.proj_speed": "弾速 (×)"
 }

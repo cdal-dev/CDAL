@@ -2,6 +2,7 @@
   "_mod_name": "Луч-привязка VFX",
   "panel.title": "Луч-привязка VFX",
   "status.line": "Статус: {status}",
+  "status.read_only": "Только чтение: одобрите правки скрипта в BSX Overlay",
   "status.waiting_world": "Ожидание world_ready...",
   "status.unavailable": "Функция луча-привязки недоступна",
   "status.waiting_player": "Ожидание актора игрока...",
